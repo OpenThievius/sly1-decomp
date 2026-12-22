@@ -1,41 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
-// A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys are
-// the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
-// FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
-// ResumeAtSavedLevel inline.
-//
-// FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
-// g_logoMovieKey is one (global_tables.cpp defines it), g_worldLoadRequest.current another (0x1C bytes: its
-// readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
-// SameIdentityKey is the test as FindKeyIndex, PlayMovie, ResumeAtSavedLevel, RunPendingWorldLoad,
-// StartScreenFade and StartFadeSkip write it.
+// Comparing the keys of files of the disc (key_record.h).
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H
 
 #include "common.h"
+#include "key_record.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
 
-#define IDENTITY_KEY_WORD_COUNT 8
-
-struct IdentityKey {
-    union {
-        u32 words[IDENTITY_KEY_WORD_COUNT]; // PlayMovie, g_levelInfos's entries (u32)
-        s32 signedWords[IDENTITY_KEY_WORD_COUNT]; // StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
-    };
-};
-
-// Whether two keys are the same: one key, or two that both exist and whose words 2 and 6 fold
-// to the same value (ResumeAtSavedLevel, RunPendingWorldLoad, and FindKeyIndex and PlayMovie's movie keys).
-inline s32 SameIdentityKey(const IdentityKey* a, const IdentityKey* b)
+// Whether two keys name the same file: they are one key, or both exist and hold the same id.
+inline s32 IsSameDiscFile(const DiscFileKey* a, const DiscFileKey* b)
 {
     if (a == b) return 1;
     if (!a) return 0;
     if (!b) return 0;
-    return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
+    return ((a->maskedId ^ a->idMask) ^ (b->maskedId ^ b->idMask)) == 0;
 }
-
-typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
 #endif

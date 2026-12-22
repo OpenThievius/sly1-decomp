@@ -742,16 +742,16 @@ extern const PlacedObjectDescriptor g_cameraZoneClass = {
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
-extern const MaskedColliderDescriptor g_maskedColliderClass = {
-    { &g_colliderClass.head, CLASS_MASKED_COLLIDER },
-    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(MaskedCollider),
-    (ObjectFn)InitMaskedCollider, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
+extern const BreakableDescriptor g_breakableClass = {
+    { &g_colliderClass.head, CLASS_BREAKABLE },
+    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Breakable),
+    (ObjectFn)InitBreakable, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartMaskedCollider, (ObjectUpdateFn)UpdateMaskedCollider,
+    (ObjectFn)StartBreakable, (ObjectUpdateFn)UpdateBreakable,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -763,7 +763,7 @@ extern const MaskedColliderDescriptor g_maskedColliderClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -771,7 +771,7 @@ extern const MaskedColliderDescriptor g_maskedColliderClass = {
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    HandleMaskedColliderActivation, NULL,
+    BreakOpen, NULL,
 };
 extern const ColliderDescriptor g_debrisClass = {
     { &g_colliderClass.head, CLASS_DEBRIS }, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Debris),
@@ -802,17 +802,17 @@ extern const ColliderDescriptor g_debrisClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
-extern const MaskedColliderDescriptor g_playerFlaggedColliderClass = {
-    { &g_maskedColliderClass.head, CLASS_PLAYER_FLAGGED_COLLIDER },
-    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(PlayerFlaggedCollider),
-    (ObjectFn)InitPlayerFlaggedCollider, ApplyObjectClassDefaults,
+extern const BreakableDescriptor g_strikeBreakableClass = {
+    { &g_breakableClass.head, CLASS_STRIKE_BREAKABLE },
+    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_STRIKE_BREAKABLE, sizeof(StrikeBreakable),
+    (ObjectFn)InitStrikeBreakable, ApplyObjectClassDefaults,
     AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartMaskedCollider, (ObjectUpdateFn)UpdateMaskedCollider,
+    (ObjectFn)StartBreakable, (ObjectUpdateFn)UpdateBreakable,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -824,7 +824,7 @@ extern const MaskedColliderDescriptor g_playerFlaggedColliderClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -832,18 +832,18 @@ extern const MaskedColliderDescriptor g_playerFlaggedColliderClass = {
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    HandleMaskedColliderActivation, NULL,
+    BreakOpen, NULL,
 };
-extern const MaskedColliderDescriptor g_contactBreakableClass = {
-    { &g_maskedColliderClass.head, CLASS_CONTACT_BREAKABLE },
+extern const BreakableDescriptor g_contactBreakableClass = {
+    { &g_breakableClass.head, CLASS_CONTACT_BREAKABLE },
     CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(ContactBreakable),
     (ObjectFn)InitContactBreakable, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartMaskedCollider, (ObjectUpdateFn)UpdateMaskedCollider,
+    (ObjectFn)StartBreakable, (ObjectUpdateFn)UpdateBreakable,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -855,26 +855,26 @@ extern const MaskedColliderDescriptor g_contactBreakableClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
     TestCollidersIgnoreContact, CollideColliderParts, NULL, AddContactVertexBlendVelocity,
-    (ColliderContactFn)LatchContactObject, NULL, NULL, NULL,
+    (ColliderContactFn)HandleContactBreakableContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    HandleMaskedColliderActivation, NULL,
+    BreakOpen, NULL,
 };
-extern const MaskedColliderDescriptor g_landMineClass = {
+extern const BreakableDescriptor g_landMineClass = {
     { &g_contactBreakableClass.head, CLASS_LAND_MINE },
     CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(LandMine),
     (ObjectFn)InitContactBreakable, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartMaskedCollider, (ObjectUpdateFn)UpdateLandMine,
+    (ObjectFn)StartBreakable, (ObjectUpdateFn)UpdateLandMine,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -886,7 +886,7 @@ extern const MaskedColliderDescriptor g_landMineClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -894,7 +894,7 @@ extern const MaskedColliderDescriptor g_landMineClass = {
     (ColliderContactFn)HandleLandMineContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    HandleMaskedColliderActivation, NULL,
+    BreakOpen, NULL,
 };
 extern const ColliderDescriptor g_triggerVolumeClass = {
     { &g_colliderClass.head, CLASS_TRIGGER_VOLUME },
@@ -961,7 +961,7 @@ extern const BaseObjectDescriptor g_activationGroupClass = {
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
     CloneObject, CopyObjectData, LoadObjectProperties, NULL,
     NULL, NULL, SendObjectNotification, NULL,
-    (ObjectFn)ResolveLookupIds, NULL, NULL, NULL,
+    (ObjectFn)StartActivationGroup, NULL, NULL, NULL,
     NULL, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
@@ -1591,17 +1591,17 @@ extern const PoseSourceMethods g_layerSumPoseSourceMethods = {
     (PoseSourceGetPositionFn)SumLayerPositions, (PoseSourceGetRotationFn)SumLayerRotations, GetRestChainTwist, GetIdentityScaleMatrix,
     GetRestMorphWeight, NULL,
 };
-extern const MaskedColliderDescriptor g_alarmBoxClass = {
-    { &g_playerFlaggedColliderClass.head, CLASS_ALARM_BOX },
-    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(AlarmBox),
-    (ObjectFn)InitPlayerFlaggedCollider, ApplyObjectClassDefaults,
+extern const BreakableDescriptor g_alarmBoxClass = {
+    { &g_strikeBreakableClass.head, CLASS_ALARM_BOX },
+    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_STRIKE_BREAKABLE, sizeof(AlarmBox),
+    (ObjectFn)InitStrikeBreakable, ApplyObjectClassDefaults,
     AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartMaskedCollider, (ObjectUpdateFn)UpdateMaskedCollider,
+    (ObjectFn)StartBreakable, (ObjectUpdateFn)UpdateBreakable,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -1613,7 +1613,7 @@ extern const MaskedColliderDescriptor g_alarmBoxClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -1621,7 +1621,7 @@ extern const MaskedColliderDescriptor g_alarmBoxClass = {
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    (MaskedColliderFn)BreakAlarmBox, NULL,
+    (BreakableFn)BreakAlarmBox, NULL,
 };
 extern const ColliderDescriptor g_alarmClass = {
     { &g_colliderClass.head, CLASS_ALARM }, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Alarm),
@@ -2330,7 +2330,7 @@ extern const PickupDescriptor g_pickupClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, SetPickupState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, SetPickupState,
 };
 extern const PickupDescriptor g_coinPickupClass = {
     { &g_pickupClass.head, CLASS_COIN_PICKUP }, CLASS_FLAG_PLACED_OBJECT, sizeof(CoinPickup),
@@ -2349,7 +2349,7 @@ extern const PickupDescriptor g_coinPickupClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetCoinPickupState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, (PickupStateFn)SetCoinPickupState,
 };
 extern const PickupDescriptor g_luckyCharmPickupClass = {
     { &g_pickupClass.head, CLASS_LUCKY_CHARM_PICKUP }, CLASS_FLAG_PLACED_OBJECT, sizeof(Pickup),
@@ -2368,7 +2368,7 @@ extern const PickupDescriptor g_luckyCharmPickupClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetLuckyCharmPickupState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, (PickupStateFn)SetLuckyCharmPickupState,
 };
 extern const PickupDescriptor g_treasureKeyClass = {
     { &g_pickupClass.head, CLASS_TREASURE_KEY }, CLASS_FLAG_PLACED_OBJECT, sizeof(Pickup),
@@ -2387,7 +2387,7 @@ extern const PickupDescriptor g_treasureKeyClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetTreasureKeyState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, (PickupStateFn)SetTreasureKeyState,
 };
 extern const PickupDescriptor g_sprintHourglassClass = {
     { &g_pickupClass.head, CLASS_SPRINT_HOURGLASS }, CLASS_FLAG_PLACED_OBJECT, sizeof(Pickup),
@@ -2406,7 +2406,7 @@ extern const PickupDescriptor g_sprintHourglassClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetSprintHourglassState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, (PickupStateFn)SetSprintHourglassState,
 };
 extern const PickupDescriptor g_extraLifePickupClass = {
     { &g_pickupClass.head, CLASS_EXTRA_LIFE_PICKUP }, CLASS_FLAG_PLACED_OBJECT, sizeof(ExtraLifePickup),
@@ -2425,7 +2425,7 @@ extern const PickupDescriptor g_extraLifePickupClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetExtraLifePickupState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, (PickupStateFn)SetExtraLifePickupState,
 };
 extern const PickupDescriptor g_nitroPickupClass = {
     { &g_pickupClass.head, CLASS_NITRO_PICKUP }, CLASS_FLAG_PLACED_OBJECT, sizeof(Pickup),
@@ -2444,7 +2444,7 @@ extern const PickupDescriptor g_nitroPickupClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, SetPickupState,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupEvent, NULL, SetPickupState,
 };
 extern const CollectibleDescriptor g_collectibleClass = {
     { &g_colliderClass.head, CLASS_COLLECTIBLE },
@@ -2472,10 +2472,10 @@ extern const CollectibleDescriptor g_collectibleClass = {
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
     (ColliderIgnoreFn)TestCollectibleIgnoresContact, CollideColliderParts, NULL, AddContactVertexBlendVelocity,
-    (ColliderContactFn)LatchCollectibleContact, NULL, NULL, NULL,
+    (ColliderContactFn)HandleCollectibleContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    GetCollectibleActivationState, CollectCollectible, NotifyCollectibleTarget, NULL,
+    GetCollectibleActivationState, CollectCollectible, PlayCollectEffect, NULL,
 };
 extern const CollectibleDescriptor g_persistentCollectibleClass = {
     { &g_collectibleClass.head, CLASS_PERSISTENT_COLLECTIBLE },
@@ -2504,11 +2504,11 @@ extern const CollectibleDescriptor g_persistentCollectibleClass = {
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
     (ColliderIgnoreFn)TestCollectibleIgnoresContact, CollideColliderParts, NULL, AddContactVertexBlendVelocity,
-    (ColliderContactFn)LatchCollectibleContact, NULL, NULL, NULL,
+    (ColliderContactFn)HandleCollectibleContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
     (CollectibleStateFn)GetPersistentCollectibleActivationState, (CollectibleFn)CollectPersistentCollectible,
-    NotifyCollectibleTarget, NULL,
+    PlayCollectEffect, NULL,
 };
 extern const CollectibleDescriptor g_clueBottleClass = {
     { &g_collectibleClass.head, CLASS_CLUE_BOTTLE },
@@ -2528,7 +2528,7 @@ extern const CollectibleDescriptor g_clueBottleClass = {
     (PlacedObjectRotationFn)SetColliderRotation, CopyPlacedObjectFrame,
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
-    (PlacedObjectDrawFn)SpinClueBottleTransform, (PlacedObjectDrawFn)DrawCollider,
+    (PlacedObjectDrawFn)ApplyClueBottleTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleClueBottleObjectEvent, NULL, ApplyColliderPendingMove,
@@ -2536,10 +2536,10 @@ extern const CollectibleDescriptor g_clueBottleClass = {
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
     (ColliderIgnoreFn)TestCollectibleIgnoresContact, CollideColliderParts, NULL, AddContactVertexBlendVelocity,
-    (ColliderContactFn)LatchCollectibleContact, NULL, NULL, NULL,
+    (ColliderContactFn)HandleCollectibleContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    GetCollectibleActivationState, (CollectibleFn)CollectClueBottle, NotifyCollectibleTarget, NULL,
+    GetCollectibleActivationState, (CollectibleFn)CollectClueBottle, PlayCollectEffect, NULL,
 };
 extern const PlacedObjectDescriptor g_padlockClass = {
     { &g_placedObjectClass.head, CLASS_PADLOCK }, CLASS_FLAG_PLACED_OBJECT, sizeof(Padlock),
@@ -2859,13 +2859,13 @@ extern const ColliderDescriptor g_dartClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
-extern const MaskedColliderDescriptor g_dartShooterClass = {
-    { &g_playerFlaggedColliderClass.head, CLASS_DART_SHOOTER },
-    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(DartShooter),
+extern const BreakableDescriptor g_dartShooterClass = {
+    { &g_strikeBreakableClass.head, CLASS_DART_SHOOTER },
+    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_STRIKE_BREAKABLE, sizeof(DartShooter),
     (ObjectFn)InitDartShooter, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandleDartShooterNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadDartShooter,
     (ObjectFn)StartDartShooter, (ObjectUpdateFn)UpdateDartShooter,
@@ -2880,7 +2880,7 @@ extern const MaskedColliderDescriptor g_dartShooterClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -2888,7 +2888,7 @@ extern const MaskedColliderDescriptor g_dartShooterClass = {
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    (MaskedColliderFn)ReleaseDartShooter, NULL,
+    (BreakableFn)ReleaseDartShooter, NULL,
 };
 extern const PlacedObjectDescriptor g_flashlightBeamClass = {
     { &g_placedObjectClass.head, CLASS_FLASHLIGHT_BEAM }, CLASS_FLAG_PLACED_OBJECT, sizeof(FlashlightBeam),
@@ -4036,13 +4036,13 @@ extern const ColliderDescriptor g_clockwerkHeadClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
-extern const MaskedColliderDescriptor g_roboFalconClass = {
-    { &g_playerFlaggedColliderClass.head, CLASS_ROBO_FALCON },
-    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(RoboFalcon),
+extern const BreakableDescriptor g_roboFalconClass = {
+    { &g_strikeBreakableClass.head, CLASS_ROBO_FALCON },
+    CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_STRIKE_BREAKABLE, sizeof(RoboFalcon),
     (ObjectFn)InitRoboFalcon, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
     (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyMaskedCollider, (ObjectLoadFn)LoadMaskedCollider, NULL,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBreakable, (ObjectLoadFn)LoadBreakable, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
     (ObjectFn)StartRoboFalcon, (ObjectUpdateFn)UpdateRoboFalcon,
@@ -4057,7 +4057,7 @@ extern const MaskedColliderDescriptor g_roboFalconClass = {
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateModelBoneMatrices,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
-    UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
+    UpdateLinkConstraint, (PlacedObjectEventFn)HandleBreakableEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
@@ -4065,7 +4065,7 @@ extern const MaskedColliderDescriptor g_roboFalconClass = {
     NULL, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
-    HandleMaskedColliderActivation, NULL,
+    BreakOpen, NULL,
 };
 extern const ControllableDescriptor g_turretVanClass = {
     { &g_vehicleClass.head, CLASS_TURRET_VAN },

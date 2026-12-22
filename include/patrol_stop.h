@@ -29,7 +29,7 @@ struct PatrolStop : PlacedObject {
     Animation* animation;   // what the guard does there, link 0x2EB
     s32 groupId;            // the stops at which guards wait for each other share one; OBJECT_ID_NONE for none
     s32 targetCount;
-    WalkerTargetEntry targets[PATROL_STOP_TARGET_CAPACITY]; // the state walkers it moves as it goes on and off
+    WalkerTarget targets[PATROL_STOP_TARGET_CAPACITY]; // the state walkers it moves as it goes on and off
     PatrolStopGroup* group;
     u8 reserved[4];
 };

@@ -213,7 +213,7 @@ Where PAL lays a type out differently, the shared header says so under `#ifdef V
 `#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit
 text and a line record, 0x310 bytes more; `include/level_info.h`, `include/level_entry.h`,
 `include/identity_key.h`: PAL's five keys per level, one per language; `include/key_record.h`:
-PAL's choice sounds are key record ids). A shared definition then builds PAL's size in PAL's unit
+PAL's choice sounds are file key numbers). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
 at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against
 US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`

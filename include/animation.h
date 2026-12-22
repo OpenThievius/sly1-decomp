@@ -11,7 +11,7 @@
 
 struct BufferedStream;
 struct FadeRequest;     // screen_fade.h
-struct KeyRecord;       // key_record.h
+struct DiscFileKey;       // key_record.h
 
 // The level data gives times in ticks.
 #define ANIMATION_SECONDS_PER_TICK (1.0f / 60.0f)
@@ -125,14 +125,14 @@ enum AnimEventKind {
     ANIM_EVENT_OBJECT_CALLBACK = 41,        // OBJECT_NOTIFY_ANIMATION_OBJECT to the player's listeners
     ANIM_EVENT_WAIT_FOR_VOICE = 42,         // holds the player here until the voice line is over
     ANIM_EVENT_STOP_VOICE = 43,
-    ANIM_EVENT_START_VOICE = 44,            // firstArg: a KeyRecord
+    ANIM_EVENT_START_VOICE = 44,            // firstArg: a DiscFileKey
     ANIM_EVENT_SELECT_MORPH_PRESET = 45,    // secondArg: the preset's key
     ANIM_EVENT_CREATE_STATE_WALKER = 46,    // firstArg: the ids of a state graph and an object; secondArg: the state
     ANIM_EVENT_DESTROY_STATE_WALKER = 47,   // firstArg: the graph's id, secondArg: the object's
     ANIM_EVENT_SEND_SPAWN_MESSAGE = 48,     // firstArg: an EventSpawnMessage
     ANIM_EVENT_SHOW_LETTERBOX = 49,
     ANIM_EVENT_HIDE_LETTERBOX = 50,
-    ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a KeyRecord
+    ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a DiscFileKey
     ANIM_EVENT_SHOW_CREDITS = 52,           // the opening credits
     ANIM_EVENT_HIDE_CREDITS = 53,
     ANIM_EVENT_POST_CREDIT_LINE = 54,
@@ -156,7 +156,7 @@ struct AnimEvent {
         EventDrive* drive;
         EventAnimationStart* animation;
         EventSpawnMessage* spawn;
-        KeyRecord* keyRecord;       // or null
+        DiscFileKey* fileKey;       // or null
         struct {
             s16 lo;
             s16 hi;

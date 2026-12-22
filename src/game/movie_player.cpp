@@ -175,15 +175,15 @@ u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((align
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
 // gives a length.
-static inline s32 KeyIdOfMovie(KeyId* keyId, const IdentityKey* key)
+static inline s32 KeyIdOfMovie(DiscFileRange* keyId, const DiscFileKey* key)
 {
-    ClearKeyId(keyId);
+    ClearDiscFileRange(keyId);
     if (!key) {
         return 0;
     }
-    u32 high = key->words[1] ^ key->words[7];
-    keyId->k1 = high;
-    keyId->k0 = key->words[0] ^ key->words[5];
+    u32 high = key->maskedSize ^ key->sizeMask;
+    keyId->size = high;
+    keyId->sector = key->maskedSector ^ key->sectorMask;
     return high != 0;
 }
 
@@ -501,11 +501,11 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
 }
 
 // The index in g_movieKeys (a Movie) of the movie key naming the same movie as key, or -1.
-s32 FindKeyIndex(const IdentityKey* key)
+s32 FindKeyIndex(const DiscFileKey* key)
 {
-    const IdentityKey* movieKey = g_movieKeys;
+    const DiscFileKey* movieKey = g_movieKeys;
     for (s32 i = 0; i < MOVIE_COUNT; i++, movieKey++) {
-        if (SameIdentityKey(movieKey, key)) {
+        if (IsSameDiscFile(movieKey, key)) {
             return i;
         }
     }
@@ -1234,15 +1234,15 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 
 // Queues a movie (a key in g_movieKeys) to play unless one is queued already, and unlocks it for
 // the hideout's movie selector.
-void QueueMovie(MoviePlayer* self, const void* key)
+void QueueMovie(MoviePlayer* self, const DiscFileKey* key)
 {
     s32 bit;
 
     if (self->queued) {
         return;
     }
-    self->queued = (const IdentityKey*)key;
-    s32 movie = FindKeyIndex((const IdentityKey*)key);
+    self->queued = key;
+    s32 movie = FindKeyIndex(key);
     if ((u32)movie >= MOVIE_COUNT) {
         bit = 0;
     } else {
@@ -1255,8 +1255,8 @@ void QueueMovie(MoviePlayer* self, const void* key)
 // a movie is queued).
 void PlayQueuedMovies(MoviePlayer* self)
 {
-    const IdentityKey* pending = self->queuedNext;
-    const IdentityKey* first = self->queued;
+    const DiscFileKey* pending = self->queuedNext;
+    const DiscFileKey* first = self->queued;
     self->queued = NULL;
     self->queuedNext = NULL;
     PlayMovie(self, first);
@@ -1273,13 +1273,13 @@ void PlayQueuedMovies(MoviePlayer* self)
 // world's select flag is held) is allowed only for a movie watched before
 // (GameProgress::watchedMovies, or the logo movie once seen); plays MOVIE_ERROR_SOUND if the key
 // gives no data.
-void PlayMovie(MoviePlayer* self, const IdentityKey* key)
+void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
 {
     SetScreenOwner(MOVIE_SCREEN_OWNER);
     self->movieIndex = FindKeyIndex(key);
     // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
     StreamReader reader(g_sharedBuffers.movie.streamBuffer);
-    KeyId fileId;
+    DiscFileRange fileId;
     if (KeyIdOfMovie(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
         InitMoviePlayback(self, &reader);
         // Step the decoder a frame at a time; a movie watched before may be skipped.
@@ -1287,7 +1287,7 @@ void PlayMovie(MoviePlayer* self, const IdentityKey* key)
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
             s32 maySkip = 0;
-            if (SameIdentityKey(key, &g_logoMovieKey)) maySkip = g_logoMovieWatched != 0;
+            if (IsSameDiscFile(key, &g_logoMovieKey)) maySkip = g_logoMovieWatched != 0;
             u32 watchedBit;
             if (self->movieIndex >= MOVIE_COUNT) watchedBit = 0;
             else watchedBit = 1u << self->movieIndex;
@@ -1316,7 +1316,7 @@ void PlayMovie(MoviePlayer* self, const IdentityKey* key)
             if (g_discSectorCheckState != DISC_SECTOR_CHECK_READY) break;
             StepMovieFrame(self);
         }
-        if (SameIdentityKey(key, &g_logoMovieKey)) g_logoMovieWatched = 1;
+        if (IsSameDiscFile(key, &g_logoMovieKey)) g_logoMovieWatched = 1;
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {

@@ -22,7 +22,7 @@ g_meshQueueEntries
 g_frameClearPacket
 g_depthClearPacket
 g_blackClearPacket
-g_cardDirectoryBuffer
+g_cardDirectoryListing
 g_cardDirectoryPath
 g_backgroundJobStack
 g_heapBottom

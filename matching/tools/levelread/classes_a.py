@@ -3,7 +3,7 @@
 
 Each of these retail loaders reads the stream only through its parent's loader (LoadCollider, or
 LoadAgent / LoadCollectible, which call it). What they do after it, ResolveObjectLinks,
-FindOrGroupTriggeredEffects, CollectZoneChildren, ResolveAgentClip(s), FindFirstObjectById and
+FindOrGroupTriggeredEffects, LoadTrigger, ResolveAgentClip(s), FindFirstObjectById and
 StartAndDetachObject, resolves links among objects already read and takes no stream.
 """
 
@@ -53,9 +53,9 @@ def load_swamp_skiff(s, obj, ctx):
     common.load_collider(s, obj, ctx)
 
 
-@loader("LoadMaskedCollider")
+@loader("LoadBreakable")
 def load_masked_collider(s, obj, ctx):
-    """LoadMaskedCollider (src/game/switch.cpp); the receiver lookup reads nothing."""
+    """LoadBreakable (src/game/switch.cpp); the receiver lookup reads nothing."""
     common.load_collider(s, obj, ctx)
 
 

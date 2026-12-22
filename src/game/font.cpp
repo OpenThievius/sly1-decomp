@@ -556,7 +556,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
         f32 right = x + drawWidth;
         f32 bottom = y + drawHeight;
         if (FONT_IS_ON_SCREEN(x, y, right, bottom)) {
-            AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
+            AddGifRgbaqRegListEntry(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
             AddGifXyzfRegListEntry(writer, ScreenToGs::X(x), ScreenToGs::Y(y), drawZ, 0);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u + glyph->w),
@@ -590,7 +590,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
             // The four corners: the glyph's width runs up the screen from its bottom, its height
             // across
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
-            AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
+            AddGifRgbaqRegListEntry(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, u0, v0);
             s32 gsLeft = ScreenToGs::X(x);
             s32 gsBottom = ScreenToGs::Y(bottom);
@@ -614,7 +614,7 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer)
 {
     color = FontColorToGs(color);
-    AddGifRegListFloat(writer, color, 0.0f);
+    AddGifRgbaqRegListEntry(writer, color, 0.0f);
     AddGifUvRegListEntry(writer, (s32)(u0 * GS_SUBPIXELS), (s32)(v0 * GS_SUBPIXELS));
     AddGifXyzfRegListEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), self->drawZ, 0);
     AddGifUvRegListEntry(writer, (s32)(u1 * GS_SUBPIXELS), (s32)(v1 * GS_SUBPIXELS));

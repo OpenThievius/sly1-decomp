@@ -12,7 +12,7 @@
 // docking, the chest breaks). Every chest opened wins (the treasure key's holder,
 // ChestHuntKeyHolder, is started); one chest delivered to a tube fails the job (the try-again
 // page). The pause menu leaves level (1, 6), an episode 1 level, through this manager
-// (LEVEL_KEY_CHEST_HUNT). Every family here but the pad pattern player (the submarine, the manager,
+// (LEVEL_TREASURE_IN_THE_DEPTHS). Every family here but the pad pattern player (the submarine, the manager,
 // the treasure chests, the crabs and their tubes, the treasure key's holder) plays a part in the
 // chest hunt.
 #include "common.h"

@@ -111,7 +111,7 @@ void InitCollider(Collider* self)
     s32 defined;
     SetListLinkOffset(&self->parts, offsetof(Collider, partLink));
     InitPlacedObject(self);
-    ClearRecordBody(&self->mesh);
+    ClearCollisionMesh(&self->mesh);
     self->meshCopy = self->mesh;
     if (self->parent) {
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);

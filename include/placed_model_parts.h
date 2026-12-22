@@ -11,17 +11,6 @@
 #include "model_part.h"
 #include "functions/memory_set.h"
 
-// A vertex as the vertex batch builds it (VertexBatch from x on; AddVertex appends it): the same
-// 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
-struct __attribute__((packed)) BatchVertexWords {
-    u64 posXY;              // x and y (SetVertexPosition)
-    u64 posZ;               // z, then an unused word
-    u64 unused10;
-    u64 colorTexU;          // the color (SetVertexColor), then texture u (SetVertexTexCoord)
-    s32 texV;               // texture v
-    s32 value;
-    BatchVertexWords() {}
-};
 struct CopiedGifTags { u32 w[8]; };
 struct ByteSpan { u8 b[1]; };
 

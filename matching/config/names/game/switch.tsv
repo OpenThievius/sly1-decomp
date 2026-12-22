@@ -1,61 +1,61 @@
 symbol	name	evidence
-func_0013CCF8	InitMaskedCollider	slot 0 of class 0x20: runs InitCollider, sets the floats 1.0, 0.8, 1.2 at 0x624..0x62C, f68C = 1, the four tint bytes and 0x2B4 to 16, takes a table id into 0x688 and sets 0x614 to -1
-func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (FindFirstObjectById, or FindOrGroupTriggeredEffects when it is -1) into 0x618
-func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with CopyToFrontMemory
-func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject and queues AttachMaskedColliderChildren on the world with AppendQueuedCall
-func_0013CE80	AttachMaskedColliderChildren	the call StartMaskedCollider queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3
-func_0013D068	UpdateMaskedCollider	slot 17 of class 0x20: runs UpdateCollider, then when the flag at 0x678 is set clears it and calls the object's slot at 0x48 of its table
-func_0013D0B0	HandleMaskedColliderEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
-func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; BreakAlarmBox and ReleaseDartShooter reach it
-func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table g_flagTable with SetFlagTableBit / ClearFlagTableBit
-func_0013D868	AddIgnoredMaskedChild	appends (key, kind 0 MASKED_SLOT_IGNORED) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation skips such a slot, leaving the children matching the key alone
-func_0013D8B0	AddFlungMaskedChild	appends (key, kind 1 MASKED_SLOT_FLUNG) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation gives the children matching the key a random velocity and spin
-func_0013D900	AddHiddenAtRestMaskedChild	appends (key, kind 2 MASKED_SLOT_HIDDEN_AT_REST) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation adds the children matching the key back to their parent and stops them at rest
-func_0013D950	AddAtRestMaskedChild	appends (key, kind 3 MASKED_SLOT_AT_REST) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation stops the children matching the key at rest where they are
-func_0013D9A0	SetAcceptsPlayer	sets bit 0 of the accept mask 0x63C (clearing bit 3) or clears it and, when the mask is then 0, sets bit 3; IsObjectAccepted tests bit 0 against the controlled object
-func_0013D9E0	GetAcceptsPlayer	writes bit 0 of the accept mask 0x63C to the result
-func_0013D9F0	SetAcceptsFlaggedObjects	sets bit 2 of the accept mask 0x63C (clearing bit 3) or clears it and sets bit 3 when the mask is 0; IsObjectAccepted tests bit 2 against the class flag 0x20
-func_0013DA30	GetAcceptsFlaggedObjects	writes bit 2 of the accept mask 0x63C to the result
-func_0013DA48	AddAcceptedObjectId	appends an id to the list at 0x644 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted compares each with MatchesObjectId
-func_0013DA80	AddAcceptedKind	appends a kind to the list at 0x658 (up to 4) and sets bit 1 of the accept mask; IsObjectAccepted tests each with IsObjectOfKind
-func_0013DAB8	AddMaskedColliderListEntry	the setter RegisterObjectProperties registers: appends the value to the three-entry list at +0x66C (count +0x668) while there is room and sets bit 2 of the mask
-func_0013DAF0	GetMaskedColliderSoundParams	returns the pointer at 0x6B4, setting it up with InitSoundParams first when it is 0
-func_0013DB28	IsObjectAccepted	returns 1 when the mask 0x63C is 0, or bit 0 and the object is the controlled one, or bit 2 and its class flags have 0x20, or bit 1 and it matches an id of 0x644 or a kind of 0x658
+func_0013CCF8	InitBreakable	slot 0 of class 0x20: runs InitCollider, sets the floats 1.0, 0.8, 1.2 at 0x624..0x62C, f68C = 1, the four tint bytes and 0x2B4 to 16, takes a table id into 0x688 and sets 0x614 to -1
+func_0013CD80	LoadBreakable	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (FindFirstObjectById, or FindOrGroupTriggeredEffects when it is -1) into 0x618
+func_0013CDE8	CopyBreakable	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with CopyToFrontMemory
+func_0013CE40	StartBreakable	slot 16 of class 0x20: runs StartPlacedObject and queues TakeBreakableContents on the world with AppendQueuedCall
+func_0013CE80	TakeBreakableContents	the call StartBreakable queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3
+func_0013D068	UpdateBreakable	slot 17 of class 0x20: runs UpdateCollider, then when the flag at 0x678 is set clears it and calls the object's slot at 0x48 of its table
+func_0013D0B0	HandleBreakableEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
+func_0013D278	BreakOpen	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; BreakAlarmBox and ReleaseDartShooter reach it
+func_0013D820	SetBreakableBroken	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table g_flagTable with SetFlagTableBit / ClearFlagTableBit
+func_0013D868	AddIgnoredBreakableContent	appends (key, kind 0 BREAKABLE_CONTENT_IGNORED) to the at most 16 slots of a breakable counted at +0x550; BreakOpen skips such a slot, leaving the children matching the key alone
+func_0013D8B0	AddFlungBreakableContent	appends (key, kind 1 BREAKABLE_CONTENT_FLUNG) to the at most 16 slots of a breakable counted at +0x550; BreakOpen gives the children matching the key a random velocity and spin
+func_0013D900	AddHiddenAtRestBreakableContent	appends (key, kind 2 BREAKABLE_CONTENT_HIDDEN_AT_REST) to the at most 16 slots of a breakable counted at +0x550; BreakOpen adds the children matching the key back to their parent and stops them at rest
+func_0013D950	AddAtRestBreakableContent	appends (key, kind 3 BREAKABLE_CONTENT_AT_REST) to the at most 16 slots of a breakable counted at +0x550; BreakOpen stops the children matching the key at rest where they are
+func_0013D9A0	SetBreakableByPlayer	sets bit 0 of the accept mask 0x63C (clearing bit 3) or clears it and, when the mask is then 0, sets bit 3; CanObjectBreak tests bit 0 against the controlled object
+func_0013D9E0	GetBreakableByPlayer	writes bit 0 of the accept mask 0x63C to the result
+func_0013D9F0	SetBreakableByExplosives	sets bit 2 of the accept mask 0x63C (clearing bit 3) or clears it and sets bit 3 when the mask is 0; CanObjectBreak tests bit 2 against the class flag 0x20
+func_0013DA30	GetBreakableByExplosives	writes bit 2 of the accept mask 0x63C to the result
+func_0013DA48	AddBreakerId	appends an id to the list at 0x644 (up to 4) and sets bit 1 of the accept mask; CanObjectBreak compares each with MatchesObjectId
+func_0013DA80	AddBreakerKind	appends a kind to the list at 0x658 (up to 4) and sets bit 1 of the accept mask; CanObjectBreak tests each with IsObjectOfKind
+func_0013DAB8	AddBreakableAttackerKind	the setter RegisterObjectProperties registers: appends the value to the three-entry list at +0x66C (count +0x668) while there is room and sets bit 2 of the mask
+func_0013DAF0	GetBreakSoundParams	returns the pointer at 0x6B4, setting it up with InitSoundParams first when it is 0
+func_0013DB28	CanObjectBreak	returns 1 when the mask 0x63C is 0, or bit 0 and the object is the controlled one, or bit 2 and its class flags have 0x20, or bit 1 and it matches an id of 0x644 or a kind of 0x658
 func_0013DC38	UpdateDebris	slot 17 of class 0x27, the debris a breakable flings out or an explosive scatters: after the base update, moves state 1 (released) on to 2 once the game time since the stamp exceeds limit or restFrames reaches 2, via SetDebrisState
-func_0013DCA8	HandleDebrisNotification	slot 13 of class 0x27: runs the base message handler, then on message kind 0xF (OBJECT_NOTIFY_MASKED_RELEASED, the masked collider that held the piece releasing it in HandleMaskedColliderActivation) aimed at itself sets state 1
-func_0013DD08	TestDebrisIgnoresContact	slot 56 (ignoresContact, nonzero excludes the pair) of class 0x27: returns 0 for an object with flag bit 55 (tree-locked), 1 when acceptAll (+0x564) is set, otherwise ignores everything except another class 0x27 object, unless the holder's (+0x560, the masked collider that held it) +0x694 is set
+func_0013DCA8	HandleDebrisNotification	slot 13 of class 0x27: runs the base message handler, then on message kind 0xF (OBJECT_NOTIFY_RELEASED, the breakable that held the piece releasing it in BreakOpen) aimed at itself sets state 1
+func_0013DD08	TestDebrisIgnoresContact	slot 56 (ignoresContact, nonzero excludes the pair) of class 0x27: returns 0 for an object with flag bit 55 (tree-locked), 1 when acceptAll (+0x564) is set, otherwise ignores everything except another class 0x27 object, unless the holder's (+0x560, the breakable that held it) +0x694 is set
 func_0013DD78	SetDebrisState	changes the state word at +0x550 only when it differs, stamps the clock g_gameTime, and calls FadeOutPlacedObject with the fade-out time param (+0x55C) when the state becomes 2 (slot 17, the message handler and DetonateExplosive's scatter call it)
-func_0013DDB8	InitPlayerFlaggedCollider	slot 0 of class 0x21 (the parent of 0x22, 0x23 and 0x24): runs InitMaskedCollider, sets the accept mask to 5 (the player, bit 0, and flagged objects, bit 2, as IsObjectAccepted tests them) and 0x698 to -1
-func_0013DDF0	InitContactBreakable	slot 0 of class 0x25, the breakable that breaks when touched: runs InitMaskedCollider, sets the mask to 1 (Sly only), the mass scale at 0x6C0 to 1.0 and the two anchor presets 0x6C4 and 0x6C8 to -1
-func_0013DE38	LatchContactObject	a contact slot of class 0x25: when not held or busy and the other object of the contact passes IsObjectAccepted, applies the two anchor presets, sets busy 0x678 (so the next UpdateMaskedCollider breaks it open), keeps the object in 0x6CC and multiplies the mass by the scale at 0x6C0
-func_0013DEE8	HandleLandMineContact	slot 60 (+0x100) of class 0x26: LatchContactObject, then, unless held, keeps the other contact at +0x6D4 when it is of kind 5 and IsObjectAccepted
-func_0013DF68	UpdateLandMine	slot 17 (+0x54) of class 0x26: UpdateMaskedCollider, then, when the switched collider latched at +0x6D4 is still GetActiveControllable, applies it a hit of the HitKind at +0x6D0 (InitHitRequest, then its applyHit method), and clears it
+func_0013DDB8	InitStrikeBreakable	slot 0 of class 0x21 (the parent of 0x22, 0x23 and 0x24): runs InitBreakable, sets the accept mask to 5 (the player, bit 0, and flagged objects, bit 2, as CanObjectBreak tests them) and 0x698 to -1
+func_0013DDF0	InitContactBreakable	slot 0 of class 0x25, the breakable that breaks when touched: runs InitBreakable, sets the mask to 1 (Sly only), the mass scale at 0x6C0 to 1.0 and the two anchor presets 0x6C4 and 0x6C8 to -1
+func_0013DE38	HandleContactBreakableContact	a contact slot of class 0x25: when not held or busy and the other object of the contact passes CanObjectBreak, applies the two anchor presets, sets busy 0x678 (so the next UpdateBreakable breaks it open), keeps the object in 0x6CC and multiplies the mass by the scale at 0x6C0
+func_0013DEE8	HandleLandMineContact	slot 60 (+0x100) of class 0x26: HandleContactBreakableContact, then, unless held, keeps the other contact at +0x6D4 when it is of kind 5 and CanObjectBreak
+func_0013DF68	UpdateLandMine	slot 17 (+0x54) of class 0x26: UpdateBreakable, then, when the switched collider latched at +0x6D4 is still GetActiveControllable, applies it a hit of the HitKind at +0x6D0 (InitHitRequest, then its applyHit method), and clears it
 func_0013DFD8	CollectTreeNodeSpans	queries a collider's tree nodes for spans, writing up to a maximum of 0x70-byte records and returning their count: the tree case of CollectColliderSpans, FindFirstFreeSpan, CollectEdgeContacts and CollectMeshHits
 func_0013E430	QueryPlaneTreePoint	walks a plane tree from the node, descending above or below by the signed distance of the point and recursing into both sides within eps, collecting the leaves into the output cursor; returns the combined side result (2 when inside every plane)
 func_0013E658	FindPlaneTreeNodeForPoint	follows the nodes' plane tests (dot of the point with the plane normal minus its offset against 1e-4) down the first or second child link and returns the node where the walk ends, 0 when it runs out; collider tests call it with the point and a collider's tree
 func_0013E6C8	CloneTreeNodes	copies the counts of a node tree, allocates count * 12 bytes and rebases each node's face, back and front pointers onto the new array
-func_0013E7C0	ResolveZoneObjects	for each id of a counted list finds the object (FindFirstObjectById kind 0x104) and appends it to the queue with AppendToQueuedObjects
+func_0013E7C0	FindTriggerClips	for each id of a counted list finds the object (FindFirstObjectById kind 0x104) and appends it to the queue with AddTriggerClip
 func_0013E868	IsObjectInIdList	walks a counted list of ids from the end and returns 1 when MatchesObjectId says the object has one of them
-func_0013E8D8	AppendToQueuedObjects	appends a value to the 16-entry queue at +0x44 of a zone pair and returns whether room remains
-func_0013E8F8	AppendToObjectQueue	appends a value to a counted 16-entry queue (count, values) and returns whether room remains
-func_0013E918	InitZoneRecord	takes a table id into flagIndex with TakeFlagTableIndex and sets 0x140 to -1
-func_0013E950	CollectZoneChildren	walks the owner's children, sets the zone's owner and queues each whose class flag 0x40 is set and that is in neither pair list
-func_0013EA38	StartZoneRecord	the zone record's start (called by StartTriggerVolume): sets mode -1, resolves both pairs' objects with ResolveZoneObjects and, when its flag-table bit is set, schedules DeferZoneRecordActivation
-func_0013EAE0	DeferZoneRecordActivation	called with mode 0 it queues itself on the owner's world (AppendQueuedCall, kind 0xC); called back it runs ActivateZoneRecord on the zone record
-func_0013EB30	SetZoneEntry	passes the zone's keyed table at 0x14C (8 entries, count 0x148) and four arguments to UpsertKeyedEntry
-func_0013EB68	SetZoneMode	changes the zone's mode (0x12C), stamps the clock, resets the owner's rest count and runs the enter step on 0 to 1 and the leave step on a change to 0
-func_0013EC00	UpsertKeyedEntry	finds the 16-byte entry whose first key matches and second key matches or is -1 and stores a value in one of two fields by a flag, else appends a new entry (up to the capacity)
-func_0013ECB0	SetGatheredWalkerTargets	for each 16-byte entry gathers the objects of the entry's id (GatherObjectsWithId, kind 0x304), finds the handle the entry names and gives it the target at +8 (flag set) or +0xC with SetStateWalkerTarget; RunZoneRecordEntries, SetAlarmState and others call it
-func_0013ED90	RunZoneRecordEntries	plays each queued animation entry of the zone record's pair (FindOrCreateSeekedAnimationPlayer, direction from the time at 0x118), sets the walker targets of the table at 0x14C (SetGatheredWalkerTargets) and steps the sequence at 0x140; ActivateZoneRecord passes pair 0, DeactivateZoneRecord pair 1
-func_0013EF50	ActivateZoneRecord	sends the owner script event 2 (0x16 when forced), plays the sound when 0x134 is clear, runs the entries of pair 0, sets zone mode 2 unless 0x13C is set, sets the flag bit 0x120 and sends the owner notice 0xC; SetZoneMode and DeferZoneRecordActivation call it
-func_0013F070	DeactivateZoneRecord	sends the owner script event 3, runs the entries of pair 1 (RunZoneRecordEntries) and sends the owner notice 13; SetZoneMode calls it
-func_0013F0E0	InitSwitch	slot 0 of class 0x28, the switch: runs InitCollider and InitZoneRecord on the zone record at 0x554; the class turns on when slid or turned to its second marker, pressed by an accepted object, struck by an event or pulled by Sly swinging on its hook (UpdateSwitch, HandleSwitchEvent), and its record then plays clips on other objects and sends their state walkers to states (RunZoneRecordEntries)
-func_0013F110	LoadSwitch	slot 10 of class 0x28: runs LoadCollider then CollectZoneChildren on the zone record
+func_0013E8D8	AddTriggerClip	appends a value to the 16-entry queue at +0x44 of a trigger side and returns whether room remains
+func_0013E8F8	AddTriggerClipId	appends a value to a counted 16-entry queue (count, values) and returns whether room remains
+func_0013E918	InitTrigger	takes a table id into flagIndex with TakeFlagTableIndex and sets 0x140 to -1
+func_0013E950	LoadTrigger	walks the owner's children, sets the trigger's owner and queues each whose class flag 0x40 is set and that is in neither pair list
+func_0013EA38	StartTrigger	the trigger's start (called by StartTriggerVolume): sets mode -1, resolves both pairs' objects with FindTriggerClips and, when its flag-table bit is set, schedules RestoreTrigger
+func_0013EAE0	RestoreTrigger	called with mode 0 it queues itself on the owner's world (AppendQueuedCall, kind 0xC); called back it runs TurnTriggerOn on the trigger
+func_0013EB30	SetTriggerWalkerTarget	passes the trigger's keyed table at 0x14C (8 entries, count 0x148) and four arguments to SetWalkerTarget
+func_0013EB68	SetTriggerMode	changes the trigger's mode (0x12C), stamps the clock, resets the owner's rest count and runs the enter step on 0 to 1 and the leave step on a change to 0
+func_0013EC00	SetWalkerTarget	finds the 16-byte entry whose first key matches and second key matches or is -1 and stores a value in one of two fields by a flag, else appends a new entry (up to the capacity)
+func_0013ECB0	SendWalkersToTargets	for each 16-byte entry gathers the objects of the entry's id (GatherObjectsWithId, kind 0x304), finds the handle the entry names and gives it the target at +8 (flag set) or +0xC with SetStateWalkerTarget; RunTriggerSide, SetAlarmState and others call it
+func_0013ED90	RunTriggerSide	plays each queued animation entry of the trigger's pair (FindOrCreateSeekedAnimationPlayer, direction from the time at 0x118), sets the walker targets of the table at 0x14C (SendWalkersToTargets) and steps the sequence at 0x140; TurnTriggerOn passes pair 0, TurnTriggerOff pair 1
+func_0013EF50	TurnTriggerOn	sends the owner script event 2 (0x16 when forced), plays the sound when 0x134 is clear, runs the entries of pair 0, sets zone mode 2 unless 0x13C is set, sets the flag bit 0x120 and sends the owner notice 0xC; SetTriggerMode and RestoreTrigger call it
+func_0013F070	TurnTriggerOff	sends the owner script event 3, runs the entries of pair 1 (RunTriggerSide) and sends the owner notice 13; SetTriggerMode calls it
+func_0013F0E0	InitSwitch	slot 0 of class 0x28, the switch: runs InitCollider and InitTrigger on the trigger at 0x554; the class turns on when slid or turned to its second marker, pressed by an accepted object, struck by an event or pulled by Sly swinging on its hook (UpdateSwitch, HandleSwitchEvent), and its record then plays clips on other objects and sends their state walkers to states (RunTriggerSide)
+func_0013F110	LoadSwitch	slot 10 of class 0x28: runs LoadCollider then LoadTrigger on the trigger
 func_0013F140	AddSwitchSlidePoint	appends a slider's 16-byte point to the switch's list at 0x7C0 (count 0x7B4), or puts it first, moving the others up, when the marker matches id 0x200 (the off end); StartSwitch calls it for each point marker child of a slider
 func_0013F1D8	AddSwitchLeverRotation	AddSwitchSlidePoint's counterpart for a lever's 0x30-byte rotations at 0x7F0 (count 0x7E0): appends a copy of the argument, or puts it first and moves the others up (MoveMemory) when the marker matches id 0x200 (MatchesObjectId); StartSwitch calls it, and FindNearestSwitchLeverRotation reads the rotations
-func_0013F290	StartSwitch	slot 16 of class 0x28: starts the placed object and the zone record (off), takes a slider's point markers or a lever's rotation markers and the hook child, then sets a slider's limit normals along its points or a lever's from the first and last rotations across its hinge axis
+func_0013F290	StartSwitch	slot 16 of class 0x28: starts the placed object and the trigger (off), takes a slider's point markers or a lever's rotation markers and the hook child, then sets a slider's limit normals along its points or a lever's from the first and last rotations across its hinge axis
 func_0013F6C0	CopySwitch	slot 9 of class 0x28: keeps the record's flagIndex across the base copy and sets the record's owner to itself
-func_0013F6F8	SetSwitchMode	calls SetZoneMode on the switch's zone record at 0x554
+func_0013F6F8	SetSwitchMode	calls SetTriggerMode on the switch's trigger at 0x554
 func_0013F718	PassesSwitchFilters	returns 1 when the object is in the required id list (or not in the excluded one) and has a required kind (or not an excluded one), by the four counted lists at 0x720..0x790; UpdateSwitch asks it of what touches a pressure plate (kind 2)
 func_0013F8A0	FindNearestSwitchSlidePoint	scans a slider's points (count at +0x7B4, 16-byte points from +0x7C0) for the one nearest its position at +0x100, returns its index and writes the distance through the pointer, 0 when the list is empty
 func_0013F940	FindNearestSwitchLeverRotation	measures each of a lever's 0x30-byte rotations at 0x7F0 against its own rotation (the largest rotation cosine of the product, GetMatrixRotationCosine) and returns that index, writing the angle (Arccosine) to out
@@ -63,23 +63,23 @@ func_0013FA10	StepSwitch	slot 28 of class 0x28: runs StepCollider then springs a
 func_0013FAE8	RebuildSwitchLimitContacts	slot 64 (0x110, the slot ReleasePlayerContacts fills for the player) of class 0x28: frees the switch's extra contacts and, when a slider or lever is past one of its two limits, makes a bounceless wall contact (kind 10) along that limit's normal
 func_0013FD20	UpdateSwitch	slot 17 of class 0x28: runs the base update then picks the next mode by the zone mode and the switch's kind (slider and lever by the end they are near, pressure plate by contact, hook by Sly swinging on it, done timing out to resetting) and sets it with SetSwitchMode
 func_00140028	HandleSwitchEvent	slot 45 (0xC4, handleEvent) of class 0x28: runs HandleObjectEvent and, when it returned non-zero, the event is not absorbed (bit 4), the kind is struck (3) and the zone mode is off, turns the switch on (SetSwitchMode 1)
-func_001400A8	InitTriggerVolume	slot 0 of class 0x29, the trigger volume: runs InitCollider, initializes the embedded zone record (InitZoneRecord), leaves the volume out of collider queries (COLLIDER_FLAG_PART_UNTOUCHABLE) and locks both anchors; the class turns on while a watched object is inside its sphere or plane tree (UpdateTriggerVolume)
-func_00140100	LoadTriggerVolume	slot 10 of class 0x29: runs LoadCollider, collects the embedded zone record's clips (CollectZoneChildren) and keeps the record on (staysActive) when the volume reports who is inside (0x790)
-func_00140140	StartTriggerVolume	slot 16 of class 0x29: runs the base start, starts the zone record (StartZoneRecord) off, looks each loaded id up in the world into the watched objects, and watches the active switched collider (the body the player controls) when there are no ids
+func_001400A8	InitTriggerVolume	slot 0 of class 0x29, the trigger volume: runs InitCollider, initializes the embedded trigger (InitTrigger), leaves the volume out of collider queries (COLLIDER_FLAG_PART_UNTOUCHABLE) and locks both anchors; the class turns on while a watched object is inside its sphere or plane tree (UpdateTriggerVolume)
+func_00140100	LoadTriggerVolume	slot 10 of class 0x29: runs LoadCollider, collects the embedded trigger's clips (LoadTrigger) and keeps the record on (staysActive) when the volume reports who is inside (0x790)
+func_00140140	StartTriggerVolume	slot 16 of class 0x29: runs the base start, starts the trigger (StartTrigger) off, looks each loaded id up in the world into the watched objects, and watches the active switched collider (the body the player controls) when there are no ids
 func_00140200	CopyTriggerVolume	slot 9 of class 0x29: keeps zone.flagIndex across the collider copy and points zone.owner back at itself
-func_00140238	SetTriggerVolumeMode	passes its zone record (+0x5C0) and the mode on to SetZoneMode; StartTriggerVolume calls it with 0
+func_00140238	SetTriggerVolumeMode	passes its trigger (+0x5C0) and the mode on to SetTriggerMode; StartTriggerVolume calls it with 0
 func_00140258	UpdateTriggerVolume	slot 17 of class 0x29 (inherited by 0x2A): done times out to on or off; while off or on the volume is on when a watched object (or the active switched collider) is inside its sphere or plane tree, and a reporting volume keeps who is inside and raises SCRIPT_EVENT_INSIDE_CHANGED
 func_00140550	ListTriggerVolumeInside	script getter: appends each object inside a reporting trigger volume (0x59C, count 0x598) to the script list (AppendPropertyToScriptList), 0 as soon as one is refused, else 1
-func_001405D0	AppendZoneFirstQueue	appends a value to the first queue (+0x08) of a zone record (AppendToObjectQueue)
-func_001405F0	AppendSwitchFirstQueue	AppendZoneFirstQueue on the zone record at +0x554 of a switch: a clip id it plays when it turns on
-func_00140618	AppendTriggerVolumeFirstQueue	AppendZoneFirstQueue on the zone record at +0x5C0 of a trigger volume: a clip id it plays when it turns on
-func_00140640	AppendZoneSecondQueue	appends a value to the second queue (+0x90) of a zone record (AppendToObjectQueue)
-func_00140660	AppendSwitchSecondQueue	AppendZoneSecondQueue on the zone record of a switch: a clip id it plays when it turns off
-func_00140688	AppendTriggerVolumeSecondQueue	AppendZoneSecondQueue on the zone record at +0x5C0 of a trigger volume: a clip id it plays when it turns off
-func_001406B0	AddSwitchIncludedId	appends its argument to idsIn (count at 0x720) of a switch: ids that may press it (PassesSwitchFilters)
-func_001406D0	AddSwitchExcludedId	appends its argument to idsOut (count at 0x744) of a switch: ids that may not press it
-func_001406F0	AddSwitchIncludedKind	appends its argument to kindsIn (count at 0x768) of a switch: classes that may press it
-func_00140710	AddSwitchExcludedKind	appends its argument to kindsOut (count at 0x78C) of a switch: classes that may not press it
+func_001405D0	AddTriggerOnClipId	appends a value to the first queue (+0x08) of a trigger (AddTriggerClipId)
+func_001405F0	AddSwitchOnClipId	AddTriggerOnClipId on the trigger at +0x554 of a switch: a clip id it plays when it turns on
+func_00140618	AddTriggerVolumeOnClipId	AddTriggerOnClipId on the trigger at +0x5C0 of a trigger volume: a clip id it plays when it turns on
+func_00140640	AddTriggerOffClipId	appends a value to the second queue (+0x90) of a trigger (AddTriggerClipId)
+func_00140660	AddSwitchOffClipId	AddTriggerOffClipId on the trigger of a switch: a clip id it plays when it turns off
+func_00140688	AddTriggerVolumeOffClipId	AddTriggerOffClipId on the trigger at +0x5C0 of a trigger volume: a clip id it plays when it turns off
+func_001406B0	AddSwitchIncludedId	appends its argument to includedIds (count at 0x720) of a switch: ids that may press it (PassesSwitchFilters)
+func_001406D0	AddSwitchExcludedId	appends its argument to excludedIds (count at 0x744) of a switch: ids that may not press it
+func_001406F0	AddSwitchIncludedKind	appends its argument to includedKinds (count at 0x768) of a switch: classes that may press it
+func_00140710	AddSwitchExcludedKind	appends its argument to excludedKinds (count at 0x78C) of a switch: classes that may not press it
 func_00140730	AddTriggerVolumeWatchedId	appends its argument to the trigger volume's ids at 0x554 (count 0x550), which StartTriggerVolume looks up as the objects it watches; its address is stored by the code at 0x10B850 among the script built-ins
-func_00140750	SetSwitchWalkerTarget	SetZoneEntry on the zone record at +0x554 of a switch, its four arguments passed through: an object's state walker and the state it goes to when the switch turns on or off
-func_00140770	SetTriggerVolumeWalkerTarget	SetZoneEntry on the zone record at +0x5C0 of a trigger volume, its four arguments passed through
+func_00140750	SetSwitchWalkerTarget	SetTriggerWalkerTarget on the trigger at +0x554 of a switch, its four arguments passed through: an object's state walker and the state it goes to when the switch turns on or off
+func_00140770	SetTriggerVolumeWalkerTarget	SetTriggerWalkerTarget on the trigger at +0x5C0 of a trigger volume, its four arguments passed through

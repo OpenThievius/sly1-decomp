@@ -81,7 +81,7 @@
 #include "pal_text.h"
 
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
-#define PAL_AUTOSAVE_VOICE_RECORD 6
+#define PAL_AUTOSAVE_VOICE_KEY 6
 #endif
 
 // The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX); the
@@ -136,7 +136,7 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT = 27,
 };
 
-// The pause menu's font and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
+// The pause menu's font and the chest hunt manager that LEVEL_TREASURE_IN_THE_DEPTHS
 // is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
 #define CHEST_HUNT_MANAGER_CLASS_ID 0x5F
@@ -399,7 +399,7 @@ char* g_speakerChoiceTexts[] = { "Speakers: Stereo", "Speakers: Mono" };
 char* g_lookControlChoiceTexts[] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
 char* g_turretControlChoiceTexts[] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
 char* g_jetPackControlChoiceTexts[] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
-KeyRecord g_pauseStreamKey = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
+DiscFileKey g_pauseStreamKey = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
 ChoiceLabels g_choiceTextSets[] = {
     { 0, NULL },
     { 0, NULL },
@@ -646,7 +646,7 @@ char* GetMenuChoiceLabel(s32 index)
 void FormatGameSummary(GameProgress* self, char* dst)
 {
     s32 percent = ComputeCompletionPercent(self);
-    void* levelName = GetLevelName(LEVEL_KEY(self->episodeIndex, self->levelIndex));
+    void* levelName = GetLevelName(LEVEL_ID(self->episodeIndex, self->levelIndex));
     s32 minutes = (s32)(self->totalTime * (1.0f / 60.0f)); // the time is in seconds
     s32 shownMinutes = minutes > 0 ? minutes : 1;
     FormatToString(dst, "%d%% - %s - %d:%02d", percent, levelName, shownMinutes / 60, shownMinutes % 60);
@@ -692,8 +692,8 @@ void BuildPauseMenuPage(PauseMenu* self)
                 show = 1;
                 break;
             case PAUSE_MENU_CHOICE_RESTART_RACE: {
-                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-                if (levelKey != LEVEL_KEY_RACE_A && levelKey != LEVEL_KEY_RACE_B) {
+                s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+                if (levelKey != LEVEL_AT_THE_DOG_TRACK && levelKey != LEVEL_A_DESPERATE_RACE) {
                     show = 0;
                     break;
                 }
@@ -712,9 +712,9 @@ void BuildPauseMenuPage(PauseMenu* self)
                 show = g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
-                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+                s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
                 show = 0;
-                if (levelKey == LEVEL_KEY_PIRANHA_LAKE || levelKey == LEVEL_KEY_DOWN_HOME_COOKING || levelKey == LEVEL_KEY_BURNING_RUBBER) {
+                if (levelKey == LEVEL_PIRANHA_LAKE || levelKey == LEVEL_DOWN_HOME_COOKING || levelKey == LEVEL_BURNING_RUBBER) {
                     show = 1;
                 }
                 break;
@@ -856,8 +856,8 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             // Restart Race: in the two race levels while the player is still racing.
             case PAUSE_MENU_CHOICE_RESTART_RACE: {
-                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-                if (levelKey != LEVEL_KEY_RACE_A && levelKey != LEVEL_KEY_RACE_B) {
+                s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+                if (levelKey != LEVEL_AT_THE_DOG_TRACK && levelKey != LEVEL_A_DESPERATE_RACE) {
                     show = 0;
                     break;
                 }
@@ -878,9 +878,9 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             // Restart Level: in Piranha Lake, Down Home Cooking and Burning Rubber only.
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
-                s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+                s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
                 show = 0;
-                if (levelKey == LEVEL_KEY_PIRANHA_LAKE || levelKey == LEVEL_KEY_DOWN_HOME_COOKING || levelKey == LEVEL_KEY_BURNING_RUBBER) {
+                if (levelKey == LEVEL_PIRANHA_LAKE || levelKey == LEVEL_DOWN_HOME_COOKING || levelKey == LEVEL_BURNING_RUBBER) {
                     show = 1;
                 }
                 break;
@@ -1123,7 +1123,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
         if (HasStreamVoice()) {
             return;
         }
-        StartStreamVoice(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD));
+        StartStreamVoice(GetWorldVoiceKey(PAL_AUTOSAVE_VOICE_KEY));
         self->sound = HasStreamVoice();
         break;
 #endif
@@ -1151,8 +1151,8 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
 {
     if (self->open == open) return;
     if (open != 0) {
-        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
+        s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_A_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_binocucomScreen.sequence) {
@@ -1167,8 +1167,8 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-        if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
+        s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+        if (levelKey == LEVEL_A_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (g_binocucomScreen.sequence) {
@@ -1187,12 +1187,12 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
 
 // Leaves the level from the pause menu (Restart and Exit choices), in a fade style: restart
 // reloads the level just played (showing the lives counter); otherwise BeginLevelExit takes the
-// player out. In LEVEL_KEY_CHEST_HUNT, leaving hands over to its chest hunt manager instead.
+// player out. In LEVEL_TREASURE_IN_THE_DEPTHS, leaving hands over to its chest hunt manager instead.
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 {
     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-    s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
-    if (levelKey == LEVEL_KEY_CHEST_HUNT) {
+    s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+    if (levelKey == LEVEL_TREASURE_IN_THE_DEPTHS) {
         if (restart != 0) {
             FadeRequest request;
             request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -1246,14 +1246,14 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     // The four counter captions show on the main page, except in seven levels (the chest hunt, the
     // two races, the three restartable levels and Bentley Comes Through).
     s32 showCounters = 0;
-    switch (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex)) {
-    case LEVEL_KEY_CHEST_HUNT:
-    case LEVEL_KEY_RACE_A:
-    case LEVEL_KEY_PIRANHA_LAKE:
-    case LEVEL_KEY_DOWN_HOME_COOKING:
-    case LEVEL_KEY_RACE_B:
-    case LEVEL_KEY_BURNING_RUBBER:
-    case LEVEL_KEY_BENTLEY_COMES_THROUGH:
+    switch (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex)) {
+    case LEVEL_TREASURE_IN_THE_DEPTHS:
+    case LEVEL_AT_THE_DOG_TRACK:
+    case LEVEL_PIRANHA_LAKE:
+    case LEVEL_DOWN_HOME_COOKING:
+    case LEVEL_A_DESPERATE_RACE:
+    case LEVEL_BURNING_RUBBER:
+    case LEVEL_BENTLEY_COMES_THROUGH:
         break;
     default:
         showCounters = self->page == PAUSE_MENU_PAGE_PAUSED;
@@ -1486,7 +1486,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     case PAUSE_MENU_PAGE_FORMATTING:
         if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
-                StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
+                StartBackgroundJob(&g_backgroundJob, CreateMemoryCardSaveFiles, &g_memoryCard);
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_FORMAT_FAILED);
@@ -2140,7 +2140,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
-                    StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);
+                    StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, &g_memoryCard);
                 }
             } else {
                 StartPauseMenuExitFade();
@@ -2180,7 +2180,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
-        StartLevelFade(LookupLevelInfo(LEVEL_KEY_PARIS), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
+        StartLevelFade(GetLevelFileKey(LEVEL_PARIS_FRANCE), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
         return;
     // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:
@@ -2199,14 +2199,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // closes the card dialog.
     case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
+            StartBackgroundJob(&g_backgroundJob, RunMemoryCardFormatJob, &g_memoryCard);
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_FORMATTING);
             return;
         }
         goto closeCardDialog;
     case PAUSE_MENU_PAGE_NO_SAVE_FILE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
+            StartBackgroundJob(&g_backgroundJob, CreateMemoryCardSaveFiles, &g_memoryCard);
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             return;
         }
@@ -2245,7 +2245,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         if (slot->data.totalTime == 0.0f) {
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             g_memoryCard.saveSlot = slot;
-            ApplyMemoryCardImage(&g_memoryCard);
+            LoadGameFromMemoryCardSlot(&g_memoryCard);
             ResumeAtSavedLevel();
             return;
         }
@@ -2255,7 +2255,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_LOAD_GAME:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         g_memoryCard.saveSlot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
-        ApplyMemoryCardImage(&g_memoryCard);
+        LoadGameFromMemoryCardSlot(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
     // Save game: a free slot saves at once, a used one asks to overwrite.
@@ -2273,7 +2273,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
-                StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, card);
+                StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, card);
             }
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
@@ -2284,7 +2284,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // Erase? Yes erases the slot.
     case PAUSE_MENU_PAGE_CONFIRM_ERASE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            StartBackgroundJob(&g_backgroundJob, (void*)WriteSelectedMemoryCardSlot, &g_memoryCard);
+            StartBackgroundJob(&g_backgroundJob, EraseMemoryCardSlot, &g_memoryCard);
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_ERASING);
             return;
         }
@@ -2307,7 +2307,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             g_savingIconElement.vt->show(&g_savingIconElement);
             break;
         }
-        StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);
+        StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, &g_memoryCard);
         return;
     }
     }

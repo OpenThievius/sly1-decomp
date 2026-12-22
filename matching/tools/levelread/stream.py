@@ -154,8 +154,8 @@ class Stream:
         self.skip(self.u16())
 
     def key_record(self):
-        """ReadOptionalKeyRecord: a 32-byte disc record; (sector, size) it names, or None when its
-        size is 0 (wordB ^ maskB)."""
+        """ReadOptionalDiscFileKey: a 32-byte disc record; (sector, size) it names, or None when its
+        size is 0 (wordB ^ sizeMask)."""
         return decode_key_record(self.bytes(32))
 
 

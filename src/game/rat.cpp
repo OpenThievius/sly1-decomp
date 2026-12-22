@@ -530,7 +530,7 @@ void SetRatState(Rat* self, s32 state)
         break;
     case RAT_STATE_CAUGHT:
         StartSoundEffect(RAT_SOUND_CAUGHT, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
+        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->desc->removeFromParent(self);
         break;
     case RAT_STATE_HIDDEN:

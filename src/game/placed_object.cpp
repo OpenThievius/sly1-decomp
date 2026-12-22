@@ -152,14 +152,14 @@ OutlinePulse g_outlinePulsePresets[OUTLINE_PULSE_PRESET_COUNT] = {
     { 5, { 300.0f, 255.0f, 255.0f, 0.0f }, { 300.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
 };
 
-// The activation handler of an alarm box: unless it is held, tells its alarm that one more box is
+// The breakOpen method of an alarm box: unless it is already broken, tells its alarm that one more box is
 // broken, then breaks open like any breakable.
 void BreakAlarmBox(AlarmBox* object)
 {
-    if (!object->hold) {
+    if (!object->broken) {
         CountBrokenAlarmBox(object->alarm);
     }
-    HandleMaskedColliderActivation(object);
+    BreakOpen(object);
 }
 
 // Sets the alarm an alarm box belongs to.
@@ -228,7 +228,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
         if (found && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
             AlarmBox* alarmBox = (AlarmBox*)found;
-            alarmBox->descriptor()->handleActivation(alarmBox);
+            alarmBox->descriptor()->breakOpen(alarmBox);
         }
     }
 }
@@ -289,9 +289,9 @@ void SetAlarmState(Alarm* self, s32 state)
     case ALARM_STATE_SOUNDING:
         StopSoundRecord(self->siren, 0);
         ReleaseSoundLevel(self->alertSoundLevel);
-        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
+        SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
-            ReleaseCounterRef(&g_sprintSpeedUpCounter);
+            DecrementCounter(&g_sprintSpeedUpCounter);
         }
         break;
     }
@@ -326,7 +326,7 @@ void SetAlarmState(Alarm* self, s32 state)
         }
         self->alertSoundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
         SwitchAlarmDevicesToAlarm(self);
-        SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
+        SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
         IncrementCounter(&g_sprintSpeedUpCounter);
         break;
@@ -421,7 +421,7 @@ void AddAlarmGuardId(Alarm* self, s32 id)
 // its graph's id, -1 for any.
 void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, onState, id, key, state);
+    SetWalkerTarget(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, onState, id, key, state);
 }
 
 // Lists the alarm's devices for a script; false once the list refuses one.
@@ -534,7 +534,7 @@ void RegisterPlacedObject(PlacedObject* self)
             self->clusterOwner = self;
             self->cluster.head = self->cluster.tail = self;
             while (--i >= 0) {
-                MergeObjectGroupMembers(world, self->activationGroups[i]);
+                MergeActivationGroup(world, self->activationGroups[i]);
             }
         }
     } else {
@@ -3915,7 +3915,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
         switch (event->kind) {
         case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
-            ReadOptionalKeyRecord(stream, &event->firstArg.keyRecord);
+            ReadOptionalDiscFileKey(stream, &event->firstArg.fileKey);
             break;
         case ANIM_EVENT_PLAY_SOUND: {
             SoundChoice choice;
@@ -3988,8 +3988,8 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             event->secondArg.fade->arrivalPointId = ReadStreamS16(stream);
             event->secondArg.fade->arrivalScopeId = OBJECT_ID_NONE;
             event->secondArg.fade->flags = 0;
-            event->secondArg.fade->key = (IdentityKey*)AllocateZeroedFrontMemory(sizeof(IdentityKey));
-            ReadStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);
+            event->secondArg.fade->key = (DiscFileKey*)AllocateZeroedFrontMemory(sizeof(DiscFileKey));
+            ReadStreamBytes(stream, sizeof(DiscFileKey), (DiscFileKey*)event->secondArg.fade->key);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
             event->firstArg.i = ReadStreamU8(stream);
@@ -4244,7 +4244,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     for (s32 j = 0; j < player->roots.count; j++) {
         player->roots.objects[j]->flags &= ~PLACED_FLAG_ROOT_TAKEN;
     }
-    RegisterObjectGroup(world, &player->roots);
+    RegisterActivationGroup(world, &player->roots);
     if (self->padSelect) {
         SetAnimationPlayerPadSelect(player, 1);
     }
@@ -4721,7 +4721,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         break;
     case ANIM_EVENT_START_VOICE:
-        StartStreamVoice(event->firstArg.keyRecord);
+        StartStreamVoice(event->firstArg.fileKey);
         break;
     case ANIM_EVENT_STOP_VOICE:
         StopStreamVoice();
@@ -5154,7 +5154,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         HideLetterbox(world);
         break;
     case ANIM_EVENT_QUEUE_MOVIE:
-        QueueMovie(&g_moviePlayer, event->firstArg.keyRecord);
+        QueueMovie(&g_moviePlayer, event->firstArg.fileKey);
         break;
     case ANIM_EVENT_SHOW_CREDITS:
         g_itemColumn.vt->setClock(&g_itemColumn, &self->time);
@@ -5287,7 +5287,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_STOPPED, self);
     ReleaseCallRecords(world, self->callbacks);
     self->callbacks = NULL;
-    UnregisterObjectGroup(world, &self->roots);
+    UnregisterActivationGroup(world, &self->roots);
     SetAnimationPlayerPadSelect(self, 0);
     RemoveQueuedCalls(world, QUEUED_CALL_MATCH_ARG, NULL, self, -1, 0);
     RemoveFromList(&anim->players, self);
@@ -5906,10 +5906,10 @@ StreamReader::~StreamReader()
     CloseStreamReader(this);
 }
 
-// Opens a stream of the disc data of a key (its first sector and byte count).
-s32 OpenSectorStreamRange(StreamReader* self, KeyId* pair)
+// Opens a stream over a file of the disc.
+s32 OpenSectorStreamRange(StreamReader* self, DiscFileRange* range)
 {
-    return OpenSectorStream(self, pair->first, pair->second);
+    return OpenSectorStream(self, range->sector, range->size);
 }
 
 // Opens a stream of size bytes of disc data from a sector and starts reading; always true.

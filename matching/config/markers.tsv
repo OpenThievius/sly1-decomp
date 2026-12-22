@@ -34,13 +34,13 @@ src/game/font.cpp	#endif	5	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0015C630);\n\
 src/game/font.cpp	}	202	s8 g_fontEscapeKeys[] = "02134";	\nLINKER_REMNANT(func_0015E678);\n\n	\n
 src/game/game_progress.cpp	}	59	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160090);\n\n	\n
 src/game/game_progress.cpp	}	68	#endif	\nLINKER_REMNANT(func_eu_00160710);\n	\n
-src/game/game_progress.cpp	#endif	8	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160178);\n\n	\n
-src/game/game_progress.cpp	}	83	u32 GetLevelFlags(s32 id)	\nLINKER_REMNANT(func_001601D0);\n\n	\n
-src/game/game_progress.cpp	}	126	#define PLAYED_FLAG_FIRST_ID 0x33B	\nLINKER_REMNANT(func_00160C90);\n\n	\n
-src/game/game_progress.cpp	}	168	void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)	\nLINKER_REMNANT(func_00161760);\n\n	\n
-src/game/game_progress.cpp	}	170	void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)	\nLINKER_REMNANT(func_00161858);\n\n	\n
-src/game/game_progress.cpp	}	172	void AddGifImageTag(GifWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n
-src/game/game_progress.cpp	}	202	void SetVertexColor(VertexBatch* batch, void* color)	\nLINKER_REMNANT(func_001626A0);\n\n	\n
+src/game/game_progress.cpp	#endif	9	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160178);\n\n	\n
+src/game/game_progress.cpp	}	80	u32 GetLevelGoals(s32 id)	\nLINKER_REMNANT(func_001601D0);\n\n	\n
+src/game/game_progress.cpp	}	121	#define PLAYED_FLAG_FIRST_ID 0x33B	\nLINKER_REMNANT(func_00160C90);\n\n	\n
+src/game/game_progress.cpp	}	161	void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)	\nLINKER_REMNANT(func_00161760);\n\n	\n
+src/game/game_progress.cpp	}	163	void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)	\nLINKER_REMNANT(func_00161858);\n\n	\n
+src/game/game_progress.cpp	}	165	void AddGifImageTag(GifWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n
+src/game/game_progress.cpp	}	195	void SetVertexColor(VertexBatch* batch, const Rgba* color)	\nLINKER_REMNANT(func_001626A0);\n\n	\n
 src/game/guard_squad.cpp	}	73		\nLINKER_REMNANT(func_001CC3F8);\n	
 src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
 src/game/iop_commands.cpp	}	18	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
@@ -71,9 +71,9 @@ src/game/matrix.cpp	}	12	void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat
 src/game/matrix.cpp	}	23	f32 GetMatrixRotationCosine(const Mat3* m)	\nLINKER_REMNANT(func_00188CC8);\n\n	\n
 src/game/matrix.cpp	}	30	void MatrixToEulerAngles(const Mat3* self, Vec4* out)	\nLINKER_REMNANT(func_00188FD0);\n\n	\n
 src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* a, f32* b)	\nLINKER_REMNANT(func_00189430);\n\n	\n
-src/game/memory_card.cpp	}	88	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
-src/game/memory_card.cpp	}	109	s32 ReadMemoryCardFile(MemoryCard* owner, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
-src/game/memory_card.cpp	}	112		\nLINKER_REMNANT(func_0018D408);\n	
+src/game/memory_card.cpp	}	93	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
+src/game/memory_card.cpp	}	119	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
+src/game/memory_card.cpp	}	122		\nLINKER_REMNANT(func_0018D408);\n	
 src/game/movie_player.cpp	#endif	25		\nLINKER_REMNANT(func_0018F938);\n	
 src/game/mz_ruby_boss.cpp	}	127		\nLINKER_REMNANT(func_001ED638);\n	
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
@@ -102,7 +102,7 @@ src/game/sound_system.cpp	}	91	s32 IsSoundEmitterUpdateDisabled(void) { return g
 src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapAsciiToShiftJis(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
 src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_REMNANT(func_001B5E98);\n\n	\n
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
-src/game/switch.cpp	}	130	sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
+src/game/switch.cpp	}	123	FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
 src/game/switched_collider.cpp	}	43	void SetControllableEnabled(Controllable* self, s32 enabled)	\nLINKER_REMNANT(func_00192988);\n\n	\n
 src/game/text_format.cpp	}	109	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
 src/game/text_format.cpp	}	110	extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }	\nLINKER_REMNANT(func_001E20F8);\n\n	\n

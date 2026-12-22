@@ -213,7 +213,7 @@ struct PlacedObject : BaseObject {
     ObjectList cluster;     // the roots that start and freeze together with it, as they share activation
                             // groups, linked at clusterLink; kept by one of them, the owner
     s32 activationGroupCount;
-    ObjectSet* activationGroups[PLACED_OBJECT_GROUP_CAPACITY]; // the groups it is in (RegisterObjectGroup)
+    ObjectSet* activationGroups[PLACED_OBJECT_GROUP_CAPACITY]; // the groups it is in (RegisterActivationGroup)
     f32 fadeDistanceFar;    // the draw distance of an object that culls as a whole (scaled by the camera's
                             // zoomedDistanceScale, plus boundRadius): it fades out over the last 400 units; its
                             // activation group runs while the camera is within it

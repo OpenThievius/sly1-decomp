@@ -94,14 +94,14 @@ D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPaus
 D_00218720	g_itemColumnMethods	screen-element table of the item column (InitItemColumn, SetupItemColumn, UpdateItemColumnSlide, DrawItemColumn, SetItemColumnClock) that screen_element_set.cpp stores in g_itemColumn
 D_00218770	g_liquidVolumeClass	class descriptor of LiquidVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LiquidVolume methods and its parent chain is read from the descriptor)
 D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraZone methods and its parent chain is read from the descriptor); a camera zone: on while the active switched collider is inside its face tree, it pushes the camera's follow controller with its settings (SetCameraZoneState)
-D_00218970	g_maskedColliderClass	class descriptor of MaskedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MaskedCollider methods and its parent chain is read from the descriptor)
-D_00218AA8	g_debrisClass	class descriptor of Debris (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Debris methods and its parent chain is read from the descriptor). The pieces a masked collider releases when it breaks open (HandleDebrisNotification starts state 1 on OBJECT_NOTIFY_MASKED_RELEASED) and an explosive scatters (StartExplosive keeps them, DetonateExplosive sets state 1); they fade out once at rest (SetDebrisState)
-D_00218BD8	g_playerFlaggedColliderClass	class descriptor of PlayerFlaggedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlayerFlaggedCollider methods and its parent chain is read from the descriptor)
-D_00218D10	g_contactBreakableClass	class descriptor of ContactBreakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactBreakable methods and its parent chain is read from the descriptor). Identified as a breakable that breaks open on the update after Sly (mask 1) or a path follower's wheels touch it (LatchContactObject and CollideVehicleWithObject mark it busy; UpdateMaskedCollider breaks it)
+D_00218970	g_breakableClass	class descriptor of Breakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Breakable methods and its parent chain is read from the descriptor)
+D_00218AA8	g_debrisClass	class descriptor of Debris (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Debris methods and its parent chain is read from the descriptor). The pieces a breakable releases when it breaks open (HandleDebrisNotification starts state 1 on OBJECT_NOTIFY_RELEASED) and an explosive scatters (StartExplosive keeps them, DetonateExplosive sets state 1); they fade out once at rest (SetDebrisState)
+D_00218BD8	g_strikeBreakableClass	class descriptor of StrikeBreakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StrikeBreakable methods and its parent chain is read from the descriptor)
+D_00218D10	g_contactBreakableClass	class descriptor of ContactBreakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactBreakable methods and its parent chain is read from the descriptor). Identified as a breakable that breaks open on the update after Sly (mask 1) or a path follower's wheels touch it (HandleContactBreakableContact and CollideVehicleWithObject mark it busy; UpdateBreakable breaks it)
 D_00218E48	g_landMineClass	class descriptor of LandMine (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LandMine methods and its parent chain is read from the descriptor). Identified as the land mines: all 18 objects of the class are in A Hazardous Path, the van level with mines, and it breaks on contact and hits the toucher (UpdateLandMine)
 D_00218F80	g_triggerVolumeClass	class descriptor of TriggerVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TriggerVolume methods and its parent chain is read from the descriptor)
 D_002190B0	g_switchClass	class descriptor of Switch (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Switch methods and its parent chain is read from the descriptor)
-D_002191E0	g_activationGroupClass	class descriptor of ActivationGroup, class 0x87 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ActivationGroup methods and its parent chain is read from the descriptor). Its start method ResolveLookupIds registers the objects its ids name as one object group (RegisterObjectGroup), which UpdateGroupsNearCamera starts or freezes together
+D_002191E0	g_activationGroupClass	class descriptor of ActivationGroup, class 0x87 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ActivationGroup methods and its parent chain is read from the descriptor). Its start method StartActivationGroup registers the objects its ids name as one object group (RegisterActivationGroup), which UpdateGroupsNearCamera starts or freezes together
 D_00219260	g_boneClass	class descriptor of class 0x4F: a child of the placed object (0x02) with no method, size (0x2D0) or property (D_0023A6B8) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (LoadChildObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (0x4E g_cameraShotClass, 0x50 g_effectSpawnerClass) say nothing of it. Identified as a bone of a character's skeleton: the levels hold 8,944 in 44 levels, chained bone to bone under the characters (guards, Sly, caption speakers, Carmelita, the bosses), nearly all with skinned models
 D_00219330	g_bossBodyClass	class descriptor of class 0x2B: a child of the collider (0x03) with no method, size (0x550) or property (D_0022F690) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (LoadChildObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (0x2A g_carmelitaPerchZoneClass, 0x2C g_collectibleClass) say nothing of it. In the levels it sits between a guard and its body: under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh it holds the guard's bones, animations, attack part, bite hazards and Binocucom label. At run time it is a collider in every respect (the same methods, size, class flags and property list), and nothing names the class: no code makes or tests it, no class-filter property of any level holds 0x2B, and no script names it (built-in 110, which gathers by class, and the is-of-kind test never take it; the number appears in no script). So the game cannot treat these bodies apart from a plain collider: the class differs only in the level data, and why these three guards use it is not in the game.; named after its class id, CLASS_BOSS_BODY
 D_00219460	g_visibilityAreaTreeClass	class descriptor of VisibilityAreaTree (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named VisibilityAreaTree methods and its parent chain is read from the descriptor). Its plane tree and area table give the camera's area mask (UpdateCameraLocation) and the visibility masks of placed objects, pickups, lasers and lights (QueryVisibilityAreaMask)
@@ -220,7 +220,7 @@ D_0021CC78	g_collectibleClass	class descriptor of Collectible (class_descriptors
 D_0021CDB8	g_persistentCollectibleClass	class descriptor of PersistentCollectible (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PersistentCollectible methods and its parent chain is read from the descriptor). Collecting it sets its g_flagTable bit (CollectPersistentCollectible), after which GetPersistentCollectibleActivationState reads it as detached, so it is collected only once
 D_0021CEF8	g_clueBottleClass	class descriptor of ClueBottle (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ClueBottle methods and its parent chain is read from the descriptor). Identified as the game's clue bottle: the button code players know as "Collect All Clue Bottles in Current Level" marks every class 0x2E object found (CollectAllClueBottles), and g_clueBottleCaption shows how many of the level's are found
 D_0021D038	g_padlockClass	class descriptor of Padlock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Padlock methods and its parent chain is read from the descriptor). Identified as a key lock's padlock: the key lock (g_keyLockClass) gathers its padlocks by this class (StartKeyLock) and the key scene sends a key effect to each one's keyTarget and opens it (HandlePlayerNotification)
-D_0021D108	g_keyLockClass	class descriptor of KeyLock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named KeyLock methods and its parent chain is read from the descriptor). Identified as the treasure-key lock: the key scene opens it, setting its episodeFlag in EpisodeRecord::flags, only when EpisodeRecord::keysFound reaches its padlock count (HandlePlayerNotification), as the game's key locks open once all of an episode's keys are found
+D_0021D108	g_keyLockClass	class descriptor of KeyLock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named KeyLock methods and its parent chain is read from the descriptor). Identified as the treasure-key lock: the key scene opens it, setting its episodeFlag in EpisodeProgress::flags, only when EpisodeProgress::keysFound reaches its padlock count (HandlePlayerNotification), as the game's key locks open once all of an episode's keys are found
 D_0021D1D8	g_vaultClass	class descriptor of Vault, class 0x17 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Vault methods and its parent chain is read from the descriptor). Identified as the game's vault: it becomes the player's target once every clue bottle of the level is found, and opened it gives a VaultReward, whose all-pages value is what the button code players know as "Unlock All Thievius Raccoonus Pages" stores (SetVaultRewards)
 D_0021D338	g_ratHoleClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterRatHole and UnregisterRatHole keep it in the world's list at +0x1C6C, which ChooseRatHole walks
 D_0021D3B8	g_ratClass	class descriptor of Rat (include/rat.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the rats: the levels place them in Paris, Into the Machine, A Cunning Disguise and The Gunboat Graveyard
@@ -325,8 +325,8 @@ D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pai
 D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_propertyRegistry[29]; ObjectProperties indexes that registry by the object's class id
 D_0022B0D0	g_effectSystemProperties	the 149 (property id, descriptor) pairs of class g_effectSystemClass in g_propertyRegistry[30]; ObjectProperties indexes that registry by the object's class id
 D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of class g_liquidVolumeClass in g_propertyRegistry[31]; ObjectProperties indexes that registry by the object's class id
-D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_propertyRegistry[32]; ObjectProperties indexes that registry by the object's class id
-D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_propertyRegistry[33]; ObjectProperties indexes that registry by the object's class id
+D_0022BA78	g_breakableProperties	the 179 (property id, descriptor) pairs of class g_breakableClass in g_propertyRegistry[32]; ObjectProperties indexes that registry by the object's class id
+D_0022C010	g_strikeBreakableProperties	the 179 (property id, descriptor) pairs of class g_strikeBreakableClass in g_propertyRegistry[33]; ObjectProperties indexes that registry by the object's class id
 D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_propertyRegistry[0x22]; ObjectProperties indexes that registry by the object's class id
 D_0022CB48	g_dartShooterProperties	the 186 (property id, descriptor) pairs of class g_dartShooterClass in g_propertyRegistry[35]; ObjectProperties indexes that registry by the object's class id
 D_0022D118	g_roboFalconProperties	the 184 (property id, descriptor) pairs of class g_roboFalconClass in g_propertyRegistry[0x24]; ObjectProperties indexes that registry by the object's class id
@@ -452,16 +452,16 @@ D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck 
 D_00247AA0	g_discReadMode	the DiscReadMode word (0x17F) every disc read of disc_access.cpp passes: StepDiscSectorCheck's, StartDiscReadUntilAccepted's (StartDiscRead) and StartLowLevelDiscReadUntilAccepted's (ReadDiscSectors), so the stream's reads too; not only the sector check's
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
-D_00247AB0	g_frontEndLevelKey	the level the game starts in and returns to (ResetGameSessionAndFade fades to it at boot and when a session ends; ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level, 1469, 1476). Seen at boot through PCSX2's PINE: it puts the element stack in its memory card state, then fades on to the level the title screen is shown in (key 0x0F6D295E...), where the title state is entered
+D_00247AB0	g_frontEndLevelKey	the level the game starts in and returns to (ResetGameSessionAndFade fades to it at boot and when a session ends; ResumeAtSavedLevel's fallback when GetLevelFileKey finds no entry for the saved level, 1469, 1476). Seen at boot through PCSX2's PINE: it puts the element stack in its memory card state, then fades on to the level the title screen is shown in (key 0x0F6D295E...), where the title state is entered
 D_00247AD0	g_hideoutLevelKey	the level key the pause menu's "Exit to Hideout" (item 22) and BeginLevelExit fade to, and FadeOutToGoalMovie's StartLevelFade(key, -1, 1) (game_progress.cpp 1368)
-D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
-D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven key record ids (7 to 13), which it opens through GetLoadedKeyRecord
+D_00247AF0	g_levelDefinitions	the 46 levels of the game (LevelDefinition, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelDefinition, FindLevelDefinitionByKey and CountEpisodeGoals walk it
+D_002482D8	g_streamVoiceKeys	seven 32-byte file keys StartRandomStreamVoice picks one of at random to open a stream voice; in PAL seven file key ids (7 to 13), which it opens through GetWorldVoiceKey
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format g_passwordMessageFormat (pad_input.cpp)
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityScaleMatrix and InitOffsetPoseSource and used by dozens of callers as the default matrix
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, particle_system and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
-D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetKeyedDataSize measures
-D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (SameIdentityKey) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
-D_002484B0	g_movieKeys	16 key records of 32 bytes, one per Movie; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyIdOfMovie), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
+D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetDiscFileSize measures
+D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (IsSameDiscFile) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
+D_002484B0	g_movieKeys	16 file keys of 32 bytes, one per Movie; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
 D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
@@ -498,52 +498,52 @@ D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager'
 D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
 D_0024A218	g_beeNoLandingDistance	{F32_MAX, 0}: FindBeeLandingPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
-D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelInfos
-D_0024A2D8	g_levelNameParisFrance	the name of one of the 46 levels in g_levelInfos
-D_0024A2E8	g_levelNameTheHideout	the name of one of the 46 levels in g_levelInfos
-D_0024A2F8	g_levelNameAStealthyApproach	the name of one of the 46 levels in g_levelInfos
-D_0024A310	g_levelNameProwlingTheGrounds	the name of one of the 46 levels in g_levelInfos
-D_0024A328	g_levelNameHighClassHeist	the name of one of the 46 levels in g_levelInfos
-D_0024A340	g_levelNameIntoTheMachine	the name of one of the 46 levels in g_levelInfos
-D_0024A358	g_levelNameACunningDisguise	the name of one of the 46 levels in g_levelInfos
-D_0024A370	g_levelNameTheFireDownBelow	the name of one of the 46 levels in g_levelInfos
-D_0024A388	g_levelNameTreasureInTheDepths	the name of one of the 46 levels in g_levelInfos
-D_0024A3A0	g_levelNameTheGunboatGraveyard	the name of one of the 46 levels in g_levelInfos
-D_0024A3B8	g_levelNameTheEyeOfTheStorm	the name of one of the 46 levels in g_levelInfos
-D_0024A3D0	g_levelNameARockyStart	the name of one of the 46 levels in g_levelInfos
-D_0024A3E0	g_levelNameMuggshotsTurf	the name of one of the 46 levels in g_levelInfos
-D_0024A3F0	g_levelNameBoneyardCasino	the name of one of the 46 levels in g_levelInfos
-D_0024A400	g_levelNameMurraysBigGamble	the name of one of the 46 levels in g_levelInfos
-D_0024A418	g_levelNameAtTheDogTrack	the name of one of the 46 levels in g_levelInfos
-D_0024A430	g_levelNameTwoToTango	the name of one of the 46 levels in g_levelInfos
-D_0024A440	g_levelNameStraightToTheTop	the name of one of the 46 levels in g_levelInfos
-D_0024A458	g_levelNameBackAlleyHeist	the name of one of the 46 levels in g_levelInfos
-D_0024A470	g_levelNameLastCall	the name of one of the 46 levels in g_levelInfos
-D_0024A480	g_levelNameTheDreadSwampPath	the name of one of the 46 levels in g_levelInfos
-D_0024A498	g_levelNameTheSwampsDarkCenter	the name of one of the 46 levels in g_levelInfos
-D_0024A4B0	g_levelNameTheLairOfTheBeast	the name of one of the 46 levels in g_levelInfos
-D_0024A4C8	g_levelNameAGraveUndertaking	the name of one of the 46 levels in g_levelInfos
-D_0024A4E0	g_levelNamePiranhaLake	the name of one of the 46 levels in g_levelInfos
-D_0024A4F0	g_levelNameDescentIntoDanger	the name of one of the 46 levels in g_levelInfos
-D_0024A508	g_levelNameAGhastlyVoyage	the name of one of the 46 levels in g_levelInfos
-D_0024A520	g_levelNameDownHomeCooking	the name of one of the 46 levels in g_levelInfos
-D_0024A538	g_levelNameADeadlyDance	the name of one of the 46 levels in g_levelInfos
-D_0024A548	g_levelNameAPerilousAscent	the name of one of the 46 levels in g_levelInfos
-D_0024A560	g_levelNameInsideTheStronghold	the name of one of the 46 levels in g_levelInfos
-D_0024A578	g_levelNameFlamingTempleOfFlame	the name of one of the 46 levels in g_levelInfos
-D_0024A590	g_levelNameTheUnseenFoe	the name of one of the 46 levels in g_levelInfos
-D_0024A5A0	g_levelNameTheKingOfTheHill	the name of one of the 46 levels in g_levelInfos
-D_0024A5B8	g_levelNameRapidFireAssault	the name of one of the 46 levels in g_levelInfos
-D_0024A5D0	g_levelNameDuelByTheDragon	the name of one of the 46 levels in g_levelInfos
-D_0024A5E8	g_levelNameADesperateRace	the name of one of the 46 levels in g_levelInfos
-D_0024A600	g_levelNameFlameFu	the name of one of the 46 levels in g_levelInfos
-D_0024A610	g_levelNameAHazardousPath	the name of one of the 46 levels in g_levelInfos
-D_0024A628	g_levelNameBurningRubber	the name of one of the 46 levels in g_levelInfos
-D_0024A638	g_levelNameADaringRescue	the name of one of the 46 levels in g_levelInfos
-D_0024A648	g_levelNameBentleyComesThrough	the name of one of the 46 levels in g_levelInfos
-D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_levelInfos
-D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelInfos
-D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelInfos
+D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelDefinitions
+D_0024A2D8	g_levelNameParisFrance	the name of one of the 46 levels in g_levelDefinitions
+D_0024A2E8	g_levelNameTheHideout	the name of one of the 46 levels in g_levelDefinitions
+D_0024A2F8	g_levelNameAStealthyApproach	the name of one of the 46 levels in g_levelDefinitions
+D_0024A310	g_levelNameProwlingTheGrounds	the name of one of the 46 levels in g_levelDefinitions
+D_0024A328	g_levelNameHighClassHeist	the name of one of the 46 levels in g_levelDefinitions
+D_0024A340	g_levelNameIntoTheMachine	the name of one of the 46 levels in g_levelDefinitions
+D_0024A358	g_levelNameACunningDisguise	the name of one of the 46 levels in g_levelDefinitions
+D_0024A370	g_levelNameTheFireDownBelow	the name of one of the 46 levels in g_levelDefinitions
+D_0024A388	g_levelNameTreasureInTheDepths	the name of one of the 46 levels in g_levelDefinitions
+D_0024A3A0	g_levelNameTheGunboatGraveyard	the name of one of the 46 levels in g_levelDefinitions
+D_0024A3B8	g_levelNameTheEyeOfTheStorm	the name of one of the 46 levels in g_levelDefinitions
+D_0024A3D0	g_levelNameARockyStart	the name of one of the 46 levels in g_levelDefinitions
+D_0024A3E0	g_levelNameMuggshotsTurf	the name of one of the 46 levels in g_levelDefinitions
+D_0024A3F0	g_levelNameBoneyardCasino	the name of one of the 46 levels in g_levelDefinitions
+D_0024A400	g_levelNameMurraysBigGamble	the name of one of the 46 levels in g_levelDefinitions
+D_0024A418	g_levelNameAtTheDogTrack	the name of one of the 46 levels in g_levelDefinitions
+D_0024A430	g_levelNameTwoToTango	the name of one of the 46 levels in g_levelDefinitions
+D_0024A440	g_levelNameStraightToTheTop	the name of one of the 46 levels in g_levelDefinitions
+D_0024A458	g_levelNameBackAlleyHeist	the name of one of the 46 levels in g_levelDefinitions
+D_0024A470	g_levelNameLastCall	the name of one of the 46 levels in g_levelDefinitions
+D_0024A480	g_levelNameTheDreadSwampPath	the name of one of the 46 levels in g_levelDefinitions
+D_0024A498	g_levelNameTheSwampsDarkCenter	the name of one of the 46 levels in g_levelDefinitions
+D_0024A4B0	g_levelNameTheLairOfTheBeast	the name of one of the 46 levels in g_levelDefinitions
+D_0024A4C8	g_levelNameAGraveUndertaking	the name of one of the 46 levels in g_levelDefinitions
+D_0024A4E0	g_levelNamePiranhaLake	the name of one of the 46 levels in g_levelDefinitions
+D_0024A4F0	g_levelNameDescentIntoDanger	the name of one of the 46 levels in g_levelDefinitions
+D_0024A508	g_levelNameAGhastlyVoyage	the name of one of the 46 levels in g_levelDefinitions
+D_0024A520	g_levelNameDownHomeCooking	the name of one of the 46 levels in g_levelDefinitions
+D_0024A538	g_levelNameADeadlyDance	the name of one of the 46 levels in g_levelDefinitions
+D_0024A548	g_levelNameAPerilousAscent	the name of one of the 46 levels in g_levelDefinitions
+D_0024A560	g_levelNameInsideTheStronghold	the name of one of the 46 levels in g_levelDefinitions
+D_0024A578	g_levelNameFlamingTempleOfFlame	the name of one of the 46 levels in g_levelDefinitions
+D_0024A590	g_levelNameTheUnseenFoe	the name of one of the 46 levels in g_levelDefinitions
+D_0024A5A0	g_levelNameTheKingOfTheHill	the name of one of the 46 levels in g_levelDefinitions
+D_0024A5B8	g_levelNameRapidFireAssault	the name of one of the 46 levels in g_levelDefinitions
+D_0024A5D0	g_levelNameDuelByTheDragon	the name of one of the 46 levels in g_levelDefinitions
+D_0024A5E8	g_levelNameADesperateRace	the name of one of the 46 levels in g_levelDefinitions
+D_0024A600	g_levelNameFlameFu	the name of one of the 46 levels in g_levelDefinitions
+D_0024A610	g_levelNameAHazardousPath	the name of one of the 46 levels in g_levelDefinitions
+D_0024A628	g_levelNameBurningRubber	the name of one of the 46 levels in g_levelDefinitions
+D_0024A638	g_levelNameADaringRescue	the name of one of the 46 levels in g_levelDefinitions
+D_0024A648	g_levelNameBentleyComesThrough	the name of one of the 46 levels in g_levelDefinitions
+D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_levelDefinitions
+D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelDefinitions
+D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelDefinitions
 D_0024A6F8	g_gifPacketMethods	GifWriter's vtable (include/packet_writer.h), which its constructor InitGifPacket stores; entry 1 is CloseGifTag; game_progress.cpp's compiler-written _vt$9GifWriter
 D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first of two words after InitHookSpot's F32_MAX (0x24A7DC) in two_bone_chain.cpp's .rodata; no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
 D_0024A7E4	g_unusedChainLimitHigh	-F32_MAX after D_0024A7E0, the last word of two_bone_chain.cpp's .rodata before the linker's padding; no code or data of US or PAL refers to it (no reader)
@@ -625,7 +625,7 @@ D_0024FF78	g_mathErrorMode	the math library's error mode, 1; the checked functio
 D_00250008	g_cardNewCardFailureMessage	the string "sceMcUdCheckNewCard RPC faild" the card library prints (memory_card_client.cpp 114)
 D_00250028	g_packetOptionalFieldLengths	16 byte lengths (0x00, 0x10, 0x08, 0x18, ...) ParsePacketHeader copies and indexes with the header's flags for the length of each optional field the header announces
 D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies
-D_00250580	g_unusedLeadingData	the 56 zero bytes that open .data (global_tables.cpp's first datum, before g_emptyClass); no code or data of US or PAL refers to them (no reader)
+D_00250580	g_reservedData	the 56 zero bytes that open .data (global_tables.cpp's first datum, before g_emptyClass); no code or data of US or PAL refers to them (no reader)
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (PatrolStopGroup::methods, patrol_stop.h; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors RegisterObjectProperties fills (object_host_functions.cpp)
@@ -833,7 +833,7 @@ D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves 
 D_00261D08	g_stepWaitButtonMasks	16 pad flag masks TestStepWaitConditions ANDs with the pad record's flags (default case, indexed by the wait kind k): 0x40, 0x40, 0x80, 0x20, 0x10, 4, 1, 8, 2 and zeros
 D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores as the Binocucom screen's buttonGlyph while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
 D_00261D38	g_waitingSequenceCount	the number of step sequences in SEQUENCE_STATE_WAITING other than framed captions: SetStepSequenceState raises it on entering that state and lowers it on leaving, the world's reset clears it; while above 0 ControlPlayer gives Sly a blank pad (he stops while a triggered conversation or cutscene waits to show)
-D_00261D40	g_extraLifeIntervals	the drops between two extra lives by the extra-life meter (LevelRecord::extraLifeMeter): from 0.8 2 to 5, from 0.4 6 to 10, from 0.2 15 to 25, else 50 to 100; four ThresholdRange entries that ResetAssistForLevel and DropRewardPickups scan for the first whose threshold is at or below the meter, then draw a count from low..high; every tuning points at it
+D_00261D40	g_extraLifeIntervals	the drops between two extra lives by the extra-life meter (LevelProgress::extraLifeMeter): from 0.8 2 to 5, from 0.4 6 to 10, from 0.2 15 to 25, else 50 to 100; four ThresholdRange entries that ResetAssistForLevel and DropRewardPickups scan for the first whose threshold is at or below the meter, then draw a count from low..high; every tuning points at it
 D_00261D70	g_assistTuningNormal	two AssistTunings; ResetAssistForLevel takes the first for a level outside the prologue, the last episode and the hubs whose treasure key is not found (LEVEL_FLAG_KEY clear): the assist level 0 to 1, capped at 0.6 on a fresh entry, +0.1 per failure, -0.8 for a signal repeater reached or a boss phase hit for the first time (ActivateSignalRepeater, EnterRaleighBossState), one mercy charm from 0.399 and two from 0.799, bonus coin drops every 4 to 6 drops at 0 and 0 to 2 at 1. The second (0 to 0.5, no mercy charms) has no reader
 D_00261E30	g_assistTuningKeyFound	the tuning ResetAssistForLevel takes for a level whose treasure key is found (LEVEL_FLAG_KEY): the assist level held at 0 (levelRange 0..0, no failure step, no mercy charms); the extra-life meter's steps as the normal tuning's
 D_00261E90	g_assistTuningNoCarryOver	the tuning of the prologue (EPISODE_PROLOGUE), the last episode (EPISODE_LAST) and the hubs (LEVEL_INDEX_HUB), which ResetAssistForLevel takes: the first normal tuning's values but for entryLevelRange 0..0, so no assist is carried into an entry (ApplyLevelEntryAssist)
@@ -893,7 +893,7 @@ D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData-
 D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
-D_002623D8	g_sprintSpeedUpCounter	a Counter whose count is the exponent of the sprint timer's rate (SetTimerRate(o, -Power(2, count))): SetAlarmState adds one (IncrementCounter) as an alarm starts sounding and takes it off (ReleaseCounterRef) when one is disabled; ResetGameSession and ResumeAtSavedLevel clear it
+D_002623D8	g_sprintSpeedUpCounter	a Counter whose count is the exponent of the sprint timer's rate (SetTimerRate(o, -Power(2, count))): SetAlarmState adds one (IncrementCounter) as an alarm starts sounding and takes it off (DecrementCounter) when one is disabled; ResetGameSession and ResumeAtSavedLevel clear it
 D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildModelPartDmaChains upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
 D_002623E4	g_unusedOutlineWord	the word 1 after g_defaultOutlineColor in placed_object_model.cpp's .data (ConstructDefaultOutlineColor writes only the color), before the weight tables; no code or data of US or PAL refers to it, through its own address or the color's (no reader)
 D_002623E8	g_outlineWeightStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
@@ -918,8 +918,8 @@ D_00262708	g_barrelList	list AddToBarrelList appends to and RemoveFromBarrelList
 D_00262718	g_souvenirDisplayLinks	the nine-entry link table StartSouvenirDisplay (slot 16 of class 0x6A) resolves (ResolveObjectLinks): souvenirs 0x51A to 0x522 into SouvenirDisplay::souvenirs
 D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
-D_00262890	g_hideoutChoiceSounds	the six KeyRecords (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six key record ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetLoadedKeyRecord
-D_00262950	g_hideoutEnteredEpisodeSound	the KeyRecord SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetLoadedKeyRecord)
+D_00262890	g_hideoutChoiceSounds	the six file keys (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six file key ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetWorldVoiceKey
+D_00262950	g_hideoutEnteredEpisodeSound	the DiscFileKey SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetWorldVoiceKey)
 D_00262970	g_hideoutChoiceSoundGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
 D_00262974	g_hideoutChoiceUnusedFloat1	the float 0.5, the second of six floats (20, 0.5, 2, 0, 0.1, 0) from g_hideoutChoiceSoundGap in selection_menus.cpp's .data, of which SetHideoutChoice and InitHideoutCaption read only the first; no code or data of US or PAL refers to it (no reader)
 D_00262978	g_hideoutChoiceUnusedFloat2	the float 2.0, the third of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
@@ -1477,8 +1477,8 @@ D_002746A0	g_defaultLookPoint	the beam's aim point in the guard's frame (1000,0,
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderLiquidContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
 D_002746E0	g_anchorPresets	eight AnchorPreset records GetAnchorPreset(index) copies from
-D_00274720	g_levelMusicPlayState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: LoadLevelMusic sets 1, StoreLevelMusicBank 2 (or 0 when the load failed), StartLevelMusic 3 once it starts sound 0 of the bank, StopLevelMusic 2 again and UnloadLevelMusic 0; the bank is World::levelMusic, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetMusicParam). Spelled so that the game build compiles UnloadLevelMusic to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
-D_00274724	g_levelMusicKey	the KeyRecord LoadLevelMusic last requested (World::levelMusic of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreLevelMusicBank clears it when the load fails
+D_00274720	g_levelMusicPlayState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: LoadLevelMusic sets 1, StoreLevelMusicBank 2 (or 0 when the load failed), StartLevelMusic 3 once it starts sound 0 of the bank, StopLevelMusic 2 again and UnloadLevelMusic 0; the bank is World::levelMusicKey, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetMusicParam). Spelled so that the game build compiles UnloadLevelMusic to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
+D_00274724	g_levelMusicKey	the DiscFileKey LoadLevelMusic last requested (World::levelMusicKey of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreLevelMusicBank clears it when the load fails
 D_00274728	g_levelMusicVoice	the voice StartLevelMusic starts from sound 0 of the level music's bank at full volume; StopLevelMusic and UnloadLevelMusic stop it, the pause and warp menus pause and resume it (PauseLevelMusic), and SetMusicParam and ReadBackMusicParam write and read its parameters (Mz. Ruby's music sections)
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and StartStreamVoice store; HasStreamVoice tests it and StopStreamVoice stops and clears it
 D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
@@ -1828,7 +1828,7 @@ D_00275C28	g_brightnessRiseRamp	UpdateWorldBrightness ramp when the target is ab
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and chest hunt initializers copy it into their q40 and q3D0 fields
-D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that ClampToRange clamps the level record's word 0x10 to (assist_controller.cpp) and InitMzRubyDodgeCollider clamps its blend factor to.
+D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that ClampToRange clamps the level's progress's word 0x10 to (assist_controller.cpp) and InitMzRubyDodgeCollider clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in math_helpers.cpp; nothing reads it
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
 D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
@@ -1849,7 +1849,7 @@ D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with 
 D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; dart, game_progress and player test it for IDLE or FADING_OUT
 D_00275FC0	g_warpMenuUnavailableScale	0.5, the target HandleWarpMenuInput eases WarpPageList::scale to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise); nothing reads that field, DrawWarpMenu included
-D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeRecord::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
+D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeProgress::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
 D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, marks and anchors
 D_00276250	g_pendingWarpEntry	SetPendingWarpEntry stores its second argument (the entry whose animation UpdateWarpPage played for a warp), AnnouncePendingWarpEntry indexes the page's entries with it and resets it to -1
 D_00276258	g_warpPointRamp	ramp for the smoothPoint approaching targetPoint
@@ -2020,7 +2020,7 @@ D_002BE46C	g_vblankWaiting	flag WaitForVblank sets before waiting on the vblank 
 D_002BE470	g_displayFlipBusy	set to 1 by FlipDisplayFrame and ResetDisplayBuffers while they change the display state; HandleVblankStart skips its mode 1 and 2 work while it is set
 D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and drawing register packet
 D_002BE478	g_overflowCommand	the command AddPlayerCommand returns when the queue's 0x80 commands are all used (entry_queue.cpp 729-735)
-D_002BE540	g_cardDirectoryBuffer	0x480-byte buffer ListMemoryCardDirectory zeroes and ReadCardDirectory fills, then converts entry by entry
+D_002BE540	g_cardDirectoryListing	0x480-byte buffer ListMemoryCardDirectory zeroes and ReadCardDirectory fills, then converts entry by entry
 D_002BE9C0	g_cardDirectoryPath	buffer ListMemoryCardDirectory copies its path argument into (or reads it from when none is given)
 D_002BEA10	g_backgroundJobStack	0x4000-byte stack StartBackgroundJob gives the thread it makes
 D_002C2A10	g_heapBottom	InitHeap stores the heap's start in it with the front cursors; nothing reads it
@@ -2142,9 +2142,9 @@ D_eu_0026B308	g_choiceTextIds	PAL only: by pause menu choice, a count and two te
 D_eu_0026B510	g_languageMenuItems	PAL only: the item list (8 entries) of page 0x21 of g_pauseMenuPages, the language page: PAL's BuildPauseMenuPage (0x1943D8) writes one choice per language on offer, then Back
 D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per save slot that GetMenuChoiceLabel fills with the slot's summary (FormatGameSummary) and returns; PAL's version of US's g_saveSlotLabel0 to 2
 D_eu_0027ED80	g_textTableEntries	PAL only: the text table, one word per entry allocated by LoadTextTable and filled with the entries' wide strings; GetTextTableEntry returns entry i
-D_eu_0027EDF8	g_emptyKeyRecord	PAL only: the zero key record GetLoadedKeyRecord returns for an id of 14 or more
+D_eu_0027EDF8	g_emptyVoiceKey	PAL only: the zero file key GetWorldVoiceKey returns for an id of 14 or more
 D_eu_0027EE8C	g_textTableCount	PAL only: the number of text table entries LoadTextTable reads from the world's stream; GetTextTableEntry returns an entry only below it
-D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalKeyRecord) after the level music; GetLoadedKeyRecord returns record i
+D_eu_0027EEA0	g_worldVoiceKeys	PAL only: the 14 file keys PAL's LoadWorld reads from the world's stream (ReadOptionalDiscFileKey) after the level music; GetWorldVoiceKey returns record i
 D_eu_0027F0B0	g_emptyText	PAL only: the empty string GetTextTableEntry returns for an entry out of range, GetLevelName for a missing level and GetMovieTitle for a movie out of range
 D_eu_00284638	g_systemConfigLibraryVersion	PAL only: the 16-byte string "PsIIlibscf  2400" that begins the .data of PAL's own system_configuration.c (GetSystemLanguage, ReadRomVersion); no code reads it, it names the library's version
 D_eu_00284648	g_systemConfigUnusedWord	PAL only: the word 0x21C in system_configuration.c's .data, between g_systemConfigLibraryVersion and g_developerConsoleLanguage; no code or data of PAL refers to it [inference: a stripped function's] (no reader)

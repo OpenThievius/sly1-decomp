@@ -67,7 +67,7 @@ extern char* g_speakerChoiceTexts[];
 extern char* g_lookControlChoiceTexts[];
 extern char* g_turretControlChoiceTexts[];
 extern char* g_jetPackControlChoiceTexts[];
-extern KeyRecord g_pauseStreamKey;
+extern DiscFileKey g_pauseStreamKey;
 extern f32 g_screenAdjustRateX;
 extern s32 g_pauseMenuItems[8];
 #ifdef VERSION_EU

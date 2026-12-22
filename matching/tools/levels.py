@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Read the levels of your disc the way retail's loaders do (docs/DISC.md, "Reading the levels").
 
-    python3 matching/tools/levels.py list                      # the 46 levels of g_levelInfos
+    python3 matching/tools/levels.py list                      # the 46 levels of g_levelDefinitions
     python3 matching/tools/levels.py read LEVEL [--tree]       # one level: its parts, or its object tree
     python3 matching/tools/levels.py check                     # read every level; the first failure of each
     python3 matching/tools/levels.py census [--class 0x40]     # which levels hold which classes

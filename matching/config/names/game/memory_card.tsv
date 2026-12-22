@@ -17,21 +17,21 @@ func_0018BFA8	CompareMemoryCardEntryTimes	subtracts the time fields (+0x54, +0x5
 func_0018C028	SetMemoryCardState	stores a new state with the clock time, starting PollMemoryCard or LoadMemoryCardSaveSlots as the job that state needs
 func_0018C178	SetMemoryCardDisplayMode	stores a new display mode and the clock time when it differs from the current one, and clears the save slot (MemoryCard::saveSlot) when the mode is 2, the dialog dismissed
 func_0018C1A8	RunMemoryCardFormatJob	the background job pause page 4's first item starts (ActivatePauseMenuSelection): runs FormatMemoryCard and sets targetState 2 (back to page 4) on failure or 3 (page 7, which creates the save files) on success
-func_0018C1E8	GetKeyedDataSize	builds a key pair from two xored word pairs, returns GetKeyIdSecond of it (0 when the key is empty); CreateMemoryCardSaveFiles turns the result of g_memoryCardIconKey into a block count
+func_0018C1E8	GetDiscFileSize	unmasks a DiscFileKey's sector and size and returns the size, 0 for a null key or an empty one; CreateMemoryCardSaveFiles turns the size of g_memoryCardIconKey into a block count
 func_0018C250	CreateMemoryCardSaveFiles	checks the free blocks against the needed count, makes the save directory, writes the icon and header files and the three "saveN" slot files, then raises the target state to 5
 func_0018C420	LoadMemoryCardSaveSlots	lists the save directory and reads the three slots "saveN" with ReadMemoryCardSlotFile, then raises the target state to 5
-func_0018C568	ApplyMemoryCardImage	copies the save slot's image (MemoryCard::saveSlot) into the game's save data (g_saveData) and applies its pad pattern setting (ApplyPadPatternSetting); returns 0x2C when there is no save slot
+func_0018C568	LoadGameFromMemoryCardSlot	copies the save slot's image (MemoryCard::saveSlot) into the game's save data (g_saveData) and applies its pad pattern setting (ApplyPadPatternSetting); returns 0x2C when there is no save slot
 func_0018C638	SaveGameToMemoryCardSlot	copies the game's save data into the save slot's image, derives the slot's number from its place in the card object's slots (stride 0x1A5C) and writes "/dir/saveN" with WriteMemoryCardSlotFile
-func_0018C770	WriteSelectedMemoryCardSlot	same file name as SaveGameToMemoryCardSlot, derived from the slot pointer at pickedSlot, written with WriteMemoryCardSlot
+func_0018C770	EraseMemoryCardSlot	same file name as SaveGameToMemoryCardSlot, derived from the slot pointer at pickedSlot, written with WriteEmptyMemoryCardSlot
 func_0018C7F8	StartMemoryCardSave	when a save slot is set, starts the background job SaveGameToMemoryCardSlot with the cycling saving glyph, or the first time opens the autosave notice page; called on a key, a vault, a boss, a sprint result, the hideout and a change of level
 func_0018C888	ListMemoryCardDirectory	rejects counts above 0x12 and names longer than 0x40, calls the card directory read (operation 0xD) into a 0x480-byte buffer and converts every entry (0x40 each) into a 0x5C record with ConvertMemoryCardDirEntry
-func_0018C9C0	CheckMemoryCardFileExists	lists the directory entries matching a name with ListMemoryCardDirectory (at most 1) and returns 0 when exactly one is found, else 14
+func_0018C9C0	FindMemoryCardFile	lists the directory entries matching a name with ListMemoryCardDirectory (at most 1) and returns 0 when exactly one is found, else 14
 func_0018CA10	WriteMemoryCardSaveHeader	builds a 0x3C4-byte settings block of colors and floats, with the icon name, and writes it as "dir/icon.sys" with CreateMemoryCardFile
-func_0018CBF8	WriteMemoryCardIcon	writes the keyed data g_memoryCardIconKey under the name "sly.ico" in the given directory with WriteMemoryCardKeyedFile
-func_0018CC20	WriteMemoryCardKeyedFile	opens "dir/name" for creation, opens the stream described by a key and copies it to the file in 0x1000-byte pieces; code 0x27 without a key
+func_0018CBF8	WriteMemoryCardIcon	copies the disc file g_memoryCardIconKey names to "sly.ico" in the given directory with CopyDiscFileToMemoryCard
+func_0018CC20	CopyDiscFileToMemoryCard	opens "dir/name" on the card for creation, opens the disc file its DiscFileKey names as a buffered stream and copies it in 0x1000-byte pieces; result 0x27 when the disc file does not open
 func_0018CDD8	ReadMemoryCardSlotFile	reads a save file, requires the directory entry attributes, size 0x1A00, type 18, matching size and checksum (ChecksumGameProgress), and copies the record out; codes 20, 28, 27, 8 for the failures
 func_0018CFC0	WriteMemoryCardSlotFile	sets the slot record's type to 18 and size to 0x1A00, stores the checksum of ChecksumGameProgress and writes 0x1A00 bytes to the file with CreateMemoryCardFile
-func_0018D028	WriteMemoryCardSlot	initializes the slot record with ResetGameProgress, writes it with WriteMemoryCardSlotFile and then checks the file with CheckMemoryCardFileExists
+func_0018D028	WriteEmptyMemoryCardSlot	initializes the slot record with ResetGameProgress, writes it with WriteMemoryCardSlotFile and then checks the file with FindMemoryCardFile
 func_0018D0A0	PollMemoryCard	queries the card at port and slot with GetCardInfo into the card words and free blocks, sets targetState from the result and nextPollTime to the clock plus 0.3
 func_0018D168	GetMemoryCardFreeBytes	calls the card info function (operation 1), maps result codes 9 and 10 to 0 and 12 and stores the free block count << 10
 func_0018D1F8	FormatMemoryCard	sends the card server operation 0x10 (RequestCardFormat) with only the card's port and slot (+4, +8) and passes the result to FinishMemoryCardCall; RunMemoryCardFormatJob runs it before the save files are created

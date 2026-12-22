@@ -475,7 +475,7 @@ void SetBeeState(Bee* self, s32 state)
     }
     case BEE_STATE_STRUCK:
         StartSoundEffect(BEE_SOUND_STRUCK, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
+        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->stateEnd += BEE_STRUCK_TIME;
         break;
     case BEE_STATE_GONE:

@@ -1,49 +1,38 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x4F50-byte record at g_memoryCard (memory_card.cpp defines it as zeros): the state of the
-// memory-card functions of memory_card.cpp (StartBackgroundJob .. PollMemoryCard), which take it as
-// their first parameter, and of UpdatePauseMenu, ActivatePauseMenuSelection and UpdateElementStack,
-// which name it.
-//
-// The size is the label's (0x4F50 to the next one), which memory_card.cpp's definition spans.
-//
-// UpdateMemoryCard runs every frame: when its job thread is idle it polls the card
-// (PollMemoryCard) at nextPollTime, or moves `state` to `targetState` (SetMemoryCardState).
+// The memory card in the console's first slot: what is on it, and the game's three save slots as read
+// from it.
 #ifndef MEMORY_CARD_H
 #define MEMORY_CARD_H
 
 #include "common.h"
 #include "game_progress.h"
 
-// MemoryCard::state and targetState: what the last poll or job found on the card. A job only
-// raises the target past MEMORY_CARD_STATE_FORMATTED (PollMemoryCard, LoadMemoryCardSaveSlots,
-// CreateMemoryCardSaveFiles), so a poll of the same card keeps the loaded slots.
+// What a poll or a job found out about the card (MemoryCard::state).
 enum MemoryCardState {
-    MEMORY_CARD_STATE_NONE = -1,        // InitMemoryCard: no state entered yet
-    MEMORY_CARD_STATE_CHECKING = 0,     // a poll job is asking the card for its info
-    MEMORY_CARD_STATE_NO_CARD = 1,      // no card in the slot
-    MEMORY_CARD_STATE_UNFORMATTED = 2,  // a card that is not formatted
-    MEMORY_CARD_STATE_FORMATTED = 3,    // a formatted card; entering it loads the save slots, and it
-                                        // stays the state when the card has no save directory
-    MEMORY_CARD_STATE_FULL = 4,         // no save directory and too little space to make one
-    MEMORY_CARD_STATE_SLOTS_LOADED = 5  // the save directory's three slots are read
+    MEMORY_CARD_STATE_NONE = -1,
+    MEMORY_CARD_STATE_CHECKING = 0,
+    MEMORY_CARD_STATE_NO_CARD = 1,
+    MEMORY_CARD_STATE_UNFORMATTED = 2,
+    MEMORY_CARD_STATE_FORMATTED = 3,    // and no save on it, unless it is still to be loaded
+    MEMORY_CARD_STATE_FULL = 4,         // no save on it and no room for one
+    MEMORY_CARD_STATE_SLOTS_LOADED = 5  // the save's three slots are in memory
 };
 
-// MemoryCard::displayMode, as the pause menu sets it (SetMemoryCardDisplayMode).
+// Whether the player hears about the card's state (MemoryCard::displayMode).
 enum MemoryCardDisplayMode {
     MEMORY_CARD_DISPLAY_OFF = 0,
-    MEMORY_CARD_DISPLAY_REPORT = 1,     // UpdateMemoryCard opens the card dialog page for the card's state
-    MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog; the save slot is forgotten
+    MEMORY_CARD_DISPLAY_REPORT = 1,     // the pause menu opens a dialog about it
+    MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog
 };
 
-// A card file's directory information as the game keeps it (0x5C bytes), made from the card's
-// directory entry by ConvertMemoryCardDirEntry: the name, the size, the flags and the two times.
+// A file of the card, as its directory describes it.
 struct CardFileInfo {
-    u8 name[68];            // the entry's name (CardDirEntry::name)
-    s32 size;               // the size
+    char name[68];
+    s32 size;
     union {
-        s32 flags;          // the attributes, rearranged
+        s32 flags;          // CardFileFlag bits
         struct {
-            u8 flagsLow[2]; // the bytes of flags the attribute bits are in
+            u8 flagsLow[2];
             u8 createdMonth;
             u8 createdDay;
         };
@@ -63,56 +52,37 @@ struct CardFileInfo {
 
 typedef char check_CardFileInfo[sizeof(CardFileInfo) == 0x5C ? 1 : -1];
 
-// One save slot: the image of its file "saveN" and that file's directory information.
 struct CardSlot {
-    GameProgress data;      // the slot's saved game; data.totalTime is 0.0 for an empty slot
-                            // (SetMemoryCardState, the pause menu's slot pages)
-    CardFileInfo info;      // the file's information; its modification time orders the slots
-                            // (CompareMemoryCardEntryTimes)
+    GameProgress data;      // empty while its totalTime is 0
+    CardFileInfo info;      // of the slot's file
 };
 
 typedef char check_CardSlot[sizeof(CardSlot) == 0x1A5C ? 1 : -1];
 
-// The save files on a card (MemoryCard::slots).
 #define MEMORY_CARD_SLOT_COUNT 3
 
 struct MemoryCard {
-    u8 reserved[4];         // no code reads or writes it (InitMemoryCard's clear zeroes it)
-    s32 port;               // the card's port, the first argument of every card call
-    s32 slot;               // the card's slot on the port, the second argument
-    s32 state;              // MemoryCardState (UpdateMemoryCard, SetMemoryCardState, UpdateElementStack)
-    f32 stateTime;          // the clock when state was set; UpdateMemoryCard opens a dialog
-                            // page 0.3 seconds later
-    s32 targetState;        // the MemoryCardState the jobs ask for; UpdateMemoryCard enters it
-    s32 displayMode;        // MemoryCardDisplayMode (UpdateMemoryCard, SetMemoryCardDisplayMode, UpdateElementStack)
-    f32 displayModeTime;    // the clock when displayMode was set
-    f32 nextPollTime;       // the clock at which UpdateMemoryCard polls the card again (PollMemoryCard)
-    s32 cardType;           // the card's type, GetCardInfo's first output (PAL's PollMemoryCard
-                            // tests it against 2)
-    s32 freeBlocks;         // the card's free 1 KiB blocks (CreateMemoryCardSaveFiles,
-                            // GetMemoryCardFreeBytes)
-    s32 formatted;          // nonzero when the card is formatted (PollMemoryCard)
-    CardSlot slots[MEMORY_CARD_SLOT_COUNT]; // the three save files read from the card (LoadMemoryCardSaveSlots)
-    CardSlot* saveSlot;     // the slot the game in play is saved to and loaded from: set by
-                            // the pause menu's new, load and save pages and, on the title screen, to
-                            // newestSlot (UpdateElementStack); every save (SaveGameToMemoryCardSlot)
-                            // and the "Save and Quit" label need it. Dismissing the card dialog
-                            // (SetMemoryCardDisplayMode) and a new session (ResetGameSession) clear it
-    CardSlot* newestSlot;   // the slot whose file is newest, picked by SetMemoryCardState in
-                            // MEMORY_CARD_STATE_SLOTS_LOADED from slot 0 and the used slots (so slot 0
-                            // even when empty) and cleared on leaving that state; the title
-                            // screen offers Resume Game for it and Start loads it (UpdateElementStack)
-    CardSlot* pickedSlot;   // the slot picked on the pause menu's save page (made the save slot
-                            // at once when free, once an overwrite is confirmed when used) or marked
-                            // with Square for erasing, which the erase job writes
-                            // (WriteSelectedMemoryCardSlot)
+    u8 reserved[4];         // unused
+    s32 port;               // the console's memory card slot, and the card's slot on a multitap
+    s32 slot;
+    s32 state;              // MemoryCardState
+    f32 stateTime;          // when the state was entered
+    s32 targetState;        // the state the last job found, entered at the next update
+    s32 displayMode;        // MemoryCardDisplayMode
+    f32 displayModeTime;    // when the mode was set
+    f32 nextPollTime;
+    s32 cardType;           // what GetCardInfo says of the card
+    s32 freeBlocks;
+    s32 formatted;
+    CardSlot slots[MEMORY_CARD_SLOT_COUNT];
+    CardSlot* saveSlot;     // the slot the game being played is saved to, or null
+    CardSlot* newestSlot;   // the slot saved last, which the title screen offers to resume, or null
+    CardSlot* pickedSlot;   // the slot chosen in the pause menu to be saved to or erased
 };
 
 typedef char check_MemoryCard[sizeof(MemoryCard) == 0x4F50 ? 1 : -1];
 
-// The memory card's newest slot (g_memoryCard.newestSlot) read as a variable of its own, a name
-// the linker script gives (link/aliases.ld): InitPromptElement reads it so, offering Resume Game
-// while that slot's image has time played.
+// g_memoryCard.newestSlot by a name of its own (link/aliases.ld).
 extern CardSlot* g_memoryCardNewestSlot;
 
 #endif

@@ -41,10 +41,10 @@ static inline s32 RoundToHeapAlignment(s32 size)
     return (size + (HEAP_ALIGNMENT - 1)) & -HEAP_ALIGNMENT;
 }
 
-// Clears a key id.
-void ClearKeyId(KeyId* keyId)
+// Clears a disc file's place to no file.
+void ClearDiscFileRange(DiscFileRange* range)
 {
-    FillMemory(keyId, 0, sizeof(KeyId));
+    FillMemory(range, 0, sizeof(DiscFileRange));
 }
 
 // Sets up the heap, empty.

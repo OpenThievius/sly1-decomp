@@ -1730,7 +1730,7 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
     if (self->markersOn == 1) {
         UpdateBinocucomMarkersOfKind(self, CLASS_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, g_currentWorld->keyedObjects[WORLD_KEYED_CLUE_BOTTLE_MARKER], F32_MAX);
-        UpdateBinocucomMarkersOfKind(self, CLASS_PLAYER_FLAGGED_COLLIDER, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+        UpdateBinocucomMarkersOfKind(self, CLASS_STRIKE_BREAKABLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, g_currentWorld->keyedObjects[WORLD_KEYED_BREAKABLE_MARKER], F32_MAX);
     }
 }

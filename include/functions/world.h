@@ -31,7 +31,7 @@ struct World;
 
 #ifdef VERSION_EU
 #include <key_record.h>
-struct KeyRecord;
+struct DiscFileKey;
 #endif
 
 void PushVehicleContacts(Vehicle* self);
@@ -166,11 +166,11 @@ extern s32 g_levelImageTailBytes;
 #ifdef VERSION_EU
 void LoadTextTable(BufferedStream* stream);
 u16* GetTextTableEntry(s32 i);
-KeyRecord* GetLoadedKeyRecord(u32 i);
+DiscFileKey* GetWorldVoiceKey(u32 i);
 extern u16** g_textTableEntries;
-extern KeyRecord g_emptyKeyRecord;
+extern DiscFileKey g_emptyVoiceKey;
 extern s32 g_textTableCount;
-extern KeyRecord* g_loadedKeyRecords[];
+extern DiscFileKey* g_worldVoiceKeys[];
 #endif
 
 #endif

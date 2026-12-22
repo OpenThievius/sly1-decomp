@@ -1,27 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x20-byte slots StartStreamVoice (sound_system.cpp) takes as the first parameter: the six at
-// g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp,
-// SetHideoutChoice) and the one at g_pauseStreamKey. g_hideoutChoiceSounds is 0xC0 bytes,
-// g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables of fixed keys are KeyRecords
-// too: g_soundBankKeys (EnsureSoundBankLoaded reads them as maskedFirst ^ maskA and maskedSecond ^
-// maskB), g_memoryCardIconKey and g_streamVoiceKeys.
+// The key that names a file of the disc (a level, a movie, a sound bank, a stream) in the
+// program's tables and in the level data. It holds the file's first sector, its size in bytes and
+// its id, each XORed with a mask kept beside it, with two random words among them.
 #ifndef KEY_RECORD_H
 #define KEY_RECORD_H
 
 #include "common.h"
 
-struct KeyRecord {
-    s32 maskedFirst;       // the location's first word xor maskA (StartStreamVoice)
-    s32 maskedSecond;      // its second word, the size, xor maskB; 0 names nothing
-    s32 idA;               // with idB, what identifies the key (identity_key.h: w[2] ^ w[6];
-                           // LoadLevelMusic compares two banks' idA ^ idB)
-    s32 noiseA;            // a random word between the masked ones; nothing reads it
-    s32 noiseB;            // the same
-    s32 maskA;             // StartStreamVoice
-    s32 idB;
-    s32 maskB;             // StartStreamVoice
+struct DiscFileKey {
+    u32 maskedSector;       // the file's first sector ^ sectorMask
+    u32 maskedSize;         // its size in bytes ^ sizeMask; a size of 0 names no file
+    u32 maskedId;           // its id ^ idMask, what two keys of one file share (IsSameDiscFile)
+    u32 noise[2];           // random, unused
+    u32 sectorMask;
+    u32 idMask;
+    u32 sizeMask;
 };
 
-typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];
+typedef char check_DiscFileKey[sizeof(DiscFileKey) == 0x20 ? 1 : -1];
 
 #endif

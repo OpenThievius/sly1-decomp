@@ -283,12 +283,12 @@ void UpdateThrownDart(Dart* self, f32 dt)
 // DartShooter's init method: sets up the collider with no template object yet.
 void InitDartShooter(DartShooter* self)
 {
-    InitPlayerFlaggedCollider(self);
+    InitStrikeBreakable(self);
     self->templateId = OBJECT_ID_NONE;
 }
 
 // DartShooter's notification handler: when its state walker arrives at SHOOTER_KEY_IDLE, a holder
-// put on hold (SetObjectHold) drops the walker; otherwise the aim part stops aiming and goes back
+// broken (SetBreakableBroken) drops the walker; otherwise the aim part stops aiming and goes back
 // to its initial pose, with its mount.
 void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
 {
@@ -298,7 +298,7 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
     if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && msg == self->walker) {
         GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
         if (arrivedKey == SHOOTER_KEY_IDLE) {
-            if (self->hold != 0) {
+            if (self->broken != 0) {
                 DestroyStateWalker(self->walker);
                 self->walker = NULL;
             } else {
@@ -339,7 +339,7 @@ void SyncDartShooterWithPlayer(DartShooter* self)
 // and starts the state walker at SHOOTER_KEY_IDLE.
 void StartDartShooter(DartShooter* self)
 {
-    StartMaskedCollider(self);
+    StartBreakable(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_takerLinks), g_takerLinks);
     self->aimPart->targetAimSource->hold = 1;
     PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateId, self);
@@ -360,14 +360,14 @@ void StartDartShooter(DartShooter* self)
     self->walker = CreateStateWalker(self->stateGraph, self, SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
-// DartShooter's update method, every frame: while it is not on hold and knows Sly, and its walker
+// DartShooter's update method, every frame: while it is not broken and knows Sly, and its walker
 // rests at a key, picks the next key: Sly near beats items in range, which beat idling; while
 // aiming it takes an object and throws it (the throw keys go back to the aim they came from).
 void UpdateDartShooter(DartShooter* self, f32 dt)
 {
     s32 keys[2]; // the walker's current key, then the one to go to
-    UpdateMaskedCollider(self, dt);
-    if (self->hold == 0 && self->throwTarget && self->walker) {
+    UpdateBreakable(self, dt);
+    if (self->broken == 0 && self->throwTarget && self->walker) {
         GetStateWalkerCurrentKey(self->walker, &keys[0]);
         GetStateWalkerTargetKey(self->walker, &keys[1]);
         if (keys[1] == -1) keys[1] = keys[0];
@@ -435,7 +435,7 @@ void ReleaseDartShooter(DartShooter* self)
     }
     TargetAimPoseSource* aim = self->aimPart->targetAimSource;
     aim->vt->release(aim, RELEASE_CONSTRAIN_ALL);
-    HandleMaskedColliderActivation(self);
+    BreakOpen(self);
 }
 
 // Sends the holder's state walker toward key unless it is there or already heading there.

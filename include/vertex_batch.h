@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// VertexBatch: draws triangles the code gives vertex by vertex, as the trail ribbons do
-// (DrawTrailRibbon). A caller sets the transform, the record to draw with and the lights, then for
-// each vertex the position, color and texture coordinates before AddVertex; FlushVertexBatch sends
-// what has been added (game_progress.cpp).
+// The vertex batch: triangle strips built a vertex at a time (AddVertex) and sent to VU1 by the
+// hundred (FlushVertexBatch), for what has no model, such as a trail's ribbon.
 #ifndef VERTEX_BATCH_H
 #define VERTEX_BATCH_H
 
@@ -12,18 +10,17 @@
 struct Material;      // cursor_animator.h
 struct Light;
 
-// A vertex as the packet builders read it.
 struct BatchVertex {
     Vec3 pos;
-    f32 nx, ny, nz;         // the normal, read by the lit packet alone
-    u8 color[4];            // times the record's color
-    f32 u, v;               // texture coordinates
-    s32 flag;               // nonzero starts a new strip
+    Vec3 normal;            // of a lit batch only, and nothing sets it
+    Rgba color;             // times the material's color
+    Point2 texCoord;
+    s32 noDraw;             // nonzero: the vertex draws nothing, starting a strip
 
     BatchVertex() {}
 };
 
-// The camera's four fog terms (Camera::fogTerms), moved as bytes.
+// The camera's four fog terms (Camera::fogTerms).
 struct FogTermBytes { u8 b[16]; };
 
 // How a draw is lit (PartHeaderBatch::mode, VertexBatch::lightingMode), which g_startLightingProgram
@@ -43,9 +40,8 @@ enum LightingMode {
 #define VERTEX_BATCH_VERTEX_CAPACITY 148
 
 struct VertexBatch {
-    // The header the VU programs read, sent as it is.
     Mat4A transform;
-    Mat4A rigidInverse;     // the transform's inverse
+    Mat4A rigidInverse;     // of the transform
     union {
         FogTermBytes fogTerms;
         f32 fogBase;        // the first term, which the packet builders add the strip flags to in each position's w
@@ -56,18 +52,11 @@ struct VertexBatch {
     s32 brightestTone;      // the brightest LightTone among the lights
     u8 reserved[12];
     f32 worldBrightness;    // multiplies each vertex's color (World::brightness for a model part); 1.0 at set-up
-    // The EE's own part.
     s32 staticLightCount;
     s32 lightCount;
     Light* lights[VERTEX_BATCH_LIGHT_CAPACITY];
-    Material* record;     // the record the batch draws with, or 0
-    f32 x;                  // the position, normal, color and texture coordinates of the next vertex
-    f32 y;
-    f32 z;
-    f32 nx, ny, nz;
-    Rgba color;
-    Point2 texCoord;
-    s32 flag;
+    Material* material;     // what the batch is drawn with
+    BatchVertex current;    // the vertex being built
     s32 vertexCount;
     BatchVertex vertex[VERTEX_BATCH_VERTEX_CAPACITY];
 

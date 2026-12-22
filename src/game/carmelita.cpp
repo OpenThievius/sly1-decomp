@@ -418,7 +418,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
 
 // With a 20 in 101 chance (a roll of 0 to 100 below 20), when voices are enabled and none is
 // playing, opens one of the seven stream voice keys (RandomIntInRange(0, 6) includes both ends) at
-// random and marks the voice pending (PAL: by its key record id, through GetLoadedKeyRecord).
+// random and marks the voice pending (PAL: by its key record id, through GetWorldVoiceKey).
 void StartRandomStreamVoice(Carmelita* self)
 {
 
@@ -435,7 +435,7 @@ void StartRandomStreamVoice(Carmelita* self)
 #ifdef VERSION_EU
     const s32* voiceIds = g_streamVoiceKeys;
     roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
-    StartStreamVoice(GetLoadedKeyRecord(voiceIds[roll]));
+    StartStreamVoice(GetWorldVoiceKey(voiceIds[roll]));
 #else
     roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
     StartStreamVoice(&g_streamVoiceKeys[roll]);
@@ -654,7 +654,7 @@ TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 {
     InitTriggerVolume(self);
-    self->zone.duration = 0;
+    self->trigger.duration = 0;
     self->anchorId = OBJECT_ID_NONE;
     self->tuneObjectId = OBJECT_ID_NONE;
 }
@@ -684,12 +684,12 @@ void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, vo
             RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;
-    case OBJECT_NOTIFY_ZONE_ACTIVATED:
+    case OBJECT_NOTIFY_TRIGGER_ON:
         if (g_currentCarmelita) {
             AppendToList(&g_currentCarmelita->followables, self);
         }
         break;
-    case OBJECT_NOTIFY_ZONE_DEACTIVATED:
+    case OBJECT_NOTIFY_TRIGGER_OFF:
         if (g_currentCarmelita) {
             RemoveFromList(&g_currentCarmelita->followables, self);
         }

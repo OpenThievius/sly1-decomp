@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// TriggerVolume (descriptor g_triggerVolumeClass, 0x7A0 bytes), the trigger volume, and its child
-// 0x2A (g_carmelitaPerchZoneClass, 0x7C0 bytes), the Carmelita perch zone: a volume (a sphere or a
-// plane tree) that is not solid and is on while one of the objects it watches (looked up by id, or
-// the active switched collider when it lists none) is inside it; like the switch it then plays its
-// clips and sends its walker targets. It embeds the same 0x1CC-byte zone record as Switch
-// (TriggerZoneRecord, include/switch.h), as its zone.
+// TriggerVolume (0x7A0 bytes): a volume (a sphere or a plane tree) that is not solid and is on while
+// one of the objects it watches is inside it. Like a switch it drives other objects through its
+// trigger (switch.h). CarmelitaPerchZone (0x7C0 bytes) derives from it.
 #ifndef TRIGGER_VOLUME_H
 #define TRIGGER_VOLUME_H
 
@@ -13,20 +10,21 @@
 struct BufferedStream;
 struct CarmelitaAttackPattern;  // carmelita_attack_pattern.h
 
-// The objects a trigger volume watches: its ids, the objects found for them and those inside.
+// Each of a trigger volume's lists: the ids it watches, their objects, and those inside.
 #define TRIGGER_VOLUME_OBJECT_CAPACITY 8
 
 struct TriggerVolume : Collider {
-    s32 countIds;           // how many ids it was loaded with (the start method looks each up)
-    s32 ids[TRIGGER_VOLUME_OBJECT_CAPACITY];
-    s32 countObjs;          // the objects the start method found
-    PlacedObject* objs[TRIGGER_VOLUME_OBJECT_CAPACITY];
-    s32 countInside;        // the objects inside at the last update (UpdateTriggerVolume keeps them)
-    PlacedObject* inside[TRIGGER_VOLUME_OBJECT_CAPACITY]; // the objects found inside (UpdateTriggerVolume); ListTriggerVolumeInside hands each to a script list
-    s32 testsActiveCollider; // set to 1 when there are no ids
-    TriggerZoneRecord zone; // its helpers take the record's address (InitZoneRecord, CollectZoneChildren, StartZoneRecord, SetZoneMode)
-    s32 timedModeNext;      // UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)
-    s32 reportInside;       // tested by the load method (then zone.staysActive = 1)
+    s32 watchedIdCount;     // 0: it watches Sly (watchesPlayer)
+    s32 watchedIds[TRIGGER_VOLUME_OBJECT_CAPACITY];
+    s32 watchedObjectCount;
+    PlacedObject* watchedObjects[TRIGGER_VOLUME_OBJECT_CAPACITY];
+    s32 insideCount;        // the watched objects inside at the last update, when it reports them
+    PlacedObject* inside[TRIGGER_VOLUME_OBJECT_CAPACITY];
+    s32 watchesPlayer;      // set, it watches the active controllable: whatever the player controls
+    Trigger trigger;
+    s32 turnsOnAgain;       // set, it is on again once it is no longer done, else off
+    s32 reportsInside;      // set, it keeps track of every watched object inside and raises
+                            // SCRIPT_EVENT_INSIDE_CHANGED when they change
     u8 reserved[12];
 };
 

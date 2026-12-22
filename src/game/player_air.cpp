@@ -538,7 +538,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
         s32 vertex = feature.vertex - mesh->verts;
-        s32 edgeCount = CollectEntriesForKey(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
+        s32 edgeCount = CollectVertexEdges(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
         for (s32 i = 0; i < edgeCount; i++) {
             if (ComputeLedgeEdgeOffset(self, part, scratch.vertexEdges[i], &edgeOffset) != 0) {
                 found = 1;

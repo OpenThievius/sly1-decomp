@@ -55,7 +55,7 @@ enum FadeRequestKind {
 // callers' stacks; StartFadeSkip copies the skip request over the active one.
 struct FadeRequest {
     s32 kind;               // FadeRequestKind
-    const IdentityKey* key; // the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
+    const DiscFileKey* key; // the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
     s32 arrivalPointId;        // where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
     s32 arrivalScopeId;        // SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
     s32 flags;              // WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_worldLoadRequest.current

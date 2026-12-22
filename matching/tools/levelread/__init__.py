@@ -13,7 +13,7 @@ depth first among the object's descendants, which can find an object retail's lo
 not. Script entries are kept as the file's nodes, which a script evaluates only at run time.
 
     stream    the LZSS unpacking (UnpackBufferedStream) and the little-endian reads
-    source    the disc image, the level records of g_levelInfos, and the unpacked level cache
+    source    the disc image, the level records of g_levelDefinitions, and the unpacked level cache
     model     the object tree the reader builds (Obj)
     registry  which loader each class has (from matching/config/us/classes.tsv) and the Python
               loaders registered under the retail loader's name

@@ -1,25 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Two words ClearKeyId clears (FillMemory, 8 bytes), and which OpenSectorStreamRange and
-// OpenBufferedStreamForKey take as their second parameter: the identity of an IdentityKey
-// (identity_key.h), words 0 ^ 5 and 1 ^ 7 of it (WriteMemoryCardKeyedFile and PlayMovie inline the
-// filling). WriteMemoryCardKeyedFile, PlayMovie, EnsureSoundBankLoaded and RunPendingWorldLoad keep
-// one on their stacks.
+// A file's place on the disc: its first sector and its size in bytes, as unmasked from its key
+// (key_record.h). OpenSectorStreamRange and OpenBufferedStreamForKey open one.
 #ifndef KEY_ID_H
 #define KEY_ID_H
 
 #include "common.h"
 
-struct KeyId {
-    union {
-        s32 first;          // WriteMemoryCardKeyedFile, EnsureSoundBankLoaded (s32), OpenBufferedStreamForKey (the start sector)
-        u32 k0;             // PlayMovie (u32)
-    };
-    union {
-        s32 second;
-        u32 k1;
-    };
+struct DiscFileRange {
+    s32 sector;
+    s32 size;               // 0: no file
 };
 
-typedef char check_KeyId[sizeof(KeyId) == 8 ? 1 : -1];
+typedef char check_DiscFileRange[sizeof(DiscFileRange) == 8 ? 1 : -1];
 
 #endif

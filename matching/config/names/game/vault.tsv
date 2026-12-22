@@ -6,4 +6,4 @@ func_0019A520	HandleVaultActivation	turning to the vault starts the dial walker 
 func_0019A6A8	ControlVaultDials	slot 0x134 of class 0x17: left and right pick a dial, up and down turn it; when the three digits spell the combination it opens (OpenVault) and shows the new move's label
 func_0019AB78	HandleVaultNotification	after HandleControllableNotification, the trigger's message 12 shows the bottle counter and plays a reaction group by the share of bottles found (VaultReaction), or puts Sly at the vault
 func_0019AD30	AddVaultReactionKey	adds a key to one of the vault's six reaction groups; the script built-in AddScriptVaultReactionKey calls it
-func_0019AD68	OpenVault	records the level's vault opened (LEVEL_FLAG_VAULT, EpisodeRecord::vaultsOpened), adds its reward to GameProgress::vaultRewards, unlocks the every-vault reward when due and saves the game (not for the Paris file)
+func_0019AD68	OpenVault	records the level's vault opened (LEVEL_FLAG_VAULT, EpisodeProgress::vaultsOpened), adds its reward to GameProgress::vaultRewards, unlocks the every-vault reward when due and saves the game (not for the Paris file)

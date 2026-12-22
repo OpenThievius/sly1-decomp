@@ -1065,7 +1065,7 @@ WorldLoadRequest::WorldLoadRequest()
 WorldLoadRequest g_worldLoadRequest;
 
 // Asks for a world to be loaded before the next frame, unless a load is already waiting.
-void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalPointId, s32 arrivalScopeId, s32 flags)
+void QueueWorldLoad(WorldLoadRequest* self, const DiscFileKey* key, s32 arrivalPointId, s32 arrivalScopeId, s32 flags)
 {
     if (self->state == 0) {
         self->state = 1;
@@ -1081,23 +1081,22 @@ void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalP
 // leaves the old one running.
 void RunPendingWorldLoad(WorldLoadRequest* self)
 {
-    KeyId key;
-    IdentityKey requested;
+    DiscFileRange file;
+    DiscFileKey requested;
     LoadProgress progress;
     Rgba green, gray, yellow, red;
     SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
     if (self->key) {
-        ClearKeyId(&key);
+        ClearDiscFileRange(&file);
         requested = *self->key;
         self->key = NULL;
-        // The key hides the level file's sectors behind two of its own words
-        key.second = requested.words[1] ^ requested.words[7];
-        key.first = requested.words[0] ^ requested.words[5];
-        if (key.second == 0) {
+        file.size = requested.maskedSize ^ requested.sizeMask;
+        file.sector = requested.maskedSector ^ requested.sectorMask;
+        if (file.size == 0) {
             goto end;
         }
-        IdentityKey* currentKey = &self->current;
-        s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
+        DiscFileKey* currentKey = &self->current;
+        s32 isNewLevel = !IsSameDiscFile(&requested, currentKey);
         green.word = 0x3F00;
         gray.word = 0x3F3F3F;
         yellow.word = 0x3F3F;
@@ -1109,7 +1108,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         if (stream.progress) {
             BeginLoadProgress(stream.progress);
         }
-        if (OpenBufferedStreamForKey(&stream, &key) == 0) {
+        if (OpenBufferedStreamForKey(&stream, &file) == 0) {
             goto end;
         }
         ResetWorldSubsystems(g_currentWorld);

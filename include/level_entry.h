@@ -17,9 +17,9 @@ struct LevelEntry {
     // PAL has no record: entries are 12 bytes (FindLevelEntry).
     const char* credits;
 #else
-    // the key record of the level's commentary, streamed as a voice (World::commentaryRecord,
+    // the file key of the level's commentary, streamed as a voice (World::commentaryKey,
     // StartLockedStreamVoice); its words 1 and 7 differ while there is one
-    KeyRecord commentary;
+    DiscFileKey commentary;
     const char* credits;    // World::creditsText where the world has none
 #endif
 };

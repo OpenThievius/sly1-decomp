@@ -36,8 +36,8 @@ enum ClassId {
     CLASS_HACKING_AVATAR = 0x1D,                // Bentley's hacking avatar
     CLASS_EFFECT_SYSTEM = 0x1E,
     CLASS_LIQUID_VOLUME = 0x1F,
-    CLASS_MASKED_COLLIDER = 0x20,
-    CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,
+    CLASS_BREAKABLE = 0x20,
+    CLASS_STRIKE_BREAKABLE = 0x21,
     CLASS_ALARM_BOX = 0x22,                     // a breakable that disables its alarm
     CLASS_DART_SHOOTER = 0x23,                  // the dart shooters of A Cunning Disguise and A Daring Rescue
     CLASS_ROBO_FALCON = 0x24,                   // the robo-falcons of A Hazardous Path and A Temporary Truce
@@ -159,7 +159,7 @@ enum ClassFlag {
     CLASS_FLAG_PLACED_OBJECT = 0x1,             // CLASS_PLACED_OBJECT and below: it has a frame in the world
     CLASS_FLAG_COLLIDER = 0x2,                  // CLASS_COLLIDER and below
     CLASS_FLAG_CONTROLLABLE = 0x8,         // CLASS_CONTROLLABLE and below
-    CLASS_FLAG_PLAYER_FLAGGED_COLLIDER = 0x10,  // CLASS_PLAYER_FLAGGED_COLLIDER and below
+    CLASS_FLAG_STRIKE_BREAKABLE = 0x10,  // CLASS_STRIKE_BREAKABLE and below
     CLASS_FLAG_EXPLOSIVE = 0x20,                // CLASS_EXPLOSIVE and below
     CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION
     CLASS_FLAG_LIQUID_VOLUME = 0x80,            // CLASS_LIQUID_VOLUME

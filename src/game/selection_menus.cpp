@@ -57,7 +57,7 @@
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5
 #define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
 // The voice line (a loaded key record) the hideout plays once for an episode already entered.
-#define HIDEOUT_CHOICE_LINE_RECORD 5
+#define HIDEOUT_CHOICE_LINE_VOICE_KEY 5
 // The hideout's step sequences, the first still to play whose condition holds plays: the first
 // always, the others once every level's goal of that kind is done (ComputeCompletedGoals).
 enum HideoutSequence {
@@ -132,12 +132,12 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
                 done = g_saveData->episodes[episode].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
                 s32 levelId = episodeLevelBase | i;
-                u32 levelHas = GetLevelFlags(levelId);
-                LevelRecord* level = GetLevelRecord(levelId);
+                u32 levelHas = GetLevelGoals(levelId);
+                LevelProgress* level = GetLevelProgress(levelId);
                 if ((levelHas & LEVEL_FLAG_KEY) != 0) {
-                    done = level->bits & LEVEL_FLAG_KEY;
+                    done = level->flags & LEVEL_FLAG_KEY;
                 } else {
-                    done = level->bits & LEVEL_FLAG_VISITED;
+                    done = level->flags & LEVEL_FLAG_VISITED;
                 }
             }
             // A souvenir done goes into its parent's list, so it shows.
@@ -463,12 +463,12 @@ void ConfirmHideoutChoice(Hideout* self)
             // An animation with a screen fade of its own (HasAnimationScreenFade) leads into the
             // episode by itself; otherwise fade to the episode's first level (level 0) when its key
             // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
-            // their XOR (every key of g_levelInfos passes).
+            // their XOR (every key of g_levelDefinitions passes).
             if (!animation || !HasAnimationScreenFade(animation)) {
-                const IdentityKey* firstLevel = LookupLevelInfo(self->choice << 8);
+                const DiscFileKey* firstLevel = GetLevelFileKey(self->choice << 8);
                 s32 hasLevel = 0;
                 if (firstLevel) {
-                    hasLevel = (firstLevel->signedWords[1] != firstLevel->signedWords[7]);
+                    hasLevel = (firstLevel->maskedSize != firstLevel->sizeMask);
                 }
                 if (hasLevel) {
                     StartLevelFade(firstLevel, -1, SCREEN_FADE_STYLE_SLOW);
@@ -499,23 +499,23 @@ void ConfirmHideoutChoice(Hideout* self)
 // the choice (on the first choice after loading, when it is an episode, it is put at the choice's
 // confirm state and walks back to its browse state), and records the choice and the time.
 #ifdef VERSION_EU
-// PAL: picks a sound through GetLoadedKeyRecord, by the id g_hideoutChoiceSounds holds
+// PAL: picks a sound through GetWorldVoiceKey, by the id g_hideoutChoiceSounds holds
 // (include/key_record.h), where US takes the record's address from that table.
 void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 {
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode: the one-time line (id 5) once it is entered, else its own.
     if (choice != self->murrayChoice && choice > 0) {
-        KeyRecord* line = NULL;
+        DiscFileKey* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
-                line = GetLoadedKeyRecord(HIDEOUT_CHOICE_LINE_RECORD);
+                line = GetWorldVoiceKey(HIDEOUT_CHOICE_LINE_VOICE_KEY);
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
             HideoutCaption* caption = &g_hideoutCaptionText;
             if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastLineTime) {
-                line = GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
+                line = GetWorldVoiceKey(g_hideoutChoiceSounds[choice]);
                 caption->lastLineTime = g_gameClock.time;
             }
         }
@@ -546,7 +546,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (choice == self->choice && keyIndex == self->keyIndex) return;
     // The voice line for an episode.
     if (choice != self->murrayChoice && choice > 0) {
-        KeyRecord* line = NULL;
+        DiscFileKey* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
@@ -1140,10 +1140,10 @@ ChoiceKeys g_hideoutChoiceKeys[] = {
 };
 #ifdef VERSION_EU
 // PAL: by choice, the id of the key record whose voice line SetHideoutChoice opens
-// through GetLoadedKeyRecord, where US holds the records themselves.
+// through GetWorldVoiceKey, where US holds the records themselves.
 s32 g_hideoutChoiceSounds[] = { -1, 0, 1, 2, 3, 4 };
 #else
-KeyRecord g_hideoutChoiceSounds[] = {
+DiscFileKey g_hideoutChoiceSounds[] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0x635DE216, 0x4EC49A4B, 0xE334472E, 0xCEF69512, 0x21FD26D6, 0x635CED13, 0xE33445A7, 0x4EC400FB },
     { 0x3FB4CB9D, 0xE4C59CDC, 0xB54DAA16, 0x74DAA291, 0x4E0ADF39, 0x3FB04A25, 0xB54DA89D, 0xE4C5FF1C },
@@ -1155,7 +1155,7 @@ KeyRecord g_hideoutChoiceSounds[] = {
 // The one-time line of an episode already entered (GAME_OPTION_CHOICE_LINE_PLAYED). PAL has no
 // record here: it passes the literal id 5 (SetHideoutChoice).
 #ifndef VERSION_EU
-KeyRecord g_hideoutEnteredEpisodeSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
+DiscFileKey g_hideoutEnteredEpisodeSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 #endif
 // Six words of floats; the code reads only the first (SetHideoutChoice, InitHideoutCaption).
 f32 g_hideoutChoiceSoundGap = 20.0f;

@@ -52,7 +52,7 @@ typedef char CaptionChar;
 
 // What a step does (SequenceStep::type).
 enum SequenceStepType {
-    STEP_START_VOICE = 0,       // start a streamed voice line (its key record) and wait for it to start
+    STEP_START_VOICE = 0,       // start a streamed voice line (its file key) and wait for it to start
     STEP_LEFT_SPEAKER = 1,      // set the left portrait arc's speaker
     STEP_RIGHT_SPEAKER = 2,     // set the right portrait arc's speaker
     STEP_LINE = 3,              // a spoken line: clip, typed caption, zoom, camera, waits
@@ -63,8 +63,8 @@ enum SequenceStepType {
 };
 
 // A word of a step's arguments, read by its type as an id, a time or a record.
-struct KeyRecord;
-union SequenceStepArg { s32 i; f32 f; KeyRecord* key; void* p; };
+struct DiscFileKey;
+union SequenceStepArg { s32 i; f32 f; DiscFileKey* key; void* p; };
 
 // A step (0x28 bytes): ReadSequenceSteps reads `type` and then, by type, the words after it
 // (0 and 7: an optional block in arg1; 1, 2: two shorts; 3: two floats, two bytes, a string
@@ -72,7 +72,7 @@ union SequenceStepArg { s32 i; f32 f; KeyRecord* key; void* p; };
 // TestStepWaitConditions looks ahead.
 struct SequenceStep {
     s32 type;               // a SequenceStepType
-    SequenceStepArg arg1;   // by type: a key record or movie, a speaker id, a zoom percent, an event payload
+    SequenceStepArg arg1;   // by type: a file key or movie, a speaker id, a zoom percent, an event payload
     SequenceStepArg arg2;   // by type: a partner id, a duration
     s32 waitsForKey;        // a line: nonzero waits for waitKey
     s32 waitKey;            // a StepWaitKey
@@ -127,7 +127,7 @@ struct StepSequence : PlacedObject {
                             // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // the time the timer wait ends
     s32 cameraAnchorId;     // -1 at load; else the id of the object the target camera controller is anchored to (SetStepSequenceState, StartSequenceStep)
-    s32* playedSlot;        // the word that records the sequence as played: the level record's played flag for
+    s32* playedSlot;        // the word that records the sequence as played: the level progress's played flag for
                             // playedSlotIndex (GetSequencePlayedSlot), else ownPlayedSlot; set to 1 when it stops running
                             // (SetStepSequenceState); read to allow the skip (ControlPlayer, HandleStepSequenceSkipButtons) and to
                             // offer a replay instead of playing (TriggerStepSequence)

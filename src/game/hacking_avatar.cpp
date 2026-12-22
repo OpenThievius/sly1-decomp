@@ -314,7 +314,7 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
 void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     ContactEnd* other = &contact->end[1 - end];
-    if (IsObjectOfKind(other->body, CLASS_PLAYER_FLAGGED_COLLIDER)) {
+    if (IsObjectOfKind(other->body, CLASS_STRIKE_BREAKABLE)) {
         if (self->hitsLeft > 0) {
             self->hitPending = 1;
             return;
@@ -509,7 +509,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
         FadeInPlacedObject((Collider*)item, 1.0f);
         best.z = item->pos.z;
         item->descriptor()->setPosition(item, &best);
-        if (IsObjectOfKind(item, CLASS_PLAYER_FLAGGED_COLLIDER)) {
+        if (IsObjectOfKind(item, CLASS_STRIKE_BREAKABLE)) {
             Vec4 velocity;
             Vec4 spin;
             ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hackingAvatarItemSpeedRange[0], g_hackingAvatarItemSpeedRange[1]), 0.0f);

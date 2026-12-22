@@ -1842,9 +1842,9 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const ElementCha
 // vault and Master Thief Sprint), separated by spaces, each showing whether the record has it
 // done; a beaten sprint adds its best time left, as tenths of a second below one second,
 // otherwise as minutes:seconds.
-void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas)
+void FormatFlagGlyphs(char* text, const LevelProgress* record, u32 levelHas)
 {
-    u32 done = record->bits;
+    u32 done = record->flags;
     *text = 0;
     if (levelHas & LEVEL_FLAG_KEY) {
         text += FormatToString(text, "&3%s&.", (done & LEVEL_FLAG_KEY) ? "k" : "l");
@@ -1908,9 +1908,9 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
     char glyphs[64];
     char text[64];
-    s32 levelId = LEVEL_KEY(episode, level);
+    s32 levelId = LEVEL_ID(episode, level);
 
-    FormatFlagGlyphs(glyphs, &g_saveData->episodes[episode].levels[level], GetLevelFlags(levelId));
+    FormatFlagGlyphs(glyphs, &g_saveData->episodes[episode].levels[level], GetLevelGoals(levelId));
     if (GetStringLength(glyphs)) {
         // the separator only between a name and glyphs (tested again, though always true here)
         FormatToString(text, "%s%s%s", GetLevelName(levelId), GetStringLength(glyphs) ? " " : "", glyphs);
@@ -1934,9 +1934,9 @@ struct LevelEntryText {
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
     LevelEntryText buffers;
-    s32 levelId = LEVEL_KEY(episode, level);
-    LevelRecord* record = &g_saveData->episodes[episode].levels[level];
-    u32 levelHas = GetLevelFlags(levelId);
+    s32 levelId = LEVEL_ID(episode, level);
+    LevelProgress* record = &g_saveData->episodes[episode].levels[level];
+    u32 levelHas = GetLevelGoals(levelId);
     CopyWideString(buffers.name, GetLevelName(levelId));
     char* glyphs = buffers.glyphs;
     FormatFlagGlyphs(glyphs, record, levelHas);
@@ -1973,8 +1973,8 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 {
     char text[SCREEN_ELEMENT_TEXT_CAPACITY];
     s32 keys, vaults, sprints;
-    CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
-    EpisodeRecord* record = &g_saveData->episodes[episode];
+    CountEpisodeGoals(episode, &keys, &vaults, &sprints);
+    EpisodeProgress* record = &g_saveData->episodes[episode];
     CopyString(text, g_episodeTitles[episode]);
     char* end = text + GetStringLength(text);
     if (keys)
@@ -1989,7 +1989,7 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 
 #ifdef VERSION_EU
 // Only in PAL: formats up to three counts of the episode's record (its keys, vaults and sprints, by
-// CountEpisodeLevelFlags) into an 8-bit buffer with US SetEpisodeSummaryText's three formats,
+// CountEpisodeGoals) into an 8-bit buffer with US SetEpisodeSummaryText's three formats,
 // appends it to the episode's name from the text table widened to 16 bits, and hands that to the
 // element's setText method.
 void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
@@ -1997,8 +1997,8 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
     char counts[128];
     u16 text[128];
     s32 keys, vaults, sprints;
-    CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
-    EpisodeRecord* record = &g_saveData->episodes[episode];
+    CountEpisodeGoals(episode, &keys, &vaults, &sprints);
+    EpisodeProgress* record = &g_saveData->episodes[episode];
     char* end = counts;
     counts[0] = 0;
     if (keys != 0) {

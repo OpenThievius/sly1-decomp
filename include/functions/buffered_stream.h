@@ -8,8 +8,8 @@
 
 struct BufferedStream;
 struct CollisionMesh;
-struct KeyId;
-struct KeyRecord;
+struct DiscFileKey;
+struct DiscFileRange;
 struct Mat3;
 struct Mat4A;
 struct MeshTree;
@@ -17,7 +17,7 @@ struct PlaneNode;
 
 s32 OpenBufferedSectorStream(BufferedStream* self, s32 sector, s32 size);
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
-s32 OpenBufferedStreamForKey(BufferedStream* self, KeyId* key);
+s32 OpenBufferedStreamForKey(BufferedStream* self, DiscFileRange* range);
 void CloseBufferedStream(BufferedStream* self);
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 count);
 void RefillBufferedStreamFromSectors(BufferedStream* self);
@@ -42,7 +42,7 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out);
 void ReadPlaneTree(BufferedStream* self, s32* count, PlaneNode** out);
 void ReadStreamString(BufferedStream* self, u8** out);
 void SkipStreamString(BufferedStream* self);
-void ReadOptionalKeyRecord(BufferedStream* self, KeyRecord** out);
+void ReadOptionalDiscFileKey(BufferedStream* self, DiscFileKey** out);
 
 #ifdef VERSION_EU
 void ReadStreamWideString(BufferedStream* self, void** out);

@@ -25,12 +25,12 @@ void PostLoadCollectible(Collectible* self);
 void StartCollectible(Collectible* self);
 void UpdateCollectible(Collectible* self, f32 dt);
 void CollectCollectible(Collectible* self);
-void NotifyCollectibleTarget(Collectible* self);
+void PlayCollectEffect(Collectible* self);
 s32 GetCollectibleActivationState(Collectible* self);
-void AddCollectibleKey(Collectible* self, s32 key);
+void AddCollectibleAnimationId(Collectible* self, s32 id);
 void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* message);
 s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other);
-void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side);
+void HandleCollectibleContact(Collectible* self, BodyContact* contact, s32 end);
 void InitPersistentCollectible(PersistentCollectible* self);
 void CopyPersistentCollectible(PersistentCollectible* self, PersistentCollectible* src);
 s32 GetPersistentCollectibleActivationState(PersistentCollectible* self);
@@ -39,9 +39,9 @@ void LoadPadlock(Padlock* self, BufferedStream* stream);
 void StartPadlock(Padlock* self);
 void LoadKeyLock(KeyLock* self, BufferedStream* stream);
 void StartKeyLock(KeyLock* self);
-void SetKeyLockNumber(KeyLock* self, u32 bit);
-void AddKeyLockPadlockId(KeyLock* self, void* id);
-void QueueWalkerActivationOnPlayer(KeyLock* group);
+void SetKeyLockNumber(KeyLock* self, u32 number);
+void AddKeyLockPadlockId(KeyLock* self, s32 id);
+void TryKeyLock(KeyLock* self);
 void InitClueBottle(ClueBottle* self);
 void LoadClueBottle(ClueBottle* self, BufferedStream* stream);
 void CopyClueBottle(ClueBottle* self, ClueBottle* src);
@@ -49,20 +49,21 @@ void StartClueBottle(ClueBottle* self);
 void UpdateClueBottle(ClueBottle* self, f32 dt);
 void RecordClueBottleFound(ClueBottle* self);
 void CollectClueBottle(ClueBottle* self);
-void CallCollectClueBottle(ClueBottle* self);
+void TakeClueBottle(ClueBottle* self);
 void MarkClueBottleFound(ClueBottle* self);
 void GetClueBottleFound(ClueBottle* self, s32* found);
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved);
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event);
-void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* transformIn);
+void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* transformIn);
 void CollectAllClueBottles(s32 arg);
 void SetVaultRewards(s32 value);
 s32 IsLastVaultLocked(s32 reward);
-void MarkEpisodeVisited(s32 index);
+void UnlockEpisode(s32 index);
 void UnlockAllLevels(s32 arg);
 
 #include <effect.h>
 #include <object_link.h>
+#include <value_range.h>
 
 extern f32 g_collectiblePushSpeed;
 extern f32 g_collectibleLiftSpeed;
@@ -70,8 +71,8 @@ extern ObjectLink g_padlockLoadLinks[];
 extern ObjectLink g_padlockStartLinks[];
 extern ObjectLink g_keyLockLoadLinks[];
 extern ObjectLink g_clueBottleLinks[];
-extern f32 g_clueBottleSpinRange[];
-extern f32 g_clueBottleBobJitterRange[];
+extern ValueRange g_clueBottleSpinRange;
+extern ValueRange g_clueBottleBobJitterRange;
 extern f32 g_clueBottleReachRadius;
 extern CollectFlightParams g_clueBottleEffectParams;
 

@@ -178,7 +178,7 @@ void RecordRaceProgress(Vehicle* self)
         RaiseAssistForFailure(&g_assistController, progress);
     }
     for (; placeMark >= 0; placeMark--) {
-        LevelRecord* level = g_currentLevel;
+        LevelProgress* level = g_currentLevel;
         u8* marks = level->progressMarks;
         u8* byte = marks + placeMark / 8;
         s32 bit = 1 << (placeMark & 7);

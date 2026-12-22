@@ -353,7 +353,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
     if (IsObjectOfKind(object, CLASS_EXPLOSIVE) && ((Explosive*)object)->selectable == 0) {
         return 0;
     }
-    if (IsObjectOfKind(object, CLASS_MASKED_COLLIDER) && ((MaskedCollider*)object)->hold != 0) {
+    if (IsObjectOfKind(object, CLASS_BREAKABLE) && ((Breakable*)object)->broken != 0) {
         return 0;
     }
     return 1;

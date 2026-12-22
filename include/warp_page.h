@@ -15,7 +15,7 @@ struct AnimationPlayer;
 struct Camera;
 
 // The page's entries: 0 to 8 are the episode's levels by level index (0 its intro, 1 its hub, 8 its
-// boss level, the others its key levels; g_levelInfos), then two special ones.
+// boss level, the others its key levels; g_levelDefinitions), then two special ones.
 enum WarpEntryIndex {
     WARP_ENTRY_INTRO = 0,       // the episode's intro level (LEVEL_INDEX_INTRO)
     WARP_ENTRY_HUB = 1,         // the episode's hub level (LEVEL_INDEX_HUB); it opens the first key levels

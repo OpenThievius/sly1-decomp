@@ -22,7 +22,7 @@ enum PalText {
     PAL_TEXT_BENTLEY = 0x16,                // "Bentley": the movies' choice
     PAL_TEXT_START_MISSION = 0x17,          // "Press X to Start Mission!", X as its glyph
     PAL_TEXT_MURRAY = 0x18,                 // "Murray"
-    // The level names, in the order of g_levelInfos (LevelInfo::nameId, GetLevelName): 0x19
+    // The level names, in the order of g_levelDefinitions (LevelDefinition::nameId, GetLevelName): 0x19
     // "Splash" to 0x46 "A Strange Reunion".
     PAL_TEXT_LEVEL_NAMES = 0x19,
     // The compass points of the Binocucom, from north counterclockwise (g_binocucomCompassPoints).

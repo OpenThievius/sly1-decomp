@@ -16,14 +16,13 @@ struct ScreenElement;
 
 #include <base_object.h>
 #include <disc_read_mode.h>
-#include <identity_key.h>
 #include <key_record.h>
 #include <level_entry.h>
 #include <level_info.h>
 #include <placed_object.h>
 #include <shapes.h>
 
-extern const KeyRecord g_soundBankKeys[];
+extern const DiscFileKey g_soundBankKeys[];
 extern const s32 g_soundEntryForcedLoops[];
 extern const ClassHead* const g_classDescriptorTable[];
 extern const u32 g_crc32Table[];
@@ -31,27 +30,27 @@ extern const DiscReadMode g_discReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[];
 #ifdef VERSION_EU
-extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
+extern const DiscFileKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
-extern const IdentityKey g_frontEndLevelKey;
+extern const DiscFileKey g_frontEndLevelKey;
 #endif
 #ifdef VERSION_EU
-extern const IdentityKey g_hideoutLevelKey[PAL_LANGUAGE_COUNT];
+extern const DiscFileKey g_hideoutLevelKey[PAL_LANGUAGE_COUNT];
 #else
-extern const IdentityKey g_hideoutLevelKey;
+extern const DiscFileKey g_hideoutLevelKey;
 #endif
-extern const LevelInfo g_levelInfos[];
+extern const LevelDefinition g_levelDefinitions[];
 #ifdef VERSION_EU
 extern const s32 g_streamVoiceKeys[];
 #else
-extern const KeyRecord g_streamVoiceKeys[];
+extern const DiscFileKey g_streamVoiceKeys[];
 #endif
 extern const char g_scrambledPassword[24];
 extern const Mat3 g_identityMatrix;
 extern const PaddedMat4A g_identityMatrix4;
-extern const KeyRecord g_memoryCardIconKey;
-extern const IdentityKey g_logoMovieKey;
-extern const IdentityKey g_movieKeys[];
+extern const DiscFileKey g_memoryCardIconKey;
+extern const DiscFileKey g_logoMovieKey;
+extern const DiscFileKey g_movieKeys[];
 extern ScreenElement* const g_screenElements[];
 extern const LevelEntry g_levelEntries[];
 extern const Vec4 g_unitXVector;
@@ -59,10 +58,10 @@ extern const Vec4 g_unitYVector;
 extern const Vec4 g_unitZVector;
 extern const Vec4 g_zeroVector;
 extern const Vec4 g_unitScale;
-extern const f32 g_colliderBoundsStartMin[4];
-extern const f32 g_colliderBoundsStartMax[4];
+extern const Vec4 g_colliderBoundsStartMin;
+extern const Vec4 g_colliderBoundsStartMax;
 extern const u32 g_codeChecksumWords[];
-extern u8 g_unusedLeadingData[56];
+extern u8 g_reservedData[56];
 extern ClassHead g_emptyClass;
 extern void* g_patrolStopGroupMethods[6];
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The robo-falcon (RoboFalcon, under PlayerFlaggedCollider; masked_collider.h names the levels that
+// The robo-falcon (RoboFalcon, under StrikeBreakable; masked_collider.h names the levels that
 // hold it): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
 // travel-time table its motion steps through.
 #include "common.h"
@@ -34,8 +34,8 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-// The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
-// the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
+// The level where the object's hit burns instead of knocking back: LEVEL_ID(5, 5), whose row in
+// the game's level table (g_levelDefinitions, global_tables.cpp) names A Temporary Truce.
 #define ROBO_FALCON_BURN_LEVEL 0x505
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
 #define ROBO_FALCON_CURVE_BYTES 3072
@@ -51,7 +51,7 @@ RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 // end speed 0, ramp time 0.5, top acceleration 3000).
 void InitRoboFalcon(RoboFalcon* self)
 {
-    InitPlayerFlaggedCollider(self);
+    InitStrikeBreakable(self);
     self->travelDuration = 10.0f;
     self->timeScale = 1.0f;
     self->ramp.maxAccel = 3000.0f;
@@ -65,7 +65,7 @@ void InitRoboFalcon(RoboFalcon* self)
 // BuildPathSpeedProfile fills.
 void StartRoboFalcon(RoboFalcon* self)
 {
-    StartMaskedCollider(self);
+    StartBreakable(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_roboFalconLinks), g_roboFalconLinks);
     self->walker = CreateStateWalker(self->stateGraph, self, ROBO_FALCON_KEY_START, 0);
     HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_HERMITE);
@@ -83,7 +83,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
     Controllable* target;
     HitRequest hit;
     s32 key;
-    UpdateMaskedCollider(self, dt);
+    UpdateBreakable(self, dt);
     if (self->curveTable) {
         // The active switched collider, or for a turret the object it stands for.
         target = GetActiveControllable();
@@ -109,7 +109,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         // Done: hit the player (a burn in A Temporary Truce, else a knockback), tell the message
         // target, leave and raise event 2.
         if (done) {
-            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            InitHitRequest(&hit, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->descriptor()->applyHit(target, &hit);
             TriggerEffect(self->messageTarget);
             self->desc->removeFromParent(self);

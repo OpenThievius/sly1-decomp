@@ -75,7 +75,7 @@ enum PadReportByte {
 
 // ShowPasswordMessage: the level it works in (episode 4, level 0), the goals it needs, the coins
 // and lives it needs, the byte the password is scrambled with, and how long the message stays.
-#define PASSWORD_LEVEL LEVEL_KEY(4, 0)
+#define PASSWORD_LEVEL LEVEL_ID(4, 0)
 #define PASSWORD_GOALS (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)
 #define PASSWORD_COINS 99
 #define PASSWORD_LIVES 0
@@ -786,7 +786,7 @@ void ShowPasswordMessage(s32 arg)
     char text[64];
     PasswordLetter password[16];
 
-    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
+    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 PasswordLetter* letter = password;

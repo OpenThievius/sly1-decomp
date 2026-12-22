@@ -171,8 +171,8 @@ LightFalloff g_defaultPointLightRange = { 500.0f, 2500.0f };
 LightFalloff g_defaultSquareSpotLightRange = { 500.0f, 2500.0f };
 LightFalloff g_defaultRoundSpotLightRange = { 500.0f, 2500.0f };
 #ifdef VERSION_EU
-// PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
-KeyRecord g_emptyKeyRecord = { 0 };
+// PAL only: the record GetWorldVoiceKey returns for an id past the loaded ones.
+DiscFileKey g_emptyVoiceKey = { 0 };
 #endif
 // The six planes of the clip volume, which ClipSegmentToPlanes keeps a segment inside of.
 Vec4 g_clipVolumePlanes[] = {
@@ -193,9 +193,9 @@ s32 g_levelImageDataSize = 0;
 s32 g_levelImageDataKey = 0;
 s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
-// PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
-#define LOADED_KEY_RECORD_COUNT 14
-KeyRecord* g_loadedKeyRecords[LOADED_KEY_RECORD_COUNT] = { NULL };
+// PAL only: the 14 disc file keys LoadWorld reads from the world's stream (GetWorldVoiceKey).
+#define WORLD_VOICE_KEY_COUNT 14
+DiscFileKey* g_worldVoiceKeys[WORLD_VOICE_KEY_COUNT] = { NULL };
 #endif
 
 // Pushes each body the vehicle touches, once, and gives the contacts back to the world. A pushed
@@ -441,7 +441,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
                                    FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0
-        || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
+        || (other->desc->flags & CLASS_FLAG_STRIKE_BREAKABLE) != 0) {
         for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
             VehicleWheel* wheel = &self->wheels[i];
             s32 frontPair = (s32)i < 2;
@@ -480,7 +480,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
                             StartExplosiveCountdown((Explosive*)other, 0.0f);
                         }
                     } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE)
-                        && ((ContactBreakable*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self)) {
+                        && ((ContactBreakable*)other)->breakPending == 0 && CanObjectBreak((Breakable*)other, self)) {
                         ContactBreakable* breakable = (ContactBreakable*)other;
                         if (breakable->linearAnchorPreset != -1) {
                             SetColliderLinearAnchorPreset(other, breakable->linearAnchorPreset);
@@ -489,9 +489,9 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
                             SetColliderAngularAnchorPreset(other, breakable->angularAnchorPreset);
                         }
                         f32 mass = other->mass;
-                        breakable->busy = 1;
-                        breakable->cur = self;
-                        other->mass = mass * breakable->scale;
+                        breakable->breakPending = 1;
+                        breakable->toucher = self;
+                        other->mass = mass * breakable->touchedMassScale;
                     }
                 }
             }
@@ -702,9 +702,9 @@ void HandleVehicleActivation(Vehicle* self, s32 active)
 void HandleVehicleNotification(Vehicle* self, s32 kind, void* msg)
 {
     HandleControllableNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_MASKED_BROKEN && ((ContactBreakable*)msg)->id == VEHICLE_TALLY_COLLIDER_ID) {
+    if (kind == OBJECT_NOTIFY_BROKEN && ((ContactBreakable*)msg)->id == VEHICLE_TALLY_COLLIDER_ID) {
         if (g_firstTallyCaption.own < g_vehicleTallyGoal && g_secondTallyCaption.own < g_vehicleTallyGoal) {
-            if (((ContactBreakable*)msg)->cur->root == self) {
+            if (((ContactBreakable*)msg)->toucher->root == self) {
                 g_firstTallyCaption.own++;
             } else {
                 g_secondTallyCaption.own++;
@@ -924,7 +924,7 @@ void InitWorldPools(World* self)
     self->fillColor.b = 0x40;
     self->ambientDarkLevel = 50.0f;
     self->soundBank = -1;
-    self->levelMusic = NULL;
+    self->levelMusicKey = NULL;
     self->hourglassVanishTime = 15.0f;
     self->sprintDuration = 180.0f;
     self->brightness = 1.0f;
@@ -1602,12 +1602,12 @@ void LoadWorld(World* self, BufferedStream* stream)
     // The level's data.
     LoadScriptEntryTable(self, stream);
     ReadPropertyRecords(self, stream);
-    ReadOptionalKeyRecord(stream, &self->commentaryRecord);
+    ReadOptionalDiscFileKey(stream, &self->commentaryKey);
     ReadStreamString(stream, (u8**)&self->creditsText);
-    ReadOptionalKeyRecord(stream, &self->levelMusic);
+    ReadOptionalDiscFileKey(stream, &self->levelMusicKey);
 #ifdef VERSION_EU
-    for (s32 k = 0; k < LOADED_KEY_RECORD_COUNT; k++) {
-        ReadOptionalKeyRecord(stream, &g_loadedKeyRecords[k]);
+    for (s32 k = 0; k < WORLD_VOICE_KEY_COUNT; k++) {
+        ReadOptionalDiscFileKey(stream, &g_worldVoiceKeys[k]);
     }
 #endif
     LoadGraphics(stream);
@@ -1620,7 +1620,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     if (self->musicOn == 0) {
         SilenceLevelMusic();
     }
-    LoadLevelMusic(self->levelMusic);
+    LoadLevelMusic(self->levelMusicKey);
     SendResidentImages();
     // Its lights and colors.
     if (IsListEmpty(&self->lights)) {
@@ -1656,18 +1656,18 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     UpdateCameraLocation(g_camera);
     UpdateWorldContacts(self, 0);
-    StartLevelMusic(self->levelMusic);
+    StartLevelMusic(self->levelMusicKey);
     StartWorldSoundEntries(self);
 }
 
 #ifdef VERSION_EU
 // One of the level's voice records; an empty one for an index out of range.
-KeyRecord* GetLoadedKeyRecord(u32 i)
+DiscFileKey* GetWorldVoiceKey(u32 i)
 {
-    if (i < LOADED_KEY_RECORD_COUNT) {
-        return g_loadedKeyRecords[i];
+    if (i < WORLD_VOICE_KEY_COUNT) {
+        return g_worldVoiceKeys[i];
     }
-    return &g_emptyKeyRecord;
+    return &g_emptyVoiceKey;
 }
 #endif
 
@@ -1778,25 +1778,25 @@ void SetWorldSoundLevel(World* self, f32 level)
 // Script built-ins: what the player has done in the level with the id.
 s32 IsLevelVisited(void* unused, s32 id)
 {
-    return GetLevelRecordFlags(id) & LEVEL_FLAG_VISITED;
+    return GetLevelProgressFlags(id) & LEVEL_FLAG_VISITED;
 }
 
 // Whether the level with the id has its treasure key found.
 s32 IsKeyFound(void* unused, s32 id)
 {
-    return GetLevelRecordFlags(id) & LEVEL_FLAG_KEY;
+    return GetLevelProgressFlags(id) & LEVEL_FLAG_KEY;
 }
 
 // Whether the level with the id has its vault opened.
 s32 IsVaultOpened(void* unused, s32 id)
 {
-    return GetLevelRecordFlags(id) & LEVEL_FLAG_VAULT;
+    return GetLevelProgressFlags(id) & LEVEL_FLAG_VAULT;
 }
 
 // Whether the level with the id has its Master Thief Sprint beaten.
 s32 IsSprintBeaten(void* unused, s32 id)
 {
-    return GetLevelRecordFlags(id) & LEVEL_FLAG_SPRINT;
+    return GetLevelProgressFlags(id) & LEVEL_FLAG_SPRINT;
 }
 
 // Script built-ins: whether a goal of the level with the id is open. A level's goals come in order:
@@ -1805,7 +1805,7 @@ s32 IsSprintBeaten(void* unused, s32 id)
 // Bug: they look at what is done in the current level, not in the one with the id.
 s32 IsKeyUnlocked(void* unused, s32 id)
 {
-    u32 has = GetLevelFlags(id);
+    u32 has = GetLevelGoals(id);
     u32 needed = LEVEL_FLAG_VISITED;
     return (has & LEVEL_FLAG_KEY) && (needed & g_currentLevel->flags) == needed;
 }
@@ -1813,7 +1813,7 @@ s32 IsKeyUnlocked(void* unused, s32 id)
 // The vault.
 s32 IsVaultUnlocked(void* unused, s32 id)
 {
-    u32 has = GetLevelFlags(id);
+    u32 has = GetLevelGoals(id);
     u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY);
     return (has & LEVEL_FLAG_VAULT) && (needed & g_currentLevel->flags) == needed;
 }
@@ -1821,7 +1821,7 @@ s32 IsVaultUnlocked(void* unused, s32 id)
 // The Master Thief Sprint.
 s32 IsSprintUnlocked(void* unused, s32 id)
 {
-    u32 has = GetLevelFlags(id);
+    u32 has = GetLevelGoals(id);
     u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT);
     return (has & LEVEL_FLAG_SPRINT) && (needed & g_currentLevel->flags) == needed;
 }
@@ -1830,11 +1830,11 @@ s32 IsSprintUnlocked(void* unused, s32 id)
 // four keys; a value under a fifth is dropped.
 void SetLevelSavedValue(void* unused, s32 levelId, s32 key, s32 value)
 {
-    LevelRecord* record = GetLevelRecord(levelId);
+    LevelProgress* record = GetLevelProgress(levelId);
     if (record) {
-        EntrySlot* found = NULL;
-        for (u32 i = 0; i < LEVEL_ENTRY_SLOT_COUNT; i++) {
-            EntrySlot* slot = &record->entrySlots[i];
+        LevelSavedValue* found = NULL;
+        for (u32 i = 0; i < LEVEL_SAVED_VALUE_COUNT; i++) {
+            LevelSavedValue* slot = &record->savedValues[i];
             if (!found && slot->key == 0) {
                 found = slot;
                 continue;
@@ -1854,10 +1854,10 @@ void SetLevelSavedValue(void* unused, s32 levelId, s32 key, s32 value)
 // Script built-in: the value SetLevelSavedValue kept under a key, or 0.
 s32 GetLevelSavedValue(void* unused, s32 levelId, s32 key)
 {
-    LevelRecord* record = GetLevelRecord(levelId);
+    LevelProgress* record = GetLevelProgress(levelId);
     if (record) {
-        EntrySlot* slot = record->entrySlots;
-        for (u32 i = 0; i < LEVEL_ENTRY_SLOT_COUNT; i++) {
+        LevelSavedValue* slot = record->savedValues;
+        for (u32 i = 0; i < LEVEL_SAVED_VALUE_COUNT; i++) {
             if (slot->key == key) {
                 return slot->value;
             }

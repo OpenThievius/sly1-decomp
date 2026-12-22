@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0018D410	ClearKeyId	clears the two words of a KeyId (an 8-byte memset through FillMemory); callers call it before filling words 0 ^ 5 and 1 ^ 7 of a key
+func_0018D410	ClearDiscFileRange	clears the two words of a DiscFileRange (an 8-byte memset through FillMemory); callers call it before filling words 0 ^ 5 and 1 ^ 7 of a key
 func_0018D430	InitHeap	sets the heap start to the heap's base (above the image and the main thread's stack) rounded up to 16, the end to 0x2000000, resets the permanent, front and back cursors and the back mark index, and inits the heap lock; sits in the start-up function table g_startupInitializers
 func_0018D4B0	ReservePermanentMemory	takes size rounded up to 16 from the heap base g_permanentCursor, advances it, and sets both the reset mark g_frontResetMark and the front pointer g_frontCursor to the new base
 func_0018D4F8	CheckAllocationSize	takes a size and does nothing; AllocateFrontMemory and AllocateBackMemory call it before they move their cursors

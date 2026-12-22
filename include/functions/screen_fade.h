@@ -6,8 +6,8 @@
 
 #include "common.h"
 
+struct DiscFileKey;
 struct FadeRequest;
-struct IdentityKey;
 struct PadRecord;
 struct ScreenFade;
 
@@ -18,7 +18,7 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style);
 void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style);
 s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode);
 void SetScreenFadeMode(ScreenFade* self, s32 mode);
-void StartLevelFade(const IdentityKey* levelKey, s32 arrivalKey, s32 style);
+void StartLevelFade(const DiscFileKey* levelKey, s32 arrivalKey, s32 style);
 
 #include <screen_fade.h>
 

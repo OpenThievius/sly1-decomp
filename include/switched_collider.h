@@ -864,7 +864,7 @@ struct Agent : Character {
     BaseObject* target;     // the target it listens to (selectTarget)
     s32 coinDropCount;      // the coins it drops when defeated, a CoinDropCount
     Vec4 coinDropOffset;    // where they drop from, in its own frame
-    s32 coinDropKeepsCountdowns; // its drop does not advance the assist controller's countdowns
+    s32 coinDropSkipsAssist; // its drop does not advance the assist controller's countdowns
     Agent* copySource;      // the agent it was copied from, under which its clips are found
     s32 followsClipMotion;  // the state clip's root motion moves it exactly
     s32 facingLocked;       // set between the state clip's FACING_LOCK markers
@@ -1505,7 +1505,7 @@ struct MzRubyDodgeCollider : Controllable {
 // level (the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
 // caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
 // pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the Lucky
-// Charm that saves it once its bars are gone). Each touch of a loose item (PlayerFlaggedCollider,
+// Charm that saves it once its bars are gone). Each touch of a loose item (StrikeBreakable,
 // [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows the
 // game and swells the collider to push what touches it away; with none left a touch is a real hit:
 // a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens. Touching an

@@ -6,10 +6,10 @@
 
 #include "common.h"
 
-struct KeyId;
+struct DiscFileRange;
 
 void ResetDiscSectorCheck(void);
-s32 GetKeyIdSecond(KeyId* key);
+s32 GetDiscFileRangeSize(DiscFileRange* range);
 s32 NormalizeDiscPath(char* path);
 s32 RefreshDiscStatus(void);
 void SendDiscCommand22WhenReady(void);

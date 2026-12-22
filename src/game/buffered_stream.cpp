@@ -100,10 +100,10 @@ void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data)
     self->mode = BUFFERED_STREAM_MODE_MEMORY;
 }
 
-// Opens the stream over the file a disc key names.
-s32 OpenBufferedStreamForKey(BufferedStream* self, KeyId* key)
+// Opens the stream over a file of the disc.
+s32 OpenBufferedStreamForKey(BufferedStream* self, DiscFileRange* range)
 {
-    return OpenBufferedSectorStream(self, key->first, key->second);
+    return OpenBufferedSectorStream(self, range->sector, range->size);
 }
 
 // Closes the stream, stopping a disc read in flight.
@@ -660,13 +660,14 @@ void ReadStreamWideString(BufferedStream* self, void** out)
 
 #endif
 
-// Reads the disc key of a file the level may name, into front memory; null when the file it names is empty.
-void ReadOptionalKeyRecord(BufferedStream* self, KeyRecord** out)
+// Reads the key of a file the level names (its commentary, its music, an event's voice) and gives a
+// copy of it in front memory through *out, or null when the key names no file.
+void ReadOptionalDiscFileKey(BufferedStream* self, DiscFileKey** out)
 {
-    KeyRecord record;
-    ReadStreamBytes(self, sizeof(record), &record);
-    if (record.maskedSecond != record.maskB) {
-        *out = (KeyRecord*)CopyToFrontMemory(sizeof(record), &record);
+    DiscFileKey key;
+    ReadStreamBytes(self, sizeof(key), &key);
+    if (key.maskedSize != key.sizeMask) {
+        *out = (DiscFileKey*)CopyToFrontMemory(sizeof(key), &key);
     } else {
         *out = NULL;
     }

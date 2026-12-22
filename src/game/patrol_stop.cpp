@@ -42,7 +42,7 @@ void StartPatrolStop(PatrolStop* self)
 // Adds a state walker that the stop sends to a state when it comes on (isOn) or goes off.
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
 {
-    return UpsertKeyedEntry(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, key, state);
+    return SetWalkerTarget(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, key, state);
 }
 
 void UpdatePatrolStop(PatrolStop* self, f32 dt)
@@ -55,11 +55,11 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
     if (self->state != state) {
         if (state != PATROL_STOP_OFF) {
             if (state == PATROL_STOP_ON) {
-                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
+                SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
             }
         } else {
             if (self->state == PATROL_STOP_ON) {
-                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
+                SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
             }
         }
         ObjectNotice change;

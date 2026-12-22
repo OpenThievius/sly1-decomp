@@ -60,10 +60,10 @@ void ResetDiscSectorCheck(void)
     g_discSectorCheckState = DISC_CHECK_STATE_WAIT_CHANGE;
 }
 
-// The second word of a key (GetKeyedDataSize, hands it one).
-s32 GetKeyIdSecond(KeyId* key)
+// The size in bytes of a file of the disc.
+s32 GetDiscFileRangeSize(DiscFileRange* range)
 {
-    return key->second;
+    return range->size;
 }
 
 // Rewrites a disc path in place into the 8.3 form the disc's file system wants: upper case, ";1"

@@ -223,11 +223,11 @@ def read_level(data, level):
     scripts, names = load_script_entry_table(s, ctx)
     world.fields["scripts"] = scripts
     props.read_property_records(s, world, ctx)
-    world.fields["commentaryRecord"] = s.key_record()
+    world.fields["commentaryKey"] = s.key_record()
     world.fields["creditsText"] = s.string()
-    world.fields["levelMusic"] = s.key_record()
+    world.fields["levelMusicKey"] = s.key_record()
     if ctx.version == "eu":
-        # PAL: 14 more key records (g_loadedKeyRecords)
+        # PAL: 14 more key records (g_worldVoiceKeys)
         world.fields["loadedKeyRecords"] = [s.key_record() for _ in range(14)]
     textures = load_screen_resources(s, ctx)
     objects_start = s.pos

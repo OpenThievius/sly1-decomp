@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// MaskedCollider (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21
-// (0x22, 0x23, 0x24) and 0x25 (the contact breakable, and 0x26, the land mine, under it). A
-// collision object with a queue of commands (slotCount, slots), a mask of the objects it reacts to
-// (mask, with the lists it names) and a flag it sets while it is busy (busy). One struct per class,
-// each derived from its parent's.
+// The breakables: colliders that hold other objects (debris, coins, clue bottles, keys) and let them
+// go when they break open (BreakOpen).
+// - Breakable (0x6C0 bytes), the base of the family; no level places one.
+// - StrikeBreakable, broken by Sly's attacks and by explosions: crates, furniture, statues, and
+//   under it the alarm box, the dart shooter and the robo-falcon.
+// - ContactBreakable, which also breaks when it is touched, and under it the land mine.
 #ifndef MASKED_COLLIDER_H
 #define MASKED_COLLIDER_H
 
@@ -13,114 +14,107 @@
 
 struct StateGraph;      // state_graph.h
 struct TriggeredEffect;    // transform_object.h
-
-struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
-
-struct MaskedCollider;
+struct StateWalker;     // state_walker.h
+struct Breakable;
 struct Alarm;
 struct Controllable;
 struct Dart;
-struct Rat;  // rat.h
+struct Rat;             // rat.h
 
-// MaskedQueueEntry::kind: what becomes of a child of a masked collider (AttachMaskedColliderChildren)
-// and of it when the collider breaks open (HandleMaskedColliderActivation).
-enum MaskedSlotKind {
-    MASKED_SLOT_IGNORED = 0,                // stays where it is and is left alone
-    MASKED_SLOT_FLUNG = 1,                  // stays in the world; flung out on release
-    MASKED_SLOT_HIDDEN_AT_REST = 2,         // out of the world until release, then put back at rest
-    MASKED_SLOT_AT_REST = 3,                // stays in the world; stopped at rest on release
-    MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
+// BreakableContent::kind: what becomes of an object a breakable holds, before it breaks
+// (TakeBreakableContents) and when it does (BreakOpen).
+enum BreakableContentKind {
+    BREAKABLE_CONTENT_IGNORED = 0,          // left alone
+    BREAKABLE_CONTENT_FLUNG = 1,            // shown before, flung out
+    BREAKABLE_CONTENT_HIDDEN_AT_REST = 2,   // out of the world before, put back at rest
+    BREAKABLE_CONTENT_AT_REST = 3,          // shown before, stopped at rest
+    BREAKABLE_CONTENT_HIDDEN_FLUNG = 4,     // out of the world before, flung out: every child no entry names
 };
 
-// An entry of the queue at slots (AddIgnoredMaskedChild and its siblings append {kind, value}; the
-// callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
-struct MaskedQueueEntry {
-    s32 kind;               // a MaskedSlotKind
-    s32 key;
-    MaskedCollider* node;
+// One object a breakable holds.
+struct BreakableContent {
+    s32 kind;               // a BreakableContentKind
+    s32 id;                 // the id the child must have
+    Breakable* object;      // the child, of any class
 };
 
-// MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).
-enum MaskedAcceptBit {
-    MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
-    MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
-    MASKED_ACCEPT_EXPLOSIVE = 0x4,          // any object of CLASS_FLAG_EXPLOSIVE
-    MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
+// Breakable::breakers: what can break it (CanObjectBreak); 0, anything can.
+enum BreakerFlag {
+    BREAKER_PLAYER = 0x1,           // Sly
+    BREAKER_LISTED = 0x2,           // an object listed by id or by class
+    BREAKER_EXPLOSIVE = 0x4,        // any object of CLASS_FLAG_EXPLOSIVE
+    BREAKER_NOTHING = 0x8,          // set when every other flag is cleared, so that the mask is not 0
 };
 
-typedef void (*MaskedColliderFn)(MaskedCollider* self);
+typedef void (*BreakableFn)(Breakable* self);
 
-// MaskedCollider's descriptor: Collider's slots, then two more.
-struct MaskedColliderDescriptor {
+struct BreakableDescriptor {
     ClassHead head;
     u32 flags;
     s32 size;
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    MaskedColliderFn handleActivation; // the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
-    void* reservedSlot;             // 0 in this class and every class under it, never called through this type
+    BreakableFn breakOpen;  // BreakOpen, BreakAlarmBox or ReleaseDartShooter
+    void* reservedSlot;     // unused
 };
 
-// MaskedCollider::radiusKind: which radius the activation handler sends its receiver (the larger
-// of the two).
-enum MaskedRadiusKind {
-    MASKED_RADIUS_INNER = 0,                // sphereRadius or extentRadius
-    MASKED_RADIUS_OUTER = 1,                // outerRadius or boundRadius; the class default
+// Breakable::breakRadiusKind: the size its break effect is given.
+enum BreakRadiusKind {
+    BREAK_RADIUS_INNER = 0,         // the larger of sphereRadius and extentRadius
+    BREAK_RADIUS_OUTER = 1,         // the larger of outerRadius and boundRadius; the class default
 };
 
-// The most queued children, accepted object ids, accepted kinds (each) and event kinds a masked
-// collider lists.
-#define MASKED_SLOT_CAPACITY 16
-#define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
-#define MASKED_EVENT_KIND_CAPACITY 3
+#define BREAKABLE_CONTENT_CAPACITY 16
+#define BREAKABLE_BREAKER_CAPACITY 4        // breakerIds and breakerKinds, each
+#define BREAKABLE_ATTACKER_KIND_CAPACITY 3
 
-struct MaskedCollider : Collider {
-    s32 slotCount;          // entries of slots
-    MaskedQueueEntry slots[MASKED_SLOT_CAPACITY]; // AddIgnoredMaskedChild, AddFlungMaskedChild, AddHiddenAtRestMaskedChild and AddAtRestMaskedChild append
-    s32 receiverKey;        // a key for FindFirstObjectById, -1 at set-up
-    BaseObject* receiver;   // the object it found (the load method, FindOrGroupTriggeredEffects when receiverKey is -1)
-    s32 radiusKind;         // a MaskedRadiusKind: which radius the activation handler sends
-    f32 releaseScale;       // the scale of the kind-9 message the activation handler sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
-    f32 impulseScale;       // 1.0 at set-up
-    f32 scaleMin;           // 0.8 at set-up
-    f32 scaleMax;           // 1.2 at set-up
-    f32 spread;             // the random speed the activation handler gives each released object
-    f32 spin;               // the random spin it gives them
-    s32 matchKey;           // the id key the activation handler checks each with (MatchesObjectId)
-    s32 mask;               // MaskedAcceptBit bits, which objects IsObjectAccepted accepts (0: any)
-    s32 acceptedIdCount;
-    s32 acceptedIds[MASKED_ACCEPTED_CAPACITY]; // object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
-    s32 acceptedKindCount;
-    s32 acceptedKinds[MASKED_ACCEPTED_CAPACITY]; // the accepted object kinds (AddAcceptedKind appends)
-    s32 eventKindCount;
-    s32 eventKinds[MASKED_EVENT_KIND_CAPACITY]; // class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
-    s32 busy;               // busy; the update method clears it and calls the activation handler
-    s32 keep;               // set, the activation handler leaves it in its parent's list
-    s32 hold;               // SetObjectHold (an id of the table at g_flagTable is kept at flagIndex)
-    s32 quiet;              // set, the activation handler only marks it done
-    s32 flagIndex;          // TakeFlagTableIndex at set-up; the copy method keeps it
-    s32 hitLimit;           // 1 at set-up
-    s32 hitCount;           // the hits that reached the script (the apply-pending-impulse method counts it up against hitLimit)
-    s32 allowsDebrisContacts; // set, the debris it held ignore every other debris piece (TestDebrisIgnoresContact)
-    s32 coinDropCount;      // the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in PlayerFlaggedCollider
-    Vec4 scatterPoint;      // where the activation handler scatters, in its own frame
-    s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
-    SoundRecord* soundParams; // the sound it plays when it breaks (the copy method copies it; GetMaskedColliderSoundParams makes it)
+struct Breakable : Collider {
+    s32 contentCount;
+    BreakableContent contents[BREAKABLE_CONTENT_CAPACITY]; // the entries the level gives, then a new one for each other child
+    s32 breakEffectId;      // the id of its break effect; OBJECT_ID_NONE: the effect spawners among its children
+    BaseObject* breakEffect; // plays when it breaks
+    s32 breakRadiusKind;    // a BreakRadiusKind
+    f32 breakEffectScale;
+    f32 knockScale;         // the share of an attack's velocity a knock pushes it with; 1 at set-up
+    f32 outwardScaleMin;    // a flung object's velocity away from the center is its offset times a
+    f32 outwardScaleMax;    // random factor in this range (0.8 to 1.2 at set-up) ...
+    f32 flingSpeed;         // ... plus a random part up to this along each axis
+    f32 flingSpin;          // the most random spin about each axis
+    s32 alwaysReleasedId;   // the content of this id is let go even when the world is full of bodies
+    s32 breakers;           // BreakerFlag bits
+    s32 breakerIdCount;
+    s32 breakerIds[BREAKABLE_BREAKER_CAPACITY]; // ids of the objects that can break it
+    s32 breakerKindCount;
+    s32 breakerKinds[BREAKABLE_BREAKER_CAPACITY]; // classes of the objects that can break it
+    s32 attackerKindCount;
+    s32 attackerKinds[BREAKABLE_ATTACKER_KIND_CAPACITY]; // classes whose attacks count whatever breakers says
+    s32 breakPending;       // set, the next update breaks it open
+    s32 staysWhenBroken;    // set, it stays in the world once broken
+    s32 broken;             // takes attacks without effect
+    s32 staysIntact;        // set, breaking only marks it broken: nothing is let go, played or taken away
+    s32 flagIndex;          // its flag-table bit: broken
+    s32 hitsToBreak;        // 1 at set-up
+    s32 hitCount;
+    s32 debrisIgnoresDebris; // set, the debris it held passes through other debris (TestDebrisIgnoresContact)
+    s32 coinDropCount;      // the coins it drops, or COIN_DROP_ASSISTED
+    Vec4 coinDropPoint;     // where they come from, in its own frame
+    s32 coinDropSkipsAssist; // set, its drop does not advance the assist controller's countdowns
+    SoundRecord* breakSound; // null: DEFAULT_BREAK_SOUND
     u8 reservedTail[8];
 
-    const MaskedColliderDescriptor* descriptor() const { return (const MaskedColliderDescriptor*)desc; }
+    const BreakableDescriptor* descriptor() const { return (const BreakableDescriptor*)desc; }
 };
 
-typedef char check_MaskedCollider[sizeof(MaskedCollider) == 0x6C0 ? 1 : -1];
-typedef char check_MaskedColliderDescriptor[sizeof(MaskedColliderDescriptor) == 0x138 ? 1 : -1];
+typedef char check_Breakable[sizeof(Breakable) == 0x6C0 ? 1 : -1];
+typedef char check_BreakableDescriptor[sizeof(BreakableDescriptor) == 0x138 ? 1 : -1];
 
-struct PlayerFlaggedCollider : MaskedCollider {
+struct StrikeBreakable : Breakable {
 };
 
-typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 ? 1 : -1];
+typedef char check_StrikeBreakable[sizeof(StrikeBreakable) == 0x6C0 ? 1 : -1];
 
-struct AlarmBox : PlayerFlaggedCollider {
+struct AlarmBox : StrikeBreakable {
     Alarm* alarm;             // the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
     u8 reserved[12];
 };
@@ -133,7 +127,7 @@ typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 // the world's shared queue with copies of its template dart, aims a turning part (aimPart) at Sly
 // or at a rat that scripts report in range (RecordCollectedItem), and fires darts (dart.cpp).
 // Breaking it (its activation slot, as the alarm box's) lets go of the held dart.
-struct DartShooter : PlayerFlaggedCollider {
+struct DartShooter : StrikeBreakable {
     s32 templateId;         // -1 at set-up; the kind of object the start method looks up
     s32 objectCount;        // how many darts StartDartShooter makes, the template included
     BaseObject* heldObject; // the activation handler lets go of it
@@ -172,10 +166,10 @@ struct HermiteScalarCurve;
 // (UpdateRoboFalcon): the script sets the path and the time (BuildPathSpeedProfile), which
 // spreads the time over the path by the speed its bends allow; at the end, or near it within
 // g_roboFalconHitRange of the player, it hits him and leaves. Its hit burns in the level
-// LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere. Against a turret (Carmelita's gun
+// LEVEL_ID(5, 5), A Temporary Truce, and knocks back elsewhere. Against a turret (Carmelita's gun
 // in that level, the van's) it strikes the object the turret stands for. The game's fire slugs are
 // not this class but cone guards (ConeGuard) with a chain-link body (switched_collider.h).
-struct RoboFalcon : PlayerFlaggedCollider {
+struct RoboFalcon : StrikeBreakable {
     PathCurveObject* path;  // the path object it follows (MoveRoboFalcon)
     StateGraph* stateGraph; // loaded (g_roboFalconLinks)
     StateWalker* walker;    // a handle CreateStateWalker makes for stateGraph
@@ -189,28 +183,22 @@ struct RoboFalcon : PlayerFlaggedCollider {
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 
-// ContactBreakable (descriptor g_contactBreakableClass, 0x6D0 bytes), the contact breakable: a
-// breakable that breaks open on the update after an object it accepts touches it. Its mask is 1 at
-// set-up (Sly only); its contact slot (LatchContactObject) and a path follower's wheels touching it
-// (world.cpp) latch the toucher, apply its anchor presets, scale its mass and mark it busy, and
-// UpdateMaskedCollider then breaks it. The tally-kind path follower scores those of id 0x426 by who
-// broke them (HandleVehicleNotification): Burning Rubber's computers, the only level that
-// places an object of that id.
-struct ContactBreakable : MaskedCollider {
-    f32 scale;              // the factor its mass is multiplied by when touched (1.0 at set-up)
-    s32 linearAnchorPreset;   // the linear anchor preset applied when touched; -1 (none) at set-up
-    s32 angularAnchorPreset;   // the angular anchor preset applied when touched; -1 (none) at set-up
-    Collider* cur;          // the body that touched it: the other end of the first accepted contact (LatchContactObject), or the path follower
+// A breakable that breaks open on the update after an object that can break it touches it: Sly alone
+// at set-up. A vehicle's wheels break it too (world.cpp); the tally kind of vehicle scores the
+// ones of VEHICLE_TALLY_COLLIDER_ID by who broke them (Burning Rubber's computers).
+struct ContactBreakable : Breakable {
+    f32 touchedMassScale;   // its mass is multiplied by this when it is touched; 1 at set-up
+    s32 linearAnchorPreset; // the anchor presets applied when it is touched; -1 for none
+    s32 angularAnchorPreset;
+    Collider* toucher;      // the body that touched it
 };
 
 typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 
-// LandMine, a land mine: all 18 of them are in A Hazardous Path, the van level with mines. It
-// breaks open like the contact breakable, latches the switched collider that touched it, and on
-// its next update hits that collider with hitKind if it is still the active one (UpdateLandMine).
+// The land mines of A Hazardous Path, which hit the controllable (the van) that sets them off.
 struct LandMine : ContactBreakable {
-    s32 hitKind;            // the HitKind of the hit it hands out (InitHitRequest), set by the level's script
-    Controllable* latchedCollider;
+    s32 hitKind;            // the HitKind of the hit
+    Controllable* victim; // what touched it, hit on the next update
     u8 reserved[8];
 };
 

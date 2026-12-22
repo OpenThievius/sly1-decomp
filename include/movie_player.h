@@ -14,7 +14,7 @@
 #include "ring_buffer.h"
 #include "stream_sink.h"
 
-struct IdentityKey;
+struct DiscFileKey;
 struct StreamReader;
 
 // A ring buffer in the IOP's memory, read through the SIF, which the movie's audio plays from.
@@ -90,8 +90,8 @@ struct MovieStream {
 // (g_movieChecksumFailed follows it).
 struct MoviePlayer {
     u32 movieIndex;             // the playing movie's index in g_movieKeys (PlayMovie)
-    const IdentityKey* queued;  // the movie to play next; main_loop.cpp plays it when set
-    const IdentityKey* queuedNext; // the movie to play after it (QueueMovieWithSuccessor)
+    const DiscFileKey* queued;  // the movie to play next; main_loop.cpp plays it when set
+    const DiscFileKey* queuedNext; // the movie to play after it (QueueMovieWithSuccessor)
     StreamReader* reader;   // the stream the movie is read from (InitMoviePlayback)
     MpegHandle decoder;         // the MPEG decoder (CreateMpegDecoder); its picture size and
                                 //       index tell StepMovieFrame what to build

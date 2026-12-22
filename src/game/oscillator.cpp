@@ -729,7 +729,7 @@ void PlaceAtArrivalPoint(ArrivalPoint* self)
     for (s32 i = 0; i < self->animationCount; i++) {
         CreateAnimationPlayerForObject(self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
-    SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
+    SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
     for (s32 i = 0; i < self->removedObjectCount; i++) {
         BaseObject* removed = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->removedObjectIds[i], self);
         if (removed) {
@@ -754,10 +754,10 @@ void PlaceAtArrivalPoint(ArrivalPoint* self)
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
-// Adds or changes a state the arrival sends a state walker to (UpsertKeyedEntry).
+// Adds or changes a state the arrival sends a state walker to (SetWalkerTarget).
 s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 key, s32 state)
 {
-    return UpsertKeyedEntry(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, key, state);
+    return SetWalkerTarget(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, key, state);
 }
 
 void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset)
@@ -811,7 +811,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         StartLevelFade(&g_hideoutLevelKey, -1, fadeStyle);
 #endif
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
-        const IdentityKey* hubKey = LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
+        const DiscFileKey* hubKey = GetLevelFileKey(LEVEL_ID(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
         LevelExit* defaultExit = FindDefaultLevelExit();
@@ -834,8 +834,8 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 
 void LoadLevelExit(LevelExit* self, BufferedStream* stream)
 {
-    ReadOptionalKeyRecord(stream, (KeyRecord**)&self->levelEntry);
-    ReadOptionalKeyRecord(stream, (KeyRecord**)&self->keyFoundDestinationKey);
+    ReadOptionalDiscFileKey(stream, &self->destinationKey);
+    ReadOptionalDiscFileKey(stream, &self->keyFoundDestinationKey);
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
     if (self->desc->recomputeFrame) {
@@ -903,7 +903,7 @@ void StartLevelExitFinish(LevelExit* self)
     s32 fadeByEvent = 0;
     if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesSprint != 0 || self->requiresKey != 0
-            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->levelEntry) == LEVEL_INDEX_HUB))) {
+            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->destinationKey) == LEVEL_INDEX_HUB))) {
         FinishSprint(&g_sprintCaption);
         SetLevelExitState(self, LEVEL_EXIT_STATE_FINISHED);
     } else {
@@ -946,7 +946,7 @@ void StartLevelExitFade(LevelExit* self)
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     switch (self->keySource) {
     case LEVEL_EXIT_KEY_OF_DESTINATION:
-        keyFound = (GetLevelRecordFlags(GetLevelIdByKey(self->levelEntry)) & LEVEL_FLAG_KEY) != 0;
+        keyFound = (GetLevelProgressFlags(GetLevelIdByKey(self->destinationKey)) & LEVEL_FLAG_KEY) != 0;
         break;
     case LEVEL_EXIT_KEY_OF_CURRENT_LEVEL:
         keyFound = (g_currentLevel->flags & LEVEL_FLAG_KEY) != 0;
@@ -956,7 +956,7 @@ void StartLevelExitFade(LevelExit* self)
         request.key = self->keyFoundDestinationKey;
         request.arrivalPointId = self->keyFoundArrivalPointId;
     } else {
-        request.key = self->levelEntry;
+        request.key = self->destinationKey;
         request.arrivalPointId = self->arrivalPointId;
     }
     request.arrivalScopeId = OBJECT_ID_NONE;
@@ -995,7 +995,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
+                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->destinationKey));
                 g_copiedTextCaption.announce = 0;
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
@@ -1245,7 +1245,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 inside = 0;
             }
         } else {
-            inside = FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes);
+            inside = (sptr)FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes);
         }
         if (inside == 0) {
             if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {

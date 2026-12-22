@@ -23,7 +23,7 @@ struct TrailPoint { f32 time; f32 alpha; Vec4 firstEdge; Vec4 secondEdge; };
 // each is a QuadraticCurve together with the whole vector it is set as.
 struct TrailRing {
     PlacedObject* target;   // the object the trail follows (the player's cane)
-    Material* batchMode;  // the batch mode SetVertexBatchMode takes (the player's is FindMaterial(0x15A))
+    Material* batchMode;  // the batch mode SetVertexBatchMaterial takes (the player's is FindMaterial(0x15A))
     s32 oldest;
     s32 next;
     f32 edgeAlphaScale;     // the alpha of a point's second edge, as a share of the first's (0.5 for the player)

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// KeyLock: the lock Sly opens with the episode's treasure keys, with a padlock for each key it
-// takes (padlock.h). While he stands at it with keys (QueuePlayerWalkerActivation) a key flies to
-// one padlock per key found, and the lock opens and sets its flag in the episode's flags once every
-// key is found (HandlePlayerNotification). A lock whose flag is set starts open.
+// KeyLock (0x330 bytes): a gate or door Sly opens with the episode's treasure keys, with a padlock
+// per key it needs (padlock.h). When he tries a locked one with keys found, a key flies to one
+// padlock per key; the lock opens, and its flag in the episode's progress is set, only when every
+// padlock has its key (HandlePlayerNotification).
 #ifndef KEY_LOCK_H
 #define KEY_LOCK_H
 
@@ -14,13 +14,13 @@ struct Padlock;             // padlock.h
 #define KEY_LOCK_MAX_PADLOCKS 8
 
 struct KeyLock : PlacedObject {
-    s32 episodeFlag;           // its bit in EpisodeRecord::flags
-    StateGraph* graph;      // KEY_LOCK_* states
-    StateWalker* walker;
+    s32 episodeFlag;        // its EpisodeFlag: set once it has been opened
+    StateGraph* stateGraph;
+    StateWalker* walker;    // its keys are KEY_LOCK_LOCKED, _OPEN_ALL and _OPEN_SOME
     s32 padlockIdCount;
-    s32 padlockIds[KEY_LOCK_MAX_PADLOCKS]; // the ids of padlocks that are not under it
+    s32 padlockIds[KEY_LOCK_MAX_PADLOCKS]; // padlocks outside it
     s32 padlockCount;
-    Padlock* padlocks[KEY_LOCK_MAX_PADLOCKS]; // those under it, then those of the ids
+    Padlock* padlocks[KEY_LOCK_MAX_PADLOCKS]; // those under it, then those of padlockIds
 };
 
 typedef char check_KeyLock[sizeof(KeyLock) == 0x330 ? 1 : -1];

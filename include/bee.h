@@ -90,7 +90,7 @@ struct Bee : Collider {
     f32 nextCheckTime;      // mode 1: the clock value of the next FindBeeLandingPoint check
     s32 indexStep;          // 1 at set-up, then 1 or -1: how far each step moves the index
     s32 coinDropCount;      // the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
-    s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
+    s32 coinDropSkipsAssist; // set, its drop does not advance the assist controller's countdowns
 };
 
 typedef char check_Bee[sizeof(Bee) == 0x6A0 ? 1 : -1];

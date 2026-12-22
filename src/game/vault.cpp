@@ -97,7 +97,7 @@ void StartVault(Vault* self)
     self->rewardIndex = -1;
     self->stateWalker = walker;
 
-    if (g_currentLevel->bits & LEVEL_FLAG_VAULT) {
+    if (g_currentLevel->flags & LEVEL_FLAG_VAULT) {
         SetStateWalkerTarget(walker, VAULT_KEY_OPEN);
         return;
     }
@@ -118,15 +118,15 @@ void StartVault(Vault* self)
     BaseObject* trigger = self->triggerObject;
     if (trigger)
         trigger->desc->addListener(trigger, self);
-    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_KEY_PARIS) {
+    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_PARIS_FRANCE) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
         GetEpisodeBlueprintsReward((u32*)&self->reward);
         if (self->reward & VAULT_REWARD_ALL_MASK) {
             // The blueprints only from the episode's third vault.
             s32 openVaults = 0;
-            LevelRecord* level = g_currentEpisode->levels;
-            LevelRecord* end = level + ARRAY_COUNT(g_currentEpisode->levels);
+            LevelProgress* level = g_currentEpisode->levels;
+            LevelProgress* end = level + ARRAY_COUNT(g_currentEpisode->levels);
             do {
                 if (level->flags & LEVEL_FLAG_VAULT)
                     openVaults++;
@@ -378,7 +378,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
     HandleControllableNotification(self, kind, message);
-    if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
+    if (kind == OBJECT_NOTIFY_TRIGGER_ON && message[1] == (s32)self->triggerObject) {
         if (self->seatsPlayer != 0 && g_player) {
             g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;

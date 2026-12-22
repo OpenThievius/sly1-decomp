@@ -637,11 +637,11 @@ extern const PropertyEntry g_liquidVolumeProperties[] = {
     PROPERTY(0x17D, PROPERTY_LIQUID_VOLUME_SPLASH_SOUND_ENABLED),
     PROPERTY(0x17E, PROPERTY_LIQUID_VOLUME_SPLASH_BURST_ENABLED),
 };
-extern const PropertyEntry g_maskedColliderProperties[] = {
+extern const PropertyEntry g_breakableProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     BREAKABLE_PROPERTIES,
 };
-extern const PropertyEntry g_playerFlaggedColliderProperties[] = {
+extern const PropertyEntry g_strikeBreakableProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     BREAKABLE_PROPERTIES,
 };
@@ -1819,8 +1819,8 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_hackingAvatarProperties),
         PROPERTY_LIST(g_effectSystemProperties),
         PROPERTY_LIST(g_liquidVolumeProperties),
-        PROPERTY_LIST(g_maskedColliderProperties),
-        PROPERTY_LIST(g_playerFlaggedColliderProperties),
+        PROPERTY_LIST(g_breakableProperties),
+        PROPERTY_LIST(g_strikeBreakableProperties),
         PROPERTY_LIST(g_alarmBoxProperties),
         PROPERTY_LIST(g_dartShooterProperties),
         PROPERTY_LIST(g_roboFalconProperties),

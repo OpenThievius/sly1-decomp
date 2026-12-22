@@ -118,7 +118,7 @@ void RaiseAssistForFailure(AssistController* self, f32 amount)
 }
 
 // Whether the checkpoint with this ordinal is marked as reached in the level's record.
-static inline s32 IsProgressMarked(LevelRecord* level, s32 ordinal)
+static inline s32 IsProgressMarked(LevelProgress* level, s32 ordinal)
 {
     return level->progressMarks[ordinal / 8] & (1 << (ordinal & 7));
 }
@@ -136,7 +136,7 @@ void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
     }
     SetAssistLevel(self, g_currentLevel->assistLevel + step);
     if (checkpoint) {
-        LevelRecord* level = g_currentLevel;
+        LevelProgress* level = g_currentLevel;
         s32 ordinal = checkpoint->ordinal;
         if (IsProgressMarked(level, ordinal)) return;
         level->progressMarks[ordinal / 8] |= 1 << (ordinal & 7);
@@ -149,7 +149,7 @@ void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 void ResetAssist(AssistController* self)
 {
     SetAssistLevel(self, 0.0f);
-    LevelRecord* level = g_currentLevel;
+    LevelProgress* level = g_currentLevel;
     level->extraLifeMeter = 0.0f;
     level->progressMarkCount = 0;
     FillMemory(level->progressMarks, 0, 1);

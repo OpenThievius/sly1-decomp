@@ -108,7 +108,7 @@ void UpdateElementStack(ElementStack* self)
                 // PAL: the card's report is shown before its image is applied
                 SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
 #endif
-                ApplyMemoryCardImage(&g_memoryCard);
+                LoadGameFromMemoryCardSlot(&g_memoryCard);
             } else {
                 ResetGameProgress(g_saveData);
             }

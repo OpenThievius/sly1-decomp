@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: CC0-1.0
 """Where the levels come from: your disc image (matching/baserom/), the level table
-g_levelInfos in its executable, and the unpacked levels, kept in matching/build/levels/<version>/.
+g_levelDefinitions in its executable, and the unpacked levels, kept in matching/build/levels/<version>/.
 
-A US LevelInfo (include/level_info.h, 0x2C bytes) starts with the level's key record, whose words
+A US LevelDefinition (include/level_info.h, 0x2C bytes) starts with the level's key record, whose words
 give the packed level's start sector and size (stream.decode_key_record); then the level id
-((episode << 8) | level), a pointer to its name and its LevelFlag bits. A PAL LevelInfo (0xAC
+((episode << 8) | level), a pointer to its name and its LevelFlag bits. A PAL LevelDefinition (0xAC
 bytes) holds a key record per language (PAL_LANGUAGE_COUNT, by PalLanguageId: each language has
 its own copy of every level), then the id, the name's text id and the flags; the reader names PAL's
 levels from the US table by id.
@@ -20,9 +20,9 @@ import versions
 
 from . import stream
 
-LEVEL_INFO_COUNT = 46       # LEVEL_INFO_COUNT
+LEVEL_COUNT = 46       # LEVEL_COUNT
 TABLES = {
-    # g_levelInfos (matching/config/names/data.tsv; PAL's address from matching/layout/eu/names.tsv)
+    # g_levelDefinitions (matching/config/names/data.tsv; PAL's address from matching/layout/eu/names.tsv)
     "us": {"address": 0x247AF0, "size": 0x2C, "keys": 1, "id": 0x20},
     "eu": {"address": 0x2490F0, "size": 0xAC, "keys": 5, "id": 0xA0},
 }
@@ -68,15 +68,15 @@ def find_image(version="us", path=None):
 
 
 def read_levels(version="us", exe_path=None, lang=0):
-    """The 46 levels of g_levelInfos, in table order; on PAL, language `lang`'s copies."""
+    """The 46 levels of g_levelDefinitions, in table order; on PAL, language `lang`'s copies."""
     table = TABLES[version]
     if not 0 <= lang < table["keys"]:
         raise SystemExit("%s has %d language(s); no language %d" % (version, table["keys"], lang))
     exe = elf.Elf(Path(exe_path or paths.boot_path(version)).read_bytes())
-    raw_table = exe.read_vaddr(table["address"], table["size"] * LEVEL_INFO_COUNT)
+    raw_table = exe.read_vaddr(table["address"], table["size"] * LEVEL_COUNT)
     names = _us_names() if version != "us" else None
     levels = []
-    for i in range(LEVEL_INFO_COUNT):
+    for i in range(LEVEL_COUNT):
         raw = raw_table[i * table["size"]:(i + 1) * table["size"]]
         record = stream.decode_key_record(raw[lang * 0x20:lang * 0x20 + 0x20])
         level_id, name_word, flags = struct.unpack_from("<iII", raw, table["id"])

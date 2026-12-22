@@ -48,7 +48,7 @@ struct ArrivalPoint : TransformObject {
     s32* removedObjectIds;
     s32 arrivalId;          // the id an exit names it by, besides its own
     s32 walkerTargetCount;
-    WalkerTargetEntry walkerTargets[ARRIVAL_POINT_WALKER_TARGET_CAPACITY]; // the states it sends state walkers to
+    WalkerTarget walkerTargets[ARRIVAL_POINT_WALKER_TARGET_CAPACITY]; // the states it sends state walkers to
 };
 
 struct TriggeredEffectGroup;

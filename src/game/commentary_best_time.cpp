@@ -66,7 +66,7 @@ struct BestTimeTextBuffer { char c[64]; };
 // The key FindLevelEntry and IsSprintUnlocked take for the level being played: episode and level.
 static inline s32 CurrentLevelKey()
 {
-    return LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
+    return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
 }
 
 extern const char g_levelCredits0100[] = "Nate Fox\nHokyo Lim";
@@ -127,13 +127,13 @@ const LevelEntry* FindLevelEntry(s32 levelKey)
     return NULL;
 }
 
-// The commentary's voice key a level entry keeps at +8 (World::commentaryRecord points to it;
-// UpdateSprintCaption streams it with StartLockedStreamVoice): a KeyRecord, whose maskedSecond and
-// maskB differ while it names a stream, as StartStreamVoice tests their XOR.
-static inline s32 HasCommentaryVoice(const KeyRecord* record)
+// The commentary's voice key a level entry keeps at +8 (World::commentaryKey points to it;
+// UpdateSprintCaption streams it with StartLockedStreamVoice): a DiscFileKey, whose maskedSize and
+// sizeMask differ while it names a stream, as StartStreamVoice tests their XOR.
+static inline s32 HasCommentaryVoice(const DiscFileKey* record)
 {
     if (!record) return 0;
-    return record->maskedSecond != record->maskB;
+    return record->maskedSize != record->sizeMask;
 }
 
 // Sets up the sprint caption as the level starts: the level entry's sprint time, commentary and
@@ -153,8 +153,8 @@ void InitSprintCaption(SprintCaption* self)
         }
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
-        if (!HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
-            g_currentWorld->commentaryRecord = (KeyRecord*)&entry->commentary;
+        if (!HasCommentaryVoice(g_currentWorld->commentaryKey)) {
+            g_currentWorld->commentaryKey = (DiscFileKey*)&entry->commentary;
         }
 #endif
         if (!g_currentWorld->creditsText || !GetStringLength(g_currentWorld->creditsText)) {
@@ -175,8 +175,8 @@ void InitSprintCaption(SprintCaption* self)
     } else {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
-        if (HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
+    if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+        if (HasCommentaryVoice(g_currentWorld->commentaryKey)) {
 #ifdef VERSION_EU
             self->vt->setText(self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
@@ -212,7 +212,7 @@ void UpdateSprintCaption(SprintCaption* self)
         }
         if (g_padRecord.pressed & PAD_BUTTON_L1) {
             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
-            StartLockedStreamVoice(g_currentWorld->commentaryRecord);
+            StartLockedStreamVoice(g_currentWorld->commentaryKey);
             if (g_currentWorld->creditsText) {
                 SetScreenElementHoldTime(self, 15.0f);
 #ifdef VERSION_EU
@@ -297,7 +297,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);
-        LevelRecord* level = g_currentLevel;
+        LevelProgress* level = g_currentLevel;
 #ifdef VERSION_EU
         if (level->flags & LEVEL_FLAG_SPRINT) {
             // PAL: a translated label (PAL_TEXT_BEST_TIME), then the time, built in a 16-bit string on
@@ -349,7 +349,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         s32 page;
         f32 timeLeft = timer->time;
         if (timeLeft > 0.0f) {
-            LevelRecord* level = g_currentLevel;
+            LevelProgress* level = g_currentLevel;
             if (level->flags & LEVEL_FLAG_SPRINT) {
                 if (level->sprintBestTimeLeft < timeLeft) {
                     level->sprintBestTimeLeft = timeLeft;

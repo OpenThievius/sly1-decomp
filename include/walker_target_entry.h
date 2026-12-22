@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// An entry of the keyed walker target tables the trigger zones, the alarms, the patrol stops and
-// the transform sets keep (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
-// table of them, switch.cpp): an object's id, a key it answers to (-1 any), and the states
-// its state walker is set to.
+// A state walker an object drives, and the states it sends it to when it turns on and off: a door's
+// or a lamp's walker, driven by a trigger, an alarm, a patrol stop or an arrival point.
+// SetWalkerTarget fills a table of them from the level data, SendWalkersToTargets applies one.
 #ifndef WALKER_TARGET_ENTRY_H
 #define WALKER_TARGET_ENTRY_H
 
 #include "common.h"
 
-struct WalkerTargetEntry {
-    s32 id;
-    s32 key;                // -1 matches any
-    s32 onState;            // when the flag is set
-    s32 offState;           // otherwise
+struct WalkerTarget {
+    s32 id;                 // the object the walker is on
+    s32 graphId;            // the state graph the walker runs on; OBJECT_ID_NONE for any
+    s32 onState;            // STATE_WALKER_KEY_NONE leaves the walker alone
+    s32 offState;
 };
 
 #endif

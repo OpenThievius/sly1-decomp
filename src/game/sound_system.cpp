@@ -13,7 +13,7 @@
 //   PlayingSound record that UpdateSoundEmitters updates each frame: distance fade and pan from the
 //   listener (GetSoundListenerPosition), Doppler pitch, silencing and restarting by range, ambient
 //   repeats at random times and places, and the end-of-voice polls.
-// - The level music is a bank of its own (World::levelMusic, a disc location in a KeyRecord):
+// - The level music is a bank of its own (World::levelMusicKey, a disc location in a DiscFileKey):
 //   requested while the level loads, started (sound 0 of the bank) once every object has started,
 //   paused by the pause and warp menus in A Deadly Dance only (elsewhere it plays on, dimmed with
 //   the slowing clock), and steered through its parameters (SetMusicParam: Mz. Ruby's
@@ -126,7 +126,7 @@ extern SoundEntry g_soundEntries[];
 
 
 s32 g_levelMusicPlayState = 0;
-KeyRecord* g_levelMusicKey = NULL;
+DiscFileKey* g_levelMusicKey = NULL;
 s32 g_levelMusicVoice = 0;
 s32 g_streamVoice = 0;
 s32 g_streamVoicePending = 0;
@@ -170,14 +170,14 @@ void UnloadLevelMusic(void)
     g_levelMusicVoice = 0;
 }
 
-// Decodes a key record's disc location (each word is kept XORed with a mask) into location and
-// gives its second word, which is 0 when the record names nothing.
-static inline s32 DecodeKeyLocation(KeyId* location, const KeyRecord* key)
+// Unmasks a key's place on the disc into location and gives the file's size, 0 when the key names no
+// file.
+static inline s32 DecodeKeyLocation(DiscFileRange* location, const DiscFileKey* key)
 {
-    s32 second = key->maskedSecond ^ key->maskB;
-    location->second = second;
-    location->first = key->maskedFirst ^ key->maskA;
-    return second;
+    s32 size = key->maskedSize ^ key->sizeMask;
+    location->size = size;
+    location->sector = key->maskedSector ^ key->sectorMask;
+    return size;
 }
 
 // Makes sound bank bank the loaded one and gives its handle: bank 0 stays loaded; for another bank
@@ -186,7 +186,7 @@ static inline s32 DecodeKeyLocation(KeyId* location, const KeyRecord* key)
 // record whether they loop.
 s32 EnsureSoundBankLoaded(s32 bank)
 {
-    KeyId location;
+    DiscFileRange location;
     s32 handle;
     // Bank 0 stays loaded for good; any other bank replaces the one loaded before it (and the
     // level music's).
@@ -210,8 +210,8 @@ s32 EnsureSoundBankLoaded(s32 bank)
         g_loadedSoundBank = bank;
     }
     // The bank's disc location; read it once the disc is free.
-    ClearKeyId(&location);
-    const KeyRecord* key = &g_soundBankKeys[bank];
+    ClearDiscFileRange(&location);
+    const DiscFileKey* key = &g_soundBankKeys[bank];
     s32 hasLocation;
     if (!key) {
         hasLocation = 0;
@@ -222,7 +222,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
         while (WaitDiscReady(0) != DISC_READY) {
         }
         SyncDiscRead(DISC_SYNC_WAIT);
-        s32 loaded = LoadSoundBankAtLocation(location.first, 0);
+        s32 loaded = LoadSoundBankAtLocation(location.sector, 0);
         g_soundBankHandles[bank] = loaded;
         // The first load of a bank records which of its sounds loop.
         if (loaded != 0) {
@@ -285,7 +285,7 @@ s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
 // Starts the streamed voice of a key record and locks it: stops any current stream voice, starts
 // the stream, remembers it as g_streamVoice with its lock set and ducks the other channels to one
 // half. Does nothing when the voice is already locked or the key is empty.
-void StartLockedStreamVoice(KeyRecord* self)
+void StartLockedStreamVoice(DiscFileKey* self)
 {
     if (g_streamVoiceLocked != 0) {
         return;
@@ -296,16 +296,16 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (HasStreamVoice()) {
         StopStreamVoice();
     }
-    KeyId location; // the stream's disc location; none, no stream
-    KeyId* key = &location;
-    ClearKeyId(key);
+    DiscFileRange location; // the stream's disc location; none, no stream
+    DiscFileRange* key = &location;
+    ClearDiscFileRange(key);
     if (DecodeKeyLocation(key, self) == 0) {
         return;
     }
 #ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 0);
+    s32 voice = StartStreamedVoice(key->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 0);
 #else
-    s32 voice = StartStreamedVoice(key->first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0);
+    s32 voice = StartStreamedVoice(key->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0);
 #endif
     if (voice == 0) {
         return;
@@ -329,7 +329,7 @@ void StopLockedStreamVoice(void)
 // Starts a spoken line: the streamed voice at a key record's disc location. Unless a locked one
 // plays, it stops the current stream voice and starts the record's stream, marking it pending until the stream reports its start
 // (ClearStreamVoicePending). Does nothing for an empty key.
-void StartStreamVoice(const KeyRecord* self)
+void StartStreamVoice(const DiscFileKey* self)
 {
     if (g_streamVoiceLocked != 0) {
         return;
@@ -337,9 +337,9 @@ void StartStreamVoice(const KeyRecord* self)
     if (HasStreamVoice()) {
         StopStreamVoice();
     }
-    KeyId location; // the stream's disc location; none, no stream
-    KeyId* key = &location;
-    ClearKeyId(key);
+    DiscFileRange location; // the stream's disc location; none, no stream
+    DiscFileRange* key = &location;
+    ClearDiscFileRange(key);
     s32 hasLocation = 0;
     if (self) {
         hasLocation = DecodeKeyLocation(key, self) != 0;
@@ -348,9 +348,9 @@ void StartStreamVoice(const KeyRecord* self)
         return;
     }
 #ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(location.first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 1);
+    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 0, 1);
 #else
-    s32 voice = StartStreamedVoice(location.first, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 1);
+    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, 2, 0, 1);
 #endif
     if (voice == 0) {
         return;
@@ -481,11 +481,11 @@ static inline void WaitForLevelMusicLoad(void)
     }
 }
 
-// Asks for the level music of a key record (World::levelMusic) to be loaded in the background
+// Asks for the level music of a key record (World::levelMusicKey) to be loaded in the background
 // (nothing when that music is already loaded or loading): lets a load in flight finish, unloads
 // the old music's bank and starts the load of the new one, with StoreLevelMusicBank taking the
 // handle. A null record stops the music.
-void LoadLevelMusic(KeyRecord* self)
+void LoadLevelMusic(DiscFileKey* self)
 {
     s32 sameBank;
     s32 hasLocation;
@@ -495,7 +495,7 @@ void LoadLevelMusic(KeyRecord* self)
         return;
     }
     // The same music (by the record's id words) already loaded or loading: nothing to do.
-    KeyRecord* staged = g_levelMusicKey;
+    DiscFileKey* staged = g_levelMusicKey;
     // (The general key comparison, null tests included.)
     if (self == staged) {
         sameBank = 1;
@@ -504,7 +504,7 @@ void LoadLevelMusic(KeyRecord* self)
     } else if (!staged) {
         sameBank = 0;
     } else {
-        sameBank = ((self->idA ^ self->idB) ^ (staged->idA ^ staged->idB)) == 0;
+        sameBank = ((self->maskedId ^ self->idMask) ^ (staged->maskedId ^ staged->idMask)) == 0;
     }
     if (sameBank != 0 && g_levelMusicPlayState != LEVEL_MUSIC_NONE) {
         return;
@@ -513,26 +513,26 @@ void LoadLevelMusic(KeyRecord* self)
     WaitForLevelMusicLoad();
     UnloadLevelMusic();
     g_levelMusicKey = self;
-    KeyId location;
-    ClearKeyId(&location);
+    DiscFileRange location;
+    ClearDiscFileRange(&location);
     if (!self) {
         hasLocation = 0;
     } else {
-        s32 second = self->maskedSecond ^ self->maskB;
-        location.first = self->maskedFirst ^ self->maskA;
-        location.second = second;
-        hasLocation = second != 0;
+        s32 size = self->maskedSize ^ self->sizeMask;
+        location.sector = self->maskedSector ^ self->sectorMask;
+        location.size = size;
+        hasLocation = size != 0;
     }
     if (hasLocation != 0) {
         g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
         SyncDiscRead(DISC_SYNC_WAIT);
-        StartSoundBankLoad(location.first, 0, StoreLevelMusicBank, 0);
+        StartSoundBankLoad(location.sector, 0, StoreLevelMusicBank, 0);
     }
 }
 
 // Requests the level music of a key record, waits for its bank to finish loading and starts its
 // voice (sound 0 of the bank) at full volume. LoadWorld calls it once every object has started.
-void StartLevelMusic(KeyRecord* self)
+void StartLevelMusic(DiscFileKey* self)
 {
     LoadLevelMusic(self);
     if (!self) return;

@@ -668,7 +668,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             continue;
         }
         f32 prev = -PI;
-        SetVertexBatchMode(&batch, texture);
+        SetVertexBatchMaterial(&batch, texture);
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
         for (i = 0; i <= count;) {
             Vec4 fromCenter;
@@ -698,7 +698,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
-                SetVertexColor(&batch, &color);
+                SetVertexColor(&batch, (const Rgba*)&color);
                 SetVertexPosition(&batch, (Vec3*)&point);
                 AddVertex(&batch, 0);
             }

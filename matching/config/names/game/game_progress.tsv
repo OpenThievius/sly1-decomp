@@ -1,28 +1,28 @@
 symbol	name	evidence
 func_0015F678	QueueObjectForRegroup	sets bit 39 of the object's flags at +0x2C8 and appends it to the owner's item array unless the bit is already set
-func_0015F6C0	MergeObjectClusters	makes self the owner (+0x60) of every root in the other owner's list and splices that list onto self's; RegisterObjectGroup merges so the clusters of an activation group's members
+func_0015F6C0	MergeObjectClusters	makes self the owner (+0x60) of every root in the other owner's list and splices that list onto self's; RegisterActivationGroup merges so the clusters of an activation group's members
 func_0015F710	DissolveObjectCluster	takes each root out of the owner's list, makes it a cluster of its own and queues it with QueueObjectForRegroup
-func_0015F7D8	MergeObjectGroupMembers	for the group's items that IsObjectAttached accepts, merges each one's link list (+0x54) into the first accepted item's with MergeObjectClusters
-func_0015F8B0	RegisterObjectGroup	for a group of 2 or more, records it in each member's group table (max 4 at +0x6C/+0x70) then merges the members' link lists
-func_0015F930	RemoveValueFromArray	finds value scanning the array from its last entry, shifts the tail down with MoveMemory and decrements the count
-func_0015F9A0	UnregisterObjectGroup	removes the group from each member's group table (RemoveValueFromArray) and dissolves the first member's link list that still exists
-func_0015FA58	RegroupQueuedObjects	clears bit 39 on each queued object and, for those that head their own link list, re-merges every group they belong to, then empties the queue
+func_0015F7D8	MergeActivationGroup	for the group's items that IsObjectAttached accepts, merges each one's cluster (+0x54) into the first accepted item's with MergeObjectClusters
+func_0015F8B0	RegisterActivationGroup	for a group of 2 or more, records it in each member's group table (max 4 at +0x6C/+0x70) then merges the members' clusters
+func_0015F930	RemoveFromPointerArray	finds value scanning the array from its last entry, shifts the tail down with MoveMemory and decrements the count
+func_0015F9A0	UnregisterActivationGroup	removes the group from each member's group table (RemoveFromPointerArray) and dissolves the first member's cluster that still exists
+func_0015FA58	RegroupQueuedObjects	clears bit 39 on each queued object and, for those that head their own cluster, re-merges every group they belong to, then empties the queue
 func_0015FB28	SetObjectTreeFrozen	calls the class's setFrozen slot (+0x60 of its descriptor, slot 20) on the object, then recurses into each child (list at +0x34) whose class flag bit 0 (a placed-object kind) is set
 func_0015FBA0	GetPlacedObjectFrozen	returns bit 38 of the flags, the bit SetPlacedObjectFrozen sets and clears, and stores it in *out
 func_0015FBB8	SetPlacedObjectFrozen	slot 20 of class 0x02: on, saves the vectors at +0x150/+0x160 to +0xA0/+0xB0, zeroes them through slots 32/33 and sets bit 38 of the flags; off, clears the bit and restores them
 func_0015FCD8	SetColliderFrozen	slot 20 of class 0x03: on, saves the anchor modes to 0x90/0x94, clears the anchors, zeroes the vectors at 0x170/0x180, gives back the touched list and calls the base SetPlacedObjectFrozen(1); off, calls it with 0 and restores the modes
 func_0015FD78	UpdateGroupsNearCamera	original assembly: for each group head among the world's objects (+0x54 pointing to itself) marks the whole group (bit 37 of +0x2C8) active when a member is within its radius (+0x80 plus +0x2A8) of the camera or its mode bits force it, freezing or unfreezing the members' trees (SetObjectTreeFrozen) and adding them to or removing them from the world's lists at +0x60 and +0x6C
 func_0015FF58	UpdateWorldObjectLists	runs RegroupQueuedObjects, then UpdateGroupsNearCamera on the world; UpdateWorldGameTime calls it
-func_0015FF88	ResolveLookupIds	slot 16 (start) of class 0x87, the activation group: looks each of the idCount ids up under its parent (FindDescendantById(world, id, parent)) and appends the non-null hits to found, then passes found to RegisterObjectGroup, which merges the members' link lists into one group that UpdateGroupsNearCamera starts or freezes together
-func_00160050	AddLookupId	stores a member id at ids[idCount] of an activation group (class 0x87) and increments idCount, for ResolveLookupIds
-func_00160070	RunResetGameSession	a menu callback (D_0026482C): runs ResetGameSessionAndFade
-func_001600A0	FindLevelInfoByKey	walks the 46 entries of g_levelInfos and returns the one whose world key is the same as the argument's (words 2 ^ 6), or 0
-func_00160110	FindLevelInfo	walks the 46 entries of g_levelInfos and returns the one with the level id (episode << 8 | level), or 0
-func_00160148	GetLevelName	the name ("A Stealthy Approach", ...) of the level with the id (FindLevelInfo), or g_missingLevelName
-func_00160180	LookupLevelInfo	returns FindLevelInfo of the id (ResumeAtSavedLevel and three others call it)
-func_001601A0	GetLevelIdByKey	the level id of the entry FindLevelInfoByKey finds for a world key, or -1
-func_001601D8	GetLevelFlags	the LevelFlag bits a level has (LevelInfo::flags: key, vault, sprint), or 0 when there is no such level
-func_00160208	CountEpisodeLevelFlags	over the levels of an episode (id >> 8), counts those that have a key, a vault and a sprint (LevelInfo::flags 2, 4, 8) into its three out pointers
+func_0015FF88	StartActivationGroup	slot 16 (start) of class 0x87, the activation group: looks each of the idCount ids up under its parent (FindDescendantById(world, id, parent)) and appends the non-null hits to members, then passes them to RegisterActivationGroup, which merges the members' clusters into one group that UpdateGroupsNearCamera starts or freezes together
+func_00160050	AddActivationGroupId	stores a member id at ids[idCount] of an activation group (class 0x87) and increments idCount, for StartActivationGroup
+func_00160070	InitGameSession	a menu callback (D_0026482C): runs ResetGameSessionAndFade
+func_001600A0	FindLevelDefinitionByKey	walks the 46 entries of g_levelDefinitions and returns the one whose world key is the same as the argument's (words 2 ^ 6), or 0
+func_00160110	FindLevelDefinition	walks the 46 entries of g_levelDefinitions and returns the one with the level id (episode << 8 | level), or 0
+func_00160148	GetLevelName	the name ("A Stealthy Approach", ...) of the level with the id (FindLevelDefinition), or g_missingLevelName
+func_00160180	GetLevelFileKey	returns FindLevelDefinition of the id (ResumeAtSavedLevel and three others call it)
+func_001601A0	GetLevelIdByKey	the level id of the entry FindLevelDefinitionByKey finds for a world key, or -1
+func_001601D8	GetLevelGoals	the LevelFlag bits a level has (LevelDefinition::flags: key, vault, sprint), or 0 when there is no such level
+func_00160208	CountEpisodeGoals	over the levels of an episode (id >> 8), counts those that have a key, a vault and a sprint (LevelDefinition::goals 2, 4, 8) into its three out pointers
 func_001602A0	ComputeCompletedGoals	the LevelFlag bits (key, vault, sprint) that every level having them has done; the key bit also needs the five bosses beaten (EPISODE_FLAG_BOSS_BEATEN)
 func_00160340	UnlockEpisodeMovie	unlocks episode 1 to 5's movie (MOVIE_TIDE_OF_TERROR, SUNSET_SNAKE_EYES, VICIOUS_VOODOO, FIRE_IN_THE_SKY, COLD_HEART_OF_HATE, the episodes' names) in GameProgress::unlockedMovies; ConfirmHideoutChoice calls it when the hideout's episode choice is confirmed for an episode not yet entered
 func_001603E8	MarkBossBeaten	sets EPISODE_FLAG_BOSS_BEATEN (0x20) of an episode and its progress bits (0x19F4, and 0x10000 of 0x19F0 for episode 3), and for episode 5 UnlockGoalRewards(2); the fourth boss calls it (panda_king_boss.cpp)
@@ -32,8 +32,8 @@ func_001605E8	ResetGameProgress	zeroes the 0x1A00-byte progress block, then sets
 func_00160650	ChecksumGameProgress	adds up every byte of the progress block from +0xC to its end
 func_00160690	EnterLevel	makes a level current: looks its id up by world key, points g_currentEpisode and g_currentLevel at its records, applies the arrival flags (reset lives and charms, restore the checkpoint, reset the session) and marks both visited
 func_001607D0	AddElapsedTime	adds dx to the progress total at +0xC, the current level's total at +0x444 and the current entry's at +4
-func_00160810	GetLevelRecord	the record (0x78 bytes) of the level with the id in g_saveData, or 0 for -1
-func_00160850	GetLevelRecordFlags	the LevelFlag bits done in the level with the id (GetLevelRecord), or 0
+func_00160810	GetLevelProgress	the record (0x78 bytes) of the level with the id in g_saveData, or 0 for -1
+func_00160850	GetLevelProgressFlags	the LevelFlag bits done in the level with the id (GetLevelProgress), or 0
 func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), forgets the memory card's save slot (g_memoryCard.saveSlot, cleared as an unaligned word), the pair g_sprintSpeedUpCounter, g_assistController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
 func_001608E0	ResetLivesAndCharms	sets g_saveData->lives to 5 (SLY_STARTING_LIVES, the manual's starting lives) and luckyCharms to 0 and resets the flag table (ResetFlagTable); ResetGameSession calls it, and EnterLevel when lives are below 0 (after a game over, or a death on a hub's last life) or WORLD_LOAD_FLAG_RESET_LIVES is set
 func_00160918	ResetGameSessionAndFade	runs ResetGameSession and starts the fade of g_frontEndLevelKey
@@ -41,18 +41,18 @@ func_00160948	ResumeAtSavedLevel	finds the entry of g_saveData's level key (0x19
 func_00160B28	ComputeCompletionPercent	counts the done bits of every keyed entry and the five level-done bits against their total, returns 0, 100 or the percentage clamped to 1..99
 func_00160C48	SetLuckyCharms	stores g_saveData->luckyCharms; ApplyLevelEntryAssist raises the charms with it, and the sprint start (SetSprintCaptionState) clears them, as players see worn charms taken at a Master Thief Sprint's start
 func_00160C58	HasLuckyCharm	1 when g_saveData->luckyCharms (0x19E4) is above 0 or g_buttonCodeFlags has BUTTON_CODE_FLAG_INFINITE_CHARMS, the bit the button code ending in Circle sets (the Infinite Lucky Charms debug code); the player's hit handlers ask it whether a hit costs a charm or a life (ApplyHitToPlayer, ContinueAfterPlayerKnockback, RecoverPlayerOrDie, RestorePlayerMotionAfterHold), and ControlPlayer takes a Cross press ending a hurt clip early only when it is true
-func_00160CA0	GetSequencePlayedSlot	returns the address of the played flag of step sequence id 0x33B..0x346 in a level record (12 words from +0x14), else 0: StartStepSequence points a sequence's playedSlot at it (by default for its own id) and AddStepSequencePlayedSlot adds other levels' flags; the chest hunt manager reads id 0x33B's word (LevelRecord::chestHuntIntroPlayed) to skip its intro
-func_00160CC8	ClearTwoWords	zeroes eight bytes (ResetGameSession and ResumeAtSavedLevel clear g_sprintSpeedUpCounter with it)
-func_00160CE8	ResetCounter	sets a counter's word at +0 to 0 (RunPendingWorldLoad calls it)
-func_00160CF0	IncrementCounter	adds one to a counter's word at +0 and returns it (SetAlarmState calls it)
-func_00160D00	ReleaseCounterRef	subtracts one from the reference count at +0 (SetAlarmState calls it)
+func_00160CA0	GetSequencePlayedSlot	returns the address of the played flag of step sequence id 0x33B..0x346 in a level's progress (12 words from +0x14), else 0: StartStepSequence points a sequence's playedSlot at it (by default for its own id) and AddStepSequencePlayedSlot adds other levels' flags; the chest hunt manager reads id 0x33B's word (LevelProgress::chestHuntIntroPlayed) to skip its intro
+func_00160CC8	ClearCounter	zeroes the eight bytes of a Counter; ResetGameSession and ResumeAtSavedLevel clear g_sprintSpeedUpCounter with it
+func_00160CE8	ResetCounter	zeroes a Counter's count (RunPendingWorldLoad resets g_sprintSpeedUpCounter)
+func_00160CF0	IncrementCounter	adds one to a Counter's count and returns it (SetAlarmState, as an alarm starts sounding)
+func_00160D00	DecrementCounter	takes one from a Counter's count (SetAlarmState, as a sounding alarm is disabled)
 func_00160D10	GetUsableVaultRewards	the vault rewards Sly has (GameProgress::vaultRewards) that the current world allows (World::allowedVaultRewards): what moves he can use there
 func_00160D30	GetEpisodeBlueprintsReward	writes the VAULT_REWARD_BLUEPRINTS bit of the current episode (1 to 4), 0 for Paris and episode 5; StartVault gives it for an episode's third vault
 func_00160D98	GetMaxLuckyCharms	returns 2, the most charms Sly can wear (a blue and a gold one in the game): AwardLuckyCharm, CollectCoin and RemoveLuckyCharmPickups compare luckyCharms with it
 func_00160DA0	LoseLife	lowers g_saveData->lives (0x19E0) by one, ends any framed caption, cutscene or streamed line, then reloads the hub (entry 1) at its arrival point, restarts the level at the last signal repeater's arrival point with its flag table (StartScreenFadeFromFlagTable) while lives are 0 or more, or opens pause-menu page 1, "Game Over. Try again?", when they run out; then raises the assist level (RaiseAssistForFailure); called when a death clip ends (FinishPlayerDeath) and from HandleMurrayNotification
-func_00160E80	ClearRecordBody	zeroes the six words from +0x04 to +0x18 of a collision mesh, its vertex, face and edge counts and tables (InitCollider, calls it on the collider's mesh)
+func_00160E80	ClearCollisionMesh	zeroes the six words from +0x04 to +0x18 of a collision mesh, its vertex, face and edge counts and tables (InitCollider, calls it on the collider's mesh)
 func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's point, face, normal and plane arrays (counts at +0x4 and +0xC) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
-func_00161028	CollectEntriesForKey	runs a query over src's data and gathers up to maxOut distinct entries whose k0 or k1 equals key into out, returning the count
+func_00161028	CollectVertexEdges	queries a mesh's face tree around one vertex and gathers up to maxOut distinct edges, from the chains of the faces found, that have the vertex as one of their two ends; returns the count
 func_001611B8	InitGifPacket	GifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the own-packet flag, stores the vtable g_gifPacketMethods and clears the tag fields at 0x1C..0x24
 func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the writer's virtual Close with flag 1
 func_00161278	CloseGifTag	GifWriter::Close, entry 1 of g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (f24 / f20) and, when n is set, bit 15 into the open tag's first word
@@ -67,7 +67,7 @@ func_001615F0	AddGifXyzfEntry	adds a packed entry of three words and a fourth wo
 func_00161670	AddGifXyzfNoDrawEntry	like AddGifXyzfEntry but masks the third word to 24 bits and sets bit 15 of the fourth (the drawing-kick-off disable bit)
 func_00161708	AddGifRegisterWrite	adds an address-and-data entry (register 14, A+D): the value a2 first, the register address a1 second
 func_00161768	BeginGifRegListTag	closes any open tag and writes a tag in register-list mode (bit 58) with register count a1, remembering it as the open tag
-func_001617E8	AddGifRegListFloat	adds one 64-bit register-list entry: tag in the low word, the float's bits in the high word
+func_001617E8	AddGifRgbaqRegListEntry	adds one 64-bit register-list entry counted as RGBAQ: the color in the low word, the float Q's bits in the high word
 func_00161860	AddGifUvRegListEntry	counts a register-list entry and writes the 64-bit UV word (u and v << 16) at the writer's cursor (the font's glyph drawing calls it)
 func_001618C0	AddGifXyzfRegListEntry	counts a register-list entry and writes the 64-bit XYZF word (x, y << 16, z in bits 32 to 55, fog in the top byte) at the writer's cursor
 func_00161958	AddGifImageTag	writes a 16-byte tag with the quadword count in the low bits and mode 2 (image) at bit 58
@@ -76,15 +76,15 @@ func_00161A88	DestructVertexBatch	the compiler's destructor of VertexBatch: an e
 func_00161AB0	SetVertexBatchTransform	flushes the vertex batch (FlushVertexBatch), then builds the matrix from rotation and translation into the object and a second one at +0x40, as SelectBatchShape and SetVertexColor are also batch setters
 func_00161B10	SelectVertexBatchLights	for a vertex batch whose description (+0xF8) asks for lights, finds up to 16 of them around its bounds with CollectLightsForSphere into +0xB0..+0xB8 and sets the mode +0x94 to 4, else clears them and sets it to -1
 func_00161B80	ResetVertexBatch	clears the shape word at +0xF8 and vertex count at +0x124 and zeroes the 0x1720-byte vertex list at +0x128
-func_00161BB0	SetVertexBatchMode	flushes the vertex batch (FlushVertexBatch), stores the mode at +0xF8 and sets the vertex color to white
-func_00161C00	BuildUnlitVertexPacket	writes the batch's vertex positions, texture coordinates, scaled colors and strip tags into the packet g_vifPacketWriter for shapes 1, 6, 7 and 8
-func_00161F70	BuildLitVertexPacket	like the unlit builder but also writes each vertex's three normal components in groups of four, for shape 0
-func_00162508	FlushVertexBatch	when a shape is set and at least 3 vertices are in, copies the batch into the packet and dispatches on the shape (BuildUnlitVertexPacket or BuildLitVertexPacket); otherwise empties it
+func_00161BB0	SetVertexBatchMaterial	flushes the vertex batch (FlushVertexBatch), stores the Material its vertices are drawn with at +0xF8 and sets the vertex color to white
+func_00161C00	BuildUnlitVertexPacket	writes the batch's vertex positions, texture coordinates, scaled colors and strip tags into g_vifPacketWriter for the material kinds 1, 6, 7 and 8
+func_00161F70	BuildLitVertexPacket	as BuildUnlitVertexPacket, for the material kind MATERIAL_KIND_LIT (0): also writes the normals four vertices at a time and the packets of the batch's lights
+func_00162508	FlushVertexBatch	when a material is set and at least 3 vertices are in, copies the batch's first 11 quadwords into the packet and dispatches on the material's kind (BuildUnlitVertexPacket or BuildLitVertexPacket); then empties the batch
 func_00162680	SetVertexPosition	copies a three-float vector into the current vertex's x, y and z at 0xFC
-func_001626A8	SetVertexColor	stores a 32-bit color into the current vertex at 0x114 (SetVertexBatchMode and DrawTrailRibbon pass 0xFFFFFFFF or a color whose alpha they set)
+func_001626A8	SetVertexColor	stores a 32-bit color into the current vertex at 0x114 (SetVertexBatchMaterial and DrawTrailRibbon pass 0xFFFFFFFF or a color whose alpha they set)
 func_001626C0	SetVertexTexCoord	copies 8 bytes into the current vertex at 0x118; DrawTrailRibbon passes a float pair (0,1.0) for one edge and (0,0) for the other
 func_001626D8	AddVertex	stores the current vertex into the list and, when the list is full, flushes and restarts it keeping its last two
-func_00162810	CollectModelAnimators	allocates capacity words and copies in the non-null ref of each item, leaving the compacted array at refs
-func_eu_00160568	SelectLanguageFromSystem	only in PAL: maps its argument, the system language GetSystemLanguage returns, through the 7-word table g_systemLanguageCodes and stores in g_languageIndex the index of the first of the five language ids g_languageIds that matches; PAL's func_00160538 (paired with RunResetGameSession) calls it after clearing g_languageIndex
+func_00162810	CollectModelAnimators	allocates animatorCount pointers and copies in each model part's animator that is not null (PlacedObjectModel::animators)
+func_eu_00160568	SelectLanguageFromSystem	only in PAL: maps its argument, the system language GetSystemLanguage returns, through the 7-word table g_systemLanguageCodes and stores in g_languageIndex the index of the first of the five language ids g_languageIds that matches; PAL's func_00160538 (paired with InitGameSession) calls it after clearing g_languageIndex
 func_eu_00160620	SelectLanguage	only in PAL: stores in g_languageIndex the index of its argument among the five language ids g_languageIds; ActivatePauseMenuSelection calls it for the menu rows 0x1B to 0x21 with the row less 0x1B
-func_eu_00160680	FindLevelInfoByAnyKey	only in PAL, in place of US FindLevelInfoByKey (absent from PAL): walks PAL's level table D_eu_002490F0 (0xAC-byte records, each with five 0x20-byte world keys, one per language [inference]) and returns the record holding the key
+func_eu_00160680	FindLevelDefinitionByAnyKey	only in PAL, in place of US FindLevelDefinitionByKey (absent from PAL): walks PAL's level table D_eu_002490F0 (0xAC-byte records, each with five 0x20-byte world keys, one per language [inference]) and returns the record holding the key

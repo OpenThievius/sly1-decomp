@@ -150,7 +150,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_WALKER_CREATED = 0x11, // to a state graph: a walker was created on it
     SCRIPT_EVENT_WALKER_DESTROYED = 0x12, // to a state graph: one of its walkers went away
     SCRIPT_EVENT_HIT = 0x13,            // a hit landed (the HitRequest), as on a barrel the player is in
-    SCRIPT_EVENT_HIT_COUNT = 0x14,      // a masked collider was struck (its hit count)
+    SCRIPT_EVENT_HIT_COUNT = 0x14,      // a breakable was struck (its hit count)
     SCRIPT_EVENT_SEQUENCE_ENDED = 0x15, // a step sequence stopped running
     SCRIPT_EVENT_RESTORED = 0x16,       // as ACTIVATED or done, for a state restored from the flag table
     SCRIPT_EVENT_COMMANDS_BOUND = 0x17, // to a player command queue: it starts driving the player
@@ -177,10 +177,10 @@ enum ObjectNotification {
     OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
     OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // a collider got into a liquid volume (an ObjectNotice: the volume and the collider)
     OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the collider got out of it (an ObjectNotice, as for CONTACT_BEGAN)
-    OBJECT_NOTIFY_ZONE_ACTIVATED = 0xC, // a zone record activated (msg: the record)
-    OBJECT_NOTIFY_ZONE_DEACTIVATED = 0xD, // a zone record deactivated (msg: the record)
-    OBJECT_NOTIFY_MASKED_BROKEN = 0xE,  // a masked collider broke open (msg: itself)
-    OBJECT_NOTIFY_MASKED_RELEASED = 0xF, // an object was released from a masked collider (an ObjectNotice: the collider and the object)
+    OBJECT_NOTIFY_TRIGGER_ON = 0xC, // a trigger activated (msg: the trigger)
+    OBJECT_NOTIFY_TRIGGER_OFF = 0xD, // a trigger deactivated (msg: the trigger)
+    OBJECT_NOTIFY_BROKEN = 0xE,  // a breakable broke open (msg: itself)
+    OBJECT_NOTIFY_RELEASED = 0xF, // an object was released from a breakable (an ObjectNotice: the collider and the object)
     OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
     OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (an ObjectNotice: the player and the value)
     OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (an ObjectNotice: the player, the time and the marker's code)

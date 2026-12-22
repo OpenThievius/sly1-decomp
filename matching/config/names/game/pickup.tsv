@@ -13,7 +13,7 @@ func_00146518	MovePickup	the per-state motion of a pickup: drag at rest, gravity
 func_00146D10	IsPickupBounceSurface	the filter BouncePickupOffSurfaces gives GatherCollidersInBox: refuses objects of kinds 5, 0x27, 0x3B, 0x40 and 0x2E (clue bottles)
 func_00146DB0	BouncePickupOffSurfaces	pushes a moving pickup clear of the colliders it overlaps and splits its velocity along the push (bounce and slide retention)
 func_001471B0	CollectPickupNearPlayer	collects the pickup (PICKUP_STATE_COLLECTED) while it is collectible and the active collider's reach is on: within the reach radius of PickupCollector::pickupReachObject, or for a coin with VAULT_REWARD_COIN_MAGNET usable (GetUsableVaultRewards; the Coin Magnet page) within 300 and not moving away faster than 50, or when the reach object's mesh touches it within touchRadius
-func_001473E0	HandlePickupContact	slot 45 of class 0x55: an event with OBJECT_EVENT_FLAG_STRIKE (which InitPickup gives the jump attack, dive, cane and projectiles) collects the pickup while it is collectible; returns 1
+func_001473E0	HandlePickupEvent	slot 45 of class 0x55: an event with OBJECT_EVENT_FLAG_STRIKE (which InitPickup gives the jump attack, dive, cane and projectiles) collects the pickup while it is collectible; returns 1
 func_00147428	UpdatePickup	slot 17 of class 0x55: per state, moves the pickup, bounces it, collects it near Sly, ends a fall, gives an awarded lucky charm on arrival, and turns its glint
 func_001478F0	ApplyPickupScale	the draw transform of a pickup: an awarded charm is drawn scaled by the grow curve while orbiting and the arrive curve while arriving (states 4 and 5), then ApplyPlacedObjectTransform
 func_00147AB0	SetPickupState	slot 47 (0xCC) of class 0x55: leaves the old state and enters a PickupState: its walker key, motion, list membership, hiding and the free pool
@@ -28,7 +28,7 @@ func_00148298	SetCoinPickupState	slot 47 of class 0x58: at rest draws a life for
 func_00148400	InitLuckyCharmPickup	slot 0 of class 0x56 (a lucky charm pickup): InitPickup and its movement numbers
 func_00148470	SetLuckyCharmPickupState	slot 47 of class 0x56: collected, plays sound 0x74, sends script event 2 and orbits Sly (PICKUP_STATE_ORBITING) until it reaches him
 func_00148510	InitTreasureKey	slot 0 of class 0x59 (a treasure key): InitPickup and its movement numbers; starts gone when the level's key is already found (LEVEL_FLAG_KEY)
-func_00148598	SetTreasureKeyState	slot 47 of class 0x59: collected, records the level's key (LEVEL_FLAG_KEY, EpisodeRecord::keysFound), shows the key counter, tells the player, sends script event 2, resets the assist level and extra-life meter and saves to the memory card
+func_00148598	SetTreasureKeyState	slot 47 of class 0x59: collected, records the level's key (LEVEL_FLAG_KEY, EpisodeProgress::keysFound), shows the key counter, tells the player, sends script event 2, resets the assist level and extra-life meter and saves to the memory card
 func_00148698	InitSprintHourglass	slot 0 of class 0x5A (the Master Thief Sprint hourglass): InitPickup and its movement numbers; starts gone unless the sprint caption is active (a sprint is available)
 func_00148718	StartSprintHourglass	slot 16 of class 0x5A: StartPickup and stores the object in g_sprintHourglass
 func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GONE; HandleSprintHourglassNotification queues it

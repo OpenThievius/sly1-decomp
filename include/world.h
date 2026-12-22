@@ -13,7 +13,7 @@ struct VisibilityAreaTree;  // visibility_area_tree.h
 struct ScriptCell;     // script_value.h
 
 struct Vault;
-struct KeyRecord;
+struct DiscFileKey;
 struct EffectSystem;
 struct BodyContactTable;    // collider.h
 struct Collider;
@@ -98,7 +98,7 @@ enum WorldKeyedSlot {
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
     WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a controllable's trail
                                         // (EmitControllableKeyTrail)
-    WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected
+    WORLD_KEYED_PICKUP_VANISH_EFFECT = 30,   // told when a pickup vanishes or is collected
 };
 
 #define KEYED_OBJECT_COUNT 31               // World::keyedObjects
@@ -186,7 +186,7 @@ struct World : BaseObject {
     f32 ambientDarkLevel;   // the light every surface gets in its dark tone (LightTone), 0 to 1; read as 0 to 255
     f32 ambientMidLevel;    // and in its middle tone
     s32 soundBank;          // the level's sound bank, -1 for none; sounds of other banks but 0 are not played
-    KeyRecord* levelMusic;
+    DiscFileKey* levelMusicKey;
     s32 musicOn;            // 0 silences the level music while the level loads
     f32 musicVolume;        // the music's volume factor
     s32 soundCount;
@@ -213,7 +213,7 @@ struct World : BaseObject {
     // The Master Thief Sprint.
     f32 hourglassVanishTime; // the game time after which an hourglass at rest vanishes; 15 at set-up
     f32 sprintDuration;     // the sprint's time in seconds; 180 at set-up
-    KeyRecord* commentaryRecord; // the developer commentary the sprint unlocks
+    DiscFileKey* commentaryKey; // the developer commentary the sprint unlocks
     const char* creditsText; // the credits shown with it
 
     f32 soundLevel;         // the sound level a script sets in place of the stepped one (SetWorldSoundLevel)

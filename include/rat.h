@@ -63,7 +63,7 @@ struct Rat : Collider {
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
     RatHole* hole; // the rat hole it flees to (ChooseRatHole), a RatHole object
     s32 coinDropCount;      // the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
-    s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
+    s32 coinDropSkipsAssist; // set, its drop does not advance the assist controller's countdowns
 };
 
 typedef char check_Rat[sizeof(Rat) == 0x670 ? 1 : -1];

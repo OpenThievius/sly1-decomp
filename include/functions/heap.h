@@ -17,9 +17,9 @@ void FreeRuntimeMemory(void* block);
 #ifdef __cplusplus
 }
 
-struct KeyId;
+struct DiscFileRange;
 
-void ClearKeyId(KeyId* keyId);
+void ClearDiscFileRange(DiscFileRange* range);
 void InitHeap(void);
 void* ReservePermanentMemory(s32 size);
 void CheckAllocationSize(s32 size);

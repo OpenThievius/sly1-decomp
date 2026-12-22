@@ -5,18 +5,19 @@
 #define FUNCTIONS_MEMORY_CARD_H
 
 #include "common.h"
+#include <background_job.h>
 
 struct BackgroundJob;
 struct CardDirEntry;
 struct CardFileInfo;
+struct DiscFileKey;
 struct GameProgress;
-struct KeyRecord;
 struct MemoryCard;
 
 void InitMemoryCardSystem(void);
 void InitBackgroundJob(BackgroundJob* self);
 void RunBackgroundJob();
-void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg);
+void StartBackgroundJob(BackgroundJob* job, MemoryCardJob run, MemoryCard* card);
 void WaitForBackgroundJob(BackgroundJob* job);
 s32 IsBackgroundJobRunning(BackgroundJob* job);
 void ConvertMemoryCardDirEntry(CardDirEntry* entry, CardFileInfo* info);
@@ -31,36 +32,34 @@ s32 CompareMemoryCardEntryTimes(CardFileInfo* left, CardFileInfo* right);
 void SetMemoryCardState(MemoryCard* self, s32 state);
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 mode);
 s32 RunMemoryCardFormatJob(MemoryCard* self);
-s32 GetKeyedDataSize(const KeyRecord* record);
+s32 GetDiscFileSize(const DiscFileKey* key);
 s32 CreateMemoryCardSaveFiles(MemoryCard* self);
 s32 LoadMemoryCardSaveSlots(MemoryCard* self);
-s32 ApplyMemoryCardImage(MemoryCard* self);
+s32 LoadGameFromMemoryCardSlot(MemoryCard* self);
 s32 SaveGameToMemoryCardSlot(MemoryCard* self);
-s32 WriteSelectedMemoryCardSlot(MemoryCard* self);
+s32 EraseMemoryCardSlot(MemoryCard* self);
 void StartMemoryCardSave(MemoryCard* self);
 s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, CardFileInfo* infos, s32* count);
-s32 CheckMemoryCardFileExists(MemoryCard* owner, const char* path, void* infoOut);
-s32 WriteMemoryCardSaveHeader(MemoryCard* owner, const char* dir, const char* title);
+s32 FindMemoryCardFile(MemoryCard* card, const char* path, CardFileInfo* info);
+s32 WriteMemoryCardSaveHeader(MemoryCard* card, const char* dir, const char* title);
 s32 WriteMemoryCardIcon(MemoryCard* self, const char* dir);
-s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord* key, const char* name);
-s32 ReadMemoryCardSlotFile(MemoryCard* owner, const char* path, GameProgress* out, CardFileInfo* info);
-s32 WriteMemoryCardSlotFile(MemoryCard* owner, const char* name, GameProgress* header);
-s32 WriteMemoryCardSlot(MemoryCard* owner, const char* path, GameProgress* progress, void* infoOut);
+s32 CopyDiscFileToMemoryCard(MemoryCard* self, const char* dir, const DiscFileKey* key, const char* name);
+s32 ReadMemoryCardSlotFile(MemoryCard* card, const char* path, GameProgress* out, CardFileInfo* info);
+s32 WriteMemoryCardSlotFile(MemoryCard* card, const char* path, GameProgress* progress);
+s32 WriteEmptyMemoryCardSlot(MemoryCard* card, const char* path, GameProgress* progress, CardFileInfo* info);
 s32 PollMemoryCard(MemoryCard* self);
 s32 GetMemoryCardFreeBytes(MemoryCard* card, s32* bytesOut);
 s32 FormatMemoryCard(MemoryCard* card);
 s32 CreateMemoryCardDirectory(MemoryCard* card, const char* path);
 s32 OpenMemoryCardFile(MemoryCard* card, const char* name, s32 mode, s32* fd);
-s32 CloseMemoryCardFile(MemoryCard* owner, s32 fd);
-s32 ReadMemoryCardFile(MemoryCard* owner, s32 fd, void* buf, s32 size, s32* got);
-s32 WriteMemoryCardFile(MemoryCard* owner, s32 fd, const void* data, s32 n, s32* got);
+s32 CloseMemoryCardFile(MemoryCard* card, s32 fd);
+s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got);
+s32 WriteMemoryCardFile(MemoryCard* card, s32 fd, const void* data, s32 n, s32* got);
 s32 CreateMemoryCardFile(MemoryCard* self, const char* path, const void* data, s32 size);
 
-#include <background_job.h>
 #include <memory_card.h>
 
-extern u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
-extern u8 g_cardDirectoryBuffer[1152] __attribute__((aligned(64)));
+extern u8 g_backgroundJobStack[] __attribute__((aligned(16)));
 extern char g_cardDirectoryPath[80] __attribute__((aligned(64)));
 extern MemoryCard g_memoryCard;
 extern BackgroundJob g_backgroundJob;

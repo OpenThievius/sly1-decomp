@@ -68,7 +68,7 @@ struct ImpulseRow {
 };
 
 // A collision mesh as the loader keeps it (ReadCollisionMesh reads it, CopyMeshTransformed copies it,
-// ClearRecordBody clears it): the radius of its bounding sphere, its vertices and its faces
+// ClearCollisionMesh clears it): the radius of its bounding sphere, its vertices and its faces
 // (0x20 bytes each), the edge records, and each face's bounding sphere.
 struct CollisionMesh {
     f32 radius;
@@ -314,7 +314,7 @@ typedef s32 (*ColliderHitFn)(Collider* self, BodyContact* contact, HitRequest* h
     /* (CollideCharacterWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...). */ \
     ColliderCollideObjectFn collideWithObject; \
     ColliderContactFn addContactVertexBlendVelocity; /* (AddContactVertexBlendVelocity) */ \
-    ColliderContactFn computeContactMaterial; /* (ComputeCharacterContactMaterial, ComputeAgentContactMaterial, LatchContactObject, ...) */ \
+    ColliderContactFn computeContactMaterial; /* (ComputeCharacterContactMaterial, ComputeAgentContactMaterial, HandleContactBreakableContact, ...) */ \
     ColliderContactFn resolveContact; /* (ResolveCharacterContact, ResolvePlayerContact, ...) */ \
     /* told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction */ \
     /* pass's flags | 0x10) and the contact's end that is its own: ClampCharacterContactLimit */ \

@@ -171,7 +171,7 @@ enum ScriptEnumKind {
     ENUM_POOL_ENTRY_HOLD = 0x3E,            // ObjectPool::holdsEntry
     ENUM_EXIT_FLAG_SOURCE = 0x3F,           // LevelExit::keySource
     ENUM_OUTLINE_PULSE_PRESET = 0x40,               // the index of a color preset
-    ENUM_BREAK_RADIUS_KIND = 0x42,         // MaskedRadiusKind
+    ENUM_BREAK_RADIUS_KIND = 0x42,         // BreakRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
     ENUM_CURVE_OPEN_ENDS = 0x44,            // TargetCurve::openEnds
     ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::turnAxisOverride
@@ -188,7 +188,7 @@ enum ScriptEnumKind {
     ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and PathMoveMode, the way along a path
     ENUM_VEHICLE_MODE = 0x57,         // Vehicle::mode
     ENUM_VEHICLE_KIND = 0x58,         // Vehicle::kind
-    ENUM_TRIGGER_MODE = 0x5B,                  // ZoneMode
+    ENUM_TRIGGER_MODE = 0x5B,                  // TriggerMode
     ENUM_SCREEN_FLASH_MODE = 0x5C,          // ScreenFlash::mode
     ENUM_CLOCKWERK_BOSS_MODE = 0x5E,        // ClockwerkBossMode
     ENUM_CLOCKWERK_HEAD_STATE = 0x5F,       // ClockwerkHeadState
@@ -681,11 +681,11 @@ ScriptValue ClearScriptLiquidVolumeReturnPoints(LiquidVolume* obj, s32 count, Sc
     return result;
 }
 
-ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue BreakOpenScriptBreakable(Breakable* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    obj->descriptor()->handleActivation(obj);
+    obj->descriptor()->breakOpen(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1357,7 +1357,7 @@ ScriptValue CollectScriptClueBottle(ClueBottle* obj, s32 count, ScriptValue* arg
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    CallCollectClueBottle(obj);
+    TakeClueBottle(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1869,11 +1869,11 @@ ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* a
     return result;
 }
 
-ScriptValue QueueScriptWalkerActivationOnPlayer(KeyLock* obj, s32 count, ScriptValue* args)
+ScriptValue TryScriptKeyLock(KeyLock* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    QueueWalkerActivationOnPlayer(obj);
+    TryKeyLock(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2774,90 +2774,90 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, LiquidVolume, splashSoundEnabled);
     FIELD_PROPERTY(ARG_BOOL, LiquidVolume, splashBurstEnabled);
 
-    // CLASS_MASKED_COLLIDER
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddIgnoredMaskedChild));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddFlungMaskedChild));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddHiddenAtRestMaskedChild));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAtRestMaskedChild));
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, MaskedCollider, keep, 0);
-    FIELD_PROPERTY(ARG_FLOAT, MaskedCollider, impulseScale);
-    PROPERTY_2(ARG_ID, LOAD_FIELD(MaskedCollider, matchKey), DEFAULT_INT(-1));
-    FIELD_PROPERTY(ARG_PAIR, MaskedCollider, scaleMin);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, MaskedCollider, spread, 300.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, MaskedCollider, spin, 3.0f);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAcceptedObjectId));
-    PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddAcceptedKind));
-    PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddMaskedColliderListEntry));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetAcceptsPlayer), SET_FUNCTION(SetAcceptsPlayer),
-        LOAD_FUNCTION(SetAcceptsPlayer));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetAcceptsFlaggedObjects), SET_FUNCTION(SetAcceptsFlaggedObjects),
-        LOAD_FUNCTION(SetAcceptsFlaggedObjects));
-    FIELD_PROPERTY(ARG_INT, MaskedCollider, hitLimit);
-    CALLABLE_PROPERTY(ARG_FUNCTION, HandleScriptMaskedColliderActivation, 0);
-    PROPERTY_2(ARG_BOOL, GET_FIELD(MaskedCollider, hold), SET_FUNCTION(SetObjectHold));
-    FIELD_PROPERTY(ARG_BOOL, MaskedCollider, allowsDebrisContacts);
+    // CLASS_BREAKABLE
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddIgnoredBreakableContent));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddFlungBreakableContent));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddHiddenAtRestBreakableContent));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAtRestBreakableContent));
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, Breakable, staysWhenBroken, 0);
+    FIELD_PROPERTY(ARG_FLOAT, Breakable, knockScale);
+    PROPERTY_2(ARG_ID, LOAD_FIELD(Breakable, alwaysReleasedId), DEFAULT_INT(-1));
+    FIELD_PROPERTY(ARG_PAIR, Breakable, outwardScaleMin);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpeed, 300.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpin, 3.0f);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddBreakerId));
+    PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddBreakerKind));
+    PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddBreakableAttackerKind));
+    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetBreakableByPlayer), SET_FUNCTION(SetBreakableByPlayer),
+        LOAD_FUNCTION(SetBreakableByPlayer));
+    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetBreakableByExplosives), SET_FUNCTION(SetBreakableByExplosives),
+        LOAD_FUNCTION(SetBreakableByExplosives));
+    FIELD_PROPERTY(ARG_INT, Breakable, hitsToBreak);
+    CALLABLE_PROPERTY(ARG_FUNCTION, BreakOpenScriptBreakable, 0);
+    PROPERTY_2(ARG_BOOL, GET_FIELD(Breakable, broken), SET_FUNCTION(SetBreakableBroken));
+    FIELD_PROPERTY(ARG_BOOL, Breakable, debrisIgnoresDebris);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_BREAK_RADIUS_KIND,
-        MaskedCollider, radiusKind, MASKED_RADIUS_OUTER);
-    FIELD_PROPERTY(ARG_FLOAT, MaskedCollider, releaseScale);
-    FIELD_PROPERTY(ARG_INT, MaskedCollider, coinDropCount);
-    FIELD_PROPERTY(ARG_VECTOR, MaskedCollider, scatterPoint);
-    FIELD_PROPERTY(ARG_BOOL, MaskedCollider, coinDropKeepsCountdowns);
-    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetMaskedColliderSoundParams, SoundRecord, soundId);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetMaskedColliderSoundParams, SoundRecord, outerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetMaskedColliderSoundParams, SoundRecord, innerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetMaskedColliderSoundParams, SoundRecord, baseVolume);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(MaskedCollider, receiverKey));
-    FIELD_PROPERTY(ARG_BOOL, MaskedCollider, quiet);
+        Breakable, breakRadiusKind, BREAK_RADIUS_OUTER);
+    FIELD_PROPERTY(ARG_FLOAT, Breakable, breakEffectScale);
+    FIELD_PROPERTY(ARG_INT, Breakable, coinDropCount);
+    FIELD_PROPERTY(ARG_VECTOR, Breakable, coinDropPoint);
+    FIELD_PROPERTY(ARG_BOOL, Breakable, coinDropSkipsAssist);
+    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetBreakSoundParams, SoundRecord, soundId);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, outerRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, innerRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, baseVolume);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(Breakable, breakEffectId));
+    FIELD_PROPERTY(ARG_BOOL, Breakable, staysIntact);
 
     // CLASS_CONTACT_BREAKABLE
-    FIELD_PROPERTY(ARG_FLOAT, ContactBreakable, scale);
+    FIELD_PROPERTY(ARG_FLOAT, ContactBreakable, touchedMassScale);
     FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, ContactBreakable, linearAnchorPreset);
     FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, ContactBreakable, angularAnchorPreset);
-    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FIELD(ContactBreakable, cur), SET_FIELD(ContactBreakable, cur));
+    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FIELD(ContactBreakable, toucher), SET_FIELD(ContactBreakable, toucher));
 
     // CLASS_LAND_MINE
     FIELD_PROPERTY(ARG_ENUM | ENUM_HIT_KIND, LandMine, hitKind);
 
     // CLASS_DEBRIS
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Debris, param, 1.5f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Debris, limit, 10.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Debris, fadeTime, 1.5f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Debris, maxFlightTime, 10.0f);
     PROPERTY_3(ARG_ENUM | ENUM_DEBRIS_STATE, GET_FIELD(Debris, state), SET_FUNCTION(SetDebrisState),
         LOAD_FUNCTION(SetDebrisState));
-    FIELD_PROPERTY(ARG_BOOL, Debris, acceptAll);
+    FIELD_PROPERTY(ARG_BOOL, Debris, ignoresDebris);
 
     // CLASS_SWITCH
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendSwitchFirstQueue));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendSwitchSecondQueue));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddSwitchOnClipId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddSwitchOffClipId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddSwitchIncludedId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddSwitchExcludedId));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddSwitchIncludedKind));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddSwitchExcludedKind));
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Switch, zone.duration, 1.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Switch, trigger.duration, 1.0f);
     PROPERTY_2(ARG_ENUM | ENUM_SWITCH_KIND, LOAD_FIELD(Switch, kind), DEFAULT_INT(SWITCH_KIND_SLIDER));
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(Switch, zone.clipSpeed), DEFAULT_FLOAT(1.0f));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, zone.silent), DEFAULT_INT(0));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, zone.reversed), DEFAULT_INT(0));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, zone.staysActive), DEFAULT_INT(0));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, zone.persistent), DEFAULT_INT(1));
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(Switch, trigger.clipSpeed), DEFAULT_FLOAT(1.0f));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, trigger.silent), DEFAULT_INT(0));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, trigger.reversed), DEFAULT_INT(0));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, trigger.staysOn), DEFAULT_INT(0));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, trigger.persistent), DEFAULT_INT(1));
     CALL_PROPERTY(SetScriptSwitchWalkerTarget, 4);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(Switch, zone.sequenceId));
-    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(Switch, zone.mode), SET_FUNCTION(SetSwitchMode));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(Switch, trigger.sequenceId));
+    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(Switch, trigger.mode), SET_FUNCTION(SetSwitchMode));
 
     // CLASS_TRIGGER_VOLUME
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendTriggerVolumeFirstQueue));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendTriggerVolumeSecondQueue));
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, TriggerVolume, zone.duration, 1.0f);
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(TriggerVolume, zone.clipSpeed), DEFAULT_FLOAT(1.0f));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, zone.silent), DEFAULT_INT(1));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, zone.reversed), DEFAULT_INT(0));
-    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, zone.persistent), DEFAULT_INT(0));
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, TriggerVolume, timedModeNext, 1);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTriggerVolumeOnClipId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTriggerVolumeOffClipId));
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, TriggerVolume, trigger.duration, 1.0f);
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(TriggerVolume, trigger.clipSpeed), DEFAULT_FLOAT(1.0f));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, trigger.silent), DEFAULT_INT(1));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, trigger.reversed), DEFAULT_INT(0));
+    PROPERTY_2(ARG_BOOL, LOAD_FIELD(TriggerVolume, trigger.persistent), DEFAULT_INT(0));
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, TriggerVolume, turnsOnAgain, 1);
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTriggerVolumeWatchedId));
     CALL_PROPERTY(SetScriptTriggerVolumeWalkerTarget, 4);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, TriggerVolume, reportInside, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, TriggerVolume, reportsInside, 0);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListTriggerVolumeInside));
-    PROPERTY_1(ARG_ID, LOAD_FIELD(TriggerVolume, zone.sequenceId));
-    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(TriggerVolume, zone.mode),
+    PROPERTY_1(ARG_ID, LOAD_FIELD(TriggerVolume, trigger.sequenceId));
+    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(TriggerVolume, trigger.mode),
         SET_FUNCTION(SetTriggerVolumeMode));
 
     // CLASS_CONTROLLABLE
@@ -2868,12 +2868,12 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ENUM | ENUM_HIT_PHASE, GET_FUNCTION(StoreControllableHitPhase));
 
     // CLASS_ACTIVATION_GROUP
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddLookupId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddActivationGroupId));
 
     // CLASS_COLLECTIBLE
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(Collectible, reachBonus), DEFAULT_FLOAT(100.0f));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddCollectibleKey));
-    FIELD_PROPERTY(ARG_BOOL, Collectible, hasScreenFadeMember);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddCollectibleAnimationId));
+    FIELD_PROPERTY(ARG_BOOL, Collectible, hasScreenFade);
 
     // CLASS_ALARM
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAlarmBoxId));
@@ -3383,7 +3383,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAgentPatrolClip, 1);
     FIELD_PROPERTY(ARG_INT, Agent, coinDropCount);
     FIELD_PROPERTY(ARG_VECTOR, Agent, coinDropOffset);
-    FIELD_PROPERTY(ARG_BOOL, Agent, coinDropKeepsCountdowns);
+    FIELD_PROPERTY(ARG_BOOL, Agent, coinDropSkipsAssist);
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentMemberGroupId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentProjectilePoolId));
     PROPERTY_1(ARG_FLOAT, LOAD_FIELD(Agent, startPhase));
@@ -3483,7 +3483,7 @@ void RegisterObjectProperties()
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, upwardPush, 300.0f);
     PROPERTY_1(ARG_ENUM | ENUM_RAT_STATE, GET_FIELD(Rat, state));
     FIELD_PROPERTY(ARG_INT, Rat, coinDropCount);
-    FIELD_PROPERTY(ARG_BOOL, Rat, coinDropKeepsCountdowns);
+    FIELD_PROPERTY(ARG_BOOL, Rat, coinDropSkipsAssist);
 
     // CLASS_CHAIN_LINK
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, bendStiffness), DEFAULT_FLOAT(50.0f));
@@ -3739,7 +3739,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_PAIR, Bee, messageIntervalRange);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, triggerDistance, 300.0f);
     FIELD_PROPERTY(ARG_INT, Bee, coinDropCount);
-    FIELD_PROPERTY(ARG_BOOL, Bee, coinDropKeepsCountdowns);
+    FIELD_PROPERTY(ARG_BOOL, Bee, coinDropSkipsAssist);
 
     // CLASS_STEP_SEQUENCE
     PROPERTY_2(ARG_ENUM | ENUM_STEP_SEQUENCE_STATE, GET_FIELD(StepSequence, state),
@@ -3766,10 +3766,10 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, Pickup, collectible);
 
     // CLASS_COIN_PICKUP
-    FIELD_PROPERTY(ARG_PAIR, CoinPickup, lifetimeMin);
+    FIELD_PROPERTY(ARG_PAIR, CoinPickup, lifetime);
 
     // CLASS_EXTRA_LIFE_PICKUP
-    FIELD_PROPERTY(ARG_PAIR, ExtraLifePickup, lifetimeMin);
+    FIELD_PROPERTY(ARG_PAIR, ExtraLifePickup, lifetime);
 
     // CLASS_SPRINT_HOURGLASS
     UNUSED_PROPERTY(ARG_BOOL);
@@ -3790,7 +3790,7 @@ void RegisterObjectProperties()
 
     // CLASS_KEY_LOCK
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddKeyLockPadlockId));
-    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptWalkerActivationOnPlayer, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, TryScriptKeyLock, 0);
     PROPERTY_1(ARG_INT, LOAD_FUNCTION(SetKeyLockNumber));
 
     // CLASS_OSCILLATOR

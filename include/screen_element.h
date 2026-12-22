@@ -459,8 +459,8 @@ struct PortraitWindow : ScreenElement {
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
-    Collider* target;           // the clue bottle (ClueBottle : Collectible : Collider) or the PlayerFlaggedCollider
-                                //       breakable (PlayerFlaggedCollider : MaskedCollider : Collider) the marker
+    Collider* target;           // the clue bottle (ClueBottle : Collectible : Collider) or the StrikeBreakable
+                                //       breakable (StrikeBreakable : Breakable : Collider) the marker
                                 //       shows (UpdateBinocucomMarkersOfKind)
     Effect* effect;             // its Effect
 };

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The assist controller, the 0x24-byte record at g_assistController (assist_controller.cpp defines
 // it as zeros), and its tunings. Each level keeps in the save an assist level (0 to 1,
-// LevelRecord::assistLevel): failures raise it (RaiseAssistForFailure: a life lost, a race or a
+// LevelProgress::assistLevel): failures raise it (RaiseAssistForFailure: a life lost, a race or a
 // minigame lost), each checkpoint reached for the first time lowers it (LowerAssistForProgress),
 // and success sets it back to 0 (ResetAssist). On reloading the level just played it gives Sly
 // lucky charms (ApplyLevelEntryAssist); bosses, minigames and races blend their difficulty by it;
 // and it makes the controller's bigger coin drops come more often. A second meter,
-// LevelRecord::extraLifeMeter, rises with failures too and lets a drop now and then be an extra
+// LevelProgress::extraLifeMeter, rises with failures too and lets a drop now and then be an extra
 // life instead of coins (DropRewardPickups). The record is 0x24 bytes.
 #ifndef ASSIST_CONTROLLER_H
 #define ASSIST_CONTROLLER_H

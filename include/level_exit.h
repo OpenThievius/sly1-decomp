@@ -8,7 +8,7 @@
 struct Animation;
 struct BufferedStream;
 struct FaceTreePlane;   // collider.h
-struct IdentityKey;
+struct DiscFileKey;
 
 // Where the player stands with the exit. One he arrives through must not take him back at once, so he has to
 // leave it first.
@@ -39,10 +39,10 @@ struct LevelExit : PlacedObject {
     FaceTreePlane* facePlanes;
     s32 faceTreeNodeCount;
     FaceTreeNode* faceTree;
-    IdentityKey* levelEntry; // the destination, and the arrival point there
+    DiscFileKey* destinationKey; // the destination, and the arrival point there
     s32 arrivalPointId;
     s32 keySource;          // LevelExitKeySource
-    IdentityKey* keyFoundDestinationKey; // the destination once the treasure key is found
+    DiscFileKey* keyFoundDestinationKey; // the destination once the treasure key is found
     s32 keyFoundArrivalPointId;
     s32 animationCount;
     Animation** animations;

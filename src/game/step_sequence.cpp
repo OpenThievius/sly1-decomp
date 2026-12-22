@@ -80,7 +80,7 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
         switch (step->type) {
         case STEP_START_VOICE:
         case STEP_MOVIE:
-            ReadOptionalKeyRecord(stream, &step->arg1.key);
+            ReadOptionalDiscFileKey(stream, &step->arg1.key);
             break;
         case STEP_LEFT_SPEAKER:
         case STEP_RIGHT_SPEAKER:
@@ -545,7 +545,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         HideLetterbox(self->world);
         break;
     case STEP_MOVIE:
-        QueueMovie(&g_moviePlayer, msg->arg1.p);
+        QueueMovie(&g_moviePlayer, msg->arg1.key);
         break;
     }
 }
@@ -628,7 +628,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         case STEP_KEY_VAULT_OPENED:
         {
             // Whether the level's vault has been opened.
-            u32 vaultBit = g_currentLevel->bits & LEVEL_FLAG_VAULT;
+            u32 vaultBit = g_currentLevel->flags & LEVEL_FLAG_VAULT;
             done = vaultBit != 0;
         }
             break;
@@ -764,7 +764,7 @@ void ResetStepSequence(StepSequence* self)
 void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 {
     if ((u32)self->extraPlayedSlotCount >= ARRAY_COUNT(self->extraPlayedSlots)) return;
-    LevelRecord* level = GetLevelRecord(key);
+    LevelProgress* level = GetLevelProgress(key);
     if (!level) return;
     s32* slot = GetSequencePlayedSlot(level, kind);
     if (!slot) return;

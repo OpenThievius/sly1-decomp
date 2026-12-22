@@ -39,9 +39,9 @@ extern ObjectLink g_hideoutLinks[18];
 #ifdef VERSION_EU
 extern s32 g_hideoutChoiceSounds[];
 #else
-extern KeyRecord g_hideoutChoiceSounds[];
+extern DiscFileKey g_hideoutChoiceSounds[];
 #endif
-extern KeyRecord g_hideoutEnteredEpisodeSound;
+extern DiscFileKey g_hideoutEnteredEpisodeSound;
 extern f32 g_hideoutChoiceSoundGap;
 extern f32 g_hideoutChoiceUnusedFloat1;
 extern f32 g_hideoutChoiceUnusedFloat2;

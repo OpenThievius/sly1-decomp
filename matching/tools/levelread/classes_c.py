@@ -279,7 +279,7 @@ def read_object_transform_and_tables(s, obj, ctx):
 @loader("LoadLevelExit")
 def load_level_exit(s, obj, ctx):
     """LoadLevelExit (src/game/oscillator.cpp)."""
-    obj.fields["levelEntry"] = s.key_record()
+    obj.fields["destinationKey"] = s.key_record()
     obj.fields["flaggedFadeText"] = s.key_record()
     read_transform(s, obj)
     common.read_mesh_tables(s)

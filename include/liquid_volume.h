@@ -21,7 +21,7 @@
 #include "collider.h"
 #include "contact_hazard.h"
 
-// The group RegisterLiquidVolumeGroup hands to the world (UnregisterObjectGroup, RegisterObjectGroup):
+// The group RegisterLiquidVolumeGroup hands to the world (UnregisterActivationGroup, RegisterActivationGroup):
 // the volume itself, then its floaters.
 struct LiquidVolumeGroup {
     u8 reserved[8];

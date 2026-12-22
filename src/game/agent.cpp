@@ -1185,7 +1185,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         s32 count;
         BaseObject** stops;
         TransformPointBetweenFrames(self, NULL, &self->coinDropOffset, &dropPoint);
-        DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
+        DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropSkipsAssist);
         InitContactPairFlags(g_currentWorld, self);
         // The other guards no longer wait for it at the stops of its patrol
         if (self->patrolClip) {

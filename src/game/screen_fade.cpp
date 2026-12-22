@@ -134,7 +134,7 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
         if (g_binocucomScreen.sequence && g_binocucomScreen.sequence->mode != SEQUENCE_MODE_CUTSCENE) {
             PopActiveSequenceElement(g_currentWorld);
         }
-        if (!request->key || SameIdentityKey(&g_worldLoadRequest.current, request->key)) {
+        if (!request->key || IsSameDiscFile(&g_worldLoadRequest.current, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -162,8 +162,8 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->active = self->skipRequest;
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
-        const IdentityKey* levelKey = request->key;
-        if (!levelKey || SameIdentityKey(&g_worldLoadRequest.current, levelKey)) {
+        const DiscFileKey* levelKey = request->key;
+        if (!levelKey || IsSameDiscFile(&g_worldLoadRequest.current, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -272,7 +272,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 // The request's arrivalScopeId (the second arrival key QueueWorldLoad passes on) is never set: it is
 // whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
 // (FindArrivalPoint then ignores the second); nothing may rely on its value.
-void StartLevelFade(const IdentityKey* levelKey, s32 arrivalKey, s32 style)
+void StartLevelFade(const DiscFileKey* levelKey, s32 arrivalKey, s32 style)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;

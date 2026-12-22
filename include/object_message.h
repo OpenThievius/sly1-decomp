@@ -19,8 +19,8 @@ struct PatrolStop;      // patrol_stop.h
 // kinds, with what each word holds:
 //   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume (source) and the collider that got in
 //     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);
-//   OBJECT_NOTIFY_MASKED_RELEASED: the masked collider (source) and the object it released
-//     (object) (HandleMaskedColliderActivation);
+//   OBJECT_NOTIFY_RELEASED: the breakable (source) and the object it released
+//     (object) (BreakOpen);
 //   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player (player) and the event's value (value)
 //     (RunAnimationEvent, ANIM_EVENT_NOTIFY_OBJECT);
 //   OBJECT_NOTIFY_ANIMATION_MARKER: the animation player (player), the marker's time in its clip
@@ -29,12 +29,12 @@ struct PatrolStop;      // patrol_stop.h
 //     (reached) and the event's time (eventTime) (RunAnimationEvent, ANIM_EVENT_OBJECT_CALLBACK);
 //   OBJECT_NOTIFY_STATE_CHANGED: the patrol stop (stop), its old state (oldState) and its new
 //     one (state) (SetPatrolStopState).
-// The other kinds hand the object itself (a player, a walker, an effect), a zone record, or a record
+// The other kinds hand the object itself (a player, a walker, an effect), a trigger, or a record
 // of their own (MoveNotice, HitNotice).
 struct ObjectNotice {
     union {
         AnimationPlayer* player; // an animation's notifications
-        Collider* source;   // the liquid volume or the masked collider
+        Collider* source;   // the liquid volume or the breakable
         PatrolStop* stop;   // OBJECT_NOTIFY_STATE_CHANGED
     };
     union {
@@ -67,10 +67,10 @@ struct SlotMessage {
     Vec4 va;                // as floats (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT: HandleCrabHit, ApplyTreasureChestHit)
     Vec4 vb;
     f32 scale;              // a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
-                            // scale (SPAWN_MESSAGE_SCALE, SPAWN_MESSAGE_EFFECT_SCALE); a zone's releaseScale (kind 9,
-                            // HandleMaskedColliderActivation); an explosive's blastStrength (kind 9, DetonateExplosive)
+                            // scale (SPAWN_MESSAGE_SCALE, SPAWN_MESSAGE_EFFECT_SCALE); a zone's breakEffectScale (kind 9,
+                            // BreakOpen); an explosive's blastStrength (kind 9, DetonateExplosive)
     union {
-        f32 radius;         // the zone's radius (kind 9, HandleMaskedColliderActivation); an explosive's blastRadius
+        f32 radius;         // the zone's radius (kind 9, BreakOpen); an explosive's blastRadius
         f32 percent;        // a spawn message's scale in percent, used when scale is 0 (SPAWN_MESSAGE_SCALE)
     };
     Collider* linkedObject; // an object found by id (flag 0x20, RunAnimationEvent's event 48), which a

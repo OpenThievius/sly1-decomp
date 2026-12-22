@@ -281,7 +281,7 @@ struct AnimationPlayer {
     AnimationPlayer* animPrev;
     ObjectList followers;   // its track sources, linked at TrackPoseSource::playerLink
     PlayingSound* sound;    // the sound its last sound event started
-    ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterObjectGroup)
+    ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterActivationGroup)
     PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // where roots keeps its objects
     QueuedCall* callbacks;  // told of its events (NotifyAnimationPlayerCallbacks)
     s32 sortKey;            // the key of its track sources (SetAnimationPlayerSortKey)

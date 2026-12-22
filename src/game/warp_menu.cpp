@@ -404,7 +404,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
-    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_KEY_HIDEOUT ? 0.5f : 2.0f);
+    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, SCREEN_ELEMENT_MODE_SHOWN);
     CopiedTextCaption* caption = &g_copiedTextCaption;
     caption->pending = 0;
@@ -928,7 +928,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {
-                const IdentityKey* levelKey = LookupLevelInfo(LEVEL_KEY(place[0], place[1]));
+                const DiscFileKey* levelKey = GetLevelFileKey(LEVEL_ID(place[0], place[1]));
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
@@ -952,7 +952,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 // player's level (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops
 // the game clock (ELEMENT_STACK_WARP_MENU); closing, unless a warp was chosen, plays the page's
 // close and resumes play (ELEMENT_STACK_PLAY, which in the hideout stands for the hideout's state).
-// The level music of A Deadly Dance (LEVEL_KEY_DEADLY_DANCE) pauses meanwhile.
+// The level music of A Deadly Dance (LEVEL_A_DEADLY_DANCE) pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -970,7 +970,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             SetScreenElementSlideInTime(self, animation->length);
         }
         GameProgress* progress = g_saveData;
-        if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == LEVEL_KEY_DEADLY_DANCE) {
+        if (LEVEL_ID(progress->episodeIndex, progress->levelIndex) == LEVEL_A_DEADLY_DANCE) {
             PauseLevelMusic();
         }
         self->vt->show(self);
@@ -988,7 +988,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             ClearPadSelectFlags(PAD_SELECT_MENU);
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
             GameProgress* progress = g_saveData;
-            if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == LEVEL_KEY_DEADLY_DANCE) {
+            if (LEVEL_ID(progress->episodeIndex, progress->levelIndex) == LEVEL_A_DEADLY_DANCE) {
                 ResumeLevelMusic();
             }
         }
@@ -1049,7 +1049,7 @@ struct WarpColor : Rgba {
 
 // Its draw method: the map's cursor ring and its marker on the selected entry, then two counter-
 // spinning rings on each reachable entry (green on entries 0 and 2 to 7, gray on the rest) and,
-// on levels that have a treasure key (LEVEL_FLAG_KEY in g_levelInfos), a glyph of font 3: "k" once
+// on levels that have a treasure key (LEVEL_FLAG_KEY in g_levelDefinitions), a glyph of font 3: "k" once
 // the save has the key, else "l" [inference: a found and an empty key icon]. Vaults and sprints
 // get no glyph here.
 void DrawWarpMenu(WarpPageList* self)
@@ -1110,7 +1110,7 @@ void DrawWarpMenu(WarpPageList* self)
         // Full-size rings of a key level whose key is not found yet pulse.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if ((GetLevelFlags(LEVEL_KEY(slot, i)) & LEVEL_FLAG_KEY)
+            if ((GetLevelGoals(LEVEL_ID(slot, i)) & LEVEL_FLAG_KEY)
                 && !(g_saveData->episodes[slot].levels[i].flags & LEVEL_FLAG_KEY)) {
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
@@ -1123,7 +1123,7 @@ void DrawWarpMenu(WarpPageList* self)
         DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, &b.word, &a.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if (GetLevelFlags(LEVEL_KEY(slot, i)) & LEVEL_FLAG_KEY) {
+            if (GetLevelGoals(LEVEL_ID(slot, i)) & LEVEL_FLAG_KEY) {
                 f32 scale = entry->ringScale;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(FONT_ID_FALLBACK_A);

@@ -53,7 +53,7 @@ The records are grouped in tables (US names):
 
 | Table | Entries | What | Format on the disc |
 | --- | ---: | --- | --- |
-| `g_levelInfos` | 46 × 0x2C | levels: record, level code (world × 0x100 + level), name, goal flags | LZ-compressed |
+| `g_levelDefinitions` | 46 × 0x2C | levels: record, level code (world × 0x100 + level), name, goal flags | LZ-compressed |
 | `g_logoMovieKey` | 17 × 0x20 | videos | MPEG program streams |
 | `g_soundBankKeys` | 7 × 0x20 | sound banks, loaded by the IOP sound driver | see Sound banks |
 | `g_levelEntries` | 33 × 0x2C | music, by level code | VAG |
@@ -94,8 +94,8 @@ little-endian reads:
 | flags | u8 debug-data flag (0 on retail); s16 sound bank (index into `g_soundBankKeys`); u32 count of debug blocks | LoadWorld, SkipDebugStrings |
 | script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs); see Scripts | LoadScriptEntryTable, ReadScriptList |
 | world properties | s16 indices into the 1,179 property descriptors (`g_objectPropertyDescriptors`), ended by a negative one, each with its value | ReadPropertyRecords |
-| commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalKeyRecord, ReadStreamString |
-| level music | a disc record of the level's music bank, loaded in the background; its sound 0 starts once every object has started | ReadOptionalKeyRecord, LoadLevelMusic, StartLevelMusic |
+| commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalDiscFileKey, ReadStreamString |
+| level music | a disc record of the level's music bank, loaded in the background; its sound 0 starts once every object has started | ReadOptionalDiscFileKey, LoadLevelMusic, StartLevelMusic |
 | textures | palettes (CLUTs), images, materials and fonts, each counted by a u16 | LoadGraphics |
 | objects | an s16 count, then per object its class, id and script entry and the class's own data; objects hold their children the same way | LoadChildObjects |
 | texture data | at the next multiple of 16: CLUT colors and pixels, addressed by offset from the texture tables | ReadLevelImageData |
@@ -226,7 +226,7 @@ object tree with each object's class, id, placement and properties. `levels.py c
 start; `levels.py census --class 0x40 --positions` lists where a class is placed. With
 `--version eu` it reads PAL's, one language's copies at a time (`--lang 0` to `4`, by
 PalLanguageId): PAL's loaders differ only where its text is wide or a text id (LoadTextTable, 14
-more key records after the music, the caption event, step lines and Binocucom labels), and all
+more file keys after the music, the caption event, step lines and Binocucom labels), and all
 230 of its level copies read to their end. It keeps the unpacked levels in
 `matching/build/levels/<version>/` and writes nothing into the repository.
 
@@ -424,10 +424,10 @@ else about it.
 ## PAL
 
 PAL holds every level five times, once per language, and moves the localized sound into
-the levels. Its level table (`g_levelInfos`) has 46 records of 0xAC bytes: five disc records, the
+the levels. Its level table (`g_levelDefinitions`) has 46 records of 0xAC bytes: five disc records, the
 level code at +0xA0, at +0xA4 the id of the level's name in the level's string table, and
 the flags at +0xA8. The copy read is chosen by a language slot (`g_languageIndex`): at start-up from
-the system language (RunResetGameSession, an entry of the init table; values 1, 2, 4, 3, 5 give slots
+the system language (InitGameSession, an entry of the init table; values 1, 2, 4, 3, 5 give slots
 0 to 4, anything else slot 0), later from the language menu, which reloads level 0x003. The
 copies' strings make the slots English, French, German, Spanish and Italian.
 
