@@ -60,13 +60,13 @@ class LevelEndError(Exception):
 
 class Context:
     """What the loaders of one level share: the level, the world object, and the stream's state
-    LoadWorld sets (g_scriptStreamExtras, the texture table counts)."""
+    LoadWorld sets (g_scriptStreamHasDebugInfo, the texture table counts)."""
 
     def __init__(self, level):
         self.level = level
         self.version = level.version  # "us" or "eu": PAL reads its text as text tables and ids
         self.world = None
-        self.script_extras = 0       # g_scriptStreamExtras
+        self.script_extras = 0       # g_scriptStreamHasDebugInfo
         self.image_count_a = 0       # g_imageRecordCountA
         self.image_count_b = 0       # g_imageRecordCountB
 
@@ -213,7 +213,7 @@ def read_level(data, level):
     size, stamp = read_level_file_header(s)
     world = Obj(CLASS_WORLD, 3, -1, None, s.pos)  # RunPendingWorldLoad creates the world with id 3
     ctx.world = world
-    ctx.script_extras = s.u8()                  # g_scriptStreamExtras
+    ctx.script_extras = s.u8()                  # g_scriptStreamHasDebugInfo
     sound_bank = s.s16()
     world.fields["soundBank"] = sound_bank
     skip_buffered_blocks(s, ctx)

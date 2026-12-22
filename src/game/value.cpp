@@ -423,7 +423,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     ScriptValueNode* node = NewScriptValueNode();
     node->value.tag = tagByte & SCRIPT_STREAM_TAG_MASK;
     // A stream with extras carries five more 16-bit fields per node, skipped.
-    if (g_scriptStreamExtras) {
+    if (g_scriptStreamHasDebugInfo) {
         ReadBufferedU16(stream);
         ReadBufferedU16(stream);
         ReadBufferedU16(stream);

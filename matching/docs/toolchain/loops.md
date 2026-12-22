@@ -1433,7 +1433,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   and the unit reads no `.data` or `.bss` of the file, so nothing crosses the cut; the earlier
   starts (0x249B20, 0x249C10) would carry func_0012D5D0's or func_0012E4E0's jump table across
   with no reason. The edge is where the role changes, from the object helpers (IsObjectOfKind,
-  EnsureKeyedList, GetObjectClassId) to the curves. func_00127B20 and func_0012CD78 EXACT at
+  EnsureCustomPropertyList, GetObjectClassId) to the curves. func_00127B20 and func_0012CD78 EXACT at
   vf15; the six matched curve helpers EXACT at vf30 (US, and func_00130540 and func_00130C20 on
   PAL).
 

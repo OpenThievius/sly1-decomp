@@ -1029,7 +1029,7 @@ struct MuggshotBoss : Agent {
 // hit goes the agent's way (hurt, or defeated at no hits left).
 struct PandaKingBoss : Agent {
     s32 hitCount;           // one more for each hit he takes with hit animations set; no C reads it, but it is script property 0x18E (read and set), so the level script can
-    Animation* hitAnimation; // the hit animations the script gives (SetPandaKingBossValues): the default, and a cane hit's in an A swing (PLAYER_CANE_MODE_ATTACK_A, _A_STANDING) or with no player
+    Animation* hitAnimation; // the hit animations the script gives (SetPandaKingBossHitAnimations): the default, and a cane hit's in an A swing (PLAYER_CANE_MODE_ATTACK_A, _A_STANDING) or with no player
     Animation* altHitAnimation; // a cane hit's in any other cane mode (the B swings)
     Animation* thirdHitAnimation; // the jump attack's
     AnimationPlayer* hitPlayer; // the animation player of the hit it plays, stopped and cleared once its speed is 0 (UpdatePandaKingBoss)

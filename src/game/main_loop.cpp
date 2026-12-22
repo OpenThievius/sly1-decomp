@@ -128,7 +128,7 @@ const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
 StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     InitPlacedObjectModule, InitHeap, InitDmaChannels, CreateRenderThread, InitDisplay, LoadIopModules,
     InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
-    ClearDefaultFont, InitObjectBuiltinTable, InitCameraModule, InitSoundSystem, InstallScreenElements,
+    ClearDefaultFont, InitObjectProperties, InitCameraModule, InitSoundSystem, InstallScreenElements,
     InitGlobalElementStack, InitAimSpotList, SetPointObjectListLinkOffset, SetClimbableListLinkOffset,
     SetObjectListLinkOffsets, SendVif0StartupPacket, SendVif1StartupPacket, InitAlphaStatePackets,
     InitGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,

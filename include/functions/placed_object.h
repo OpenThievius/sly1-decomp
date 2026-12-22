@@ -341,7 +341,7 @@ void CommitChunk(StreamReader* self);
 void PumpStreamReader(StreamReader* self);
 void ConsumeStreamBytes(StreamReader* self, s32 count);
 s32 IsObjectOfKind(BaseObject* object, s32 classId);
-void EnsureKeyedList(BaseObject* self);
+void EnsureCustomPropertyList(BaseObject* self);
 void GetObjectClassId(BaseObject* self, s32* out);
 
 #include <placed_object.h>

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: CC0-1.0
 """The property descriptors and the level's property records.
 
-FillObjectPropertyTable (src/game/object_host_functions.cpp) fills the 1,179 descriptors of
+RegisterObjectProperties (src/game/object_host_functions.cpp) fills the 1,179 descriptors of
 g_objectPropertyDescriptors at startup; this module parses that function's statements, resolving
 the enum names they use (ARG_*, PROP_*, CLASS_*, ...) from the headers that file includes and from
 the file itself. A level names a descriptor by its index in the table (ReadPropertyRecords),
 and ApplyPropertyRecord (src/game/pose_source.cpp) reads the value as the descriptor's flags and
-type say. The class registry g_classPropertyLists (src/game/property_registry.cpp) gives each
+type say. The class registry g_propertyRegistry (src/game/property_registry.cpp) gives each
 class's descriptors, from which ApplyObjectClassDefaults applies the PROP_CLASS_DEFAULT ones.
 """
 
@@ -26,7 +26,7 @@ _REGISTRY = _ROOT / "src" / "game" / "property_registry.cpp"
 
 
 class Descriptor:
-    """One PropertyDescriptor as FillObjectPropertyTable fills it. Function and field operands
+    """One PropertyDescriptor as RegisterObjectProperties fills it. Function and field operands
     are kept as names: a function as its name ("SetAimRange"), a field as "Struct.field" (from
     offsetof), a number as an int. Fields the function leaves alone are None (zero in retail)."""
 
@@ -168,12 +168,12 @@ _DESCRIPTORS = None
 
 
 def descriptors():
-    """The 1,179 descriptors, by index, from FillObjectPropertyTable."""
+    """The 1,179 descriptors, by index, from RegisterObjectProperties."""
     global _DESCRIPTORS
     if _DESCRIPTORS is not None:
         return _DESCRIPTORS
     names = enums()
-    body = _COMMENT.sub("", _function_body(_HOST_FUNCTIONS.read_text(), "void FillObjectPropertyTable()"))
+    body = _COMMENT.sub("", _function_body(_HOST_FUNCTIONS.read_text(), "void RegisterObjectProperties()"))
     out = []
     cur = None
     for stmt in body.split(";"):
@@ -182,20 +182,20 @@ def descriptors():
             continue
         if stmt == "p++":
             if cur is None:
-                raise ValueError("FillObjectPropertyTable: empty entry %d" % len(out))
+                raise ValueError("RegisterObjectProperties: empty entry %d" % len(out))
             out.append(cur)
             cur = None
             continue
         m = _ASSIGN.match(stmt)
         if not m:
-            raise ValueError("FillObjectPropertyTable: statement %r" % stmt)
+            raise ValueError("RegisterObjectProperties: statement %r" % stmt)
         if cur is None:
             cur = Descriptor(len(out))
         rhs = m.group(2).strip()
         for name in re.findall(r"p->(\w+)", m.group(1)):
             field = _UNION_NAMES.get(name, name)
             if field not in _FIELDS:
-                raise ValueError("FillObjectPropertyTable: field %s in %r" % (name, stmt))
+                raise ValueError("RegisterObjectProperties: field %s in %r" % (name, stmt))
             value = _operand(field, rhs, names)
             if field in ("intValue", "floatValue"):
                 cur.value = value
@@ -206,7 +206,7 @@ def descriptors():
     if cur is not None:     # the last entry has no p++ after it
         out.append(cur)
     if len(out) != DESCRIPTOR_COUNT:
-        raise ValueError("FillObjectPropertyTable fills %d descriptors, not %d" % (len(out), DESCRIPTOR_COUNT))
+        raise ValueError("RegisterObjectProperties fills %d descriptors, not %d" % (len(out), DESCRIPTOR_COUNT))
     _DESCRIPTORS = out
     return out
 
@@ -216,7 +216,7 @@ _PROP_ENTRY = re.compile(r"PROP\(\s*(\w+)\s*,\s*(\d+)\s*\)")
 
 
 def class_lists():
-    """[[(property id, descriptor index), ...] by class id]: g_classPropertyLists.lists."""
+    """[[(property id, descriptor index), ...] by class id]: g_propertyRegistry.lists."""
     global _CLASS_LISTS
     if _CLASS_LISTS is not None:
         return _CLASS_LISTS
@@ -227,16 +227,16 @@ def class_lists():
         if len(entries) != int(m.group(2)):
             raise ValueError("%s: %d entries, declared %s" % (m.group(1), len(entries), m.group(2)))
         arrays[m.group(1)] = entries
-    start = text.index("g_classPropertyLists = {")
+    start = text.index("g_propertyRegistry = {")
     table = text[start:text.index("\n}, {", start)]
     lists = []
     for count, name in re.findall(r"\{\s*(\d+)\s*,\s*(\w+)\s*\}", table):
         entries = arrays[name]
         if len(entries) != int(count):
-            raise ValueError("g_classPropertyLists: %s counted %s, holds %d" % (name, count, len(entries)))
+            raise ValueError("g_propertyRegistry: %s counted %s, holds %d" % (name, count, len(entries)))
         lists.append(entries)
     if len(lists) != CLASS_LIST_COUNT:
-        raise ValueError("g_classPropertyLists holds %d lists, not %d" % (len(lists), CLASS_LIST_COUNT))
+        raise ValueError("g_propertyRegistry holds %d lists, not %d" % (len(lists), CLASS_LIST_COUNT))
     _CLASS_LISTS = lists
     return lists
 
@@ -271,7 +271,7 @@ def _read_call_arg(s, kind, e):
     if kind == e["ARG_PAIR"]:
         return (s.f32(), s.f32())
     # The type is read as an s16 and widened to a u32.
-    if ((kind & 0x7FFFFFFF) >> 12) == (e["ARG_WORD"] >> 12):
+    if ((kind & 0x7FFFFFFF) >> 12) == (e["ARG_ENUM"] >> 12):
         return s.s16()
     return None
 
@@ -290,7 +290,7 @@ def read_value(s, desc):
             args.append((_s32(kind), _read_call_arg(s, kind, e)))
         return tuple(args)
     # The field path (PROP_LOAD_FIELD) and the setter path read alike but for their defaults,
-    # which both read an s16; ARG_NONE reads a u32 word in both.
+    # which both read an s16; ARG_COLOR reads a u32 word in both.
     if t == e["ARG_BOOL"]:
         return s.u8()
     if t == e["ARG_INT"]:
@@ -301,9 +301,9 @@ def read_value(s, desc):
         return (s.f32(), s.f32())
     if t in (e["ARG_VECTOR"], e["ARG_QUADRATIC"], e["ARG_TRIPLE"]):
         return (s.f32(), s.f32(), s.f32())
-    if t in (e["ARG_VECTOR4_A"], e["ARG_RAMP_PROFILE"]):
+    if t in (e["ARG_VECTOR4"], e["ARG_RAMP_PROFILE"]):
         return (s.f32(), s.f32(), s.f32(), s.f32())
-    if t == e["ARG_NONE"]:
+    if t == e["ARG_COLOR"]:
         return s.u32()
     if t == e["ARG_MATRIX"]:
         return (s.f32(), s.f32(), s.f32())   # angles, given to BuildRotationFromVector

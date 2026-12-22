@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which
-// FillObjectPropertyTable fills at startup (src/game/object_host_functions.cpp).
+// RegisterObjectProperties fills at startup (src/game/object_host_functions.cpp).
 // ApplyPropertyRecord reads a value of the record's type from a stream and stores it in the object
 // at the record's offset, or hands it to the record's setter; ApplyObjectClassDefaults applies the
 // records flagged 0x800 from the four bytes at +8.
@@ -21,7 +21,7 @@ enum ScriptArgKind {
     ARG_BOOL = 0,           // the value's word
     ARG_FLOAT = 1,          // converted to a float
     ARG_VECTOR = 2,         // a 16-byte vector (tag 0x16), copied from the payload
-    ARG_VECTOR4_A = 3,      // four floats as loaded (ApplyPropertyRecord) [inference: no reader names it]
+    ARG_VECTOR4 = 3,      // four floats as loaded (ApplyPropertyRecord) [inference: no reader names it]
     ARG_MATRIX = 4,         // a 3x3 matrix, copied from the payload (loaded as three angles)
     ARG_INT = 5,            // converted to an int (as are 6..8, 14..17 and 0x14)
     ARG_ID = 6,             // an object or event id
@@ -30,12 +30,12 @@ enum ScriptArgKind {
     ARG_PAIR = 10,          // two floats, copied from the payload
     ARG_TRIPLE = 11,        // three floats, copied from the payload
     ARG_RAMP_PROFILE = 12,  // a RampProfile's four floats, loaded only (SetPositionRamp, SetRotationRamp, Camera::fieldOfViewRamp); scripts' reads and writes fall to the default case
-    ARG_NONE = 13,          // no script value; a raw word when loaded
+    ARG_COLOR = 13,          // no script value; a raw word when loaded
     ARG_SOUND_ID = 14,      // a sound id
     ARG_LEVEL = 15,         // a level index (the save-progress queries) [inference]
     ARG_FUNCTION = 18,      // a script function's result, whatever it gives (the PROP_CALLABLE entries) [inference]
     ARG_PROPERTY_ID = 0x14, // an extra property's id
-    ARG_WORD = 0x1000,      // a flag or message word, the value's word; the low bits tell which set [inference]
+    ARG_ENUM = 0x1000,      // a flag or message word, the value's word; the low bits tell which set [inference]
     ARG_OBJECT = 0x2000,    // an object pointer, the value's word; the low bits are the object's class id
     ARG_LIST = -0x7FFFFFFF - 1 // the sign bit: a list of the kind in the other bits, which the getter fills
 };
@@ -61,7 +61,7 @@ struct PropertyDescriptor {
     u32 flags;              // 0x800 a class default, read from value (ApplyObjectClassDefaults)
     union {
         u8 value[4];        // the default value, read by its bytes
-        s32 intValue;       // as FillObjectPropertyTable stores an integer default
+        s32 intValue;       // as RegisterObjectProperties stores an integer default
         f32 floatValue;     // and a float default
     };
     union {
@@ -71,7 +71,7 @@ struct PropertyDescriptor {
     };
     sptr method;            // the function a callable reference calls (flags 1): ReadPropertyValue
                             // (ReadPropertyValue) keeps it with argCount and the object; the flag-1
-                            // records FillObjectPropertyTable fills hold script functions here
+                            // records RegisterObjectProperties fills hold script functions here
     union {
         s32 argCount;       // how many arguments the method takes (flags 1) or the load reads (PROP_LOAD_CALL)
         sptr putter;        // when written (WritePropertyValue): the field's offset (flags 0x10),
@@ -83,10 +83,10 @@ struct PropertyDescriptor {
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
 
-// One property of a class in the registry (g_classPropertyLists): its id and its descriptor. The id
+// One property of a class in the registry (g_propertyRegistry): its id and its descriptor. The id
 // is the key a script passes (DispatchScriptObjectProperty's second argument, read as an int;
 // [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
-// PROPERTY_EXTRA_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
+// PROPERTY_CUSTOM_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
 // class's list holds every entry of its parent's and its own, sorted by id (FindPropertyDescriptor
 // binary-searches it); the one exception is LevelExit, whose list has BaseObject's entries and its
 // own but not PlacedObject's. A descriptor serves one id; one id names different descriptors only
@@ -108,7 +108,7 @@ struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
 // The property lists: one per class id (CLASS_* 0 to CLASS_STATE_WALKER_METHODS, class_id.h).
 #define PROPERTY_LIST_COUNT 148
 // The lists by class id, the record that names them, then each script event's argument kinds (a
-// ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_classPropertyLists.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
+// ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_propertyRegistry.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
 // right after the record, so a part of the same object (an array of its own would be 8-aligned).
 struct PropertyRegistry { PropertyList lists[PROPERTY_LIST_COUNT]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
 

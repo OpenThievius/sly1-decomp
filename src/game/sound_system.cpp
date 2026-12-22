@@ -1459,7 +1459,7 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
     self->closeUpScreenY = 0.5f;
     Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
     Vu0::Q(self->arcPoint) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
-    self->linkId = OBJECT_ID_NONE;
+    self->stateGraphId = OBJECT_ID_NONE;
 }
 
 // Start of CaptionSpeaker: the placed object's start, then the state walker for linkId, then the
@@ -1467,24 +1467,24 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
 void StartCaptionSpeaker(CaptionSpeaker* self)
 {
     StartPlacedObject(self);
-    SetObjectLinkId(self, self->linkId);
+    SetCaptionSpeakerStateGraph(self, self->stateGraphId);
     self->desc->removeFromParent(self);
 }
 
 // Sets the state graph the speaker walks: drops the old state walker, looks the id up among its
 // descendants, attached or not, and creates a walker on the state graph found (none when none is).
-void SetObjectLinkId(CaptionSpeaker* self, s32 id)
+void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id)
 {
     if (self->link) {
         DestroyStateWalker(self->link);
         self->link = NULL;
     }
     BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self);
-    self->linkTarget = target;
+    self->unusedStateGraph = target;
     if (target) {
         self->link = CreateStateWalker((StateGraph*)target, self, -1, 1);
     }
-    self->linkId = id;
+    self->stateGraphId = id;
 }
 
 // Initializer of SpirePoint: the object's defaults, with no height limit (the largest float).

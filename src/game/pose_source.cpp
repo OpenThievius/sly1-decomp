@@ -139,9 +139,9 @@ typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 RampProfile g_valueRampProfile = { 3.0f, 1.0f, 0.1f, 0.0f };
 
 // Fills the object property table with the built-in entries.
-void InitObjectBuiltinTable(void)
+void InitObjectProperties(void)
 {
-    FillObjectPropertyTable();
+    RegisterObjectProperties();
 }
 
 // Creates an object of the class with this index in the class table (ReadSlotObjects, and the
@@ -228,7 +228,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             default:
-                if (((type & 0x7FFFFFFF) >> 12) == (ARG_WORD >> 12)) {
+                if (((type & 0x7FFFFFFF) >> 12) == (ARG_ENUM >> 12)) {
                     s32 value = ReadBufferedS16(stream);
                     SetScriptValueInt(&args[index], value);
                 }
@@ -264,14 +264,14 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((f32*)field)[1] = ReadBufferedFloat(stream);
             ((f32*)field)[2] = ReadBufferedFloat(stream);
             break;
-        case ARG_VECTOR4_A:
+        case ARG_VECTOR4:
         case ARG_RAMP_PROFILE:
             ((f32*)field)[0] = ReadBufferedFloat(stream);
             ((f32*)field)[1] = ReadBufferedFloat(stream);
             ((f32*)field)[2] = ReadBufferedFloat(stream);
             ((f32*)field)[3] = ReadBufferedFloat(stream);
             break;
-        case ARG_NONE:
+        case ARG_COLOR:
             *(s32*)field = ReadBufferedU32(stream);
             break;
         case ARG_MATRIX: {
@@ -337,7 +337,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
-        case ARG_VECTOR4_A:
+        case ARG_VECTOR4:
         case ARG_RAMP_PROFILE: {
             f32 vec[4];
             vec[0] = ReadBufferedFloat(stream);
@@ -347,7 +347,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
-        case ARG_NONE: {
+        case ARG_COLOR: {
             u32 word[2];
             word[0] = ReadBufferedU32(stream);
             ((PropertyPointerSetter)setter)(target, word);
@@ -421,8 +421,8 @@ void ReadSlotObjects(World* self, PlacedObject* parent, BufferedStream* stream)
 void ApplyObjectClassDefaults(BaseObject* self)
 {
     s32 classId = self->desc->head.id;
-    s32 count = g_classPropertyLists.lists[classId].count;
-    const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
+    s32 count = g_propertyRegistry.lists[classId].count;
+    const PropertyEntry* entries = g_propertyRegistry.lists[classId].entries;
     for (s32 i = 0; i < count; i++) {
         PropertyDescriptor* prop = entries[i].prop;
         if (prop->flags & PROP_CLASS_DEFAULT) {

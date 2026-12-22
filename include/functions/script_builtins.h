@@ -116,7 +116,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue SetScriptObjectEventTimer(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue DispatchScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope, s32 op);
 ScriptValue AddScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptExtraObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue SetScriptCustomObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue UpdateScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue MakeScriptObjectList(s32 count, void** values);

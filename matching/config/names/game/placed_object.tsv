@@ -49,7 +49,7 @@ func_001261C0	DrawPlacedObject	slot 37 (+0xA4, the draw slot) of class 0x02: cal
 func_00126270	QueuePlacedObjectModelParts	draw slot beside DrawPlacedObject in the placed-object descriptors: for each model part it culls against the camera planes, computes distance fades and queues an 0x80-byte request with DrawModelPart
 func_001268B8	DrawBeamBetweenPoints	builds a basis from the segment p to q (cross with the camera offset, width sx) and submits the transform with fade sy through the object's method 26; callers pass consecutive points of a trail
 func_00126A48	SetObjectTreeOutlineColor	stores the value at +0x3C of the model block at +0x22C, the outline color DrawModelPart reads, sets bit 2 of its flags (MODEL_OUTLINE_OWN_COLOR, which makes DrawModelPart draw the outlines in that color) and repeats for every child whose class flag bit 0 is set
-func_00126AB0	SetObjectOutlineColor	stores the value at +0x3C of the model block at +0x22C (the outline color) and sets bit 2 of its flags (MODEL_OUTLINE_OWN_COLOR), the single-object form of SetObjectTreeOutlineColor; FillObjectPropertyTable registers it as a property setter
+func_00126AB0	SetObjectOutlineColor	stores the value at +0x3C of the model block at +0x22C (the outline color) and sets bit 2 of its flags (MODEL_OUTLINE_OWN_COLOR), the single-object form of SetObjectTreeOutlineColor; RegisterObjectProperties registers it as a property setter
 func_00126AC8	ApplyPulsingColorToObjectTree	blends two HSV colors of its color record by a sine of game time over the record's period, converts to RGB with alpha 0x80 and writes it with SetObjectTreeOutlineColor
 func_00126BC0	SetObjectTreeRecordsValue	sets type 2 and the value in each 0x70-byte record of the object and recurses into children whose class flag bit 0 is set
 func_00126C58	EnsureObjectWorldNode	when +0x298 is empty gets a node from AddObjectNodeToWorld and stores 1.0 or 0.0 in its +4 by IsObjectAttached
@@ -66,7 +66,7 @@ func_00127558	SetPlacedObjectVelocityFromFloats	packs x, y, z into a vector and 
 func_00127590	SetPlacedObjectSpin	slot 33 of class 0x02: stores the vector at +0x160, refreshes the path object at +0x1F0 and wakes the object when non-zero; the path object's rotation rate goes here
 func_001275F0	SetPlacedObjectSpinFromFloats	packs x, y, z into a vector and calls slot 33 (SetPlacedObjectSpin)
 func_00127628	SetPlacedObjectLocalVelocity	original assembly: rotates a vector by the object's matrix at +0xD0 and passes the result to slot 32 (SetPlacedObjectVelocity); SteerCrabWithinArea calls it
-func_00127678	GetPlacedObjectLocalVelocity	the velocity at +0x150 carried into the object's own frame (the transpose of its matrix at +0xD0 applied); FillObjectPropertyTable registers it as a property getter
+func_00127678	GetPlacedObjectLocalVelocity	the velocity at +0x150 carried into the object's own frame (the transpose of its matrix at +0xD0 applied); RegisterObjectProperties registers it as a property getter
 func_001276C0	CopyPlacedObjectFrame	slot 31 of class 0x02: converts another object's position, matrix and rates into its own parent's frame and sets them through slots 29, 30, 32 and 33
 func_001278A8	ComputeObjectMotionInFrame	original assembly: walks from the object up its parent chain to the given ancestor and adds each level's spin (+0x160, through TransformDirectionBetweenFrames) and velocity into the motion of a point in the ancestor's frame; ReparentPlacedObject, ReframePlacedObject, ConvertSpawnToAnchorSpace and many movers call it
 func_00127B20	AccumulateFrameChain	walks from the object up to an ancestor, then composes each level's position, rotation, velocity and spin (velocity gains the cross product of spin and offset) into the output arrays
@@ -85,8 +85,8 @@ func_00128C10	LoadFollowRecord	reads a flag word from the stream; when non-zero 
 func_00128DB8	ResolveFollowRecordObjects	turns the ids in the +0x224 record into objects with FindNearestObjectById according to its flag bits 0x10, 0x20 and 0x40
 func_00128E88	ApplyObjectFrameOffsetToPose	descriptor slot: when the object's record has flag 1 or 2 set, multiplies the matrix by the record's rotation rows and rotates the vector by its second matrix
 func_00128FD0	RemoveObjectFrameOffsetFromPose	descriptor slot paired with ApplyObjectFrameOffsetToPose: multiplies the matrix by the transposes of the record's two rotations, undoing the offset
-func_001290B8	StorePlacedObjectLocalVelocity	rotates a vector by the object's matrix at +0xD0 into the velocity at +0x150 directly, without slot 32; FillObjectPropertyTable registers it as a property setter
-func_001290E0	StorePlacedObjectLocalSpin	rotates a vector by the object's matrix at +0xD0 into the spin at +0x160; FillObjectPropertyTable registers it as a property setter
+func_001290B8	StorePlacedObjectLocalVelocity	rotates a vector by the object's matrix at +0xD0 into the velocity at +0x150 directly, without slot 32; RegisterObjectProperties registers it as a property setter
+func_001290E0	StorePlacedObjectLocalSpin	rotates a vector by the object's matrix at +0xD0 into the spin at +0x160; RegisterObjectProperties registers it as a property setter
 func_00129108	EnsureTimerRecord	when +0x2A0 is empty takes a 0x14-byte record with +4 = -1, +8 = 0, +0xC = 0 and +0x10 = 1.0 and returns it
 func_00129170	SetPlacedObjectScaleXY	stores its argument times 0.01 (a percentage) at +0x28C, the scale SubmitScaledPlacedObjectTransform gives both x and y of the scale quad it hands to BuildScaledTransformMatrix; DrawPlacedObject only runs SubmitScaledPlacedObjectTransform when it is above 0
 func_00129188	GetPlacedObjectScaleXY	stores the float at +0x28C times 100 through the pointer (the getter of SetPlacedObjectScaleXY)
@@ -295,5 +295,5 @@ func_0012FFE8	CommitChunk	after PollChunkRead reports a finished read, subtracts
 func_00130070	PumpStreamReader	by the source kind calls StartChunkRead and CommitChunk (kind 0) or CommitChunk and StartChunkRead (kind 1) on the reader
 func_001300D8	ConsumeStreamBytes	adds its count to the used length at 0x20
 func_001300E8	IsObjectOfKind	walks the object's class descriptor chain through the parent link and returns 1 when a descriptor's id equals the key (callers pass kinds 5, 0x21, 0x27, 0x46)
-func_00130110	EnsureKeyedList	when +0x04 is empty makes a list with NewKeyedList, stores it and registers it with AddMarkRootList
-func_00130158	GetObjectClassId	property getter FillObjectPropertyTable installs: stores the id of the object's class descriptor
+func_00130110	EnsureCustomPropertyList	when +0x04 is empty makes a list with NewKeyedList, stores it and registers it with AddMarkRootList
+func_00130158	GetObjectClassId	property getter RegisterObjectProperties installs: stores the id of the object's class descriptor

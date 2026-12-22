@@ -6296,16 +6296,16 @@ s32 IsObjectOfKind(BaseObject* object, s32 classId)
 }
 
 // Gives the object a keyed list if it has none and registers it as a root of the mark stacks.
-void EnsureKeyedList(BaseObject* self)
+void EnsureCustomPropertyList(BaseObject* self)
 {
-    if (!self->keyedList) {
+    if (!self->customProperties) {
         KeyedScriptValueList* list = NewKeyedList();
-        self->keyedList = list;
+        self->customProperties = list;
         AddMarkRootList(&g_markStacks, list);
     }
 }
 
-// A property getter (FillObjectPropertyTable installs it): the object's class id.
+// A property getter (RegisterObjectProperties installs it): the object's class id.
 void GetObjectClassId(BaseObject* self, s32* out)
 {
     *out = self->desc->head.id;

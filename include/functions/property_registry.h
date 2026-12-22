@@ -157,7 +157,7 @@ extern const PropertyEntry g_mzRubyTimelineProperties[];
 extern const PropertyEntry g_screenFlashProperties[];
 extern const PropertyEntry g_animationPlayerProperties[];
 extern const PropertyEntry g_stateWalkerProperties[];
-extern const PropertyRegistry g_classPropertyLists;
+extern const PropertyRegistry g_propertyRegistry;
 extern const s32 g_scriptEventArgKindOffsets[];
 
 #endif

@@ -13,7 +13,7 @@ func_00182ED8	StartAndDetachObject	when the object is attached (IsObjectAttached
 func_00182F40	IsObjectDescendantOf	walks up the parent chain from node looking for target; returns 1 on a hit, and 1 for a null target
 func_00182F78	ReparentObject	slot 21: runs slot 3 (leave the old parent's list), stores the new parent at +0x18, runs slot 2 (join its list)
 func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is in its parent's children list (or the world's list at +0x48); 1 only when all are
-func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of FillObjectPropertyTable)
+func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of RegisterObjectProperties)
 func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateTypedRecord for the given world and parent, then calls its slot 8 with the original
 func_001830B0	CloneObject	slot 8: only calls slot 9 with the source; class 0x02's override also clones the children
 func_001830D8	CopyObjectData	slot 9: copies the source's bytes after the 0x34-byte header and its two property blocks (+0x04, +0x2C), re-registers the id in the world's id lists and takes the alias
@@ -28,17 +28,17 @@ func_001833D0	LoadObjectProperties	slot 10: calls ReadPropertyRecords, which rea
 func_001833F0	MatchesObjectId	0 for id -1, else 1 when the id equals the object's own id or its alias's id
 func_00183438	GetAliasId	returns the alias's id, or -1 when the object has no alias
 func_00183458	GetEffectiveObjectId	returns the alias's id when the object has an alias, otherwise its own id
-func_00183478	GetObjectAliasId	writes GetAliasId through its out pointer (a script built-in of FillObjectPropertyTable)
+func_00183478	GetObjectAliasId	writes GetAliasId through its out pointer (a script built-in of RegisterObjectProperties)
 func_001834A0	RunScriptEventHandler	the queued call TriggerScriptEvent appends: looks the event key up in the object's script scope (parents too), makes a scope under the handler's defining one, binds its first parameter to the object (tag 0x20) and the others to the argument list's items, and evaluates the handler's body there
 func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170: only 1 and 4 to 7 leave the return-0 case) whether TriggerScriptEvent should drop an event: the update while the timer at +0x29C has not run out, or for 4 to 7 the same event already queued for the object in the world's list at +0x1EC8 (6 and 7 only with the same other object), 4 and 5 also cancelling a queued opposite (which it unlinks); nonzero drops it
 func_001837E0	TriggerScriptEvent	when the object's scope has a handler under the event's number and SuppressScriptEvent declines, converts the arguments by the event's kinds (BuildScriptListFromValues with g_scriptEventArgKinds) and queues RunScriptEventHandler for the world (AppendQueuedCall), which the world's next RunQueuedCalls runs
-func_00183910	SetExtraObjectPropertyBool	wraps a bool in a script value and passes it to SetExtraObjectProperty
-func_00183990	SetExtraObjectPropertyInt	wraps an integer in a script value and passes it to SetExtraObjectProperty (SetScriptExtraObjectPropertyInt calls it)
-func_00183A10	SetExtraObjectPropertyFloat	wraps a float in a script value and passes it to SetExtraObjectProperty
-func_00183A90	SetExtraObjectPropertyQuadratic	copies 16 bytes into a quadratic payload (AcquireQuadraticPayload, tag 0x18), wraps it and passes it to SetExtraObjectProperty
-func_00183B20	SetExtraObjectPropertyPair	copies an 8-byte pair into a pair payload, wraps it with SetScriptValuePair and passes it to SetExtraObjectProperty
-func_00183BB8	SetExtraObjectPropertyWord	the same body as SetExtraObjectPropertyInt: wraps an integer in a script value for SetExtraObjectProperty (SetScriptExtraObjectPropertyWord calls it)
-func_00183C38	SetExtraObjectPropertyVector	copies a vector into a vector payload (AcquireVectorPayload, tag 0x16), wraps it and passes it to SetExtraObjectProperty
+func_00183910	SetCustomObjectPropertyBool	wraps a bool in a script value and passes it to SetCustomObjectProperty
+func_00183990	SetCustomObjectPropertyInt	wraps an integer in a script value and passes it to SetCustomObjectProperty (SetScriptCustomObjectPropertyInt calls it)
+func_00183A10	SetCustomObjectPropertyFloat	wraps a float in a script value and passes it to SetCustomObjectProperty
+func_00183A90	SetCustomObjectPropertyQuadratic	copies 16 bytes into a quadratic payload (AcquireQuadraticPayload, tag 0x18), wraps it and passes it to SetCustomObjectProperty
+func_00183B20	SetCustomObjectPropertyPair	copies an 8-byte pair into a pair payload, wraps it with SetScriptValuePair and passes it to SetCustomObjectProperty
+func_00183BB8	SetCustomObjectPropertyId	the same body as SetCustomObjectPropertyInt: wraps an integer in a script value for SetCustomObjectProperty (SetScriptCustomObjectPropertyId calls it)
+func_00183C38	SetCustomObjectPropertyVector	copies a vector into a vector payload (AcquireVectorPayload, tag 0x16), wraps it and passes it to SetCustomObjectProperty
 func_00183CC8	InitLight	slot 0 (init) of class 0x51, the light: forces its group on (flags at 0x2C8), sets the kind to 0, the direction and up vectors to the unit Z and Y vectors, the range to 200 and 2000, the angles to 180, 240 and 180 and the outer angle to 60, calls UpdateLightTangents then the base set-up InitPlacedObject
 func_00183D88	RefreshLight	slot 19 of class 0x51: base ComputePlacedObjectWorldFrame, then RefreshLightShape and UpdateLightBounds
 func_00183DC0	RemoveLightFromWorldList	removes itself from the world's list at +0x1BE8, then NoteLightLightingChange
@@ -60,14 +60,14 @@ func_00184858	SetLightFirstAngle	stores the angle at +0x2F8 (180 at set-up), whi
 func_00184878	SetLightSecondAngle	stores the angle at +0x2FC (240 at set-up), which RefreshLightShape pairs with the level at +0x2F0, and refreshes the shape
 func_00184898	SetLightThirdAngle	stores the angle at +0x300 (180 at set-up), which RefreshLightShape pairs with the level at +0x2F4, and refreshes the shape
 func_001848B8	SetLightDirection	stores a vector at +0x310 and its negated unit vector at +0x320 (the unit z vector when it is shorter than 1e-4), then refreshes the shape and the bounds (UpdateLightBounds)
-func_00184968	SetLightValue	when the dynamic flag at 0x304 changes stores it and runs RefreshLightShape; a script property (FillObjectPropertyTable), and CreateArcLight makes the portrait arc's light dynamic with it
+func_00184968	SetLightValue	when the dynamic flag at 0x304 changes stores it and runs RefreshLightShape; a script property (RegisterObjectProperties), and CreateArcLight makes the portrait arc's light dynamic with it
 func_00184990	SetLightRange	copies one eight-byte pair into the adjacent rangeMin and rangeMax fields (default 200 and 2000) then calls the refresh functions
 func_001849D0	SetLightOuterAngle	stores its float in outerAngle (60 at set-up), then calls UpdateLightTangents and the refresh functions
 func_00184A08	SetLightInnerAngle	stores its float in innerAngle, then calls UpdateLightTangents and RefreshLightShape
-func_00184A38	SetLightUpVector	copies a quad into upVector (+0x340, the unit Y vector at set-up, InitLight) and refreshes the shape and the bounds (UpdateLightBounds); a script built-in of FillObjectPropertyTable
+func_00184A38	SetLightUpVector	copies a quad into upVector (+0x340, the unit Y vector at set-up, InitLight) and refreshes the shape and the bounds (UpdateLightBounds); a script built-in of RegisterObjectProperties
 func_00184A70	UpdateLightTangents	clamps outerAngle to 0..175 and innerAngle to 0..outerAngle, and stores Tangent of each angle times pi/360 and their ratios in the 0x350..0x36C fields
 func_00184B58	UpdateLightBounds	for a dynamic light (+0x304 set) stores at +0x3D0 the mask of the visibility areas it reaches, by kind: all of them (0xFFFFFFF) in kind 0, those within rangeMax of its position in kind 1, those in the sphere around its cone (from outerAngle and rangeMax) in kinds 2 and 3 (QueryVisibilityAreaMask)
 func_00184CD0	SetLightOuterLevels	stores one level in both +0x2F0 and +0x2F4 (SetLightSecondLevel, SetLightThirdLevel)
-func_00184D10	GetLightSecondLevel	writes the level at +0x2F0 through its out pointer (a script built-in of FillObjectPropertyTable)
+func_00184D10	GetLightSecondLevel	writes the level at +0x2F0 through its out pointer (a script built-in of RegisterObjectProperties)
 func_00184D20	SetLightColorRgb	converts a red, green, blue quad to hue, saturation, value with ConvertRgb255ToHsv255 and sets it with SetLightColor
 func_00184D58	GetLightColorRgb	converts the hue, saturation, value quad at +0x2E0 to red, green, blue with ConvertHsv255ToRgb255 into the caller's buffer

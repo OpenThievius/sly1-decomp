@@ -220,7 +220,7 @@ The tree in the file is not the tree the game runs:
 `matching/tools/levelread/`, mirrors LoadWorld and every class's load method, read for read, each
 Python function naming the retail function it follows: the unpacking (UnpackBufferedStream,
 with its 8 KiB window), the header, the script entries, the property records (whose 1,179
-descriptors it takes from FillObjectPropertyTable in the source), the texture tables, and the
+descriptors it takes from RegisterObjectProperties in the source), the texture tables, and the
 object tree with each object's class, id, placement and properties. `levels.py check` reads all
 46 levels and passes only when each one's objects end exactly where its texture data must
 start; `levels.py census --class 0x40 --positions` lists where a class is placed. With

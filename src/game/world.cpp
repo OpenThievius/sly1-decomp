@@ -178,7 +178,7 @@ Vec4 g_clipVolumePlanes[] = {
     { 0.0f, -1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f }
 };
 World* g_currentWorld = NULL;
-u32 g_scriptStreamExtras = 0;
+u32 g_scriptStreamHasDebugInfo = 0;
 // The level's image data and its header (ReadLevelFileHeader, ReadLevelImageData).
 u8* g_levelImageData = NULL;
 #ifdef VERSION_EU
@@ -1552,7 +1552,7 @@ void CreateLights(World* self)
 void SkipBufferedBlocks(BufferedStream* self)
 {
     s32 count = ReadBufferedU32(self);
-    if (g_scriptStreamExtras) {
+    if (g_scriptStreamHasDebugInfo) {
         for (s32 i = 1; i < count; i++) {
             SkipBufferedBlock(self);
         }
@@ -1648,7 +1648,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 1. Script state and the stream's header
     ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
-    g_scriptStreamExtras = ReadBufferedU8(stream);
+    g_scriptStreamHasDebugInfo = ReadBufferedU8(stream);
     self->soundBank = ReadBufferedS16(stream);
     SkipBufferedBlocks(stream);
 #ifdef VERSION_EU

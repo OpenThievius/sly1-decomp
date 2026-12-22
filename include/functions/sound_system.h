@@ -95,7 +95,7 @@ s32 StepBiasedRandomWalk();
 void PlaySoundWithWanderingPitch(void);
 void InitCaptionSpeaker(CaptionSpeaker* self);
 void StartCaptionSpeaker(CaptionSpeaker* self);
-void SetObjectLinkId(CaptionSpeaker* self, s32 id);
+void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id);
 void InitSpirePoint(SpirePoint* self);
 void RegisterSpirePoint(SpirePoint* self);
 void UnregisterSpirePoint(SpirePoint* self);

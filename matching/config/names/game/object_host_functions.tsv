@@ -7,13 +7,13 @@ func_00100368	CreateScriptObjectCopy	builtin: two int arguments to CreateObjectC
 func_00100438	ReparentScriptObject	builtin: one argument forwarded to slot 21 (ReparentObject), with the object argument as the new parent, empty result
 func_001004F0	TestScriptObjectDescendantOf	builtin: IsObjectDescendantOf(object, pointer argument) returned as a script bool
 func_001005A0	TestScriptObjectIdMatch	builtin: MatchesObjectId(object, int argument) returned as a script bool
-func_00100650	SetScriptExtraObjectPropertyBool	builtin: two int arguments forwarded to SetExtraObjectPropertyBool, empty result
-func_00100720	SetScriptExtraObjectPropertyInt	builtin: two arguments forwarded to SetExtraObjectPropertyInt, empty result
-func_001007F0	SetScriptExtraObjectPropertyFloat	builtin: int and float arguments forwarded to SetExtraObjectPropertyFloat, empty result
-func_001008B8	SetScriptExtraObjectPropertyQuadratic	builtin: two arguments forwarded to SetExtraObjectPropertyQuadratic, empty result
-func_00100998	SetScriptExtraObjectPropertyPair	builtin: int and vector arguments forwarded to SetExtraObjectPropertyPair, empty result
-func_00100A78	SetScriptExtraObjectPropertyWord	builtin: two arguments forwarded to SetExtraObjectPropertyWord, empty result
-func_00100B48	SetScriptExtraObjectPropertyVector	builtin: two arguments forwarded to SetExtraObjectPropertyVector, empty result
+func_00100650	SetScriptCustomObjectPropertyBool	builtin: two int arguments forwarded to SetCustomObjectPropertyBool, empty result
+func_00100720	SetScriptCustomObjectPropertyInt	builtin: two arguments forwarded to SetCustomObjectPropertyInt, empty result
+func_001007F0	SetScriptCustomObjectPropertyFloat	builtin: int and float arguments forwarded to SetCustomObjectPropertyFloat, empty result
+func_001008B8	SetScriptCustomObjectPropertyQuadratic	builtin: two arguments forwarded to SetCustomObjectPropertyQuadratic, empty result
+func_00100998	SetScriptCustomObjectPropertyPair	builtin: int and vector arguments forwarded to SetCustomObjectPropertyPair, empty result
+func_00100A78	SetScriptCustomObjectPropertyId	builtin: two arguments forwarded to SetCustomObjectPropertyId, empty result
+func_00100B48	SetScriptCustomObjectPropertyVector	builtin: two arguments forwarded to SetCustomObjectPropertyVector, empty result
 func_00100C28	ClearScriptObjectRecordValues	builtin without arguments: calls ClearObjectRecordValues on the object, empty result
 func_00100CC8	ClearScriptAimHold	builtin without arguments: calls ClearAimHold on the object, empty result
 func_00100D68	SetScriptAimHold	builtin without arguments: calls SetAimHold on the object, empty result
@@ -24,7 +24,7 @@ func_00101058	StartScriptSoundWithParams	builtin: int, three floats and a vector
 func_00101168	StopScriptPlayingSound	builtin without arguments: calls StopPlayingSound on the object, empty result
 func_00101208	FadeInScriptPlacedObject	host function: one float argument (the time) to FadeInPlacedObject on its object, returns the empty result
 func_001012B8	FadeOutScriptPlacedObject	host function: one float argument (the time) to FadeOutPlacedObject on its object, returns the empty result
-func_00101368	FindScriptObjectHandle	builtin: FindObjectHandle(object, int argument) returned as a script pointer
+func_00101368	FindScriptObjectStateWalker	builtin: FindObjectHandle(object, int argument) returned as a script pointer
 func_00101418	FindScriptObjectAnimationPlayer	builtin: FindObjectAnimationPlayer(object, int argument) returned as a script pointer
 func_001014C8	FindScriptTrackPlayer	builtin without arguments: FindTrackPlayer(object) returned as a script pointer
 func_00101568	CopyScriptPlacedObjectFrame	builtin: one argument forwarded to slot 31 of class 0x02 (CopyPlacedObjectFrame), with the object argument as the source, empty result
@@ -109,7 +109,7 @@ func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with Sto
 func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns GetAgentStateClip of it as a pointer value (SetScriptValueObject)
 func_001050D0	AddScriptAgentClipGroup	builtin wrapper: unpacks four ints and passes them to AddAgentClipGroup
 func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and passes them to AddAgentAttackPart
-func_00105290	AddScriptAgentExtraClip	builtin wrapper: unpacks two values and passes them to AddAgentHitClip
+func_00105290	AddScriptAgentHitClip	builtin wrapper: unpacks two values and passes them to AddAgentHitClip
 func_00105360	ForceScriptAgentState	host function: its arguments to ForceAgentState on its object, returns the empty result
 func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints and passes them to SetAgentSecondaryClipId
 func_00105500	LeapScriptAgentToPathPoint	builtin without arguments: calls slot 97 of class 0x08 (LeapAgentToPathPoint) on the object, empty result
@@ -120,7 +120,7 @@ func_001057D8	DetonateScriptExplosive	builtin without arguments: calls DetonateE
 func_00105878	LaunchScriptPlayerOnArc	builtin: its three arguments (target, angle, air steer scale) forwarded to LaunchPlayerOnArc, empty result
 func_00105960	DropScriptPlayerFromHold	builtin: no arguments, calls DropPlayerFromHold on the object, empty result
 func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to IgnorePlayerArgument, an empty function, empty result; its sibling SetScriptPlayerScripted uses the real SetPlayerScripted the same way
-func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to GrabClimbable, empty result
+func_00105AB0	GrabScriptPlayerClimbable	builtin: one argument forwarded to GrabClimbable, empty result
 func_00105B60	SetScriptPlayerScripted	builtin: one int argument forwarded to SetPlayerScripted, empty result
 func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument; the only caller that turns the stun on [inference: from the stun clip's script, Player::stunAnim]
 func_00105CC0	DropScriptPlayerExplosiveHat	host function: no arguments, calls DropPlayerExplosiveHat on its object, returns the empty result
@@ -141,7 +141,7 @@ func_001066F0	EnableScriptObjectPoolEntry	builtin wrapper: one value to EnableOb
 func_001067A0	DisableScriptObjectPoolEntry	builtin wrapper: one value to DisableObjectPoolEntry
 func_00106850	SetScriptObjectPoolEntryCount	builtin wrapper: two ints to SetObjectPoolEntryCount
 func_00106920	ChooseScriptObjectPoolItem	builtin wrapper: no arguments, calls ChooseObjectPoolItem
-func_001069C0	ReleaseScriptObjectPoolItem	builtin: one int argument to LaunchChosenPoolObject, which places the pool's chosen item and releases it (LaunchPoolItemAtTarget calls it), result returned as a script bool
+func_001069C0	LaunchScriptChosenPoolObject	builtin: one int argument to LaunchChosenPoolObject, which places the pool's chosen item and releases it (LaunchPoolItemAtTarget calls it), result returned as a script bool
 func_00106A70	ResetScriptObjectPoolLaunch	host function: calls ResetObjectPoolLaunch on its object, returns the empty result
 func_00106B10	ResetScriptObjectPoolTarget	builtin without arguments: calls ResetObjectPoolTarget, which zeroes the 0x70 bytes at +0xE0 and resets the values at +0x110, +0x120 and +0x124 (1, 0, 20000) that LaunchChosenPoolObject clamps its release distance by, empty result
 func_00106BB0	ClearScriptObjectPoolHeading	builtin without arguments: calls ClearObjectPoolHeading, which zeroes the 0x18-byte record at +0x150 that LaunchChosenPoolObject passes to GetObjectPoolHeadingYaw, empty result
@@ -187,7 +187,7 @@ func_001087D8	PlaceScriptJetpackAtAnchor	builtin wrapper: no arguments, calls Pl
 func_00108878	SetScriptMzRubyBossPendingTimeline	host function: its argument to SetMzRubyBossPendingTimeline on its object, returns the empty result
 func_00108928	EndScriptMzRubyBossTimeline	builtin: no arguments, calls EndMzRubyBossTimeline on the object, empty result
 func_001089C8	AddScriptMzRubyBossSyncedPlayer	builtin: two arguments forwarded to AddMzRubyBossSyncedPlayer, empty result
-func_00108A98	RemoveScriptMzRubyBossEntry	host function: its argument to RemoveMzRubyBossSyncedPlayer on its object, returns the empty result
+func_00108A98	RemoveScriptMzRubyBossSyncedPlayer	host function: its argument to RemoveMzRubyBossSyncedPlayer on its object, returns the empty result
 func_00108B48	DecrementScriptMzRubyBossGauge	host function: calls DecrementMzRubyBossGauge on its object, returns the empty result
 func_00108BE8	AppendScriptMzRubyTimelineNote	builtin: three arguments forwarded to AppendMzRubyTimelineNote, empty result
 func_00108CC8	AppendScriptMzRubyTimelineScriptEvent	builtin: three arguments forwarded to AppendMzRubyTimelineScriptEvent, empty result
@@ -195,9 +195,9 @@ func_00108DA8	AppendScriptMzRubyTimelineResponseStart	builtin: two arguments for
 func_00108E70	AppendScriptMzRubyTimelineResponseEnd	builtin: two arguments forwarded to AppendMzRubyTimelineResponseEnd, empty result
 func_00108F38	AppendScriptMzRubyTimelineCallStart	builtin: two arguments forwarded to AppendMzRubyTimelineCallStart, empty result
 func_00109000	AppendScriptMzRubyTimelineCallEnd	builtin: two arguments forwarded to AppendMzRubyTimelineCallEnd, empty result
-func_001090C8	SetScriptPandaKingBossValues	builtin: three arguments forwarded to SetPandaKingBossValues, empty result
+func_001090C8	SetScriptPandaKingBossHitAnimations	builtin: three arguments forwarded to SetPandaKingBossHitAnimations, empty result
 func_001091A8	SendScriptHackingAvatarRequest	builtin: one int argument forwarded to SendHackingAvatarRequest, empty result
 func_00109258	AddScriptHackingAvatarPlacePoint	builtin: one argument forwarded to AddHackingAvatarPlacePoint, empty result
-func_00109308	AddScriptHackingAvatarItem	builtin: one object argument forwarded to PlaceHackingAvatarItem, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
+func_00109308	PlaceScriptHackingAvatarItem	builtin: one object argument forwarded to PlaceHackingAvatarItem, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
 func_001093B8	TakeScriptDecoyHit	builtin: two arguments forwarded to TakeDecoyHit, empty result
-func_00109488	FillObjectPropertyTable	original assembly: fills the 32-byte records of g_objectPropertyDescriptors (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, SetPlacedObjectScaleXY and others); InitObjectBuiltinTable calls it
+func_00109488	RegisterObjectProperties	original assembly: fills the 32-byte records of g_objectPropertyDescriptors (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, SetPlacedObjectScaleXY and others); InitObjectProperties calls it

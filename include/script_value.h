@@ -87,7 +87,7 @@ enum ScriptFormKind {
 
 // The payloads of tags 0x19 (two floats) and 0x1A (three floats): pooled (AcquirePairPayload,
 // AcquireTriplePayload) and copied into the pooled block as one value (object_properties.cpp,
-// SetExtraObjectPropertyPair, script_builtins.cpp).
+// SetCustomObjectPropertyPair, script_builtins.cpp).
 struct ScriptValuePair { f32 v[2]; };
 struct ScriptValueTriple { f32 v[3]; };
 

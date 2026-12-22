@@ -264,10 +264,10 @@ void CloneObject(BaseObject* self, BaseObject* src)
 // taken over (moving the object to the id's hash slot) and so is the alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
-    if (src->keyedList) {
+    if (src->customProperties) {
         KeyedScriptValueList* keyedCopy = NewKeyedList();
-        CopyKeyedList(src->keyedList, keyedCopy);
-        self->keyedList = keyedCopy;
+        CopyKeyedList(src->customProperties, keyedCopy);
+        self->customProperties = keyedCopy;
         AddMarkRootList(&g_markStacks, keyedCopy);
     }
     const BaseObjectDescriptor* desc = src->desc;
@@ -502,7 +502,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
 
 // Sends a script event to the object: when its scope has a handler under event (and
 // SuppressScriptEvent allows), converts the argCount values args points to (one pointer per value)
-// into a script list by the event's kinds (g_classPropertyLists.scriptEventArgKinds) and queues RunScriptEventHandler
+// into a script list by the event's kinds (g_propertyRegistry.scriptEventArgKinds) and queues RunScriptEventHandler
 // on the world, which runs it at its next RunQueuedCalls. Does nothing when there is no handler.
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
@@ -515,7 +515,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     MarkPoolLiveEnds(&g_markStacks);
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
-            handler = BuildScriptListFromValues(argCount, (s32*)g_classPropertyLists.scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
+            handler = BuildScriptListFromValues(argCount, (s32*)g_propertyRegistry.scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
             list = (s32)handler.p;
         } else {
             list = 0;
@@ -525,66 +525,66 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 }
 
 // Sets the object's extra property key to a bool value.
-void SetExtraObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
+void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
 {
     ScriptValue value;
     SetScriptValueBool(&value, flag);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to an int value.
-void SetExtraObjectPropertyInt(BaseObject* self, s32 key, s32 n)
+void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
     SetScriptValueInt(&value, n);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a float value.
-void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
+void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 {
     ScriptValue value;
     SetScriptValueFloat(&value, number);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
+void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
 {
     ScriptValue value;
     PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
     *payload = *src;
     SetScriptValueQuadratic(&value, (f32*)payload);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a pair value (a pooled copy of the 8 bytes at src),
 // dropping the old value.
-void SetExtraObjectPropertyPair(BaseObject* self, s32 key, void* src)
+void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
     ScriptValuePair* payload = (ScriptValuePair*)AcquirePairPayload();
     *payload = *(ScriptValuePair*)src;
     SetScriptValuePair(&value, (f32*)payload);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a word, stored as an int value.
-void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
+void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
     SetScriptValueInt(&value, n);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the object's extra property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
+void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
 {
     ScriptValue value;
     Vec4* payload = (Vec4*)AcquireVectorPayload();
     *payload = *src;
     SetScriptValueVector(&value, (f32*)payload);
-    SetExtraObjectProperty(self, key, &value);
+    SetCustomObjectProperty(self, key, &value);
 }
 
 // Sets the light's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,

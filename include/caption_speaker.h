@@ -7,8 +7,8 @@
 // fields place it in the arc (QueueArcDraw) and in a cutscene's close-up (the target camera's mode
 // 4, UpdateTargetCameraController).
 //
-// Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; all but linkTarget and
-// link are script properties (FillObjectPropertyTable).
+// Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; all but unusedStateGraph and
+// link are script properties (RegisterObjectProperties).
 #ifndef CAPTION_SPEAKER_H
 #define CAPTION_SPEAKER_H
 
@@ -16,7 +16,7 @@
 #include "shapes.h"
 #include "point2.h"
 
-// 0x66: SetObjectLinkId sets the id: it lets go of the old state walker (DestroyStateWalker), looks
+// 0x66: SetCaptionSpeakerStateGraph sets the id: it lets go of the old state walker (DestroyStateWalker), looks
 // the id up among its descendants, attached or not (FindFirstObjectById with 0x101), and walks the
 // state graph it finds (CreateStateWalker).
 struct StateWalker;
@@ -40,8 +40,8 @@ struct CaptionSpeaker : PlacedObject {
                             //       (0 left, 1 right: the view turns by twice it less one)
     f32 closeUpScreenY;     // 0.5 at set-up; and up the screen
     f32 closeUpRoll;        // the close-up camera's roll about its forward axis
-    s32 linkId;             // the id of the state graph its state walker walks; -1 at set-up
-    BaseObject* linkTarget; // what FindFirstObjectById returns for linkId; never read (the setter uses its local)
+    s32 stateGraphId;             // the id of the state graph its state walker walks; -1 at set-up
+    BaseObject* unusedStateGraph; // what FindFirstObjectById returns for stateGraphId; never read (the setter uses its local)
     StateWalker* link;      // its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
                             //       sends it to SPEAKER_PORTRAIT_STATE
 };

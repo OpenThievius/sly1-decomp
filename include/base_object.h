@@ -84,7 +84,7 @@ typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
 // and size.
 #define OBJECT_DESCRIPTOR_SLOTS \
     ObjectFn init;                  /* set up a new object: runs applyClassDefaults and addToParent (InitObject; InitPlacedObject and 105 overrides); CreateTypedRecord calls it on the zeroed record */ \
-    ObjectFn applyClassDefaults;    /* apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override) */ \
+    ObjectFn applyClassDefaults;    /* apply the class's entries of g_propertyRegistry (ApplyObjectClassDefaults, no override) */ \
     ObjectFn addToParent;           /* into the parent's list, the world's at the top; runs attach when attached (AddObjectToParentList) */ \
     ObjectFn removeFromParent;      /* out of the parent's list; runs detach when attached (RemoveObjectFromParentList; Dart: AddToWorldQueue, which also gives the object back to the world's free queue) */ \
     ObjectFn attach;                /* entered the live tree: runs registerInWorld, then sendNotification with kind 1 (AttachObject, AttachPlacedObject) */ \
@@ -122,7 +122,7 @@ struct BaseObjectDescriptor {
 
 struct BaseObject {
     const BaseObjectDescriptor* desc;
-    KeyedScriptValueList* keyedList; // a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by the copy method
+    KeyedScriptValueList* customProperties; // a 4-byte block NewKeyedList makes (EnsureCustomPropertyList); copied through CopyKeyedList by the copy method
     s32 id;                 // the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
     BaseObject* nextHashed; // the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
     BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link to nextHashed), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
@@ -140,7 +140,7 @@ typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_BaseObjectDescriptor[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
 
 // The script events an object raises (TriggerScriptEvent's event): the key of the handler in the object's script scope, called
-// with the object, then the arguments g_classPropertyLists.scriptEventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
+// with the object, then the arguments g_propertyRegistry.scriptEventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
 enum ScriptEvent {
     SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
     SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
@@ -150,7 +150,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
     SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
     SCRIPT_EVENT_TOUCH_END = 7,         // a touch ended
-    SCRIPT_EVENT_AFTER_TOUCH = 8,       // no code raises it (one object argument in g_classPropertyLists.scriptEventArgKinds); SuppressScriptEvent's unreachable duplicate test starts here
+    SCRIPT_EVENT_AFTER_TOUCH = 8,       // no code raises it (one object argument in g_propertyRegistry.scriptEventArgKinds); SuppressScriptEvent's unreachable duplicate test starts here
     SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
     SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
     SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)

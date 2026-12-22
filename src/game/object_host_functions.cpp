@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script host functions on objects (each a tag 0x21 function taking its object, the argument
-// count and the arguments) and FillObjectPropertyTable, which fills the property records of
+// count and the arguments) and RegisterObjectProperties, which fills the property records of
 // g_objectPropertyDescriptors with them and the property setters.
 #include "common.h"
 #include "property_descriptor.h"
@@ -121,82 +121,82 @@
 #include "screen_fade.h"
 #include "player_state.h"
 
-// The value set of an ARG_WORD property, in the low bits of its type (ARG_WORD | WORD_SET_*).
-// The game's code reads only the ARG_WORD bit, so each set is named for the field or setter its
+// The value set of an ARG_ENUM property, in the low bits of its type (ARG_ENUM | WORD_SET_*).
+// The game's code reads only the ARG_ENUM bit, so each set is named for the field or setter its
 // properties hold, and for that field's own enum where it has one [inference].
-enum WordSet {
-    WORD_SET_ANCHOR_PRESET = 0x00,          // a collider's linear and angular anchor presets
-    WORD_SET_ANIMATION_END_MODE = 0x02,     // Animation::endMode (ANIM_END_*)
-    WORD_SET_SWITCH_KIND = 0x09,            // SwitchKind
-    WORD_SET_SCREEN_FADE_STYLE = 0x0A,      // ScreenFadeStyle (LevelExit::exitFadeStyle)
-    WORD_SET_FOLLOW_CAMERA_MODE = 0x0C,     // FollowCameraMode bits (CameraZone::orbitFlags)
-    WORD_SET_CAMERA_ZONE_STATE = 0x0D,      // CameraZoneState
-    WORD_SET_POSE_SOURCE_MODE = 0x0E,       // the position, orientation and aim source modes
-    WORD_SET_SURFACE_KIND = 0x0F,           // SetColliderSurfaceKind
-    WORD_SET_SWING_FACING = 0x11,           // SwingFacing
-    WORD_SET_EFFECT_KIND = 0x13,            // EffectKind: a spawn record's effect and trail kinds
-    WORD_SET_EFFECT_OWNER = 0x14,           // EffectSpawnerRecord::ownerExclusive
-    WORD_SET_SPAWN_EFFECT_MODE = 0x15,      // SpawnOutput::effectMode
-    WORD_SET_SPAWN_SHAPE_KIND = 0x16,       // SpawnShapeKind
-    WORD_SET_SPAWN_DIRECTION_MODE = 0x17,   // SpawnDirectionMode
-    WORD_SET_SWIRL_MODE = 0x18,             // a spawn record's swirlMode (1: the axis in the shape's target's axes)
-    WORD_SET_ANCHOR_MOTION_MODE = 0x19,     // AnchorMotionMode
-    WORD_SET_LIGHT_KIND = 0x1A,             // LightKind
-    WORD_SET_HIT_KIND = 0x1C,               // HitKind
-    WORD_SET_ATTACK_KIND = 0x1F,            // AttackKind bits
-    WORD_SET_COLLIDER_PART_MODE = 0x21,     // Collider::partMode
-    WORD_SET_SNEAK_MODE = 0x23,             // PLAYER_CONTEXT_MODE_SNEAK or _SNEAK_REVERSED
-    WORD_SET_CAMERA_CLASS = 0x24,           // SetColliderCameraClass
-    WORD_SET_AGENT_STATE = 0x25,            // AgentState
-    WORD_SET_EXPLOSIVE_CONTACT_MODE = 0x27, // ExplosiveContactMode
-    WORD_SET_EXPLOSIVE_POSE_MODE = 0x28,    // ExplosivePoseMode
-    WORD_SET_ALARM_STATE = 0x29,            // AlarmState
-    WORD_SET_SECURITY_ALARM_MODE = 0x2B,    // SecurityDevice::alarmMode
-    WORD_SET_SECURITY_DEVICE_STATE = 0x2C,  // SecurityDeviceState
-    WORD_SET_LASER_SENSING = 0x2D,          // Laser::sensesPlayer
-    WORD_SET_SEARCHLIGHT_ZAP_STEP = 0x2E,   // SearchlightZapStep
-    WORD_SET_FRAME_RANGE_MODE = 0x2F,       // FrameRange::mode
-    WORD_SET_AIM_BLEND_GRID_UNUSED = 0x30,  // AimBlendGrid::unusedWordProperty, a set no other property uses
-    WORD_SET_DART_STATE = 0x31,             // DartState
-    WORD_SET_DEBRIS_STATE = 0x32,           // DebrisState
-    WORD_SET_CHEST_HUNT_VARIANT = 0x33,     // ChestHuntManager::entryVariant
-    WORD_SET_SPAWNER_MODE = 0x34,           // SpawnerMode
-    WORD_SET_PARTICLE_MOTION_MODE = 0x35,   // SpawnParticleParams::motionMode
-    WORD_SET_PARTICLE_SPRITE_KIND = 0x36,   // SpawnParticleParams::spriteKind
-    WORD_SET_TURN_DIRECTION = 0x37,         // EffectSpawnerRecord::fixedTurnDirection
-    WORD_SET_POOL_HEADING = 0x39,           // ObjectPool::heading
-    WORD_SET_RAT_STATE = 0x3A,              // RatState
-    WORD_SET_BEE_MODE = 0x3B,               // BeeMode
-    WORD_SET_BEE_STATE = 0x3C,              // BeeState
-    WORD_SET_POOL_ENTRY_HOLD = 0x3E,        // ObjectPool::holdsEntry
-    WORD_SET_EXIT_FLAG_SOURCE = 0x3F,       // LevelExit::flagSource
-    WORD_SET_COLOR_PRESET = 0x40,           // GetColorPreset, SetColorPreset
-    WORD_SET_MASKED_RADIUS_KIND = 0x42,     // MaskedRadiusKind
-    WORD_SET_EVENT_FLAGS = 0x43,            // the melee, cane, dive, jump attack, projectile and dive landing event flags
-    WORD_SET_CURVE_OPEN_ENDS = 0x44,        // TargetCurve::openEnds
-    WORD_SET_CAMERA_ZONE_AXIS_MODE = 0x45,  // CameraZone::axisMode
-    WORD_SET_POOL_AIM_MODE = 0x46,          // ObjectPoolAimMode
-    WORD_SET_STEP_SEQUENCE_STATE = 0x47,    // StepSequence::state
-    WORD_SET_PICKUP_STATE = 0x49,           // PickupState
-    WORD_SET_ENTRY_PICK_MODE = 0x4A,        // EntryPickMode
-    WORD_SET_ATTACK_FOLLOWER_MODE = 0x4B,   // CarmelitaAttackPattern::followerMode
-    WORD_SET_ANIMATION_START_MODE = 0x4C,   // AnimationStart::mode
-    WORD_SET_PATROL_RETURN_MODE = 0x4E,     // AgentPatrolReturnMode
-    WORD_SET_HOVER_BLASTER_STATE = 0x4F,    // HoverBlasterState
-    WORD_SET_TURRET_VAN_MODE = 0x50,        // TurretVan::walkerMode
-    WORD_SET_CAMERA_TARGET_MODE = 0x51,     // the modes of the camera's target controller stack (Turret::cameraMode)
-    WORD_SET_PATH_DIRECTION = 0x52,         // the way along a path: Climbable::climbFlip, PathMoveMode
-    WORD_SET_PATH_FOLLOWER_MODE = 0x57,     // PathFollower::mode
-    WORD_SET_PATH_FOLLOWER_KIND = 0x58,     // PathFollower::kind
-    WORD_SET_ZONE_MODE = 0x5B,              // ZoneMode
-    WORD_SET_SCREEN_FLASH_MODE = 0x5C,      // ScreenFlash::mode
-    WORD_SET_CLOCKWERK_BOSS_MODE = 0x5E,    // ClockwerkBossMode
-    WORD_SET_CLOCKWERK_HEAD_STATE = 0x5F,   // ClockwerkHeadState
-    WORD_SET_GROUP_ACTIVITY_MODE = 0x64,    // GetGroupActivityMode, SetGroupActivityMode
-    WORD_SET_FLASHLIGHT_SIGHT_FLAGS = 0x65, // FlashlightSightFlag bits
-    WORD_SET_HIT_PHASE = 0x66,              // HitPhase (the switched collider's getHitPhase)
-    WORD_SET_HACKING_AVATAR_STATE = 0x67,   // HackingAvatar::state
-    WORD_SET_LEVEL_EXIT_STATE = 0x68        // LevelExitState
+enum ScriptEnumKind {
+    ENUM_ANCHOR_PRESET = 0x00,          // a collider's linear and angular anchor presets
+    ENUM_ANIMATION_END_MODE = 0x02,     // Animation::endMode (ANIM_END_*)
+    ENUM_SWITCH_KIND = 0x09,            // SwitchKind
+    ENUM_SCREEN_FADE_STYLE = 0x0A,      // ScreenFadeStyle (LevelExit::exitFadeStyle)
+    ENUM_FOLLOW_CAMERA_MODE = 0x0C,     // FollowCameraMode bits (CameraZone::orbitFlags)
+    ENUM_CAMERA_ZONE_STATE = 0x0D,      // CameraZoneState
+    ENUM_POSE_SOURCE_MODE = 0x0E,       // the position, orientation and aim source modes
+    ENUM_SURFACE_KIND = 0x0F,           // SetColliderSurfaceKind
+    ENUM_SWING_FACING = 0x11,           // SwingFacing
+    ENUM_EFFECT_KIND = 0x13,            // EffectKind: a spawn record's effect and trail kinds
+    ENUM_EFFECT_OWNER = 0x14,           // EffectSpawnerRecord::ownerExclusive
+    ENUM_SPAWN_EFFECT_MODE = 0x15,      // SpawnOutput::effectMode
+    ENUM_SPAWN_SHAPE_KIND = 0x16,       // SpawnShapeKind
+    ENUM_SPAWN_DIRECTION_MODE = 0x17,   // SpawnDirectionMode
+    ENUM_SWIRL_MODE = 0x18,             // a spawn record's swirlMode (1: the axis in the shape's target's axes)
+    ENUM_ANCHOR_MOTION_MODE = 0x19,     // AnchorMotionMode
+    ENUM_LIGHT_KIND = 0x1A,             // LightKind
+    ENUM_HIT_KIND = 0x1C,               // HitKind
+    ENUM_ATTACK_KIND = 0x1F,            // AttackKind bits
+    ENUM_COLLIDER_PART_MODE = 0x21,     // Collider::partMode
+    ENUM_SNEAK_MODE = 0x23,             // PLAYER_CONTEXT_MODE_SNEAK or _SNEAK_REVERSED
+    ENUM_CAMERA_CLASS = 0x24,           // SetColliderCameraClass
+    ENUM_AGENT_STATE = 0x25,            // AgentState
+    ENUM_EXPLOSIVE_CONTACT_MODE = 0x27, // ExplosiveContactMode
+    ENUM_EXPLOSIVE_POSE_MODE = 0x28,    // ExplosivePoseMode
+    ENUM_ALARM_STATE = 0x29,            // AlarmState
+    ENUM_SECURITY_ALARM_MODE = 0x2B,    // SecurityDevice::alarmMode
+    ENUM_SECURITY_DEVICE_STATE = 0x2C,  // SecurityDeviceState
+    ENUM_LASER_SENSING = 0x2D,          // Laser::sensesPlayer
+    ENUM_SEARCHLIGHT_ZAP_STEP = 0x2E,   // SearchlightZapStep
+    ENUM_FRAME_RANGE_MODE = 0x2F,       // FrameRange::mode
+    ENUM_AIM_BLEND_GRID_UNUSED = 0x30,  // AimBlendGrid::unusedWordProperty, a set no other property uses
+    ENUM_DART_STATE = 0x31,             // DartState
+    ENUM_DEBRIS_STATE = 0x32,           // DebrisState
+    ENUM_CHEST_HUNT_VARIANT = 0x33,     // ChestHuntManager::entryVariant
+    ENUM_SPAWNER_MODE = 0x34,           // SpawnerMode
+    ENUM_PARTICLE_MOTION_MODE = 0x35,   // SpawnParticleParams::motionMode
+    ENUM_PARTICLE_SPRITE_KIND = 0x36,   // SpawnParticleParams::spriteKind
+    ENUM_TURN_DIRECTION = 0x37,         // EffectSpawnerRecord::fixedTurnDirection
+    ENUM_POOL_HEADING = 0x39,           // ObjectPool::heading
+    ENUM_RAT_STATE = 0x3A,              // RatState
+    ENUM_BEE_MODE = 0x3B,               // BeeMode
+    ENUM_BEE_STATE = 0x3C,              // BeeState
+    ENUM_POOL_ENTRY_HOLD = 0x3E,        // ObjectPool::holdsEntry
+    ENUM_EXIT_FLAG_SOURCE = 0x3F,       // LevelExit::flagSource
+    ENUM_COLOR_PRESET = 0x40,           // GetColorPreset, SetColorPreset
+    ENUM_MASKED_RADIUS_KIND = 0x42,     // MaskedRadiusKind
+    ENUM_EVENT_FLAGS = 0x43,            // the melee, cane, dive, jump attack, projectile and dive landing event flags
+    ENUM_CURVE_OPEN_ENDS = 0x44,        // TargetCurve::openEnds
+    ENUM_CAMERA_ZONE_AXIS_MODE = 0x45,  // CameraZone::axisMode
+    ENUM_POOL_AIM_MODE = 0x46,          // ObjectPoolAimMode
+    ENUM_STEP_SEQUENCE_STATE = 0x47,    // StepSequence::state
+    ENUM_PICKUP_STATE = 0x49,           // PickupState
+    ENUM_ENTRY_PICK_MODE = 0x4A,        // EntryPickMode
+    ENUM_ATTACK_FOLLOWER_MODE = 0x4B,   // CarmelitaAttackPattern::followerMode
+    ENUM_ANIMATION_START_MODE = 0x4C,   // AnimationStart::mode
+    ENUM_PATROL_RETURN_MODE = 0x4E,     // AgentPatrolReturnMode
+    ENUM_HOVER_BLASTER_STATE = 0x4F,    // HoverBlasterState
+    ENUM_TURRET_VAN_MODE = 0x50,        // TurretVan::walkerMode
+    ENUM_CAMERA_TARGET_MODE = 0x51,     // the modes of the camera's target controller stack (Turret::cameraMode)
+    ENUM_PATH_DIRECTION = 0x52,         // the way along a path: Climbable::climbFlip, PathMoveMode
+    ENUM_PATH_FOLLOWER_MODE = 0x57,     // PathFollower::mode
+    ENUM_PATH_FOLLOWER_KIND = 0x58,     // PathFollower::kind
+    ENUM_ZONE_MODE = 0x5B,              // ZoneMode
+    ENUM_SCREEN_FLASH_MODE = 0x5C,      // ScreenFlash::mode
+    ENUM_CLOCKWERK_BOSS_MODE = 0x5E,    // ClockwerkBossMode
+    ENUM_CLOCKWERK_HEAD_STATE = 0x5F,   // ClockwerkHeadState
+    ENUM_GROUP_ACTIVITY_MODE = 0x64,    // GetGroupActivityMode, SetGroupActivityMode
+    ENUM_FLASHLIGHT_SIGHT_FLAGS = 0x65, // FlashlightSightFlag bits
+    ENUM_HIT_PHASE = 0x66,              // HitPhase (the switched collider's getHitPhase)
+    ENUM_HACKING_AVATAR_STATE = 0x67,   // HackingAvatar::state
+    ENUM_LEVEL_EXIT_STATE = 0x68        // LevelExitState
 };
 
 // The shared shape of every script function below: the result starts as what
@@ -223,27 +223,27 @@ extern const Kinds2 g_setScriptExtraObjectPropertyQuadraticArgKinds = { { ARG_PR
 extern const Kinds2 g_setScriptExtraObjectPropertyPairArgKinds = { { ARG_PROPERTY_ID, ARG_PAIR } };
 extern const Kinds2 g_setScriptExtraObjectPropertyWordArgKinds = { { ARG_PROPERTY_ID, ARG_ID } };
 extern const Kinds2 g_setScriptExtraObjectPropertyVectorArgKinds = { { ARG_PROPERTY_ID, ARG_VECTOR } };
-extern const PaddedKinds3 g_setScriptValueAttachmentArgKinds = { { { ARG_FLOAT, ARG_FLOAT, ARG_WORD } }, 0 };
+extern const PaddedKinds3 g_setScriptValueAttachmentArgKinds = { { { ARG_FLOAT, ARG_FLOAT, ARG_ENUM } }, 0 };
 extern const Kinds2 g_setScriptElementsScrollScaleArgKinds = { { ARG_FLOAT, ARG_FLOAT } };
 extern const PaddedKinds5 g_startScriptSoundWithParamsArgKinds = { { { ARG_SOUND_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_PAIR } }, 0 };
 extern const Kinds4 g_setScriptTransformObjectKeyedValueArgKinds = { { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID } };
-extern const Kinds4 g_createScriptAnimationPlayerArgKinds = { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_WORD } };
-extern const PaddedKinds5 g_findOrCreateScriptSeekedAnimationPlayerArgKinds = { { { ARG_OBJECT, ARG_WORD, ARG_FLOAT, ARG_FLOAT, ARG_WORD } }, 0 };
-extern const PaddedKinds3 g_seekScriptAnimationPlayerArgKinds = { { { ARG_WORD, ARG_FLOAT, ARG_FLOAT } }, 0 };
-extern const Kinds2 g_releaseScriptPlayerAttachmentArgKinds = { { ARG_ID, ARG_WORD } };
+extern const Kinds4 g_createScriptAnimationPlayerArgKinds = { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_ENUM } };
+extern const PaddedKinds5 g_findOrCreateScriptSeekedAnimationPlayerArgKinds = { { { ARG_OBJECT, ARG_ENUM, ARG_FLOAT, ARG_FLOAT, ARG_ENUM } }, 0 };
+extern const PaddedKinds3 g_seekScriptAnimationPlayerArgKinds = { { { ARG_ENUM, ARG_FLOAT, ARG_FLOAT } }, 0 };
+extern const Kinds2 g_releaseScriptPlayerAttachmentArgKinds = { { ARG_ID, ARG_ENUM } };
 extern const Kinds6 g_addScriptSpawnRangeEntryArgKinds = { { ARG_ID, ARG_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } };
-extern const Kinds6 g_sendScriptHoldingMemberTwoVectorMessageArgKinds = { { ARG_WORD, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT } };
-extern const PaddedKinds3 g_createScriptStateWalkerArgKinds = { { { ARG_OBJECT, ARG_ID, ARG_WORD } }, 0 };
+extern const Kinds6 g_sendScriptHoldingMemberTwoVectorMessageArgKinds = { { ARG_ENUM, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT } };
+extern const PaddedKinds3 g_createScriptStateWalkerArgKinds = { { { ARG_OBJECT, ARG_ID, ARG_ENUM } }, 0 };
 extern const PaddedKinds3 g_scatterScriptRandomCoinsArgKinds = { { { ARG_INT, ARG_INT, ARG_VECTOR } }, 0 };
-extern const Kinds2 g_setScriptIopChannel2SettingArgKinds = { { ARG_WORD, ARG_INT } };
+extern const Kinds2 g_setScriptIopChannel2SettingArgKinds = { { ARG_ENUM, ARG_INT } };
 extern const PaddedKinds3 g_setScriptEntrySlotValueArgKinds = { { { ARG_LEVEL, ARG_ID, ARG_INT } }, 0 };
 extern const Kinds2 g_getScriptEntrySlotValueArgKinds = { { ARG_LEVEL, ARG_ID } };
-extern const Kinds2 g_showScriptPauseMenuPageWithArgKinds = { { ARG_WORD, ARG_OBJECT } };
+extern const Kinds2 g_showScriptPauseMenuPageWithArgKinds = { { ARG_ENUM, ARG_OBJECT } };
 extern const Kinds2 g_setScriptMusicParamArgKinds = { { ARG_INT, ARG_INT } };
 extern const Kinds2 g_readBackScriptMusicParamArgKinds = { { ARG_INT, ARG_BOOL } };
 extern const PaddedKinds3 g_setScriptCameraControllerSettingsArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT } }, 0 };
 extern const PaddedKinds3 g_testScriptSphereInCameraViewArgKinds = { { { ARG_VECTOR, ARG_FLOAT, ARG_FLOAT } }, 0 };
-extern const Kinds2 g_setScriptAgentStateClipIdArgKinds = { { ARG_WORD, ARG_ID } };
+extern const Kinds2 g_setScriptAgentStateClipIdArgKinds = { { ARG_ENUM, ARG_ID } };
 extern const Kinds4 g_addScriptAgentClipGroupArgKinds = { { ARG_ID, ARG_ID, ARG_ID, ARG_ID } };
 extern const PaddedKinds3 g_setScriptAimBlendGridVectorArgKinds = { { { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT } }, 0 };
 extern const Kinds4 g_addScriptObjectPoolEntryArgKinds = { { ARG_ID, ARG_INT, ARG_BOOL, ARG_BOOL } };
@@ -252,18 +252,18 @@ extern const Kinds4 g_addScriptWobbleOctaveArgKinds = { { ARG_FLOAT, ARG_FLOAT, 
 extern const PaddedKinds5 g_addScriptPathFollowerActiveEntryArgKinds = { { { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT } }, 0 };
 extern const Kinds2 g_setScriptRoboFalconPathArgKinds = { { ARG_OBJECT, ARG_FLOAT } };
 extern const Kinds2 g_addScriptQueueWaitEntryArgKinds = { { ARG_ID, ARG_FLOAT } };
-extern const Kinds4 g_addScriptQueueJumpEntryArgKinds = { { ARG_ID, ARG_WORD, ARG_WORD, ARG_BOOL } };
+extern const Kinds4 g_addScriptQueueJumpEntryArgKinds = { { ARG_ID, ARG_ENUM, ARG_ENUM, ARG_BOOL } };
 extern const PaddedKinds3 g_addScriptQueueWalkToNodeEntryArgKinds = { { { ARG_ID, ARG_FLOAT, ARG_BOOL } }, 0 };
-extern const PaddedKinds3 g_addScriptQueueMoveEntryArgKinds = { { { ARG_ID, ARG_WORD, ARG_BOOL } }, 0 };
+extern const PaddedKinds3 g_addScriptQueueMoveEntryArgKinds = { { { ARG_ID, ARG_ENUM, ARG_BOOL } }, 0 };
 extern const Kinds2 g_addScriptQueuePlayAnimationEntryArgKinds = { { ARG_ID, ARG_BOOL } };
 extern const Kinds2 g_addScriptMzRubyBossSyncedPlayerArgKinds = { { ARG_OBJECT, ARG_INT } };
-extern const PaddedKinds3 g_appendScriptMzRubyTimelineNoteArgKinds = { { { ARG_INT, ARG_FLOAT, ARG_WORD } }, 0 };
+extern const PaddedKinds3 g_appendScriptMzRubyTimelineNoteArgKinds = { { { ARG_INT, ARG_FLOAT, ARG_ENUM } }, 0 };
 extern const PaddedKinds3 g_appendScriptMzRubyTimelineScriptEventArgKinds = { { { ARG_INT, ARG_FLOAT, ARG_ID } }, 0 };
 extern const Kinds2 g_appendScriptMzRubyTimelineResponseStartArgKinds = { { ARG_INT, ARG_FLOAT } };
 extern const PaddedKinds3 g_setScriptPandaKingBossValuesArgKinds = { { { ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } }, 0 };
 extern const Kinds2 g_takeScriptDecoyHitArgKinds = { { ARG_OBJECT, ARG_BOOL } };
 
-// The file's data: the property descriptors, filled at startup by FillObjectPropertyTable.
+// The file's data: the property descriptors, filled at startup by RegisterObjectProperties.
 PropertyDescriptor g_objectPropertyDescriptors[1179];
 
 // Script function: whether the object is of the given kind (class or one of its parents), as a
@@ -357,7 +357,7 @@ ScriptValue TestScriptObjectIdMatch(BaseObject* obj, s32 count, ScriptValue* arg
 }
 
 // Script function: sets the extra property (id, bool) on the object.
-ScriptValue SetScriptExtraObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCustomObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -365,13 +365,13 @@ ScriptValue SetScriptExtraObjectPropertyBool(BaseObject* obj, s32 count, ScriptV
     s32 value;
     kinds = g_setScriptExtraObjectPropertyBoolArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
-    SetExtraObjectPropertyBool(obj, property, value);
+    SetCustomObjectPropertyBool(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script function: sets the extra property (id, int) on the object.
-ScriptValue SetScriptExtraObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCustomObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -379,13 +379,13 @@ ScriptValue SetScriptExtraObjectPropertyInt(BaseObject* obj, s32 count, ScriptVa
     s32 value;
     kinds = g_setScriptExtraObjectPropertyIntArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
-    SetExtraObjectPropertyInt(obj, property, value);
+    SetCustomObjectPropertyInt(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script function: sets the extra property (id, float) on the object.
-ScriptValue SetScriptExtraObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCustomObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -393,14 +393,14 @@ ScriptValue SetScriptExtraObjectPropertyFloat(BaseObject* obj, s32 count, Script
     f32 value;
     kinds = g_setScriptExtraObjectPropertyFloatArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
-    SetExtraObjectPropertyFloat(obj, property, value);
+    SetCustomObjectPropertyFloat(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: reads an index and a quadratic from the arguments and stores the quadratic as that
-// extra property of the object (SetExtraObjectPropertyQuadratic); gives back the void script value.
-ScriptValue SetScriptExtraObjectPropertyQuadratic(BaseObject* obj, s32 count, ScriptValue* args)
+// extra property of the object (SetCustomObjectPropertyQuadratic); gives back the void script value.
+ScriptValue SetScriptCustomObjectPropertyQuadratic(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -408,14 +408,14 @@ ScriptValue SetScriptExtraObjectPropertyQuadratic(BaseObject* obj, s32 count, Sc
     s32 property;
     kinds = g_setScriptExtraObjectPropertyQuadraticArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
-    SetExtraObjectPropertyQuadratic(obj, property, &vec);
+    SetCustomObjectPropertyQuadratic(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: reads an index and a vector from the arguments and stores its pair payload as that
-// extra property of the object (SetExtraObjectPropertyPair); gives back the void script value.
-ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args)
+// extra property of the object (SetCustomObjectPropertyPair); gives back the void script value.
+ScriptValue SetScriptCustomObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -423,13 +423,13 @@ ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptV
     s32 property;
     kinds = g_setScriptExtraObjectPropertyPairArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
-    SetExtraObjectPropertyPair(obj, property, &vec);
+    SetCustomObjectPropertyPair(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script function: sets the extra property (id, word) on the object, stored as an int.
-ScriptValue SetScriptExtraObjectPropertyWord(BaseObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCustomObjectPropertyId(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -437,14 +437,14 @@ ScriptValue SetScriptExtraObjectPropertyWord(BaseObject* obj, s32 count, ScriptV
     s32 value;
     kinds = g_setScriptExtraObjectPropertyWordArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &value);
-    SetExtraObjectPropertyWord(obj, property, value);
+    SetCustomObjectPropertyId(obj, property, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Script call: reads an index and a vector from the arguments and stores it as that extra
-// property of the object (SetExtraObjectPropertyVector); gives back the void script value.
-ScriptValue SetScriptExtraObjectPropertyVector(BaseObject* obj, s32 count, ScriptValue* args)
+// property of the object (SetCustomObjectPropertyVector); gives back the void script value.
+ScriptValue SetScriptCustomObjectPropertyVector(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -452,7 +452,7 @@ ScriptValue SetScriptExtraObjectPropertyVector(BaseObject* obj, s32 count, Scrip
     s32 property;
     kinds = g_setScriptExtraObjectPropertyVectorArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
-    SetExtraObjectPropertyVector(obj, property, &vec);
+    SetCustomObjectPropertyVector(obj, property, &vec);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -584,7 +584,7 @@ ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* arg
 
 // Script function: finds the state walker of the object (with the given owner id, or any for -1)
 // and gives it back as a pointer value.
-ScriptValue FindScriptObjectHandle(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 ownerId;
@@ -649,7 +649,7 @@ ScriptValue SetScriptColliderLedgeClass(Collider* obj, s32 count, ScriptValue* a
 {
     ScriptValue result;
     s32 value;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     SetColliderLedgeClass(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -874,7 +874,7 @@ ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue*
 {
     ScriptValue result;
     s32 request;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &request);
     SetScriptValueBool(&result, obj->descriptor()->isImmuneToHit(obj, request));
     return result;
@@ -886,7 +886,7 @@ ScriptValue SetScriptAlarmStateFromMessage(Alarm* obj, s32 count, ScriptValue* a
 {
     ScriptValue result;
     s32 message;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &message);
     SetAlarmStateFromMessage(obj, message);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -916,7 +916,7 @@ ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, Scr
 {
     ScriptValue result;
     s32 mode;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
     void (*setAlarmMode)(SecurityDevice*, s32) = obj->descriptor()->setAlarmMode;
     if (setAlarmMode) {
@@ -1288,7 +1288,7 @@ ScriptValue IsScriptEpisodeVisited(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 episode;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsEpisodeVisited(obj, episode));
     return result;
@@ -1299,7 +1299,7 @@ ScriptValue IsScriptBossBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 episode;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsBossBeaten(obj, episode));
     return result;
@@ -1452,7 +1452,7 @@ ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* arg
 {
     ScriptValue result;
     s32 bit;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     DisallowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1464,7 +1464,7 @@ ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 bit;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     AllowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1476,7 +1476,7 @@ ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args
 {
     ScriptValue result;
     s32 value;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     PushCameraStackValue(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1631,7 +1631,7 @@ ScriptValue GetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 index;
-    s32 kinds = ARG_WORD;
+    s32 kinds = ARG_ENUM;
     result = StoreScriptArgumentsVa(1, args, &kinds, &index);
     SetScriptValueObject(&result, GetAgentStateClip(obj, index));
     return result;
@@ -1669,7 +1669,7 @@ ScriptValue AddScriptAgentAttackPart(Agent* obj, s32 count, ScriptValue* args)
 }
 
 // Script function: adds an extra clip (mask, id) to the agent, which holds up to four.
-ScriptValue AddScriptAgentExtraClip(Agent* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptAgentHitClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds2 kinds;
@@ -1812,7 +1812,7 @@ ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args
 
 // Script function: binds the player to the given path object (GrabClimbable), a climbable target
 // vector by the fields it reads (the class is not checked) [inference].
-ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
+ScriptValue GrabScriptPlayerClimbable(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Climbable* path;
@@ -2080,7 +2080,7 @@ ScriptValue ChooseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* 
 
 // Script function: releases the pool's chosen object (LaunchChosenPoolObject), aimed at the pool's
 // target when the bool argument is set, and gives back whether it was launched.
-ScriptValue ReleaseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args)
+ScriptValue LaunchScriptChosenPoolObject(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 aimAtTarget;
@@ -2651,7 +2651,7 @@ ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptVa
 }
 
 // Script function: removes the animation player's entry from the world 3 boss's list.
-ScriptValue RemoveScriptMzRubyBossEntry(MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue RemoveScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     AnimationPlayer* player;
@@ -2761,8 +2761,8 @@ ScriptValue AppendScriptMzRubyTimelineCallEnd(MzRubyTimeline* obj, s32 count, Sc
     return result;
 }
 
-// Script call: stores three animations in the world 4 boss object (SetPandaKingBossValues).
-ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptValue* args)
+// Script call: stores three animations in the world 4 boss object (SetPandaKingBossHitAnimations).
+ScriptValue SetScriptPandaKingBossHitAnimations(PandaKingBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
@@ -2771,7 +2771,7 @@ ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptVa
     Animation* thirdHitAnimation;
     kinds = g_setScriptPandaKingBossValuesArgKinds.kinds;
     result = StoreScriptArgumentsVa(3, args, &kinds, &hitAnimation, &altHitAnimation, &thirdHitAnimation);
-    SetPandaKingBossValues(obj, hitAnimation, altHitAnimation, thirdHitAnimation);
+    SetPandaKingBossHitAnimations(obj, hitAnimation, altHitAnimation, thirdHitAnimation);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2803,7 +2803,7 @@ ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, Scri
 
 // Script function: puts the item back into play at one of the collider's place points
 // (PlaceHackingAvatarItem).
-ScriptValue AddScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args)
+ScriptValue PlaceScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     PlacedObject* item;
@@ -2835,7 +2835,7 @@ ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args)
 // function that finds the object holding the field), and last the default value. An entry
 // stores only the fields it uses; the table starts as zeros. Called once from pose_source.cpp's
 // start-up.
-void FillObjectPropertyTable()
+void RegisterObjectProperties()
 {
     PropertyDescriptor* p = g_objectPropertyDescriptors;
 
@@ -2856,13 +2856,13 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_GET_FIELD; p->getter = offsetof(BaseObject, id); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectAliasId; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptObjectIdMatch; p->argCount = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyBool; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyInt; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyFloat; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyQuadratic; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyPair; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyWord; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptExtraObjectPropertyVector; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyBool; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyInt; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyFloat; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyQuadratic; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyPair; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyId; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptCustomObjectPropertyVector; p->method = 0; p->argCount = 2; p++;
     // Placed objects: local velocity and spin, timer records, frozen state, frame fields,
     // rotation, scale and range records.
     p->type = ARG_VECTOR; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)StorePlacedObjectLocalVelocity; p++;
@@ -2870,7 +2870,7 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, key); p->target = (PropertyTarget)EnsureTimerRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, value); p->target = (PropertyTarget)EnsureTimerRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, speedScale); p->target = (PropertyTarget)EnsureTimerRecord; p++;
-    p->type = ARG_WORD | WORD_SET_ANIMATION_START_MODE; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, mode); p->target = (PropertyTarget)EnsureTimerRecord; p++;
+    p->type = ARG_ENUM | ENUM_ANIMATION_START_MODE; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, mode); p->target = (PropertyTarget)EnsureTimerRecord; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptObjectRecordValues; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetPlacedObjectFrozen; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, pos); p->putter = offsetof(PlacedObjectDescriptor, setPosition); p++;
@@ -2898,15 +2898,15 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetRangeRecordCode; p++;
     // Group activity, and pose sources: position and orientation sources, springs and ramps.
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetGroupActivityModeEnabled; p->offset = (sptr)SetGroupActivityModeEnabled; p++;
-    p->type = ARG_WORD | WORD_SET_GROUP_ACTIVITY_MODE; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetGroupActivityMode; p->putter = (sptr)SetGroupActivityMode; p->offset = (sptr)SetGroupActivityMode; p++;
+    p->type = ARG_ENUM | ENUM_GROUP_ACTIVITY_MODE; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetGroupActivityMode; p->putter = (sptr)SetGroupActivityMode; p->offset = (sptr)SetGroupActivityMode; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetPositionSourceEnabled; p++;
-    p->type = ARG_WORD | WORD_SET_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetPositionSourceMode; p++;
+    p->type = ARG_ENUM | ENUM_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetPositionSourceMode; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetScaledPositionSpring; p->offset = (sptr)SetScaledPositionSpring; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetPositionSpring; p->offset = (sptr)SetPositionSpring; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetScaledVelocitySpring; p->offset = (sptr)SetScaledVelocitySpring; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetVelocitySpring; p->offset = (sptr)SetVelocitySpring; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetOrientationSourceEnabled; p++;
-    p->type = ARG_WORD | WORD_SET_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetOrientationSourceMode; p++;
+    p->type = ARG_ENUM | ENUM_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetOrientationSourceMode; p++;
     p->type = ARG_INT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetBaseAttachmentSortKey; p->offset = (sptr)SetBaseAttachmentSortKey; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetScaledRotationSpring; p->offset = (sptr)SetScaledRotationSpring; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetRotationSpring; p->offset = (sptr)SetRotationSpring; p++;
@@ -2918,11 +2918,11 @@ void FillObjectPropertyTable()
     p->type = ARG_RAMP_PROFILE; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetRotationRamp; p->offset = (sptr)SetRotationRamp; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetPositionRampAccelScale; p->offset = (sptr)SetPositionRampAccelScale; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetRotationRampAccelScale; p->offset = (sptr)SetRotationRampAccelScale; p++;
-    p->type = ARG_WORD | WORD_SET_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetDefaultPositionMode; p++;
-    p->type = ARG_WORD | WORD_SET_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetDefaultOrientationMode; p++;
-    p->type = ARG_VECTOR4_A; p->flags = 0; p++;
+    p->type = ARG_ENUM | ENUM_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetDefaultPositionMode; p++;
+    p->type = ARG_ENUM | ENUM_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetDefaultOrientationMode; p++;
+    p->type = ARG_VECTOR4; p->flags = 0; p++;
     // Aims: mode, range, yaw and pitch curves and limits, keys, target, hold; aim spots.
-    p->type = ARG_WORD | WORD_SET_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetAimOrientationMode; p++;
+    p->type = ARG_ENUM | ENUM_POSE_SOURCE_MODE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetAimOrientationMode; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetAimRange; p->putter = (sptr)SetAimRange; p->offset = (sptr)SetAimRange; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetAimYawCurve; p->putter = (sptr)SetAimYawCurve; p->offset = (sptr)SetAimYawCurve; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetAimYawLimits; p->putter = (sptr)SetAimYawLimits; p->offset = (sptr)SetAimYawLimits; p++;
@@ -2937,14 +2937,14 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptValueAttachment; p->argCount = 3; p++;
     p->type = ARG_LIST | ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)TestChildrenAccepted; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptElementsScrollScale; p->argCount = 2; p++;
-    p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotAttackMask; p->offset = (sptr)SetAimSpotAttackMask; p++;
+    p->type = ARG_ENUM | ENUM_ATTACK_KIND; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotAttackMask; p->offset = (sptr)SetAimSpotAttackMask; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotRadius; p->offset = (sptr)SetAimSpotRadius; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotEnabled; p->offset = (sptr)SetAimSpotEnabled; p++;
     // Crossfade ratios, record values, color records and sound records.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCrossfadeRatioDeep; p->argCount = 1; p++;
     p->type = ARG_INT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetObjectOutlineColor; p->offset = (sptr)SetObjectOutlineColor; p++;
     p->type = ARG_INT; p->flags = PROP_SET_FUNCTION; p->putter = (sptr)SetObjectTreeOutlineColor; p++;
-    p->type = ARG_WORD | WORD_SET_COLOR_PRESET; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColorPreset; p->putter = (sptr)SetColorPreset; p->offset = (sptr)SetColorPreset; p++;
+    p->type = ARG_ENUM | ENUM_COLOR_PRESET; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColorPreset; p->putter = (sptr)SetColorPreset; p->offset = (sptr)SetColorPreset; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColorRecordFirstColor; p->putter = (sptr)SetColorRecordFirstColor; p->offset = (sptr)SetColorRecordFirstColor; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColorRecordSecondColor; p->putter = (sptr)SetColorRecordSecondColor; p->offset = (sptr)SetColorRecordSecondColor; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColorRecordFactor; p->putter = (sptr)SetColorRecordFactor; p->offset = (sptr)SetColorRecordFactor; p++;
@@ -2959,17 +2959,17 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetSoundStartParam; p->offset = (sptr)SetSoundStartParam; p++;
     // Attack event flags, value entries, fades, frame clocks, animation players and camera
     // tracking of placed objects.
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetMeleeEventFlags; p->putter = (sptr)SetMeleeEventFlags; p->offset = (sptr)SetMeleeEventFlags; p++;
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetCaneEventFlags; p->putter = (sptr)SetCaneEventFlags; p->offset = (sptr)SetCaneEventFlags; p++;
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetDiveEventFlags; p->putter = (sptr)SetDiveEventFlags; p->offset = (sptr)SetDiveEventFlags; p++;
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetJumpAttackEventFlags; p->putter = (sptr)SetJumpAttackEventFlags; p->offset = (sptr)SetJumpAttackEventFlags; p++;
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetProjectileEventFlags; p->putter = (sptr)SetProjectileEventFlags; p->offset = (sptr)SetProjectileEventFlags; p++;
-    p->type = ARG_WORD | WORD_SET_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetDiveLandingEventFlags; p->putter = (sptr)SetDiveLandingEventFlags; p->offset = (sptr)SetDiveLandingEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetMeleeEventFlags; p->putter = (sptr)SetMeleeEventFlags; p->offset = (sptr)SetMeleeEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetCaneEventFlags; p->putter = (sptr)SetCaneEventFlags; p->offset = (sptr)SetCaneEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetDiveEventFlags; p->putter = (sptr)SetDiveEventFlags; p->offset = (sptr)SetDiveEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetJumpAttackEventFlags; p->putter = (sptr)SetJumpAttackEventFlags; p->offset = (sptr)SetJumpAttackEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetProjectileEventFlags; p->putter = (sptr)SetProjectileEventFlags; p->offset = (sptr)SetProjectileEventFlags; p++;
+    p->type = ARG_ENUM | ENUM_EVENT_FLAGS; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetDiveLandingEventFlags; p->putter = (sptr)SetDiveLandingEventFlags; p->offset = (sptr)SetDiveLandingEventFlags; p++;
     p->type = ARG_ID; p->flags = PROP_SET_FUNCTION; p->putter = (sptr)SelectValueEntryByKey; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FadeInScriptPlacedObject; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FadeOutScriptPlacedObject; p->argCount = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FUNCTION; p->getter = offsetof(PlacedObject, frameStepClock); p->offset = (sptr)SetPlacedObjectFrameStepClock; p++;
-    p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FindScriptObjectHandle; p->argCount = 1; p++;
+    p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FindScriptObjectStateWalker; p->argCount = 1; p++;
     p->type = ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FindScriptObjectAnimationPlayer; p->argCount = 1; p++;
     p->type = ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)FindScriptTrackPlayer; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetObjectCameraTracked; p->offset = (sptr)SetObjectCameraTracked; p++;
@@ -2978,11 +2978,11 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptFollowObjects; p->argCount = 2; p++;
     // Colliders: mass, surface kind, anchors, radius, flag bits, contacts and point tests.
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Collider, mass); p->putter = (sptr)SetColliderMass; p++;
-    p->type = ARG_WORD | WORD_SET_SURFACE_KIND; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderSurfaceKind; p->offset = (sptr)SetColliderSurfaceKind; p++;
+    p->type = ARG_ENUM | ENUM_SURFACE_KIND; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderSurfaceKind; p->offset = (sptr)SetColliderSurfaceKind; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Collider, gravity); p->putter = offsetof(Collider, gravity); p->offset = offsetof(Collider, gravity); p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)ResetColliderAnchors; p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_PRESET; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderLinearAnchorPreset; p->offset = (sptr)SetColliderLinearAnchorPreset; p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_PRESET; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderAngularAnchorPreset; p->offset = (sptr)SetColliderAngularAnchorPreset; p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_PRESET; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderLinearAnchorPreset; p->offset = (sptr)SetColliderLinearAnchorPreset; p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_PRESET; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderAngularAnchorPreset; p->offset = (sptr)SetColliderAngularAnchorPreset; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderOverrideRadius; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Collider, pushFactor); p->putter = offsetof(Collider, pushFactor); p->offset = offsetof(Collider, pushFactor); p->floatValue = 0.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Collider, dragFactor); p->putter = offsetof(Collider, dragFactor); p->offset = offsetof(Collider, dragFactor); p->floatValue = 1.0f; p++;
@@ -2993,9 +2993,9 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderContactsDropped; p->offset = (sptr)SetColliderContactsDropped; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetColliderKindContactsDropped; p->offset = (sptr)SetColliderKindContactsDropped; p++;
     p->type = ARG_LIST | ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)CollectContactingPartsToScriptList; p++;
-    p->type = ARG_WORD | WORD_SET_COLLIDER_PART_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Collider, partMode); p->putter = offsetof(Collider, partMode); p->offset = offsetof(Collider, partMode); p++;
+    p->type = ARG_ENUM | ENUM_COLLIDER_PART_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Collider, partMode); p->putter = offsetof(Collider, partMode); p->offset = offsetof(Collider, partMode); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD; p->getter = offsetof(Collider, outerRadius); p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_CLASS; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderCameraClass; p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_CLASS; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetColliderCameraClass; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptColliderLedgeClass; p->argCount = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptPointInsideCollider; p->argCount = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetColliderSkipsTargetMemo; p->putter = (sptr)SetColliderSkipsTargetMemo; p->offset = (sptr)SetColliderSkipsTargetMemo; p++;
@@ -3015,9 +3015,9 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptTransformObjectKeyedValue; p->argCount = 4; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlaceScriptAtArrivalPoint; p->argCount = 0; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, defaultFadeValue); p->putter = offsetof(LevelExit, defaultFadeValue); p->offset = offsetof(LevelExit, defaultFadeValue); p->intValue = -1; p++;
-    p->type = ARG_WORD | WORD_SET_EXIT_FLAG_SOURCE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, flagSource); p->putter = offsetof(LevelExit, flagSource); p->offset = offsetof(LevelExit, flagSource); p->intValue = -1; p++;
+    p->type = ARG_ENUM | ENUM_EXIT_FLAG_SOURCE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, flagSource); p->putter = offsetof(LevelExit, flagSource); p->offset = offsetof(LevelExit, flagSource); p->intValue = -1; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, flaggedFadeValue); p->putter = offsetof(LevelExit, flaggedFadeValue); p->offset = offsetof(LevelExit, flaggedFadeValue); p->intValue = -1; p++;
-    p->type = ARG_WORD | WORD_SET_SCREEN_FADE_STYLE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, exitFadeStyle); p->putter = offsetof(LevelExit, exitFadeStyle); p->offset = offsetof(LevelExit, exitFadeStyle); p->intValue = SCREEN_FADE_STYLE_QUICK; p++;
+    p->type = ARG_ENUM | ENUM_SCREEN_FADE_STYLE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, exitFadeStyle); p->putter = offsetof(LevelExit, exitFadeStyle); p->offset = offsetof(LevelExit, exitFadeStyle); p->intValue = SCREEN_FADE_STYLE_QUICK; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, nearWaitTime); p->putter = offsetof(LevelExit, nearWaitTime); p->offset = offsetof(LevelExit, nearWaitTime); p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, selected); p->putter = offsetof(LevelExit, selected); p->offset = offsetof(LevelExit, selected); p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, requiresKey); p->putter = offsetof(LevelExit, requiresKey); p->offset = offsetof(LevelExit, requiresKey); p->intValue = 0; p++;
@@ -3026,10 +3026,10 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, nearCheck); p->putter = offsetof(LevelExit, nearCheck); p->offset = offsetof(LevelExit, nearCheck); p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LevelExit, fadeDelay); p->putter = offsetof(LevelExit, fadeDelay); p->offset = offsetof(LevelExit, fadeDelay); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptLevelExitFinish; p->argCount = 0; p++;
-    p->type = ARG_WORD | WORD_SET_LEVEL_EXIT_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(LevelExit, state); p->putter = (sptr)SetLevelExitState; p++;
+    p->type = ARG_ENUM | ENUM_LEVEL_EXIT_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(LevelExit, state); p->putter = (sptr)SetLevelExitState; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PointObject, pos); p->putter = offsetof(PointObject, pos); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ConvertPositionToWorld; p++;
-    p->type = ARG_WORD | WORD_SET_ANIMATION_END_MODE; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Animation, endMode); p->intValue = ANIM_END_HOLD; p++;
+    p->type = ARG_ENUM | ENUM_ANIMATION_END_MODE; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Animation, endMode); p->intValue = ANIM_END_HOLD; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Animation, autoStart); p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Animation, padSelect); p->intValue = 0; p++;
     p->type = ARG_INT; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(Animation, key); p++;
@@ -3085,7 +3085,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)HandleScriptMaskedColliderActivation; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(MaskedCollider, hold); p->putter = (sptr)SetObjectHold; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, allowsDebrisContacts); p->putter = offsetof(MaskedCollider, allowsDebrisContacts); p->offset = offsetof(MaskedCollider, allowsDebrisContacts); p++;
-    p->type = ARG_WORD | WORD_SET_MASKED_RADIUS_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(MaskedCollider, radiusKind); p->putter = offsetof(MaskedCollider, radiusKind); p->offset = offsetof(MaskedCollider, radiusKind); p->intValue = MASKED_RADIUS_OUTER; p++;
+    p->type = ARG_ENUM | ENUM_MASKED_RADIUS_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(MaskedCollider, radiusKind); p->putter = offsetof(MaskedCollider, radiusKind); p->offset = offsetof(MaskedCollider, radiusKind); p->intValue = MASKED_RADIUS_OUTER; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, releaseScale); p->putter = offsetof(MaskedCollider, releaseScale); p->offset = offsetof(MaskedCollider, releaseScale); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, coinDropCount); p->putter = offsetof(MaskedCollider, coinDropCount); p->offset = offsetof(MaskedCollider, coinDropCount); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, scatterPoint); p->putter = offsetof(MaskedCollider, scatterPoint); p->offset = offsetof(MaskedCollider, scatterPoint); p++;
@@ -3097,15 +3097,15 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(MaskedCollider, receiverKey); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, quiet); p->putter = offsetof(MaskedCollider, quiet); p->offset = offsetof(MaskedCollider, quiet); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, scale); p->putter = offsetof(ContactBreakable, scale); p->offset = offsetof(ContactBreakable, scale); p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_PRESET; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, linearAnchorPreset); p->putter = offsetof(ContactBreakable, linearAnchorPreset); p->offset = offsetof(ContactBreakable, linearAnchorPreset); p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_PRESET; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, angularAnchorPreset); p->putter = offsetof(ContactBreakable, angularAnchorPreset); p->offset = offsetof(ContactBreakable, angularAnchorPreset); p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_PRESET; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, linearAnchorPreset); p->putter = offsetof(ContactBreakable, linearAnchorPreset); p->offset = offsetof(ContactBreakable, linearAnchorPreset); p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_PRESET; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactBreakable, angularAnchorPreset); p->putter = offsetof(ContactBreakable, angularAnchorPreset); p->offset = offsetof(ContactBreakable, angularAnchorPreset); p++;
     p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ContactBreakable, cur); p->putter = offsetof(ContactBreakable, cur); p++;
-    p->type = ARG_WORD | WORD_SET_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LandMine, hitKind); p->putter = offsetof(LandMine, hitKind); p->offset = offsetof(LandMine, hitKind); p++;
+    p->type = ARG_ENUM | ENUM_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LandMine, hitKind); p->putter = offsetof(LandMine, hitKind); p->offset = offsetof(LandMine, hitKind); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, param); p->putter = offsetof(Debris, param); p->offset = offsetof(Debris, param); p->floatValue = 1.5f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Debris, limit); p->putter = offsetof(Debris, limit); p->offset = offsetof(Debris, limit); p->floatValue = 10.0f; p++;
     // Debris, switches and trigger volumes: queues, included and excluded ids and kinds,
     // modes.
-    p->type = ARG_WORD | WORD_SET_DEBRIS_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Debris, state); p->putter = (sptr)SetDebrisState; p->offset = (sptr)SetDebrisState; p++;
+    p->type = ARG_ENUM | ENUM_DEBRIS_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Debris, state); p->putter = (sptr)SetDebrisState; p->offset = (sptr)SetDebrisState; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Debris, acceptAll); p->putter = offsetof(Debris, acceptAll); p->offset = offsetof(Debris, acceptAll); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchFirstQueue; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendSwitchSecondQueue; p++;
@@ -3114,7 +3114,7 @@ void FillObjectPropertyTable()
     p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchIncludedKind; p++;
     p->type = ARG_CLASS_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSwitchExcludedKind; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Switch, zone.duration); p->putter = offsetof(Switch, zone.duration); p->offset = offsetof(Switch, zone.duration); p->floatValue = 1.0f; p++;
-    p->type = ARG_WORD | WORD_SET_SWITCH_KIND; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, kind); p->intValue = SWITCH_KIND_SLIDER; p++;
+    p->type = ARG_ENUM | ENUM_SWITCH_KIND; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, kind); p->intValue = SWITCH_KIND_SLIDER; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, zone.clipSpeed); p->floatValue = 1.0f; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, zone.silent); p->intValue = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, zone.reversed); p->intValue = 0; p++;
@@ -3122,7 +3122,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Switch, zone.persistent); p->intValue = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptSwitchWalkerTarget; p->argCount = 4; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(Switch, zone.sequenceId); p++;
-    p->type = ARG_WORD | WORD_SET_ZONE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Switch, zone.mode); p->putter = (sptr)SetSwitchMode; p++;
+    p->type = ARG_ENUM | ENUM_ZONE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Switch, zone.mode); p->putter = (sptr)SetSwitchMode; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerVolumeFirstQueue; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendTriggerVolumeSecondQueue; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TriggerVolume, zone.duration); p->putter = offsetof(TriggerVolume, zone.duration); p->offset = offsetof(TriggerVolume, zone.duration); p->floatValue = 1.0f; p++;
@@ -3136,12 +3136,12 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TriggerVolume, reportInside); p->putter = offsetof(TriggerVolume, reportInside); p->offset = offsetof(TriggerVolume, reportInside); p->intValue = 0; p++;
     p->type = ARG_LIST | ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListTriggerVolumeInside; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TriggerVolume, zone.sequenceId); p++;
-    p->type = ARG_WORD | WORD_SET_ZONE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TriggerVolume, zone.mode); p->putter = (sptr)SetTriggerVolumeMode; p++;
+    p->type = ARG_ENUM | ENUM_ZONE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TriggerVolume, zone.mode); p->putter = (sptr)SetTriggerVolumeMode; p++;
     // Switched colliders, activation groups' ids, collectibles and alarms.
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(SwitchedCollider, enabled); p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptImmuneToHit; p->argCount = 1; p++;
-    p->type = ARG_WORD | WORD_SET_HIT_PHASE; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)StoreSwitchedColliderAccepted; p++;
+    p->type = ARG_ENUM | ENUM_HIT_PHASE; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)StoreSwitchedColliderAccepted; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddLookupId; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(Collectible, reachBonus); p->floatValue = 100.0f; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddCollectibleKey; p++;
@@ -3151,7 +3151,7 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddAlarmGuardId; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Alarm, silent); p->putter = offsetof(Alarm, silent); p->offset = offsetof(Alarm, silent); p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Alarm, resetDelay); p->putter = offsetof(Alarm, resetDelay); p->offset = offsetof(Alarm, resetDelay); p->intValue = 0; p++;
-    p->type = ARG_WORD | WORD_SET_ALARM_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Alarm, state); p++;
+    p->type = ARG_ENUM | ENUM_ALARM_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Alarm, state); p++;
     p->type = ARG_LIST | ARG_OBJECT | CLASS_SECURITY_DEVICE; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)ListAlarmDevices; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAlarmStateFromMessage; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptAlarmWalkerTarget; p->argCount = 4; p++;
@@ -3164,38 +3164,38 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SecurityDevice, acceptsAll); p->putter = offsetof(SecurityDevice, acceptsAll); p->offset = offsetof(SecurityDevice, acceptsAll); p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SecurityDevice, beginDuration); p->putter = offsetof(SecurityDevice, beginDuration); p->offset = offsetof(SecurityDevice, beginDuration); p->floatValue = 1.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SecurityDevice, endDuration); p->putter = offsetof(SecurityDevice, endDuration); p->offset = offsetof(SecurityDevice, endDuration); p->floatValue = 1.0f; p++;
-    p->type = ARG_WORD | WORD_SET_SECURITY_DEVICE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SecurityDevice, initialState); p->putter = offsetof(SecurityDevice, initialState); p->offset = offsetof(SecurityDevice, initialState); p->intValue = SECURITY_DEVICE_STATE_ARMED; p++;
+    p->type = ARG_ENUM | ENUM_SECURITY_DEVICE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SecurityDevice, initialState); p->putter = offsetof(SecurityDevice, initialState); p->offset = offsetof(SecurityDevice, initialState); p->intValue = SECURITY_DEVICE_STATE_ARMED; p++;
     p->type = ARG_OBJECT | CLASS_ALARM; p->flags = PROP_GET_FIELD; p->getter = offsetof(SecurityDevice, alarm); p++;
-    p->type = ARG_WORD | WORD_SET_SECURITY_DEVICE_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(SecurityDevice, state); p++;
-    p->type = ARG_WORD | WORD_SET_SECURITY_ALARM_MODE; p->flags = PROP_GET_FIELD; p->getter = offsetof(SecurityDevice, alarmMode); p++;
+    p->type = ARG_ENUM | ENUM_SECURITY_DEVICE_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(SecurityDevice, state); p++;
+    p->type = ARG_ENUM | ENUM_SECURITY_ALARM_MODE; p->flags = PROP_GET_FIELD; p->getter = offsetof(SecurityDevice, alarmMode); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(SecurityDevice, keptOff); p->putter = offsetof(SecurityDevice, keptOff); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptSecurityDeviceAlarmMode; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ShutDownScriptSecurityDevice; p->argCount = 0; p++;
-    p->type = ARG_WORD | WORD_SET_LASER_SENSING; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Laser, sensesPlayer); p->putter = offsetof(Laser, sensesPlayer); p->offset = offsetof(Laser, sensesPlayer); p->intValue = 0; p++;
+    p->type = ARG_ENUM | ENUM_LASER_SENSING; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Laser, sensesPlayer); p->putter = offsetof(Laser, sensesPlayer); p->offset = offsetof(Laser, sensesPlayer); p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Laser, alarmEndDuration); p->putter = offsetof(Laser, alarmEndDuration); p->offset = offsetof(Laser, alarmEndDuration); p->floatValue = 0.25f; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptLaserFadeInTime; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptLaserFadeOutTime; p->argCount = 1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Searchlight, shrinkDuration); p->putter = offsetof(Searchlight, shrinkDuration); p->offset = offsetof(Searchlight, shrinkDuration); p->floatValue = 0.25f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Searchlight, beamDuration); p->putter = offsetof(Searchlight, beamDuration); p->offset = offsetof(Searchlight, beamDuration); p->floatValue = 1.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Searchlight, growDuration); p->putter = offsetof(Searchlight, growDuration); p->offset = offsetof(Searchlight, growDuration); p->floatValue = 0.75f; p++;
-    p->type = ARG_WORD | WORD_SET_SEARCHLIGHT_ZAP_STEP; p->flags = PROP_GET_FIELD; p->getter = offsetof(Searchlight, zapStep); p++;
+    p->type = ARG_ENUM | ENUM_SEARCHLIGHT_ZAP_STEP; p->flags = PROP_GET_FIELD; p->getter = offsetof(Searchlight, zapStep); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, armedFrames); p->putter = offsetof(FloorSensor, armedFrames); p->offset = offsetof(FloorSensor, armedFrames); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, armedFrames.last); p->putter = offsetof(FloorSensor, armedFrames.last); p->offset = offsetof(FloorSensor, armedFrames.last); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, armedFrames.duration); p->putter = offsetof(FloorSensor, armedFrames.duration); p->offset = offsetof(FloorSensor, armedFrames.duration); p++;
-    p->type = ARG_WORD | WORD_SET_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, armedFrames.mode); p->putter = offsetof(FloorSensor, armedFrames.mode); p->offset = offsetof(FloorSensor, armedFrames.mode); p->intValue = 0; p++;
+    p->type = ARG_ENUM | ENUM_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, armedFrames.mode); p->putter = offsetof(FloorSensor, armedFrames.mode); p->offset = offsetof(FloorSensor, armedFrames.mode); p->intValue = 0; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, alarmFrames); p->putter = offsetof(FloorSensor, alarmFrames); p->offset = offsetof(FloorSensor, alarmFrames); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, alarmFrames.last); p->putter = offsetof(FloorSensor, alarmFrames.last); p->offset = offsetof(FloorSensor, alarmFrames.last); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, alarmFrames.duration); p->putter = offsetof(FloorSensor, alarmFrames.duration); p->offset = offsetof(FloorSensor, alarmFrames.duration); p++;
-    p->type = ARG_WORD | WORD_SET_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, alarmFrames.mode); p->putter = offsetof(FloorSensor, alarmFrames.mode); p->offset = offsetof(FloorSensor, alarmFrames.mode); p->intValue = 0; p++;
+    p->type = ARG_ENUM | ENUM_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, alarmFrames.mode); p->putter = offsetof(FloorSensor, alarmFrames.mode); p->offset = offsetof(FloorSensor, alarmFrames.mode); p->intValue = 0; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, offFrames); p->putter = offsetof(FloorSensor, offFrames); p->offset = offsetof(FloorSensor, offFrames); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, offFrames.last); p->putter = offsetof(FloorSensor, offFrames.last); p->offset = offsetof(FloorSensor, offFrames.last); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, offFrames.duration); p->putter = offsetof(FloorSensor, offFrames.duration); p->offset = offsetof(FloorSensor, offFrames.duration); p++;
-    p->type = ARG_WORD | WORD_SET_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, offFrames.mode); p->putter = offsetof(FloorSensor, offFrames.mode); p->offset = offsetof(FloorSensor, offFrames.mode); p->intValue = 0; p++;
+    p->type = ARG_ENUM | ENUM_FRAME_RANGE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, offFrames.mode); p->putter = offsetof(FloorSensor, offFrames.mode); p->offset = offsetof(FloorSensor, offFrames.mode); p->intValue = 0; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FloorSensor, blinkFrame); p->putter = offsetof(FloorSensor, blinkFrame); p->offset = offsetof(FloorSensor, blinkFrame); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, blinkRate); p->putter = offsetof(FloorSensor, blinkRate); p->offset = offsetof(FloorSensor, blinkRate); p->floatValue = 8.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, armedDuration); p->putter = offsetof(FloorSensor, armedDuration); p->offset = offsetof(FloorSensor, armedDuration); p->floatValue = 2.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, restartDelay); p->putter = offsetof(FloorSensor, restartDelay); p->offset = offsetof(FloorSensor, restartDelay); p->floatValue = 2.0f; p++;
-    p->type = ARG_WORD | WORD_SET_SWING_FACING; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, swingFacing); p->offset = offsetof(HookSpot, swingFacing); p++;
+    p->type = ARG_ENUM | ENUM_SWING_FACING; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, swingFacing); p->offset = offsetof(HookSpot, swingFacing); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, unusedProperty); p->putter = offsetof(HookSpot, unusedProperty); p->offset = offsetof(HookSpot, unusedProperty); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, grabSound); p->putter = offsetof(HookSpot, grabSound); p->offset = offsetof(HookSpot, grabSound); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, releaseSound); p->putter = offsetof(HookSpot, releaseSound); p->offset = offsetof(HookSpot, releaseSound); p++;
@@ -3209,7 +3209,7 @@ void FillObjectPropertyTable()
     // Effect spawners: limit, continuity, activity, and the fields of their own spawn record.
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(EffectSpawner, remaining); p->putter = (sptr)SetEffectSpawnerLimit; p->offset = (sptr)SetEffectSpawnerLimit; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(EffectSpawner, triggered); p->putter = (sptr)SetEffectSpawnerTriggered; p->offset = (sptr)SetEffectSpawnerTriggered; p++;
-    p->type = ARG_WORD | WORD_SET_SPAWNER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawner, mode); p->putter = offsetof(EffectSpawner, mode); p->offset = offsetof(EffectSpawner, mode); p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
+    p->type = ARG_ENUM | ENUM_SPAWNER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawner, mode); p->putter = offsetof(EffectSpawner, mode); p->offset = offsetof(EffectSpawner, mode); p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawner, rateRange); p->putter = offsetof(EffectSpawner, rateRange); p->offset = offsetof(EffectSpawner, rateRange); p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawner, targetCount); p->putter = offsetof(EffectSpawner, targetCount); p->offset = offsetof(EffectSpawner, targetCount); p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawner, chance); p->putter = offsetof(EffectSpawner, chance); p->offset = offsetof(EffectSpawner, chance); p->target = (PropertyTarget)MarkEffectSpawnerChanged; p++;
@@ -3225,24 +3225,24 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StopScriptEffectSpawner; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResumeScriptEffectSpawner; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetEffectSpawnerHeld; p++;
-    p->type = ARG_WORD | WORD_SET_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.kind); p->offset = offsetof(EffectSpawnerRecord, shape.kind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.kind); p->offset = offsetof(EffectSpawnerRecord, shape.kind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.point); p->offset = offsetof(EffectSpawnerRecord, shape.point); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.box[0]); p->offset = offsetof(EffectSpawnerRecord, shape.box[0]); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.box[1]); p->offset = offsetof(EffectSpawnerRecord, shape.box[1]); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EffectSpawner, linkSourceId); p->offset = offsetof(EffectSpawner, linkSourceId); p++;
-    p->type = ARG_WORD | WORD_SET_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.directionMode); p->putter = offsetof(EffectSpawnerRecord, shape.directionMode); p->offset = offsetof(EffectSpawnerRecord, shape.directionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.directionMode); p->putter = offsetof(EffectSpawnerRecord, shape.directionMode); p->offset = offsetof(EffectSpawnerRecord, shape.directionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.jitter); p->putter = offsetof(EffectSpawnerRecord, shape.jitter); p->offset = offsetof(EffectSpawnerRecord, shape.jitter); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->putter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->offset = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->putter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->offset = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.speed); p->putter = offsetof(EffectSpawnerRecord, spawn.speed); p->offset = offsetof(EffectSpawnerRecord, spawn.speed); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.flatten); p->putter = offsetof(EffectSpawnerRecord, spawn.flatten); p->offset = offsetof(EffectSpawnerRecord, spawn.flatten); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.acceleration); p->putter = offsetof(EffectSpawnerRecord, spawn.acceleration); p->offset = offsetof(EffectSpawnerRecord, spawn.acceleration); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.drag); p->putter = offsetof(EffectSpawnerRecord, spawn.drag); p->offset = offsetof(EffectSpawnerRecord, spawn.drag); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->putter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->offset = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringSize); p->putter = offsetof(EffectSpawnerRecord, spawn.ringSize); p->offset = offsetof(EffectSpawnerRecord, spawn.ringSize); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->putter = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->offset = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
@@ -3250,12 +3250,12 @@ void FillObjectPropertyTable()
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.travelTime); p->putter = offsetof(EffectSpawnerRecord, spawn.travelTime); p->offset = offsetof(EffectSpawnerRecord, spawn.travelTime); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.age); p->putter = offsetof(EffectSpawnerRecord, spawn.age); p->offset = offsetof(EffectSpawnerRecord, spawn.age); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->putter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->offset = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_SPAWN_EFFECT_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effectMode); p->offset = offsetof(EffectSpawnerRecord, output.effectMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetEffectSpawnerKind; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->offset = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_EFFECT_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effectMode); p->offset = offsetof(EffectSpawnerRecord, output.effectMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetEffectSpawnerKind; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->offset = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->putter = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->offset = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->putter = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->offset = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_OWNER; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->offset = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_OWNER; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->offset = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->putter = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->offset = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.textureKey); p->offset = offsetof(EffectSpawnerRecord, output.particles.textureKey); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->putter = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->offset = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
@@ -3264,11 +3264,11 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->putter = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->offset = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->putter = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->offset = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->putter = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->offset = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_PARTICLE_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->putter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->offset = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_PARTICLE_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->putter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->offset = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.memberId); p->offset = offsetof(EffectSpawnerRecord, output.particles.memberId); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_PARTICLE_SPRITE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->putter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->offset = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->putter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->offset = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->putter = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->offset = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_TURN_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->putter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->offset = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_TURN_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->putter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->offset = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->putter = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->offset = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->putter = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->offset = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptSpawnRangeEntry; p->method = 0; p->argCount = 6; p++;
@@ -3282,18 +3282,18 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, kindFlag); p->offset = offsetof(EffectSpawnerRecord, kindFlag); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     // Record members, holding members and member groups: their own spawn records, sound
     // parameters and messages.
-    p->type = ARG_WORD | WORD_SET_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.kind); p->putter = offsetof(EffectSpawnerRecord, shape.kind); p->offset = offsetof(EffectSpawnerRecord, shape.kind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.kind); p->putter = offsetof(EffectSpawnerRecord, shape.kind); p->offset = offsetof(EffectSpawnerRecord, shape.kind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.point); p->putter = offsetof(EffectSpawnerRecord, shape.point); p->offset = offsetof(EffectSpawnerRecord, shape.point); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.box[0]); p->putter = offsetof(EffectSpawnerRecord, shape.box[0]); p->offset = offsetof(EffectSpawnerRecord, shape.box[0]); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.box[1]); p->putter = offsetof(EffectSpawnerRecord, shape.box[1]); p->offset = offsetof(EffectSpawnerRecord, shape.box[1]); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RecordMember, targetId); p->offset = offsetof(RecordMember, targetId); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RecordMember, memberTargetId); p->offset = offsetof(RecordMember, memberTargetId); p++;
-    p->type = ARG_WORD | WORD_SET_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.directionMode); p->putter = offsetof(EffectSpawnerRecord, shape.directionMode); p->offset = offsetof(EffectSpawnerRecord, shape.directionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.directionMode); p->putter = offsetof(EffectSpawnerRecord, shape.directionMode); p->offset = offsetof(EffectSpawnerRecord, shape.directionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.direction); p->putter = offsetof(EffectSpawnerRecord, shape.direction); p->offset = offsetof(EffectSpawnerRecord, shape.direction); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.jitter); p->putter = offsetof(EffectSpawnerRecord, shape.jitter); p->offset = offsetof(EffectSpawnerRecord, shape.jitter); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_ANCHOR_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->putter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->offset = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_ANCHOR_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->putter = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->offset = offsetof(EffectSpawnerRecord, shape.anchorMotionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.speed); p->putter = offsetof(EffectSpawnerRecord, spawn.speed); p->offset = offsetof(EffectSpawnerRecord, spawn.speed); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.flatten); p->putter = offsetof(EffectSpawnerRecord, spawn.flatten); p->offset = offsetof(EffectSpawnerRecord, spawn.flatten); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->putter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->offset = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -3311,16 +3311,16 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.drag); p->putter = offsetof(EffectSpawnerRecord, spawn.drag); p->offset = offsetof(EffectSpawnerRecord, spawn.drag); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.life); p->putter = offsetof(EffectSpawnerRecord, spawn.life); p->offset = offsetof(EffectSpawnerRecord, spawn.life); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.age); p->putter = offsetof(EffectSpawnerRecord, spawn.age); p->offset = offsetof(EffectSpawnerRecord, spawn.age); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->putter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->offset = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_SPAWN_EFFECT_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effectMode); p->offset = offsetof(EffectSpawnerRecord, output.effectMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetOwnedSpawnRecordKind; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->offset = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_SPAWN_EFFECT_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effectMode); p->offset = offsetof(EffectSpawnerRecord, output.effectMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_KIND; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetOwnedSpawnRecordKind; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->offset = offsetof(EffectSpawnerRecord, output.effects.trailKind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->putter = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->offset = offsetof(EffectSpawnerRecord, output.effects.scaleRange); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->putter = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->offset = offsetof(EffectSpawnerRecord, output.effects.sizeCurve); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_EFFECT_OWNER; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->offset = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_EFFECT_OWNER; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->offset = offsetof(EffectSpawnerRecord, output.effects.ownerExclusive); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->putter = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->offset = offsetof(EffectSpawnerRecord, output.effects.boundsMargin); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.textureKey); p->offset = offsetof(EffectSpawnerRecord, output.particles.textureKey); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->putter = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->offset = offsetof(EffectSpawnerRecord, output.particles.sizeCurve); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -3329,11 +3329,11 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->putter = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->offset = offsetof(EffectSpawnerRecord, output.particles.framesOverLife); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->putter = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->offset = offsetof(EffectSpawnerRecord, output.particles.frameCycleTime); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->putter = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->offset = offsetof(EffectSpawnerRecord, output.particles.randomFirstFrame); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_PARTICLE_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->putter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->offset = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_PARTICLE_MOTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->putter = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->offset = offsetof(EffectSpawnerRecord, output.particles.motionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.memberId); p->offset = offsetof(EffectSpawnerRecord, output.particles.memberId); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_PARTICLE_SPRITE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->putter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->offset = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->putter = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->offset = offsetof(EffectSpawnerRecord, output.particles.spriteKind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->putter = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->offset = offsetof(EffectSpawnerRecord, output.particles.stretchScale); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | WORD_SET_TURN_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->putter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->offset = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_ENUM | ENUM_TURN_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->putter = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->offset = offsetof(EffectSpawnerRecord, output.particles.fixedTurnDirection); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->putter = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->offset = offsetof(EffectSpawnerRecord, output.particles.turnRateRange); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->putter = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->offset = offsetof(EffectSpawnerRecord, output.particles.randomAngle); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, kindFlag); p->offset = offsetof(EffectSpawnerRecord, kindFlag); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -3353,7 +3353,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptMemberGroupEmptyMessage; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptMemberGroupTwoVectorMessage; p->argCount = 6; p++;
     // Lights.
-    p->type = ARG_WORD | WORD_SET_LIGHT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, mode); p->putter = (sptr)SetLightKind; p->offset = (sptr)SetLightKind; p++;
+    p->type = ARG_ENUM | ENUM_LIGHT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, mode); p->putter = (sptr)SetLightKind; p->offset = (sptr)SetLightKind; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, hsv); p->putter = (sptr)SetLightColor; p->offset = offsetof(Light, hsv); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, secondLevel); p->putter = (sptr)SetLightSecondLevel; p->offset = offsetof(Light, secondLevel); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, thirdLevel); p->putter = (sptr)SetLightThirdLevel; p->offset = offsetof(Light, thirdLevel); p++;
@@ -3393,14 +3393,14 @@ void FillObjectPropertyTable()
     // and extra lives, world sounds and IOP channel settings.
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(World, lightingParamA); p->putter = (sptr)SetWorldLightingParamA; p->offset = offsetof(World, lightingParamA); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(World, lightingParamB); p->putter = (sptr)SetWorldLightingParamB; p->offset = offsetof(World, lightingParamB); p++;
-    p->type = ARG_NONE; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(World, fillColor); p++;
+    p->type = ARG_COLOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(World, fillColor); p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SnapCurrentCameraFieldOfView; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraNearDistance; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFarDistance; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogNear; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogFar; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogStrength; p++;
-    p->type = ARG_NONE; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogColor; p++;
+    p->type = ARG_COLOR; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraFogColor; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetCurrentCameraDistanceScale; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(World, deadlineTime); p->putter = offsetof(World, deadlineTime); p->offset = offsetof(World, deadlineTime); p->floatValue = 15.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(World, timerDuration); p->putter = offsetof(World, timerDuration); p->offset = offsetof(World, timerDuration); p->floatValue = 180.0f; p++;
@@ -3464,8 +3464,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Camera, fogStrength); p->putter = (sptr)SetCameraFogStrength; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Camera, distanceScale); p->putter = (sptr)SetCameraDistanceScale; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptCameraStackValue; p->argCount = 1; p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_TARGET_MODE; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PopScriptCameraStackValue; p->argCount = 0; p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_TARGET_MODE; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PeekScriptCameraStackValue; p->argCount = 0; p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_TARGET_MODE; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PopScriptCameraStackValue; p->argCount = 0; p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_TARGET_MODE; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PeekScriptCameraStackValue; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCameraControllerSettings; p->argCount = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StartScriptCameraShake; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RequestScriptPlainCameraSnap; p->argCount = 0; p++;
@@ -3477,7 +3477,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PushScriptObjectCameraController; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptObjectCameraController; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SkyDome, followHeight); p->putter = offsetof(SkyDome, followHeight); p->offset = offsetof(SkyDome, followHeight); p++;
-    p->type = ARG_WORD | WORD_SET_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.hitKind); p->putter = offsetof(ContactHazard, rec.hitKind); p->offset = offsetof(ContactHazard, rec.hitKind); p++;
+    p->type = ARG_ENUM | ENUM_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.hitKind); p->putter = offsetof(ContactHazard, rec.hitKind); p->offset = offsetof(ContactHazard, rec.hitKind); p++;
     // Hazards' return points, flagged object ids and clue bottles.
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION | PROP_IN_TARGET; p->offset = (sptr)AddTrackedKey; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
     p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
@@ -3485,7 +3485,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptTrackedNodes; p->argCount = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.unusedProperty); p->putter = offsetof(ContactHazard, rec.unusedProperty); p->offset = offsetof(ContactHazard, rec.unusedProperty); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.dropsPlayer); p->putter = offsetof(ContactHazard, rec.dropsPlayer); p->offset = offsetof(ContactHazard, rec.dropsPlayer); p++;
-    p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, attackMask); p->putter = offsetof(AimSpot, attackMask); p->offset = offsetof(AimSpot, attackMask); p++;
+    p->type = ARG_ENUM | ENUM_ATTACK_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, attackMask); p->putter = offsetof(AimSpot, attackMask); p->offset = offsetof(AimSpot, attackMask); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, radius); p->putter = offsetof(AimSpot, radius); p->offset = offsetof(AimSpot, radius); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, enabled); p->putter = offsetof(AimSpot, enabled); p->offset = offsetof(AimSpot, enabled); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddSignalRepeaterTriggerId; p++;
@@ -3496,16 +3496,16 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetClueBottleFound; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(ConveyorBelt, speed); p->putter = (sptr)SetConveyorBeltSpeed; p->offset = (sptr)SetConveyorBeltSpeed; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetPoint, circleRadius); p->putter = offsetof(TargetPoint, circleRadius); p->offset = offsetof(TargetPoint, circleRadius); p->floatValue = 50.0f; p++;
-    p->type = ARG_WORD | WORD_SET_SNEAK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetPoint, sneakMode); p->putter = offsetof(TargetPoint, sneakMode); p->offset = offsetof(TargetPoint, sneakMode); p->intValue = PLAYER_CONTEXT_MODE_SNEAK; p++;
+    p->type = ARG_ENUM | ENUM_SNEAK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetPoint, sneakMode); p->putter = offsetof(TargetPoint, sneakMode); p->offset = offsetof(TargetPoint, sneakMode); p->intValue = PLAYER_CONTEXT_MODE_SNEAK; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetPoint, sneakUsesCameraZone); p->putter = offsetof(TargetPoint, sneakUsesCameraZone); p->offset = offsetof(TargetPoint, sneakUsesCameraZone); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TargetPoint, targetId); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetPoint, revealsPlayer); p->putter = offsetof(TargetPoint, revealsPlayer); p->offset = offsetof(TargetPoint, revealsPlayer); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetPoint, maxHeightAbove); p->putter = offsetof(TargetPoint, maxHeightAbove); p->offset = offsetof(TargetPoint, maxHeightAbove); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetPoint, skipsTargetMemo); p->putter = offsetof(TargetPoint, skipsTargetMemo); p->offset = offsetof(TargetPoint, skipsTargetMemo); p++;
-    p->type = ARG_WORD | WORD_SET_SNEAK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetCurve, sneakMode); p->putter = offsetof(TargetCurve, sneakMode); p->offset = offsetof(TargetCurve, sneakMode); p->intValue = PLAYER_CONTEXT_MODE_SNEAK; p++;
+    p->type = ARG_ENUM | ENUM_SNEAK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(TargetCurve, sneakMode); p->putter = offsetof(TargetCurve, sneakMode); p->offset = offsetof(TargetCurve, sneakMode); p->intValue = PLAYER_CONTEXT_MODE_SNEAK; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, sneakUsesCameraZone); p->putter = offsetof(TargetCurve, sneakUsesCameraZone); p->offset = offsetof(TargetCurve, sneakUsesCameraZone); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(TargetCurve, targetId); p++;
-    p->type = ARG_WORD | WORD_SET_CURVE_OPEN_ENDS; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, openEnds); p->putter = offsetof(TargetCurve, openEnds); p->offset = offsetof(TargetCurve, openEnds); p++;
+    p->type = ARG_ENUM | ENUM_CURVE_OPEN_ENDS; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, openEnds); p->putter = offsetof(TargetCurve, openEnds); p->offset = offsetof(TargetCurve, openEnds); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, revealsPlayer); p->putter = offsetof(TargetCurve, revealsPlayer); p->offset = offsetof(TargetCurve, revealsPlayer); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, maxHeightAbove); p->putter = offsetof(TargetCurve, maxHeightAbove); p->offset = offsetof(TargetCurve, maxHeightAbove); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TargetCurve, skipsTargetMemo); p->putter = offsetof(TargetCurve, skipsTargetMemo); p->offset = offsetof(TargetCurve, skipsTargetMemo); p++;
@@ -3515,7 +3515,7 @@ void FillObjectPropertyTable()
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, sideAxis); p->putter = offsetof(Climbable, sideAxis); p->offset = offsetof(Climbable, sideAxis); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, grabSound); p->putter = offsetof(Climbable, grabSound); p->offset = offsetof(Climbable, grabSound); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, releaseSound); p->putter = offsetof(Climbable, releaseSound); p->offset = offsetof(Climbable, releaseSound); p++;
-    p->type = ARG_WORD | WORD_SET_PATH_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, climbFlip); p->putter = offsetof(Climbable, climbFlip); p->offset = offsetof(Climbable, climbFlip); p++;
+    p->type = ARG_ENUM | ENUM_PATH_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, climbFlip); p->putter = offsetof(Climbable, climbFlip); p->offset = offsetof(Climbable, climbFlip); p++;
     p->type = ARG_FUNCTION; p->flags = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Climbable, skipsTargetMemo); p->putter = offsetof(Climbable, skipsTargetMemo); p->offset = offsetof(Climbable, skipsTargetMemo); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(Climbable, steerGuideId); p++;
@@ -3532,7 +3532,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, fadeDelay); p->putter = offsetof(Agent, fadeDelay); p->offset = offsetof(Agent, fadeDelay); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptAgentClipGroup; p->method = 0; p->argCount = 4; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptAgentAttackPart; p->method = 0; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptAgentExtraClip; p->method = 0; p->argCount = 2; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptAgentHitClip; p->method = 0; p->argCount = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ForceScriptAgentState; p->argCount = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAgentSecondaryClipId; p->method = 0; p->argCount = 2; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, hitsLeft); p->putter = offsetof(Agent, hitsLeft); p->offset = offsetof(Agent, hitsLeft); p++;
@@ -3546,7 +3546,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, usesPitch); p->putter = offsetof(Agent, usesPitch); p->offset = offsetof(Agent, usesPitch); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, pitchAimLift); p->putter = offsetof(Agent, pitchAimLift); p->offset = offsetof(Agent, pitchAimLift); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, chaseTurnCoefficients); p->putter = offsetof(Agent, chaseTurnCoefficients); p->offset = offsetof(Agent, chaseTurnCoefficients); p++;
-    p->type = ARG_WORD | WORD_SET_PATROL_RETURN_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, patrolReturnMode); p->putter = offsetof(Agent, patrolReturnMode); p->offset = offsetof(Agent, patrolReturnMode); p++;
+    p->type = ARG_ENUM | ENUM_PATROL_RETURN_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, patrolReturnMode); p->putter = offsetof(Agent, patrolReturnMode); p->offset = offsetof(Agent, patrolReturnMode); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptAgentPatrolClip; p->argCount = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, coinDropCount); p->putter = offsetof(Agent, coinDropCount); p->offset = offsetof(Agent, coinDropCount); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, coinDropOffset); p->putter = offsetof(Agent, coinDropOffset); p->offset = offsetof(Agent, coinDropOffset); p++;
@@ -3556,7 +3556,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(Agent, startPhase); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, pushTurnFraction); p->putter = offsetof(Agent, pushTurnFraction); p->offset = offsetof(Agent, pushTurnFraction); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, fadesOut); p->putter = offsetof(Agent, fadesOut); p->offset = offsetof(Agent, fadesOut); p++;
-    p->type = ARG_WORD | WORD_SET_AGENT_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Agent, state); p++;
+    p->type = ARG_ENUM | ENUM_AGENT_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Agent, state); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, ignoresAttackGrace); p->putter = offsetof(Agent, ignoresAttackGrace); p->offset = offsetof(Agent, ignoresAttackGrace); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)IsAgentNearPathEnd; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Agent, tauntDelayRange); p->putter = offsetof(Agent, tauntDelayRange); p->offset = offsetof(Agent, tauntDelayRange); p++;
@@ -3576,7 +3576,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptFlashlightGuardLookId; p->method = 0; p->argCount = 2; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlashlightGuard, alwaysSees); p->putter = offsetof(FlashlightGuard, alwaysSees); p->offset = offsetof(FlashlightGuard, alwaysSees); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlashlightGuard, blinded); p->putter = offsetof(FlashlightGuard, blinded); p->offset = offsetof(FlashlightGuard, blinded); p++;
-    p->type = ARG_WORD | WORD_SET_FLASHLIGHT_SIGHT_FLAGS; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlashlightGuard, sightFlags); p->putter = offsetof(FlashlightGuard, sightFlags); p->offset = offsetof(FlashlightGuard, sightFlags); p++;
+    p->type = ARG_ENUM | ENUM_FLASHLIGHT_SIGHT_FLAGS; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlashlightGuard, sightFlags); p->putter = offsetof(FlashlightGuard, sightFlags); p->offset = offsetof(FlashlightGuard, sightFlags); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(FlashlightGuard, binding.key); p->putter = offsetof(FlashlightGuard, binding.key); p->offset = offsetof(FlashlightGuard, binding.key); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddFlashlightGuardExcludedId; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(TurningCollider, probeDepth); p->floatValue = 35.0f; p++;
@@ -3585,8 +3585,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(TurningCollider, gravityScale); p->putter = (sptr)SetTurningColliderGravityScale; p->offset = (sptr)SetTurningColliderGravityScale; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, blastRadius); p->putter = offsetof(Explosive, blastRadius); p->offset = offsetof(Explosive, blastRadius); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, playerBlastRadius); p->putter = offsetof(Explosive, playerBlastRadius); p->offset = offsetof(Explosive, playerBlastRadius); p++;
-    p->type = ARG_WORD | WORD_SET_EXPLOSIVE_CONTACT_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, contactMode); p->putter = offsetof(Explosive, contactMode); p->offset = offsetof(Explosive, contactMode); p++;
-    p->type = ARG_WORD | WORD_SET_EXPLOSIVE_POSE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, poseMode); p->putter = offsetof(Explosive, poseMode); p->offset = offsetof(Explosive, poseMode); p++;
+    p->type = ARG_ENUM | ENUM_EXPLOSIVE_CONTACT_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, contactMode); p->putter = offsetof(Explosive, contactMode); p->offset = offsetof(Explosive, contactMode); p++;
+    p->type = ARG_ENUM | ENUM_EXPLOSIVE_POSE_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, poseMode); p->putter = offsetof(Explosive, poseMode); p->offset = offsetof(Explosive, poseMode); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, contactBlast); p->putter = offsetof(Explosive, contactBlast); p->offset = offsetof(Explosive, contactBlast); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, pushStrength); p->putter = offsetof(Explosive, pushStrength); p->offset = offsetof(Explosive, pushStrength); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, maxMass); p->putter = offsetof(Explosive, maxMass); p->offset = offsetof(Explosive, maxMass); p++;
@@ -3596,7 +3596,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DetonateScriptExplosive; p->argCount = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, announceBlast); p->putter = offsetof(Explosive, announceBlast); p->offset = offsetof(Explosive, announceBlast); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, selectable); p->putter = offsetof(Explosive, selectable); p->offset = offsetof(Explosive, selectable); p++;
-    p->type = ARG_WORD | WORD_SET_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, hitKind); p->putter = offsetof(Explosive, hitKind); p->offset = offsetof(Explosive, hitKind); p++;
+    p->type = ARG_ENUM | ENUM_HIT_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Explosive, hitKind); p->putter = offsetof(Explosive, hitKind); p->offset = offsetof(Explosive, hitKind); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(SoundRecord, soundId); p->putter = offsetof(SoundRecord, soundId); p->offset = offsetof(SoundRecord, soundId); p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(SoundRecord, outerRange); p->putter = offsetof(SoundRecord, outerRange); p->offset = offsetof(SoundRecord, outerRange); p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(SoundRecord, innerRange); p->putter = offsetof(SoundRecord, innerRange); p->offset = offsetof(SoundRecord, innerRange); p->target = (PropertyTarget)GetExplosiveBlastSound; p++;
@@ -3609,8 +3609,8 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DropScriptPlayerFromHold; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)IgnoreScriptPlayerArgument; p->argCount = 1; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Player, trailEnabled); p->putter = offsetof(Player, trailEnabled); p->offset = offsetof(Player, trailEnabled); p++;
-    p->type = ARG_WORD | WORD_SET_PATH_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Player, padSelectMode); p->putter = (sptr)SetPlayerPadSelectMode; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPlayerPath; p->argCount = 1; p++;
+    p->type = ARG_ENUM | ENUM_PATH_DIRECTION; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Player, padSelectMode); p->putter = (sptr)SetPlayerPadSelectMode; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)GrabScriptPlayerClimbable; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPlayerScripted; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptStunActive; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DropScriptPlayerExplosiveHat; p->argCount = 0; p++;
@@ -3619,10 +3619,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerWalkerActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerFirstActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerSecondActivation; p->argCount = 1; p++;
-    p->type = ARG_WORD | WORD_SET_AIM_BLEND_GRID_UNUSED; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, unusedWordProperty); p++;
+    p->type = ARG_ENUM | ENUM_AIM_BLEND_GRID_UNUSED; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, unusedWordProperty); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, rootObjectId); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, sampledObjectId); p++;
-    p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, attackMask); p++;
+    p->type = ARG_ENUM | ENUM_ATTACK_KIND; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, attackMask); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAimBlendGridVector; p->method = 0; p->argCount = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAimBlendGridVectorFlagged; p->method = 0; p->argCount = 3; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Rat, wanderRadius); p->putter = offsetof(Rat, wanderRadius); p->offset = offsetof(Rat, wanderRadius); p->floatValue = 500.0f; p++;
@@ -3633,12 +3633,12 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Rat, neighborRadius); p->putter = offsetof(Rat, neighborRadius); p->offset = offsetof(Rat, neighborRadius); p->floatValue = 3000.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Rat, idleTimeMin); p->putter = offsetof(Rat, idleTimeMin); p->offset = offsetof(Rat, idleTimeMin); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Rat, upwardPush); p->putter = offsetof(Rat, upwardPush); p->offset = offsetof(Rat, upwardPush); p->floatValue = 300.0f; p++;
-    p->type = ARG_WORD | WORD_SET_RAT_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Rat, state); p++;
+    p->type = ARG_ENUM | ENUM_RAT_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(Rat, state); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Rat, coinDropCount); p->putter = offsetof(Rat, coinDropCount); p->offset = offsetof(Rat, coinDropCount); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Rat, coinDropKeepsCountdowns); p->putter = offsetof(Rat, coinDropKeepsCountdowns); p->offset = offsetof(Rat, coinDropKeepsCountdowns); p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, bendStiffness); p->floatValue = 50.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, drag); p->floatValue = 25.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, relDrag); p->intValue = 0; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, relativeDrag); p->intValue = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, maxBend); p->floatValue = 3.5f; p++;
     p->type = ARG_INT; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(ChainLink, iterations); p->intValue = 1; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChainLink, gravity); p->putter = offsetof(ChainLink, gravity); p->offset = offsetof(ChainLink, gravity); p++;
@@ -3675,7 +3675,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, yScale); p->putter = offsetof(ChestHuntManager, yScale); p->offset = offsetof(ChestHuntManager, yScale); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, spawnHeight); p->putter = offsetof(ChestHuntManager, spawnHeight); p->offset = offsetof(ChestHuntManager, spawnHeight); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, chestTotal); p->offset = offsetof(ChestHuntManager, chestTotal); p++;
-    p->type = ARG_WORD | WORD_SET_CHEST_HUNT_VARIANT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, entryVariant); p->offset = offsetof(ChestHuntManager, entryVariant); p++;
+    p->type = ARG_ENUM | ENUM_CHEST_HUNT_VARIANT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, entryVariant); p->offset = offsetof(ChestHuntManager, entryVariant); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, poseIndex); p->putter = offsetof(ChestHuntManager, poseIndex); p->offset = offsetof(ChestHuntManager, poseIndex); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, assistCurve); p->putter = offsetof(ChestHuntManager, assistCurve); p->offset = offsetof(ChestHuntManager, assistCurve); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Submarine, speedScale); p->putter = offsetof(Submarine, speedScale); p->offset = offsetof(Submarine, speedScale); p++;
@@ -3685,7 +3685,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, recoverDelay); p->putter = offsetof(TreasureChest, recoverDelay); p->offset = offsetof(TreasureChest, recoverDelay); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TreasureChest, scalePoly); p->putter = offsetof(TreasureChest, scalePoly); p->offset = offsetof(TreasureChest, scalePoly); p++;
     // Darts, collected items, shots and patrol stops.
-    p->type = ARG_WORD | WORD_SET_DART_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Dart, state); p->putter = (sptr)SetDartState; p++;
+    p->type = ARG_ENUM | ENUM_DART_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Dart, state); p->putter = (sptr)SetDartState; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, flightSpeed); p->putter = offsetof(Dart, flightSpeed); p->offset = offsetof(Dart, flightSpeed); p->floatValue = 2500.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, throwEventValue); p->putter = offsetof(Dart, throwEventValue); p->offset = offsetof(Dart, throwEventValue); p->floatValue = 20.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Dart, landEventValue); p->putter = offsetof(Dart, landEventValue); p->offset = offsetof(Dart, landEventValue); p->floatValue = 30.0f; p++;
@@ -3743,12 +3743,12 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(CameraZone, cameraSettings.lookScaleX); p->putter = (sptr)SetCameraZoneLookScale; p->offset = (sptr)SetCameraZoneLookScale; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.lookScaleX); p->putter = offsetof(CameraZone, cameraSettings.lookScaleX); p->offset = offsetof(CameraZone, cameraSettings.lookScaleX); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, usesCylindricalFrame); p->putter = offsetof(CameraZone, usesCylindricalFrame); p->offset = offsetof(CameraZone, usesCylindricalFrame); p++;
-    p->type = ARG_WORD | WORD_SET_FOLLOW_CAMERA_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, orbitFlags); p->putter = offsetof(CameraZone, orbitFlags); p->offset = offsetof(CameraZone, orbitFlags); p++;
+    p->type = ARG_ENUM | ENUM_FOLLOW_CAMERA_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, orbitFlags); p->putter = offsetof(CameraZone, orbitFlags); p->offset = offsetof(CameraZone, orbitFlags); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, holdEnabled); p->putter = offsetof(CameraZone, holdEnabled); p->offset = offsetof(CameraZone, holdEnabled); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, limitEnabled); p->putter = offsetof(CameraZone, limitEnabled); p->offset = offsetof(CameraZone, limitEnabled); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, controllerKindBase); p->putter = offsetof(CameraZone, controllerKindBase); p->offset = offsetof(CameraZone, controllerKindBase); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, updatesInAir); p->putter = offsetof(CameraZone, updatesInAir); p->offset = offsetof(CameraZone, updatesInAir); p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_ZONE_AXIS_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, axisMode); p->putter = offsetof(CameraZone, axisMode); p->offset = offsetof(CameraZone, axisMode); p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_ZONE_AXIS_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, axisMode); p->putter = offsetof(CameraZone, axisMode); p->offset = offsetof(CameraZone, axisMode); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, holdRampTime); p->putter = offsetof(CameraZone, holdRampTime); p->offset = offsetof(CameraZone, holdRampTime); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, holdSpeed); p->putter = offsetof(CameraZone, holdSpeed); p->offset = offsetof(CameraZone, holdSpeed); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, limitRampTime); p->putter = offsetof(CameraZone, limitRampTime); p->offset = offsetof(CameraZone, limitRampTime); p++;
@@ -3759,8 +3759,8 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CameraZone, lookAtObject); p->putter = offsetof(CameraZone, lookAtObject); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, leadCurve); p->putter = offsetof(CameraZone, leadCurve); p->offset = offsetof(CameraZone, leadCurve); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, leadRange); p->putter = offsetof(CameraZone, leadRange); p->offset = offsetof(CameraZone, leadRange); p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_ZONE_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(CameraZone, onOffState); p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_ZONE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, forcedState); p->putter = (sptr)SetCameraZoneForcedState; p->offset = offsetof(CameraZone, forcedState); p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_ZONE_STATE; p->flags = PROP_GET_FIELD; p->getter = offsetof(CameraZone, onOffState); p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_ZONE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, forcedState); p->putter = (sptr)SetCameraZoneForcedState; p->offset = offsetof(CameraZone, forcedState); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.springStiffness); p->putter = offsetof(CameraZone, cameraSettings.springStiffness); p->offset = offsetof(CameraZone, cameraSettings.springStiffness); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.springDamping); p->putter = offsetof(CameraZone, cameraSettings.springDamping); p->offset = offsetof(CameraZone, cameraSettings.springDamping); p++;
     p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)FollowObjectById; p->offset = offsetof(Carmelita, followedObjectId); p++;
@@ -3774,10 +3774,10 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_POINT_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CarmelitaPerchZone, anchor); p->putter = offsetof(CarmelitaPerchZone, anchor); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(CarmelitaPerchZone, tuneObjectId); p++;
     p->type = ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(CarmelitaPerchZone, tuneObject); p->putter = offsetof(CarmelitaPerchZone, tuneObject); p++;
-    p->type = ARG_WORD | WORD_SET_ENTRY_PICK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, pickMode); p->putter = offsetof(CarmelitaAttackPattern, pickMode); p->offset = offsetof(CarmelitaAttackPattern, pickMode); p++;
+    p->type = ARG_ENUM | ENUM_ENTRY_PICK_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, pickMode); p->putter = offsetof(CarmelitaAttackPattern, pickMode); p->offset = offsetof(CarmelitaAttackPattern, pickMode); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, launchInterval); p->putter = offsetof(CarmelitaAttackPattern, launchInterval); p->offset = offsetof(CarmelitaAttackPattern, launchInterval); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, flightTime); p->putter = offsetof(CarmelitaAttackPattern, flightTime); p->offset = offsetof(CarmelitaAttackPattern, flightTime); p++;
-    p->type = ARG_WORD | WORD_SET_ATTACK_FOLLOWER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, followerMode); p->putter = offsetof(CarmelitaAttackPattern, followerMode); p->offset = offsetof(CarmelitaAttackPattern, followerMode); p++;
+    p->type = ARG_ENUM | ENUM_ATTACK_FOLLOWER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, followerMode); p->putter = offsetof(CarmelitaAttackPattern, followerMode); p->offset = offsetof(CarmelitaAttackPattern, followerMode); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, speedChangeFraction); p->putter = offsetof(CarmelitaAttackPattern, speedChangeFraction); p->offset = offsetof(CarmelitaAttackPattern, speedChangeFraction); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, endSpeedRatio); p->putter = offsetof(CarmelitaAttackPattern, endSpeedRatio); p->offset = offsetof(CarmelitaAttackPattern, endSpeedRatio); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, launchAngle); p->putter = offsetof(CarmelitaAttackPattern, launchAngle); p->offset = offsetof(CarmelitaAttackPattern, launchAngle); p++;
@@ -3786,13 +3786,13 @@ void FillObjectPropertyTable()
     // Object pools.
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptObjectPoolEntry; p->method = 0; p->argCount = 4; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(ObjectPoolShare, shared); p->offset = offsetof(ObjectPoolShare, shared); p->target = (PropertyTarget)GetObjectPoolShare; p++;
-    p->type = ARG_WORD | WORD_SET_POOL_ENTRY_HOLD; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, holdsEntry); p->putter = offsetof(ObjectPool, holdsEntry); p->offset = offsetof(ObjectPool, holdsEntry); p++;
+    p->type = ARG_ENUM | ENUM_POOL_ENTRY_HOLD; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, holdsEntry); p->putter = offsetof(ObjectPool, holdsEntry); p->offset = offsetof(ObjectPool, holdsEntry); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ObjectPool, entryIndex); p->putter = offsetof(ObjectPool, entryIndex); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)EnableScriptObjectPoolEntry; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DisableScriptObjectPoolEntry; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptObjectPoolEntryCount; p->argCount = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ChooseScriptObjectPoolItem; p->argCount = 0; p++;
-    p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ReleaseScriptObjectPoolItem; p->argCount = 1; p++;
+    p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)LaunchScriptChosenPoolObject; p->argCount = 1; p++;
     p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD; p->getter = offsetof(ObjectPool, chosenObject); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptObjectPoolLaunch; p->argCount = 0; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectPool, launchSourceId); p++;
@@ -3810,14 +3810,14 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ObjectPool, target); p->putter = offsetof(ObjectPool, target); p++;
     p->type = ARG_OBJECT | CLASS_AIM_SPOT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ObjectPool, target.aimSpot); p->putter = offsetof(ObjectPool, target.aimSpot); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.point); p->putter = offsetof(ObjectPool, target.point); p->offset = offsetof(ObjectPool, target.point); p++;
-    p->type = ARG_WORD | WORD_SET_POOL_AIM_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.aimMode); p->putter = offsetof(ObjectPool, target.aimMode); p->offset = offsetof(ObjectPool, target.aimMode); p++;
+    p->type = ARG_ENUM | ENUM_POOL_AIM_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.aimMode); p->putter = offsetof(ObjectPool, target.aimMode); p->offset = offsetof(ObjectPool, target.aimMode); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.leadPolynomial); p->putter = offsetof(ObjectPool, target.leadPolynomial); p->offset = offsetof(ObjectPool, target.leadPolynomial); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.leadPolynomial); p->putter = offsetof(ObjectPool, target.leadPolynomial); p->offset = offsetof(ObjectPool, target.leadPolynomial); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.leadTime); p->putter = offsetof(ObjectPool, target.leadTime); p->offset = offsetof(ObjectPool, target.leadTime); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.reachPolynomial); p->putter = offsetof(ObjectPool, target.reachPolynomial); p->offset = offsetof(ObjectPool, target.reachPolynomial); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, target.reachRange); p->putter = offsetof(ObjectPool, target.reachRange); p->offset = offsetof(ObjectPool, target.reachRange); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptObjectPoolHeading; p->argCount = 0; p++;
-    p->type = ARG_WORD | WORD_SET_POOL_HEADING; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading); p->putter = offsetof(ObjectPool, heading); p->offset = offsetof(ObjectPool, heading); p++;
+    p->type = ARG_ENUM | ENUM_POOL_HEADING; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading); p->putter = offsetof(ObjectPool, heading); p->offset = offsetof(ObjectPool, heading); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectPool, headingSourceId); p++;
     p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ObjectPool, heading.object); p->putter = offsetof(ObjectPool, heading.object); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading.pitch); p->putter = offsetof(ObjectPool, heading.pitch); p->offset = offsetof(ObjectPool, heading.pitch); p++;
@@ -3825,10 +3825,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, heading.speed); p->putter = offsetof(ObjectPool, heading.speed); p->offset = offsetof(ObjectPool, heading.speed); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ObjectPool, frameId); p++;
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD; p->getter = offsetof(ObjectPool, launchFrame); p++;
-    p->type = ARG_WORD | WORD_SET_BEE_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, mode); p->offset = offsetof(Bee, mode); p->intValue = BEE_MODE_LOOP; p++;
-    p->type = ARG_WORD | WORD_SET_BEE_STATE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, startState); p->offset = offsetof(Bee, startState); p->intValue = BEE_STATE_FLY; p++;
+    p->type = ARG_ENUM | ENUM_BEE_MODE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, mode); p->offset = offsetof(Bee, mode); p->intValue = BEE_MODE_LOOP; p++;
+    p->type = ARG_ENUM | ENUM_BEE_STATE; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, startState); p->offset = offsetof(Bee, startState); p->intValue = BEE_STATE_FLY; p++;
     // Bees and step sequences.
-    p->type = ARG_WORD | WORD_SET_BEE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Bee, state); p->putter = (sptr)SetBeeState; p++;
+    p->type = ARG_ENUM | ENUM_BEE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(Bee, state); p->putter = (sptr)SetBeeState; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, targetRadiusRange); p->putter = offsetof(Bee, targetRadiusRange); p->offset = offsetof(Bee, targetRadiusRange); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, targetHeightRange); p->putter = offsetof(Bee, targetHeightRange); p->offset = offsetof(Bee, targetHeightRange); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, tangentRadiusRange); p->putter = offsetof(Bee, tangentRadiusRange); p->offset = offsetof(Bee, tangentRadiusRange); p++;
@@ -3844,7 +3844,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Bee, triggerDistance); p->putter = offsetof(Bee, triggerDistance); p->offset = offsetof(Bee, triggerDistance); p->floatValue = 300.0f; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, coinDropCount); p->putter = offsetof(Bee, coinDropCount); p->offset = offsetof(Bee, coinDropCount); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Bee, coinDropKeepsCountdowns); p->putter = offsetof(Bee, coinDropKeepsCountdowns); p->offset = offsetof(Bee, coinDropKeepsCountdowns); p++;
-    p->type = ARG_WORD | WORD_SET_STEP_SEQUENCE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(StepSequence, state); p->putter = (sptr)SetStepSequenceState; p++;
+    p->type = ARG_ENUM | ENUM_STEP_SEQUENCE_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(StepSequence, state); p->putter = (sptr)SetStepSequenceState; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(StepSequence, cameraAnchorId); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, startPending); p->putter = offsetof(StepSequence, startPending); p->offset = offsetof(StepSequence, startPending); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, interruptBlocked); p->putter = offsetof(StepSequence, interruptBlocked); p->offset = offsetof(StepSequence, interruptBlocked); p++;
@@ -3859,14 +3859,14 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, dimsVolume); p->offset = offsetof(StepSequence, dimsVolume); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, idleKey); p->putter = offsetof(Pickup, idleKey); p->offset = offsetof(Pickup, idleKey); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, walkerTimeOffset); p->putter = offsetof(Pickup, walkerTimeOffset); p->offset = offsetof(Pickup, walkerTimeOffset); p++;
-    p->type = ARG_WORD | WORD_SET_PICKUP_STATE; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(Pickup, state); p->putter = offsetof(PickupDescriptor, setState); p++;
+    p->type = ARG_ENUM | ENUM_PICKUP_STATE; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(Pickup, state); p->putter = offsetof(PickupDescriptor, setState); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, notPooled); p->putter = offsetof(Pickup, notPooled); p->offset = offsetof(Pickup, notPooled); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, countRate); p->putter = offsetof(Pickup, countRate); p->offset = offsetof(Pickup, countRate); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, collectible); p->putter = offsetof(Pickup, collectible); p->offset = offsetof(Pickup, collectible); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CoinPickup, lifetimeMin); p->putter = offsetof(CoinPickup, lifetimeMin); p->offset = offsetof(CoinPickup, lifetimeMin); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ExtraLifePickup, lifetimeMin); p->putter = offsetof(ExtraLifePickup, lifetimeMin); p->offset = offsetof(ExtraLifePickup, lifetimeMin); p++;
     p->type = ARG_BOOL; p->flags = 0; p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, color); p->putter = offsetof(CaptionSpeaker, color); p->offset = offsetof(CaptionSpeaker, color); p++;
+    p->type = ARG_COLOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, color); p->putter = offsetof(CaptionSpeaker, color); p->offset = offsetof(CaptionSpeaker, color); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcZoom); p->putter = offsetof(CaptionSpeaker, arcZoom); p->offset = offsetof(CaptionSpeaker, arcZoom); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpDistance); p->putter = offsetof(CaptionSpeaker, closeUpDistance); p->offset = offsetof(CaptionSpeaker, closeUpDistance); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, arcBox.x); p->putter = offsetof(CaptionSpeaker, arcBox.x); p->offset = offsetof(CaptionSpeaker, arcBox.x); p++;
@@ -3876,7 +3876,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpScreenX); p->putter = offsetof(CaptionSpeaker, closeUpScreenX); p->offset = offsetof(CaptionSpeaker, closeUpScreenX); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpScreenY); p->putter = offsetof(CaptionSpeaker, closeUpScreenY); p->offset = offsetof(CaptionSpeaker, closeUpScreenY); p++;
     // Object links, key locks and oscillators.
-    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)SetObjectLinkId; p->offset = offsetof(CaptionSpeaker, linkId); p++;
+    p->type = ARG_ID; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->putter = (sptr)SetCaptionSpeakerStateGraph; p->offset = offsetof(CaptionSpeaker, stateGraphId); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpOffset); p->putter = offsetof(CaptionSpeaker, closeUpOffset); p->offset = offsetof(CaptionSpeaker, closeUpOffset); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CaptionSpeaker, closeUpRoll); p->putter = offsetof(CaptionSpeaker, closeUpRoll); p->offset = offsetof(CaptionSpeaker, closeUpRoll); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddKeyLockId; p++;
@@ -3909,7 +3909,7 @@ void FillObjectPropertyTable()
     // the chicken hunt.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AdvanceScriptMuggshotBossPhase; p->argCount = 0; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetMuggshotBossLevelFactor; p++;
-    p->type = ARG_WORD | WORD_SET_HOVER_BLASTER_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(HoverBlaster, state); p->putter = (sptr)SetHoverBlasterState; p++;
+    p->type = ARG_ENUM | ENUM_HOVER_BLASTER_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(HoverBlaster, state); p->putter = (sptr)SetHoverBlasterState; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HoverBlaster, parkable); p->putter = offsetof(HoverBlaster, parkable); p->offset = offsetof(HoverBlaster, parkable); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SpirePoint, maxHeightAbove); p->putter = offsetof(SpirePoint, maxHeightAbove); p->offset = offsetof(SpirePoint, maxHeightAbove); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SpirePoint, skipsTargetMemo); p->putter = offsetof(SpirePoint, skipsTargetMemo); p->offset = offsetof(SpirePoint, skipsTargetMemo); p++;
@@ -3922,7 +3922,7 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_PATH_CURVE_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(Rail, steerGuide); p->putter = offsetof(Rail, steerGuide); p++;
     p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_GET_FIELD; p->getter = offsetof(Turret, stateWalker); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Turret, useOwnRotation); p->putter = offsetof(Turret, useOwnRotation); p->offset = offsetof(Turret, useOwnRotation); p++;
-    p->type = ARG_WORD | WORD_SET_CAMERA_TARGET_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Turret, cameraMode); p->putter = offsetof(Turret, cameraMode); p->offset = offsetof(Turret, cameraMode); p++;
+    p->type = ARG_ENUM | ENUM_CAMERA_TARGET_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Turret, cameraMode); p->putter = offsetof(Turret, cameraMode); p->offset = offsetof(Turret, cameraMode); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Turret, lookFromKeptObject); p->putter = offsetof(Turret, lookFromKeptObject); p->offset = offsetof(Turret, lookFromKeptObject); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AddTurretLinkedId; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Turret, pitchMin); p->putter = offsetof(Turret, pitchMin); p->offset = offsetof(Turret, pitchMin); p++;
@@ -3973,9 +3973,9 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptPathFollowerEntry; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptPathFollowerActiveEntry; p->argCount = 5; p++;
     p->type = ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PathFollower, pathGraph); p->putter = offsetof(PathFollower, pathGraph); p++;
-    p->type = ARG_WORD | WORD_SET_PATH_FOLLOWER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(PathFollower, mode); p->putter = (sptr)SetPathFollowerMode; p->offset = (sptr)SetPathFollowerMode; p++;
+    p->type = ARG_ENUM | ENUM_PATH_FOLLOWER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(PathFollower, mode); p->putter = (sptr)SetPathFollowerMode; p->offset = (sptr)SetPathFollowerMode; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptPathFollower; p->argCount = 0; p++;
-    p->type = ARG_WORD | WORD_SET_PATH_FOLLOWER_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, kind); p->putter = offsetof(PathFollower, kind); p->offset = offsetof(PathFollower, kind); p++;
+    p->type = ARG_ENUM | ENUM_PATH_FOLLOWER_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, kind); p->putter = offsetof(PathFollower, kind); p->offset = offsetof(PathFollower, kind); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, lapCount); p->putter = offsetof(PathFollower, lapCount); p->offset = offsetof(PathFollower, lapCount); p++;
     p->type = ARG_OBJECT | CLASS_MEMBER_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PathFollower, firstEmitter); p->putter = offsetof(PathFollower, firstEmitter); p++;
     p->type = ARG_OBJECT | CLASS_MEMBER_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PathFollower, secondEmitter); p->putter = offsetof(PathFollower, secondEmitter); p++;
@@ -3997,7 +3997,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.ramp.rampTime); p->putter = offsetof(RoboFalcon, ramp.ramp.rampTime); p->offset = offsetof(RoboFalcon, ramp.ramp.rampTime); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RoboFalcon, ramp.maxAccel); p->putter = offsetof(RoboFalcon, ramp.maxAccel); p->offset = offsetof(RoboFalcon, ramp.maxAccel); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptRoboFalconPath; p->argCount = 2; p++;
-    p->type = ARG_WORD | WORD_SET_TURRET_VAN_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretVan, walkerMode); p->putter = (sptr)SetTurretVanMode; p++;
+    p->type = ARG_ENUM | ENUM_TURRET_VAN_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(TurretVan, walkerMode); p->putter = (sptr)SetTurretVanMode; p++;
     // Entry queues and their entries by kind; screen flashes.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)BindScriptEntryQueueToObject; p->argCount = 1; p++;
@@ -4017,16 +4017,16 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EntryQueue, takesPadSelect); p->putter = offsetof(EntryQueue, takesPadSelect); p->offset = offsetof(EntryQueue, takesPadSelect); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AddScriptQueueWaitLeapEndEntry; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)StartScriptScreenFlash; p->argCount = 0; p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, startColor); p->putter = offsetof(ScreenFlash, startColor); p->offset = offsetof(ScreenFlash, startColor); p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, holdColor); p->putter = offsetof(ScreenFlash, holdColor); p->offset = offsetof(ScreenFlash, holdColor); p++;
-    p->type = ARG_NONE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, endColor); p->putter = offsetof(ScreenFlash, endColor); p->offset = offsetof(ScreenFlash, endColor); p++;
+    p->type = ARG_COLOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, startColor); p->putter = offsetof(ScreenFlash, startColor); p->offset = offsetof(ScreenFlash, startColor); p++;
+    p->type = ARG_COLOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, holdColor); p->putter = offsetof(ScreenFlash, holdColor); p->offset = offsetof(ScreenFlash, holdColor); p++;
+    p->type = ARG_COLOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, endColor); p->putter = offsetof(ScreenFlash, endColor); p->offset = offsetof(ScreenFlash, endColor); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, fadeInTime); p->putter = offsetof(ScreenFlash, fadeInTime); p->offset = offsetof(ScreenFlash, fadeInTime); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, fadeOutTime); p->putter = offsetof(ScreenFlash, fadeOutTime); p->offset = offsetof(ScreenFlash, fadeOutTime); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, holdTime); p->putter = offsetof(ScreenFlash, holdTime); p->offset = offsetof(ScreenFlash, holdTime); p++;
-    p->type = ARG_WORD | WORD_SET_SCREEN_FLASH_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, mode); p->putter = offsetof(ScreenFlash, mode); p->offset = offsetof(ScreenFlash, mode); p++;
+    p->type = ARG_ENUM | ENUM_SCREEN_FLASH_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ScreenFlash, mode); p->putter = offsetof(ScreenFlash, mode); p->offset = offsetof(ScreenFlash, mode); p++;
     p->type = ARG_OBJECT | CLASS_COLLIDER; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ClockwerkBoss, weakPoint); p->putter = offsetof(ClockwerkBoss, weakPoint); p++;
     // Clockwerk, the jetpack, Mz. Ruby's rhythm timeline and the Panda King.
-    p->type = ARG_WORD | WORD_SET_CLOCKWERK_BOSS_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(ClockwerkBoss, mode); p->putter = (sptr)SetClockwerkBossMode; p++;
+    p->type = ARG_ENUM | ENUM_CLOCKWERK_BOSS_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(ClockwerkBoss, mode); p->putter = (sptr)SetClockwerkBossMode; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION; p->putter = (sptr)SetClockwerkBossLookEnabled; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlayScriptClockwerkBossHitAnimation; p->argCount = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptClockwerkBossHitAnimation; p->argCount = 1; p++;
@@ -4034,7 +4034,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Jetpack, steerY); p->putter = offsetof(Jetpack, steerY); p->offset = offsetof(Jetpack, steerY); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlaceScriptJetpackAtAnchor; p->argCount = 0; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ClockwerkHead, hitsLeft); p->putter = offsetof(ClockwerkHead, hitsLeft); p->offset = offsetof(ClockwerkHead, hitsLeft); p++;
-    p->type = ARG_WORD | WORD_SET_CLOCKWERK_HEAD_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ClockwerkHead, state); p->putter = (sptr)SetClockwerkHeadState; p->offset = offsetof(ClockwerkHead, state); p++;
+    p->type = ARG_ENUM | ENUM_CLOCKWERK_HEAD_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(ClockwerkHead, state); p->putter = (sptr)SetClockwerkHeadState; p->offset = offsetof(ClockwerkHead, state); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(MzRubyBoss, tempo); p->putter = (sptr)SetMzRubyBossTempo; p->offset = (sptr)SetMzRubyBossTempo; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(MzRubyBoss, responseDelayBeats); p->putter = (sptr)SetMzRubyBossResponseDelay; p->offset = (sptr)SetMzRubyBossResponseDelay; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptMzRubyBossPendingTimeline; p->argCount = 1; p++;
@@ -4042,7 +4042,7 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_GET_FIELD; p->getter = offsetof(MzRubyBoss, walker); p++;
     p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(MzRubyBoss, faceObject); p->putter = offsetof(MzRubyBoss, faceObject); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptMzRubyBossSyncedPlayer; p->argCount = 2; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptMzRubyBossEntry; p->argCount = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)RemoveScriptMzRubyBossSyncedPlayer; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)DecrementScriptMzRubyBossGauge; p->argCount = 0; p++;
     p->type = ARG_OBJECT | CLASS_TRANSFORM_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(MzRubyDodgeCollider, frameAnchor); p->putter = offsetof(MzRubyDodgeCollider, frameAnchor); p++;
     p->type = ARG_OBJECT | CLASS_ENTRY_QUEUE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(MzRubyDodgeCollider, entryQueue); p->putter = offsetof(MzRubyDodgeCollider, entryQueue); p++;
@@ -4053,15 +4053,15 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AppendScriptMzRubyTimelineCallStart; p->argCount = 2; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)AppendScriptMzRubyTimelineCallEnd; p->argCount = 2; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PandaKingBoss, hitCount); p->putter = offsetof(PandaKingBoss, hitCount); p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPandaKingBossValues; p->argCount = 3; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPandaKingBossHitAnimations; p->argCount = 3; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PandaKingBoss, seesTarget); p->putter = offsetof(PandaKingBoss, seesTarget); p++;
     // Hit-count colliders and decoys.
-    p->type = ARG_WORD | WORD_SET_HACKING_AVATAR_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(HackingAvatar, state); p->putter = (sptr)SetHackingAvatarState; p++;
+    p->type = ARG_ENUM | ENUM_HACKING_AVATAR_STATE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(HackingAvatar, state); p->putter = (sptr)SetHackingAvatarState; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptHackingAvatarRequest; p->argCount = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HackingAvatar, collectedCount); p->putter = offsetof(HackingAvatar, collectedCount); p->offset = offsetof(HackingAvatar, collectedCount); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HackingAvatar, hitsLeft); p->putter = offsetof(HackingAvatar, hitsLeft); p->offset = offsetof(HackingAvatar, hitsLeft); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHackingAvatarPlacePoint; p->argCount = 1; p++;
-    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptHackingAvatarItem; p->argCount = 1; p++;
+    p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlaceScriptHackingAvatarItem; p->argCount = 1; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(Decoy, hitsLeft); p->putter = offsetof(Decoy, hitsLeft); p++;
     p->type = ARG_OBJECT | CLASS_MEMBER_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(Decoy, spentListener); p->putter = offsetof(Decoy, spentListener); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TakeScriptDecoyHit; p->argCount = 2;

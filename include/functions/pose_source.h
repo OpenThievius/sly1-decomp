@@ -39,7 +39,7 @@ struct VectorKey;
 struct VectorKeyPositionCurve;
 struct World;
 
-void InitObjectBuiltinTable(void);
+void InitObjectProperties(void);
 BaseObject* CreateTypedRecord(s32 classIndex, void* world, PlacedObject* parent, s32 id, s32 scriptId);
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream);
 void ReadPropertyRecords(void* self, BufferedStream* stream);

@@ -71,13 +71,13 @@ ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args
 ScriptValue ReparentScriptObject(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptObjectDescendantOf(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptObjectIdMatch(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyQuadratic(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyWord(BaseObject* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptExtraObjectPropertyVector(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyBool(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyInt(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyFloat(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyQuadratic(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyPair(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyId(BaseObject* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCustomObjectPropertyVector(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptObjectRecordValues(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args);
@@ -88,7 +88,7 @@ ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue
 ScriptValue StopScriptPlayingSound(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FadeInScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args);
 ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args);
-ScriptValue FindScriptObjectHandle(PlacedObject* obj, s32 count, ScriptValue* args);
+ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValue* args);
@@ -173,7 +173,7 @@ ScriptValue SetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue GetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptAgentClipGroup(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptAgentAttackPart(Agent* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptAgentExtraClip(Agent* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptAgentHitClip(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue ForceScriptAgentState(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAgentSecondaryClipId(Agent* obj, s32 count, ScriptValue* args);
 ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args);
@@ -184,7 +184,7 @@ ScriptValue DetonateScriptExplosive(Explosive* obj, s32 count, ScriptValue* args
 ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args);
 ScriptValue DropScriptPlayerFromHold(Player* obj, s32 count, ScriptValue* args);
 ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args);
+ScriptValue GrabScriptPlayerClimbable(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args);
 ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* args);
@@ -205,7 +205,7 @@ ScriptValue EnableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue*
 ScriptValue DisableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptObjectPoolEntryCount(ObjectPool* obj, s32 count, ScriptValue* args);
 ScriptValue ChooseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args);
-ScriptValue ReleaseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args);
+ScriptValue LaunchScriptChosenPoolObject(ObjectPool* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptObjectPoolLaunch(ObjectPool* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptObjectPoolTarget(ObjectPool* obj, s32 count, ScriptValue* args);
 ScriptValue ClearScriptObjectPoolHeading(ObjectPool* obj, s32 count, ScriptValue* args);
@@ -251,7 +251,7 @@ ScriptValue PlaceScriptJetpackAtAnchor(Jetpack* obj, s32 count, ScriptValue* arg
 ScriptValue SetScriptMzRubyBossPendingTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue EndScriptMzRubyBossTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args);
-ScriptValue RemoveScriptMzRubyBossEntry(MzRubyBoss* obj, s32 count, ScriptValue* args);
+ScriptValue RemoveScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue DecrementScriptMzRubyBossGauge(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineNote(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineScriptEvent(MzRubyTimeline* obj, s32 count, ScriptValue* args);
@@ -259,12 +259,12 @@ ScriptValue AppendScriptMzRubyTimelineResponseStart(MzRubyTimeline* obj, s32 cou
 ScriptValue AppendScriptMzRubyTimelineResponseEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineCallStart(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineCallEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptPandaKingBossHitAnimations(PandaKingBoss* obj, s32 count, ScriptValue* args);
 ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args);
+ScriptValue PlaceScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args);
-void FillObjectPropertyTable();
+void RegisterObjectProperties();
 
 #include <property_descriptor.h>
 

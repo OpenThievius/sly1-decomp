@@ -18,6 +18,6 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim);
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt);
 void ShowPandaKingBossBar(void);
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev);
-void SetPandaKingBossValues(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit);
+void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit);
 
 #endif

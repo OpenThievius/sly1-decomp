@@ -229,7 +229,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     // Drive the linked object by the stick.
     self->drivenObject->arcBox.x = self->stickGain * self->drivenBase.x;
     self->drivenObject->arcBox.y = self->stickGain * self->drivenBase.y;
-    self->drivenObject->linkId = 0;
+    self->drivenObject->stateGraphId = 0;
 }
 
 // Shows the two counter captions while the menus and fade are clear and hides them otherwise.

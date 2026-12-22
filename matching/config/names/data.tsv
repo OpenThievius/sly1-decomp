@@ -289,156 +289,156 @@ D_00221380	g_sprintCaptionMethods	screen-element table (InitSprintCaption, Updat
 D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_checksum.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002214A0	g_worldClass	class descriptor of World (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named World methods and its parent chain is read from the descriptor)
 D_00221520	g_cameraClass	class descriptor of Camera (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Camera methods and its parent chain is read from the descriptor)
-D_002215A0	g_classRootProperties	the 2 (property id, descriptor) pairs (ids 1 and 2) in g_classPropertyLists[0], the entry of class index 0, the root
-D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_objectClass in g_classPropertyLists[1]; ObjectProperties indexes that registry by the object's class id
-D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_classPropertyLists[2]; ObjectProperties indexes that registry by the object's class id
-D_00221A50	g_colliderProperties	the 149 (property id, descriptor) pairs of class g_colliderClass in g_classPropertyLists[3]; ObjectProperties indexes that registry by the object's class id
-D_00221EF8	g_modelPartColliderProperties	the 149 (property id, descriptor) pairs of class g_modelPartColliderClass in g_classPropertyLists[0x04]; ObjectProperties indexes that registry by the object's class id
-D_002223A0	g_switchedColliderProperties	the 153 (property id, descriptor) pairs of class g_switchedColliderClass in g_classPropertyLists[5]; ObjectProperties indexes that registry by the object's class id
-D_00222868	g_turningColliderProperties	the 156 (property id, descriptor) pairs of class g_turningColliderClass in g_classPropertyLists[6]; ObjectProperties indexes that registry by the object's class id
-D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_classPropertyLists[7]; ObjectProperties indexes that registry by the object's class id
-D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_classPropertyLists[8]; ObjectProperties indexes that registry by the object's class id
-D_002238C8	g_flashlightAgentProperties	the 211 (property id, descriptor) pairs of class g_flashlightAgentClass in g_classPropertyLists[9]; ObjectProperties indexes that registry by the object's class id
-D_00223F60	g_coneAgentProperties	the 208 (property id, descriptor) pairs of class g_coneAgentClass in g_classPropertyLists[10]; ObjectProperties indexes that registry by the object's class id
-D_002245E0	g_raleighBossProperties	the 208 (property id, descriptor) pairs of class g_raleighBossClass in g_classPropertyLists[11]; ObjectProperties indexes that registry by the object's class id
-D_00224C60	g_muggshotBossProperties	the 203 (property id, descriptor) pairs of class g_muggshotBossClass in g_classPropertyLists[12]; ObjectProperties indexes that registry by the object's class id
-D_002252B8	g_pandaKingBossProperties	the 201 (property id, descriptor) pairs of class g_pandaKingBossClass in g_classPropertyLists[13]; ObjectProperties indexes that registry by the object's class id
-D_00225900	g_murrayProperties	the 201 (property id, descriptor) pairs of class g_murrayClass in g_classPropertyLists[14]; ObjectProperties indexes that registry by the object's class id
-D_00225F48	g_piranhaAgentProperties	the 198 (property id, descriptor) pairs of class g_piranhaAgentClass in g_classPropertyLists[15]; ObjectProperties indexes that registry by the object's class id
-D_00226578	g_chickenHuntAgentProperties	the 198 (property id, descriptor) pairs of class g_chickenHuntAgentClass in g_classPropertyLists[16]; ObjectProperties indexes that registry by the object's class id
-D_00226BA8	g_chickenAgentProperties	the 199 (property id, descriptor) pairs of class g_chickenAgentClass in g_classPropertyLists[17]; ObjectProperties indexes that registry by the object's class id
-D_002271E0	g_bombRoosterAgentProperties	the 198 (property id, descriptor) pairs of class g_bombRoosterAgentClass in g_classPropertyLists[18]; ObjectProperties indexes that registry by the object's class id
-D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_classPropertyLists[19]; ObjectProperties indexes that registry by the object's class id
-D_00227E88	g_hoverBlasterProperties	the 158 (property id, descriptor) pairs of class g_hoverBlasterClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
-D_00228378	g_submarineProperties	the 154 (property id, descriptor) pairs of class g_submarineClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
-D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g_turretClass in g_classPropertyLists[22]; ObjectProperties indexes that registry by the object's class id
-D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_classPropertyLists[0x17]; ObjectProperties indexes that registry by the object's class id
-D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_classPropertyLists[24]; ObjectProperties indexes that registry by the object's class id
-D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_classPropertyLists[25]; ObjectProperties indexes that registry by the object's class id
-D_00229C98	g_turretVanProperties	the 177 (property id, descriptor) pairs of class g_turretVanClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
-D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_classPropertyLists[27]; ObjectProperties indexes that registry by the object's class id
-D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_classPropertyLists[28]; ObjectProperties indexes that registry by the object's class id
-D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_classPropertyLists[29]; ObjectProperties indexes that registry by the object's class id
-D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of class g_effectOwnerClass in g_classPropertyLists[30]; ObjectProperties indexes that registry by the object's class id
-D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of class g_liquidVolumeClass in g_classPropertyLists[31]; ObjectProperties indexes that registry by the object's class id
-D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_classPropertyLists[32]; ObjectProperties indexes that registry by the object's class id
-D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_classPropertyLists[33]; ObjectProperties indexes that registry by the object's class id
-D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_classPropertyLists[0x22]; ObjectProperties indexes that registry by the object's class id
-D_0022CB48	g_dartShooterProperties	the 186 (property id, descriptor) pairs of class g_dartShooterClass in g_classPropertyLists[35]; ObjectProperties indexes that registry by the object's class id
-D_0022D118	g_roboFalconProperties	the 184 (property id, descriptor) pairs of class g_roboFalconClass in g_classPropertyLists[0x24]; ObjectProperties indexes that registry by the object's class id
-D_0022D6D8	g_contactBreakableProperties	the 183 (property id, descriptor) pairs of class g_contactBreakableClass in g_classPropertyLists[37]; ObjectProperties indexes that registry by the object's class id
-D_0022DC90	g_landMineProperties	the 184 (property id, descriptor) pairs of class g_landMineClass in g_classPropertyLists[38]; ObjectProperties indexes that registry by the object's class id
-D_0022E250	g_debrisProperties	the 153 (property id, descriptor) pairs of class g_debrisClass in g_classPropertyLists[39]; ObjectProperties indexes that registry by the object's class id
-D_0022E718	g_switchProperties	the 165 (property id, descriptor) pairs of class g_switchClass in g_classPropertyLists[40]; ObjectProperties indexes that registry by the object's class id
-D_0022EC40	g_triggerVolumeProperties	the 163 (property id, descriptor) pairs of class g_triggerVolumeClass in g_classPropertyLists[41]; ObjectProperties indexes that registry by the object's class id
-D_0022F158	g_carmelitaPerchZoneProperties	the 167 (property id, descriptor) pairs of class g_carmelitaPerchZoneClass in g_classPropertyLists[42]; ObjectProperties indexes that registry by the object's class id
-D_0022F690	g_bossBodyProperties	property list of class 0x2B (g_classPropertyLists' entry 0x2B, which ApplyObjectClassDefaults and the property lookups read by class id): the 149 entries of g_colliderProperties, entry for entry; its descriptor is g_bossBodyClass, a collider in all but its id
-D_0022FB38	g_collectibleProperties	the 152 (property id, descriptor) pairs of class g_collectibleClass in g_classPropertyLists[44]; ObjectProperties indexes that registry by the object's class id
-D_0022FFF8	g_persistentCollectibleProperties	the 152 (property id, descriptor) pairs of class g_persistentCollectibleClass in g_classPropertyLists[45]; ObjectProperties indexes that registry by the object's class id
-D_002304B8	g_clueBottleProperties	the 155 (property id, descriptor) pairs of class g_clueBottleClass in g_classPropertyLists[46]; ObjectProperties indexes that registry by the object's class id
-D_00230990	g_alarmProperties	the 158 (property id, descriptor) pairs of class g_alarmClass in g_classPropertyLists[47]; ObjectProperties indexes that registry by the object's class id
-D_00230E80	g_securityDeviceProperties	the 163 (property id, descriptor) pairs of class g_securityDeviceClass in g_classPropertyLists[48]; ObjectProperties indexes that registry by the object's class id
-D_00231398	g_laserProperties	the 167 (property id, descriptor) pairs of class g_laserClass in g_classPropertyLists[49]; ObjectProperties indexes that registry by the object's class id
-D_002318D0	g_searchlightProperties	the 167 (property id, descriptor) pairs of class g_searchlightClass in g_classPropertyLists[50]; ObjectProperties indexes that registry by the object's class id
-D_00231E08	g_floorSensorProperties	the 179 (property id, descriptor) pairs of class g_floorSensorClass in g_classPropertyLists[51]; ObjectProperties indexes that registry by the object's class id
-D_002323A0	g_teleportVolumeProperties	the 153 (property id, descriptor) pairs of class g_teleportVolumeClass in g_classPropertyLists[52]; ObjectProperties indexes that registry by the object's class id
-D_00232868	g_drawForwardingColliderProperties	the 149 (property id, descriptor) pairs of class g_drawForwardingColliderClass in g_classPropertyLists[53]; ObjectProperties indexes that registry by the object's class id
-D_00232D10	g_contactHazardProperties	the 156 (property id, descriptor) pairs of class g_contactHazardClass in g_classPropertyLists[54]; ObjectProperties indexes that registry by the object's class id
-D_002331F0	g_hazardZoneProperties	the 156 (property id, descriptor) pairs of class g_hazardZoneClass in g_classPropertyLists[0x37]; ObjectProperties indexes that registry by the object's class id
-D_002336D0	g_signalRepeaterProperties	the 152 (property id, descriptor) pairs of class g_signalRepeaterClass in g_classPropertyLists[56]; ObjectProperties indexes that registry by the object's class id
-D_00233B90	g_conveyorBeltProperties	the 150 (property id, descriptor) pairs of class g_conveyorBeltClass in g_classPropertyLists[57]; ObjectProperties indexes that registry by the object's class id
-D_00234040	g_barrelProperties	the 152 (property id, descriptor) pairs of class g_barrelClass in g_classPropertyLists[58]; ObjectProperties indexes that registry by the object's class id
-D_00234500	g_explosiveProperties	the 169 (property id, descriptor) pairs of class g_explosiveClass in g_classPropertyLists[59]; ObjectProperties indexes that registry by the object's class id
-D_00234A48	g_explosiveShotProperties	the 175 (property id, descriptor) pairs of class g_explosiveShotClass in g_classPropertyLists[60]; ObjectProperties indexes that registry by the object's class id
-D_00234FC0	g_straightShotProperties	the 178 (property id, descriptor) pairs of class g_straightShotClass in g_classPropertyLists[61]; ObjectProperties indexes that registry by the object's class id
-D_00235550	g_homingShotProperties	the 179 (property id, descriptor) pairs of class g_homingShotClass in g_classPropertyLists[62]; ObjectProperties indexes that registry by the object's class id
-D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_classPropertyLists[63]; ObjectProperties indexes that registry by the object's class id
-D_00236030	g_beeProperties	the 167 (property id, descriptor) pairs of class g_beeClass in g_classPropertyLists[64]; ObjectProperties indexes that registry by the object's class id
-D_00236568	g_ratProperties	the 160 (property id, descriptor) pairs of class g_ratClass in g_classPropertyLists[65]; ObjectProperties indexes that registry by the object's class id
-D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_crabClass in g_classPropertyLists[66]; ObjectProperties indexes that registry by the object's class id
-D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_classPropertyLists[67]; ObjectProperties indexes that registry by the object's class id
-D_002373E0	g_spawnPointProperties	the 149 (property id, descriptor) pairs of class g_spawnPointClass in g_classPropertyLists[68]; ObjectProperties indexes that registry by the object's class id
-D_00237888	g_chestHuntKeyHolderProperties	the 149 (property id, descriptor) pairs of class g_chestHuntKeyHolderClass in g_classPropertyLists[69]; ObjectProperties indexes that registry by the object's class id
-D_00237D30	g_dartProperties	the 155 (property id, descriptor) pairs of class g_dartClass in g_classPropertyLists[70]; ObjectProperties indexes that registry by the object's class id
-D_00238208	g_carmelitaProperties	the 156 (property id, descriptor) pairs of class g_carmelitaClass in g_classPropertyLists[71]; ObjectProperties indexes that registry by the object's class id
-D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of class g_tikiTorchClass in g_classPropertyLists[72]; ObjectProperties indexes that registry by the object's class id
-D_00238B90	g_contactlessColliderProperties	the 152 (property id, descriptor) pairs of class g_contactlessColliderClass (CLASS_CONTACTLESS_COLLIDER, 0x49) in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
-D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
-D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
-D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
-D_00239E98	g_particleSystemProperties	the 127 (property id, descriptor) pairs of class g_particleSystemClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
-D_0023A290	g_cameraShotProperties	the 133 (property id, descriptor) pairs of class g_cameraShotClass in g_classPropertyLists[78]; ObjectProperties indexes that registry by the object's class id
-D_0023A6B8	g_boneProperties	property list of class 0x4F (g_classPropertyLists' entry 0x4F): the 127 entries of g_placedObjectProperties, entry for entry; its descriptor is g_boneClass
-D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of class g_effectSpawnerClass in g_classPropertyLists[80]; ObjectProperties indexes that registry by the object's class id
-D_0023B0F0	g_lightProperties	the 149 (property id, descriptor) pairs of class g_lightClass in g_classPropertyLists[81]; ObjectProperties indexes that registry by the object's class id
-D_0023B598	g_drawForwardingObjectProperties	the 127 (property id, descriptor) pairs of class g_drawForwardingObjectClass in g_classPropertyLists[82]; ObjectProperties indexes that registry by the object's class id
-D_0023B990	g_objectGroupProperties	the 127 (property id, descriptor) pairs of class g_objectGroupClass in g_classPropertyLists[83]; ObjectProperties indexes that registry by the object's class id
-D_0023BD88	g_skyDomeProperties	the 128 (property id, descriptor) pairs of class g_skyDomeClass in g_classPropertyLists[84]; ObjectProperties indexes that registry by the object's class id
-D_0023C188	g_pickupProperties	the 133 (property id, descriptor) pairs of class g_pickupClass in g_classPropertyLists[85]; ObjectProperties indexes that registry by the object's class id
-D_0023C5B0	g_luckyCharmPickupProperties	the 133 (property id, descriptor) pairs of class g_luckyCharmPickupClass in g_classPropertyLists[86]; ObjectProperties indexes that registry by the object's class id
-D_0023C9D8	g_extraLifePickupProperties	the 134 (property id, descriptor) pairs of class g_extraLifePickupClass in g_classPropertyLists[87]; ObjectProperties indexes that registry by the object's class id
-D_0023CE08	g_coinPickupProperties	the 134 (property id, descriptor) pairs of class g_coinPickupClass in g_classPropertyLists[88]; ObjectProperties indexes that registry by the object's class id
-D_0023D238	g_treasureKeyProperties	the 133 (property id, descriptor) pairs of class g_treasureKeyClass in g_classPropertyLists[89]; ObjectProperties indexes that registry by the object's class id
-D_0023D660	g_sprintHourglassProperties	the 134 (property id, descriptor) pairs of class g_sprintHourglassClass in g_classPropertyLists[90]; ObjectProperties indexes that registry by the object's class id
-D_0023DA90	g_nitroPickupProperties	the 133 (property id, descriptor) pairs of class g_nitroPickupClass in g_classPropertyLists[91]; ObjectProperties indexes that registry by the object's class id
-D_0023DEB8	g_padlockProperties	the 127 (property id, descriptor) pairs of class g_padlockClass in g_classPropertyLists[92]; ObjectProperties indexes that registry by the object's class id
-D_0023E2B0	g_keyLockProperties	the 130 (property id, descriptor) pairs of class g_keyLockClass in g_classPropertyLists[93]; ObjectProperties indexes that registry by the object's class id
-D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of class g_chainLinkClass in g_classPropertyLists[94]; ObjectProperties indexes that registry by the object's class id
-D_0023EAF8	g_chestHuntManagerProperties	the 160 (property id, descriptor) pairs of class g_chestHuntManagerClass in g_classPropertyLists[95]; ObjectProperties indexes that registry by the object's class id
-D_0023EFF8	g_flashlightBeamProperties	the 128 (property id, descriptor) pairs of class g_flashlightBeamClass in g_classPropertyLists[96]; ObjectProperties indexes that registry by the object's class id
-D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_classPropertyLists[97]; ObjectProperties indexes that registry by the object's class id
-D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_classPropertyLists[98]; ObjectProperties indexes that registry by the object's class id
-D_0023FC00	g_cameraZoneProperties	the 163 (property id, descriptor) pairs of class g_cameraZoneClass in g_classPropertyLists[99]; ObjectProperties indexes that registry by the object's class id
-D_00240118	g_carmelitaAttackPatternProperties	the 136 (property id, descriptor) pairs of class g_carmelitaAttackPatternClass in g_classPropertyLists[100]; ObjectProperties indexes that registry by the object's class id
-D_00240558	g_stepSequenceProperties	the 140 (property id, descriptor) pairs of class g_stepSequenceClass in g_classPropertyLists[101]; ObjectProperties indexes that registry by the object's class id
-D_002409B8	g_captionSpeakerProperties	the 139 (property id, descriptor) pairs of class g_captionSpeakerClass in g_classPropertyLists[102]; ObjectProperties indexes that registry by the object's class id
-D_00240E10	g_warpPageProperties	the 127 (property id, descriptor) pairs of class g_warpPageClass in g_classPropertyLists[103]; ObjectProperties indexes that registry by the object's class id
-D_00241208	g_chickenHuntManagerProperties	the 149 (property id, descriptor) pairs of class g_chickenHuntManagerClass in g_classPropertyLists[104]; ObjectProperties indexes that registry by the object's class id
-D_002416B0	g_hideoutProperties	the 127 (property id, descriptor) pairs of class g_hideoutClass in g_classPropertyLists[105]; ObjectProperties indexes that registry by the object's class id
-D_00241AA8	g_souvenirDisplayProperties	the 127 (property id, descriptor) pairs of class g_souvenirDisplayClass in g_classPropertyLists[106]; ObjectProperties indexes that registry by the object's class id
-D_00241EA0	g_codeChecksumProperties	the 127 (property id, descriptor) pairs of class g_codeChecksumClass in g_classPropertyLists[107]; ObjectProperties indexes that registry by the object's class id
-D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_worldClass in g_classPropertyLists[108]; ObjectProperties indexes that registry by the object's class id
-D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_cameraClass in g_classPropertyLists[109]; ObjectProperties indexes that registry by the object's class id
-D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of class g_pathCurveObjectClass in g_classPropertyLists[110]; ObjectProperties indexes that registry by the object's class id
-D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_classPropertyLists[111]; ObjectProperties indexes that registry by the object's class id
-D_002427E0	g_climbableProperties	the 30 (property id, descriptor) pairs of class g_climbableClass in g_classPropertyLists[112]; ObjectProperties indexes that registry by the object's class id
-D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_classPropertyLists[0x71]; ObjectProperties indexes that registry by the object's class id
-D_002429B0	g_perchCurveProperties	the 21 (property id, descriptor) pairs of class g_perchCurveClass in g_classPropertyLists[114]; ObjectProperties indexes that registry by the object's class id
-D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of class g_transformObjectClass in g_classPropertyLists[115]; ObjectProperties indexes that registry by the object's class id
-D_00242B20	g_arrivalPointProperties	the 35 (property id, descriptor) pairs of class g_arrivalPointClass in g_classPropertyLists[116]; ObjectProperties indexes that registry by the object's class id
-D_00242C38	g_aimSpotProperties	the 28 (property id, descriptor) pairs of class g_aimSpotClass in g_classPropertyLists[0x75]; ObjectProperties indexes that registry by the object's class id
-D_00242D18	g_hookSpotProperties	the 35 (property id, descriptor) pairs of class g_hookSpotClass in g_classPropertyLists[0x76]; ObjectProperties indexes that registry by the object's class id
-D_00242E30	g_memberObjectProperties	the 25 (property id, descriptor) pairs of class g_memberObjectClass in g_classPropertyLists[119]; ObjectProperties indexes that registry by the object's class id
-D_00242EF8	g_groupMembersProperties	the 27 (property id, descriptor) pairs of class g_groupMembersClass in g_classPropertyLists[120]; ObjectProperties indexes that registry by the object's class id
-D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of class g_recordMemberClass in g_classPropertyLists[121]; ObjectProperties indexes that registry by the object's class id
-D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_classPropertyLists[122]; ObjectProperties indexes that registry by the object's class id
-D_00243418	g_zoneShapeProperties	the 26 (property id, descriptor) pairs of class g_zoneShapeClass in g_classPropertyLists[0x7B]; ObjectProperties indexes that registry by the object's class id
-D_002434E8	g_ratHoleProperties	the 26 (property id, descriptor) pairs of class g_ratHoleClass in g_classPropertyLists[0x7C]; ObjectProperties indexes that registry by the object's class id
-D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_classPropertyLists[125]; ObjectProperties indexes that registry by the object's class id
-D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_classPropertyLists[126]; ObjectProperties indexes that registry by the object's class id
-D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_classPropertyLists[127]; ObjectProperties indexes that registry by the object's class id
-D_00243870	g_leapTargetPointProperties	the 25 (property id, descriptor) pairs of class g_leapTargetPointClass in g_classPropertyLists[0x80]; ObjectProperties indexes that registry by the object's class id
-D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of class g_spirePointClass in g_classPropertyLists[129]; ObjectProperties indexes that registry by the object's class id
-D_00243A00	g_binocucomLabelProperties	the 23 (property id, descriptor) pairs of class g_binocucomLabelClass in g_classPropertyLists[130]; ObjectProperties indexes that registry by the object's class id
-D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_classPropertyLists[131]; ObjectProperties indexes that registry by the object's class id
-D_00243BC0	g_blendAnimationProperties	the 33 (property id, descriptor) pairs of class g_blendAnimationClass in g_classPropertyLists[132]; ObjectProperties indexes that registry by the object's class id
-D_00243CC8	g_emptyObjectProperties	property list of class 0x85 (g_classPropertyLists' entry 0x85): the 21 entries of g_objectProperties, entry for entry; its descriptor is g_emptyObjectClass, an unused class
-D_00243D70	g_visibilityAreaTreeProperties	the 21 (property id, descriptor) pairs of class g_visibilityAreaTreeClass in g_classPropertyLists[134]; ObjectProperties indexes that registry by the object's class id
-D_00243E18	g_activationGroupProperties	the 22 (property id, descriptor) pairs of class g_activationGroupClass in g_classPropertyLists[0x87]; ObjectProperties indexes that registry by the object's class id
-D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_classPropertyLists[136]; ObjectProperties indexes that registry by the object's class id
-D_00243F80	g_guardSquadProperties	the 23 (property id, descriptor) pairs of class g_guardSquadClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
-D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs of class g_pointGraphObjectClass in g_classPropertyLists[138]; ObjectProperties indexes that registry by the object's class id
-D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of class g_aimBlendGridClass in g_classPropertyLists[139]; ObjectProperties indexes that registry by the object's class id
-D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_classPropertyLists[140]; ObjectProperties indexes that registry by the object's class id
-D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of class g_oscillatorClass in g_classPropertyLists[141]; ObjectProperties indexes that registry by the object's class id
-D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_classPropertyLists[142]; ObjectProperties indexes that registry by the object's class id
-D_002445A0	g_entryQueueProperties	the 38 (property id, descriptor) pairs of class g_entryQueueClass in g_classPropertyLists[143]; ObjectProperties indexes that registry by the object's class id
-D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_classPropertyLists[144]; ObjectProperties indexes that registry by the object's class id
-D_002447A8	g_screenFlashProperties	the 29 (property id, descriptor) pairs of class g_screenFlashClass in g_classPropertyLists[0x91]; ObjectProperties indexes that registry by the object's class id
-D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_classPropertyLists[146]; ObjectProperties indexes that registry by the object's class id
-D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_classPropertyLists[147]; ObjectProperties indexes that registry by the object's class id
-D_00244950	g_classPropertyLists	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
-D_00244DFC	g_scriptEventArgKinds	the argument kinds of each script event (ScriptArgKind words: ARG_FLOAT for the update's time step, ARG_OBJECT for most, ARG_ID, ARG_INT, ARG_WORD) that TriggerScriptEvent passes to BuildScriptListFromValues at the offset g_scriptEventArgKindOffsets gives
+D_002215A0	g_classRootProperties	the 2 (property id, descriptor) pairs (ids 1 and 2) in g_propertyRegistry[0], the entry of class index 0, the root
+D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_objectClass in g_propertyRegistry[1]; ObjectProperties indexes that registry by the object's class id
+D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_propertyRegistry[2]; ObjectProperties indexes that registry by the object's class id
+D_00221A50	g_colliderProperties	the 149 (property id, descriptor) pairs of class g_colliderClass in g_propertyRegistry[3]; ObjectProperties indexes that registry by the object's class id
+D_00221EF8	g_modelPartColliderProperties	the 149 (property id, descriptor) pairs of class g_modelPartColliderClass in g_propertyRegistry[0x04]; ObjectProperties indexes that registry by the object's class id
+D_002223A0	g_switchedColliderProperties	the 153 (property id, descriptor) pairs of class g_switchedColliderClass in g_propertyRegistry[5]; ObjectProperties indexes that registry by the object's class id
+D_00222868	g_turningColliderProperties	the 156 (property id, descriptor) pairs of class g_turningColliderClass in g_propertyRegistry[6]; ObjectProperties indexes that registry by the object's class id
+D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_propertyRegistry[7]; ObjectProperties indexes that registry by the object's class id
+D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_propertyRegistry[8]; ObjectProperties indexes that registry by the object's class id
+D_002238C8	g_flashlightAgentProperties	the 211 (property id, descriptor) pairs of class g_flashlightAgentClass in g_propertyRegistry[9]; ObjectProperties indexes that registry by the object's class id
+D_00223F60	g_coneAgentProperties	the 208 (property id, descriptor) pairs of class g_coneAgentClass in g_propertyRegistry[10]; ObjectProperties indexes that registry by the object's class id
+D_002245E0	g_raleighBossProperties	the 208 (property id, descriptor) pairs of class g_raleighBossClass in g_propertyRegistry[11]; ObjectProperties indexes that registry by the object's class id
+D_00224C60	g_muggshotBossProperties	the 203 (property id, descriptor) pairs of class g_muggshotBossClass in g_propertyRegistry[12]; ObjectProperties indexes that registry by the object's class id
+D_002252B8	g_pandaKingBossProperties	the 201 (property id, descriptor) pairs of class g_pandaKingBossClass in g_propertyRegistry[13]; ObjectProperties indexes that registry by the object's class id
+D_00225900	g_murrayProperties	the 201 (property id, descriptor) pairs of class g_murrayClass in g_propertyRegistry[14]; ObjectProperties indexes that registry by the object's class id
+D_00225F48	g_piranhaAgentProperties	the 198 (property id, descriptor) pairs of class g_piranhaAgentClass in g_propertyRegistry[15]; ObjectProperties indexes that registry by the object's class id
+D_00226578	g_chickenHuntAgentProperties	the 198 (property id, descriptor) pairs of class g_chickenHuntAgentClass in g_propertyRegistry[16]; ObjectProperties indexes that registry by the object's class id
+D_00226BA8	g_chickenAgentProperties	the 199 (property id, descriptor) pairs of class g_chickenAgentClass in g_propertyRegistry[17]; ObjectProperties indexes that registry by the object's class id
+D_002271E0	g_bombRoosterAgentProperties	the 198 (property id, descriptor) pairs of class g_bombRoosterAgentClass in g_propertyRegistry[18]; ObjectProperties indexes that registry by the object's class id
+D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_propertyRegistry[19]; ObjectProperties indexes that registry by the object's class id
+D_00227E88	g_hoverBlasterProperties	the 158 (property id, descriptor) pairs of class g_hoverBlasterClass in g_propertyRegistry[20]; ObjectProperties indexes that registry by the object's class id
+D_00228378	g_submarineProperties	the 154 (property id, descriptor) pairs of class g_submarineClass in g_propertyRegistry[21]; ObjectProperties indexes that registry by the object's class id
+D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g_turretClass in g_propertyRegistry[22]; ObjectProperties indexes that registry by the object's class id
+D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_propertyRegistry[0x17]; ObjectProperties indexes that registry by the object's class id
+D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_propertyRegistry[24]; ObjectProperties indexes that registry by the object's class id
+D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_propertyRegistry[25]; ObjectProperties indexes that registry by the object's class id
+D_00229C98	g_turretVanProperties	the 177 (property id, descriptor) pairs of class g_turretVanClass in g_propertyRegistry[26]; ObjectProperties indexes that registry by the object's class id
+D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_propertyRegistry[27]; ObjectProperties indexes that registry by the object's class id
+D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_propertyRegistry[28]; ObjectProperties indexes that registry by the object's class id
+D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_propertyRegistry[29]; ObjectProperties indexes that registry by the object's class id
+D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of class g_effectOwnerClass in g_propertyRegistry[30]; ObjectProperties indexes that registry by the object's class id
+D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of class g_liquidVolumeClass in g_propertyRegistry[31]; ObjectProperties indexes that registry by the object's class id
+D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_propertyRegistry[32]; ObjectProperties indexes that registry by the object's class id
+D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_propertyRegistry[33]; ObjectProperties indexes that registry by the object's class id
+D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_propertyRegistry[0x22]; ObjectProperties indexes that registry by the object's class id
+D_0022CB48	g_dartShooterProperties	the 186 (property id, descriptor) pairs of class g_dartShooterClass in g_propertyRegistry[35]; ObjectProperties indexes that registry by the object's class id
+D_0022D118	g_roboFalconProperties	the 184 (property id, descriptor) pairs of class g_roboFalconClass in g_propertyRegistry[0x24]; ObjectProperties indexes that registry by the object's class id
+D_0022D6D8	g_contactBreakableProperties	the 183 (property id, descriptor) pairs of class g_contactBreakableClass in g_propertyRegistry[37]; ObjectProperties indexes that registry by the object's class id
+D_0022DC90	g_landMineProperties	the 184 (property id, descriptor) pairs of class g_landMineClass in g_propertyRegistry[38]; ObjectProperties indexes that registry by the object's class id
+D_0022E250	g_debrisProperties	the 153 (property id, descriptor) pairs of class g_debrisClass in g_propertyRegistry[39]; ObjectProperties indexes that registry by the object's class id
+D_0022E718	g_switchProperties	the 165 (property id, descriptor) pairs of class g_switchClass in g_propertyRegistry[40]; ObjectProperties indexes that registry by the object's class id
+D_0022EC40	g_triggerVolumeProperties	the 163 (property id, descriptor) pairs of class g_triggerVolumeClass in g_propertyRegistry[41]; ObjectProperties indexes that registry by the object's class id
+D_0022F158	g_carmelitaPerchZoneProperties	the 167 (property id, descriptor) pairs of class g_carmelitaPerchZoneClass in g_propertyRegistry[42]; ObjectProperties indexes that registry by the object's class id
+D_0022F690	g_bossBodyProperties	property list of class 0x2B (g_propertyRegistry' entry 0x2B, which ApplyObjectClassDefaults and the property lookups read by class id): the 149 entries of g_colliderProperties, entry for entry; its descriptor is g_bossBodyClass, a collider in all but its id
+D_0022FB38	g_collectibleProperties	the 152 (property id, descriptor) pairs of class g_collectibleClass in g_propertyRegistry[44]; ObjectProperties indexes that registry by the object's class id
+D_0022FFF8	g_persistentCollectibleProperties	the 152 (property id, descriptor) pairs of class g_persistentCollectibleClass in g_propertyRegistry[45]; ObjectProperties indexes that registry by the object's class id
+D_002304B8	g_clueBottleProperties	the 155 (property id, descriptor) pairs of class g_clueBottleClass in g_propertyRegistry[46]; ObjectProperties indexes that registry by the object's class id
+D_00230990	g_alarmProperties	the 158 (property id, descriptor) pairs of class g_alarmClass in g_propertyRegistry[47]; ObjectProperties indexes that registry by the object's class id
+D_00230E80	g_securityDeviceProperties	the 163 (property id, descriptor) pairs of class g_securityDeviceClass in g_propertyRegistry[48]; ObjectProperties indexes that registry by the object's class id
+D_00231398	g_laserProperties	the 167 (property id, descriptor) pairs of class g_laserClass in g_propertyRegistry[49]; ObjectProperties indexes that registry by the object's class id
+D_002318D0	g_searchlightProperties	the 167 (property id, descriptor) pairs of class g_searchlightClass in g_propertyRegistry[50]; ObjectProperties indexes that registry by the object's class id
+D_00231E08	g_floorSensorProperties	the 179 (property id, descriptor) pairs of class g_floorSensorClass in g_propertyRegistry[51]; ObjectProperties indexes that registry by the object's class id
+D_002323A0	g_teleportVolumeProperties	the 153 (property id, descriptor) pairs of class g_teleportVolumeClass in g_propertyRegistry[52]; ObjectProperties indexes that registry by the object's class id
+D_00232868	g_drawForwardingColliderProperties	the 149 (property id, descriptor) pairs of class g_drawForwardingColliderClass in g_propertyRegistry[53]; ObjectProperties indexes that registry by the object's class id
+D_00232D10	g_contactHazardProperties	the 156 (property id, descriptor) pairs of class g_contactHazardClass in g_propertyRegistry[54]; ObjectProperties indexes that registry by the object's class id
+D_002331F0	g_hazardZoneProperties	the 156 (property id, descriptor) pairs of class g_hazardZoneClass in g_propertyRegistry[0x37]; ObjectProperties indexes that registry by the object's class id
+D_002336D0	g_signalRepeaterProperties	the 152 (property id, descriptor) pairs of class g_signalRepeaterClass in g_propertyRegistry[56]; ObjectProperties indexes that registry by the object's class id
+D_00233B90	g_conveyorBeltProperties	the 150 (property id, descriptor) pairs of class g_conveyorBeltClass in g_propertyRegistry[57]; ObjectProperties indexes that registry by the object's class id
+D_00234040	g_barrelProperties	the 152 (property id, descriptor) pairs of class g_barrelClass in g_propertyRegistry[58]; ObjectProperties indexes that registry by the object's class id
+D_00234500	g_explosiveProperties	the 169 (property id, descriptor) pairs of class g_explosiveClass in g_propertyRegistry[59]; ObjectProperties indexes that registry by the object's class id
+D_00234A48	g_explosiveShotProperties	the 175 (property id, descriptor) pairs of class g_explosiveShotClass in g_propertyRegistry[60]; ObjectProperties indexes that registry by the object's class id
+D_00234FC0	g_straightShotProperties	the 178 (property id, descriptor) pairs of class g_straightShotClass in g_propertyRegistry[61]; ObjectProperties indexes that registry by the object's class id
+D_00235550	g_homingShotProperties	the 179 (property id, descriptor) pairs of class g_homingShotClass in g_propertyRegistry[62]; ObjectProperties indexes that registry by the object's class id
+D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_propertyRegistry[63]; ObjectProperties indexes that registry by the object's class id
+D_00236030	g_beeProperties	the 167 (property id, descriptor) pairs of class g_beeClass in g_propertyRegistry[64]; ObjectProperties indexes that registry by the object's class id
+D_00236568	g_ratProperties	the 160 (property id, descriptor) pairs of class g_ratClass in g_propertyRegistry[65]; ObjectProperties indexes that registry by the object's class id
+D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_crabClass in g_propertyRegistry[66]; ObjectProperties indexes that registry by the object's class id
+D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_propertyRegistry[67]; ObjectProperties indexes that registry by the object's class id
+D_002373E0	g_spawnPointProperties	the 149 (property id, descriptor) pairs of class g_spawnPointClass in g_propertyRegistry[68]; ObjectProperties indexes that registry by the object's class id
+D_00237888	g_chestHuntKeyHolderProperties	the 149 (property id, descriptor) pairs of class g_chestHuntKeyHolderClass in g_propertyRegistry[69]; ObjectProperties indexes that registry by the object's class id
+D_00237D30	g_dartProperties	the 155 (property id, descriptor) pairs of class g_dartClass in g_propertyRegistry[70]; ObjectProperties indexes that registry by the object's class id
+D_00238208	g_carmelitaProperties	the 156 (property id, descriptor) pairs of class g_carmelitaClass in g_propertyRegistry[71]; ObjectProperties indexes that registry by the object's class id
+D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of class g_tikiTorchClass in g_propertyRegistry[72]; ObjectProperties indexes that registry by the object's class id
+D_00238B90	g_contactlessColliderProperties	the 152 (property id, descriptor) pairs of class g_contactlessColliderClass (CLASS_CONTACTLESS_COLLIDER, 0x49) in g_propertyRegistry[73]; ObjectProperties indexes that registry by the object's class id
+D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_propertyRegistry[74]; ObjectProperties indexes that registry by the object's class id
+D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_propertyRegistry[75]; ObjectProperties indexes that registry by the object's class id
+D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_propertyRegistry[76]; ObjectProperties indexes that registry by the object's class id
+D_00239E98	g_particleSystemProperties	the 127 (property id, descriptor) pairs of class g_particleSystemClass in g_propertyRegistry[77]; ObjectProperties indexes that registry by the object's class id
+D_0023A290	g_cameraShotProperties	the 133 (property id, descriptor) pairs of class g_cameraShotClass in g_propertyRegistry[78]; ObjectProperties indexes that registry by the object's class id
+D_0023A6B8	g_boneProperties	property list of class 0x4F (g_propertyRegistry' entry 0x4F): the 127 entries of g_placedObjectProperties, entry for entry; its descriptor is g_boneClass
+D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of class g_effectSpawnerClass in g_propertyRegistry[80]; ObjectProperties indexes that registry by the object's class id
+D_0023B0F0	g_lightProperties	the 149 (property id, descriptor) pairs of class g_lightClass in g_propertyRegistry[81]; ObjectProperties indexes that registry by the object's class id
+D_0023B598	g_drawForwardingObjectProperties	the 127 (property id, descriptor) pairs of class g_drawForwardingObjectClass in g_propertyRegistry[82]; ObjectProperties indexes that registry by the object's class id
+D_0023B990	g_objectGroupProperties	the 127 (property id, descriptor) pairs of class g_objectGroupClass in g_propertyRegistry[83]; ObjectProperties indexes that registry by the object's class id
+D_0023BD88	g_skyDomeProperties	the 128 (property id, descriptor) pairs of class g_skyDomeClass in g_propertyRegistry[84]; ObjectProperties indexes that registry by the object's class id
+D_0023C188	g_pickupProperties	the 133 (property id, descriptor) pairs of class g_pickupClass in g_propertyRegistry[85]; ObjectProperties indexes that registry by the object's class id
+D_0023C5B0	g_luckyCharmPickupProperties	the 133 (property id, descriptor) pairs of class g_luckyCharmPickupClass in g_propertyRegistry[86]; ObjectProperties indexes that registry by the object's class id
+D_0023C9D8	g_extraLifePickupProperties	the 134 (property id, descriptor) pairs of class g_extraLifePickupClass in g_propertyRegistry[87]; ObjectProperties indexes that registry by the object's class id
+D_0023CE08	g_coinPickupProperties	the 134 (property id, descriptor) pairs of class g_coinPickupClass in g_propertyRegistry[88]; ObjectProperties indexes that registry by the object's class id
+D_0023D238	g_treasureKeyProperties	the 133 (property id, descriptor) pairs of class g_treasureKeyClass in g_propertyRegistry[89]; ObjectProperties indexes that registry by the object's class id
+D_0023D660	g_sprintHourglassProperties	the 134 (property id, descriptor) pairs of class g_sprintHourglassClass in g_propertyRegistry[90]; ObjectProperties indexes that registry by the object's class id
+D_0023DA90	g_nitroPickupProperties	the 133 (property id, descriptor) pairs of class g_nitroPickupClass in g_propertyRegistry[91]; ObjectProperties indexes that registry by the object's class id
+D_0023DEB8	g_padlockProperties	the 127 (property id, descriptor) pairs of class g_padlockClass in g_propertyRegistry[92]; ObjectProperties indexes that registry by the object's class id
+D_0023E2B0	g_keyLockProperties	the 130 (property id, descriptor) pairs of class g_keyLockClass in g_propertyRegistry[93]; ObjectProperties indexes that registry by the object's class id
+D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of class g_chainLinkClass in g_propertyRegistry[94]; ObjectProperties indexes that registry by the object's class id
+D_0023EAF8	g_chestHuntManagerProperties	the 160 (property id, descriptor) pairs of class g_chestHuntManagerClass in g_propertyRegistry[95]; ObjectProperties indexes that registry by the object's class id
+D_0023EFF8	g_flashlightBeamProperties	the 128 (property id, descriptor) pairs of class g_flashlightBeamClass in g_propertyRegistry[96]; ObjectProperties indexes that registry by the object's class id
+D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_propertyRegistry[97]; ObjectProperties indexes that registry by the object's class id
+D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_propertyRegistry[98]; ObjectProperties indexes that registry by the object's class id
+D_0023FC00	g_cameraZoneProperties	the 163 (property id, descriptor) pairs of class g_cameraZoneClass in g_propertyRegistry[99]; ObjectProperties indexes that registry by the object's class id
+D_00240118	g_carmelitaAttackPatternProperties	the 136 (property id, descriptor) pairs of class g_carmelitaAttackPatternClass in g_propertyRegistry[100]; ObjectProperties indexes that registry by the object's class id
+D_00240558	g_stepSequenceProperties	the 140 (property id, descriptor) pairs of class g_stepSequenceClass in g_propertyRegistry[101]; ObjectProperties indexes that registry by the object's class id
+D_002409B8	g_captionSpeakerProperties	the 139 (property id, descriptor) pairs of class g_captionSpeakerClass in g_propertyRegistry[102]; ObjectProperties indexes that registry by the object's class id
+D_00240E10	g_warpPageProperties	the 127 (property id, descriptor) pairs of class g_warpPageClass in g_propertyRegistry[103]; ObjectProperties indexes that registry by the object's class id
+D_00241208	g_chickenHuntManagerProperties	the 149 (property id, descriptor) pairs of class g_chickenHuntManagerClass in g_propertyRegistry[104]; ObjectProperties indexes that registry by the object's class id
+D_002416B0	g_hideoutProperties	the 127 (property id, descriptor) pairs of class g_hideoutClass in g_propertyRegistry[105]; ObjectProperties indexes that registry by the object's class id
+D_00241AA8	g_souvenirDisplayProperties	the 127 (property id, descriptor) pairs of class g_souvenirDisplayClass in g_propertyRegistry[106]; ObjectProperties indexes that registry by the object's class id
+D_00241EA0	g_codeChecksumProperties	the 127 (property id, descriptor) pairs of class g_codeChecksumClass in g_propertyRegistry[107]; ObjectProperties indexes that registry by the object's class id
+D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_worldClass in g_propertyRegistry[108]; ObjectProperties indexes that registry by the object's class id
+D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_cameraClass in g_propertyRegistry[109]; ObjectProperties indexes that registry by the object's class id
+D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of class g_pathCurveObjectClass in g_propertyRegistry[110]; ObjectProperties indexes that registry by the object's class id
+D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_propertyRegistry[111]; ObjectProperties indexes that registry by the object's class id
+D_002427E0	g_climbableProperties	the 30 (property id, descriptor) pairs of class g_climbableClass in g_propertyRegistry[112]; ObjectProperties indexes that registry by the object's class id
+D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_propertyRegistry[0x71]; ObjectProperties indexes that registry by the object's class id
+D_002429B0	g_perchCurveProperties	the 21 (property id, descriptor) pairs of class g_perchCurveClass in g_propertyRegistry[114]; ObjectProperties indexes that registry by the object's class id
+D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of class g_transformObjectClass in g_propertyRegistry[115]; ObjectProperties indexes that registry by the object's class id
+D_00242B20	g_arrivalPointProperties	the 35 (property id, descriptor) pairs of class g_arrivalPointClass in g_propertyRegistry[116]; ObjectProperties indexes that registry by the object's class id
+D_00242C38	g_aimSpotProperties	the 28 (property id, descriptor) pairs of class g_aimSpotClass in g_propertyRegistry[0x75]; ObjectProperties indexes that registry by the object's class id
+D_00242D18	g_hookSpotProperties	the 35 (property id, descriptor) pairs of class g_hookSpotClass in g_propertyRegistry[0x76]; ObjectProperties indexes that registry by the object's class id
+D_00242E30	g_memberObjectProperties	the 25 (property id, descriptor) pairs of class g_memberObjectClass in g_propertyRegistry[119]; ObjectProperties indexes that registry by the object's class id
+D_00242EF8	g_groupMembersProperties	the 27 (property id, descriptor) pairs of class g_groupMembersClass in g_propertyRegistry[120]; ObjectProperties indexes that registry by the object's class id
+D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of class g_recordMemberClass in g_propertyRegistry[121]; ObjectProperties indexes that registry by the object's class id
+D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_propertyRegistry[122]; ObjectProperties indexes that registry by the object's class id
+D_00243418	g_zoneShapeProperties	the 26 (property id, descriptor) pairs of class g_zoneShapeClass in g_propertyRegistry[0x7B]; ObjectProperties indexes that registry by the object's class id
+D_002434E8	g_ratHoleProperties	the 26 (property id, descriptor) pairs of class g_ratHoleClass in g_propertyRegistry[0x7C]; ObjectProperties indexes that registry by the object's class id
+D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_propertyRegistry[125]; ObjectProperties indexes that registry by the object's class id
+D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_propertyRegistry[126]; ObjectProperties indexes that registry by the object's class id
+D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_propertyRegistry[127]; ObjectProperties indexes that registry by the object's class id
+D_00243870	g_leapTargetPointProperties	the 25 (property id, descriptor) pairs of class g_leapTargetPointClass in g_propertyRegistry[0x80]; ObjectProperties indexes that registry by the object's class id
+D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of class g_spirePointClass in g_propertyRegistry[129]; ObjectProperties indexes that registry by the object's class id
+D_00243A00	g_binocucomLabelProperties	the 23 (property id, descriptor) pairs of class g_binocucomLabelClass in g_propertyRegistry[130]; ObjectProperties indexes that registry by the object's class id
+D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_propertyRegistry[131]; ObjectProperties indexes that registry by the object's class id
+D_00243BC0	g_blendAnimationProperties	the 33 (property id, descriptor) pairs of class g_blendAnimationClass in g_propertyRegistry[132]; ObjectProperties indexes that registry by the object's class id
+D_00243CC8	g_emptyObjectProperties	property list of class 0x85 (g_propertyRegistry' entry 0x85): the 21 entries of g_objectProperties, entry for entry; its descriptor is g_emptyObjectClass, an unused class
+D_00243D70	g_visibilityAreaTreeProperties	the 21 (property id, descriptor) pairs of class g_visibilityAreaTreeClass in g_propertyRegistry[134]; ObjectProperties indexes that registry by the object's class id
+D_00243E18	g_activationGroupProperties	the 22 (property id, descriptor) pairs of class g_activationGroupClass in g_propertyRegistry[0x87]; ObjectProperties indexes that registry by the object's class id
+D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_propertyRegistry[136]; ObjectProperties indexes that registry by the object's class id
+D_00243F80	g_guardSquadProperties	the 23 (property id, descriptor) pairs of class g_guardSquadClass in g_propertyRegistry[137]; ObjectProperties indexes that registry by the object's class id
+D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs of class g_pointGraphObjectClass in g_propertyRegistry[138]; ObjectProperties indexes that registry by the object's class id
+D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of class g_aimBlendGridClass in g_propertyRegistry[139]; ObjectProperties indexes that registry by the object's class id
+D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_propertyRegistry[140]; ObjectProperties indexes that registry by the object's class id
+D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of class g_oscillatorClass in g_propertyRegistry[141]; ObjectProperties indexes that registry by the object's class id
+D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_propertyRegistry[142]; ObjectProperties indexes that registry by the object's class id
+D_002445A0	g_entryQueueProperties	the 38 (property id, descriptor) pairs of class g_entryQueueClass in g_propertyRegistry[143]; ObjectProperties indexes that registry by the object's class id
+D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_propertyRegistry[144]; ObjectProperties indexes that registry by the object's class id
+D_002447A8	g_screenFlashProperties	the 29 (property id, descriptor) pairs of class g_screenFlashClass in g_propertyRegistry[0x91]; ObjectProperties indexes that registry by the object's class id
+D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_propertyRegistry[146]; ObjectProperties indexes that registry by the object's class id
+D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_propertyRegistry[147]; ObjectProperties indexes that registry by the object's class id
+D_00244950	g_propertyRegistry	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
+D_00244DFC	g_scriptEventArgKinds	the argument kinds of each script event (ScriptArgKind words: ARG_FLOAT for the update's time step, ARG_OBJECT for most, ARG_ID, ARG_INT, ARG_ENUM) that TriggerScriptEvent passes to BuildScriptListFromValues at the offset g_scriptEventArgKindOffsets gives
 D_00244EC0	g_scriptEventArgKindOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's argument-kind list inside g_scriptEventArgKinds
 D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs EnsureSoundBankLoaded decodes into the key it loads each bank with
 D_00245020	g_soundEntries	table of (bank, index) pairs indexed by sound id; StartSoundEffect and EnsureSoundEntryBankLoaded read the entry's bank before starting or loading
@@ -470,13 +470,13 @@ D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateCollid
 D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
 D_00248D70	g_codeChecksumWords	the four words after g_colliderBoundsStartMax that bring the code checks to zero: each ends the range its length (g_codeChecksumSize, g_movieChecksumLength, g_codeChecksumLength, g_memoryChecksumLength) gives from its start, and its value makes the CRC-32 of the range zero
 D_00248D80	g_createScriptObjectCopyArgKinds	argument-kind list the script host function CreateScriptObjectCopy hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptFollowObjects
-D_00248D88	g_setScriptExtraObjectPropertyBoolArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyBool hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248D90	g_setScriptExtraObjectPropertyIntArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyInt hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248D98	g_setScriptExtraObjectPropertyFloatArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyFloat hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DA0	g_setScriptExtraObjectPropertyQuadraticArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyQuadratic hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DA8	g_setScriptExtraObjectPropertyPairArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyPair hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DB0	g_setScriptExtraObjectPropertyWordArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyWord hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyVector hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248D88	g_setScriptExtraObjectPropertyBoolArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyBool hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248D90	g_setScriptExtraObjectPropertyIntArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyInt hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248D98	g_setScriptExtraObjectPropertyFloatArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyFloat hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DA0	g_setScriptExtraObjectPropertyQuadraticArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyQuadratic hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DA8	g_setScriptExtraObjectPropertyPairArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyPair hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DB0	g_setScriptExtraObjectPropertyWordArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyId hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248DB8	g_setScriptExtraObjectPropertyVectorArgKinds	argument-kind list the script host function SetScriptCustomObjectPropertyVector hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DC0	g_setScriptValueAttachmentArgKinds	argument-kind list the script host function SetScriptValueAttachment hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD0	g_setScriptElementsScrollScaleArgKinds	argument-kind list the script host function SetScriptElementsScrollScale hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248DD8	g_startScriptSoundWithParamsArgKinds	argument-kind list the script host function StartScriptSoundWithParams hands to StoreScriptArguments (object_host_functions.cpp)
@@ -497,7 +497,7 @@ D_00248EB8	g_setScriptMusicParamArgKinds	argument-kind list the script host func
 D_00248EC0	g_readBackScriptMusicParamArgKinds	argument-kind list the script host function ReadBackScriptMusicParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by LaunchScriptPlayerOnArc
-D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightGuardLookId, AddScriptVaultReactionKey
+D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentHitClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightGuardLookId, AddScriptVaultReactionKey
 D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host function AddScriptAgentClipGroup hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
 D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host function AddScriptObjectPoolEntry hands to StoreScriptArguments (object_host_functions.cpp)
@@ -514,7 +514,7 @@ D_00248F98	g_addScriptMzRubyBossSyncedPlayerArgKinds	argument-kind list the scri
 D_00248FA0	g_appendScriptMzRubyTimelineNoteArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineNote hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FB0	g_appendScriptMzRubyTimelineScriptEventArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineScriptEvent hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FC0	g_appendScriptMzRubyTimelineResponseStartArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineResponseStart hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptMzRubyTimelineResponseEnd, AppendScriptMzRubyTimelineCallStart, AppendScriptMzRubyTimelineCallEnd
-D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossHitAnimations hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FD8	g_takeScriptDecoyHitArgKinds	argument-kind list the script host function TakeScriptDecoyHit hands to StoreScriptArguments (object_host_functions.cpp)
 D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (PrintFormatted) when binding an RPC client fails
 D_00249450	g_sndSourceName	the file name "989snd.c" the IOP commands pass to g_rpcBindErrorFormat in their RPC error messages
@@ -672,7 +672,7 @@ D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnk
 D_00250580	g_unusedLeadingData	the 56 zero bytes that open .data (global_tables.cpp's first datum, before g_emptyClass); no code or data of US or PAL refers to them (no reader)
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in matching/config/us/classes.tsv)
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (PatrolStopGroup::methods, patrol_stop.h; zero in the image)
-D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
+D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors RegisterObjectProperties fills (object_host_functions.cpp)
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls g_scriptMathFunctions[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the count word of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
@@ -1798,7 +1798,7 @@ D_00275698	g_squareSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_
 D_002756A0	g_roundSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_KIND_SPOT_ROUND light (SetLightRange)
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
-D_00275714	g_scriptStreamExtras	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptValueChain) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
+D_00275714	g_scriptStreamHasDebugInfo	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptValueChain) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
 D_00275718	g_levelImageData	the front-memory buffer of the level's image data (the CLUT colors and pixels at the end of the level file): ReadLevelFileHeader allocates it from the file's first word, ReadLevelImageData fills it, and ReadImageRecordA and ReadImageRecordB add each record's data offset to it
 D_0027571C	g_levelImageDataWanted	whether this world load reads the image data: ReadLevelFileHeader sets it from its argument (RunPendingWorldLoad passes whether the level changes) or, outside a sector stream, when the key differs; ReadLevelImageData reads only when it is set
 D_00275720	g_levelImageDataSize	the size of the level's image data, the level file's first word (ReadLevelFileHeader); ReadLevelImageData reads that many bytes

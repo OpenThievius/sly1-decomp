@@ -161,7 +161,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { ScheduleScriptCall, 2, 1 },
     { SetScriptObjectEventTimer, 2, 0 },
     { AddScriptObjectProperty, 3, 0 },
-    { SetScriptExtraObjectProperty, 3, 0 },
+    { SetScriptCustomObjectProperty, 3, 0 },
     { UpdateScriptObjectProperty, 3, 0 },
     { GetScriptObjectProperty, 2, 0 },
     { FindScriptObject, 2, 0 },
@@ -2264,14 +2264,14 @@ ScriptValue SetScriptObjectEventTimer(s32 count, ScriptValue* args, ScriptScope*
 
 // What DispatchScriptObjectProperty does with the property.
 enum ScriptObjectPropertyOp {
-    SCRIPT_PROPERTY_ADD = 0x63,       // AddObjectProperty
-    SCRIPT_PROPERTY_SET_EXTRA = 0x64, // SetExtraObjectProperty
+    SCRIPT_PROPERTY_ADD = 0x63,       // AddCustomObjectProperty
+    SCRIPT_PROPERTY_SET_EXTRA = 0x64, // SetCustomObjectProperty
     SCRIPT_PROPERTY_UPDATE = 0x65,    // UpdateObjectProperty
     SCRIPT_PROPERTY_GET = 0x66        // GetObjectProperty
 };
 
 // The shared body of the four object-property built-ins: reads the object (args[0]) and the
-// property key (args[1]) and calls AddObjectProperty, SetExtraObjectProperty, UpdateObjectProperty
+// property key (args[1]) and calls AddCustomObjectProperty, SetCustomObjectProperty, UpdateObjectProperty
 // or GetObjectProperty, with args[2] as the value for the first three. The call's result is the
 // built-in's result.
 ScriptValue DispatchScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope, s32 op)
@@ -2281,10 +2281,10 @@ ScriptValue DispatchScriptObjectProperty(s32 count, ScriptValue* args, ScriptSco
     s32 key = args[1].i;
     switch (op) {
     case SCRIPT_PROPERTY_ADD:
-        result = AddObjectProperty(object, key, &args[2]);
+        result = AddCustomObjectProperty(object, key, &args[2]);
         break;
     case SCRIPT_PROPERTY_SET_EXTRA:
-        result = SetExtraObjectProperty(object, key, &args[2]);
+        result = SetCustomObjectProperty(object, key, &args[2]);
         break;
     case SCRIPT_PROPERTY_UPDATE:
         result = UpdateObjectProperty(object, key, &args[2]);
@@ -2303,7 +2303,7 @@ ScriptValue AddScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* s
 }
 
 // Script built-in: sets an extra property of an object.
-ScriptValue SetScriptExtraObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue SetScriptCustomObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return DispatchScriptObjectProperty(count, args, scope, SCRIPT_PROPERTY_SET_EXTRA);
 }

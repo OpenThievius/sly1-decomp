@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A file of data only: the property registry. For each class, by class id, the list of its
-// properties (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable
+// properties (id, then the descriptor of g_objectPropertyDescriptors that RegisterObjectProperties
 // fills at startup); then the lists of values base_object.cpp reads by the offsets of
 // g_scriptEventArgKindOffsets.
 #include "common.h"
@@ -4872,7 +4872,7 @@ extern const PropertyEntry g_stateWalkerProperties[] = {
     PROP(0x13A, 522), PROP(0x16F, 515), PROP(0x1AD, 519), PROP(0x258, 516),
     PROP(0x259, 517), PROP(0x25A, 518), PROP(0x25B, 523),
 };
-extern const PropertyRegistry g_classPropertyLists = { {
+extern const PropertyRegistry g_propertyRegistry = { {
     { 2, g_classRootProperties }, { 21, g_objectProperties }, { 127, g_placedObjectProperties }, { 149, g_colliderProperties },
     { 149, g_modelPartColliderProperties }, { 153, g_switchedColliderProperties }, { 156, g_turningColliderProperties }, { 170, g_playerProperties },
     { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_raleighBossProperties },
@@ -4910,7 +4910,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_mzRubyTimelineProperties }, { 29, g_screenFlashProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
-}, { 0, g_classPropertyLists.lists, 0x2000 },
-    { ARG_OBJECT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_ID, ARG_OBJECT, ARG_WORD, ARG_WORD, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_WORD, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } };
+}, { 0, g_propertyRegistry.lists, 0x2000 },
+    { ARG_OBJECT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_ID, ARG_OBJECT, ARG_ENUM, ARG_ENUM, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ENUM, ARG_OBJECT, ARG_INT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT, ARG_ID, ARG_OBJECT, ARG_OBJECT, ARG_OBJECT } };
 #undef PROP
 extern const s32 g_scriptEventArgKindOffsets[] = { 0, 1, 3, 4, 5, 6, 7, 9, 11, 12, 14, 17, 19, 20, 22, 26, 29, 31, 33, 34, 36, 38, 39, 40, 41, 43, 44, 45, 47, 48, 50, 0 };

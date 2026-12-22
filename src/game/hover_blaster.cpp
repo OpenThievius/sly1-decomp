@@ -186,7 +186,7 @@ static inline Mat3 MulRotationValueByMembers(const Mat3& a, const Mat3& b) retur
 
 // Steps the chain of links (once per frame): each link after the first is a point with a
 // velocity and a fixed length. Gravity is added, then in `iterations` sub-steps each link is bent
-// back to within maxBend of the one before it, damped by relDrag (against the link before) and
+// back to within maxBend of the one before it, damped by relativeDrag (against the link before) and
 // drag, pulled straight by the bend stiffness, moved and set back to its length; at the end each
 // link's object is turned along its segment.
 void SimulateChain(ChainLink* self)
@@ -270,7 +270,7 @@ void SimulateChain(ChainLink* self)
             }
             // The damping factors are capped at 1 (they are negative for a positive drag).
             f32 maxDamp = 1.0f;
-            f32 relDamp = MinF(maxDamp, -self->relDrag * subDt);
+            f32 relDamp = MinF(maxDamp, -self->relativeDrag * subDt);
             f32 damp = MinF(maxDamp, -self->drag * subDt);
             f32 bend = self->bendStiffness * angle * subDt;
             Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));

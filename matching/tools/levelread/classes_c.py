@@ -11,7 +11,7 @@ from .model import Obj
 from .registry import loader
 
 # Property index of EffectSpawnerRecord::kind (the GetOwnedSpawnRecord field descriptor at
-# src/game/object_host_functions.cpp:3274, the 422nd FillObjectPropertyTable fills).
+# src/game/object_host_functions.cpp:3274, the 422nd RegisterObjectProperties fills).
 PROP_SPAWN_RECORD_KIND = 421
 SPAWN_SHAPE_MESH = 4
 AIM_BLEND_SLOT_COUNT = 24      # include/aim_blend_grid.h

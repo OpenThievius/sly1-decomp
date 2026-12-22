@@ -135,7 +135,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 }
 
 // Sets the Panda King's three hit animations (a script host function).
-void SetPandaKingBossValues(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit)
+void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit)
 {
     self->hitAnimation = hit;
     self->altHitAnimation = altHit;

@@ -1,7 +1,7 @@
 <!-- One of the toolchain notes; README.md is their index. -->
 # Constants in one very long block
 
-func_00109488 (FillObjectPropertyTable) is 9,348 instructions of stores of
+func_00109488 (RegisterObjectProperties) is 9,348 instructions of stores of
 constants with no call and no branch: one basic block. It matched on 2026-11-12 as plain
 assignment statements ("The source form of func_00109488", next); the notes after that section
 are the history of the helper-call forms, kept for what they establish about the passes.

@@ -24,6 +24,6 @@ func_0014FEC0	AcquireDart	returns 1 if already holding one; else takes the head 
 func_00150008	ThrowHeldDart	takes the held (or aimed-at, speed 15) object out of the holder, releases its anchors and descriptor slot 0x15 hold, and launches it from the source's position along its direction at the holder's throw speed
 func_00150298	SelectEarliestDart	unless one is already held at +0x6CC, takes from every item of the list g_barrelList its FindEarliestDartInBarrel, keeps the one with the smallest state time and sets it to state 5 with SetDartState
 func_00150338	FindFirstAttachedRat	returns the first of the up to 8 objects at +0x790 that IsObjectAttached and whose state is neither 3 nor 4
-func_001503E0	AddDartShooterItem	appends an object to the class 0x23 holder's list at +0x748 (count +0x744, at most 8); the script built-in FillObjectPropertyTable calls it
+func_001503E0	AddDartShooterItem	appends an object to the class 0x23 holder's list at +0x748 (count +0x744, at most 8); the script built-in RegisterObjectProperties calls it
 func_00150408	ResetCollectedItems	zeroes the holder's collected count +0x78C and its flag +0x7B0 (the script built-in ResetScriptCollectedItems calls it)
 func_00150418	RecordCollectedItem	sets the holder's flag +0x7B0 for an object of kind 7, and appends an object of kind 0x41 that is in its list at +0x76C to the collected list at +0x790 (at most 8); the script built-in CollectScriptItem calls it

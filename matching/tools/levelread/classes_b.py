@@ -9,7 +9,7 @@ mirrored over the Obj tree, only to record which objects each one finds."""
 from . import common, props
 from .registry import loader
 
-# FillObjectPropertyTable's indexes (src/game/object_host_functions.cpp) of the properties read here.
+# RegisterObjectProperties's indexes (src/game/object_host_functions.cpp) of the properties read here.
 PROP_BEE_MODE = 948      # Bee::mode, PROP_CLASS_DEFAULT 0
 PROP_BEE_SWAP_KIND = 955  # Bee::swapKind, -1 from InitBee
 PROP_SPAWN_RECORD_KIND = 366        # EffectSpawnerRecord::kind, 0 from InitSpawnRecord

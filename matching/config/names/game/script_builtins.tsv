@@ -103,9 +103,9 @@ func_00117598	GetScriptRemainder	builtin: returns the int args[0].i % args[1].i
 func_00117610	GetScriptClock	builtin: returns the float g_gameTime, the game clock other functions stamp their state changes with
 func_00117668	ScheduleScriptCall	built-in: builds a record of a delay (the float argument) and a call of its function argument on its quoted (tag 0x11) remaining arguments, and prepends it to the list in the world's scope variable g_currentWorld->scheduledCallsKey, which RunDueDelayedScriptCalls counts down each frame and evaluates when due
 func_00117880	SetScriptObjectEventTimer	a script built-in: stores its second argument, as a float, in the object argument's event timer at 0x29C (the timer SuppressScriptEvent drops events by)
-func_00117910	DispatchScriptObjectProperty	builtin core: switch on kind 0x63..0x66 calling AddObjectProperty, SetExtraObjectProperty, UpdateObjectProperty or GetObjectProperty with the first two int arguments
-func_00117A30	AddScriptObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x63, which selects AddObjectProperty
-func_00117A60	SetScriptExtraObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x64, which selects SetExtraObjectProperty
+func_00117910	DispatchScriptObjectProperty	builtin core: switch on kind 0x63..0x66 calling AddCustomObjectProperty, SetCustomObjectProperty, UpdateObjectProperty or GetObjectProperty with the first two int arguments
+func_00117A30	AddScriptObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x63, which selects AddCustomObjectProperty
+func_00117A60	SetScriptCustomObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x64, which selects SetCustomObjectProperty
 func_00117A90	UpdateScriptObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x65, which selects UpdateObjectProperty
 func_00117AC0	GetScriptObjectProperty	builtin: calls DispatchScriptObjectProperty with kind 0x66, which selects GetObjectProperty
 func_00117AF0	MakeScriptObjectList	builds a chain with one tag 0x20 (object) node per entry of an array of count pointers, or the empty list when count is 0; the object-search built-ins use it

@@ -81,7 +81,7 @@ typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
 // 0x8D: a mesh deformer. Its entries (0xD0 bytes each) are waves and wobbles; the level
 // data adds them and sets their properties (AddOscillatorWave, AddOscillatorWobble and the
-// entry's property records, FillObjectPropertyTable). The model parts attached to it
+// entry's property records, RegisterObjectProperties). The model parts attached to it
 // (AttachPartToOscillator) draw their vertices displaced: each part's vertices get a weight and, per
 // wave, their own phase along its axis (RefreshOscillatorFrames), and once a clock time
 // EvaluateOscillator writes each entry's frame rows from the clock. The objects that float or

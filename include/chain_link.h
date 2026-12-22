@@ -33,7 +33,7 @@ struct ChainLink : PlacedObject {
                             //        SimulateChain then takes the steps' positions back from the links
     f32 bendStiffness;      // SimulateChain turns a bent step back by it times the angle
     f32 drag;               // SimulateChain takes -drag * h (at most 1) of the velocity off
-    f32 relDrag;            // the same for the velocity relative to the step before
+    f32 relativeDrag;            // the same for the velocity relative to the step before
     f32 maxBend;            // the angle a step may bend from the one before
     s32 iterations;         // the substeps SimulateChain divides the frame into
     Vec4 gravity;           // added to every free step's velocity each frame

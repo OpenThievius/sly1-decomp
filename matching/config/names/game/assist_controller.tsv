@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_00151A58	GetAssistController	returns the address of g_assistController (FillObjectPropertyTable calls it)
+func_00151A58	GetAssistController	returns the address of g_assistController (RegisterObjectProperties calls it)
 func_00151A68	ClearAssistController	zeroes the 0x24 bytes of a assist controller (ResetGameSession calls it)
 func_00151A88	ResetAssistForLevel	picks the level's assist tuning and draws the coin and extra-life countdowns from it, at the level's assist level; sets the assist controller's count ranges (4..6, 1..3), picks its table by g_saveData's progress words and g_currentLevel's flag 2, sets the level and draws its two counts from the table's ranges
 func_00151D28	ApplyLevelEntryAssist	on reloading the level just played (load flag 8) gives the lucky charms the assist level has earned; on a fresh entry clamps the level to the tuning's entry range; with flag 8 of g_worldLoadFlags raises g_saveData's 0x19E4 count (SetLuckyCharms) to the table's value for the level's band, else clamps the level to the table's range; then runs RemoveLuckyCharmPickups (LoadWorld calls it)

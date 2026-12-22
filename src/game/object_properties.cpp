@@ -26,7 +26,7 @@ struct ScriptScope;
 
 // Property ids from this one up are not in the descriptor registry: they are the object's keyed
 // (extra) properties.
-#define PROPERTY_EXTRA_ID_FIRST 0x495
+#define PROPERTY_CUSTOM_ID_FIRST 0x495
 
 // PropertyDescriptor::target's second argument: the object is wanted for a read or a write
 // [inference: ReadPropertyValue passes 0, WritePropertyValue 1].
@@ -108,13 +108,13 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
         WorldScriptEntry* entry = self->scriptEntries + i;
         entry->expr = ReadScriptValueChain(stream);
         entry->scope = NULL;
-        if (g_scriptStreamExtras) {
+        if (g_scriptStreamHasDebugInfo) {
             SkipBufferedBlock(stream);
             SkipBufferedBlock(stream);
             SkipBufferedBlock(stream);
         }
     }
-    if (g_scriptStreamExtras) {
+    if (g_scriptStreamHasDebugInfo) {
         if (nameCount > 0) {
             s32 left = nameCount;
             do SkipBufferedBlock(stream); while (--left);
@@ -173,7 +173,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 // Binary search of the property list of the object's class for key; null if absent.
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 {
-    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->head.id];
+    const PropertyList* entry = &g_propertyRegistry.lists[self->desc->head.id];
     s32 lo = 0;
     s32 hi = entry->count - 1;
     const PropertyEntry* items = entry->entries;
@@ -277,11 +277,11 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueTriple(&result, (f32*)payload);
             break;
         }
-        case ARG_NONE:
+        case ARG_COLOR:
             break;
         // Words are read as integers, object pointers as pointers
         default:
-            if (desc->type & ARG_WORD) {
+            if (desc->type & ARG_ENUM) {
                 SetScriptValueInt(&result, *(s32*)source);
             } else if (desc->type & ARG_OBJECT) {
                 SetScriptValueObject(&result, (void*)*(s32*)source);
@@ -345,13 +345,13 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueTriple(&result, payload);
             break;
         }
-        case ARG_NONE:
+        case ARG_COLOR:
             break;
         default:
             // A list kind (sign bit set) is a list the getter fills, from the object itself
             if (desc->type < 0) {
                 result = BuildScriptListFromCallback(base, desc->type & ~ARG_LIST, getter);
-            } else if (desc->type & ARG_WORD) {
+            } else if (desc->type & ARG_ENUM) {
                 getter(source, &wordResult);
                 SetScriptValueInt(&result, wordResult);
             } else if (desc->type & ARG_OBJECT) {
@@ -400,13 +400,13 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val)
         case ARG_BOOL:
             SetScriptValueBool(&probe, *(s32*)val);
             break;
-        case ARG_VECTOR: case ARG_MATRIX: case ARG_QUADRATIC: case ARG_PAIR: case ARG_TRIPLE: case ARG_NONE:
+        case ARG_VECTOR: case ARG_MATRIX: case ARG_QUADRATIC: case ARG_PAIR: case ARG_TRIPLE: case ARG_COLOR:
             break;
         CASE_INT_ARG_KINDS:
             SetScriptValueInt(&probe, *(s32*)val);
             break;
         default:
-            if (filter->type & ARG_WORD) {
+            if (filter->type & ARG_ENUM) {
                 SetScriptValueInt(&probe, *(s32*)val);
             } else if (filter->type & ARG_OBJECT) {
                 SetScriptValueObject(&probe, *(void**)val);
@@ -474,7 +474,7 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
             break;
         // Words and object pointers store the value's word, as bool does
         default:
-            if (kind & ARG_WORD) {
+            if (kind & ARG_ENUM) {
                 *(s32*)dst = arg.i;
             } else if (kind & ARG_OBJECT) {
                 *(s32*)dst = arg.i;
@@ -483,7 +483,7 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
         case ARG_BOOL:
             *(s32*)dst = arg.i;
             break;
-        case ARG_NONE:
+        case ARG_COLOR:
             break;
         }
     }
@@ -582,10 +582,10 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         case ARG_TRIPLE:
             ((PropertyPayloadSetter)setter)(target, val->p);
             break;
-        case ARG_NONE:
+        case ARG_COLOR:
             break;
         default:
-            if (desc->type & ARG_WORD) {
+            if (desc->type & ARG_ENUM) {
                 setter(target, val->i);
             } else if (desc->type & ARG_OBJECT) {
                 ((PropertyPayloadSetter)setter)(target, val->p);
@@ -600,12 +600,12 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
 // the object's keyed list.
 ScriptValue GetObjectProperty(BaseObject* object, s32 id)
 {
-    if (id < PROPERTY_EXTRA_ID_FIRST) {
+    if (id < PROPERTY_CUSTOM_ID_FIRST) {
         PropertyDescriptor* desc = FindPropertyDescriptor(object, id);
         return ReadPropertyValue(object, desc);
     }
     ScriptValue value;
-    FindKeyedValue(object->keyedList, id, &value);
+    FindKeyedValue(object->customProperties, id, &value);
     return value;
 }
 
@@ -613,28 +613,28 @@ ScriptValue GetObjectProperty(BaseObject* object, s32 id)
 // object's keyed list.
 ScriptValue UpdateObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
-    if (key < PROPERTY_EXTRA_ID_FIRST) {
+    if (key < PROPERTY_CUSTOM_ID_FIRST) {
         PropertyDescriptor* desc = FindPropertyDescriptor(object, key);
         return WritePropertyValue(object, desc, value);
     }
-    return UpdateKeyedValue(object->keyedList, key, value);
+    return UpdateKeyedValue(object->customProperties, key, value);
 }
 
 // Adds a keyed (extra) property to the object, creating the list first if needed.
-ScriptValue AddObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
+ScriptValue AddCustomObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
-    EnsureKeyedList(object);
-    return AddKeyedValue(object->keyedList, key, value);
+    EnsureCustomPropertyList(object);
+    return AddKeyedValue(object->customProperties, key, value);
 }
 
 // Sets an extra (keyed) property of the object, adding it when the key is not there yet.
-ScriptValue SetExtraObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
+ScriptValue SetCustomObjectProperty(BaseObject* object, s32 key, ScriptValue* value)
 {
-    EnsureKeyedList(object);
-    if (FindKeyedValue(object->keyedList, key, NULL)) {
-        return UpdateKeyedValue(object->keyedList, key, value);
+    EnsureCustomPropertyList(object);
+    if (FindKeyedValue(object->customProperties, key, NULL)) {
+        return UpdateKeyedValue(object->customProperties, key, value);
     }
-    return AddKeyedValue(object->keyedList, key, value);
+    return AddKeyedValue(object->customProperties, key, value);
 }
 
 // Collects count variadic arguments (8 bytes each) from the register-saved list and stores them as

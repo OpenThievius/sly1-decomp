@@ -1,11 +1,11 @@
 symbol	name	evidence
-func_0011E560	InitObjectBuiltinTable	entry 12 of the startup table g_startupInitializers: calls FillObjectPropertyTable, which fills the table g_objectPropertyDescriptors with the object built-ins (TestScriptObjectOfKind, RemoveScriptObjectFromParentList, ...)
+func_0011E560	InitObjectProperties	entry 12 of the startup table g_startupInitializers: calls RegisterObjectProperties, which fills the table g_objectPropertyDescriptors with the object built-ins (TestScriptObjectOfKind, RemoveScriptObjectFromParentList, ...)
 func_0011E580	CreateTypedRecord	allocates a record of the size in g_classDescriptorTable[type], links it into the type's list at +0x1884 + type * 4 of its context and runs the type's initializer
 func_0011E680	ApplyPropertyRecord	reads one value from the stream per the record's type and flags and stores it to a field at an offset, passes it to a setter at a table slot or a given function, or calls a multi-value setter with an array of script values
 func_0011EC40	ReadPropertyRecords	reads indices from the stream while they are not negative and applies each to the record g_objectPropertyDescriptors + (index << 5) with ApplyPropertyRecord
 func_0011ECA0	MapKeyToSlotIndex	subtracts 12 from the key and gives -1 unless the result is 0..30
 func_0011ECB8	ReadSlotObjects	reads a count of (type, key, flag) entries, makes each object with CreateTypedRecord, runs its slot 14 on the stream and files it in keyedObjects at MapKeyToSlotIndex(key) when that is valid
-func_0011EDA8	ApplyObjectClassDefaults	slot 1: walks the entries of g_classPropertyLists for the object's class id and, for each whose flags have 0x800, parses its body into a buffer and hands it to ApplyPropertyRecord with the object
+func_0011EDA8	ApplyObjectClassDefaults	slot 1: walks the entries of g_propertyRegistry for the object's class id and, for each whose flags have 0x800, parses its body into a buffer and hands it to ApplyPropertyRecord with the object
 func_0011EE70	FindCurveSegment	binary-searches the key times (a float at the start of each stride-byte record) for the segment holding the key, steps back one when exactly on a key if bit 0 of flags is set, and gives the offset in the segment, the segment length and the record pointer
 func_0011EF40	EvaluateNoPositionCurve	empty; slot 10 of g_aimPoseSourceBases, the position-curve slot whose times slot (12) is GetNoPositionCurveTimes
 func_0011EF48	GetNoPositionCurveTimes	slot 2 of the empty position curve: sets the count to 0 and the times pointer to 0

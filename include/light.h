@@ -6,7 +6,7 @@
 // (SelectVertexBatchLights), whose VU1 packets then take each picked light's own packet
 // (RefreshLightShape). A light has a kind (LightKind: directional, point, square or round spot
 // [inference]), a color in HSV, three falloff levels and angles and a range, all of them script
-// properties (FillObjectPropertyTable), and a flag (`value`) that makes it dynamic. The world
+// properties (RegisterObjectProperties), and a flag (`value`) that makes it dynamic. The world
 // creates default lights when its level has none (CreateLights), and each portrait arc makes one to
 // light the speaker it shows (CreateArcLight).
 //

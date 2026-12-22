@@ -17,7 +17,7 @@ not. Script entries are kept as the file's nodes, which a script evaluates only 
     model     the object tree the reader builds (Obj)
     registry  which loader each class has (from matching/config/us/classes.tsv) and the Python
               loaders registered under the retail loader's name
-    props     the property descriptors (FillObjectPropertyTable) and ReadPropertyRecords
+    props     the property descriptors (RegisterObjectProperties) and ReadPropertyRecords
     world     LoadWorld: the header, script entries, textures, and the object list
     common    LoadObjectProperties, LoadPlacedObject, LoadCollider and what they read
     anim      animations, state graphs, events and step sequences
