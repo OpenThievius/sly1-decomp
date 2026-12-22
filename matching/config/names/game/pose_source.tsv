@@ -98,7 +98,7 @@ func_00122C48	GetNextPoseSourceValue	walks the owner's list from this record to 
 func_00122CB0	GetIdentityPoseMatrix	original assembly; slot 7 of g_identityPoseSourceMethods: the matrix of the source at +0x8 or GetIdentityMatrix, combined with its own
 func_00122D90	GetIdentityPoseIndexedValue	returns 0.0; slot 8 of g_identityPoseSourceMethods, the indexed-value slot (GetOwnerIndexedValue, GetSnapshotIndexedValue)
 func_00122DA0	InitAimPoseSource	slot 0 of g_aimPoseSourceBases: InitPoseSource, then 1.0 at +0x1C and 0.25 at +0x20
-func_00122DE0	GetAimPoseRotation	original assembly; slot 5 of g_aimPoseSourceBases: builds its rotation with BuildBasisFromXAndZHint (as MakeScriptDirectionMatrix does) from a difference of two points scaled by a reciprocal (vdiv)
+func_00122DE0	GetAimPoseRotation	original assembly; slot 5 of g_aimPoseSourceBases: builds its rotation with BuildBasisFromXAndZHint (as MakeScriptLookAtMatrix does) from a difference of two points scaled by a reciprocal (vdiv)
 func_00122F28	ReleaseTrackPoseSource	slot 2 of g_trackPoseSourceMethods: takes itself out of the player's list at +0x44, clears the player's driven pointer if it was this record, then runs the base release
 func_00122F88	CopyTrackPoseSource	slot 1 of g_trackPoseSourceMethods: runs the common copy and restores its own player pointer and the pair at +0x20
 func_00122FE0	GetTrackPosition	slot 4 of g_trackPoseSourceMethods: evaluates the track's position curve at the player's time (advanced by the given fraction of its speed), or falls back to the owner's position when the track has none

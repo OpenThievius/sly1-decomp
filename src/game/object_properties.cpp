@@ -80,7 +80,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     s32 debugBlockCount = ReadBufferedU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
         WorldScriptEntry* entry = self->scriptEntries + i;
-        entry->expr = ReadScriptValueChain(stream);
+        entry->expr = ReadScriptList(stream);
         entry->scope = NULL;
         if (g_scriptStreamHasDebugInfo) {
             SkipBufferedBlock(stream);
@@ -97,7 +97,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
         }
     }
     self->scriptScope = NewScriptScope();
-    AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)self->scriptScope);
+    AddScriptRootScope(&g_scriptCollector, (MarkEntry*)self->scriptScope);
     // The names' keys count from 0, so this one is free
     self->scheduledCallsKey = nameCount;
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
@@ -116,7 +116,7 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
     }
     ScriptScope* scope = self->scriptEntries[index].scope;
     if (scope) {
-        AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
+        AddScriptRootScope(&g_scriptCollector, (MarkEntry*)scope);
     }
     return scope;
 }
@@ -166,7 +166,7 @@ ScriptValue BuildScriptListFromCallback(void* obj, s32 type, PropertyGetter fill
     builder.tail = NULL;
     fill(obj, &builder);
     if (builder.head) {
-        SetScriptValueChain(&result, builder.head);
+        SetScriptValueList(&result, builder.head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
     }
@@ -183,11 +183,11 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
     char* source;           // the field's address, or the object the getter is called on
     PropertyGetter getter;
     if (desc->flags & PROP_CALLABLE) {
-        ScriptHostCall* call = NewScriptHostCall();
+        ScriptBoundMethod* call = NewScriptBoundMethod();
         call->self = base;
-        call->fn = (ScriptHostFn)desc->method;
+        call->fn = (ScriptMethodFn)desc->method;
         call->count = desc->argCount;
-        SetScriptValueHostFunction(&result, (s32)call);
+        SetScriptValueMethod(&result, (s32)call);
     } else if (desc->flags & PROP_GET_FIELD) {
         if (desc->flags & PROP_IN_TARGET) {
             source = (char*)desc->target(base, PROPERTY_TARGET_READ) + desc->getter;
@@ -223,14 +223,14 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             break;
         }
         case ARG_PAIR: {
-            ScriptValuePair* payload = (ScriptValuePair*)AcquirePairPayload();
-            *payload = *(ScriptValuePair*)source;
+            ScriptFloatPair* payload = (ScriptFloatPair*)AcquirePairPayload();
+            *payload = *(ScriptFloatPair*)source;
             SetScriptValuePair(&result, (f32*)payload);
             break;
         }
         case ARG_TRIPLE: {
-            ScriptValueTriple* payload = (ScriptValueTriple*)AcquireTriplePayload();
-            *payload = *(ScriptValueTriple*)source;
+            ScriptFloatTriple* payload = (ScriptFloatTriple*)AcquireTriplePayload();
+            *payload = *(ScriptFloatTriple*)source;
             SetScriptValueTriple(&result, (f32*)payload);
             break;
         }
@@ -328,7 +328,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     desc.flags = PROP_GET_FIELD;
     desc.type = self->type;
     desc.getter = 0;    // the value itself is the field
-    ScriptValueNode* node = NewScriptValueNode();
+    ScriptCell* node = NewScriptCell();
     node->value = ReadPropertyValue(value, &desc);
     if (self->head) {
         self->tail->next = node;
@@ -344,7 +344,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
 s32 ScriptListContainsValue(ScriptValueFilter* filter, void* value)
 {
     ScriptValue probe;
-    ScriptValueNode* node = filter->list;
+    ScriptCell* node = filter->list;
     if (node) {
         switch (filter->type) {
         case ARG_FLOAT:
@@ -414,10 +414,10 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const s32* kinds,
             *(Vec4*)dst = *arg.vector;
             break;
         case ARG_PAIR:
-            *(ScriptValuePair*)dst = *arg.pair;
+            *(ScriptFloatPair*)dst = *arg.pair;
             break;
         case ARG_TRIPLE:
-            *(ScriptValueTriple*)dst = *arg.triple;
+            *(ScriptFloatTriple*)dst = *arg.triple;
             break;
         default:
             if (kind & ARG_ENUM) {
@@ -449,7 +449,7 @@ ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values
         AppendPropertyToScriptList(&list, values[i]);
     }
     if (list.head) {
-        SetScriptValueChain(&result, list.head);
+        SetScriptValueList(&result, list.head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
     }
@@ -541,7 +541,7 @@ ScriptValue GetObjectProperty(BaseObject* object, s32 id)
         return ReadPropertyValue(object, desc);
     }
     ScriptValue value;
-    FindKeyedValue(object->customProperties, id, &value);
+    LookupScriptBinding(object->customProperties, id, &value);
     return value;
 }
 
@@ -552,24 +552,24 @@ ScriptValue UpdateObjectProperty(BaseObject* object, s32 id, ScriptValue* value)
         PropertyDescriptor* desc = FindPropertyDescriptor(object, id);
         return WritePropertyValue(object, desc, value);
     }
-    return UpdateKeyedValue(object->customProperties, id, value);
+    return UpdateScriptBinding(object->customProperties, id, value);
 }
 
 // Adds a custom property that the object does not have yet.
 ScriptValue AddCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value)
 {
     EnsureCustomPropertyList(object);
-    return AddKeyedValue(object->customProperties, id, value);
+    return AddScriptBinding(object->customProperties, id, value);
 }
 
 // Sets a custom property of the object, adding it when the object does not have it.
 ScriptValue SetCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value)
 {
     EnsureCustomPropertyList(object);
-    if (FindKeyedValue(object->customProperties, id, NULL)) {
-        return UpdateKeyedValue(object->customProperties, id, value);
+    if (LookupScriptBinding(object->customProperties, id, NULL)) {
+        return UpdateScriptBinding(object->customProperties, id, value);
     }
-    return AddKeyedValue(object->customProperties, id, value);
+    return AddScriptBinding(object->customProperties, id, value);
 }
 
 // StoreScriptArguments with the destinations as arguments: the script functions of

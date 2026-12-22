@@ -1207,16 +1207,16 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 {
     ScriptValue calls;
     ScriptValue lastResult;
-    MarkPoolLiveEnds(&g_markStacks);
+    SetScriptSweepStart(&g_scriptCollector);
     LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
     if (calls.tag != SCRIPT_TAG_LIST) {
         return;
     }
     // Count each entry down; run the ones that are due and blank them
-    ScriptValueNode* node;
+    ScriptCell* node;
     s32 anyDue = 0;
     for (node = calls.node; node; node = node->next) {
-        ScriptValueNode* timeLeft = node->value.node;   // the entry: its time, then its expression
+        ScriptCell* timeLeft = node->value.node;   // the entry: its time, then its expression
         f32 remaining = timeLeft->value.f - elapsed;
         if (remaining <= 0.0f) {
             anyDue = 1;
@@ -1231,8 +1231,8 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     }
     // Drop the blanked entries and store the list back
     LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
-    ScriptValueNode* head = calls.node;
-    ScriptValueNode* prev = NULL;
+    ScriptCell* head = calls.node;
+    ScriptCell* prev = NULL;
     for (node = calls.node; node; node = node->next) {
         if (node->value.tag == SCRIPT_TAG_LIST) {
             prev = node;
@@ -1244,7 +1244,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     }
     if (head != calls.node) {
         if (head) {
-            SetScriptValueChain(&calls, head);
+            SetScriptValueList(&calls, head);
         } else {
             SetScriptValueTag(&calls, SCRIPT_TAG_EMPTY_LIST);
         }

@@ -28,8 +28,8 @@ typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 
 // What a tag 0x21 value points to (ScriptValue::host): an object's script function bound to the
 // object. EvalScriptCall calls `fn(self, count, args)` with `count` arguments; CompareScriptValues
-// compares two by `self` and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_hostCallPool,
-// NewScriptHostCall) when a script reads a PROP_CALLABLE property: the object, the descriptor's
+// compares two by `self` and `fn`. ReadPropertyValue makes one (a 12-byte entry of g_scriptMethodPool,
+// NewScriptBoundMethod) when a script reads a PROP_CALLABLE property: the object, the descriptor's
 // method and argCount. The object is any tag 0x20 value a script reads a property of
 // (GetObjectProperty, through DispatchScriptObjectProperty): an object of the BaseObject family,
 // an AnimationPlayer (class head 0x92) or a StateWalker (class head 0x93), none of a common type;
@@ -37,10 +37,10 @@ typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 // and each table's methods take their own class (TestScriptObjectOfKind a BaseObject,
 // ClearScriptAimHold a PlacedObject, the 0x92 and 0x93 tables' an AnimationPlayer or a
 // StateWalker), cast to `sptr`. So the object and fn's first parameter stay untyped.
-typedef ScriptValue (*ScriptHostFn)(void* self, s32 count, ScriptValue* args);
-struct ScriptHostCall {
+typedef ScriptValue (*ScriptMethodFn)(void* self, s32 count, ScriptValue* args);
+struct ScriptBoundMethod {
     void* self;             // the object the property was read from, of one of the three kinds above (EvalScriptCall passes it to fn, CompareScriptValues compares it)
-    ScriptHostFn fn;        // PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
+    ScriptMethodFn fn;        // PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
     s32 count;              // PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };
 
@@ -48,14 +48,14 @@ struct ScriptHostCall {
 #define SCRIPT_SCOPE_PARENT_CAPACITY 4
 
 // A scope: up to four enclosing scopes searched after its own names, and its names as a list of
-// KeyedScriptValue (key: the name, value: what it holds). 0x1C bytes from the pool g_scopePool, cleared
+// ScriptBinding (key: the name, value: what it holds). 0x1C bytes from the pool g_scriptScopePool, cleared
 // (NewScriptScope); SetScriptScopeParent gives it one enclosing scope, DefineScriptVariable adds a name,
 // FindScriptVariable looks one up (`busy` stops the search coming back through a cycle),
 // CopyScriptScope copies one.
 struct ScriptScope {
     s32 count;              // SetScriptScopeParent, FindScriptVariable, CopyScriptScope
     ScriptScope* parents[SCRIPT_SCOPE_PARENT_CAPACITY]; // SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
-    KeyedScriptValue* head; // DefineScriptVariable, FindScriptVariable, CopyScriptScope
+    ScriptBinding* head; // DefineScriptVariable, FindScriptVariable, CopyScriptScope
     s32 busy;               // FindScriptVariable
 };
 

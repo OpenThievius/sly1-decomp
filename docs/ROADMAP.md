@@ -44,7 +44,7 @@ executable: no code, names, maps or splits are taken from other projects or from
    - 29 fields of `include/` still typed `void*`, down from 54, each with a comment saying why:
      11 method slots that are 0 in every table and never called; generic lists, callback
      contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
-     `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptHostCall::self`,
+     `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptBoundMethod::self`,
      `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`,
      `UnalignedPointer::value`); the library's callback arguments and handler type words; the
      class descriptors' parent, whose two kinds a brace initializer cannot share; a table of zero

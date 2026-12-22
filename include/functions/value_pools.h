@@ -7,25 +7,25 @@
 #include "common.h"
 
 struct EntryPool;
-struct KeyedScriptValue;
 struct PoolEntryHeader;
+struct ScriptBinding;
 struct ScriptScope;
 
 void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount);
 void ShutDownEntryPool(EntryPool* pool);
-void* PopPoolFreeEntry(EntryPool* self);
-void* TakePoolEntry(EntryPool* self);
+void* PopFreePoolEntry(EntryPool* self);
+void* PopZeroedPoolEntry(EntryPool* self);
 PoolEntryHeader* GetPoolEntry(EntryPool* self, s32 index);
-void MarkPoolLiveEnd(EntryPool* self);
-void ClearPoolLiveStates(EntryPool* self);
-void ReleaseDeadPoolEntries(EntryPool* self);
+void SetPoolSweepStart(EntryPool* self);
+void ClearPoolMarks(EntryPool* self);
+void SweepPool(EntryPool* self);
 void* GetPoolEntryPayload(PoolEntryHeader* entry);
 PoolEntryHeader* GetPoolEntryHeader(u8* base);
 s32 IsPoolEntryUnmarked(void* payload);
-void MarkPoolEntryUsed(void* payload);
-void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, ScriptScope* scope);
-KeyedScriptValue* NewKeyedValue(void);
-void DestroyKeyedValue(KeyedScriptValue* node);
+void MarkPoolEntry(void* payload);
+void CopyScriptBindings(ScriptBinding* source, ScriptBinding* dest, ScriptScope* scope);
+ScriptBinding* NewScriptBinding(void);
+void DestroyScriptBinding(ScriptBinding* node);
 f32* AcquireVectorPayload(void);
 s32 AddRefVectorPayload(void* payload);
 void ReleaseVectorPayload(void* payload);

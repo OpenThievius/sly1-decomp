@@ -1,20 +1,20 @@
 symbol	name	evidence
 func_0011C128	InitEntryPool	sets stride to size+8, allocates stride*count bytes, chains every entry into the free list and clears the live list
 func_0011C1D0	ShutDownEntryPool	empty; ShutDownScriptValuePools calls it on each of the five entry pools InitScriptValuePools set up with InitEntryPool
-func_0011C1D8	PopPoolFreeEntry	takes the first entry off the pool's free list (collecting with CollectScriptPools first when empty), pushes it on the used list and returns its payload address
-func_0011C240	TakePoolEntry	takes an entry off the pool's free list (PopPoolFreeEntry) and clears it to the pool's entry size
+func_0011C1D8	PopFreePoolEntry	takes the first entry off the pool's free list (collecting with CollectScriptGarbage first when empty), pushes it on the used list and returns its payload address
+func_0011C240	PopZeroedPoolEntry	takes an entry off the pool's free list (PopFreePoolEntry) and clears it to the pool's entry size
 func_0011C288	GetPoolEntry	returns mem + index * stride
-func_0011C2A0	MarkPoolLiveEnd	copies the live list head into the live mark
-func_0011C2B0	ClearPoolLiveStates	walks the live list and zeroes each entry's state word at +4
-func_0011C2E8	ReleaseDeadPoolEntries	after the live mark, unlinks entries whose word at +4 is 0 onto the free list, calling the pool's removeCallback on each
+func_0011C2A0	SetPoolSweepStart	copies the live list head into the live mark
+func_0011C2B0	ClearPoolMarks	walks the live list and zeroes each entry's state word at +4
+func_0011C2E8	SweepPool	after the live mark, unlinks entries whose word at +4 is 0 onto the free list, calling the pool's removeCallback on each
 func_0011C3B8	GetPoolEntryPayload	returns the address 8 bytes past a pool entry's header
 func_0011C3C0	GetPoolEntryHeader	returns the address 8 bytes before a payload
-func_0011C3C8	IsPoolEntryUnmarked	returns whether the state word at +4 of a payload's entry header (GetPoolEntryHeader) is 0, the word MarkPoolEntryUsed sets to 1; DrainMarkStacks tests it before marking
-func_0011C3F0	MarkPoolEntryUsed	sets the state word at +4 of the entry header of a payload to 1, the word ReleaseDeadPoolEntries tests
-func_0011C418	CopyKeyedValueChain	copies the key, clones the value with CloneValue and recurses over next, making a new keyed node for each
-func_0011C498	NewKeyedValue	takes a 0x10-byte node from the pool g_keyedValuePool, clears it and sets its value unset
-func_0011C4E8	DestroyKeyedValue	the keyed pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
-func_0011C508	AcquireVectorPayload	takes a 16-byte block from the pool g_vectorPayloadPool (zeroed), running CollectScriptPools first when the pool is empty; the tag 0x16 allocator
+func_0011C3C8	IsPoolEntryUnmarked	returns whether the state word at +4 of a payload's entry header (GetPoolEntryHeader) is 0, the word MarkPoolEntry sets to 1; MarkReachableScriptValues tests it before marking
+func_0011C3F0	MarkPoolEntry	sets the state word at +4 of the entry header of a payload to 1, the word SweepPool tests
+func_0011C418	CopyScriptBindings	copies the key, clones the value with CloneValue and recurses over next, making a new keyed node for each
+func_0011C498	NewScriptBinding	takes a 0x10-byte node from the pool g_scriptBindingPool, clears it and sets its value unset
+func_0011C4E8	DestroyScriptBinding	the keyed pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
+func_0011C508	AcquireVectorPayload	takes a 16-byte block from the pool g_vectorPayloadPool (zeroed), running CollectScriptGarbage first when the pool is empty; the tag 0x16 allocator
 func_0011C580	AddRefVectorPayload	adds one to the byte count at (addr - pool origin) >> 4 in g_vectorPayloadRefCounts[0] and returns it
 func_0011C5B0	ReleaseVectorPayload	subtracts one from that byte count and returns the block to the pool g_vectorPayloadPool when it reaches 0
 func_0011C618	AcquireMatrixPayload	takes a 0x40-byte block from the pool g_matrixPayloadPool, zeroed, collecting first when empty; the tag 0x17 allocator

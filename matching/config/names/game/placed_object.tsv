@@ -295,5 +295,5 @@ func_0012FFE8	CommitChunk	after PollChunkRead reports a finished read, subtracts
 func_00130070	PumpStreamReader	by the source kind calls StartChunkRead and CommitChunk (kind 0) or CommitChunk and StartChunkRead (kind 1) on the reader
 func_001300D8	ConsumeStreamBytes	adds its count to the used length at 0x20
 func_001300E8	IsObjectOfKind	walks the object's class descriptor chain through the parent link and returns 1 when a descriptor's id equals the key (callers pass kinds 5, 0x21, 0x27, 0x46)
-func_00130110	EnsureCustomPropertyList	when +0x04 is empty makes a list with NewKeyedList, stores it and registers it with AddMarkRootList
+func_00130110	EnsureCustomPropertyList	when +0x04 is empty makes a list with NewScriptBindingList, stores it and registers it with AddScriptRootList
 func_00130158	GetObjectClassId	property getter RegisterObjectProperties installs: stores the id of the object's class descriptor

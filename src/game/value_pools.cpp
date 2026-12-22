@@ -56,7 +56,7 @@ static inline f32* AcquirePayloadSlot(FreeListPool* pool)
     if (payload) {
         FillMemory(payload, 0, pool->size);
     } else {
-        CollectScriptPools(&g_markStacks);
+        CollectScriptGarbage(&g_scriptCollector);
         payload = PopZeroedFreeSlot(pool);
     }
     return (f32*)payload;
@@ -92,8 +92,8 @@ void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
         prev->next = entry;
     }
     entry->next = NULL;
-    pool->liveHead = NULL;
-    pool->liveMark = NULL;
+    pool->liveList = NULL;
+    pool->sweepStart = NULL;
 }
 
 // Shutting an entry pool down: nothing to do (its memory is the level's front memory).
@@ -103,25 +103,25 @@ void ShutDownEntryPool(EntryPool* pool)
 
 // Takes an entry from the free list (running the collector first if it is empty), puts it at the
 // head of the live list and gives back its payload; 0 if still none.
-void* PopPoolFreeEntry(EntryPool* self)
+void* PopFreePoolEntry(EntryPool* self)
 {
     if (!self->freeList) {
-        CollectScriptPools(&g_markStacks);
+        CollectScriptGarbage(&g_scriptCollector);
     }
     PoolEntryHeader* entry = self->freeList;
     if (entry) {
         self->freeList = entry->next;
-        entry->next = self->liveHead;
-        self->liveHead = entry;
+        entry->next = self->liveList;
+        self->liveList = entry;
         return GetPoolEntryPayload(entry);
     }
     return NULL;
 }
 
-// Takes an entry (PopPoolFreeEntry) and clears its payload.
-void* TakePoolEntry(EntryPool* self)
+// Takes an entry (PopFreePoolEntry) and clears its payload.
+void* PopZeroedPoolEntry(EntryPool* self)
 {
-    void* payload = PopPoolFreeEntry(self);
+    void* payload = PopFreePoolEntry(self);
     FillMemory(payload, 0, self->stride - POOL_ENTRY_HEADER_SIZE);
     return payload;
 }
@@ -133,15 +133,15 @@ PoolEntryHeader* GetPoolEntry(EntryPool* self, s32 index)
 }
 
 // Remembers the current head of the live list as the pool's mark; the sweep only looks past it.
-void MarkPoolLiveEnd(EntryPool* self)
+void SetPoolSweepStart(EntryPool* self)
 {
-    self->liveMark = self->liveHead;
+    self->sweepStart = self->liveList;
 }
 
 // Unmarks every live entry, the start of a collection.
-void ClearPoolLiveStates(EntryPool* self)
+void ClearPoolMarks(EntryPool* self)
 {
-    PoolEntryHeader* entry = self->liveHead;
+    PoolEntryHeader* entry = self->liveList;
     if (!entry) return;
     do {
         entry->state = POOL_ENTRY_UNMARKED;
@@ -149,20 +149,20 @@ void ClearPoolLiveStates(EntryPool* self)
     } while (entry);
 }
 
-// The sweep of the pool's collector: walks the live entries from the mark (MarkPoolLiveEnd) on
+// The sweep of the pool's collector: walks the live entries from the mark (SetPoolSweepStart) on
 // and moves each one still unmarked back to the free list, calling the pool's remove callback on
 // its payload first; the marked ones stay, and the mark moves to the new end.
-void ReleaseDeadPoolEntries(EntryPool* self)
+void SweepPool(EntryPool* self)
 {
     // Find the last entry before the mark: the newer entries ahead of it are not swept. The list
     // head itself stands in as the entry before the first (its link is the header's first word).
-    PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveHead;
-    PoolEntryHeader* cur = self->liveHead;
-    if (cur && cur != self->liveMark) {
+    PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveList;
+    PoolEntryHeader* cur = self->liveList;
+    if (cur && cur != self->sweepStart) {
         prev = cur;
         for (;;) {
             cur = cur->next;
-            if (!cur || cur == self->liveMark) {
+            if (!cur || cur == self->sweepStart) {
                 break;
             }
             prev = cur;
@@ -184,7 +184,7 @@ void ReleaseDeadPoolEntries(EntryPool* self)
         }
         cur = prev->next;
     }
-    self->liveMark = lastLive->next;
+    self->sweepStart = lastLive->next;
 }
 
 // The payload of a pool entry: the bytes after its 8-byte header.
@@ -206,34 +206,34 @@ s32 IsPoolEntryUnmarked(void* payload)
 }
 
 // Marks the payload's entry as used so the sweep keeps it.
-void MarkPoolEntryUsed(void* payload)
+void MarkPoolEntry(void* payload)
 {
     GetPoolEntryHeader((u8*)payload)->state = POOL_ENTRY_MARKED;
 }
 
 // Copies a chain of keyed values: each node's key and value (the value cloned with its function
 // records rebound to scope unless it is null), making a new node for each next link.
-void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, ScriptScope* scope)
+void CopyScriptBindings(ScriptBinding* source, ScriptBinding* dest, ScriptScope* scope)
 {
     dest->key = source->key;
     CloneScriptValue(&source->value, &dest->value, scope);
     if (source->next) {
-        KeyedScriptValue* nextCopy = NewKeyedValue();
-        CopyKeyedValueChain(source->next, nextCopy, scope);
+        ScriptBinding* nextCopy = NewScriptBinding();
+        CopyScriptBindings(source->next, nextCopy, scope);
         dest->next = nextCopy;
     }
 }
 
 // Takes a node from the keyed value pool, clears it and leaves its value unset.
-KeyedScriptValue* NewKeyedValue(void)
+ScriptBinding* NewScriptBinding(void)
 {
-    return new (&g_keyedValuePool) KeyedScriptValue;
+    return new (&g_scriptBindingPool) ScriptBinding;
 }
 
 // Releases the node's value (its payload; the node stays in its pool for the collector).
-void DestroyKeyedValue(KeyedScriptValue* node)
+void DestroyScriptBinding(ScriptBinding* node)
 {
-    node->~KeyedScriptValue();
+    node->~ScriptBinding();
 }
 
 // Takes a cleared slot from the vector payload pool; if the pool is empty it runs the script

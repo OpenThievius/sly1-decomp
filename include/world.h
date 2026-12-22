@@ -14,7 +14,7 @@
 #include "value_range.h"
 
 struct VisibilityAreaTree; // visibility_area_tree.h
-struct ScriptValueNode; // script_value.h
+struct ScriptCell; // script_value.h
 
 struct Vault;
 struct KeyRecord;
@@ -57,7 +57,7 @@ struct CloneBatch { s32 count; PlacedObject** values; };
 
 // An entry of World::scriptEntries: an expression read from the level and the scope it was
 // evaluated in (0 until EvalScriptEntry evaluates it).
-struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
+struct WorldScriptEntry { ScriptCell* expr; ScriptScope* scope; };
 
 // The slots of World::keyedObjects the code reads, each the object a level stores under that key
 // (ReadSlotObjects): most draw a kind of effect (the effect's object, effect.cpp) or are told of

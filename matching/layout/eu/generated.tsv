@@ -19,8 +19,8 @@ src/game/colored_triangle_set.cpp	_GLOBAL_$I$*	func_001814F0
 src/game/script_machine.cpp	__static_initialization_and_destruction_0	func_0011ADF8
 src/game/script_machine.cpp	_GLOBAL_$I$*	func_0011AE38
 src/game/script_machine.cpp	_GLOBAL_$D$*	func_0011AE58
-src/game/script_machine.cpp	__10MarkStacks	func_0011A678
-src/game/script_machine.cpp	_$_10MarkStacks	func_0011A680
+src/game/script_machine.cpp	__15ScriptCollector	func_0011A678
+src/game/script_machine.cpp	_$_15ScriptCollector	func_0011A680
 src/game/binocucom.cpp	__static_initialization_and_destruction_0	func_00137258
 src/game/binocucom.cpp	_GLOBAL_$I$*	func_001374E8
 src/game/binocucom.cpp	Pos__13TextBoxLayoutff	func_00137498

@@ -16,7 +16,7 @@ from .stream import Stream
 
 CLASS_WORLD = 0x6C
 
-# value.cpp: ReadScriptValueChain
+# value.cpp: ReadScriptList
 SCRIPT_STREAM_END = 0xFF
 SCRIPT_STREAM_HAS_NEXT = 0x80
 SCRIPT_STREAM_TAG_MASK = 0x7F
@@ -93,7 +93,7 @@ _SCRIPT_PAYLOAD_FORMAT = {
 
 
 def read_script_value_chain(s, ctx):
-    """ReadScriptValueChain: gives the chain as a list of (tag, payload) nodes; a list's payload is
+    """ReadScriptList: gives the chain as a list of (tag, payload) nodes; a list's payload is
     its own chain, a one-word payload a number, and tags 0-19 carry none (None). Iterates along
     the chain (retail recurses on the next node after the payload, which is the same order)."""
     nodes = []

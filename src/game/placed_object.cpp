@@ -6299,9 +6299,9 @@ s32 IsObjectOfKind(BaseObject* object, s32 classId)
 void EnsureCustomPropertyList(BaseObject* self)
 {
     if (!self->customProperties) {
-        KeyedScriptValueList* list = NewKeyedList();
+        ScriptBindingList* list = NewScriptBindingList();
         self->customProperties = list;
-        AddMarkRootList(&g_markStacks, list);
+        AddScriptRootList(&g_scriptCollector, list);
     }
 }
 

@@ -6,31 +6,31 @@
 
 #include "common.h"
 
-struct KeyedScriptValueList;
 struct MarkEntry;
 struct MarkRecord;
-struct MarkStacks;
+struct ScriptBindingList;
+struct ScriptCell;
+struct ScriptCollector;
 struct ScriptScope;
 struct ScriptValue;
-struct ScriptValueNode;
 
-ScriptValue EvalScriptVariable(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssign(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptDefine(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAnd(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCond(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCase(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptWhile(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptBody(ScriptValueNode* list, ScriptScope* scope);
-ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue EvalScriptVariable(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptAssign(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptDefine(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptAssert(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptIf(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptOr(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptAnd(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptCond(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptCase(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptLet(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptWhile(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptLambda(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptBody(ScriptCell* list, ScriptScope* scope);
+ScriptValue EvalScriptSequence(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptCall(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptImport(ScriptCell* expr, ScriptScope* scope);
+ScriptValue EvalScriptExpression(ScriptCell* expr, ScriptScope* scope);
 void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
@@ -39,23 +39,23 @@ s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptV
 ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents);
 void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
 ScriptScope* NewScriptScope(void);
-void ReleaseScriptScope(ScriptScope* scope);
-void ResetMarkRoots(MarkStacks* self);
-void ShutDownMarkRoots(MarkStacks* self);
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
-void PushMarkObject(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkObject(MarkStacks* self);
-void PushMarkChain(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkChain(MarkStacks* self);
-void PushMarkRecord(MarkStacks* self, MarkRecord* value);
-MarkRecord* PopMarkRecord(MarkStacks* self);
-void MarkPoolLiveEnds(MarkStacks* self);
-void DrainMarkStacks(MarkStacks* self);
-void CollectScriptPools(MarkStacks* self);
+void DestroyScriptScope(ScriptScope* scope);
+void InitScriptCollector(ScriptCollector* self);
+void ShutDownScriptCollector(ScriptCollector* self);
+void AddScriptRootScope(ScriptCollector* self, MarkEntry* value);
+void AddScriptRootList(ScriptCollector* self, ScriptBindingList* list);
+void PushMarkedScope(ScriptCollector* self, MarkEntry* value);
+MarkEntry* PopMarkedScope(ScriptCollector* self);
+void PushMarkedList(ScriptCollector* self, MarkEntry* value);
+MarkEntry* PopMarkedList(ScriptCollector* self);
+void PushMarkedClosure(ScriptCollector* self, MarkRecord* value);
+MarkRecord* PopMarkedClosure(ScriptCollector* self);
+void SetScriptSweepStart(ScriptCollector* self);
+void MarkReachableScriptValues(ScriptCollector* self);
+void CollectScriptGarbage(ScriptCollector* self);
 
 #include <mark_stacks.h>
 
-extern MarkStacks g_markStacks;
+extern ScriptCollector g_scriptCollector;
 
 #endif

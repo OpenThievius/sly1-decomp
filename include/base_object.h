@@ -8,7 +8,7 @@
 #define BASE_OBJECT_H
 
 #include "common.h"
-struct KeyedScriptValueList; // script_value.h
+struct ScriptBindingList; // script_value.h
 struct ScriptScope;     // script_builtin.h
 
 struct BaseObject;
@@ -122,7 +122,7 @@ struct BaseObjectDescriptor {
 
 struct BaseObject {
     const BaseObjectDescriptor* desc;
-    KeyedScriptValueList* customProperties; // a 4-byte block NewKeyedList makes (EnsureCustomPropertyList); copied through CopyKeyedList by the copy method
+    ScriptBindingList* customProperties; // a 4-byte block NewScriptBindingList makes (EnsureCustomPropertyList); copied through CopyScriptBindingList by the copy method
     s32 id;                 // the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
     BaseObject* nextHashed; // the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
     BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link to nextHashed), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket

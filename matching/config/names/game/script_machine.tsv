@@ -2,7 +2,7 @@ symbol	name	evidence
 func_00118D48	EvalScriptVariable	evaluator case for expression tag 28: looks the name expr->i up through the scope chain (LookupScriptVariable with flag 1) and returns the value
 func_00118DB8	EvalScriptAssign	evaluator form 1: evaluates the value expression, then stores it in the existing variable found through the scope chain (AssignScriptVariable)
 func_00118E80	EvalScriptDefine	evaluator form 2: evaluates the value expression, then adds a new variable at the head of the current scope (DefineScriptVariable)
-func_00118F48	EvalScriptAssert	evaluator form 5: evaluates a condition and, when it is 0, prints the string D_00249200 through PrintFormatted and calls IgnoreScriptArgument; returns the empty result
+func_00118F48	EvalScriptAssert	evaluator form 5: evaluates a condition and, when it is 0, prints the string D_00249200 through PrintFormatted and calls PrintScriptValue; returns the empty result
 func_00119030	EvalScriptIf	evaluator form 6: evaluates the first expression; when it equals 1 evaluates the second, otherwise the third if present, else returns the empty result
 func_00119128	EvalScriptOr	evaluator form 7: evaluates the expressions in turn and returns the first value that is not a false bool, or false
 func_00119218	EvalScriptAnd	evaluator form 8: starts from true, evaluates the expressions in turn and stops at the first false bool, returning the last value
@@ -14,32 +14,32 @@ func_00119970	EvalScriptLambda	evaluator form 14: makes a tag 0x1F record holdin
 func_00119A58	EvalScriptBody	evaluates every expression of a chain in a scope and returns the last value; EvalScriptCall runs a closure's body through it
 func_00119AF8	EvalScriptSequence	evaluator form 15: evaluates the expressions after the first in order, returning the last, or the empty result when there are none
 func_00119BB0	EvalScriptCall	evaluator default case: evaluates the function expression, then the arguments (collecting the rest into a chain when the callee takes them), and calls a built-in from g_scriptBuiltins, a closure (new scope, binds parameters, runs body) or a host function
-func_00119FA0	EvalScriptImportScope	evaluator form 16: finds the scope for an id on g_currentWorld with GetScriptEntryScope (creating it with EvalScriptEntry when missing) and adds it as a parent of the current scope
+func_00119FA0	EvalScriptImport	evaluator form 16: finds the scope for an id on g_currentWorld with GetScriptEntryScope (creating it with EvalScriptEntry when missing) and adds it as a parent of the current scope
 func_0011A080	EvalScriptExpression	the evaluator: copies literal tags, looks up variables (28) and dispatches a chain (30) on its first node's tag to the EvalScript forms, calling EvalScriptCall for any other
 func_0011A328	SetScriptScopeParent	sets the parent list to the one given scope and count to 1
 func_0011A338	AddScriptScopeParent	appends a scope to the parent list and bumps the count
-func_0011A358	DefineScriptVariable	takes a keyed value from the pool (NewKeyedValue), sets key and value and pushes it at the head of the scope's list
+func_0011A358	DefineScriptVariable	takes a keyed value from the pool (NewScriptBinding), sets key and value and pushes it at the head of the scope's list
 func_0011A400	AssignScriptVariable	finds the key through the scope chain with FindScriptVariable (flag 1) and overwrites its value if found
 func_0011A498	LookupScriptVariable	calls FindScriptVariable and, when found, copies the value into out and returns 1, else 0
 func_0011A4D8	FindScriptVariable	searches the scope's own list for the key, then (with flag) each parent scope not already being searched (busy flag), returning the value slot or 0
-func_0011A5B0	CopyScriptScope	copies the parent count and list and duplicates the keyed-value list with CopyKeyedValueChain
-func_0011A630	NewScriptScope	takes an entry from the scope pool g_scopePool and clears its 0x1C bytes
-func_0011A670	ReleaseScriptScope	the empty removeCallback of the scope pool g_scopePool
-func_0011A678	ConstructMarkStacks	the compiler's constructor of MarkStacks (g_markStacks): an empty body that returns this
-func_0011A680	DestructMarkStacks	the compiler's destructor of MarkStacks: an empty body that frees the object with FreeObjectMemory when bit 0 of its second argument is set
-func_0011A6A8	ResetMarkRoots	sets both root counts of the collector state g_markStacks (offsets 0x0 and 0x504) to 0; value.cpp calls it
-func_0011A6B8	ShutDownMarkRoots	empty; ShutDownScriptValuePools calls it on g_markStacks last, as InitScriptValuePools starts with ResetMarkRoots on it
-func_0011A6C0	AddUniqueMarkRoot	appends a value to the root list at 0 of g_markStacks unless already in it; the scope creator passes the new scope to it
-func_0011A708	AddMarkRootList	appends a value to the second root list (count at 0x504) of g_markStacks; callers pass a new keyed-value list from NewKeyedList
-func_0011A728	PushMarkObject	pushes a value on the stack at 0x708 (count at 0x708, items from 0x70C); DrainMarkStacks pushes marked objects on it
-func_0011A748	PopMarkObject	pops from the stack at 0x708, returning 0 when empty
-func_0011A770	PushMarkChain	pushes a value on the stack at 0xF0C; the tag 0x1E payloads are pushed on it
-func_0011A790	PopMarkChain	pops from the stack at 0xF0C, returning 0 when empty
-func_0011A7B8	PushMarkRecord	pushes a value on the stack at 0x1310; the tag 0x1F payloads are pushed on it
-func_0011A7D8	PopMarkRecord	pops from the stack at 0x1310, returning 0 when empty
-func_0011A800	MarkPoolLiveEnds	calls MarkPoolLiveEnd on each of the five pools g_valueNodePool..g_hostCallPool
-func_0011A850	DrainMarkStacks	pops the three stacks until empty, marking (IsPoolEntryUnmarked / MarkPoolEntryUsed) what each entry holds and pushing newly found entries back on their stacks
-func_0011AB58	CollectScriptPools	clears the pools' live states (ClearPoolLiveStates), marks everything reachable from the root lists and the object table at g_currentWorld+0x1EC8, drains the stacks, then releases the unmarked entries (ReleaseDeadPoolEntries)
-func_0011ADF8	ConstructScriptMachineStatics	the compiler's static initialization and destruction for this file: when its second argument is 0xFFFF runs ConstructMarkStacks on g_markStacks for a nonzero first argument and DestructMarkStacks (flag 2) for zero
+func_0011A5B0	CopyScriptScope	copies the parent count and list and duplicates the keyed-value list with CopyScriptBindings
+func_0011A630	NewScriptScope	takes an entry from the scope pool g_scriptScopePool and clears its 0x1C bytes
+func_0011A670	DestroyScriptScope	the empty removeCallback of the scope pool g_scriptScopePool
+func_0011A678	ConstructScriptCollector	the compiler's constructor of ScriptCollector (g_scriptCollector): an empty body that returns this
+func_0011A680	DestructScriptCollector	the compiler's destructor of ScriptCollector: an empty body that frees the object with FreeObjectMemory when bit 0 of its second argument is set
+func_0011A6A8	InitScriptCollector	sets both root counts of the collector state g_scriptCollector (offsets 0x0 and 0x504) to 0; value.cpp calls it
+func_0011A6B8	ShutDownScriptCollector	empty; ShutDownScriptValuePools calls it on g_scriptCollector last, as InitScriptValuePools starts with InitScriptCollector on it
+func_0011A6C0	AddScriptRootScope	appends a value to the root list at 0 of g_scriptCollector unless already in it; the scope creator passes the new scope to it
+func_0011A708	AddScriptRootList	appends a value to the second root list (count at 0x504) of g_scriptCollector; callers pass a new keyed-value list from NewScriptBindingList
+func_0011A728	PushMarkedScope	pushes a value on the stack at 0x708 (count at 0x708, items from 0x70C); MarkReachableScriptValues pushes marked objects on it
+func_0011A748	PopMarkedScope	pops from the stack at 0x708, returning 0 when empty
+func_0011A770	PushMarkedList	pushes a value on the stack at 0xF0C; the tag 0x1E payloads are pushed on it
+func_0011A790	PopMarkedList	pops from the stack at 0xF0C, returning 0 when empty
+func_0011A7B8	PushMarkedClosure	pushes a value on the stack at 0x1310; the tag 0x1F payloads are pushed on it
+func_0011A7D8	PopMarkedClosure	pops from the stack at 0x1310, returning 0 when empty
+func_0011A800	SetScriptSweepStart	calls SetPoolSweepStart on each of the five pools g_scriptCellPool..g_scriptMethodPool
+func_0011A850	MarkReachableScriptValues	pops the three stacks until empty, marking (IsPoolEntryUnmarked / MarkPoolEntry) what each entry holds and pushing newly found entries back on their stacks
+func_0011AB58	CollectScriptGarbage	clears the pools' live states (ClearPoolMarks), marks everything reachable from the root lists and the object table at g_currentWorld+0x1EC8, drains the stacks, then releases the unmarked entries (SweepPool)
+func_0011ADF8	ConstructScriptMachineStatics	the compiler's static initialization and destruction for this file: when its second argument is 0xFFFF runs ConstructScriptCollector on g_scriptCollector for a nonzero first argument and DestructScriptCollector (flag 2) for zero
 func_0011AE38	ConstructScriptMachineStaticsAtStartup	the file's entry in the initializer list g_constructorList: calls ConstructOrDestroyScriptMachineStatics(1, 0xFFFF)
 func_0011AE58	DestroyScriptMachineStaticsAtExit	the file's destructor entry: calls ConstructOrDestroyScriptMachineStatics(0, 0xFFFF)

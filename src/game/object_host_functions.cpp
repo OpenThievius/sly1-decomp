@@ -337,7 +337,7 @@ ScriptValue SetScriptCustomObjectPropertyPair(BaseObject* obj, s32 count, Script
 {
     ScriptValue result;
     s32 kinds[] = { ARG_PROPERTY_ID, ARG_PAIR };
-    ScriptValuePair pair;
+    ScriptFloatPair pair;
     s32 property;
     result = StoreScriptArgumentsVa(2, args, kinds, &property, &pair);
     SetCustomObjectPropertyPair(obj, property, &pair);

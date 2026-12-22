@@ -265,10 +265,10 @@ void CloneObject(BaseObject* self, BaseObject* src)
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->customProperties) {
-        KeyedScriptValueList* keyedCopy = NewKeyedList();
-        CopyKeyedList(src->customProperties, keyedCopy);
+        ScriptBindingList* keyedCopy = NewScriptBindingList();
+        CopyScriptBindingList(src->customProperties, keyedCopy);
         self->customProperties = keyedCopy;
-        AddMarkRootList(&g_markStacks, keyedCopy);
+        AddScriptRootList(&g_scriptCollector, keyedCopy);
     }
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
@@ -279,12 +279,12 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     AppendToList(slot, self);
     self->id = src->id;
     if (src->scriptScope) {
-        MarkStacks* stacks = &g_markStacks;
-        MarkPoolLiveEnds(stacks);
+        ScriptCollector* stacks = &g_scriptCollector;
+        SetScriptSweepStart(stacks);
         ScriptScope* scopeCopy = NewScriptScope();
         CopyScriptScope(src->scriptScope, scopeCopy);
         self->scriptScope = scopeCopy;
-        AddUniqueMarkRoot(stacks, (MarkEntry*)scopeCopy);
+        AddScriptRootScope(stacks, (MarkEntry*)scopeCopy);
     }
     self->alias = src->alias;
 }
@@ -405,25 +405,25 @@ void GetObjectAliasId(BaseObject* self, s32* aliasId)
 // passes it on unchanged): TriggerScriptEvent queues the call with the list's address in that word
 // (or 0), so the word is a pointer here. AppendQueuedCall takes its words as s32 because the other
 // queued calls (all but this one) pass plain integers.
-void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
+void RunScriptEventHandler(BaseObject* self, s32 key, ScriptCell* list)
 {
     ScriptValue handler;
     ScriptValue selfValue;
     ScriptValue result;
-    MarkPoolLiveEnds(&g_markStacks);
+    SetScriptSweepStart(&g_scriptCollector);
     if (LookupScriptVariable(self->scriptScope, key, 1, &handler) == 0) {
         return;
     }
     // A fresh scope under the one the handler was made in, with the handler's self name bound to
     // this object and each parameter to the next value of the list.
-    ScriptFunctionRecord* method = handler.rec;
+    ScriptClosure* method = handler.rec;
     ScriptScope* scope = NewScriptScope();
     SetScriptScopeParent(scope, method->scope);
     SetScriptValueObject(&selfValue, self);
     result = DefineScriptVariable(scope, method->params->value.i, &selfValue);
     if (list) {
-        ScriptValueNode* arg = list;
-        ScriptValueNode* param = method->params->next;
+        ScriptCell* arg = list;
+        ScriptCell* param = method->params->next;
         do {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
@@ -512,7 +512,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     if (!self->scriptScope || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
-    MarkPoolLiveEnds(&g_markStacks);
+    SetScriptSweepStart(&g_scriptCollector);
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
             handler = BuildScriptListFromValues(
@@ -564,8 +564,8 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
 void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    ScriptValuePair* payload = (ScriptValuePair*)AcquirePairPayload();
-    *payload = *(ScriptValuePair*)src;
+    ScriptFloatPair* payload = (ScriptFloatPair*)AcquirePairPayload();
+    *payload = *(ScriptFloatPair*)src;
     SetScriptValuePair(&value, (f32*)payload);
     SetCustomObjectProperty(self, key, &value);
 }

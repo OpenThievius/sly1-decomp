@@ -7,19 +7,19 @@
 #include "common.h"
 
 struct BufferedStream;
-struct KeyedScriptValueList;
-struct ScriptFunctionRecord;
-struct ScriptHostCall;
+struct ScriptBindingList;
+struct ScriptBoundMethod;
+struct ScriptCell;
+struct ScriptClosure;
 struct ScriptScope;
 struct ScriptValue;
-struct ScriptValueNode;
 
-ScriptHostCall* NewScriptHostCall(void);
-void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, ScriptScope* scope);
-ScriptValueNode* NewScriptValueNode(void);
-void DestroyScriptValueNode(ScriptValueNode* self);
-void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, ScriptScope* scope);
-ScriptFunctionRecord* NewScriptFunctionRecord(void);
+ScriptBoundMethod* NewScriptBoundMethod(void);
+void CopyScriptList(ScriptCell* src, ScriptCell* dst, ScriptScope* scope);
+ScriptCell* NewScriptCell(void);
+void DestroyScriptCell(ScriptCell* self);
+void CopyScriptClosure(ScriptClosure* src, ScriptClosure* dst, ScriptScope* scope);
+ScriptClosure* NewScriptClosure(void);
 s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);
 void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, ScriptScope* scope);
 void ReleaseScriptValuePayload(ScriptValue* self);
@@ -30,32 +30,32 @@ void SetScriptValueFloat(ScriptValue* self, f32 value);
 void SetScriptValueBool(ScriptValue* self, s32 flag);
 void SetScriptValueSymbol(ScriptValue* self, void* p);
 void SetScriptValueBuiltin(ScriptValue* self, s32 value);
-void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node);
-void SetScriptValueFunction(ScriptValue* self, ScriptFunctionRecord* rec);
+void SetScriptValueList(ScriptValue* self, ScriptCell* node);
+void SetScriptValueClosure(ScriptValue* self, ScriptClosure* rec);
 void SetScriptValueVector(ScriptValue* self, f32* v);
 void SetScriptValueMatrix(ScriptValue* self, f32* v);
 void SetScriptValueQuadratic(ScriptValue* self, f32* v);
 void SetScriptValuePair(ScriptValue* self, f32* v);
 void SetScriptValueTriple(ScriptValue* self, f32* v);
 void SetScriptValueObject(ScriptValue* self, void* p);
-void SetScriptValueHostFunction(ScriptValue* self, s32 value);
+void SetScriptValueMethod(ScriptValue* self, s32 value);
 ScriptValue ConvertScriptValueToInt(const ScriptValue* in);
 ScriptValue ConvertScriptValueToFloat(const ScriptValue* in);
-ScriptValueNode* ReadScriptValueChain(BufferedStream* stream);
-ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
-ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
-s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out);
-void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out);
-KeyedScriptValueList* NewKeyedList(void);
+ScriptCell* ReadScriptList(BufferedStream* stream);
+ScriptValue AddScriptBinding(ScriptBindingList* list, s32 key, const ScriptValue* value);
+ScriptValue UpdateScriptBinding(ScriptBindingList* list, s32 key, const ScriptValue* value);
+s32 LookupScriptBinding(ScriptBindingList* list, s32 key, ScriptValue* out);
+void CopyScriptBindingList(ScriptBindingList* self, ScriptBindingList* out);
+ScriptBindingList* NewScriptBindingList(void);
 void InitScriptValuePools(void);
 void ShutDownScriptValuePools(void);
 
 #include <entry_pool.h>
 
-extern EntryPool g_valueNodePool;
-extern EntryPool g_scopePool;
-extern EntryPool g_keyedValuePool;
-extern EntryPool g_functionRecordPool;
-extern EntryPool g_hostCallPool;
+extern EntryPool g_scriptCellPool;
+extern EntryPool g_scriptScopePool;
+extern EntryPool g_scriptBindingPool;
+extern EntryPool g_scriptClosurePool;
+extern EntryPool g_scriptMethodPool;
 
 #endif

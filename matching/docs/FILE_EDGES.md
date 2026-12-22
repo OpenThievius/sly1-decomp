@@ -250,11 +250,11 @@ It is cut by role, and every cut inside it is a choice:
   range 0x1E88D0 to 0x1F2758.
 - **src/game/script_builtins.cpp, src/game/script_machine.cpp.** script_machine.cpp's .rodata
   provably starts a file: EvalScriptAssert's "Splice assert: " lies on 16 at 0x249200 after 12
-  zero bytes following GetScriptVectorElement's jump table (ending at 0x2491F4), where a literal
+  zero bytes following GetScriptElement's jump table (ending at 0x2491F4), where a literal
   of the same file would lie at 0x2491F8. Its end is its `_GLOBAL_$I$` (0x11AE38). In the code,
-  the data allows any start after GetScriptVectorElement (0x1159B8) up to EvalScriptAssert
+  the data allows any start after GetScriptElement (0x1159B8) up to EvalScriptAssert
   (0x118F48); the cut is at EvalScriptVariable (0x118D48), after SampleScriptAnimation, the last
-  built-in, and the quadword helpers. The .data cut is a choice too: g_markStacks (0x259F38),
+  built-in, and the quadword helpers. The .data cut is a choice too: g_scriptCollector (0x259F38),
   which script_machine.cpp's static initializer constructs, is that file's;
   g_scriptMathFunctions and g_scriptBuiltins stay with the built-ins.
 - **src/game/target_arc.cpp.** Its .rodata provably starts a file: ChooseTargetArcTime's FLT_MAX

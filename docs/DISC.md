@@ -92,7 +92,7 @@ little-endian reads:
 | --- | --- | --- |
 | header | s32 size of the texture data at the end; u32 time stamp | ReadLevelFileHeader |
 | flags | u8 debug-data flag (0 on retail); s16 sound bank (index into `g_soundBankKeys`); u32 count of debug blocks | LoadWorld, SkipBufferedBlocks |
-| script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs); see Scripts | LoadScriptEntryTable, ReadScriptValueChain |
+| script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs); see Scripts | LoadScriptEntryTable, ReadScriptList |
 | world properties | s16 indices into the 1,179 property descriptors (`g_objectPropertyDescriptors`), ended by a negative one, each with its value | ReadPropertyRecords |
 | commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalKeyRecord, ReadBufferedString |
 | level music | a disc record of the level's music bank, loaded in the background; its sound 0 starts once every object has started | ReadOptionalKeyRecord, LoadLevelMusic, StartLevelMusic |
@@ -109,7 +109,7 @@ stamp to decide this. Every byte of every US level is read by retail's loaders (
 The debug-data flag, when set, makes the loaders read and skip blocks the game never uses:
 count − 1 length-prefixed blocks after the flags (SkipBufferedBlocks), three per script entry and
 the two counts' worth after the script entries (LoadScriptEntryTable), and five u16 per script node
-(ReadScriptValueChain). It is 0 in every retail level, so none of these blocks is there and the count
+(ReadScriptList). It is 0 in every retail level, so none of these blocks is there and the count
 is read and ignored.
 
 The time stamps read as Unix times on 25 August 2002, within 32 minutes; the code only
@@ -349,7 +349,7 @@ read for read.
 ### Scripts
 
 A script entry's chain of nodes is a program in a small Lisp. Tags 0x14–0x21 are values, with
-the payload ReadScriptValueChain reads: 0x14 an s32, 0x15 an f32, 0x16 and 0x18 three f32 (a
+the payload ReadScriptList reads: 0x14 an s32, 0x15 an f32, 0x16 and 0x18 three f32 (a
 vector, a quadratic), 0x17 sixteen (a matrix), 0x19 and 0x1A two and three, 0x1B a u32 bool,
 0x1C a u32 name key, 0x1D a u32 index into `g_scriptBuiltins`, 0x1E a nested chain (a list),
 0x20 a u32 object pointer; 0x00 is the empty list and 0x1F and 0x21 read nothing.
@@ -370,7 +370,7 @@ frame's update, 2 and 3 the class's own activated and deactivated, 4 and 5 regis
 unregistered, 6 and 7 a touch beginning and ending, 9 to 0xB an animation's players.
 
 Scripts reach objects by id through the built-ins 103–106, which find objects out of the
-tree too, and by class through 110 (GatherScriptObjectsById, which despite its name takes a
+tree too, and by class through 110 (FindScriptObjectsOfClass, which despite its name takes a
 class); they read and write properties through 99–102, which look an id below 0x495 up in the
 object's class's list (FindPropertyDescriptor) and keep higher ids as extra values on the
 object. Built-in 97 schedules a call after a delay (RunDueDelayedScriptCalls).

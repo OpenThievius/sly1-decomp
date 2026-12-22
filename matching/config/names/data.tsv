@@ -628,17 +628,17 @@ D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors RegisterOb
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls g_scriptMathFunctions[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the count word of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
-D_00259F38	g_markStacks	the collector's roots and mark stacks (0x2318 bytes): ResetMarkRoots, AddMarkRootList and the Push/PopMark functions use it, DrainMarkStacks walks it and CollectScriptPools runs it
-D_0025C250	g_valueNodePool	EntryPool of 0xC-byte chain value nodes: NewScriptValueNode takes from it, DestroyScriptValueNode is its removeCallback
-D_0025C268	g_valueNodePoolRemoveCallback	a label at g_valueNodePool's removeCallback (+0x18, EntryPool::removeCallback); ConstructValuePools clears it through this label
-D_0025C270	g_scopePool	EntryPool of 0x1C-byte scope records: NewScriptScope takes from it, ReleaseScriptScope is its removeCallback
-D_0025C288	g_scopePoolRemoveCallback	a label at g_scopePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C290	g_keyedValuePool	EntryPool of 0x10-byte keyed values: NewKeyedValue takes from it, DestroyKeyedValue is its removeCallback
-D_0025C2A8	g_keyedValuePoolRemoveCallback	a label at g_keyedValuePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2B0	g_functionRecordPool	EntryPool of 0x800 0x14-byte function records (ScriptFunctionRecord, the payload of tag 0x1F function values EvalScriptLambda makes): NewScriptFunctionRecord takes from it, InitScriptValuePools sets it up with no release callback
-D_0025C2C8	g_functionRecordPoolRemoveCallback	a label at g_functionRecordPool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2D0	g_hostCallPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): NewScriptHostCall takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount (ScriptHostCall) for a tag 0x21 value
-D_0025C2E8	g_hostCallPoolRemoveCallback	a label at g_hostCallPool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_00259F38	g_scriptCollector	the collector's roots and mark stacks (0x2318 bytes): InitScriptCollector, AddScriptRootList and the Push/PopMark functions use it, MarkReachableScriptValues walks it and CollectScriptGarbage runs it
+D_0025C250	g_scriptCellPool	EntryPool of 0xC-byte chain value nodes: NewScriptCell takes from it, DestroyScriptCell is its removeCallback
+D_0025C268	g_scriptCellPoolFinalizer	a label at g_scriptCellPool's removeCallback (+0x18, EntryPool::removeCallback); ConstructValuePools clears it through this label
+D_0025C270	g_scriptScopePool	EntryPool of 0x1C-byte scope records: NewScriptScope takes from it, DestroyScriptScope is its removeCallback
+D_0025C288	g_scriptScopePoolFinalizer	a label at g_scriptScopePool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_0025C290	g_scriptBindingPool	EntryPool of 0x10-byte keyed values: NewScriptBinding takes from it, DestroyScriptBinding is its removeCallback
+D_0025C2A8	g_scriptBindingPoolFinalizer	a label at g_scriptBindingPool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_0025C2B0	g_scriptClosurePool	EntryPool of 0x800 0x14-byte function records (ScriptClosure, the payload of tag 0x1F function values EvalScriptLambda makes): NewScriptClosure takes from it, InitScriptValuePools sets it up with no release callback
+D_0025C2C8	g_scriptClosurePoolFinalizer	a label at g_scriptClosurePool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_0025C2D0	g_scriptMethodPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): NewScriptBoundMethod takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount (ScriptBoundMethod) for a tag 0x21 value
+D_0025C2E8	g_scriptMethodPoolFinalizer	a label at g_scriptMethodPool's removeCallback (+0x18); ConstructValuePools clears it through this label
 D_0025C2F0	g_vectorPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x16 vector pool (g_vectorPayloadPool) and its reference counts
 D_0025C2F4	g_matrixPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x17 matrix pool and its reference counts
 D_0025C2F8	g_quadraticPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x18 quadratic pool and its reference counts
@@ -1750,7 +1750,7 @@ D_00275698	g_squareSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_
 D_002756A0	g_roundSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_KIND_SPOT_ROUND light (SetLightRange)
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
-D_00275714	g_scriptStreamHasDebugInfo	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptValueChain) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
+D_00275714	g_scriptStreamHasDebugInfo	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptList) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
 D_00275718	g_levelImageData	the front-memory buffer of the level's image data (the CLUT colors and pixels at the end of the level file): ReadLevelFileHeader allocates it from the file's first word, ReadLevelImageData fills it, and ReadImageRecordA and ReadImageRecordB add each record's data offset to it
 D_0027571C	g_levelImageDataWanted	whether this world load reads the image data: ReadLevelFileHeader sets it from its argument (RunPendingWorldLoad passes whether the level changes) or, outside a sector stream, when the key differs; ReadLevelImageData reads only when it is set
 D_00275720	g_levelImageDataSize	the size of the level's image data, the level file's first word (ReadLevelFileHeader); ReadLevelImageData reads that many bytes
