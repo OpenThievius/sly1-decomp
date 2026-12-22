@@ -771,7 +771,7 @@ and 2), 0x80 (r's row 2), 0x00 (out's row 0) and 0xb0 (z) last; ours stores z be
 
 ### Three row copies made by one call (func_00122B30)
 
-GetIdentityPoseRotation matched from 69.3% (2026-11-09, `-dS -dl -dR -fsched-verbose-6`
+GetOffsetRotation matched from 69.3% (2026-11-09, `-dS -dl -dR -fsched-verbose-6`
 dumps, alias.c and function.c of 2.95.3). It has a rotation product, `*rot = self->rot *
 *rot`, then the spin turned by self->rot.
 
@@ -2542,7 +2542,7 @@ caller can (2026-11-08, read from calls.c and haifa-sched.c with `-dS -fsched-ve
   compare their order in the `.combine` dump with the prototype; the order of a function's own
   parameters is evidence only at its call sites.
 
-- **The position curves' slot 0 (func_001C9DE0).** PositionCurveEval is declared `(owner, f32
+- **The position curves' slot 0 (func_001C9DE0).** PositionCurveEvaluateFn is declared `(owner, f32
   key, f32 scale, s32 mode, out value, out slope)`, the scalar curves' order: in func_001C9DE0's
   marker 0x1AC the first call's `$f13` (from a zero in a saved register, ready late) and `move
   a2, zero` tie in sched1 at the same cycle, and retail issues `$f13` first; with `mode` before

@@ -62,8 +62,8 @@
 // A searchlight's thinnest cross-section (its scale) and the width of its beam.
 #define SEARCHLIGHT_THINNEST 0.1f
 #define SEARCHLIGHT_ZAP_WIDTH 10.0f
-// The sort key (Attachment::key) the searchlight's aim takes with its target near from the zap's
-// shrink step on (AimAttachment::nearKey; 0 at start): a higher key's pose wins in the owner's
+// The sort key (PoseSource::key) the searchlight's aim takes with its target near from the zap's
+// shrink step on (TargetAimPoseSource::nearKey; 0 at start): a higher key's pose wins in the owner's
 // attachments.
 #define SEARCHLIGHT_ZAP_AIM_KEY 4
 
@@ -817,8 +817,8 @@ void StartSearchlight(Searchlight* self)
     if (!self->zapBeamObject) {
         self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
     }
-    if (self->aimAttachment) {
-        self->aimAttachment->nearKey = 0;
+    if (self->targetAimSource) {
+        self->targetAimSource->nearKey = 0;
     }
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
@@ -1161,16 +1161,16 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
     case SEARCHLIGHT_ZAP_STEP_NONE:
         break;
     case SEARCHLIGHT_ZAP_STEP_SHRINK:
-        if (self->aimAttachment) {
-            self->aimAttachment->nearKey = SEARCHLIGHT_ZAP_AIM_KEY;
+        if (self->targetAimSource) {
+            self->targetAimSource->nearKey = SEARCHLIGHT_ZAP_AIM_KEY;
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
         StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
-        if (self->aimAttachment) {
-            self->aimAttachment->nearKey = 0;
+        if (self->targetAimSource) {
+            self->targetAimSource->nearKey = 0;
         }
         break;
     }
@@ -1198,8 +1198,8 @@ void StartFloorSensor(FloorSensor* self)
 {
     StartPlacedObject(self);
     for (s32 i = 0; i < self->model.animatorCount; i++) {
-        CursorAnimator* animator = self->model.animators[i];
-        if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record) {
+        MaterialAnimator* animator = self->model.animators[i];
+        if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.material) {
             self->frameAnimator = animator;
             break;
         }

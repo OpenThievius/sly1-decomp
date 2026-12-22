@@ -250,7 +250,7 @@ extern const PlacedObjectDescriptor g_placedObjectClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_colliderClass = {
@@ -272,7 +272,7 @@ extern const ColliderDescriptor g_colliderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -344,7 +344,7 @@ extern const BaseObjectDescriptor g_transformObjectClass = {
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
 extern const BaseObjectDescriptor g_arrivalPointClass = {
-    { &g_transformObjectClass.head, CLASS_ARRIVAL_POINT }, 0, sizeof(TransformSet),
+    { &g_transformObjectClass.head, CLASS_ARRIVAL_POINT }, 0, sizeof(ArrivalPoint),
     (ObjectFn)InitTransformObject, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
     CloneObject, (ObjectPairFn)CopyArrivalPoint, (ObjectLoadFn)LoadArrivalPoint, NULL,
@@ -369,7 +369,7 @@ extern const PlacedObjectDescriptor g_levelExitClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_cameraShotClass = {
@@ -388,7 +388,7 @@ extern const PlacedObjectDescriptor g_cameraShotClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_lightClass = {
@@ -406,7 +406,7 @@ extern const PlacedObjectDescriptor g_lightClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ControllableDescriptor g_controllableClass = {
@@ -429,7 +429,7 @@ extern const ControllableDescriptor g_controllableClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -711,7 +711,7 @@ extern const ColliderDescriptor g_liquidVolumeClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     (ColliderFn)UpdateLiquidVolumeBounds, (ColliderAttachmentStepFn)ApplyLiquidToFloater,
@@ -739,7 +739,7 @@ extern const PlacedObjectDescriptor g_cameraZoneClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCameraZone,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const MaskedColliderDescriptor g_maskedColliderClass = {
@@ -762,7 +762,7 @@ extern const MaskedColliderDescriptor g_maskedColliderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -792,7 +792,7 @@ extern const ColliderDescriptor g_debrisClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -823,7 +823,7 @@ extern const MaskedColliderDescriptor g_playerFlaggedColliderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -854,7 +854,7 @@ extern const MaskedColliderDescriptor g_contactBreakableClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -885,7 +885,7 @@ extern const MaskedColliderDescriptor g_landMineClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -916,7 +916,7 @@ extern const ColliderDescriptor g_triggerVolumeClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -945,7 +945,7 @@ extern const ColliderDescriptor g_switchClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleSwitchEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -981,7 +981,7 @@ extern const PlacedObjectDescriptor g_boneClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_bossBodyClass = {
@@ -1003,7 +1003,7 @@ extern const ColliderDescriptor g_bossBodyClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1033,38 +1033,93 @@ extern const BaseObjectDescriptor g_emptyObjectClass = {
     NULL, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const AttachmentMethods g_ownerPoseSourceMethods = {
+extern const PoseSourceMethods g_restPoseSourceMethods = {
     InitPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
-    GetOwnerPosition, GetOwnerRotation, GetOwnerValue, GetIdentityMatrix,
-    GetOwnerIndexedValue, NULL,
+    GetRestPosition, GetRestRotation, GetRestChainTwist, GetIdentityScaleMatrix,
+    GetRestMorphWeight, NULL,
 };
-extern const AttachmentMethods g_snapshotPoseSourceMethods = {
-    (AttachInit)InitSnapshotPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
-    (AttachGetPos)GetSnapshotPosition, (AttachGetRot)GetSnapshotRotation, (AttachGetValue)GetSnapshotValue, (AttachGetMatrix)GetSnapshotMatrix,
-    (AttachGetIndexed)GetSnapshotIndexedValue, NULL,
+extern const PoseSourceMethods g_storedPoseSourceMethods = {
+    (PoseSourceInitFn)InitStoredPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
+    (PoseSourceGetPositionFn)GetStoredPosition, (PoseSourceGetRotationFn)GetStoredRotation, (PoseSourceGetChainTwistFn)GetStoredChainTwist, (PoseSourceGetScaleMatrixFn)GetStoredScaleMatrix,
+    (PoseSourceGetMorphWeightFn)GetStoredMorphWeight, NULL,
 };
-extern const AttachmentMethods g_linkedPoseSourceMethods = { (AttachInit)InitLinkedPoseSource, CopyPoseSource, ReleasePoseSource, NULL, (AttachGetPos)GetLinkedPosition, (AttachGetRot)GetLinkedRotation, (AttachGetValue)GetLinkedValue, (AttachGetMatrix)GetLinkedMatrix, (AttachGetIndexed)GetLinkedIndexedValue, NULL };
-extern const AttachmentMethods g_identityPoseSourceMethods = { (AttachInit)InitIdentityPoseSource, CopyPoseSource, ReleasePoseSource, NULL, (AttachGetPos)GetIdentityPosePosition, (AttachGetRot)GetIdentityPoseRotation, GetNextPoseSourceValue, (AttachGetMatrix)GetIdentityPoseMatrix, GetIdentityPoseIndexedValue, NULL };
-extern const AttachmentAndCurveBases g_aimPoseSourceBases = {
-    { (AttachInit)InitAimPoseSource, CopyPoseSource, ReleasePoseSource, NULL, GetOwnerPosition, (AttachGetRot)GetAimPoseRotation, GetOwnerValue, GetIdentityMatrix, GetOwnerIndexedValue, NULL },
-    { EvaluateNoPositionCurve, NULL, GetNoPositionCurveTimes, NULL },
-    { EvaluateNoRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes },
-    { EvaluateNoScaleCurve, NULL, GetNoScaleCurveTimes, NULL },
-    { EvaluateNoScalarCurve, NULL, GetNoScalarCurveTimes, NULL },
+extern const PoseSourceMethods g_linkedPoseSourceMethods = {
+    (PoseSourceInitFn)InitLinkedPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
+    (PoseSourceGetPositionFn)GetLinkedPosition, (PoseSourceGetRotationFn)GetLinkedRotation,
+    (PoseSourceGetChainTwistFn)GetLinkedChainTwist, (PoseSourceGetScaleMatrixFn)GetLinkedScaleMatrix,
+    (PoseSourceGetMorphWeightFn)GetLinkedMorphWeight, NULL,
 };
-extern const ScalarCurveVt g_hermiteScalarCurveMethods = { (ScalarCurveEval)EvaluateHermiteScalarCurve, (ScalarCurveRead)ReadHermiteScalarCurve, (ScalarCurveTimes)GetHermiteScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_bezierScalarCurveMethods = { (ScalarCurveEval)EvaluateBezierScalarCurve, (ScalarCurveRead)ReadBezierScalarCurve, (ScalarCurveTimes)GetBezierScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_linearScalarCurveMethods = { (ScalarCurveEval)EvaluateLinearScalarCurve, (ScalarCurveRead)ReadLinearScalarCurve, (ScalarCurveTimes)GetLinearScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_angleBlendScalarCurveMethods = { (ScalarCurveEval)EvaluateAngleBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_valueBlendScalarCurveMethods = { (ScalarCurveEval)EvaluateValueBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
-extern const PositionCurveVt g_axisPositionCurveMethods = { (PositionCurveEval)EvaluateAxisPositionCurve, (PositionCurveRead)ReadAxisPositionCurve, (PositionCurveTimes)GetAxisPositionCurveTimes, NULL };
-extern const PositionCurveVt g_vectorKeyPositionCurveMethods = { (PositionCurveEval)EvaluateVectorKeyPositionCurve, (PositionCurveRead)ReadVectorKeyPositionCurve, (PositionCurveTimes)GetVectorKeyPositionCurveTimes, NULL };
-extern const PositionCurveVt g_blendedPositionCurveMethods = { (PositionCurveEval)EvaluateBlendedPositionCurve, NULL, GetNoPositionCurveTimes, NULL };
-extern const RotationCurveVt g_axisRotationCurveMethods = { (RotationCurveEval)EvaluateAxisRotationCurve, (RotationCurveGet)GetAxisRotationCurve, (RotationCurveRead)ReadAxisRotationCurve, (RotationCurveTimes)GetAxisRotationCurveKeyTimes };
-extern const RotationCurveVt g_keyedRotationCurveMethods = { (RotationCurveEval)EvaluateKeyedRotationCurve, (RotationCurveGet)GetKeyedRotationCurve, (RotationCurveRead)ReadKeyedRotationCurve, (RotationCurveTimes)GetKeyedRotationCurveKeyTimes };
-extern const RotationCurveVt g_blendedRotationCurveMethods = { (RotationCurveEval)EvaluateBlendedRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes };
-extern const ScaleCurveVt g_axisScaleCurveMethods = { (ScaleCurveEval)EvaluateAxisScaleCurve, (ScaleCurveRead)ReadAxisScaleCurve, (ScaleCurveTimes)GetAxisScaleCurveKeyTimes, NULL };
-extern const ScaleCurveVt g_keyedScaleCurveMethods = { (ScaleCurveEval)EvaluateKeyedScaleCurve, (ScaleCurveRead)ReadKeyedScaleCurve, (ScaleCurveTimes)GetKeyedScaleCurveKeyTimes, NULL };
+extern const PoseSourceMethods g_offsetPoseSourceMethods = {
+    (PoseSourceInitFn)InitOffsetPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
+    (PoseSourceGetPositionFn)GetOffsetPosition, (PoseSourceGetRotationFn)GetOffsetRotation, GetOffsetChainTwist,
+    (PoseSourceGetScaleMatrixFn)GetOffsetScaleMatrix, GetOffsetMorphWeight, NULL,
+};
+extern const PoseSourceMethods g_velocityAimPoseSourceMethods = {
+    (PoseSourceInitFn)InitVelocityAimPoseSource, CopyPoseSource, ReleasePoseSource, NULL, GetRestPosition,
+    (PoseSourceGetRotationFn)GetVelocityAimRotation, GetRestChainTwist, GetIdentityScaleMatrix,
+    GetRestMorphWeight, NULL,
+};
+extern const PositionCurveMethods g_positionCurveMethods = {
+    EvaluateNoPositionCurve, NULL, GetNoPositionCurveTimes, NULL,
+};
+extern const RotationCurveMethods g_rotationCurveMethods = {
+    EvaluateNoRotationCurve, GetNoRotationCurveAngles, NULL, GetNoRotationCurveTimes,
+};
+extern const ScaleCurveMethods g_scaleCurveMethods = {
+    EvaluateNoScaleCurve, NULL, GetNoScaleCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_scalarCurveMethods = {
+    EvaluateNoScalarCurve, NULL, GetNoScalarCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_hermiteScalarCurveMethods = {
+    (ScalarCurveEvaluateFn)EvaluateHermiteScalarCurve, (ScalarCurveReadFn)ReadHermiteScalarCurve,
+    (ScalarCurveGetTimesFn)GetHermiteScalarCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_bezierScalarCurveMethods = {
+    (ScalarCurveEvaluateFn)EvaluateBezierScalarCurve, (ScalarCurveReadFn)ReadBezierScalarCurve,
+    (ScalarCurveGetTimesFn)GetBezierScalarCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_linearScalarCurveMethods = {
+    (ScalarCurveEvaluateFn)EvaluateLinearScalarCurve, (ScalarCurveReadFn)ReadLinearScalarCurve,
+    (ScalarCurveGetTimesFn)GetLinearScalarCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_angleBlendScalarCurveMethods = {
+    (ScalarCurveEvaluateFn)EvaluateAngleBlendCurve, NULL, GetNoScalarCurveTimes, NULL,
+};
+extern const ScalarCurveMethods g_weightBlendScalarCurveMethods = {
+    (ScalarCurveEvaluateFn)EvaluateWeightBlendCurve, NULL, GetNoScalarCurveTimes, NULL,
+};
+extern const PositionCurveMethods g_axisPositionCurveMethods = {
+    (PositionCurveEvaluateFn)EvaluateAxisPositionCurve, (PositionCurveReadFn)ReadAxisPositionCurve,
+    (PositionCurveGetTimesFn)GetAxisPositionCurveTimes, NULL,
+};
+extern const PositionCurveMethods g_keyedPositionCurveMethods = {
+    (PositionCurveEvaluateFn)EvaluateKeyedPositionCurve, (PositionCurveReadFn)ReadKeyedPositionCurve,
+    (PositionCurveGetTimesFn)GetKeyedPositionCurveTimes, NULL,
+};
+extern const PositionCurveMethods g_blendedPositionCurveMethods = {
+    (PositionCurveEvaluateFn)EvaluateBlendedPositionCurve, NULL, GetNoPositionCurveTimes, NULL,
+};
+extern const RotationCurveMethods g_axisRotationCurveMethods = {
+    (RotationCurveEvaluateFn)EvaluateAxisRotationCurve, (RotationCurveGetAnglesFn)GetAxisRotationCurveAngles,
+    (RotationCurveReadFn)ReadAxisRotationCurve, (RotationCurveGetTimesFn)GetAxisRotationCurveTimes,
+};
+extern const RotationCurveMethods g_keyedRotationCurveMethods = {
+    (RotationCurveEvaluateFn)EvaluateKeyedRotationCurve, (RotationCurveGetAnglesFn)GetKeyedRotationCurveAngles,
+    (RotationCurveReadFn)ReadKeyedRotationCurve, (RotationCurveGetTimesFn)GetKeyedRotationCurveTimes,
+};
+extern const RotationCurveMethods g_blendedRotationCurveMethods = {
+    (RotationCurveEvaluateFn)EvaluateBlendedRotationCurve, GetNoRotationCurveAngles, NULL,
+    GetNoRotationCurveTimes,
+};
+extern const ScaleCurveMethods g_axisScaleCurveMethods = {
+    (ScaleCurveEvaluateFn)EvaluateAxisScaleCurve, (ScaleCurveReadFn)ReadAxisScaleCurve,
+    (ScaleCurveGetTimesFn)GetAxisScaleCurveTimes, NULL,
+};
+extern const ScaleCurveMethods g_keyedScaleCurveMethods = {
+    (ScaleCurveEvaluateFn)EvaluateKeyedScaleCurve, (ScaleCurveReadFn)ReadKeyedScaleCurve,
+    (ScaleCurveGetTimesFn)GetKeyedScaleCurveTimes, NULL,
+};
 extern const BaseObjectDescriptor g_animationClass = {
     { &g_objectClass.head, CLASS_ANIMATION }, CLASS_FLAG_ANIMATION, sizeof(Animation),
     (ObjectFn)InitAnimation, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
@@ -1076,7 +1131,12 @@ extern const BaseObjectDescriptor g_animationClass = {
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
 extern const ClassHead g_animationPlayerMethods = { &g_classRoot, CLASS_ANIMATION_PLAYER_METHODS };
-extern const AttachmentMethods g_trackPoseSourceMethods = { InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, NULL, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, NULL };
+extern const PoseSourceMethods g_trackPoseSourceMethods = {
+    InitPoseSource, (PoseSourceCopyFn)CopyTrackPoseSource, (PoseSourceReleaseFn)ReleaseTrackPoseSource, NULL,
+    (PoseSourceGetPositionFn)GetTrackPosition, (PoseSourceGetRotationFn)GetTrackRotation,
+    (PoseSourceGetChainTwistFn)GetTrackChainTwist, (PoseSourceGetScaleMatrixFn)GetTrackScaleMatrix,
+    (PoseSourceGetMorphWeightFn)GetTrackMorphWeight, NULL,
+};
 extern const BaseObjectDescriptor g_blendAnimationClass = {
     { &g_animationClass.head, CLASS_BLEND_ANIMATION }, CLASS_FLAG_ANIMATION, sizeof(BlendAnimation),
     (ObjectFn)InitAnimation, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
@@ -1118,7 +1178,7 @@ extern const ColliderDescriptor g_drawForwardingColliderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)ForwardColliderDraw,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1145,7 +1205,7 @@ extern const PlacedObjectDescriptor g_drawForwardingObjectClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)ForwardPlacedObjectDraw,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_effectOwnerClass = {
@@ -1168,7 +1228,7 @@ extern const ColliderDescriptor g_effectOwnerClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawEffects,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     (ColliderFn)KeepEffectOwnerBounds, IgnoreColliderAttachmentStep,
@@ -1304,7 +1364,7 @@ extern const PlacedObjectDescriptor g_particleSystemClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)QueueParticleSystemDraw,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_effectSpawnerClass = {
@@ -1323,7 +1383,7 @@ extern const PlacedObjectDescriptor g_effectSpawnerClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const BaseObjectDescriptor g_memberObjectClass = {
@@ -1383,7 +1443,7 @@ extern const PlacedObjectDescriptor g_objectGroupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ScreenElementMethods g_portraitWindowMethods = {
@@ -1418,7 +1478,7 @@ extern const PlacedObjectDescriptor g_stepSequenceClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const BaseObjectDescriptor g_targetCurveClass = {
@@ -1460,7 +1520,7 @@ extern const ColliderDescriptor g_barrelClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1470,10 +1530,10 @@ extern const ColliderDescriptor g_barrelClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
-extern const AttachmentMethods g_aimSwitchPoseSourceMethods = {
-    (AttachInit)InitAim, CopyPoseSource, ReleasePoseSource, (AttachUpdate)SwitchAimByTargetDistance,
-    GetOwnerPosition, (AttachGetRot)GetAimRotation, GetOwnerValue, GetIdentityMatrix,
-    GetOwnerIndexedValue, NULL,
+extern const PoseSourceMethods g_targetAimPoseSourceMethods = {
+    (PoseSourceInitFn)InitAim, CopyPoseSource, ReleasePoseSource, (PoseSourceUpdateFn)SwitchAimByTargetDistance,
+    GetRestPosition, (PoseSourceGetRotationFn)GetAimRotation, GetRestChainTwist, GetIdentityScaleMatrix,
+    GetRestMorphWeight, NULL,
 };
 extern const BaseObjectDescriptor g_aimBlendGridClass = {
     { &g_objectClass.head, CLASS_AIM_BLEND_GRID }, 0, sizeof(AimBlendGrid),
@@ -1505,7 +1565,7 @@ extern const CharacterDescriptor g_characterClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCharacter,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1526,10 +1586,10 @@ extern const CharacterDescriptor g_characterClass = {
     ShowSequenceOnBinocucomScreen, GetControllableEnemyTarget,
     BuildCharacterHeadingMatrix, GetCharacterContactAnchorMode, IsCharacterGroundContact, NULL,
 };
-extern const AttachmentMethods g_childSumPoseSourceMethods = {
+extern const PoseSourceMethods g_layerSumPoseSourceMethods = {
     InitPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
-    (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, GetOwnerValue, GetIdentityMatrix,
-    GetOwnerIndexedValue, NULL,
+    (PoseSourceGetPositionFn)SumLayerPositions, (PoseSourceGetRotationFn)SumLayerRotations, GetRestChainTwist, GetIdentityScaleMatrix,
+    GetRestMorphWeight, NULL,
 };
 extern const MaskedColliderDescriptor g_alarmBoxClass = {
     { &g_playerFlaggedColliderClass.head, CLASS_ALARM_BOX },
@@ -1552,7 +1612,7 @@ extern const MaskedColliderDescriptor g_alarmBoxClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1582,7 +1642,7 @@ extern const ColliderDescriptor g_alarmClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1612,7 +1672,7 @@ extern const SecurityDeviceDescriptor g_securityDeviceClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1642,7 +1702,7 @@ extern const SecurityDeviceDescriptor g_laserClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawLaser, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1675,7 +1735,7 @@ extern const SecurityDeviceDescriptor g_searchlightClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawSearchlight,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1708,7 +1768,7 @@ extern const SecurityDeviceDescriptor g_floorSensorClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1771,7 +1831,7 @@ extern const ColliderDescriptor g_teleportVolumeClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1797,7 +1857,7 @@ extern const PlacedObjectDescriptor g_chainLinkClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, (PlacedObjectPairFn)CopyChainLinkFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     (PlacedObjectFn)SimulateChain, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_explosiveClass = {
@@ -1820,7 +1880,7 @@ extern const ColliderDescriptor g_explosiveClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleExplosiveEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1861,7 +1921,7 @@ extern const CharacterDescriptor g_playerClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetPlayerPose,
     (PlacedObjectDrawFn)BlendPlayerPose, (PlacedObjectDrawFn)DrawPlayer,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     (ColliderFn)UpdatePlayerBounds, (ColliderAttachmentStepFn)ApplySwingToHookBody,
@@ -1913,7 +1973,7 @@ extern const ColliderDescriptor g_explosiveHatClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleExplosiveEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1943,7 +2003,7 @@ extern const ColliderDescriptor g_decoyClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleDecoyEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -1981,7 +2041,7 @@ extern const AgentDescriptor g_agentClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2025,7 +2085,7 @@ extern const AgentDescriptor g_coneGuardClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawConeGuard,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2068,7 +2128,7 @@ extern const AgentDescriptor g_flashlightGuardClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2103,7 +2163,7 @@ extern const ColliderDescriptor g_contactHazardClass = {
     (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyContactHazard, (ObjectLoadFn)LoadCollider, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartContactHazard, (ObjectUpdateFn)CollectTouchingObjects,
+    (ObjectFn)StartContactHazard, (ObjectUpdateFn)UpdateContactHazard,
     (ObjectFn)RecomputeColliderFrame, (ObjectFn)ComputeColliderWorldFrame,
     (ObjectFlagFn)SetColliderFrozen, (ObjectPairFn)ReparentCollider,
     (ObjectPairFn)ReframeColliderAnchors, AddObjectListener,
@@ -2114,7 +2174,7 @@ extern const ColliderDescriptor g_contactHazardClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyContactHazardTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2145,7 +2205,7 @@ extern const ColliderDescriptor g_hazardZoneClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyContactHazardTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2186,7 +2246,7 @@ extern const ColliderDescriptor g_signalRepeaterClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleSignalRepeaterEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2222,7 +2282,7 @@ extern const PlacedObjectDescriptor g_skyDomeClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_beeClass = {
@@ -2243,7 +2303,7 @@ extern const ColliderDescriptor g_beeClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawBee, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleBeeObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2269,7 +2329,7 @@ extern const PickupDescriptor g_pickupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, SetPickupState,
 };
 extern const PickupDescriptor g_coinPickupClass = {
@@ -2288,7 +2348,7 @@ extern const PickupDescriptor g_coinPickupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetCoinPickupState,
 };
 extern const PickupDescriptor g_luckyCharmPickupClass = {
@@ -2307,7 +2367,7 @@ extern const PickupDescriptor g_luckyCharmPickupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetLuckyCharmPickupState,
 };
 extern const PickupDescriptor g_treasureKeyClass = {
@@ -2326,7 +2386,7 @@ extern const PickupDescriptor g_treasureKeyClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetTreasureKeyState,
 };
 extern const PickupDescriptor g_sprintHourglassClass = {
@@ -2345,7 +2405,7 @@ extern const PickupDescriptor g_sprintHourglassClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetSprintHourglassState,
 };
 extern const PickupDescriptor g_extraLifePickupClass = {
@@ -2364,7 +2424,7 @@ extern const PickupDescriptor g_extraLifePickupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, (PickupStateFn)SetExtraLifePickupState,
 };
 extern const PickupDescriptor g_nitroPickupClass = {
@@ -2383,7 +2443,7 @@ extern const PickupDescriptor g_nitroPickupClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyPickupScale, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePickupContact, NULL, SetPickupState,
 };
 extern const CollectibleDescriptor g_collectibleClass = {
@@ -2406,7 +2466,7 @@ extern const CollectibleDescriptor g_collectibleClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2438,7 +2498,7 @@ extern const CollectibleDescriptor g_persistentCollectibleClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2470,7 +2530,7 @@ extern const CollectibleDescriptor g_clueBottleClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)SpinClueBottleTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleClueBottleObjectEvent, NULL, ApplyColliderPendingMove,
     (ColliderFlagFn)ApplyClueBottlePendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2497,7 +2557,7 @@ extern const PlacedObjectDescriptor g_padlockClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_keyLockClass = {
@@ -2516,7 +2576,7 @@ extern const PlacedObjectDescriptor g_keyLockClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ControllableDescriptor g_vaultClass = {
@@ -2539,7 +2599,7 @@ extern const ControllableDescriptor g_vaultClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2584,7 +2644,7 @@ extern const ColliderDescriptor g_ratClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyRatTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleRatObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2610,7 +2670,7 @@ extern const PlacedObjectDescriptor g_chestHuntManagerClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, (PlacedObjectFn)ShowChestHuntCount, NULL,
 };
 extern const ControllableDescriptor g_submarineClass = {
@@ -2633,7 +2693,7 @@ extern const ControllableDescriptor g_submarineClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2670,7 +2730,7 @@ extern const ColliderDescriptor g_crabClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleCrabHit, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2700,7 +2760,7 @@ extern const ColliderDescriptor g_treasureChestClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)ApplyTreasureChestHit, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2730,7 +2790,7 @@ extern const ColliderDescriptor g_spawnPointClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2760,7 +2820,7 @@ extern const ColliderDescriptor g_chestHuntKeyHolderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2789,7 +2849,7 @@ extern const ColliderDescriptor g_dartClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2819,7 +2879,7 @@ extern const MaskedColliderDescriptor g_dartShooterClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2847,7 +2907,7 @@ extern const PlacedObjectDescriptor g_flashlightBeamClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawFlashlightBeam,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ExplosiveShotDescriptor g_explosiveShotClass = {
@@ -2870,7 +2930,7 @@ extern const ExplosiveShotDescriptor g_explosiveShotClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyExplosiveShotAttachments, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleExplosiveEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2902,7 +2962,7 @@ extern const ExplosiveShotDescriptor g_straightShotClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyExplosiveShotAttachments, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleExplosiveEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2934,7 +2994,7 @@ extern const ExplosiveShotDescriptor g_homingShotClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyExplosiveShotAttachments, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleExplosiveEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -2956,44 +3016,48 @@ extern const BaseObjectDescriptor g_objectPoolClass = {
     (ObjectFlagFn)SetObjectPoolFrozen, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const CursorAnimatorMethods g_cursorAnimatorMethods = {
-    LoadAnimatorBase, BindAnimatorRecord, NULL, (AnimProgress)GetAnimatorZeroProgress,
+extern const MaterialAnimatorMethods g_cursorAnimatorMethods = {
+    LoadMaterialAnimator, BindAnimatorMaterial, NULL, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, NULL,
+    FindAnimatorCursor, NULL, NULL,
+};
+extern const MaterialAnimatorMethods g_frameRunAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadFrameRunAnimator, (MaterialAnimatorBindFn)BindFrameRunAnimator,
+    (MaterialAnimatorStepFn)StepFrameRunAnimator, (MaterialAnimatorProgressFn)GetFrameRunProgress, NULL,
+    FindAnimatorCursor, NULL, NULL,
+};
+extern const MaterialAnimatorMethods g_framePingPongAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadFramePingPongAnimator, (MaterialAnimatorBindFn)BindFramePingPongAnimator,
+    (MaterialAnimatorStepFn)StepFramePingPongAnimator, (MaterialAnimatorProgressFn)GetFramePingPongProgress,
     NULL, FindAnimatorCursor, NULL, NULL,
 };
-extern const CursorAnimatorMethods g_frameRunAnimatorMethods = {
-    (AnimLoad)LoadFrameRunAnimator, (AnimBind)BindFrameRunAnimator,
-    (AnimStep)StepFrameRunAnimator, (AnimProgress)GetFrameRunProgress,
-    NULL, FindAnimatorCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_randomJumpAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadRandomJumpAnimator, BindAnimatorMaterial,
+    (MaterialAnimatorStepFn)StepRandomJumpAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, NULL,
+    FindAnimatorCursor, NULL, NULL,
 };
-extern const CursorAnimatorMethods g_framePingPongAnimatorMethods = {
-    (AnimLoad)LoadFramePingPongAnimator, (AnimBind)BindFramePingPongAnimator,
-    (AnimStep)StepFramePingPongAnimator, (AnimProgress)GetFramePingPongProgress,
-    NULL, FindAnimatorCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_angleFrameAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadAngleFrameAnimator, (MaterialAnimatorBindFn)BindAngleFrameAnimator, NULL,
+    (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)FollowObjectAngle,
+    FindAnimatorCursor, NULL, NULL,
 };
-extern const CursorAnimatorMethods g_randomJumpAnimatorMethods = {
-    (AnimLoad)LoadRandomJumpAnimator, BindAnimatorRecord,
-    (AnimStep)StepRandomJumpAnimator, (AnimProgress)GetAnimatorZeroProgress,
-    NULL, FindAnimatorCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_scrollAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadScrollAnimator, BindAnimatorMaterial,
+    (MaterialAnimatorStepFn)StepScrollAnimator, (MaterialAnimatorProgressFn)GetScrollProgress, NULL,
+    FindAnimatorCursor, NULL, NULL,
 };
-extern const CursorAnimatorMethods g_angleFrameAnimatorMethods = {
-    (AnimLoad)LoadAngleFrameAnimator, (AnimBind)BindAngleFrameAnimator, NULL, (AnimProgress)GetAnimatorZeroProgress,
-    (AnimFollow)FollowObjectAngle, FindAnimatorCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_circleAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadCircleAnimator, BindAnimatorMaterial,
+    (MaterialAnimatorStepFn)StepCircleAnimator, (MaterialAnimatorProgressFn)GetCircleProgress, NULL,
+    FindAnimatorCursor, NULL, NULL,
 };
-extern const CursorAnimatorMethods g_scrollAnimatorMethods = {
-    (AnimLoad)LoadScrollAnimator, BindAnimatorRecord, (AnimStep)StepScrollAnimator, (AnimProgress)GetScrollProgress,
-    NULL, FindAnimatorCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_eyeAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadEyeAnimator, BindAnimatorMaterial, NULL,
+    (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)AimEyeAnimator,
+    FindAnimatorCursor, (MaterialAnimatorOutputsFn)GetEyeStripOutputs, NULL,
 };
-extern const CursorAnimatorMethods g_circleAnimatorMethods = {
-    (AnimLoad)LoadCircleAnimator, BindAnimatorRecord, (AnimStep)StepCircleAnimator, (AnimProgress)GetCircleProgress,
-    NULL, FindAnimatorCursor, NULL, NULL,
-};
-extern const CursorAnimatorMethods g_triangleAnimatorMethods = {
-    (AnimLoad)LoadTriangleAnimator, BindAnimatorRecord, NULL, (AnimProgress)GetAnimatorZeroProgress,
-    (AnimFollow)UpdateTriangleAnimatorCursor, FindAnimatorCursor, (AnimOutputs)GetTriangleOutputs, NULL,
-};
-extern const CursorAnimatorMethods g_crossfadeAnimatorMethods = {
-    (AnimLoad)LoadCrossfadeAnimator, (AnimBind)BindCrossfadeAnimator, (AnimStep)StepCrossfadeAnimator, (AnimProgress)GetAnimatorZeroProgress,
-    NULL, (AnimFind)FindCrossfadeCursor, NULL, NULL,
+extern const MaterialAnimatorMethods g_crossfadeAnimatorMethods = {
+    (MaterialAnimatorLoadFn)LoadCrossfadeAnimator, (MaterialAnimatorBindFn)BindCrossfadeAnimator, (MaterialAnimatorStepFn)StepCrossfadeAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress,
+    NULL, (MaterialAnimatorFindCursorFn)FindCrossfadeCursor, NULL, NULL,
 };
 extern const ColliderDescriptor g_conveyorBeltClass = {
     { &g_colliderClass.head, CLASS_CONVEYOR_BELT },
@@ -3015,7 +3079,7 @@ extern const ColliderDescriptor g_conveyorBeltClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3043,7 +3107,7 @@ extern const PlacedObjectDescriptor g_textureRenderObjectClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)QueuePlacedObjectDraw,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_patrolStopClass = {
@@ -3062,7 +3126,7 @@ extern const PlacedObjectDescriptor g_patrolStopClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const AgentDescriptor g_raleighBossClass = {
@@ -3084,7 +3148,7 @@ extern const AgentDescriptor g_raleighBossClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawConeGuard,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent,
     (PlacedObjectFn)ShowRaleighBossBar, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3131,7 +3195,7 @@ extern const AgentDescriptor g_muggshotBossClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawMuggshotBoss,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent,
     (PlacedObjectFn)ShowMuggshotBossBar, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3177,7 +3241,7 @@ extern const AgentDescriptor g_pandaKingBossClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandlePandaKingBossObjectEvent,
     (PlacedObjectFn)ShowPandaKingBossBar, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3225,7 +3289,7 @@ extern const ControllableDescriptor g_mzRubyDodgeColliderClass = {
     (PlacedObjectPositionAtFn)GetMzRubyDodgeColliderPositionAt, (PlacedObjectRotationAtFn)GetMzRubyDodgeColliderRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3262,7 +3326,7 @@ extern const AgentDescriptor g_mzRubyBossClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     (PlacedObjectDrawFn)ApplyMzRubyBossTransform, (PlacedObjectDrawFn)DrawMzRubyBoss,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent,
     (PlacedObjectFn)ShowMzRubyBossGauge, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3317,7 +3381,7 @@ extern const PlacedObjectDescriptor g_carmelitaAttackPatternClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ColliderDescriptor g_carmelitaPerchZoneClass = {
@@ -3340,7 +3404,7 @@ extern const ColliderDescriptor g_carmelitaPerchZoneClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3369,7 +3433,7 @@ extern const ColliderDescriptor g_carmelitaClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3439,7 +3503,7 @@ extern const CharacterDescriptor g_hoverBlasterClass = {
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     (PlacedObjectDrawFn)ApplyHoverBlasterTint, (PlacedObjectDrawFn)DrawCharacter,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     (ColliderFlagFn)ApplyHoverBlasterPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3480,7 +3544,7 @@ extern const ControllableDescriptor g_turretClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3515,7 +3579,7 @@ extern const AgentDescriptor g_murrayClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMurrayObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3561,7 +3625,7 @@ extern const ControllableDescriptor g_swampSkiffClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent,
     (PlacedObjectFn)ShowSwampSkiffDisplays, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3597,7 +3661,7 @@ extern const AgentDescriptor g_piranhaAgentClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3643,7 +3707,7 @@ extern const ColliderDescriptor g_tikiTorchClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3673,7 +3737,7 @@ extern const ColliderDescriptor g_contactlessColliderClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3702,7 +3766,7 @@ extern const AgentDescriptor g_chickenHuntAgentClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleAgentObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3746,7 +3810,7 @@ extern const AgentDescriptor g_chickenAgentClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleChickenObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3790,7 +3854,7 @@ extern const AgentDescriptor g_bombRoosterAgentClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, (PlacedObjectRotationAtFn)GetCharacterPose,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawAgent, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleBombRoosterObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3831,7 +3895,7 @@ extern const PlacedObjectDescriptor g_chickenHuntManagerClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, (PlacedObjectFn)ShowChickenHuntDisplays, NULL,
 };
 extern const ControllableDescriptor g_vehicleClass = {
@@ -3854,7 +3918,7 @@ extern const ControllableDescriptor g_vehicleClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawVehicle,
     QueuePlacedObjectModelParts, (PlacedObjectAttachmentFramesFn)UpdateVehicleBoneMatrices,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent,
     (PlacedObjectFn)UpdateVehicleScreenElements, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3893,7 +3957,7 @@ extern const ControllableDescriptor g_jetpackClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyJetpackHurtTint, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -3930,7 +3994,7 @@ extern const ColliderDescriptor g_clockwerkBossClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleClockwerkBossObjectEvent,
     (PlacedObjectFn)ShowClockwerkBossBar, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3961,7 +4025,7 @@ extern const ColliderDescriptor g_clockwerkHeadClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleClockwerkHeadObjectEvent,
     (PlacedObjectFn)ShowClockwerkHeadBar, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -3992,7 +4056,7 @@ extern const MaskedColliderDescriptor g_roboFalconClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleMaskedColliderEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -4023,7 +4087,7 @@ extern const ControllableDescriptor g_turretVanClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyTurretVanTint, (PlacedObjectDrawFn)DrawVehicle,
     QueuePlacedObjectModelParts, (PlacedObjectAttachmentFramesFn)UpdateVehicleBoneMatrices,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent,
     (PlacedObjectFn)UpdateVehicleScreenElements, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -4079,7 +4143,7 @@ extern const ControllableDescriptor g_hackingAvatarClass = {
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent,
     (PlacedObjectFn)ShowHackingAvatarCounters, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
@@ -4116,7 +4180,7 @@ extern const ColliderDescriptor g_modelPartColliderClass = {
     (PlacedObjectVectorFn)SetColliderVelocity, (PlacedObjectVectorFn)SetColliderSpin,
     GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, (PlacedObjectDrawFn)DrawCollider, QueueModelPartDraws, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, (PlacedObjectEventFn)HandleObjectEvent, NULL, ApplyColliderPendingMove,
     ApplyColliderPendingImpulse, ApplyColliderPendingImpulseHalfStep,
     UpdateColliderBounds, IgnoreColliderAttachmentStep,
@@ -4142,7 +4206,7 @@ extern const PlacedObjectDescriptor g_captionSpeakerClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_warpPageClass = {
@@ -4161,7 +4225,7 @@ extern const PlacedObjectDescriptor g_warpPageClass = {
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     (PlacedObjectDrawFn)ApplyWarpPageTransform, DrawPlacedObject,
     QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ScreenElementMethods g_mapScreenListMethods = {
@@ -4187,7 +4251,7 @@ extern const PlacedObjectDescriptor g_souvenirDisplayClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const PlacedObjectDescriptor g_hideoutClass = {
@@ -4206,7 +4270,7 @@ extern const PlacedObjectDescriptor g_hideoutClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const ScreenElementMethods g_hideoutCaptionMethods = {
@@ -4247,7 +4311,7 @@ extern const PlacedObjectDescriptor g_codeChecksumClass = {
     BeginPlacedObjectMove, SetPlacedObjectPosition, SetPlacedObjectRotation, CopyPlacedObjectFrame,
     SetPlacedObjectVelocity, SetPlacedObjectSpin, GetPlacedObjectPositionAt, GetPlacedObjectRotationAt,
     ApplyPlacedObjectTransform, DrawPlacedObject, QueuePlacedObjectModelParts, UpdateAttachmentFrames,
-    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
+    NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
 extern const BaseObjectDescriptor g_worldClass = {

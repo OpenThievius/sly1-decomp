@@ -3,7 +3,7 @@ func_001B1AC8	InitTextureProjector	sets a TextureProjector up: both half-widths 
 func_001B1B38	PrepareTextureProjector	gives the projector the default image 0x2C when it has none and half-widths 100 and 400 when HasTextureProjectorSize says it has none, and takes a mesh-queue entry unless its image is loaded in every area; StartPlacedObject calls it
 func_001B1BF0	InvalidateTextureProjectorPacket	clears the packet's size, so that QueueTextureProjectorPacket builds the packet again; every setter of the projector calls it after a change
 func_001B1BF8	UpdateTextureProjectorBounds	works out the sphere (boundsCenter, boundsRadius) around the slab the projector covers, from its position, direction, half-widths and distances; the setters call it after a change
-func_001B1CF8	SetTextureProjectorImage	keeps the AnimRecord FindAnimRecord finds for a key (0x2C for -1) as the image the projector throws and drops its packet when there is one
+func_001B1CF8	SetTextureProjectorImage	keeps the Material FindMaterial finds for a key (0x2C for -1) as the image the projector throws and drops its packet when there is one
 func_001B1D38	HasTextureProjectorSize	1 when both half-widths are non-negative (InitTextureProjector sets them to -1)
 func_001B1D70	SetTextureProjectorNearHalfWidth	stores nearHalfWidth, copies it to farHalfWidth while that is negative and drops the packet; levels give Sly's shadow 150 near and 10 far
 func_001B1DA8	SetTextureProjectorFarHalfWidth	stores farHalfWidth, copies it to nearHalfWidth while that is negative and drops the packet

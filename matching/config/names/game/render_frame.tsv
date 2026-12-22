@@ -6,7 +6,7 @@ func_0015EAE0	AddDmaRefTagIfChanged	adds a DMA ref tag of (end-value+15)/16 quad
 func_0015EB20	EndVifFramePacket	builds a GIF packet with one register write to GS register 0x61 (FINISH), writes it through VIF direct, adds a DMA end tag and detaches the buffer
 func_0015EBF0	EndGsFramePacket	finishes a GS buffer: sets its header registers (0x61), closes it with EndGifPacket and AddDmaEndTag and submits it with DetachPacketBuffer
 func_0015EC68	SubmitRenderFrame	copies the global lists g_releasedParticleSystems, g_detachedParticleChunks and g_releasedProjectors into the current record, clears g_buildFrame and signals the semaphore g_frameReadySemaphore that RunRenderThread waits on
-func_0015ED50	ActivateRenderFrame	sets g_drawLightCaptures and the image mask of a render frame, and when it has a pending list sends g_maskedImagesPacket on the GIF channel (RunRenderThread and SendRenderFrameToDma call it)
+func_0015ED50	ActivateRenderFrame	sets g_drawLightCaptures and the image mask of a render frame, and when it has a pending list sends g_skyImagesPacket on the GIF channel (RunRenderThread and SendRenderFrameToDma call it)
 func_0015EDB8	VerifyCodeChecksum	folds the words from 0x100000 for g_codeChecksumSize bytes through the CRC-32 table and sets g_codeChecksumFailed to 1 when the result is nonzero; RunRenderThread calls it first
 func_0015EE80	RunRenderThread	loops forever: waits on g_frameReadySemaphore, takes the next RenderFrame in turn, sends its two buffers to the DMA channels g_vif1Channel and g_gifChannel, then signals g_frameDoneSemaphore
 func_0015EF88	SendRenderFrameToDma	sets up the frame with ActivateRenderFrame, sends its VIF packet to g_vif1Channel and, with drawsScreenElements set, its GS packet to g_gifChannel

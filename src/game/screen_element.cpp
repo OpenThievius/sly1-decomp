@@ -2353,7 +2353,7 @@ void InitTitleElement(TitleElement* self)
         self->frame = &g_titleStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
-    self->icon = FindAnimRecord(TITLE_LOGO_ANIM_RECORD);
+    self->icon = FindMaterial(TITLE_LOGO_ANIM_RECORD);
     if (self->icon) {
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
@@ -2371,9 +2371,9 @@ void InitTitleElement(TitleElement* self)
 void DrawTitleElement(TitleElement* self)
 {
     if (self->icon) {
-        TextureTable* textures = self->icon->elems;
-        ImageRecord* image = textures->entries[0];
-        u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
+        TextureSet* textures = self->icon->textureSets;
+        ImageRecord* image = textures->images[0];
+        u64 tex0 = GetTextureTex0(textures, 0, 0);
         AlignedRgba color;
         BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV, 10,
                     GIF_REGS10(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD,

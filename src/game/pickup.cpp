@@ -185,8 +185,8 @@ void ApplyConveyorBeltScroll(ConveyorBelt* self)
     for (s32 i = 0; i < self->model.animatorCount; i++) {
         if (self->model.animators[i]->type == ANIMATOR_SCROLL) {
             ScrollAnimator* element = (ScrollAnimator*)self->model.animators[i];
-            element->velU = -(self->speed * self->scrollPerSpeedU);
-            element->velV = -(self->speed * self->scrollPerSpeedV);
+            element->velocityU = -(self->speed * self->scrollPerSpeedU);
+            element->velocityV = -(self->speed * self->scrollPerSpeedV);
             break;
         }
     }
@@ -393,7 +393,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     }
     // The walker's animation adds an offset and a turn, in a frame facing the camera
     StateWalker* walker = self->stateWalker;
-    if (walker && walker->animationPlayer && walker->animationPlayer->anim->movedTrack) {
+    if (walker && walker->animationPlayer && walker->animationPlayer->anim->rootMotionTrack) {
         Vec4 toCamera;
         Vec4 offset;
         Vec4 offsetVelocity;
@@ -404,16 +404,16 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         toCamera.z = 0.0f;
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &cameraFacing);
         AnimationPlayer* anim = self->stateWalker->animationPlayer;
-        PositionCurve* source = anim->anim->movedTrack->pos;
+        PositionCurve* source = anim->anim->rootMotionTrack->pos;
         if (source) {
-            source->vt->eval(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
+            source->vt->evaluate(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
             Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
             Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
         }
         anim = self->stateWalker->animationPlayer;
-        RotationCurve* spin = anim->anim->movedTrack->rot;
+        RotationCurve* spin = anim->anim->rootMotionTrack->rot;
         if (spin) {
-            spin->vt->eval(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
+            spin->vt->evaluate(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
             SetRotationProduct(self, cameraFacing, animRot);
             Vu0::Q(self->angularVelocity) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
         }

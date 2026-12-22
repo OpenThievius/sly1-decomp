@@ -4,7 +4,7 @@
 // level stream, LoadObjectGroup).
 //
 // Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
-// field at its offset. The group creates CLASS_STEP_SEQUENCE objects (CreateTypedRecord with their
+// field at its offset. The group creates CLASS_STEP_SEQUENCE objects (CreateObject with their
 // id); those are another family's and stay untyped here.
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H

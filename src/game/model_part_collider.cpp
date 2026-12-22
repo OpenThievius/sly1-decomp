@@ -158,7 +158,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 }
             }
             if (part->animator) {
-                AnimFollow adjust = part->animator->methods->followObject;
+                MaterialAnimatorFollowFn adjust = part->animator->methods->followObject;
                 if (adjust) {
                     adjust(part->animator, self, &request);
                 }

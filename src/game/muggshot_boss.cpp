@@ -129,7 +129,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
+    Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
     DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);

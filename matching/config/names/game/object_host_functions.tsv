@@ -17,7 +17,7 @@ func_00100B48	SetScriptCustomObjectPropertyVector	builtin: two arguments forward
 func_00100C28	ClearScriptObjectRecordValues	builtin without arguments: calls InvalidateObjectLighting on the object, empty result
 func_00100CC8	ClearScriptAimHold	builtin without arguments: calls ClearAimHold on the object, empty result
 func_00100D68	SetScriptAimHold	builtin without arguments: calls SetAimHold on the object, empty result
-func_00100E08	SetScriptValueAttachment	builtin: two floats and an int forwarded to SetValueAttachment, empty result
+func_00100E08	SetScriptVelocityAim	builtin: two floats and an int forwarded to SetVelocityAim, empty result
 func_00100EE0	SetScriptElementsScrollScale	builtin: two arguments forwarded to SetObjectScrollScale, empty result
 func_00100FA8	SetScriptCrossfadeRatioDeep	builtin: one argument forwarded to SetObjectTreeCrossfadeRatio, empty result
 func_00101058	StartScriptSoundWithParams	builtin: int, three floats and a vector forwarded to PlayObjectSound, empty result
@@ -31,7 +31,7 @@ func_00101568	CopyScriptPlacedObjectFrame	builtin: one argument forwarded to slo
 func_00101620	SetScriptFollowObjects	builtin: two int arguments forwarded to SetFollowObjects, empty result
 func_001016F0	SetScriptColliderLedgeClass	builtin: one int argument forwarded to SetColliderLedgeClass, empty result
 func_001017A0	TestScriptPointInsideCollider	builtin: one vector argument, the result of IsPointInsideCollider on the object returned as a script bool
-func_00101860	SetScriptTransformObjectKeyedValue	builtin: four int arguments forwarded to SetTransformObjectKeyedValue, empty result
+func_00101860	SetScriptArrivalPointWalkerTarget	builtin: four int arguments forwarded to SetArrivalPointWalkerTarget, empty result
 func_00101950	PlaceScriptAtArrivalPoint	host function: no arguments, calls PlaceAtArrivalPoint on its object, returns the empty result
 func_001019F0	StartScriptLevelExitFinish	host function: no arguments, calls StartLevelExitFinish on its object, returns the empty result
 func_00101A90	CreateScriptAnimationPlayer	builtin: four arguments to NewAnimationPlayerForObject, result returned as a script pointer
@@ -39,9 +39,9 @@ func_00101B80	FindOrCreateScriptSeekedAnimationPlayer	builtin: five arguments, t
 func_00101C88	GetScriptAnimationMarkerTime	builtin: one int argument (the key) to GetAnimationMarkerTime, returned as a script float
 func_00101D38	SeekScriptAnimationPlayer	builtin: three arguments forwarded to SeekAnimationPlayer, empty result
 func_00101E10	StopScriptAnimationPlayer	builtin without arguments: calls StopAnimationPlayer, empty result
-func_00101EB0	ApplyScriptListedPoseSources	builtin: one argument forwarded to ApplyListedPoseSources, empty result
-func_00101F60	ReleaseScriptPlayerAttachment	builtin: two arguments forwarded to ReleasePlayerAttachment, empty result
-func_00102030	ClearScriptLiquidVolumeTrackedNodes	host function: no arguments, calls ClearLiquidVolumeTrackedNodes on its object (forgetting the liquid volume's return points), returns the empty result
+func_00101EB0	ApplyScriptAnimationPlayerPoseSources	builtin: one argument forwarded to ApplyAnimationPlayerPoseSources, empty result
+func_00101F60	ReleaseScriptAnimationPlayerPoseSource	builtin: two arguments forwarded to ReleaseAnimationPlayerPoseSource, empty result
+func_00102030	ClearScriptLiquidVolumeReturnPoints	host function: no arguments, calls ClearLiquidVolumeReturnPoints on its object (forgetting the liquid volume's return points), returns the empty result
 func_001020D0	HandleScriptMaskedColliderActivation	builtin without arguments: calls slot 72 (HandleMaskedColliderActivation) on the object, empty result
 func_00102178	SetScriptSwitchWalkerTarget	builtin of the switch (class 0x28), also run at load: four arguments forwarded to SetSwitchWalkerTarget, empty result
 func_00102268	SetScriptTriggerVolumeWalkerTarget	builtin of the trigger volume (class 0x29), also run at load: four arguments forwarded to SetTriggerVolumeWalkerTarget, empty result
@@ -100,9 +100,9 @@ func_00104900	SetScriptCameraFramedObject	builtin: an int and two floats forward
 func_001049D8	StartScriptCameraShake	builtin without arguments: calls StartCameraShake on the camera, empty result
 func_00104A78	RequestScriptPlainCameraSnap	builtin without arguments: calls SnapCameraWithoutAngle on the camera, empty result
 func_00104B18	TestScriptSphereInCameraView	builtin: a vector and two floats to IsSphereInCameraView, returned as a script bool
-func_00104C00	PushScriptObjectCameraController	builtin wrapper: unpacks no arguments and calls PushObjectCameraController on its object, a camera shot, handing it the camera; returns the empty result tag 0x22
-func_00104CA0	RemoveScriptObjectCameraController	builtin wrapper: no arguments, calls RemoveObjectCameraController on its object, a camera shot, taking the camera back; returns the empty result
-func_00104D40	ClearScriptTrackedNodes	builtin wrapper: no arguments, calls ClearTrackedNodes on its object, a contact hazard, forgetting its return points; returns the empty result
+func_00104C00	StartScriptCameraShotView	builtin wrapper: unpacks no arguments and calls StartCameraShotView on its object, a camera shot, handing it the camera; returns the empty result tag 0x22
+func_00104CA0	StopScriptCameraShotView	builtin wrapper: no arguments, calls StopCameraShotView on its object, a camera shot, taking the camera back; returns the empty result
+func_00104D40	ClearScriptHazardReturnPoints	builtin wrapper: no arguments, calls ClearHazardReturnPoints on its object, a contact hazard, forgetting its return points; returns the empty result
 func_00104DE0	CollectScriptClueBottle	builtin: CallCollectClueBottle on the object
 func_00104E80	SetScriptAgentStateClipId	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to SetAgentStateClipId
 func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to SetAgentStateClip

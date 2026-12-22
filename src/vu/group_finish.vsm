@@ -13,7 +13,7 @@
 ;
 ; The clipper's scratch is the fixed part of data memory: the projection's GIF tag at 0xC,
 ; the polygon from 0xD (three quadwords a vertex, kicked behind that tag), and an empty packet
-; at 0x2. Four-pass unlit strips (ANIM_RECORD_FOUR_PASS) also gather an outline at TOP+0xF.. (its end at TOP+0x22.x)
+; at 0x2. Four-pass unlit strips (MATERIAL_KIND_VOLUME) also gather an outline at TOP+0xF.. (its end at TOP+0x22.x)
 ; and kick it as one fan with its tag at TOP+0xE.
 ;
 ; Registers kept across routines: vi4 TOP, vi15 the link of the routines the programs call,

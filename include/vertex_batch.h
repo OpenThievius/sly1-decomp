@@ -9,7 +9,7 @@
 #include "shapes.h"
 #include "point2.h"
 
-struct AnimRecord;      // cursor_animator.h
+struct Material;      // cursor_animator.h
 struct Light;
 
 // A vertex as the packet builders read it.
@@ -60,7 +60,7 @@ struct VertexBatch {
     s32 staticLightCount;
     s32 lightCount;
     Light* lights[VERTEX_BATCH_LIGHT_CAPACITY];
-    AnimRecord* record;     // the record the batch draws with, or 0
+    Material* record;     // the record the batch draws with, or 0
     f32 x;                  // the position, normal, color and texture coordinates of the next vertex
     f32 y;
     f32 z;

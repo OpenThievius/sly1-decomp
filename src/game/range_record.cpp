@@ -70,7 +70,7 @@ struct ProjectorUniforms {
 // camera's mask names.
 static inline s32 IsProjectorImageInCameraArea(u32 imageMask, u32 areaMask)
 {
-    return (imageMask & ANIM_RECORD_ALL_AREAS) != 0 || (areaMask & imageMask) == areaMask;
+    return (imageMask & IMAGE_MASK_RESIDENT) != 0 || (areaMask & imageMask) == areaMask;
 }
 
 // How far in front of its near end a projector still draws.
@@ -99,7 +99,7 @@ void PrepareTextureProjector(TextureProjector* self)
         SetTextureProjectorNearHalfWidth(self, PROJECTOR_DEFAULT_NEAR_HALF_WIDTH);
         SetTextureProjectorFarHalfWidth(self, PROJECTOR_DEFAULT_FAR_HALF_WIDTH);
     }
-    if ((self->image->maskC & ANIM_RECORD_ALL_AREAS) == 0) {
+    if ((self->image->imageMask & IMAGE_MASK_RESIDENT) == 0) {
         if (g_meshQueueCount < MESH_QUEUE_CAPACITY) {
             self->meshQueueEntry = &g_meshQueueEntries[g_meshQueueCount++];
             FillMemory(self->meshQueueEntry, 0, sizeof(FrameTarget));
@@ -151,7 +151,7 @@ void UpdateTextureProjectorBounds(TextureProjector* self)
 // Sets the image by its key (OBJECT_ID_NONE: the default shadow).
 void SetTextureProjectorImage(TextureProjector* self, s32 key)
 {
-    self->image = FindAnimRecord(key != OBJECT_ID_NONE ? key : PROJECTOR_DEFAULT_IMAGE);
+    self->image = FindMaterial(key != OBJECT_ID_NONE ? key : PROJECTOR_DEFAULT_IMAGE);
     if (self->image) {
         InvalidateTextureProjectorPacket(self);
     }
@@ -248,9 +248,9 @@ void SetTextureProjectorUp(TextureProjector* self, const Vec4* up)
 // Whether the image is loaded and the part receives its kind.
 s32 TextureProjectorAffectsPart(TextureProjector* self, u32 partFlags)
 {
-    return self->image && IsProjectorImageInCameraArea(self->image->maskC, g_camera->areaMask)
-        && (((partFlags & MODEL_PART_RECEIVES_SHADOWS) != 0 && self->image->kind == ANIM_RECORD_BLENDED)
-            || ((partFlags & MODEL_PART_RECEIVES_PROJECTED_LIGHT) != 0 && self->image->kind == ANIM_RECORD_BRIGHTENED));
+    return self->image && IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)
+        && (((partFlags & MODEL_PART_RECEIVES_SHADOWS) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_SHADOW)
+            || ((partFlags & MODEL_PART_RECEIVES_PROJECTED_LIGHT) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_LIGHT));
 }
 
 // Collider filter: a body whose faces lead to the model strips drawn there.
@@ -307,7 +307,7 @@ done:
 // other in perspective from the apex where its sides meet.
 void BuildTextureProjectorPacket(TextureProjector* self)
 {
-    if (!self->image || !IsProjectorImageInCameraArea(self->image->maskC, g_camera->areaMask)) {
+    if (!self->image || !IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
         return;
     }
     VifWriter packet;
@@ -316,8 +316,8 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     FrameTarget* meshEntry = self->meshQueueEntry ? self->meshQueueEntry : &spareEntry;
     UsePacketBufferMemory(&packet, sizeof(self->packet) / 16, self->packet);
     ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, PROJECTOR_VU_UNIFORM_QUADWORDS, PROJECTOR_VU_UNIFORMS, NULL, (u8**)&uniforms);
-    FrameSource* imageSetup = self->image->sources;
-    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->stride, PROJECTOR_VU_IMAGE, &meshEntry->count, &meshEntry->dstAddr);
+    MaterialPass* imageSetup = self->image->passes;
+    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->frameQuadwords, PROJECTOR_VU_IMAGE, &meshEntry->count, &meshEntry->dstAddr);
     meshEntry->source = (u8*)imageSetup->frames;
     meshEntry->flag = 0;
     SubmitMeshQueueEntry(meshEntry);
@@ -369,7 +369,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
 // frame's VIF packet to the projector's own, built first when something changed.
 void QueueTextureProjectorPacket(TextureProjector* self)
 {
-    if (self->image && IsProjectorImageInCameraArea(self->image->maskC, g_camera->areaMask)) {
+    if (self->image && IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
         if (self->packetQuadwords == 0) {
             BuildTextureProjectorPacket(self);
             if (self->packetQuadwords == 0) {
@@ -390,7 +390,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 // Whether the image is loaded and the projector's bounds touch the sphere.
 s32 TextureProjectorReachesSphere(TextureProjector* self, void* center, f32 radius)
 {
-    if (!self->image || !IsProjectorImageInCameraArea(self->image->maskC, g_camera->areaMask)) {
+    if (!self->image || !IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;

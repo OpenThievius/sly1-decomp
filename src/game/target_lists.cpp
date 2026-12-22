@@ -298,9 +298,9 @@ void LoadBarrel(Barrel* self, BufferedStream* stream)
     if (!self->linkRecord) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
-    self->linkRecord->flags |= LINK_FIRST_OFFSET;
+    self->linkRecord->flags |= LINK_INNER_ROTATION;
     // The identity, copied row by row.
-    Vec4* dst = self->linkRecord->m[0].r;
+    Vec4* dst = self->linkRecord->innerRotation.r;
     const Vec4* src = g_identityMatrix.r;
     dst[0] = src[0];
     dst[1] = src[1];
@@ -377,7 +377,7 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
         RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
-        MultiplyTransposedByMatrix3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
+        MultiplyTransposedByMatrix3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->innerRotation);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     self->heldByPlayer = held;

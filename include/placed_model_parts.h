@@ -10,7 +10,7 @@
 #include "model_part.h"
 #include "functions/memory_set.h"
 
-struct CursorAnimator;     // cursor_animator.h
+struct MaterialAnimator;     // cursor_animator.h
 
 // Clears the quadword at q.
 static inline void ClearQuad(u32* q)

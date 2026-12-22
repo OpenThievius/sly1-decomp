@@ -91,7 +91,7 @@ void UpdateElementStack(ElementStack* self)
             }
         }
         if (cardDialogShown) {
-            StartLevelExitFinish(FindActiveLevelExit());
+            StartLevelExitFinish(FindDefaultLevelExit());
         }
         break;
     }

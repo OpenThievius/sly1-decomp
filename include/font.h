@@ -30,7 +30,7 @@ enum FontId {
 // code.
 #define FONT_SLOT_COUNT 5
 
-// An image record (g_imageRecordsA holds them; a font points to one at Font::imgA):
+// An image record (g_images holds them; a font points to one at Font::imgA):
 // UploadFontImages reads it and AddFontImagesToFrame sends data and blockCount to the packet.
 struct ImageRecord {
     u16 width;
@@ -39,29 +39,29 @@ struct ImageRecord {
     u8 pixelFormat;
     u8 bufferWidth;
     u16 bumpSize;
-    u32 bytes;                       // its size (ReadImageRecordA)
+    u32 bytes;                       // its size (ReadImage)
     union {
         s32 dataOffset; // as read from the file, an offset
-        u8* data;       // the pixels, made absolute in the level's image data by ReadImageRecordA
+        u8* data;       // the pixels, made absolute in the level's image data by ReadImage
     };
-    s32 blockCount;     // the size in 16-byte blocks (ReadImageRecordA)
+    s32 blockCount;     // the size in 16-byte blocks (ReadImage)
     u64 texWord;
 };
-typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-byte records (g_imageRecordsA, LoadFont)
+typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-byte records (g_images, LoadFont)
 
-// A palette record (g_imageRecordsB holds them; a font points to one at Font::imgB; same readers).
+// A palette record (g_palettes holds them; a font points to one at Font::imgB; same readers).
 struct PaletteRecord {
     u32 flags;
     u16 colorCount;
     u16 bumpSize;
     union {
         s32 dataOffset; // as read from the file, an offset
-        u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
+        u8* data;       // the colors, made absolute in the level's image data by ReadPalette
     };
     s32 blockCount;
     u64 texWord;        // the CLUT bits of the GS TEX0 word
 };
-typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_imageRecordsB, LoadFont)
+typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_palettes, LoadFont)
 
 // A glyph of the table at Font::glyphs, 8 bytes, sorted by key (FindFontGlyph searches it).
 struct FontGlyph {

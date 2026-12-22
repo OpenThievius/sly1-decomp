@@ -226,10 +226,10 @@ void UnregisterParticleSystem(ParticleSystem* self)
 // rebuilds its texture frames.
 void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 {
-    AnimRecord* record = FindAnimRecord(key);
+    Material* record = FindMaterial(key);
     self->textureRecord = record;
     if (!record) {
-        self->textureRecord = g_animRecords;
+        self->textureRecord = g_materials;
     }
     if (self->colorCount == 0) {
         self->colorCount = 1;
@@ -250,29 +250,29 @@ void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 // (SetParticleTextureRecord) and when the camera's areas change (RebuildParticleTexturesInAreas).
 void BuildParticleTextureFrames(ParticleSystem* self)
 {
-    TextureTable* table = self->textureRecord->elems;
+    TextureSet* table = self->textureRecord->textureSets;
     s32 count = 1;
     s32 duplicates = 0;
-    s32 bits = table->entryCount >> 1;
+    s32 bits = table->imageCount >> 1;
 
     // The smallest power of two not below the entry count, kept under the limit.
     while (bits != 0) {
         bits >>= 1;
         count <<= 1;
     }
-    count <<= (count < table->entryCount);
+    count <<= (count < table->imageCount);
     while (count >= PARTICLE_TEXTURE_FRAME_LIMIT) {
         count >>= 1;
     }
-    s32 entryCount = table->entryCount;
-    if (entryCount < count) {
-        duplicates = count - table->entryCount;
+    s32 imageCount = table->imageCount;
+    if (imageCount < count) {
+        duplicates = count - table->imageCount;
     }
     self->frameCount = count;
     // One TEX0 write per entry; the first entries are written twice to fill the count.
     TextureRegWrite* write = self->frames;
-    for (s32 i = 0; i < entryCount; i++) {
-        write->value = GetTextureRegisterBits(table, i, 0);
+    for (s32 i = 0; i < imageCount; i++) {
+        write->value = GetTextureTex0(table, i, 0);
         write->reg = GS_TEX0_1;
         if (i < duplicates) {
             write[1] = *write;
@@ -349,10 +349,10 @@ void UpdateParticleSystem(ParticleSystem* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     ResetRootRestFrames(self);
-    u32 recordMask = self->textureRecord->maskC;
+    u32 recordMask = self->textureRecord->imageMask;
     u32 areaMask = g_camera->areaMask;
     s32 inArea = 0;
-    if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (areaMask & recordMask) == areaMask)
+    if ((recordMask & IMAGE_MASK_RESIDENT) != 0 || (areaMask & recordMask) == areaMask)
         inArea = 1;
     if (inArea == 0)
         self->desc->removeFromParent(self);
@@ -671,7 +671,7 @@ void WriteParticlePacket(DeferredRequest* request)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->frameCurve, PARTICLE_VU_CURVES + 2);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, PARTICLE_STATE_PACKET_QWORDS, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, PARTICLE_STATE_PACKET_QWORDS, (u32*)((owner->textureRecord->flags & MATERIAL_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);
         }
         // The record's layout in VU memory: where its points start, where the microprogram's
@@ -728,9 +728,9 @@ void RebuildParticleTexturesInAreas(s32 mask)
         object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
 
         while (object) {
-            recordMask = object->textureRecord->maskC;
+            recordMask = object->textureRecord->imageMask;
             inArea = 0;
-            if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (mask & recordMask) == mask) {
+            if ((recordMask & IMAGE_MASK_RESIDENT) != 0 || (mask & recordMask) == mask) {
                 inArea = 1;
             }
             if (inArea) {

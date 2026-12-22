@@ -47,7 +47,7 @@ typedef struct EhContext {
 /* A context allocated for a thread, with its chain. */
 typedef struct EhThreadContext {
     EhContext context;
-    HandlerChainEnd chainEnd;
+    HandlerChainEnd lowerSegment;
 } EhThreadContext;
 
 typedef struct CodeAddress CodeAddress;
@@ -100,7 +100,7 @@ EhThreadContext* AllocateExceptionContext(void)
         RunTerminateHook();
     }
     FillMemory(thread, 0, sizeof(EhThreadContext));
-    thread->context.chain = (HandlerFrame*)&thread->chainEnd;
+    thread->context.chain = (HandlerFrame*)&thread->lowerSegment;
     return thread;
 }
 

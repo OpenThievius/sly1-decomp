@@ -302,8 +302,8 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
                 DestroyStateWalker(self->walker);
                 self->walker = NULL;
             } else {
-                self->aimPart->aimAttachment->hold = 1;
-                self->aimPart->aimAttachment->hasTarget = 0;
+                self->aimPart->targetAimSource->hold = 1;
+                self->aimPart->targetAimSource->hasTarget = 0;
                 self->aimPart->descriptor()->setPosition(self->aimPart, &self->aimPart->initialPos);
                 self->aimPart->descriptor()->setRotation(self->aimPart, &self->aimPart->initialRot);
                 self->aimPartMount->descriptor()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
@@ -341,7 +341,7 @@ void StartDartShooter(DartShooter* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_takerLinks), g_takerLinks);
-    self->aimPart->aimAttachment->hold = 1;
+    self->aimPart->targetAimSource->hold = 1;
     PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateId, self);
     self->savedPos = original->initialPos;
     self->savedRot = original->initialRot;
@@ -416,7 +416,7 @@ s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 
 // DartShooter's activation handler: sends the object it holds back to the free queue, snaps
 // the walker to SHOOTER_KEY_IDLE and drops it once there, and tells the aim attachment (its release
-// method, with RELEASE_KEEP_ALL) before the masked collider's own activation.
+// method, with RELEASE_CONSTRAIN_ALL) before the masked collider's own activation.
 void ReleaseDartShooter(DartShooter* self)
 {
     s32 currentKey;
@@ -433,8 +433,8 @@ void ReleaseDartShooter(DartShooter* self)
             self->walker = NULL;
         }
     }
-    AimAttachment* aim = self->aimPart->aimAttachment;
-    aim->vt->release(aim, RELEASE_KEEP_ALL);
+    TargetAimPoseSource* aim = self->aimPart->targetAimSource;
+    aim->vt->release(aim, RELEASE_CONSTRAIN_ALL);
     HandleMaskedColliderActivation(self);
 }
 
@@ -453,11 +453,11 @@ void SetDartShooterWalkerState(DartShooter* self, s32 key)
         return;
     }
     if (current == SHOOTER_KEY_IDLE) {
-        self->aimPart->aimAttachment->hold = 0;
+        self->aimPart->targetAimSource->hold = 0;
     }
     if (key < SHOOTER_KEY_THROW_AT_SLY) {
         if (key >= SHOOTER_KEY_AIM_AT_SLY) {
-            self->aimPart->aimAttachment->hasTarget = (key == SHOOTER_KEY_AIM_AT_RAT);
+            self->aimPart->targetAimSource->hasTarget = (key == SHOOTER_KEY_AIM_AT_RAT);
             // Not when coming back from a throw (SHOOTER_KEY_THROW_AT_SLY or SHOOTER_KEY_THROW_AT_RAT).
             if (current != SHOOTER_KEY_THROW_AT_SLY && current != SHOOTER_KEY_THROW_AT_RAT) {
                 self->acquireTime = 0;
@@ -473,7 +473,7 @@ void SetDartShooterWalkerState(DartShooter* self, s32 key)
 void UpdateDartShooterAim(DartShooter* self, s32* key)
 {
     if (*key == SHOOTER_KEY_AIM_AT_SLY) {
-        self->aimPart->aimAttachment->hasTarget = 0;
+        self->aimPart->targetAimSource->hasTarget = 0;
         if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
             *key = SHOOTER_KEY_THROW_AT_SLY;
         }
@@ -486,7 +486,7 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
     if (!self->targetObject) {
         return;
     }
-    AssignAimTarget(self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
+    AssignAimTarget(self->aimPart->targetAimSource, self->targetObject, &g_zeroVector);
     if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
         *key = SHOOTER_KEY_THROW_AT_RAT;
     }
@@ -539,7 +539,7 @@ void ThrowHeldDart(DartShooter* self)
     void* args[1];
     PlacedObject* target;
     f32 height;
-    if (self->targetObject && self->aimPart->aimAttachment->hasTarget != 0) {
+    if (self->targetObject && self->aimPart->targetAimSource->hasTarget != 0) {
         if (!IsObjectAttached(self->targetObject) || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
             self->targetObject = NULL;
             return;
@@ -555,9 +555,9 @@ void ThrowHeldDart(DartShooter* self)
     self->heldObject = NULL;
     thrown->desc->reparent(thrown, NULL);
     SetColliderAnchors(thrown, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
-    if (thrown->baseAttachment) {
-        Attachment* attachment = thrown->baseAttachment;
-        attachment->vt->release(attachment, RELEASE_KEEP_ALL);
+    if (thrown->restPoseSource) {
+        PoseSource* attachment = thrown->restPoseSource;
+        attachment->vt->release(attachment, RELEASE_CONSTRAIN_ALL);
     }
     // Face the point above the target; the flight time at flightSpeed gives how far the target
     // moves meanwhile, and the object flies at that led point.

@@ -18,7 +18,7 @@
 #include "velocity_step.h"
 struct EffectSpawner;   // effect_spawner.h
 
-struct AnimRecord;      // cursor_animator.h
+struct Material;      // cursor_animator.h
 
 // A register write of the object's texture setting (BuildParticleTextureFrames): the value and the GS
 // register it goes to (6), as a 16-byte record.
@@ -74,7 +74,7 @@ struct ParticleSystem : PlacedObject {
                             // record's motion is still
     VelocityStep velocityStep; // the velocity step its moving particles take each step: zeroed, then filled from
                             // the record (FillVelocityStep) for PARTICLE_MOTION_MOVING
-    AnimRecord* textureRecord; // the record of its particles' textures and blend (SetParticleTextureRecord);
+    Material* textureRecord; // the record of its particles' textures and blend (SetParticleTextureRecord);
                             // UpdateParticleSystem and RebuildParticleTexturesInAreas test its area mask
     s32 frameCount;         // the texture frames, a power of two up to 16 (BuildParticleTextureFrames)
     TextureRegWrite frames[PARTICLE_TEXTURE_FRAME_LIMIT]; // one TEX0 write for each texture entry, the first ones doubled to fill frameCount

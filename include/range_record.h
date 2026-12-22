@@ -13,14 +13,14 @@
 #include "shapes.h"
 
 struct TextureRenderObject; // texture_render_object.h
-struct AnimRecord;
+struct Material;
 struct FrameTarget;
 
 // The quadwords a projector's draw packet is built in (TextureProjector::packet).
 #define PROJECTOR_PACKET_CAPACITY 32
 
 struct TextureProjector {
-    AnimRecord* image;      // the image it throws: a shadow or a light (its kind)
+    Material* image;      // the image it throws: a shadow or a light (its kind)
     f32 nearHalfWidth;      // negative while unset
     f32 farHalfWidth;       // negative while unset
     Vec4 origin;            // the object's position

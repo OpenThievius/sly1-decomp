@@ -162,7 +162,7 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
 void CreatePortraitLight(PortraitWindow* self)
 {
     SetupScreenElementText(self);
-    self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, -1);
+    self->light = (Light*)CreateObject(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, -1);
     SetLightKind(self->light, LIGHT_KIND_POINT);
     SetLightColor(self->light, &g_defaultLightColor);
     SetLightBrightAngle(self->light, g_defaultLightBrightAngle);

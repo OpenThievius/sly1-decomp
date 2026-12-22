@@ -95,11 +95,11 @@ void ResolveFlashlightGuardLinks(FlashlightGuard* self)
     self->beam = (FlashlightBeam*)beam;
     PopBackMemoryMark();
     if (self->beam) {
-        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, &g_aimSwitchPoseSourceMethods);
+        self->beamAim = (TargetAimPoseSource*)CreatePoseSource(self->world, self->beam, &g_targetAimPoseSourceMethods);
         self->beamAim->rotationMode = POSE_SOURCE_MODE_SNAP;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
-        InsertAttachment(self->beam, self->beamAim);
+        InsertPoseSource(self->beam, self->beamAim);
         self->clipBinding.object = self->beam;
     }
 }
@@ -268,7 +268,7 @@ void AimFlashlightBeam(FlashlightGuard* self)
     if (!self->beam) {
         return;
     }
-    AimAttachment* aim = self->beamAim;
+    TargetAimPoseSource* aim = self->beamAim;
     s32 squadState = GetAgentSquadState(self);
     f32 beamScale;
     switch (squadState) {

@@ -140,7 +140,7 @@ struct ContactEnd {
                                  // its local copy, so the field is never read
     Vec4 point;            // the touching point in the world: end 0's at the contact's point, end 1's
                             // depth back along the normal (CreatePooledContact); handed on with the
-                            // contact's normal by CollectTouchingObjects
+                            // contact's normal by UpdateContactHazard
     Vec4 localPoint;       // the point in the part's frame, which RefreshContactEndPoints carries
                             // into point (CreatePooledContact sets it from point)
     Vec4 velocity;         // the velocity of the touching point on this end (NotifyContactEnds fills
@@ -197,7 +197,7 @@ enum ContactKind {
 // it is an end of.
 struct BodyContact {
     ContactEnd end[2];
-    Vec4 normal;            // CollectTouchingObjects; its z, signed by the end, is how much end 0 faces up (IsCharacterGroundContact)
+    Vec4 normal;            // UpdateContactHazard; its z, signed by the end, is how much end 0 faces up (IsCharacterGroundContact)
     f32 depth;              // how far the two ends are pressed into each other; PlaceColliderClearOfContacts moves on while it is below -2
     f32 friction;           // the surface pair's friction; set by a body's contact-value method (ComputeCharacterContactMaterial: 1.5 or 0)
     f32 bounce;             // the surface pair's bounce; cleared with it (ComputeAgentContactMaterial sets a float); TreasureChest's contact-value method

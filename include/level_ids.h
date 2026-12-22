@@ -8,7 +8,7 @@
 #define LEVEL_IDS_H
 
 enum LevelId {
-    // The ids of the records the code creates itself (CreateTypedRecord): the world, the camera, and
+    // The ids of the records the code creates itself (CreateObject): the world, the camera, and
     // the pooled effect owners and particle systems the world keeps.
     WORLD_RECORD_ID = 0x003,
     CAMERA_RECORD_ID = 0x004,
@@ -115,7 +115,7 @@ enum LevelId {
     // A switch's markers: the one with this id goes first in its list, the off end.
     SWITCH_OFF_MARKER_ID = 0x200,
 
-    // The ids of the lights and the member groups the code creates (CreateTypedRecord).
+    // The ids of the lights and the member groups the code creates (CreateObject).
     CREATED_LIGHT_ID = 0x201,
     MEMBER_GROUP_ID = 0x202,
 

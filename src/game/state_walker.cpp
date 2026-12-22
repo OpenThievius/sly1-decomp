@@ -100,9 +100,9 @@ static inline void DropFirst(T* window)
 // where the segment between the link record's two objects (second and followed) crosses the strip,
 // flipped, offset and clamped.
 // Bug: with no triangle crossed the coordinates are never set.
-void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
+void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
-    if (!self->cursor.record || drawn->fn != DrawModelPart) {
+    if (!self->cursor.material || drawn->fn != DrawModelPart) {
         return;
     }
     Vec4 segmentStart;
@@ -113,9 +113,9 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     f32 hitU;
     f32 hitV;
     // The segment's ends, in the object's frame.
-    BaseObject* end = obj->linkRecord->second;
+    BaseObject* end = obj->linkRecord->gazeTarget;
     TransformPointBetweenFrames(end->parent, obj, &((TransformObject*)end)->pos, &segmentStart);
-    end = obj->linkRecord->followed;
+    end = obj->linkRecord->eyeCenter;
     TransformPointBetweenFrames(end->parent, obj, &((TransformObject*)end)->pos, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
@@ -197,8 +197,8 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     RampProfileHead ramp = { 1.0f, 0.1f, 0.1f };
     f32 flippedU = 1.0f - hitU;
     f32 flippedV = 1.0f - hitV;
-    f32 cursorU = ClampBetween(flippedU - self->uOffset, self->uMin, self->uMax);
-    f32 cursorV = ClampBetween(flippedV - self->vOffset, self->vMin, self->vMax);
+    f32 cursorU = ClampBetween(flippedU - self->uOrigin, self->uMin, self->uMax);
+    f32 cursorV = ClampBetween(flippedV - self->vOrigin, self->vMin, self->vMax);
     ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, &ramp, NULL);
     ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, &ramp, NULL);
     SetCursorCoords(&self->cursor, cursorU, cursorV);
@@ -378,7 +378,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
             s32 classId = ReadStreamS16(stream);
             s32 id = ReadStreamS16(stream);
             s32 scriptEntry = ReadStreamS16(stream);
-            BaseObject* anim = CreateTypedRecord(classId, self->world, self->parent, id, scriptEntry);
+            BaseObject* anim = CreateObject(classId, self->world, self->parent, id, scriptEntry);
             edge->anim = (Animation*)anim;
             anim->desc->load(anim, stream);
             StartAndDetachObject(anim);
@@ -719,7 +719,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 }
             }
             if (oldPlayer) {
-                ApplyListedPoseSources(oldPlayer, 0);
+                ApplyAnimationPlayerPoseSources(oldPlayer, 0);
                 StopAnimationPlayer(oldPlayer);
             }
             goto done;
@@ -727,7 +727,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
     }
     self->edge = NULL;
     if (self->animationPlayer) {
-        ApplyListedPoseSources(self->animationPlayer, 0);
+        ApplyAnimationPlayerPoseSources(self->animationPlayer, 0);
         StopAnimationPlayer(self->animationPlayer);
         self->animationPlayer = NULL;
     }

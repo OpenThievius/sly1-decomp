@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct ActivationGroup;
-struct AnimRecord;
 struct Collider;
 struct CollisionMesh;
 struct Counter;
@@ -19,6 +18,7 @@ struct LevelInfo;
 struct LevelRecord;
 struct Mat3;
 struct Mat4A;
+struct Material;
 struct MeshEdge;
 struct MeshTree;
 struct ObjectSet;
@@ -111,7 +111,7 @@ void AddGifImageTag(GifWriter* self, s32 count);
 void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
 void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius);
 void ResetVertexBatch(VertexBatch* batch);
-void SetVertexBatchMode(VertexBatch* batch, AnimRecord* record);
+void SetVertexBatchMode(VertexBatch* batch, Material* record);
 void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
 void FlushVertexBatch(VertexBatch* batch);

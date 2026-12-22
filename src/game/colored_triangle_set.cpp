@@ -112,7 +112,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     // Five lists of triangles, each with its color from the animated record (halved to GS
     // brightness) or gray.
     for (s32 listIndex = 0; listIndex < TRIANGLE_SET_LIST_COUNT; listIndex++) {
-        TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + TRIANGLE_LIST_COLOR_RECORD);
+        TriangleColor* animColors = (TriangleColor*)FindMaterial(listIndex + TRIANGLE_LIST_COLOR_RECORD);
         TriangleList* list = &self->lists[listIndex];
         if (animColors) {
             list->col = animColors[1];

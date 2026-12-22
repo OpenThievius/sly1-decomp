@@ -44,7 +44,7 @@ def read_path_curve(s, kind):
 
 
 def _create(s, parent, ctx):
-    """CreateTypedRecord(class, id, script entry) followed by desc->load: world.create_inline."""
+    """CreateObject(class, id, script entry) followed by desc->load: world.create_inline."""
     return world.create_inline(s, parent, ctx)
 
 
@@ -94,7 +94,7 @@ def load_object_group(s, obj, ctx):
             member.parent = obj
             obj.children.append(member)
         else:
-            # CreateTypedRecord(class, world, NULL, id, script entry), load, PushCloneBatch
+            # CreateObject(class, world, NULL, id, script entry), load, PushCloneBatch
             obj_id = s.s16()
             script_entry = s.s16()
             member = Obj(cls_id, obj_id, script_entry, obj, s.pos - 6)

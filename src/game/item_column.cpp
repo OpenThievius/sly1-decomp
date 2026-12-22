@@ -58,7 +58,7 @@ void SetupItemColumn(ItemColumn* self)
 }
 
 // Gives the column and each of its four items the new clock (setClock): the animation
-// that posts the lines runs them on its own time (ANIM_EVENT_RESIZE_CAPTIONS).
+// that posts the lines runs them on its own time (ANIM_EVENT_SHOW_CREDITS).
 void SetItemColumnClock(ItemColumn* self, f32* clock)
 {
     SetScreenElementClock(self, clock);
@@ -117,7 +117,7 @@ void ResizeItemColumn(ItemColumn* self, s32 itemCount, f32 x, f32 y)
 }
 
 // Hides the column at once (its setMode slot with SCREEN_ELEMENT_MODE_HIDDEN, as ResetScreenElement
-// does; ANIM_EVENT_CLEAR_CAPTIONS).
+// does; ANIM_EVENT_HIDE_CREDITS).
 void ResetItemColumn(ItemColumn* self)
 {
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);

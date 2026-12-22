@@ -181,13 +181,13 @@ void StartJetpack(Jetpack* self)
     SetFollowObjects(self->follower, self->followTarget, self->followTarget);
     self->shotPool->target.frameObject = self->aimFrame;
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, NULL, NULL, &self->leanBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight, 0, NULL, NULL, &self->leanBlend);
     self->restWeight = 1.0f;
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
-    reticle->icon = FindAnimRecord(RETICLE_ICON);
+    reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
 // The jetpack's anchor point and its velocity: the side and vertical curves (quadratics) of the
@@ -500,7 +500,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp.ramp, dt, &eased, NULL);
         self->turnedParts[i]->descriptor()->setRotation(self->turnedParts[i], &eased);
     }
-    if (!self->thirdTurnedPart->orientationAttachment) {
+    if (!self->thirdTurnedPart->orientationSource) {
         MulRotationRowsIndexed(&thirdPartAim, thirdPartAim, self->thirdTurnedPart->initialRot);
         ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
         self->thirdTurnedPart->descriptor()->setRotation(self->thirdTurnedPart, &eased);
@@ -723,15 +723,15 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkBossLinks), g_clockwerkBossLinks);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightItems, 0, NULL, NULL, &self->flightBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems, 0, NULL, NULL, &self->flightBlend);
     self->flightItems[3].weight = 1.0f;
     SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, (u8*)self->hoverItems, 0, NULL, NULL, &self->hoverBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems, 0, NULL, NULL, &self->hoverBlend);
     self->hoverItems[0].weight = 1.0f;
     SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, (u8*)self->lookItems, 0, NULL, NULL, &self->lookBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems, 0, NULL, NULL, &self->lookBlend);
     self->lookItems[0].weight = 1.0f;
     SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
 

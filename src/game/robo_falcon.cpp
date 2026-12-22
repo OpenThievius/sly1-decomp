@@ -37,9 +37,6 @@
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
 // the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
 #define ROBO_FALCON_BURN_LEVEL 0x505
-// The kind of the curve's keys: 4, a Hermite segment (anything but SCALAR_KEY_HOLD); the byte
-// before it is 4 too.
-#define ROBO_FALCON_KEY_KIND 4
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
 #define ROBO_FALCON_CURVE_BYTES 3072
 
@@ -142,7 +139,7 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
         f32 distance, speed;
         // The distance along the path and the speed at the travel time, as a point and a
         // velocity in the world.
-        self->curveTable->vt->eval(self->curveTable, self, self->travelTime, self->timeScale, 0, &distance, &speed);
+        self->curveTable->vt->evaluate(self->curveTable, self, self->travelTime, self->timeScale, 0, &distance, &speed);
         PathCurve* curve = self->path->curve;
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
         if (sample) {
@@ -223,7 +220,7 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
         } else {
             key->time = key[-1].time + (key->value - key[-1].value) * 2.0f / (speeds[i] + speeds[i - 1]);
         }
-        key->inKind = ROBO_FALCON_KEY_KIND;
+        key->inTangentType = SCALAR_KEY_TANGENT_SMOOTH;
         key->inSlope = speeds[i];
     }
     // Rescale the times so that the whole path takes the duration (the slopes scale inversely).
@@ -236,7 +233,7 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
     // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
-        key->outKind = ROBO_FALCON_KEY_KIND;
+        key->outTangentType = SCALAR_KEY_TANGENT_SMOOTH;
         key->outSlope = key->inSlope;
     }
     self->travelTime = 0.0f;

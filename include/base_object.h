@@ -23,7 +23,7 @@ struct ObjectList {
 };
 
 // An element's link in an ObjectList. An element whose list holds one kind may declare a link typed
-// for it instead (AttachmentListLink, PointObjectLink, AgentListLink).
+// for it instead (PoseSourceLink, PointObjectLink, AgentListLink).
 struct ListLink {
     void* next;
     void* prev;

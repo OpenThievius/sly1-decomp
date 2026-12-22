@@ -878,7 +878,7 @@ void InitWorldPools(World* self)
     InitAlignedSlotPool(&self->particleChunkPool, sizeof(ParticleChunk), 128);
     InitSlotPool(&self->particleSecondEndPool, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd), 32);
     InitSlotPool(&self->animationPlayerPool, sizeof(AnimationPlayer), 256);
-    InitSlotPool(&self->attachmentPool, sizeof(OscillatorEntry), 1024);     // the largest kind
+    InitSlotPool(&self->poseSourcePool, sizeof(OscillatorEntry), 1024);     // the largest kind
     InitSlotPool(&self->soundRecordPool, sizeof(PlayingSound), 128);
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
@@ -949,7 +949,7 @@ void ResetWorldSubsystems(World* world)
         ClearClimbableList();
         ClearObjectLists();
         StopAllSoundsAndWait();
-        ResetScreenResources();
+        ResetGraphics();
         ShutDownScriptValuePools();
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
@@ -1483,19 +1483,19 @@ void CreateDefaultLights(World* self)
     Light* light;
 
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
         SetLightRange(light, &g_defaultPointLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -1503,7 +1503,7 @@ void CreateDefaultLights(World* self)
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -1590,13 +1590,13 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadTextTable(stream);
 #endif
     // The camera, and the effects' helpers, which wait outside the tree.
-    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, CAMERA_RECORD_ID, -1);
+    g_camera = (Camera*)CreateObject(CLASS_CAMERA, self, NULL, CAMERA_RECORD_ID, -1);
     for (s32 i = 0; i < POOLED_EFFECT_OWNER_COUNT; i++) {
-        BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, EFFECT_OWNER_RECORD_ID, -1);
+        BaseObject* pooled = CreateObject(CLASS_EFFECT_OWNER, self, NULL, EFFECT_OWNER_RECORD_ID, -1);
         pooled->desc->removeFromParent(pooled);
     }
     for (s32 i = 0; i < POOLED_PARTICLE_SYSTEM_COUNT; i++) {
-        BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, PARTICLE_SYSTEM_RECORD_ID, -1);
+        BaseObject* pooled = CreateObject(CLASS_PARTICLE_SYSTEM, self, NULL, PARTICLE_SYSTEM_RECORD_ID, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // The level's data.
@@ -1610,8 +1610,8 @@ void LoadWorld(World* self, BufferedStream* stream)
         ReadOptionalKeyRecord(stream, &g_loadedKeyRecords[k]);
     }
 #endif
-    LoadScreenResources(stream);
-    ReadSlotObjects(self, NULL, stream);
+    LoadGraphics(stream);
+    LoadChildObjects(self, NULL, stream);
     ReadLevelImageData(stream);
     // Its sounds, and the images that stay in the GS's memory.
     if (self->soundBank >= 0) {

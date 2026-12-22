@@ -177,9 +177,9 @@ void UpdatePlayerHurt(Player* self)
     // Continue when the arc's time is up; just before it, a landing target touched takes Sly;
     // otherwise keep the arc aimed at the target
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
-        if (self->selfPoseSource->time < g_gameClock.time) {
+        if (self->selfPoseSource->endTime < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject && self->selfPoseSource->time < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject && self->selfPoseSource->endTime < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
@@ -192,7 +192,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, self->selfPoseSource->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
+            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, self->selfPoseSource->endTime - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
         }
         break;
     }
@@ -663,7 +663,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     // For each texture, a strip between two of the three rows: u runs round the ring (in mode 1
     // by the angle from straight up) and scrolls with time
     for (s32 strip = 0; strip < RING_STRIP_COUNT; strip++) {
-        AnimRecord* texture = params->textures[strip];
+        Material* texture = params->textures[strip];
         if (!texture) {
             continue;
         }
@@ -725,7 +725,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
         },
     };
     params.textures[0] = NULL;
-    params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
+    params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
     DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
@@ -742,7 +742,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
+    Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
     DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
@@ -763,7 +763,7 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     };
     RingAnchor anchor;
     params.textures[0] = NULL;
-    params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
+    params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
     anchor.obj = player;
     DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);

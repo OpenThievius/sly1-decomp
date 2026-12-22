@@ -275,7 +275,7 @@ What retail shows, and what the compiler does:
   there both moves are one sequence, Vu0::ToFloatFused (qmfc2 and mtc1 through a GPR the
   compiler picks), which keeps the stack store sched2 would otherwise put between them out.
 - **A float's place in a prototype.** The curves' slot 0 takes its floats before the out
-  pointers (PositionCurveEval after the mode, ScalarCurveEval right after the owner): their
+  pointers (PositionCurveEvaluateFn after the mode, ScalarCurveEvaluateFn right after the owner): their
   callers set $f12 and $f13 before those argument registers (func_0011FC90, func_0011F6B0,
   func_001A95D0's time third), and every matched caller keeps its bytes.
 
@@ -293,7 +293,7 @@ What retail shows, and what the compiler does:
   vector inside the arm), and the outputs of a call declared after the weights' statement share
   the weights' slot. (5) A callee that takes a float and a flag is declared float first when
   retail sets $f12 before the flag. (6) The rotation curves' slot 1 is the angles of the same
-  evaluation (the kind 2 blend calls it), not a second evaluation: RotationCurveGet.
+  evaluation (the kind 2 blend calls it), not a second evaluation: RotationCurveGetAnglesFn.
   Still open: the `lw X,0(X)` (the weight's bits loaded into the dying pointer's register)
   before a qmtc2, which eleven unmatched functions have and no C form here gives
   (func_00120700, func_00120470, func_00122DE0 and eight more).

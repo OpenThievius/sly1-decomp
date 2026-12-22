@@ -97,16 +97,16 @@ void StartTurretVan(TurretVan* self)
     StartVehicle(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_turretVanLinks), g_turretVanLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    AddMatrixAttachment(self->riderBody, ATTACHMENT_KEY_PART_MATRIX, &self->riderAttachment);
+    AddOffsetPoseSource(self->riderBody, POSE_SOURCE_KEY_PART_OFFSET, &self->riderAttachment);
     self->riderAttachment->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->riderAttachment->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
-    self->riderBody->descriptor()->chooseActiveAttachments(self->riderBody);
+    self->riderBody->descriptor()->chooseActivePoseSources(self->riderBody);
     TransformPointBetweenFrames(NULL, self->gun, &self->riderBody->worldPos, &self->riderOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
     self->paceChangeTime = F32_MAX;
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
-    reticle->icon = FindAnimRecord(RETICLE_ICON);
+    reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
 // Fires with Square, or recovers from a hit with Cross, and points the gun, the turret and Sly at the

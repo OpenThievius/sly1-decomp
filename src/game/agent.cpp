@@ -298,8 +298,8 @@ void StepAgent(Agent* self, f32 dt)
         Vec4 motion;
         Vec4 force;
         AnimationPlayer* player = self->statePlayer;
-        PositionCurve* curve = player->anim->movedTrack->pos;
-        curve->vt->eval(curve, self, player->time, player->speed, 0, NULL, &motion);
+        PositionCurve* curve = player->anim->rootMotionTrack->pos;
+        curve->vt->evaluate(curve, self, player->time, player->speed, 0, NULL, &motion);
         Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Vec::Of(motion), Vu0::Vec::Of(self->headingVelocity)), Vu0::Vec::Scalar(dt)).q;
         Vu0::Q(force) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(force));
         AddColliderForce(self, &force);
@@ -474,10 +474,10 @@ void UpdateAgent(Agent* self, f32 dt)
     SettleAgentState(self);
     // The heading velocity is the clip's own motion, reversed
     AnimationPlayer* player = self->statePlayer;
-    if (player && player->anim->movedTrack) {
-        PositionCurve* curve = player->anim->movedTrack->pos;
+    if (player && player->anim->rootMotionTrack) {
+        PositionCurve* curve = player->anim->rootMotionTrack->pos;
         if (curve) {
-            curve->vt->eval(curve, self, player->time, player->speed, 0, NULL, &self->headingVelocity);
+            curve->vt->evaluate(curve, self, player->time, player->speed, 0, NULL, &self->headingVelocity);
             Vec4 reverse;
             Vu0::Q(reverse) = Vu0::FromFloat(-1.0f);
             Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Q(reverse));
@@ -960,7 +960,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
                 case AGENT_PATROL_RETURN_WHERE_LEFT: {
                     self->patrolResumeTime = self->patrolSavedTime;
                     PositionCurve* curve = FindAnimationTrackForObject(self->patrolClip, self)->pos;
-                    curve->vt->eval(curve, self, self->patrolResumeTime, 1.0f, 0, &goal, NULL);
+                    curve->vt->evaluate(curve, self, self->patrolResumeTime, 1.0f, 0, &goal, NULL);
                     break;
                 }
                 }
@@ -1000,11 +1000,11 @@ void PlayAgentPatrolStopAnimation(Agent* self)
         binding.object = self;
         CreateAnimationPlayer(patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
         AddAnimationPlayerListener(self->patrolPlayer, self->patrolStop);
-        Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-        if (attachment == self->positionAttachment) {
+        PoseSource* attachment = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
+        if (attachment == self->positionSource) {
             attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
-        if (attachment == self->orientationAttachment) {
+        if (attachment == self->orientationSource) {
             attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
     }
@@ -1020,7 +1020,7 @@ void UpdateAgentState(Agent* self)
         break;
     case AGENT_STATE_PATROL:
     case AGENT_STATE_IDLE:
-        if (HasAnimationDrivenAttachment(self)) {
+        if (HasSelfDrivenPoseSource(self)) {
             SteerAgentAlongPatrolClip(self);
         }
         break;
@@ -1171,11 +1171,11 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         if (self->patrolClip && previousState != AGENT_STATE_IDLE) {
             CreateAnimationPlayerForObject(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed,
                                                       ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
-            Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-            if (attachment == self->positionAttachment) {
+            PoseSource* attachment = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
+            if (attachment == self->positionSource) {
                 attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
-            if (attachment == self->orientationAttachment) {
+            if (attachment == self->orientationSource) {
                 attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
         }
@@ -1267,7 +1267,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         }
         s32 playMode = (phase != 0.0f) ? ANIMATION_PLAYER_FOLLOW_CURVES | ANIMATION_PLAYER_SEEK_EVENTS : ANIMATION_PLAYER_FOLLOW_CURVES;
         if (previousState == AGENT_STATE_DEFEATED) {
-            playMode |= ANIMATION_PLAYER_SETTLE_POSES;
+            playMode |= ANIMATION_PLAYER_FORCE_POSES;
         }
         if (self->clipBinding.key == OBJECT_ID_NONE || !self->clipBinding.object) {
             CreateAnimationPlayerForObject(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
@@ -1540,14 +1540,14 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         switch (msg->code) {
         // The agent takes the velocity of the clip's own motion
         case ANIMATION_MARKER_ROOT_MOTION:
-            if (!anim->movedTrack) {
+            if (!anim->rootMotionTrack) {
                 break;
             }
         rootMotion: {
             Vec4 trackVel;
             Vec4 reverseVector;
-            PositionCurve* curve = anim->movedTrack->pos;
-            curve->vt->eval(curve, self, msg->time, player->speed, 0, NULL, &trackVel);
+            PositionCurve* curve = anim->rootMotionTrack->pos;
+            curve->vt->evaluate(curve, self, msg->time, player->speed, 0, NULL, &trackVel);
             u128 reverse = Vu0::FromFloat(-1.0f);
             Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), reverse);
             Vu0::Q(trackVel) = Vu0::Rotate(self->headingMatrix, Vu0::Q(trackVel));
@@ -1560,7 +1560,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             if (!FindAnimationMarkerEvent(anim, ANIMATION_MARKER_FOLLOW_MOTION_OFF)) {
                 break;
             }
-            if (!anim->movedTrack || !anim->movedTrack->pos) {
+            if (!anim->rootMotionTrack || !anim->rootMotionTrack->pos) {
                 break;
             }
             self->followsClipMotion = 1;
@@ -1583,8 +1583,8 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             AnimEvent* end = airborneLoop ? airborneLoop : landing;
             Vec4 leapStart;
             Vec4 leapEnd;
-            anim->movedTrack->pos->vt->eval(anim->movedTrack->pos, self, takeOff->time.f, 0.0f, 0, &leapStart, NULL);
-            anim->movedTrack->pos->vt->eval(anim->movedTrack->pos, self, end->time.f, 0.0f, 0, &leapEnd, NULL);
+            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, takeOff->time.f, 0.0f, 0, &leapStart, NULL);
+            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, end->time.f, 0.0f, 0, &leapEnd, NULL);
             self->leapSpan = leapEnd.x - leapStart.x;
             self->leapDuration = (end->time.f - takeOff->time.f) / anim->speedScale;
             break;
@@ -1775,7 +1775,7 @@ Animation* ResolveAgentClip(Agent* self, s32 id)
     Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self->copySource);
     if (clip) {
         clip->autoStart = 0;
-        MoveObjectAnimationTrackToEnd(clip, self);
+        MakeObjectRootMotionTrack(clip, self);
         StartAndDetachObject(clip);
     }
     return clip;

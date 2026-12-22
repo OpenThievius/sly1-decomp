@@ -34,8 +34,8 @@
 
 // The 0x10 bytes at the start of a font in the stream LoadFont reads (the glyph table follows).
 struct FontHeader {
-    u16 imageIndex;      // the entry of g_imageRecordsA
-    u16 paletteIndex;    // the entry of g_imageRecordsB, 0xFFFF for none
+    u16 imageIndex;      // the entry of g_images
+    u16 paletteIndex;    // the entry of g_palettes, 0xFFFF for none
     u8 headerTag;        // copied to the font's headerTag, which nothing reads
     u8 advance;
     u8 height;
@@ -682,8 +682,8 @@ void LoadFont(Font* font, BufferedStream* stream)
     s32 id = header.id;
     font->id = id;
     g_fonts[id] = font;
-    font->imgA = &g_imageRecordsA[header.imageIndex];
-    font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : NULL;
+    font->imgA = &g_images[header.imageIndex];
+    font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_palettes[header.paletteIndex] : NULL;
     s32 glyphCount = header.glyphCount;
     s32 headerTag = header.headerTag;
     s32 advance = header.advance;

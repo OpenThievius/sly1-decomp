@@ -9,7 +9,6 @@
 
 struct BaseObject;
 struct BufferedStream;
-struct ColorQuad;
 struct Light;
 struct LightFalloff;
 struct ObjectCallback;
@@ -90,7 +89,7 @@ void UpdateLightConeTangents(Light* self);
 void UpdateLightBounds(Light* self);
 void SetLightMidAndDarkLevels(Light* self, f32 level);
 void GetLightMidLevel(Light* self, f32* level);
-void SetLightColorRgb(Light* self, ColorQuad* rgb);
-void GetLightColorRgb(Light* self, f32* rgb);
+void SetLightColorRgb(Light* self, Vec4* rgb);
+void GetLightColorRgb(Light* self, Vec4* rgb);
 
 #endif

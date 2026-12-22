@@ -47,7 +47,7 @@ ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } };
 // Creates a squad for a guard the level gives none.
 GuardSquad* CreateGuardSquad(void* world)
 {
-    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
+    GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
     AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }

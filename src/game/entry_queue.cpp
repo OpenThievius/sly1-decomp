@@ -171,7 +171,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         Mat3 rot;
         f32 heading;
         if (node && IsObjectOfKind(node, CLASS_ARRIVAL_POINT)) {
-            PlaceAtArrivalPoint((TransformSet*)node);
+            PlaceAtArrivalPoint((ArrivalPoint*)node);
             break;
         }
         GetNodeAnchorAndHeading(self, node, &pos, &heading);

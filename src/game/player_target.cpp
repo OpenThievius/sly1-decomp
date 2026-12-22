@@ -607,7 +607,7 @@ static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 }
 
 // The attachment that holds where and when the player's current leap lands.
-static inline OwnerSnapshotAttachment* LandingPose(Player* self)
+static inline StoredPoseSource* LandingPose(Player* self)
 {
     return self->selfPoseSource;
 }
@@ -994,10 +994,10 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         break;
     }
     // Where and when the leap lands, for the player's pose.
-    LandingPose(self)->time = g_gameClock.time + bestLeapTime;
+    LandingPose(self)->endTime = g_gameClock.time + bestLeapTime;
     LandingPose(self)->pos = bestLandPoint;
     LandingPose(self)->pos.z += LANDING_POSE_RISE;
-    LandingPose(self)->vec = bestLandVel;
+    LandingPose(self)->velocity = bestLandVel;
     return substate;
 }
 
@@ -1271,7 +1271,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe in
 // footPart->pos (zero for an inactive probe).
-void FitPlayerFootToRail(Player* self, FootProbe* probe, OwnerSnapshotAttachment* footPart)
+void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footPart)
 {
     Vec4 pos;
     Vec4 localPoint;

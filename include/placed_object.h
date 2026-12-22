@@ -13,12 +13,12 @@ struct ModelPartState;  // model_part.h
 struct ModelPart;       // model_part.h
 
 struct PlacedObject;
-struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
-struct CursorAnimator;      // a model part's texture animator (cursor_animator.h)
+struct PoseSource;          // an attachment (attachment.h): a record of the world's pool at World::poseSourcePool
+struct MaterialAnimator;      // a model part's texture animator (cursor_animator.h)
 struct LinkRecord;          // the 0xC0-byte record at linkRecord (attachment.h)
-struct AimAttachment;       // the aim attachment at aimAttachment (attachment.h)
-struct TiltValueAttachment; // the own-value attachment at ownValueAttachment (attachment.h)
-struct OwnerPointerAttachment; // the value-pointer attachment at keyedValueAttachment (attachment.h)
+struct TargetAimPoseSource;       // the aim attachment at targetAimSource (attachment.h)
+struct VelocityAimPoseSource; // the own-value attachment at velocityAimSource (attachment.h)
+struct LinkedPoseSource; // the value-pointer attachment at morphPresetSource (attachment.h)
 struct TextureProjector;         // range_record.h
 struct SoundRecord;         // sound_record.h
 struct Animation;           // animation.h
@@ -49,9 +49,9 @@ struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
 
-// A row of PlacedObject::keyedValues, read by LoadPlacedObject: a key and one value for each of the
-// object's values (valueCount floats), which SelectValueEntryByKey hands to keyedValueAttachment.
-struct KeyedValues {
+// A row of PlacedObject::morphPresets, read by LoadPlacedObject: a key and one value for each of the
+// object's values (morphWeightCount floats), which SelectMorphPreset hands to morphPresetSource.
+struct MorphPreset {
     s32 key;
     f32* values;
 };
@@ -133,13 +133,13 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectDrawFn draw;        /* draw the object itself with a transform, or null (DrawPlacedObject) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model's parts, for draw (QueuePlacedObjectModelParts) */ \
     PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdateVehicleBoneMatrices) */ \
-    /* 0 in every class: the attachments that give a position (GetSnapshotPosition */ \
+    /* 0 in every class: the attachments that give a position (GetStoredPosition */ \
     /* and the other pose sources of pose_source.cpp) hand it what they give, as they hand */ \
     /* applyFrameOffsetToPose the orientation. */ \
     PlacedObjectPoseFn adjustAttachedPosition; \
     PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* turn the orientation a pose source gives by linkRecord's fixed rotations (ApplyObjectFrameOffsetToPose) */ \
     PlacedObjectMatrixFn removeFrameOffsetFromPose; /* undo applyFrameOffsetToPose (RemoveObjectFrameOffsetFromPose) */ \
-    PlacedObjectFn chooseActiveAttachments; /* pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
+    PlacedObjectFn chooseActivePoseSources; /* pick the attachments that give the position, orientation and values (ChooseActivePoseSources) */ \
     PlacedObjectFn updateLinkConstraint; /* before drawing (UpdateLinkConstraint, SimulateChain) */ \
     PlacedObjectEventFn handleEvent; /* take an event, or refuse it (HasObjectEventFlags) */ \
     PlacedObjectFn showScreenElements; /* show or hide the object's screen elements (ShowRaleighBossBar), for the world's active follower; may be 0 */
@@ -184,16 +184,16 @@ struct PlacedObjectModel {
                             // colliders set it every frame: UpdateOutlinePulse,
                             // clockwerk_boss.cpp, hover_blaster.cpp ...)
     };
-    s32 valueCount;         // the number of the object's values, and of indexedAttachments entries
-    f32* currentValues;     // the object's value array, valueCount floats
-    f32* defaultValues;     // the values currentValues returns to, as read
+    s32 morphWeightCount;         // the number of the object's values, and of morphSources entries
+    f32* morphWeights;     // the object's value array, morphWeightCount floats
+    f32* defaultMorphWeights;     // the values morphWeights returns to, as read
     ModelLink* links;       // the parts' link records; the first is the part an oscillator moves
                             // the object by: its owner's displacement is added to the object's
                             // points, and StartLiquidVolume calls the update-bounds method while
                             // it is set
     s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
                             // count them)
-    CursorAnimator** animators; // the parts' animators, animatorCount of them (CollectNonNullRefs);
+    MaterialAnimator** animators; // the parts' animators, animatorCount of them (CollectNonNullRefs);
                             // SetObjectScrollScale, SetObjectTreeCrossfadeRatio, ApplyConveyorBeltScroll
                             // and StartFloorSensor pick them by type
 };
@@ -236,17 +236,17 @@ struct PlacedObject : BaseObject {
     Vec4 acceleration;      // of this frame's forces (MovePlacedObject)
     Vec4 angularAcceleration;
     Vec4 initialPos;        // pos after loading or reparenting; the owner's pose sources start from it
-                            // (InitSnapshotPoseSource, InitLinkedPoseSource)
+                            // (InitStoredPoseSource, InitLinkedPoseSource)
     Mat3 initialRot;        // rot then, without the link record's fixed rotations
     Vec4 initialAngles;     // its Euler angles
-    ObjectList attachments; // the attachments (Attachment records), linked at Attachment::link
-    Attachment* positionAttachment; // the attachment that gives the position (its getPos)
-    Attachment* orientationAttachment; // the one that gives the orientation (its getRot)
-    Attachment* matrixAttachment;
-    Attachment** indexedAttachments; // valueCount entries: the attachment that gives each value, or 0 (ChooseActiveAttachments fills it, QueuePlacedObjectModelParts applies it)
-    Attachment* baseAttachment; // the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
-    AimAttachment* aimAttachment; // the aim attachment (EnsureAimAttachment)
-    TiltValueAttachment* ownValueAttachment; // the own-value attachment (SetValueAttachment)
+    ObjectList poseSources; // linked at PoseSource::link, highest key first
+    PoseSource* positionSource; // the attachment that gives the position (its getPosition)
+    PoseSource* orientationSource; // the one that gives the orientation (its getRotation)
+    PoseSource* scaleSource;
+    PoseSource** morphSources; // morphWeightCount entries: the attachment that gives each value, or 0 (ChooseActivePoseSources fills it, QueuePlacedObjectModelParts applies it)
+    PoseSource* restPoseSource; // the base attachment (EnsureRestPoseSource, table g_restPoseSourceMethods)
+    TargetAimPoseSource* targetAimSource; // the aim attachment (EnsureTargetAimSource)
+    VelocityAimPoseSource* velocityAimSource; // the own-value attachment (SetVelocityAim)
     u8 reserved[4];
     SpringGains* positionSpring; // what pulls it toward a pose source on a spring
     SpringGains* velocitySpring;
@@ -271,9 +271,9 @@ struct PlacedObject : BaseObject {
     f32 boundRadius;        // the radius for culling and ranges
     SoundRecord* soundRecord; // its own sound; null for none
     u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // what each kind of attack does to it (AttackEventSlot): ObjectEventFlag bits
-    s32 keyedValueCount;
-    KeyedValues* keyedValues; // keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
-    OwnerPointerAttachment* keyedValueAttachment; // the attachment SelectValueEntryByKey points at the values of a key of keyedValues
+    s32 morphPresetCount;
+    MorphPreset* morphPresets; // morphPresetCount rows (LoadPlacedObject); SelectMorphPreset looks a key up
+    LinkedPoseSource* morphPresetSource; // the attachment SelectMorphPreset points at the values of a key of morphPresets
     StartRemovalNode* removedAtStart; // the objects to take out of the tree at its start
     union {
         u64 flags;

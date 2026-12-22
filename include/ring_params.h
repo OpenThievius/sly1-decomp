@@ -9,7 +9,7 @@
 #include "shapes.h"
 #include "point2.h"
 
-struct AnimRecord;
+struct Material;
 struct PlacedObject;
 struct DeferredRequest;
 struct Vec4;
@@ -44,7 +44,7 @@ struct RingParams {
     f32 uScale;
     f32 rate;               // how fast u scrolls, per second
     RingRow rows[RING_ROW_COUNT];
-    AnimRecord* textures[RING_STRIP_COUNT]; // a strip without one is not drawn
+    Material* textures[RING_STRIP_COUNT]; // a strip without one is not drawn
 };
 
 typedef char check_RingRow[sizeof(RingRow) == 0x20 ? 1 : -1];

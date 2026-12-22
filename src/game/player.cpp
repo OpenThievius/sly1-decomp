@@ -475,24 +475,24 @@ void StartPlayer(Player* self)
     self->collector.pickupReachObject = self;
     self->collector.keyAnimation = self->subStateAnims[PLAYER_SUBSTATE_KEY_COLLECTED];
     // Pose sources and matrix attachments on the rig, arms and feet.
-    ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_childSumPoseSourceMethods);
+    LayerSumPoseSource* sumSource = (LayerSumPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_layerSumPoseSourceMethods);
     sumSource->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
     sumSource->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     sumSource->key = 3;
     sumSource->count = 2;
-    InsertAttachment(self->rigObject, sumSource);
+    InsertPoseSource(self->rigObject, sumSource);
     self->rigSumPoseSource = sumSource;
-    AddMatrixAttachment(self->rigObject, ATTACHMENT_KEY_PART_MATRIX, &self->rigAttachment);
-    AddMatrixAttachment(self->armPartA, ATTACHMENT_KEY_PART_MATRIX, &self->armAttachmentA);
-    AddMatrixAttachment(self->armPartB, ATTACHMENT_KEY_PART_MATRIX, &self->armAttachmentB);
-    AddMatrixAttachment(self->footA, 7, &self->footAttachmentA);
-    AddMatrixAttachment(self->footB, 7, &self->footAttachmentB);
-    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, &g_snapshotPoseSourceMethods);
+    AddOffsetPoseSource(self->rigObject, POSE_SOURCE_KEY_PART_OFFSET, &self->rigAttachment);
+    AddOffsetPoseSource(self->armPartA, POSE_SOURCE_KEY_PART_OFFSET, &self->armAttachmentA);
+    AddOffsetPoseSource(self->armPartB, POSE_SOURCE_KEY_PART_OFFSET, &self->armAttachmentB);
+    AddOffsetPoseSource(self->footA, 7, &self->footAttachmentA);
+    AddOffsetPoseSource(self->footB, 7, &self->footAttachmentB);
+    self->rigPoseSource = (StoredPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_storedPoseSourceMethods);
     self->rigPoseSource->key = 1;
-    InsertAttachment(self->rigObject, self->rigPoseSource);
+    InsertPoseSource(self->rigObject, self->rigPoseSource);
     // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
     self->trail.target = self->cane;
-    self->trail.batchMode = FindAnimRecord(CANE_TRAIL_RECORD);
+    self->trail.batchMode = FindMaterial(CANE_TRAIL_RECORD);
     self->trail.edgeAlphaScale = 0.5f;
     self->trail.speedAlphaCurve = g_caneTrailSpeedAlphaCurve;
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
@@ -500,16 +500,16 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(NULL, self->cane, &self->caneTip->worldPos, &self->trail.edgeOffsets[0]);
     f32 len = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendA, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimA);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendB, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimB);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendAStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimAStanding);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendA, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimA);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendB, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimB);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendAStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimAStanding);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
     if (self->textureObject) {
         self->textureObject->desc->addToParent(self->textureObject);
         BuildTexturePackets(self->textureObject, self->projector);
     }
     // The camera zone, the table objects, and the first state.
-    self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
+    self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
     ResetPlayerCameraZone(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
     ResolvePlayerRingAnchors(self);
@@ -538,17 +538,17 @@ void StartPlayer(Player* self)
         self->stateNodes[PLAYER_STATE_LEDGE_HANG] = self->stateNodes[PLAYER_STATE_AIR];
     }
     // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
-    self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, &g_snapshotPoseSourceMethods);
-    InsertAttachment(self, self->selfPoseSource);
-    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->armPartB, &g_snapshotPoseSourceMethods);
+    self->selfPoseSource = (StoredPoseSource*)CreatePoseSource(self->world, self, &g_storedPoseSourceMethods);
+    InsertPoseSource(self, self->selfPoseSource);
+    self->snapshotPoseFirst = (StoredPoseSource*)CreatePoseSource(self->world, self->armPartB, &g_storedPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
-    InsertAttachment(self->armPartB, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (self->cane), &g_snapshotPoseSourceMethods);
+    InsertPoseSource(self->armPartB, self->snapshotPoseFirst);
+    self->snapshotPoseSecond = (StoredPoseSource*)CreatePoseSource(self->world, (self->cane), &g_storedPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
-    InsertAttachment((self->cane), self->snapshotPoseSecond);
+    InsertPoseSource((self->cane), self->snapshotPoseSecond);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;
     self->flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, (u8*)self->pathLeanItems, 0, NULL, NULL, &self->pathLeanBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, self->pathLeanItems, 0, NULL, NULL, &self->pathLeanBlend);
     self->pathLeanItems[PATH_LEAN_CENTER].weight = 1.0f;
     if (self->pathLeanBlend) {
         SetBlendItemWeights(self->pathLeanBlend, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, self->pathLeanItems);
@@ -976,12 +976,12 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
         // Root motion: set the velocity from the clip's moved track.
         case ANIMATION_MARKER_ROOT_MOTION: {
             Vec4 velocity;
-            AnimationTrack* track = animPlayer->anim->movedTrack;
+            AnimationTrack* track = animPlayer->anim->rootMotionTrack;
             if (!track) {
                 break;
             }
             PositionCurve* curve = track->pos;
-            curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
+            curve->vt->evaluate(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
             Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
             self->descriptor()->setVelocity(self, &velocity);
             if (animPlayer == self->stateAnimPlayer) {
@@ -1248,12 +1248,12 @@ void PosePlayerTargetPart(Player* self)
     } else {
         mode = POSE_SOURCE_MODE_UNSET;
     }
-    OwnerSnapshotAttachment* part = self->rigPoseSource;
+    StoredPoseSource* part = self->rigPoseSource;
     if (part->positionMode != mode) {
         part->rotationMode = mode;
         s32 next = self->rigPoseSource->rotationMode;
         part->positionMode = next;
-        self->rigObject->descriptor()->chooseActiveAttachments(self->rigObject);
+        self->rigObject->descriptor()->chooseActivePoseSources(self->rigObject);
     }
     Vec4 turnDelta;
     Vec4 pos;
@@ -1266,7 +1266,7 @@ void PosePlayerTargetPart(Player* self)
     turnDelta = g_zeroVector;
     PlacedObject* frame = NULL;
     Vec4* contactPoint = NULL;
-    OwnerSnapshotAttachment* lead = self->rigAttachment;
+    StoredPoseSource* lead = self->rigAttachment;
     if (!lead || lead->positionMode == POSE_SOURCE_MODE_UNSET)
         return;
     switch (self->state) {
@@ -1416,12 +1416,12 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, footTip, self, 1, &footPoint, NULL, NULL, NULL);
     LinkRecord* legChain = leg->linkRecord;
     footPoint.z -= footLift;
-    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, self, 1, &probeOrigin, NULL, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->upperSegment, self, 1, &probeOrigin, NULL, NULL, NULL);
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
     Vu0::V(record->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     LinkRecord* chain = leg->linkRecord;
-    record->radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEnd->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEndOffset))) + 10.0f;
+    record->radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
@@ -1435,7 +1435,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
 // against the colliders in its box, and on a hit writes the offset from the hit to the probe's
 // start into the part's record. Gives 0 only when nothing is hit while the player is on the ground
 // and the segment's far end is below -85; every other case gives 1.
-s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachment* part)
+s32 ProbePlayerFootGround(Player* self, FootProbe* record, StoredPoseSource* part)
 {
     if (record->hit == 0) {
         return 1;
@@ -2211,11 +2211,11 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
     // A stick push or a face button lets go of anything the animation carries; otherwise the
     // frame is ignored.
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         if (!(pad->stickMagnitude > 0.0f) && (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
             return;
         }
-        ReleaseAnimationDrivenAttachments(self);
+        ReleaseSelfDrivenPoseSources(self);
     }
     PadRecord blank;
     // Control blocked (a triggered sequence waits to show, or an activation is queued): cancel the
@@ -2691,12 +2691,12 @@ held:
         self->headingVelocity = g_zeroVector;
         AnimationPlayer* animPlayer = self->stateAnimPlayer;
         if (animPlayer) {
-            AnimationTrack* track = animPlayer->anim->movedTrack;
+            AnimationTrack* track = animPlayer->anim->rootMotionTrack;
             if (track) {
                 PositionCurve* curve = track->pos;
                 if (curve) {
                     Vec4 velocity;
-                    curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
+                    curve->vt->evaluate(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
                     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(-1.0f));
                 }
             }
@@ -2755,7 +2755,7 @@ void UpdatePlayer(Player* self, f32 dt)
 {
     UpdateCharacter(self, dt);
     ApplyPendingPlayerStateRequest(self);
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         UpdatePlayerWhileAnimationDriven(self);
     }
     if (self->pulseActive != 0 && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
@@ -3017,15 +3017,15 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         self->footAttachmentA->positionMode = footOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
         self->footAttachmentB->positionMode = footOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
         PlacedObject* part = self->rigObject;
-        part->descriptor()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActivePoseSources(part);
         part = self->armPartA;
-        part->descriptor()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActivePoseSources(part);
         part = self->armPartB;
-        part->descriptor()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActivePoseSources(part);
         part = self->footA;
-        part->descriptor()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActivePoseSources(part);
         part = self->footB;
-        part->descriptor()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActivePoseSources(part);
     }
 }
 
@@ -3063,7 +3063,7 @@ static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 static inline void SetSelfPoseMode(Player* self, s32 mode)
 {
     self->selfPoseSource->positionMode = mode;
-    self->descriptor()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActivePoseSources(self);
 }
 
 // Lets the arm and the cane go from their hook snapshot poses.
@@ -3071,18 +3071,18 @@ static inline void ReleaseHookPoses(Player* self)
 {
     self->snapshotPoseFirst->positionMode = POSE_SOURCE_MODE_UNSET;
     self->snapshotPoseFirst->rotationMode = POSE_SOURCE_MODE_UNSET;
-    self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
+    self->armPartB->descriptor()->chooseActivePoseSources(self->armPartB);
     self->snapshotPoseSecond->rotationMode = POSE_SOURCE_MODE_UNSET;
-    self->cane->descriptor()->chooseActiveAttachments(self->cane);
+    self->cane->descriptor()->chooseActivePoseSources(self->cane);
 }
 // Holds the arm and the cane on their hook snapshot poses.
 static inline void HoldHookPoses(Player* self)
 {
     self->snapshotPoseFirst->positionMode = POSE_SOURCE_MODE_SNAP;
     self->snapshotPoseFirst->rotationMode = POSE_SOURCE_MODE_SNAP;
-    self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
+    self->armPartB->descriptor()->chooseActivePoseSources(self->armPartB);
     self->snapshotPoseSecond->rotationMode = POSE_SOURCE_MODE_SNAP;
-    self->cane->descriptor()->chooseActiveAttachments(self->cane);
+    self->cane->descriptor()->chooseActivePoseSources(self->cane);
 }
 
 // Takes hold of the hook, path, spire or rail in a field of the player: tells its script and
@@ -3482,8 +3482,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* collider = (Collider*)self->swingHook->parent; collider; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
-                    if ((collider->linearAnchor.kind != ANCHOR_LOCKED && collider->positionAttachment && collider->positionAttachment->positionMode == POSE_SOURCE_MODE_SPRING) ||
-                        (collider->angularAnchor.kind != ANCHOR_LOCKED && collider->orientationAttachment && collider->orientationAttachment->rotationMode == POSE_SOURCE_MODE_SPRING)) {
+                    if ((collider->linearAnchor.kind != ANCHOR_LOCKED && collider->positionSource && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING) ||
+                        (collider->angularAnchor.kind != ANCHOR_LOCKED && collider->orientationSource && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
                         ColliderAttachment* attachment = TakeAttachRecord(self->world);
                         attachment->owner = self;
                         attachment->target = collider;

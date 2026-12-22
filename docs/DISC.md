@@ -96,8 +96,8 @@ little-endian reads:
 | world properties | s16 indices into the 1,179 property descriptors (`g_objectPropertyDescriptors`), ended by a negative one, each with its value | ReadPropertyRecords |
 | commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalKeyRecord, ReadStreamString |
 | level music | a disc record of the level's music bank, loaded in the background; its sound 0 starts once every object has started | ReadOptionalKeyRecord, LoadLevelMusic, StartLevelMusic |
-| textures | CLUTs, images, shaders and a short list, each counted by a u16 | LoadScreenResources |
-| objects | an s16 count, then per object its class, id and script entry and the class's own data; objects hold their children the same way | ReadSlotObjects |
+| textures | palettes (CLUTs), images, materials and fonts, each counted by a u16 | LoadGraphics |
+| objects | an s16 count, then per object its class, id and script entry and the class's own data; objects hold their children the same way | LoadChildObjects |
 | texture data | at the next multiple of 16: CLUT colors and pixels, addressed by offset from the texture tables | ReadLevelImageData |
 
 The texture data starts at the multiple of 16 after the objects; the file ends with 26 to
@@ -139,14 +139,14 @@ id 3):
 
 ### Textures
 
-The texture tables (LoadScreenResources) say what the texture data at the end of the level holds and
+The texture tables (LoadGraphics) say what the texture data at the end of the level holds and
 how the GS draws it. Each table is counted by a u16:
 
 | Table | Format | Reader |
 | --- | --- | --- |
-| CLUTs | 12 bytes: u32 load class; u16 color count; u16 GS blocks; u32 offset in the data | ReadImageRecordB |
-| images | 20 bytes: u16 width, height; u32 load class; u8 PSM; u8 buffer width (TBW); u16 GS blocks; u32 byte size; u32 offset in the data | ReadImageRecordA |
-| shaders | a u16 count of animated ones, then per shader 20 bytes (u8 type 0–10, u8 flags, s16 id, two RGBA colors, u32 load class, s16 id of the shader whose textures a type-0 shader's third pass takes, u8 never read, u8 set count), a texture animation (ReadAnimator) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | LoadScreenResources, ReadTextureTable |
+| CLUTs | 12 bytes: u32 load class; u16 color count; u16 GS blocks; u32 offset in the data | ReadPalette |
+| images | 20 bytes: u16 width, height; u32 load class; u8 PSM; u8 buffer width (TBW); u16 GS blocks; u32 byte size; u32 offset in the data | ReadImage |
+| materials | a u16 count of animated ones, then per material 20 bytes (u8 kind 0–10 (`MaterialKind`), u8 flags, s16 key, two RGBA colors, u32 load class, s16 key of the material whose textures a lit material's third pass takes, u8 never read, u8 set count), a texture animation (ReadAnimator) and its texture sets: u16 never read, u16 clamp bits, u8 image count, u8 CLUT count, then u16 image and CLUT indices | LoadGraphics, ReadTextureSet |
 | fonts | 16 bytes: u16 image, u16 CLUT, u8 never read, u8 advance of a character the font lacks, u8 line height, u8 slot, f32 scale, u16 glyph count; per glyph u16 character, x, y, width | LoadFont |
 
 Images are 4-bit (PSMT4, 11,003), 8-bit (PSMT8, 2,570) or 32-bit (41), of powers of two
@@ -154,12 +154,12 @@ from 8 to 1,024 texels, their pixels in GS rows, low nibble first. A CLUT holds 
 colors with alpha up to 0x80; up to 16 colors serve a 4-bit image, more an 8-bit one,
 stored in the GS's CSM1 order. The code builds each TEX0 from these fields (TBW, PSM,
 TW and TH as log2, CBP and TBP0 from its own GS memory allocator, CPSM 32-bit, CLD 1),
-and a shader's pass ORs the image's TEX0 with its CLUT's. Type-0 shaders, most of them,
+and a material's pass ORs the image's TEX0 with its CLUT's. Lit materials (kind 0), most of them,
 draw one image three times with three CLUTs, the last two added.
 
 The load class chooses when a texture goes to GS memory: 0x10000000 at level load, from
-block 0x1E00; zone bits 0–27 on request (SwitchActiveImageMask); five groups and 0x20000000 into a
-swap area from 0x1400; 0x80000000 the fonts. The texture data holds every CLUT, then every
+block 0x1E00; zone bits 0–27 on request (SwitchActiveImageMask); 0x40000000 with one of six group bits (the
+warp pages) and 0x20000000 (the sky) into a swap area from 0x1400; 0x80000000 the fonts. The texture data holds every CLUT, then every
 image, in table order at multiples of 16, ending exactly at its size; it stays in memory
 and is sent in place, each texture as BITBLTBUF, TRXPOS, TRXREG and TRXDIR writes, an
 IMAGE GIFtag and a DMA reference to its bytes.
@@ -184,7 +184,7 @@ the common block (LoadPlacedObject):
 | properties | s16 indices into the property descriptors, ended by a negative one, each with its value; the loader applies any descriptor, whatever the object's class (ReadPropertyRecords) |
 | geometry | model entries and meshes (ReadPlacedObjectModel) |
 | options | u32 flags, then the matrices, references and values they select (LoadFollowRecord) |
-| value sets | u8 count of {s16 key, one f32 per morph channel}: a script selects one by key and its floats become the channels' weights (SelectValueEntryByKey) |
+| morph presets | u8 count of {s16 key, one f32 per morph channel}: a script selects one by key and its floats become the channels' weights (SelectMorphPreset) |
 | children | an object list, with this object as parent |
 
 Class 0x03 and the classes under it put collision meshes before the common block
@@ -247,7 +247,7 @@ entries, each either an instance of an earlier entry or a set of meshes:
 | --- | --- |
 | header | u8 skinned (drawn on the dynamic, lit path; the loader also sets it for bones or morphs); u8 never read; u8 count of s16 bones; u8 count of f32 morph weights (channels); u16 entry count |
 | entry | u16 flags; for 0x1 an s16 entry index and a 4×3 matrix (an instance); the fields the other flags select (below); a bounding sphere; s16 never read; u8 billboard (faces the camera when nonzero); u8 draw kind; u8 lighting mask (the light kinds that reach it) |
-| meshes | u16 count; each a bounding sphere, five u8 counts (positions, normals, colors, UVs, vertex records), then at a multiple of 4 the positions (3 f32), normals (3 f32), RGBA colors, UVs (2 f32) and four-byte vertex records; u16 shader; u8 a 0–255 value the lit conversion scales to 0x7FA6 in its VIF header; u8 count of bone indices and their weights (f32 per position and bone); with channels, morph target positions and normals and per vertex u16 indices into them |
+| meshes | u16 count; each a bounding sphere, five u8 counts (positions, normals, colors, UVs, vertex records), then at a multiple of 4 the positions (3 f32), normals (3 f32), RGBA colors, UVs (2 f32) and four-byte vertex records; u16 material; u8 a 0–255 value the lit conversion scales to 0x7FA6 in its VIF header; u8 count of bone indices and their weights (f32 per position and bone); with channels, morph target positions and normals and per vertex u16 indices into them |
 | line meshes | u16 count; each positions (3 f32), four-byte records of position indices, bones and weights, and morph targets |
 
 An entry's flags select, in order: 0x2 a u32 never read; 0x4 an f32 sort depth, stored
@@ -260,8 +260,8 @@ the lights' sphere tests. A draw kind of 3, 4, 7 or 8 becomes 0xD while the obje
 5 or 9 becomes 0xE.
 
 A vertex record holds the indices of its position, normal, UV (0xFF none) and color
-(0x7F none), and in the color byte's top bit the start of a triangle strip. The shader's
-first byte chooses between a lit conversion, which uses the normals, and an unlit one.
+(0x7F none), and in the color byte's top bit the start of a triangle strip. The material's
+kind chooses between a lit conversion, which uses the normals, and an unlit one.
 Line meshes are drawn as GS lines. Instances (36,578 of 65,446 entries) read nothing
 after their sphere and bytes. The file holds plain arrays: the loader builds the VIF
 packets itself, copying only a line mesh's positions, records and weights unchanged.

@@ -440,7 +440,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 ### The value read before a store, kept in its own variable (func_00165AE8)
 
 - Retail's `lw v0,20(s1); move s0,v0` before `sw zero,20(s1)` (take a list, clear the head,
-  walk it): `FrameLink* links = cursor->links; cursor->links = 0; for (FrameLink* link = links;
+  walk it): `CursorLink* links = cursor->links; cursor->links = 0; for (CursorLink* link = links;
   ...)`. combine cannot merge the load into the copy across the store to the same memory, and
   the block-local `links` (v0) and the loop's `link` (s0) stay apart. One variable for both
   loads straight into s0.
@@ -1182,7 +1182,7 @@ combine.c (try_combine, find_split_point) and cse.c (make_regs_eqv) with `-dc -d
   head swaps v0/a0/v1). The prologue holds only two ints, the font id and the switch's value, so
   the font id is the one early job that leaves the registers alone.
 - The other nine `mult $zero` sites in US are products by a constant or with an operand that
-  dies (MoveAnimationTrackToEnd's `(count - idx) * 0x1C`, EnterLaserState's `* 1000`) copied
+  dies (MakeRootMotionTrack's `(count - idx) * 0x1C`, EnterLaserState's `* 1000`) copied
   to an argument register: a three-insn combine whose split leaves the bare SET.
 
 ### Frame addresses and a constant's copy in the arc's frame (func_001E7C60)

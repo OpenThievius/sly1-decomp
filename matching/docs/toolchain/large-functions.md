@@ -92,7 +92,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
   registers (func_001CAB10).
 - **Stores of constants to globals: source order picks the registers, the
   callee's return type the order.** With `-G0` every store to a global is a
-  `lui` of its own high part and a `sw` (ResetScreenResources, func_001B40C8).
+  `lui` of its own high part and a `sw` (ResetGraphics, func_001B40C8).
   sched1 hoists all the `lui`s of a run of such stores, in source order, and
   keeps the stores in source order. local-alloc then gives the high parts
   their registers in the order of its priority (local-alloc.c `QTY_CMP_PRI`:
@@ -107,7 +107,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
   `lui`'s dependents, unless the call *sets* the register: a call declared to
   return a value sets v0, which cuts v0's `lui` off from everything after the
   call and sends it (and its store) last, into the call's delay slot. That is
-  why ResetScreenResources needs FillMemory (func_001F5C0C, memset, which
+  why ResetGraphics needs FillMemory (func_001F5C0C, memset, which
   returns its pointer in v0) declared `void*`: declared `void`, the store of
   v0's global came first. A `void` declaration of a value-returning callee
   changes the caller's schedule even where nothing reads the value, as it

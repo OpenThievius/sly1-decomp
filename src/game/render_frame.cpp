@@ -215,10 +215,10 @@ void ActivateRenderFrame(RenderFrame* self)
 {
     g_drawLightCaptures = self->lightCaptures;
     SwitchActiveImageMask(self->imageMask);
-    if (self->hasMaskedImages != 0 && g_maskedImagesPacket) {
+    if (self->hasMaskedImages != 0 && g_skyImagesPacket) {
         // Let the images through in between the VIF1's packets
         *(volatile s32*)GIF_MODE = GIF_MODE_IMT;
-        StartDmaChain(g_gifChannel, g_maskedImagesPacket);
+        StartDmaChain(g_gifChannel, g_skyImagesPacket);
     }
 }
 

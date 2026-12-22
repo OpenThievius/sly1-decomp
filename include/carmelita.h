@@ -62,7 +62,7 @@ struct Carmelita : Collider {
     BaseObject* shortPropAnimation; // id 0x2FB, at load: a 24-frame animation of 0x2F8 and its two animated pieces, ending with an event that stops it
     BaseObject* longPropAnimation;  // id 0x2FC, at load: a 60-frame animation of the same pieces
     BaseObject* lookTarget; // the object it looks at (SetCarmelitaMode, FOLLOWER_MODE_LAUNCH)
-    TransformObject* trailObject; // CreateTypedRecord(0x73, ...)
+    TransformObject* trailObject; // CreateObject(0x73, ...)
     s32 mode;               // a CarmelitaMode; -1 at set-up
     f32 modeStartTime;      // the clock's time when the mode changed (SetCarmelitaMode); never read
     f32 heading;            // read by the step method (BuildAxisAngleMatrix)

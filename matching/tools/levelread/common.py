@@ -38,12 +38,12 @@ DEFAULT_FADE_FAR = struct.unpack("<f", struct.pack("<f", 1.0e10))[0]
 DEFAULT_FADE_NEAR = 2000.0
 
 # LinkRecord flags (include/attachment.h)
-LINK_FIRST_OFFSET = 0x1
-LINK_SECOND_OFFSET = 0x2
+LINK_INNER_ROTATION = 0x1
+LINK_OUTER_ROTATION = 0x2
 LINK_FOLLOWS_FRAME = 0xC
-LINK_FOLLOW = 0x10
+LINK_CHAIN_SEGMENT = 0x10
 LINK_TWO_SEGMENT_CHAIN = 0x20
-LINK_PAIR = 0x40
+LINK_EYE = 0x40
 LINK_OWN_DRAW_QUADS = 0x80
 
 # A model part's flags (include/model_part.h)
@@ -62,7 +62,7 @@ OSC_PART_MODE_NONE = -1          # include/oscillator.h
 
 # ReadAnimator (include/cursor_animator.h, src/game/anim_record.cpp)
 ANIMATOR_NONE = 0
-ANIMATOR_LAST = 8                # ANIMATOR_TRIANGLE: GetAnimatorMethods knows types 1-8
+ANIMATOR_LAST = 8                # ANIMATOR_EYE: GetAnimatorMethods knows types 1-8
 ANIMATOR_PARAMS_STREAM_SIZE = 0x1C
 
 FACE_TREE_NO_CHILD = 0xFFFF
@@ -87,7 +87,7 @@ def load_object_properties(s, obj, ctx):
 @loader("LoadPlacedObject")
 def load_placed_object(s, obj, ctx):
     """LoadPlacedObject: placement, view and fade, properties, model, follow record, value sets
-    (PlacedObject::keyedValues), then the children (ReadSlotObjects)."""
+    (PlacedObject::morphPresets), then the children (LoadChildObjects)."""
     f = obj.fields
     f["rot"] = s.rotation3()
     f["pos"] = s.vec3()
@@ -119,7 +119,7 @@ def load_placed_object(s, obj, ctx):
         key = s.s16()
         rows.append((key, struct.unpack("<%df" % value_count, s.bytes(4 * value_count))))
     if rows:
-        f["keyedValues"] = rows
+        f["morphPresets"] = rows
     world.read_object_list(s, obj, ctx)
 
 
@@ -130,19 +130,19 @@ def read_follow_record(s):
     if not flags:
         return None
     rec = {"flags": flags}
-    if flags & LINK_FIRST_OFFSET:
+    if flags & LINK_INNER_ROTATION:
         rec["m0"] = s.rotation3()
-    if flags & LINK_SECOND_OFFSET:
+    if flags & LINK_OUTER_ROTATION:
         rec["m1"] = s.rotation3()
     if flags & LINK_FOLLOWS_FRAME:
         rec["followedFrameId"] = s.s16()   # FindFirstObjectById over the ancestors unless -1
-    if flags & LINK_FOLLOW:
+    if flags & LINK_CHAIN_SEGMENT:
         rec["followed"] = s.s16()
     if flags & LINK_TWO_SEGMENT_CHAIN:
-        rec["chainEnd"] = s.s16()
+        rec["lowerSegment"] = s.s16()
         rec["quads"] = (s.vec3(), s.vec3())
         rec["angle"] = s.f32()             # WrapAngle'd by the loader
-    if flags & LINK_PAIR:
+    if flags & LINK_EYE:
         rec["followed"] = s.s16()
         rec["second"] = s.s16()
     if flags & LINK_OWN_DRAW_QUADS:
@@ -228,7 +228,7 @@ def _read_strip(s, weight_count):
     nrefs = s.u8()
     s.align(4)
     s.skip(nvecs * 12 + nnrms * 12 + ntints * 4 + nuvs * 8 + nrefs * 4)
-    s.u16()                                # the shader (g_animRecords index)
+    s.u16()                                # the shader (g_materials index)
     s.u8()                                 # litScale
     nbones = s.u8()
     s.skip(nbones)                         # bone indices, one u8 each

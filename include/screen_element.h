@@ -35,7 +35,7 @@
 struct World;           // world.h
 
 struct AimSpot;         // transform_object.h
-struct AnimRecord;      // cursor_animator.h
+struct Material;      // cursor_animator.h
 struct Light;           // light.h
 struct Hideout;         // hideout.h
 struct Effect;          // effect.h
@@ -357,7 +357,7 @@ struct ReplayPromptElement : ScreenElement {
 // g_titleElementMethods (g_titleElement): the title screen's logo, or the game's name as text
 // without it.
 struct TitleElement : ScreenElement {
-    AnimRecord* icon;           // the logo's record (FindAnimRecord), or 0
+    Material* icon;           // the logo's record (FindMaterial), or 0
 };
 
 // g_promptElementMethods (g_promptElement): the title screen's prompt under the logo ("Press START
@@ -634,7 +634,7 @@ struct AimReticle : ScreenElement {
                                 //       cleared as one quadword with the two unused words after them (SetJetpackMode)
     f32 aim[4];                 // the aim, x and y in -1..1, and the zoom (SteerTurretVanReticle); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
     AimSpot* target;            // the AimSpot object the aim chose last (SteerTurretVanReticle)
-    AnimRecord* icon;           // FindAnimRecord(0x36A) (StartTurretVan)
+    Material* icon;           // FindMaterial(0x36A) (StartTurretVan)
     f32 alphaScale;             // 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };
 
@@ -642,7 +642,7 @@ struct AimReticle : ScreenElement {
 #define ITEM_COLUMN_ITEM_COUNT 4
 
 // g_itemColumnMethods (g_itemColumn): the item column, up to four lines of text
-// an animation posts and stacks downward (ANIM_EVENT_RESIZE_CAPTIONS, ANIM_EVENT_POST_CAPTION;
+// an animation posts and stacks downward (ANIM_EVENT_SHOW_CREDITS, ANIM_EVENT_POST_CREDIT_LINE;
 // item_column.cpp), each its own base element sliding in and out on the animation's clock.
 struct ItemColumn : ScreenElement {
     s32 count;                  // how many of `items` are in use (ResizeItemColumn)

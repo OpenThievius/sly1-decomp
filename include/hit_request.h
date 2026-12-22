@@ -3,7 +3,7 @@
 // ...): its kind, its sender and a callback the receiver may call. InitHitRequest
 // (explosive_hat.cpp) fills it; its senders build it on their stacks, the player keeps the last one
 // (Player::lastHit), and an object asked through its prepare-hit method to take a hit over fills in
-// its own callback (PrepareTrackedNodeHit).
+// its own callback (PrepareHazardHit).
 #ifndef HIT_REQUEST_H
 #define HIT_REQUEST_H
 
@@ -22,8 +22,8 @@ struct HitRequest {
                             //       ThrowPlayerFromTurretVan, ThrowPlayerFromHoverBlaster,
                             //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromDart, and
                             //       PushRequesterAwayFromSender with SendHackingAvatarRequest's requester), or the
-                            //       HazardReturnPoints that took the hit over (PrepareTrackedNodeHit, for
-                            //       ReturnPlayerToTrackedNode). The receivers call the callback with it untouched
+                            //       HazardReturnPoints that took the hit over (PrepareHazardHit, for
+                            //       ReturnPlayerFromHazard). The receivers call the callback with it untouched
     union {
         void (*onHit)(void* context, void* receiver);       // called by a receiver other than the player
         void (*onPlayerHit)(void* context, Player* player); // called by the player (ApplyHitToPlayer, RecoverPlayerFromHit)

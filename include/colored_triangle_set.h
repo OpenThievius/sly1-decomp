@@ -38,7 +38,7 @@ struct TriangleColor : Rgba {
     }
 };
 
-// One list: its color (from FindAnimRecord, halved, or gray), the count and the triples.
+// One list: its color (from FindMaterial, halved, or gray), the count and the triples.
 struct TriangleList {
     TriangleColor col;
     s32 count;

@@ -6,8 +6,6 @@
 
 #include "common.h"
 
-struct AnimCursor;
-struct AnimRecord;
 struct AnimatorParams;
 struct BaseObject;
 struct BufferedStream;
@@ -24,6 +22,8 @@ struct HoldingMember;
 struct LiquidVolume;
 struct Mat3;
 struct Mat4A;
+struct Material;
+struct MaterialCursor;
 struct MemberGroup;
 struct MemberObject;
 struct ObjectFade;
@@ -123,7 +123,7 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self);
 void SetCrossfadeMode(CrossfadeAnimator* animator, s32 mode);
 void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt);
 void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio);
-AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key);
+MaterialCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const Material* key);
 void StepObjectFade(ObjectFade* self, f32 dt);
 ObjectFade* AddObjectFade(PlacedObject* self);
 void RemoveObjectFade(ObjectFade* node);

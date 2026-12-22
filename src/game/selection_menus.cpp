@@ -606,7 +606,7 @@ void RestoreHideoutCamera(HideoutCaption* self)
     if (self->open != 0) {
         CameraShot* shot = (CameraShot*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, NULL);
         if (shot) {
-            PushObjectCameraController(shot);
+            StartCameraShotView(shot);
         }
     }
 }

@@ -53,7 +53,7 @@ func_00158630	ComputeChainedWorldFrame	writes a frame's world position and rotat
 func_00158730	SendEmptyMessage	builds a zeroed 0x50-byte block and passes it to the object's message slot 27
 func_00158778	SendTwoVectorMessage	fills a 0x50-byte block with two words, two 16-byte vectors and two floats and passes it to message slot 27
 func_001587C0	SendMemberObjectMessage	slot 0x7C of class 0x77: does nothing (0x78 and 0x7A override it)
-func_001587C8	LoadGroupMembers	slot 10 of class 0x78: for each entry in the stream creates an object with CreateTypedRecord, loads it and keeps it (or its members) as a group member when it is of class 0x78 or 0x7A, up to 8
+func_001587C8	LoadGroupMembers	slot 10 of class 0x78: for each entry in the stream creates an object with CreateObject, loads it and keeps it (or its members) as a group member when it is of class 0x78 or 0x7A, up to 8
 func_00158980	CopyGroupMembers	slot 9 of class 0x78: replaces each member by a copy made with CreateObjectCopy, starts it through slot 3 and points its group back at itself
 func_00158A10	ResolveGroupMembers	slot 0x4C of class 0x78: calls the resolve slot (15) of each of its members
 func_00158A80	BroadcastMessageToMembers	slot 27 of class 0x78: passes the message to slot 27 of every member
@@ -72,19 +72,19 @@ func_00159068	GetOrCreateSoundParams	returns the record at 0xA0, first making it
 func_001590A0	HandleSpawnMessage	copies the spawn record at +0x90, applies the fields the message's flags select (count, target, vectors, kind, ranges), draws the count when none is given and spawns the effects through the generated arrays
 func_00159478	FindOrBuildMemberGroup	gathers the class 0x77 objects under the object with GatherObjectsOfClass; none gives 0, one is returned, more are collected (up to 8) into a new class 0x78 object that becomes their owner
 func_00159588	DispatchDelayedMessages	walks the world's list at 0x1BDC and for each record whose due time has passed sends its message with HandleSpawnMessage, unlinks it and returns it to the pool
-func_00159680	LoadCrossfadeAnimator	slot 0 of g_crossfadeAnimatorMethods: LoadAnimatorBase, copies the flags to the second cursor, reads the second record's key and the fade parameters from the block
+func_00159680	LoadCrossfadeAnimator	slot 0 of g_crossfadeAnimatorMethods: LoadMaterialAnimator, copies the flags to the second cursor, reads the second record's key and the fade parameters from the block
 func_001596E0	BindCrossfadeAnimator	slot 1 of g_crossfadeAnimatorMethods: binds both records, takes ownership of the second, sets count to the larger frameCount and mode to 0
 func_00159770	SetCrossfadeMode	switches the animator's mode (0 to 3), initializing pos, step and level for the new mode and stamping the time
 func_00159890	StepCrossfadeAnimator	slot 2 of g_crossfadeAnimatorMethods: advances pos by mode and sets the frames of both cursors
 func_00159A00	SetCrossfadeRatio	stores the ratio, selects mode 2 when it is at least 1 else mode 0, and sets both cursors' frames from pos
-func_00159A80	FindCrossfadeCursor	slot 5 of g_crossfadeAnimatorMethods: the first cursor by FindAnimatorCursor, else the second cursor when the key matches secondRecordKey
+func_00159A80	FindCrossfadeCursor	slot 5 of g_crossfadeAnimatorMethods: the first cursor by FindAnimatorCursor, else the second cursor when the key matches secondMaterialKey
 func_00159AD0	StepObjectFade	moves an object fade's level by its rate times dt; at 0 it takes the object out of the tree (removeFromParent), and at 0 or 1, or once the object is not attached, it removes the fade with RemoveObjectFade
 func_00159BB0	AddObjectFade	takes a node from World::objectFadePool for the object and appends it to the world's step-clock or game-clock list by the object's frameStepClock; the level it holds multiplies the object's opacity (ApplyPlacedObjectTransform)
 func_00159C28	RemoveObjectFade	takes an object's fade out of the world's list its frameStepClock chooses, clears the object's field for it (+0x298) and returns the node to the pool
 func_00159CA0	DrawScreenFill	callback of the color-fade object: fills a packet with the color at +0x60 through BuildScreenClearPacket and writes it as VIF direct inside a DMA tag
 func_00159D00	UpdateScreenFlash	blends the fade record's start, hold and end colors by the time since its start time and sends the color request, or clears the running flag and unlinks it when the fade is over
 func_00159ED0	StartScreenFlash	if the fade record is not running, sets its running flag, stores the clock as its start time and links it into the list at g_currentWorld + 0x1CD8
-func_00159F20	GetHashedSlot	returns the world's hash list for an object id: base plus 0x84 plus 12 times ((n * 0x95675) and 0x1FF); CreateTypedRecord appends each object to its id's list, the id finders walk it
+func_00159F20	GetHashedSlot	returns the world's hash list for an object id: base plus 0x84 plus 12 times ((n * 0x95675) and 0x1FF); CreateObject appends each object to its id's list, the id finders walk it
 func_00159F48	CollectObjectInSearchScope	tests one candidate against a search scope (ObjectSearchFlags: descendants, children, ancestors, nearest, world) by the marks the gather puts on the asker's ancestors and by the aliases on the way, and appends it to a bounded array and counts it when it passes and is attached (or unattached ones are wanted)
 func_0015A198	GatherObjectsWithId	collects the objects of an object id (the world's hash list for it, a group's members in its place) that lie in the scope the flags' low byte names, marking the asker's ancestors meanwhile (CollectObjectInSearchScope); FindFirstObjectById and the two finders after it call it with one result wanted
 func_0015A418	FindFirstObjectById	runs GatherObjectsWithId with the given flags and 0x200, one result wanted, and returns that object

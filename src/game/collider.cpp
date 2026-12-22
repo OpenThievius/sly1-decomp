@@ -208,8 +208,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     // The queued move, unless it is negligible in every axis.
     if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear));
-        if (self->positionAttachment) {
-            SettlePoseSourceModes(self->positionAttachment);
+        if (self->positionSource) {
+            UnsettlePoseSource(self->positionSource);
         }
         Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
@@ -219,8 +219,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
         BuildRotationFromVector(&self->pendingAngular, &turn);
         MulRotationRowsIndexed(&turned, turn, self->rot);
         self->rot = turned;
-        if (self->orientationAttachment) {
-            SettlePoseSourceModes(self->orientationAttachment);
+        if (self->orientationSource) {
+            UnsettlePoseSource(self->orientationSource);
         }
         Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;
@@ -247,8 +247,8 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     // The queued move goes into the velocity...
     if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
-        if (self->positionAttachment) {
-            SettlePoseSourceModes(self->positionAttachment);
+        if (self->positionSource) {
+            UnsettlePoseSource(self->positionSource);
         }
         Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
@@ -256,8 +256,8 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     // ...and the queued spin into the angular velocity.
     if (!IsVectorNegligible(Vu0::Q(self->pendingAngular), 0.0001f)) {
         Vu0::Q(self->angularVelocity) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(self->pendingAngular));
-        if (self->orientationAttachment) {
-            SettlePoseSourceModes(self->orientationAttachment);
+        if (self->orientationSource) {
+            UnsettlePoseSource(self->orientationSource);
         }
         Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;
@@ -283,8 +283,8 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear), Vu0::Scalar(g_gameClock.dt * 0.5f));
-        if (self->positionAttachment) {
-            SettlePoseSourceModes(self->positionAttachment);
+        if (self->positionSource) {
+            UnsettlePoseSource(self->positionSource);
         }
         Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
@@ -297,8 +297,8 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
         Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->pendingAngular), Vu0::Scalar(g_gameClock.dt * 0.5f));
         BuildRotationFromVector(&delta, &turn);
         MulRotationCopied(&self->rot, turn, self->rot);
-        if (self->orientationAttachment) {
-            SettlePoseSourceModes(self->orientationAttachment);
+        if (self->orientationSource) {
+            UnsettlePoseSource(self->orientationSource);
         }
         Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;

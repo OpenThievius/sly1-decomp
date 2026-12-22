@@ -169,7 +169,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
             member = PopCloneFromBatch(self->world, ReadStreamS16(stream));
         } else {
             s32 recordArg = ReadStreamS16(stream);
-            member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadStreamS16(stream));
+            member = (PlacedObject*)CreateObject(id, self->world, NULL, recordArg, ReadStreamS16(stream));
             member->desc->load(member, stream);
             PushCloneBatch(self->world, member, ReadStreamS16(stream));
         }
@@ -232,7 +232,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     // A group of one member takes the slot objects that follow as its children
     if (memberCount == 1) {
         ObjectList* list = &self->children;
-        ReadSlotObjects(self->world, self, stream);
+        LoadChildObjects(self->world, self, stream);
         if (!IsListEmpty(list)) {
             // Walk the children under a list frame (list_walk.h)
             BeginListWalk(&frame, list);
@@ -321,9 +321,9 @@ void StartSwampSkiff(SwampSkiff* self)
     self->carryWalker = CreateStateWalker(self->carryGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
-    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, &g_aimSwitchPoseSourceMethods);
+    self->poseSource = (TargetAimPoseSource*)CreatePoseSource(self->world, self->poseObject, &g_targetAimPoseSourceMethods);
     self->poseSource->rotationMode = POSE_SOURCE_MODE_SNAP;
-    InsertAttachment(self->poseObject, self->poseSource);
+    InsertPoseSource(self->poseObject, self->poseSource);
     self->poseSource->hasTarget = 1;
     self->poseSource->target = self->restTarget;
     self->poseSource->point = g_zeroVector;

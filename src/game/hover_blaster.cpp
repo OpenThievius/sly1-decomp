@@ -203,7 +203,7 @@ void SimulateChain(ChainLink* self)
     // The first free point: the second when the head swings, else the third (the head's object
     // holds the first two).
     s32 first = self->headSwings != 0 ? 1 : 2;
-    if (self->steps[first - 1].node->orientationAttachment) {
+    if (self->steps[first - 1].node->orientationSource) {
         self->resync = 1;
         return;
     }
@@ -314,8 +314,8 @@ void SimulateChain(ChainLink* self)
         Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
         LinkRecord* rec = step->node->linkRecord;
         if (rec) {
-            linkRot = MulRotationValue(MulRotationValue(MulRotationValue(frameRot, rec->m[1]), step->node->initialRot),
-                                       step->node->linkRecord->m[0]);
+            linkRot = MulRotationValue(MulRotationValue(MulRotationValue(frameRot, rec->outerRotation), step->node->initialRot),
+                                       step->node->linkRecord->innerRotation);
         } else {
             linkRot = MulRotationValue(frameRot, step->node->initialRot);
         }
@@ -371,13 +371,13 @@ void StartHoverBlaster(HoverBlaster* self)
     StartCharacter(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_hoverBlasterLinks), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
-    AddMatrixAttachment(self->primaryPart, ATTACHMENT_KEY_PART_MATRIX, &self->primaryPartAttachment);
-    self->primaryPartAttachment->positionMode = POSE_SOURCE_MODE_SPRING;
-    self->primaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
-    self->primaryPart->descriptor()->chooseActiveAttachments(self->primaryPart);
-    AddMatrixAttachment(self->secondaryPart, ATTACHMENT_KEY_PART_MATRIX, &self->secondaryPartAttachment);
-    self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
-    self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
+    AddOffsetPoseSource(self->primaryPart, POSE_SOURCE_KEY_PART_OFFSET, &self->primaryPartOffset);
+    self->primaryPartOffset->positionMode = POSE_SOURCE_MODE_SPRING;
+    self->primaryPartOffset->rotationMode = POSE_SOURCE_MODE_SPRING;
+    self->primaryPart->descriptor()->chooseActivePoseSources(self->primaryPart);
+    AddOffsetPoseSource(self->secondaryPart, POSE_SOURCE_KEY_PART_OFFSET, &self->secondaryPartOffset);
+    self->secondaryPartOffset->rotationMode = POSE_SOURCE_MODE_SPRING;
+    self->secondaryPart->descriptor()->chooseActivePoseSources(self->secondaryPart);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     if (self->parkable == 0 || !g_player) {
         state = HOVER_BLASTER_STATE_STEERED;
@@ -403,7 +403,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     s32 selfEnd;
 
     UpdateCharacter(self, dt);
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         ResetHoverBlasterOrientation(self);
     }
     // The contacts held this frame knock it back.
@@ -499,7 +499,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     s32 currentKey;
     s32 targetKey;
     f32 stickHeading;
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         return;
     }
     GetStateWalkerCurrentKey(self->walker, &currentKey);
@@ -553,8 +553,8 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     BuildAxisAngleMatrix(&axis, g_hoverBlasterBodyLeanFactor[0] * leanAmount, &lean);
     PlacedObject* frame = self->primaryPart->parent;
     partRot = MultiplyByTransposedMatrix3x3(frame->worldRot, RotatedRows(lean, frame->worldRot));
-    self->primaryPartAttachment->rot = partRot;
-    self->secondaryPartAttachment->rot = partRot;
+    self->primaryPartOffset->rot = partRot;
+    self->secondaryPartOffset->rot = partRot;
     // The primary part's velocity: its own scaled by a curve of its speed, plus the stick's
     // direction scaled by a curve of its deflection.
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
@@ -568,7 +568,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
-    Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedVecRows(self->primaryPart->parent->worldRot, Vu0::Q(vel));
+    Vu0::Q(self->primaryPartOffset->pos) = Vu0::RotateTransposedVecRows(self->primaryPart->parent->worldRot, Vu0::Q(vel));
     if (self->parkable != 0 && g_player && (pad->pressed & PAD_BUTTON_CROSS)) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_PARKED);

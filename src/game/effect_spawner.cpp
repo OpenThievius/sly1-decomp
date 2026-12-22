@@ -410,7 +410,7 @@ void StartEffectSpawner(EffectSpawner* self)
     if (self->sharedId != OBJECT_ID_NONE) {
         EffectSpawner* copy = (EffectSpawner*)FindDescendantById(self->world, self->sharedId, NULL);
         if (!copy) {
-            copy = (EffectSpawner*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, -1);
+            copy = (EffectSpawner*)CreateObject(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, -1);
             copy->rec = (EffectSpawnerRecord*)AllocateFrontMemory(sizeof(EffectSpawnerRecord));
             *copy->rec = *self->rec;
             copy->rec->shape.target = NULL;
@@ -1681,7 +1681,7 @@ void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
         s32 kind = ReadStreamS16(stream);
         s32 id = ReadStreamS16(stream);
         s32 scriptEntry = ReadStreamS16(stream);
-        BaseObject* obj = CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
+        BaseObject* obj = CreateObject(kind, self->world, self->parent, id, scriptEntry);
         s32 createdCount;
         obj->desc->load(obj, stream);
         // A group brings its first eight members; anything else is a member itself.
@@ -2061,7 +2061,7 @@ void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
     }
     // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under owner and leave their
     // parents.
-    MemberGroup* group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, MEMBER_GROUP_ID, -1);
+    MemberGroup* group = (MemberGroup*)CreateObject(CLASS_GROUP_MEMBERS, owner->world, owner, MEMBER_GROUP_ID, -1);
     s32 kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
         kept = foundCount;
@@ -2098,35 +2098,35 @@ void DispatchDelayedMessages(World* self)
 // Loads the base animator, then the second record key, scale, low and high limits and the limit.
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)
 {
-    LoadAnimatorBase(self, src);
+    LoadMaterialAnimator(self, src);
     self->secondCursor.flags = self->cursor.flags;
-    self->secondRecordKey = src->secondRecordKey;
-    self->scale = src->crossfadeTime;
-    self->lo = src->crossfadeWaitMin;
-    self->hi = src->crossfadeWaitMax;
-    self->limit = src->noWaitChance;
+    self->secondMaterialKey = src->secondMaterialKey;
+    self->passTime = src->crossfadeTime;
+    self->waitMin = src->crossfadeWaitMin;
+    self->waitMax = src->crossfadeWaitMax;
+    self->noWaitChance = src->noWaitChance;
 }
 
 // Binds the first record, then looks up the second by its key (claiming it if the first one's owner
 // is this animator), sets the frame count to the larger of the two and starts waiting.
 void BindCrossfadeAnimator(CrossfadeAnimator* self)
 {
-    BindAnimatorRecord(self);
-    AnimRecord* second = FindAnimRecord(self->secondRecordKey);
-    self->secondCursor.record = second;
-    if (second && !second->owner && self->cursor.record->owner == self) {
-        second->owner = self;
+    BindAnimatorMaterial(self);
+    Material* second = FindMaterial(self->secondMaterialKey);
+    self->secondCursor.material = second;
+    if (second && !second->animator && self->cursor.material->animator == self) {
+        second->animator = self;
     }
     s32 firstFrames = 0;
-    if (self->cursor.record) {
-        firstFrames = self->cursor.record->count;
+    if (self->cursor.material) {
+        firstFrames = self->cursor.material->frameCount;
     }
     s32 secondFrames = 0;
-    if (self->secondCursor.record) {
-        secondFrames = self->secondCursor.record->count;
+    if (self->secondCursor.material) {
+        secondFrames = self->secondCursor.material->frameCount;
     }
     self->mode = -1;
-    self->count = (secondFrames < firstFrames) ? firstFrames : secondFrames;
+    self->frameCount = (secondFrames < firstFrames) ? firstFrames : secondFrames;
     SetCrossfadeMode(self, CROSSFADE_WAITING);
 }
 
@@ -2139,23 +2139,23 @@ void SetCrossfadeMode(CrossfadeAnimator* animator, s32 mode)
     // Waiting: start at the ratio's share of the frames with a step that covers the rest, and wait
     // a random time (none by the limit's chance).
     case CROSSFADE_WAITING: {
-        s32 frames = animator->count;
-        f32 step = (f32)(frames << 1) * (1.0f - animator->ratio) / animator->scale;
-        animator->pos = (f32)(frames - 1) * animator->ratio;
-        animator->step = step;
+        s32 frames = animator->frameCount;
+        f32 step = (f32)(frames << 1) * (1.0f - animator->ratio) / animator->passTime;
+        animator->framePosition = (f32)(frames - 1) * animator->ratio;
+        animator->rate = step;
         f32 chance = RandomFloatInRange(0.0f, 1.0f);
-        if (chance < animator->limit) {
-            animator->level = 0.0f;
+        if (chance < animator->noWaitChance) {
+            animator->wait = 0.0f;
         } else {
-            animator->level = RandomFloatInRange(animator->lo, animator->hi);
+            animator->wait = RandomFloatInRange(animator->waitMin, animator->waitMax);
         }
         animator->mode = mode;
         break;
     }
     // Held at the end: jump to the last frame.
     case CROSSFADE_HELD: {
-        s32 last = animator->count - 1;
-        if ((s32)animator->pos != last) animator->pos = (f32)last;
+        s32 last = animator->frameCount - 1;
+        if ((s32)animator->framePosition != last) animator->framePosition = (f32)last;
     }
     // fall through: forward starts from the current position.
     case CROSSFADE_FORWARD:
@@ -2172,22 +2172,22 @@ void SetCrossfadeMode(CrossfadeAnimator* animator, s32 mode)
 // then waits again. Each change goes through SetCrossfadeMode.
 void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt)
 {
-    s32 count = animator->count;
+    s32 count = animator->frameCount;
     if (count < 2) return;
     s32 mode = animator->mode;
     switch (mode) {
     case CROSSFADE_WAITING:
         // Waiting out the random delay.
-        if (animator->level <= g_gameTime - animator->modeChangeTime) mode = CROSSFADE_FORWARD;
+        if (animator->wait <= g_gameTime - animator->modeChangeTime) mode = CROSSFADE_FORWARD;
         break;
     case CROSSFADE_FORWARD: {
         // Forward to the end, then hold on the last frame or, short of it, turn back.
-        f32 step = animator->step * dt;
-        f32 ahead = animator->pos + step;
-        animator->pos = ahead;
+        f32 step = animator->rate * dt;
+        f32 ahead = animator->framePosition + step;
+        animator->framePosition = ahead;
         if ((f32)count <= ahead) {
             f32 back = ahead - step;
-            animator->pos = back;
+            animator->framePosition = back;
             mode = ((s32)back == count - 1) ? CROSSFADE_HELD : CROSSFADE_BACK;
         }
         break;
@@ -2198,16 +2198,16 @@ void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt)
         break;
     case CROSSFADE_BACK: {
         // Back down to the ratio's share of the frames.
-        f32 pos = animator->pos - animator->step * dt;
-        animator->pos = pos;
+        f32 pos = animator->framePosition - animator->rate * dt;
+        animator->framePosition = pos;
         if (pos <= (f32)count * animator->ratio) mode = CROSSFADE_WAITING;
         break;
     }
     }
     // Change mode if asked and show the position's frame on both cursors.
     SetCrossfadeMode(animator, mode);
-    SetCursorFrame(&animator->cursor, (s32)animator->pos);
-    SetCursorFrame(&animator->secondCursor, (s32)animator->pos);
+    SetCursorFrame(&animator->cursor, (s32)animator->framePosition);
+    SetCursorFrame(&animator->secondCursor, (s32)animator->framePosition);
 }
 
 // Sets the crossfade ratio; at 1 or more the animator holds on the last frame, otherwise it starts
@@ -2222,18 +2222,18 @@ void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
         self->mode = -1;
         SetCrossfadeMode(self, CROSSFADE_WAITING);
     }
-    SetCursorFrame(&self->cursor, (s32)self->pos);
-    SetCursorFrame(&self->secondCursor, (s32)self->pos);
+    SetCursorFrame(&self->cursor, (s32)self->framePosition);
+    SetCursorFrame(&self->secondCursor, (s32)self->framePosition);
 }
 
 // Finds the cursor for a record in the base animator, else the second cursor if the key matches the
 // second record's.
-AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
+MaterialCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const Material* key)
 {
-    AnimCursor* cursor = FindAnimatorCursor(self, key);
+    MaterialCursor* cursor = FindAnimatorCursor(self, key);
     if (!cursor) {
         cursor = &self->secondCursor;
-        if ((key->key ^ self->secondRecordKey) != 0) {
+        if ((key->key ^ self->secondMaterialKey) != 0) {
             cursor = NULL;
         }
     }

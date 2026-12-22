@@ -19,7 +19,7 @@ TRACK_STREAM_ROTATION = 0x02
 TRACK_STREAM_SCALE = 0x04
 TRACK_STREAM_CHAIN_TWIST = 0x08
 TRACK_STREAM_MORPHS = 0x10
-TRACK_STREAM_MOVE_TO_END = 0x20
+TRACK_STREAM_ROOT_MOTION = 0x20
 
 
 # --- Curves (pose_source.cpp) ---------------------------------------------------------------
@@ -29,8 +29,8 @@ def read_hermite_scalar_curve(s):
     for _ in range(s.u16()):
         s.s16()      # time
         s.f32()      # value
-        s.s8()       # inKind
-        s.s8()       # outKind
+        s.s8()       # inTangentType
+        s.s8()       # outTangentType
         s.f32()      # inSlope
         s.f32()      # outSlope
 
@@ -40,8 +40,8 @@ def read_bezier_scalar_curve(s):
     for _ in range(s.u16()):
         s.s16()      # time
         s.f32()      # value
-        s.s8()       # inKind
-        s.s8()       # outKind
+        s.s8()       # inTangentType
+        s.s8()       # outTangentType
         s.f32()      # inHandleTime
         s.f32()      # in offset
         s.f32()      # outHandleTime
@@ -98,7 +98,7 @@ def read_axis_curves(s):
 
 # The read slots of the position, rotation and scale curves by kind (CreatePositionCurve,
 # CreateRotationCurve, CreateScaleCurve and their method tables). ReadAxisPositionCurve and
-# ReadAxisRotationCurve, ReadVectorKeyPositionCurve and ReadKeyedRotationCurve compute `closed` from
+# ReadAxisRotationCurve, ReadKeyedPositionCurve and ReadKeyedRotationCurve compute `closed` from
 # what was read; they read nothing more. Kind 2 (a blend) has no read method.
 _POSITION_READ = {0: read_axis_curves, 1: read_vector_keys, 2: None}
 _ROTATION_READ = {0: read_axis_curves, 1: read_vector_keys, 2: None}
@@ -274,13 +274,13 @@ def load_animation(s, obj, ctx):
                 kind = s.s8()
                 if kind != -1:
                     read_scalar_curve(s, kind)
-        if flags & TRACK_STREAM_MOVE_TO_END:
+        if flags & TRACK_STREAM_ROOT_MOTION:
             moved = target
     f["trackTargets"] = track_targets
-    f["movedTrack"] = moved
-    f["startList"] = read_animation_events(s, obj, ctx, False)
-    f["timedList"] = read_animation_events(s, obj, ctx, True)
-    f["endList"] = read_animation_events(s, obj, ctx, False)
+    f["rootMotionTrack"] = moved
+    f["startEvents"] = read_animation_events(s, obj, ctx, False)
+    f["timedEvents"] = read_animation_events(s, obj, ctx, True)
+    f["endEvents"] = read_animation_events(s, obj, ctx, False)
     props.read_property_records(s, obj, ctx)
 
 
@@ -293,7 +293,7 @@ def skip_blend_animation_load(s, obj, ctx):
 def load_state_graph(s, obj, ctx):
     """LoadStateGraph (class 0x88): the states, the edges, the property records, an s16 retail
     discards, then for each edge flagged as having one an animation created inline
-    (CreateTypedRecord: s16 class, s16 id, s16 script entry) and loaded."""
+    (CreateObject: s16 class, s16 id, s16 script entry) and loaded."""
     f = obj.fields
     f["states"] = [(s.s16(), s.s16()) for _ in range(s.u8())]   # (key, next target key)
     edges = []

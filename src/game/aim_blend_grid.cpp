@@ -127,11 +127,11 @@ void StartAimBlendGrid(AimBlendGrid* self)
         blendSlot->clip = clip;
         if (clip) clip->desc->removeFromParent(clip);
     }
-    FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
-    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
-    if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
-    void* flaggedObject = FindDescendantById(self->world, AIM_BLEND_COMPOSED_OBJECT_ID, self->rootObject);
-    if (flaggedObject) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
+    FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
+    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
+    if (self->blendAnimation->sortKey == 0) self->blendAnimation->sortKey = 1;
+    BaseObject* composedObject = (BaseObject*)FindDescendantById(self->world, AIM_BLEND_COMPOSED_OBJECT_ID, self->rootObject);
+    if (composedObject) SetBlendRotationsComposed(self->blendAnimation, composedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
     ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);

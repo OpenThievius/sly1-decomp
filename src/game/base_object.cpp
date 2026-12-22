@@ -231,7 +231,7 @@ void GetObjectAttached(BaseObject* self, s32* attached)
 // Creates a copy of the object, with the same id, under a parent.
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)
 {
-    BaseObject* copy = CreateTypedRecord(self->desc->head.id, world, parent, self->id, -1);
+    BaseObject* copy = CreateObject(self->desc->head.id, world, parent, self->id, -1);
     copy->desc->cloneFrom(copy, self);
     return copy;
 }
@@ -699,7 +699,7 @@ void RebuildLightPacket(Light* self)
     UsePacketBufferMemory(&writer, LIGHT_PACKET_CAPACITY, self->packet);
     Vec4 color;
     if (self->hsv.z > LIGHT_EPSILON) {
-        ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&color);
+        ConvertHsv255ToRgb255(&self->hsv, &color);
         Vu0::Q(color) = Vu0::MulX(Vu0::Q(color), Vu0::Scalar(1.0f / self->hsv.z));
     } else {
         Vu0::Q(color) = Vu0::Zero();
@@ -955,15 +955,15 @@ void GetLightMidLevel(Light* self, f32* level)
 }
 
 // Sets the light's color, given in RGB from 0 to 255.
-void SetLightColorRgb(Light* self, ColorQuad* rgb)
+void SetLightColorRgb(Light* self, Vec4* rgb)
 {
     Vec4 hsv;
-    ConvertRgb255ToHsv255(rgb, &hsv.x);
+    ConvertRgb255ToHsv255(rgb, &hsv);
     SetLightColor(self, &hsv);
 }
 
 // The light's color in RGB, from 0 to 255.
-void GetLightColorRgb(Light* self, f32* rgb)
+void GetLightColorRgb(Light* self, Vec4* rgb)
 {
-    ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, rgb);
+    ConvertHsv255ToRgb255(&self->hsv, rgb);
 }

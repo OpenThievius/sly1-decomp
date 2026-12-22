@@ -73,30 +73,30 @@ void SolveTwoBoneChain(PlacedObject* self)
 {
     typedef Vu0::Vec Vec;
     LinkRecord* record = self->linkRecord;
-    s32 flags = record->linkFlags;
-    PlacedObject* upperBone = record->linkParent;
-    PlacedObject* lowerBone = record->chainEnd;
+    s32 flags = record->chainFlags;
+    PlacedObject* upperBone = record->upperSegment;
+    PlacedObject* lowerBone = record->lowerSegment;
     PlacedObject* top = record->chainTop;
     // Pull a hand that is out of reach back to the arm's full length
     if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainEndOffset)));
+        f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainTipOffset)));
         Vec4 to;
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;
         f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(diff)));
         if (reach < distance) {
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
-            Vu0::Q(to) = Vu0::Add(Vec::Of(record->linkParent->worldPos), Vec::Of(diff)).q;
+            Vu0::Q(to) = Vu0::Add(Vec::Of(record->upperSegment->worldPos), Vec::Of(diff)).q;
             SetPlacedObjectVelocity(self, &g_zeroVector);
             TransformPointBetweenFrames(NULL, self->parent, &to, &to);
             self->descriptor()->setPosition(self, &to);
         }
     }
     // Start from the bones' rest rotations
-    upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
+    upperBone->rot = MulRotationValue(upperBone->linkRecord->outerRotation, upperBone->linkRecord->innerRotation);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
-    if (lowerRecord && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
-        MulRotationCopied(&lowerBone->rot, lowerRecord->m[1], lowerRecord->m[0]);
+    if (lowerRecord && (lowerRecord->flags & (LINK_INNER_ROTATION | LINK_OUTER_ROTATION))) {
+        MulRotationCopied(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
@@ -113,7 +113,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vec4 vels[4];
     Vec4 spins[4];
     AccumulateFrameChain(lowerBone, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
-    Vu0::Q(pos[0]) = Vu0::Rotate(rot[1], Vec::Of(record->chainEndOffset)).q;
+    Vu0::Q(pos[0]) = Vu0::Rotate(rot[1], Vec::Of(record->chainTipOffset)).q;
     Vu0::Q(pos[0]) = Vu0::Add(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vec4 upperSeg;
     Vec4 lowerSeg;
@@ -146,7 +146,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Mat3 twist;
     Vec4 dir = toTarget;
     Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;
-    BuildAxisAngleMatrix(&dir, self->linkRecord->angle, &twist);
+    BuildAxisAngleMatrix(&dir, self->linkRecord->chainTwist, &twist);
     Mat3 twistSwing;
     MulRotation(&twistSwing, twist, swing);
     swing = twistSwing;
@@ -194,7 +194,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vu0::Q(swingAxis) = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest)).q;
         NormalizeVector(swingAxis, g_unitXVector);
         Vu0::Q(swingSpin) = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen)).q;
-        Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->angleSlope)).q;
+        Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->chainTwistRate)).q;
         Vu0::Q(total) = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin)).q;
         Vu0::Q(rel) = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3])).q;
         Vu0::Q(lowerBone->angularVelocity) = Vu0::RotateTransposed(rot[2], Vec::Of(spin)).q;
@@ -203,6 +203,6 @@ void SolveTwoBoneChain(PlacedObject* self)
         lowerBone->angularVelocity = g_zeroVector;
         upperBone->angularVelocity = g_zeroVector;
     }
-    lowerBone->linkRecord->second = NULL;
-    upperBone->linkRecord->second = NULL;
+    lowerBone->linkRecord->chainDirty = 0;
+    upperBone->linkRecord->chainDirty = 0;
 }

@@ -111,7 +111,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
         return;
     }
     // The icon's packet after its GIF tag quadword
-    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->sources->stride - 1, self->icon->sources->frames + 1);
+    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->passes->frameQuadwords - 1, self->icon->passes->frames + 1);
     // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);

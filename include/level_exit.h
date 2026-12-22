@@ -1,65 +1,55 @@
 // SPDX-License-Identifier: CC0-1.0
-// LevelExit (descriptor g_levelExitClass, 0x330 bytes), a level exit: a placed zone that, once the
-// player enters it, shows its destination, plays its animations and fades out of the level
-// (LevelExitState, UpdateLevelExit, StartLevelExitFinish, BeginLevelExit). It holds the objects it
-// creates from the level stream (LoadLevelExit loads them; StartLevelExit starts each one).
-//
-// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
-// field at its offset.
+// A level exit (CLASS_LEVEL_EXIT): a zone that takes Sly to another level when he enters it. It shows the
+// destination's name as he comes near, and plays its animations before the screen fades out.
 #ifndef LEVEL_EXIT_H
 #define LEVEL_EXIT_H
 
 #include "placed_object.h"
+struct Animation;
 struct BufferedStream;
-struct FaceTreePlane;  // collider.h
+struct FaceTreePlane;   // collider.h
 struct IdentityKey;
-struct LevelExit;
 
-// LevelExit::state: where the player stands with the exit's zone
-// (UpdateLevelExit moves it on; the arrival puts every exit not finished back to 0).
+// Where the player stands with the exit. One he arrives through must not take him back at once, so he has to
+// leave it first.
 enum LevelExitState {
-    LEVEL_EXIT_STATE_STARTED_INSIDE = 0,  // the player may be inside: wait until he is out
-    LEVEL_EXIT_STATE_STEPPED_OUT = 1,     // just out: a while outside arms it
-    LEVEL_EXIT_STATE_FINISHED = 2,        // a Master Thief Sprint ended at it
-    LEVEL_EXIT_STATE_ARMED = 3,           // entering leaves; coming near in view announces
-    LEVEL_EXIT_STATE_ANNOUNCING = 4,      // the destination's caption shows
-    LEVEL_EXIT_STATE_LEAVING = 5          // the exit's animations play, then the fade
+    LEVEL_EXIT_STATE_STARTED_INSIDE = 0,  // he may be inside: wait until he is out
+    LEVEL_EXIT_STATE_STEPPED_OUT = 1,     // he has been out for less than armDelay
+    LEVEL_EXIT_STATE_FINISHED = 2,        // a Master Thief Sprint ended here
+    LEVEL_EXIT_STATE_ARMED = 3,           // it takes him when he enters
+    LEVEL_EXIT_STATE_ANNOUNCING = 4,      // the same, with the destination's name shown
+    LEVEL_EXIT_STATE_LEAVING = 5          // the animations play, then the screen fades
 };
 
-// LevelExit::flagSource: whose treasure key decides between the exit's two destinations
-// (StartLevelExitFade).
+// Which level's treasure key has to be found for the exit to lead to its second destination.
 enum LevelExitKeySource {
-    LEVEL_EXIT_KEY_OF_DESTINATION = 0,    // the key of the level it leads to
-    LEVEL_EXIT_KEY_OF_CURRENT_LEVEL = 1,  // the key of the level being left
+    LEVEL_EXIT_KEY_OF_DESTINATION = 0,    // that of the level it leads to
+    LEVEL_EXIT_KEY_OF_CURRENT_LEVEL = 1   // that of the level it is in
 };
 
-// 0x7D: its own fields are read in two places only, the child table and what LoadLevelExit
-// reads from the stream.
 struct LevelExit : PlacedObject {
-    s32 selected;           // FindActiveLevelExit returns the first exit with it set
-    s32 requiresKey;        // a bool property (class default 0, LoadLevelExit's property records); set: at start the exit's whole tree is taken out of its parent
-                            // while the level's key (LEVEL_FLAG_KEY) is not found, and reaching it ends
-                            // a best-time run (StartLevelExit, StartLevelExitFinish) [inference]
-    s32 exitsLevel;
-    s32 nearCheck;          // tested before the player counts as near (UpdateLevelExit)
-    s32 finishesTimedRun;
-    s32 state;              // LevelExitState, cleared by the load
+    s32 isDefaultExit;      // the one the level is left by when no exit is named (BeginLevelExit)
+    s32 requiresKey;        // it is not there until the level's treasure key is found
+    s32 usesDefaultExit;    // it leaves the level as the pause menu does, not to a destination of its own
+    s32 announcesDestination;
+    s32 finishesSprint;     // a Master Thief Sprint ends here
+    s32 state;              // LevelExitState
     f32 stateStartTime;
-    s32 meshPointCount;     // the mesh tables ReadVolumeTree reads: the points' count,
-    FaceTreePlane* meshPoints; // the planes (ReadVolumeTree), which no code reads but through the links,
-    s32 meshLinkCount;      // and the links' count
-    FaceTreeNode* faceTree; // and the links (the face tree UpdateLevelExit tests the player against)
-    IdentityKey* levelEntry; // the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)
-    s32 defaultFadeValue;
-    s32 flagSource;         // LevelExitKeySource: whose key picks the flagged entry
-    IdentityKey* flaggedLevelEntry; // the level it leads to once the level's treasure key is found (ReadOptionalKeyRecord)
-    s32 flaggedFadeValue;
-    s32 count;              // how many children
-    BaseObject** items;     // the children, each created by CreateTypedRecord
-    s32 exitFadeStyle;      // the ScreenFadeStyle of the fade out of the level
-    f32 fadeTime;
-    f32 nearWaitTime;       // the time the player must have been in range of f2E8 (UpdateLevelExit)
-    f32 fadeDelay;
+    s32 facePlaneCount;     // the zone (ReadVolumeTree)
+    FaceTreePlane* facePlanes;
+    s32 faceTreeNodeCount;
+    FaceTreeNode* faceTree;
+    IdentityKey* levelEntry; // the destination, and the arrival point there
+    s32 arrivalPointId;
+    s32 keySource;          // LevelExitKeySource
+    IdentityKey* keyFoundDestinationKey; // the destination once the treasure key is found
+    s32 keyFoundArrivalPointId;
+    s32 animationCount;
+    Animation** animations;
+    s32 exitFadeStyle;      // ScreenFadeStyle
+    f32 fadeTime;           // the time the fade starts at, 0 once it has or when an animation starts it
+    f32 armDelay;           // the seconds he has to be out of the zone before it takes him
+    f32 fadeDelay;          // the seconds from entering to the fade, 0 for the length of the first animation
 };
 
 typedef char check_LevelExit[sizeof(LevelExit) == 0x330 ? 1 : -1];

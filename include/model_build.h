@@ -17,8 +17,8 @@ struct Oscillator;      // oscillator.h
 // A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
 struct StripExtra {
     Vec4* positions;        // the strip's vertex positions in its packet (an oscillator reads them)
-    DmaRefAddress* secondStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its framesA
-    DmaRefAddress* firstStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // the same for the first stream; an oscillator points it at its framesB
+    DmaRefAddress* secondStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its positionFrames
+    DmaRefAddress* firstStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // the same for the first stream; an oscillator points it at its texCoordFrames
     u8* streamData[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, its unpacked vertex data (ReserveVifUnpack)
 };
 

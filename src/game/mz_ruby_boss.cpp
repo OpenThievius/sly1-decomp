@@ -536,7 +536,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
     if (agent->objectFade) {
         RingParams params = defaults;
         params.textures[0] = NULL;
-        params.textures[1] = FindAnimRecord(RING_TEXTURE_FIRE);
+        params.textures[1] = FindMaterial(RING_TEXTURE_FIRE);
         f32 level = agent->objectFade->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->objectFade->level, &params.rows[2].shape);

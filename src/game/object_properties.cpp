@@ -68,7 +68,7 @@ DmaTag g_sprChainTagsB[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)))
 
 // Reads the script entries of a level that is loading, makes the world's script scope with an empty
 // list of delayed calls, and evaluates each entry once in a scope of its own. The objects created with
-// an entry's index share its scope as their scriptScope (CreateTypedRecord), so what the entry defines
+// an entry's index share its scope as their scriptScope (CreateObject), so what the entry defines
 // under a script event's number is their handler of that event.
 void LoadScriptEntryTable(World* self, BufferedStream* stream)
 {

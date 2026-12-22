@@ -1581,7 +1581,7 @@ Read from local-alloc.c and haifa-sched.c of GCC 2.95.3 and the `-dS -dl` dumps 
 Read from local-alloc.c of GCC 2.95.3 and the `-dl` dump, with lalloc2.py (an emulator of
 local-alloc's VU quantities) (2026-11-09):
 
-- **What differed.** CombineChildPoseRotations turns the three rows of `*outRot` and the
+- **What differed.** SumLayerRotations turns the three rows of `*outRot` and the
   vector `*outVec` by one product matrix, then adds a child's offset. Written as three
   in-place Rotate calls with two Mat3 copies and `Q(*outVec) = Add(Rotate(m, Q(*outVec)),
   Q(tmpVec))`, every instruction was retail's but six VU registers, the order of the dead

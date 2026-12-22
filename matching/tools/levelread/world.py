@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """The world's load (LoadWorld, src/game/world.cpp): everything a level's stream holds before and
-after its objects, and the object lists (ReadSlotObjects) every loader with children uses.
+after its objects, and the object lists (LoadChildObjects) every loader with children uses.
 
 read_level(data, level) reads one unpacked level (US, or one PAL language's copy) front to back and
 checks that the objects end exactly where the texture data must start for the file to end as it
@@ -40,10 +40,10 @@ _SCRIPT_PAYLOAD_WORDS = {
 }
 
 # anim_record.cpp
-PALETTE_RECORD_STREAM_SIZE = 12
-IMAGE_RECORD_STREAM_SIZE = 0x14
-ANIM_RECORD_STREAM_SIZE = 0x14
-TEXTURE_TABLE_STREAM_SIZE = 6
+PALETTE_STREAM_SIZE = 12
+IMAGE_STREAM_SIZE = 0x14
+MATERIAL_STREAM_SIZE = 0x14
+TEXTURE_SET_STREAM_SIZE = 6
 # font.cpp
 FONT_HEADER_SIZE = 16
 FONT_GLYPH_SIZE = 8
@@ -67,8 +67,8 @@ class Context:
         self.version = level.version  # "us" or "eu": PAL reads its text as text tables and ids
         self.world = None
         self.script_extras = 0       # g_scriptStreamHasDebugInfo
-        self.image_count_a = 0       # g_imageRecordCountA
-        self.image_count_b = 0       # g_imageRecordCountB
+        self.image_count_a = 0       # g_imageCount
+        self.image_count_b = 0       # g_paletteCount
 
 
 def read_level_file_header(s):
@@ -140,9 +140,9 @@ def load_script_entry_table(s, ctx):
 
 
 def read_texture_table(s, ctx):
-    """ReadTextureTable: the 6-byte header, entryCount u16 image indices, cellCount u16 CLUT
+    """ReadTextureSet: the 6-byte header, entryCount u16 image indices, cellCount u16 CLUT
     indices (0xFFFF none)."""
-    head = s.bytes(TEXTURE_TABLE_STREAM_SIZE)
+    head = s.bytes(TEXTURE_SET_STREAM_SIZE)
     entry_count, cell_count = head[4], head[5]
     for _ in range(entry_count):
         s.u16()
@@ -159,20 +159,20 @@ def load_font(s):
 
 
 def load_screen_resources(s, ctx):
-    """LoadScreenResources (PAL's too): LoadImageRecordsB, LoadImageRecordsA, the animated image records
+    """LoadGraphics (PAL's too): LoadPalettes, LoadImages, the animated image records
     with their animators and texture tables, then LoadFonts. Gives the table counts."""
     ctx.image_count_b = s.u16()
     for _ in range(ctx.image_count_b):
-        s.skip(PALETTE_RECORD_STREAM_SIZE)      # ReadImageRecordB
+        s.skip(PALETTE_STREAM_SIZE)      # ReadPalette
     ctx.image_count_a = s.u16()
     for _ in range(ctx.image_count_a):
-        s.skip(IMAGE_RECORD_STREAM_SIZE)        # ReadImageRecordA
+        s.skip(IMAGE_STREAM_SIZE)        # ReadImage
     record_count = s.u16()
     animator_count = s.u16()
     for _ in range(record_count):
-        record = s.bytes(ANIM_RECORD_STREAM_SIZE)
+        record = s.bytes(MATERIAL_STREAM_SIZE)
         common.read_animator(s)
-        for _ in range(record[0x13]):           # nelem
+        for _ in range(record[0x13]):           # textureSetCount
             read_texture_table(s, ctx)
     font_count = s.u16()                        # LoadFonts
     for _ in range(font_count):
@@ -195,14 +195,14 @@ def _create(s, parent, ctx):
 
 
 def read_object_list(s, parent, ctx):
-    """ReadSlotObjects: an s16 count, then per object s16 class, s16 id (key), s16 script entry;
-    CreateTypedRecord, then the class's load method. Gives the objects read."""
+    """LoadChildObjects: an s16 count, then per object s16 class, s16 id (key), s16 script entry;
+    CreateObject, then the class's load method. Gives the objects read."""
     count = s.s16()
     return [_create(s, parent, ctx) for _ in range(count)]
 
 
 def create_inline(s, parent, ctx):
-    """One object created inline the way ReadSlotObjects creates each of its list."""
+    """One object created inline the way LoadChildObjects creates each of its list."""
     return _create(s, parent, ctx)
 
 

@@ -169,7 +169,7 @@ enum ScriptEnumKind {
     ENUM_BEE_MODE = 0x3B,                   // BeeMode
     ENUM_BEE_STATE = 0x3C,                  // BeeState
     ENUM_POOL_ENTRY_HOLD = 0x3E,            // ObjectPool::holdsEntry
-    ENUM_EXIT_FLAG_SOURCE = 0x3F,           // LevelExit::flagSource
+    ENUM_EXIT_FLAG_SOURCE = 0x3F,           // LevelExit::keySource
     ENUM_OUTLINE_PULSE_PRESET = 0x40,               // the index of a color preset
     ENUM_BREAK_RADIUS_KIND = 0x42,         // MaskedRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
@@ -397,8 +397,8 @@ ScriptValue SetScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// The rotation mode, the tilt scale and the sample time (SetValueAttachment).
-ScriptValue SetScriptValueAttachment(PlacedObject* obj, s32 count, ScriptValue* args)
+// The rotation mode, the tilt scale and the sample time (SetVelocityAim).
+ScriptValue SetScriptVelocityAim(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_FLOAT, ARG_FLOAT, ARG_ENUM };
@@ -406,7 +406,7 @@ ScriptValue SetScriptValueAttachment(PlacedObject* obj, s32 count, ScriptValue* 
     f32 sampleTime;
     s32 rotationMode;
     result = StoreScriptArgumentsVa(3, args, kinds, &tiltScale, &sampleTime, &rotationMode);
-    SetValueAttachment(obj, rotationMode, tiltScale, sampleTime);
+    SetVelocityAim(obj, rotationMode, tiltScale, sampleTime);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -556,7 +556,7 @@ ScriptValue TestScriptPointInsideCollider(Collider* obj, s32 count, ScriptValue*
     return result;
 }
 
-ScriptValue SetScriptTransformObjectKeyedValue(TransformObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptArrivalPointWalkerTarget(ArrivalPoint* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
@@ -565,12 +565,12 @@ ScriptValue SetScriptTransformObjectKeyedValue(TransformObject* obj, s32 count, 
     s32 key;
     s32 state;
     result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    SetTransformObjectKeyedValue(obj, isOn, id, key, state);
+    SetArrivalPointWalkerTarget(obj, isOn, id, key, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue PlaceScriptAtArrivalPoint(TransformSet* obj, s32 count, ScriptValue* args)
+ScriptValue PlaceScriptAtArrivalPoint(ArrivalPoint* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -649,34 +649,34 @@ ScriptValue StopScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptVal
     return result;
 }
 
-ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args)
+ScriptValue ApplyScriptAnimationPlayerPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 flag;
     s32 kinds[] = { ARG_INT };
     result = StoreScriptArgumentsVa(1, args, kinds, &flag);
-    ApplyListedPoseSources(obj, flag);
+    ApplyAnimationPlayerPoseSources(obj, flag);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ReleaseScriptPlayerAttachment(AnimationPlayer* player, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptAnimationPlayerPoseSource(AnimationPlayer* player, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ENUM };
     s32 owner;
     s32 mode;
     result = StoreScriptArgumentsVa(2, args, kinds, &owner, &mode);
-    ReleasePlayerAttachment(player, owner, mode);
+    ReleaseAnimationPlayerPoseSource(player, owner, mode);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ClearScriptLiquidVolumeTrackedNodes(LiquidVolume* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptLiquidVolumeReturnPoints(LiquidVolume* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ClearLiquidVolumeTrackedNodes(obj);
+    ClearLiquidVolumeReturnPoints(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1325,30 +1325,30 @@ ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* ar
 }
 
 // Hands the camera to the camera shot.
-ScriptValue PushScriptObjectCameraController(CameraShot* obj, s32 count, ScriptValue* args)
+ScriptValue StartScriptCameraShotView(CameraShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    PushObjectCameraController(obj);
+    StartCameraShotView(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // Takes the camera back from the camera shot.
-ScriptValue RemoveScriptObjectCameraController(CameraShot* obj, s32 count, ScriptValue* args)
+ScriptValue StopScriptCameraShotView(CameraShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    RemoveObjectCameraController(obj);
+    StopCameraShotView(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ClearScriptTrackedNodes(ContactHazard* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptHazardReturnPoints(ContactHazard* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ClearTrackedNodes(obj);
+    ClearHazardReturnPoints(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2582,7 +2582,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetVelocitySpring), LOAD_FUNCTION(SetVelocitySpring));
     PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetOrientationSourceEnabled));
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetOrientationSourceMode));
-    PROPERTY_2(ARG_INT, SET_FUNCTION(SetBaseAttachmentSortKey), LOAD_FUNCTION(SetBaseAttachmentSortKey));
+    PROPERTY_2(ARG_INT, SET_FUNCTION(SetRestPoseSourceKey), LOAD_FUNCTION(SetRestPoseSourceKey));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledRotationSpring), LOAD_FUNCTION(SetScaledRotationSpring));
     PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetRotationSpring), LOAD_FUNCTION(SetRotationSpring));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledSpinSpring), LOAD_FUNCTION(SetScaledSpinSpring));
@@ -2612,7 +2612,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FUNCTION(GetAimTarget), SET_FUNCTION(SetAimTarget));
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptAimHold, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAimHold, 0);
-    CALL_PROPERTY(SetScriptValueAttachment, 3);
+    CALL_PROPERTY(SetScriptVelocityAim, 3);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListObjectChildren));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptElementsScrollScale, 2);
     PROPERTY_2(ARG_ENUM | ENUM_ATTACK_KIND, SET_FUNCTION(SetAimSpotAttackMask),
@@ -2654,7 +2654,7 @@ void RegisterObjectProperties()
         SET_FUNCTION(SetProjectileEventFlags), LOAD_FUNCTION(SetProjectileEventFlags));
     PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetDiveLandingEventFlags),
         SET_FUNCTION(SetDiveLandingEventFlags), LOAD_FUNCTION(SetDiveLandingEventFlags));
-    PROPERTY_1(ARG_ID, SET_FUNCTION(SelectValueEntryByKey));
+    PROPERTY_1(ARG_ID, SET_FUNCTION(SelectMorphPreset));
     CALLABLE_PROPERTY(ARG_FUNCTION, FadeInScriptPlacedObject, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, FadeOutScriptPlacedObject, 1);
     PROPERTY_2(ARG_BOOL, GET_FIELD(PlacedObject, frameStepClock), LOAD_FUNCTION(SetPlacedObjectFrameStepClock));
@@ -2702,30 +2702,30 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_MATRIX, GET_FUNCTION(GetObjectWorldRotation));
 
     // CLASS_ARRIVAL_POINT
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(TransformSet, arrivalVelocity), SET_FIELD(TransformSet, arrivalVelocity));
-    FIELD_PROPERTY(ARG_FLOAT, TransformSet, arrivalVelocity.x);
-    FIELD_PROPERTY(ARG_FLOAT, TransformSet, arrivalVelocity.y);
-    FIELD_PROPERTY(ARG_FLOAT, TransformSet, arrivalVelocity.z);
-    PROPERTY_2(ARG_BOOL, GET_FIELD(TransformSet, isFallback), LOAD_FIELD(TransformSet, isFallback));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(TransformSet, isMapArrival), LOAD_FIELD(TransformSet, isMapArrival));
-    FIELD_PROPERTY(ARG_ID, TransformSet, arrivalId);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(TransformSet, headingOffset), SET_FUNCTION(StoreValueAndMarkSet),
-        LOAD_FUNCTION(StoreValueAndMarkSet));
-    CALL_PROPERTY(SetScriptTransformObjectKeyedValue, 4);
+    PROPERTY_2(ARG_VECTOR, GET_FIELD(ArrivalPoint, arrivalVelocity), SET_FIELD(ArrivalPoint, arrivalVelocity));
+    FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.x);
+    FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.y);
+    FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.z);
+    PROPERTY_2(ARG_BOOL, GET_FIELD(ArrivalPoint, isFallback), LOAD_FIELD(ArrivalPoint, isFallback));
+    PROPERTY_2(ARG_BOOL, GET_FIELD(ArrivalPoint, isMapArrival), LOAD_FIELD(ArrivalPoint, isMapArrival));
+    FIELD_PROPERTY(ARG_ID, ArrivalPoint, arrivalId);
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(ArrivalPoint, headingOffset), SET_FUNCTION(SetArrivalPointHeadingOffset),
+        LOAD_FUNCTION(SetArrivalPointHeadingOffset));
+    CALL_PROPERTY(SetScriptArrivalPointWalkerTarget, 4);
     CALLABLE_PROPERTY(ARG_FUNCTION, PlaceScriptAtArrivalPoint, 0);
 
     // CLASS_LEVEL_EXIT
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, defaultFadeValue, -1);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_FLAG_SOURCE, LevelExit, flagSource, -1);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, flaggedFadeValue, -1);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, arrivalPointId, -1);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_FLAG_SOURCE, LevelExit, keySource, -1);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, keyFoundArrivalPointId, -1);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SCREEN_FADE_STYLE,
         LevelExit, exitFadeStyle, SCREEN_FADE_STYLE_QUICK);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_FLOAT, LevelExit, nearWaitTime, 0);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, selected, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_FLOAT, LevelExit, armDelay, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, isDefaultExit, 0);
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, requiresKey, 0);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, finishesTimedRun, 0);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, exitsLevel, 0);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, nearCheck, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, finishesSprint, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, usesDefaultExit, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, announcesDestination, 0);
     FIELD_PROPERTY(ARG_FLOAT, LevelExit, fadeDelay);
     CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptLevelExitFinish, 0);
     PROPERTY_2(ARG_ENUM | ENUM_LEVEL_EXIT_STATE, GET_FIELD(LevelExit, state), SET_FUNCTION(SetLevelExitState));
@@ -2738,7 +2738,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_ENUM | ENUM_ANIMATION_END_MODE, LOAD_FIELD(Animation, endMode), DEFAULT_INT(ANIM_END_HOLD));
     PROPERTY_2(ARG_BOOL, LOAD_FIELD(Animation, autoStart), DEFAULT_INT(0));
     PROPERTY_2(ARG_BOOL, LOAD_FIELD(Animation, padSelect), DEFAULT_INT(0));
-    PROPERTY_1(ARG_INT, LOAD_FIELD(Animation, key));
+    PROPERTY_1(ARG_INT, LOAD_FIELD(Animation, sortKey));
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Animation, speedScale, 1.0f);
     PROPERTY_1(ARG_QUADRATIC, LOAD_FIELD(Animation, assistSpeedCurve));
     PROPERTY_1(ARG_PAIR, LOAD_FIELD(Animation, assistSpeedMin));
@@ -2754,23 +2754,23 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_FLOAT, GET_FIELD(AnimationPlayer, time));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(AnimationPlayer, speed), SET_FUNCTION(SetAnimationPlayerSpeed));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(AnimationPlayer, speedScale), SET_FUNCTION(SetAnimationPlayerSpeedScale));
-    PROPERTY_2(ARG_INT, GET_FIELD(AnimationPlayer, sortKey), SET_FUNCTION(SetAttachmentSortKeys));
+    PROPERTY_2(ARG_INT, GET_FIELD(AnimationPlayer, sortKey), SET_FUNCTION(SetAnimationPlayerSortKey));
     PROPERTY_2(ARG_BOOL, GET_FIELD(AnimationPlayer, padSelect), SET_FUNCTION(SetAnimationPlayerPadSelect));
     CALLABLE_PROPERTY(ARG_FUNCTION, SeekScriptAnimationPlayer, 3);
     CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptAnimationPlayer, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, ApplyScriptListedPoseSources, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, ReleaseScriptPlayerAttachment, 2);
+    CALLABLE_PROPERTY(ARG_FUNCTION, ApplyScriptAnimationPlayerPoseSources, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, ReleaseScriptAnimationPlayerPoseSource, 2);
 
     // CLASS_LIQUID_VOLUME
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LiquidVolume, splashes, 1);
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LiquidVolume, drownsPlayer, 1);
     FIELD_PROPERTY(ARG_VECTOR, LiquidVolume, flowVelocity);
-    PROPERTY_2(ARG_ID, LOAD_FUNCTION(AddTrackedKey), IN_TARGET(GetLiquidVolumeTrackedNodes));
-    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(AddTrackedNode), IN_TARGET(GetLiquidVolumeTrackedNodes));
-    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(RemoveTrackedNode), IN_TARGET(GetLiquidVolumeTrackedNodes));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptLiquidVolumeTrackedNodes, 0);
-    FIELD_PROPERTY(ARG_FLOAT, LiquidVolume, trackedNodes.unusedProperty);
-    FIELD_PROPERTY(ARG_BOOL, LiquidVolume, trackedNodes.dropsPlayer);
+    PROPERTY_2(ARG_ID, LOAD_FUNCTION(AddHazardReturnPointId), IN_TARGET(GetLiquidVolumeReturnPoints));
+    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(AddHazardReturnPoint), IN_TARGET(GetLiquidVolumeReturnPoints));
+    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(RemoveHazardReturnPoint), IN_TARGET(GetLiquidVolumeReturnPoints));
+    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptLiquidVolumeReturnPoints, 0);
+    FIELD_PROPERTY(ARG_FLOAT, LiquidVolume, returnPoints.unusedProperty);
+    FIELD_PROPERTY(ARG_BOOL, LiquidVolume, returnPoints.dropsPlayer);
     FIELD_PROPERTY(ARG_BOOL, LiquidVolume, splashSoundEnabled);
     FIELD_PROPERTY(ARG_BOOL, LiquidVolume, splashBurstEnabled);
 
@@ -3279,24 +3279,24 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptSphereInCameraView, 3);
 
     // CLASS_CAMERA_SHOT
-    PROPERTY_1(ARG_ID, LOAD_FIELD(CameraShot, id));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(CameraShot, lookTargetId));
     PROPERTY_1(ARG_VECTOR, LOAD_FIELD(CameraShot, anchor));
     PROPERTY_1(ARG_VECTOR, LOAD_FIELD(CameraShot, forwardHint));
     PROPERTY_1(ARG_VECTOR, LOAD_FIELD(CameraShot, upHint));
-    CALLABLE_PROPERTY(ARG_FUNCTION, PushScriptObjectCameraController, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, RemoveScriptObjectCameraController, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptCameraShotView, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptCameraShotView, 0);
 
     // CLASS_SKY_DOME
     FIELD_PROPERTY(ARG_BOOL, SkyDome, followHeight);
 
     // CLASS_CONTACT_HAZARD
-    FIELD_PROPERTY(ARG_ENUM | ENUM_HIT_KIND, ContactHazard, rec.hitKind);
-    PROPERTY_2(ARG_ID, LOAD_FUNCTION(AddTrackedKey), IN_TARGET(GetHazardReturnPoints));
-    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(AddTrackedNode), IN_TARGET(GetHazardReturnPoints));
-    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(RemoveTrackedNode), IN_TARGET(GetHazardReturnPoints));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptTrackedNodes, 0);
-    FIELD_PROPERTY(ARG_FLOAT, ContactHazard, rec.unusedProperty);
-    FIELD_PROPERTY(ARG_BOOL, ContactHazard, rec.dropsPlayer);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_HIT_KIND, ContactHazard, returnPoints.hitKind);
+    PROPERTY_2(ARG_ID, LOAD_FUNCTION(AddHazardReturnPointId), IN_TARGET(GetHazardReturnPoints));
+    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(AddHazardReturnPoint), IN_TARGET(GetHazardReturnPoints));
+    PROPERTY_2(ARG_OBJECT | CLASS_OBJECT, SET_FUNCTION(RemoveHazardReturnPoint), IN_TARGET(GetHazardReturnPoints));
+    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptHazardReturnPoints, 0);
+    FIELD_PROPERTY(ARG_FLOAT, ContactHazard, returnPoints.unusedProperty);
+    FIELD_PROPERTY(ARG_BOOL, ContactHazard, returnPoints.dropsPlayer);
 
     // CLASS_AIM_SPOT
     FIELD_PROPERTY(ARG_ENUM | ENUM_ATTACK_KIND, AimSpot, attackMask);
@@ -3801,10 +3801,10 @@ void RegisterObjectProperties()
         LOAD_FUNCTION(SetOscillatorWavelength));
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWave, OscillatorEntry, frequency);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWave, OscillatorEntry, phaseOffset);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, cosineA);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, sineA);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, cosineB);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, sineB);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, positionCosine);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, positionSine);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, texCoordCosine);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, texCoordSine);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWobble, OscillatorEntry, turnAxis);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWobble, OscillatorEntry, angleNoise);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWobble, OscillatorEntry, angleNoise.bias);

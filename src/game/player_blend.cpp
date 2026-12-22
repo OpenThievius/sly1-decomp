@@ -48,35 +48,35 @@ void CreateSixEntryBlend(Character* self, PlayerBlendItem* items, BlendAnimation
         return;
     }
     items[0].weight = 1.0f;
-    FillBlendItemKeyRanges(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, offsetof(PlayerBlendItem, timeAtFirstKey), 2, g_playerBlendMarkerIdsA);
-    FillBlendItemKeyRanges(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, offsetof(PlayerBlendItem, timeAtSecondKey), 2, g_playerBlendMarkerIdsB);
+    FillBlendItemKeyRanges(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items, offsetof(PlayerBlendItem, timeAtFirstKey), 2, g_playerBlendMarkerIdsA);
+    FillBlendItemKeyRanges(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items, offsetof(PlayerBlendItem, timeAtSecondKey), 2, g_playerBlendMarkerIdsB);
     // Each item's motion over its animation, as a velocity, and the midpoint of its two link
     // parts' key positions
     for (s32 i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
         Animation* slotObject = item->anim;
         if (slotObject) {
-            PositionCurve* mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &startPos, NULL);
-            mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, NULL);
+            PositionCurve* mover = slotObject->rootMotionTrack->pos;
+            mover->vt->evaluate(mover, self, 0.0f, 1.0f, 0, &startPos, NULL);
+            mover = slotObject->rootMotionTrack->pos;
+            mover->vt->evaluate(mover, self, slotObject->length, 1.0f, 0, &endPos, NULL);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->length)).q;
             Vec4 firstKeyPos;
             mover = FindAnimationTrackForObject(item->anim, self->footA)->pos;
-            mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, NULL);
+            mover->vt->evaluate(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, NULL);
             Vec4 secondKeyPos;
             mover = FindAnimationTrackForObject(item->anim, self->footB)->pos;
-            mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, NULL);
+            mover->vt->evaluate(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, NULL);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
         }
     }
     // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
     // blend's second sequence, all others none
-    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
+    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
     for (s32 j = 0; j < blend->trackCount; j++) {
         AnimationTrack* entry = &blend->tracks[j];
-        s32 key = entry->target;
+        s32 key = entry->targetId;
         if (key >= SIX_BLEND_KEY_OWN_CURVE_FIRST) {
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_FIRST) {
                 continue;
@@ -322,11 +322,11 @@ void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** o
     for (s32 i = 0; i < EIGHT_BLEND_SLOTS; i++) {
         BlendSlot* slot = &slots[i];
         Animation* slotObject = slot->anim;
-        if (slotObject->movedTrack && slotObject->movedTrack->pos) {
-            PositionCurve* mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &here, NULL);
-            mover = slotObject->movedTrack->pos;
-            mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &there, NULL);
+        if (slotObject->rootMotionTrack && slotObject->rootMotionTrack->pos) {
+            PositionCurve* mover = slotObject->rootMotionTrack->pos;
+            mover->vt->evaluate(mover, self, 0.0f, 1.0f, 0, &here, NULL);
+            mover = slotObject->rootMotionTrack->pos;
+            mover->vt->evaluate(mover, self, slotObject->length, 1.0f, 0, &there, NULL);
             Vu0::Q(delta) = Vu0::Sub(Vu0::Q(there), Vu0::Q(here));
             Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->length);
             Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
@@ -338,7 +338,7 @@ void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** o
             case 4:
             case 6: {
                 PositionCurve* mover = FindAnimationTrackForObject(slot->anim, self->footA)->pos;
-                mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, NULL, &slot->velocity);
+                mover->vt->evaluate(mover, self->footA, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
             case 1:
@@ -346,13 +346,13 @@ void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** o
             case 5:
             case 7: {
                 PositionCurve* mover = FindAnimationTrackForObject(slot->anim, self->footB)->pos;
-                mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, NULL, &slot->velocity);
+                mover->vt->evaluate(mover, self->footB, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
             }
         }
     }
-    BuildCombinedBlendAnimation(self, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, (u8*)slots, 0, NULL, NULL, out);
+    BuildCombinedBlendAnimation(self, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, slots, 0, NULL, NULL, out);
     SetBlendItemWeights(*out, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, slots);
 }
 // The three weights of the slots slots[half], slots[half + 2] and slots[half + 4] that follow

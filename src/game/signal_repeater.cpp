@@ -151,13 +151,11 @@ void ClearFlagTableBit(FlagTable* self, s32 bit)
     }
 }
 
-// Reads an object's rotation (rot), position (pos), four mesh tables (pointCount to links) and
-// its property records from the stream.
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 {
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
-    ReadVolumeTree(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
+    ReadVolumeTree(stream, &self->facePlaneCount, &self->facePlanes, &self->faceTreeNodeCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
 }
 

@@ -14,7 +14,7 @@ func_00182F40	IsObjectDescendantOf	walks up the parent chain from node looking f
 func_00182F78	ReparentObject	slot 21: runs slot 3 (leave the old parent's list), stores the new parent at +0x18, runs slot 2 (join its list)
 func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is in its parent's children list (or the world's list at +0x48); 1 only when all are
 func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of RegisterObjectProperties)
-func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateTypedRecord for the given world and parent, then calls its slot 8 with the original
+func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateObject for the given world and parent, then calls its slot 8 with the original
 func_001830B0	CloneObject	slot 8: only calls slot 9 with the source; class 0x02's override also clones the children
 func_001830D8	CopyObjectData	slot 9: copies the source's bytes after the 0x34-byte header and its two property blocks (+0x04, +0x2C), re-registers the id in the world's id lists and takes the alias
 func_001831E8	AddCallbackNode	takes a node from the pool TakeCallRecord, stores fn and ctx in it and pushes it on the list head (AddObjectCallback and AddObjectListener call it)

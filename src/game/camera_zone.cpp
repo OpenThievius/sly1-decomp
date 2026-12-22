@@ -1119,7 +1119,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         self->current = requested;
         EnterLevel(currentKey, self->flags);
-        g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, WORLD_RECORD_ID, -1);
+        g_currentWorld = (World*)CreateObject(CLASS_WORLD, NULL, NULL, WORLD_RECORD_ID, -1);
         SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
         g_currentWorld->desc->load(g_currentWorld, &stream);
         CloseBufferedStream(&stream);

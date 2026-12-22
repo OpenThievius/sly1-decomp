@@ -278,13 +278,13 @@ void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt)
     if (self->ready != 0) {
         BuildBasisFromX(&self->velocity, &self->rot);
     }
-    Attachment* savedPosition = self->positionAttachment;
-    Attachment* savedOrientation = self->orientationAttachment;
-    self->positionAttachment = NULL;
-    self->orientationAttachment = NULL;
+    PoseSource* savedPosition = self->positionSource;
+    PoseSource* savedOrientation = self->orientationSource;
+    self->positionSource = NULL;
+    self->orientationSource = NULL;
     MoveCollider(self, dt, flag);
-    self->positionAttachment = savedPosition;
-    self->orientationAttachment = savedOrientation;
+    self->positionSource = savedPosition;
+    self->orientationSource = savedOrientation;
 }
 
 // CLASS_EXPLOSIVE_SHOT's launch method: records the target object and point the launch gives
@@ -317,17 +317,17 @@ void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, ScaledTr
     ScaledTransform objectTransform;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
-        if (!self->positionAttachment && !self->orientationAttachment) {
+        if (!self->positionSource && !self->orientationSource) {
             ApplyPlacedObjectTransform(self, camera, parentTransform);
         } else {
             // What the attachments give, or the origin and the identity in their place.
-            if (self->positionAttachment) {
-                self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &position, &positionVector);
+            if (self->positionSource) {
+                self->positionSource->vt->getPosition(self->positionSource, 0.0f, &position, &positionVector);
             } else {
                 position = g_zeroVector;
             }
-            if (self->orientationAttachment) {
-                self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &rotation, &rotationVector);
+            if (self->orientationSource) {
+                self->orientationSource->vt->getRotation(self->orientationSource, 0.0f, &rotation, &rotationVector);
             } else {
                 rotation = g_identityMatrix;
             }

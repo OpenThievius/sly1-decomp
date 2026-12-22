@@ -9,6 +9,7 @@
 struct AnimationPlayer;
 struct BaseObject;
 struct BufferedStream;
+struct EyeAnimator;
 struct FreeListPool;
 struct ModelPartRequest;
 struct PlacedObject;
@@ -16,12 +17,11 @@ struct Point2;
 struct SkyDome;
 struct StateGraph;
 struct StateWalker;
-struct TriangleAnimator;
 struct Vec3;
 
 void CopyVec3(Vec3* dst, Vec3* src);
 void CopyVec2(Point2* dst, Point2* src);
-void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
+void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
 u16 MapAsciiToShiftJis(u8 ch);
 void ConvertStringToShiftJis(const char* src, u16* dst);
 void StartSkyDome(SkyDome* self);

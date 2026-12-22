@@ -75,7 +75,7 @@ s32 g_forceAttackB = 0;
 // Gives the owner's initialPos plus the offsets of the count pose sources attached after this one
 // that give a position (each source's position minus the owner's) in *pos, and the sum of their
 // velocities in *vel, at time t.
-void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
+void SumLayerPositions(LayerSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
 {
     ListFrame frame;
     Vec4 sourcePos;
@@ -84,15 +84,15 @@ void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     PlacedObject* owner = self->owner;
     *pos = owner->initialPos;
     *vel = g_zeroVector;
-    Attachment* source = self;
+    PoseSource* source = self;
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
         while (source) {
             // Each source that gives a position counts; the owner's own pose adds nothing.
             if (POSE_MODE_GIVES_POSE(source->positionMode)) {
-                if (source->vt != &g_ownerPoseSourceMethods) {
-                    source->vt->getPos(source, t, &sourcePos, &sourceVel);
+                if (source->vt != &g_restPoseSourceMethods) {
+                    source->vt->getPosition(source, t, &sourcePos, &sourceVel);
                     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(sourcePos), Vu0::Q(owner->initialPos));
                     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(offset));
                     Vu0::Q(*vel) = Vu0::Add(Vu0::Q(*vel), Vu0::Q(sourceVel));
@@ -126,7 +126,7 @@ static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return o
 // Gives the owner's rotation combined with the rotations of the count pose sources attached after
 // this one that give a rotation (each applied in turn, relative to the owner's own) in *outRot,
 // and the matching angular velocity in *outSpin, at time t.
-void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin)
+void SumLayerRotations(LayerSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin)
 {
     ListFrame frame;
     Mat3 ownerRot;
@@ -138,15 +138,15 @@ void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Ve
     *outSpin = g_zeroVector;
     owner->descriptor()->applyFrameOffsetToPose(owner, outRot, NULL);
     ownerRot = *outRot;
-    Attachment* source = self;
+    PoseSource* source = self;
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
         while (source) {
             if (POSE_MODE_GIVES_POSE(source->rotationMode)) {
-                if (source->vt != &g_ownerPoseSourceMethods) {
+                if (source->vt != &g_restPoseSourceMethods) {
                     // The source's rotation, taken relative to the owner's, turns the result.
-                    source->vt->getRot(source, t, &sourceRot, &sourceSpin);
+                    source->vt->getRotation(source, t, &sourceRot, &sourceSpin);
                     MultiplyTransposedByMatrix3x3(&ownerRot, &sourceRot, &turn);
                     *outRot = RotateRowsBy(turn, *outRot);
                     Vu0::Q(*outSpin) = Vu0::Rotate(turn, Vu0::Q(*outSpin));
@@ -369,7 +369,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     if (delay != 0.0f) {
         // Delays the end of each attachment the animation drives: a ramped pose must now arrive by
         // the end of the delay.
-        TrackFollowAttachment* follower = (TrackFollowAttachment*)self->caneAnimPlayer->followers.head;
+        TrackPoseSource* follower = (TrackPoseSource*)self->caneAnimPlayer->followers.head;
         while (follower) {
             if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
                 follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;

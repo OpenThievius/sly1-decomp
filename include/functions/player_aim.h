@@ -8,14 +8,14 @@
 
 struct AimSpot;
 struct BlendItemSlot;
-struct ChildSumPoseSource;
+struct LayerSumPoseSource;
 struct Mat3;
 struct PadRecord;
 struct Player;
 struct Vec4;
 
-void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
-void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin);
+void SumLayerPositions(LayerSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel);
+void SumLayerRotations(LayerSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin);
 void SetPlayerCaneMode(Player* self, s32 mode);
 void UpdatePlayerAimTarget(Player* self);
 void HandlePlayerSquareButton(Player* self, PadRecord* pad);

@@ -76,7 +76,7 @@ void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimatio
     record[0].weight = 0.0f;
     record[1].weight = 0.0f;
     record[2].weight = 1.0f;
-    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, (u8*)record, 0, NULL, NULL, &blend);
+    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, record, 0, NULL, NULL, &blend);
     SetBlendItemWeights(blend, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, record);
     if (out) {
         *out = blend;
@@ -245,21 +245,21 @@ void SwingPlayerOnHook(Player* self)
     Vec4 springAngular;
     if (self->hookAttachment) {
         PlacedObject* anchorBody = self->hookAttachment->target;
-        Attachment* attachment = anchorBody->positionAttachment;
+        PoseSource* attachment = anchorBody->positionSource;
         if (attachment && attachment->positionMode == POSE_SOURCE_MODE_SPRING) {
             Vec4 springPos;
             Vec4 springVel;
-            attachment->vt->getPos(attachment, 0.0f, &springPos, &springVel);
+            attachment->vt->getPosition(attachment, 0.0f, &springPos, &springVel);
             ComputePositionSpringAcceleration(anchorBody, ClockDt(&g_gameClock), &springPos, &springVel, &springLinear);
             TransformDirectionBetweenFrames(anchorBody->parent, NULL, &springLinear, &springLinear);
         } else {
             springLinear = g_zeroVector;
         }
-        attachment = anchorBody->orientationAttachment;
+        attachment = anchorBody->orientationSource;
         if (attachment && attachment->rotationMode == POSE_SOURCE_MODE_SPRING) {
             Mat3 springRot;
             Vec4 springSpin;
-            attachment->vt->getRot(attachment, 0.0f, &springRot, &springSpin);
+            attachment->vt->getRotation(attachment, 0.0f, &springRot, &springSpin);
             ComputeRotationSpringAcceleration(anchorBody, ClockDt(&g_gameClock), &springRot, &springSpin, &springAngular);
             TransformDirectionBetweenFrames(anchorBody->parent, NULL, &springAngular, &springAngular);
         } else {
@@ -573,7 +573,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Mat3 tilt;
     Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
     HookSpot* source = self->swingHook;
-    PlacedObject* held = self->armPartB->linkRecord->linkParent;
+    PlacedObject* held = self->armPartB->linkRecord->upperSegment;
     TransformPointBetweenFrames(source->parent, self, &source->pos, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));
@@ -595,7 +595,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
 }
 
 // obj's rotation = a times b.
-static inline void MulRotationInto(OwnerSnapshotAttachment* obj, const Mat3& a, const Mat3& b)
+static inline void MulRotationInto(StoredPoseSource* obj, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
     Vec4 x;

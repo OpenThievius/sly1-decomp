@@ -23,7 +23,7 @@ func_0015CD18	DrawFontGlyph	slot 6 of the font table: draws one glyph as a textu
 func_0015CF70	DrawFontGlyphTurned	slot 8 of the font table: like DrawFontGlyph with the sprite's width and height swapped, as four vertices, then calls slot 7
 func_0015D338	DrawFontQuad	writes a color (alpha scaled) and two corner texture-and-screen points of a sprite into the packet
 func_0015D4E0	DrawFontFrame	slot 9 of the font table: draws a rectangle frame as nine DrawFontQuad pieces (four corners, four edges and a center) from one glyph of the font
-func_0015D8A8	LoadFont	reads a 16-byte header from the data, registers the font under its id in g_fonts, links the two images from the tables g_imageRecordsA and g_imageRecordsB and copies the glyph table
+func_0015D8A8	LoadFont	reads a 16-byte header from the data, registers the font under its id in g_fonts, links the two images from the tables g_images and g_palettes and copies the glyph table
 func_0015D998	UploadFontImages	sends the font's image (and second image) to video memory with a GS packet, recording the register word and the packet words in 0x60..0x74
 func_0015DAB8	FindFontGlyph	binary search of the font's glyph table (8-byte entries sorted by key) for the key
 func_0015DB28	InitTextReader	stores the text and default font in the reader, sets its four colors to 0xFF808080, points the inline font at the font vtable and rewinds it

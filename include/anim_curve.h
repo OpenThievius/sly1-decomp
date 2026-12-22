@@ -1,26 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// Animation curves: the curves of a CLASS_ANIMATION (animation.h), four families of objects with a
-// table of functions each.
+// The curves of an animation (animation.h): what a track moves over time. There are four families, one for
+// each kind of value (a position, a rotation, a scale, a single float), each with its factory
+// (CreatePositionCurve and so on) and a method table for each kind of curve in it. The values are parts of
+// an object's local pose, in its parent's frame.
 //
-// Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
-// position curves (tables g_axisPositionCurveMethods, g_vectorKeyPositionCurveMethods,
-// g_blendedPositionCurveMethods), CreateRotationCurve the rotation curves
-// (g_axisRotationCurveMethods, g_keyedRotationCurveMethods, g_blendedRotationCurveMethods),
-// CreateScaleCurve the scale curves (g_axisScaleCurveMethods, g_keyedScaleCurveMethods) and
-// CreateScalarCurve the scalar curves (g_hermiteScalarCurveMethods ...
-// g_valueBlendScalarCurveMethods). AnimationTrack holds them (LoadAnimation). Each family has its
-// own base table (g_aimPoseSourceBases's words 10..25: four tables of four slots nothing refers
-// to), so the families are four classes of their own, with no common type: each family's code
-// reads a curve through its own type ({table, kind}).
-//
-// Every field line ends with its offset; the sizes are the factories' allocations.
+// Curves are sampled at a time in seconds of the clip. The rates they give are multiplied by speed, the
+// clip's playing speed, so that they come out per second of game time.
 #ifndef ANIM_CURVE_H
 #define ANIM_CURVE_H
 
 #include "placed_object.h"
 #include "attachment.h"
 
-struct BufferedStream;     // the level stream a curve is read from (ReadStreamS16 and friends)
+struct BufferedStream;     // the level data a curve is read from
 struct Animation;
 struct BlendAnimation;
 struct PositionCurve;
@@ -28,74 +20,107 @@ struct RotationCurve;
 struct ScaleCurve;
 struct ScalarCurve;
 
+// The flags of a sample.
+enum CurveSampleFlag {
+    CURVE_SAMPLE_BEFORE_KEY = 0x1,      // a time exactly at a key is the end of the segment before it
+};
+
+// A key of a curve of vectors: a position, Euler angles or a scale for each axis, with the slopes into and
+// out of it per second.
+struct __attribute__((aligned(16))) VectorKey {
+    f32 time;
+    Vec4 value;
+    Vec4 inTangent;
+    Vec4 outTangent;
+};
+
 // ---------------------------------------------------------------------------------------------
-// The scalar curves: one float over time. CreateScalarCurve makes them, by kind 0..4: Hermite keys,
-// Bezier keys, linear keys, and the two blends. They are a track's chain twist and morph weights,
-// and each axis of the axis kinds of the position, rotation and scale curves.
+// A blend of animations: its combined tracks have curves that mix the curves of several clips.
 
-// The eval method evaluates at `key`, a time in seconds of the clip (the value and its slope,
-// either may be 0; `scale` multiplies the slope, the player's speed, so it comes out per second of
-// game time), the read method reads the curve from the stream (0 for the blends), the times method
-// gives the key times (a count and a new array, which may be 0). The floats come right after the
-// owner.
-typedef void (*ScalarCurveEval)(ScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope);
-typedef void (*ScalarCurveRead)(ScalarCurve* self, BufferedStream* stream);
-typedef void (*ScalarCurveTimes)(ScalarCurve* self, s32* outCount, f32** outTimes);
-struct ScalarCurveVt {
-    ScalarCurveEval eval;
-    ScalarCurveRead read;
-    ScalarCurveTimes times;
-    void* reserved;            // 0 in all five tables and in the family's base table (g_aimPoseSourceBases.scalar); no code calls it
+// The head of each item of a blend; the owners of blends put fields of their own after it.
+struct BlendEntry {
+    f32 weight;             // the item's share of the blend, 0 leaves it out
+    Animation* clip;        // null for an empty item
 };
 
-// ScalarCurve::kind: the curve's type, as the stream and BuildCombinedBlendAnimation give it to
-// CreateScalarCurve.
+// The stretch of a cyclic clip from one of its markers to the next, or, in a sequence, that of the blend.
+struct BlendKeyRange {
+    f32 start;              // seconds into the cycle
+    f32 length;             // seconds; the last range runs round the cycle's end
+};
+
+// The markers a blend keeps its clips in step by (the footfalls of a walk, for one): every clip passes
+// each marker as the blend does.
+struct BlendSequence {
+    s32 rangeOffset;        // the offset of an item's own ranges, rangeCount of them, from its BlendEntry
+    s32 rangeCount;
+    BlendKeyRange* ranges;  // the blend's
+};
+
+// ---------------------------------------------------------------------------------------------
+// The scalar curves: a float over time. They are the axes of the other families' curves of kind AXIS, and
+// a track's chain twist and morph channel weights.
+
 enum ScalarCurveKind {
-    SCALAR_CURVE_KIND_HERMITE = 0,      // HermiteScalarCurve: keys with slopes
-    SCALAR_CURVE_KIND_BEZIER = 1,       // BezierScalarCurve: keys with handles
-    SCALAR_CURVE_KIND_LINEAR = 2,       // LinearScalarCurve: straight between the keys
-    SCALAR_CURVE_KIND_ANGLE_BLEND = 3,  // AngleBlendScalarCurve: the blend's items mixed as angles
-    SCALAR_CURVE_KIND_VALUE_BLEND = 4,  // ValueBlendScalarCurve: the blend's items' values summed
+    SCALAR_CURVE_KIND_HERMITE = 0,
+    SCALAR_CURVE_KIND_BEZIER = 1,
+    SCALAR_CURVE_KIND_LINEAR = 2,
+    SCALAR_CURVE_KIND_ANGLE_BLEND = 3,  // made by code, not read (BuildCombinedBlendAnimation)
+    SCALAR_CURVE_KIND_WEIGHT_BLEND = 4, // the same
 };
+
+// The methods of a kind of scalar curve. outValue, outRate and outTimes may be null.
+struct ScalarCurveMethods {
+    void (*evaluate)(ScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, f32* outValue, f32* outRate);
+    void (*read)(ScalarCurve* self, BufferedStream* stream);        // null for a blend
+    void (*getTimes)(ScalarCurve* self, s32* outCount, f32** outTimes); // the keys' times, in back memory
+    void* reserved;
+};
+
+typedef void (*ScalarCurveEvaluateFn)(ScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, f32* outValue, f32* outRate);
+typedef void (*ScalarCurveReadFn)(ScalarCurve* self, BufferedStream* stream);
+typedef void (*ScalarCurveGetTimesFn)(ScalarCurve* self, s32* outCount, f32** outTimes);
 
 struct ScalarCurve {
-    const ScalarCurveVt* vt;
-    s32 kind;                  // ScalarCurveKind (CreateScalarCurve); calls go through vt; never read
+    const ScalarCurveMethods* vt;
+    s32 kind;                  // ScalarCurveKind
 };
 
-// A key of a kind 0 curve (g_hermiteScalarCurveMethods): a Hermite key, a value with the slopes into
-// and out of it, each side with a kind byte (ReadHermiteScalarCurve reads, EvaluateHermiteScalarCurve
-// evaluates).
+// How the tangent of a key was made in the animation tool. The curve is evaluated by the tangents
+// themselves, but for a held key.
+enum ScalarKeyTangentType {
+    SCALAR_KEY_TANGENT_FREE = 1,        // set by hand
+    SCALAR_KEY_TANGENT_LINEAR = 2,      // toward the next key
+    SCALAR_KEY_TANGENT_FLAT = 3,
+    SCALAR_KEY_TANGENT_SMOOTH = 4,      // the same on both sides
+    SCALAR_KEY_TANGENT_HOLD = 5,        // the key's value holds until the next key
+};
+
 struct HermiteScalarKey {
-    f32 time;               // seconds (the stream's 1/60 s count times 1/60)
+    f32 time;
     f32 value;
-    s32 inKind;             // never read; the in side's kind [inference: it stands before inSlope as
-                            // outKind before outSlope, and BuildPathSpeedProfile writes both the same]
-    f32 inSlope;            // the slope into the key (value per second), the segment ending here
-    s32 outKind;            // SCALAR_KEY_HOLD holds the value over the segment the key starts
-    f32 outSlope;           // the slope out of the key, the segment starting here
+    s32 inTangentType;      // ScalarKeyTangentType
+    f32 inSlope;            // per second
+    s32 outTangentType;
+    f32 outSlope;
 };
 
-// A key of a kind 1 curve (g_bezierScalarCurveMethods): a Bezier key, a value with a handle on each
-// side, each side with a kind byte (ReadBezierScalarCurve).
 struct BezierScalarKey {
     f32 time;
     f32 value;
-    s32 inKind;             // a stream byte never read, as HermiteScalarKey::inKind
-    f32 inHandleTime;       // the in-handle's time, read from the stream (ReadBezierScalarCurve); the segment ending at this key passes it as SolveBezierSegment's endHandleTime
-    f32 inHandleValue;      // the in-handle's value: value minus the stream's offset; SolveBezierSegment's endHandleValue
-    s32 outKind;            // SCALAR_KEY_HOLD holds the value over the segment it starts (EvaluateBezierScalarCurve)
-    f32 outHandleTime;      // the out-handle's time; SolveBezierSegment's startHandleTime for the segment this key starts
-    f32 outHandleValue;     // the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
+    s32 inTangentType;      // ScalarKeyTangentType
+    f32 inHandleTime;
+    f32 inHandleValue;
+    s32 outTangentType;
+    f32 outHandleTime;
+    f32 outHandleValue;
 };
 
-// A key of a kind 2 curve (g_linearScalarCurveMethods): linear (ReadLinearScalarCurve, EvaluateLinearScalarCurve).
 struct LinearScalarKey {
     f32 time;
     f32 value;
 };
 
-// Kinds 0..2: a count and the keys.
 struct HermiteScalarCurve : ScalarCurve {
     s32 count;
     HermiteScalarKey* keys;
@@ -109,186 +134,140 @@ struct LinearScalarCurve : ScalarCurve {
     LinearScalarKey* keys;
 };
 
-// The blend curves (the scalar kinds 3 and 4, and kind 2 of the position and rotation curves) see
-// the blend animation they belong to (BlendAnimation, animation.h): its length, and its items, each
-// a weight and a clip first (BlendEntry), itemCount of them itemStride bytes apart.
-struct BlendEntry {
-    f32 weight;             // the item's share of the blend, 0 skips it
-    Animation* clip;        // the item's animation, whose curves the blend's slot i holds
-};
-// A key range of a blend: a stretch of a cycle between two markers. In an item it is the clip's own
-// (FillBlendItemKeyRanges: the time of one marker and the time to the next, round the clip's end for
-// the last); in a sequence it is the blend's (ComputeBlendedDuration: the items' lengths summed by
-// weight, the starts chained from the blend's weighted phase).
-struct BlendKeyRange {
-    f32 start;              // seconds into the cycle
-    f32 length;             // seconds; 0 skips the range (FindCyclicRangeIndex)
-};
-// A key sequence of a blend (BlendAnimation::sequences): the blend's own ranges, and where each
-// item keeps its ranges for the same markers.
-struct BlendSequence {
-    s32 rangeOffset;        // the offset of an item's rangeCount ranges in its record
-    s32 rangeCount;
-    BlendKeyRange* ranges;  // the blend's ranges, rangeCount of them
+// The mean of the clips' angles by weight, round the circle: a combined track's chain twist.
+struct AngleBlendScalarCurve : ScalarCurve {
+    BlendAnimation* blend;
+    BlendSequence* sequence;  // null to keep the clips in step by their whole length
+    ScalarCurve** targets;    // each item's curve; null for one whose clip does not move the object, whose
+                              // rest value stands in
 };
 
-// Kinds 3 and 4: a weighted mix of other scalar curves, one for each item of the blend
-// (EvaluateAngleBlendCurve mixes angles, EvaluateValueBlendCurve sums values).
-struct AngleBlendScalarCurve : ScalarCurve {
-    BlendAnimation* blend;    // the blend animation whose items weight the targets
-    BlendSequence* sequence; // the key sequence that maps the blend's time onto each clip's, or 0
-    ScalarCurve** targets; // item i's curve, or 0 (the owner's own value stands in)
-};
-struct ValueBlendScalarCurve : AngleBlendScalarCurve {
-    s32 index;              // the morph channel it mixes (the owner's defaultValues[index] stands in)
+// The sum of the clips' values by weight: the weight of a combined track's morph channel.
+struct WeightBlendScalarCurve : AngleBlendScalarCurve {
+    s32 channel;
 };
 
 // ---------------------------------------------------------------------------------------------
-// The position curves: a vector over time. CreatePositionCurve makes them, by kind 0..2.
+// The position curves.
 
-// The eval method evaluates (owner, key, scale, mode, out value, out slope), then tells the owner (its
-// adjust-attached-position method); the read method reads the curve; the times method gives the key
-// times. The order is the weight curves' (ScalarCurveEval).
-typedef void (*PositionCurveEval)(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope);
-typedef void (*PositionCurveRead)(PositionCurve* self, BufferedStream* stream);
-typedef void (*PositionCurveTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
-struct PositionCurveVt {
-    PositionCurveEval eval;
-    PositionCurveRead read;
-    PositionCurveTimes times;
-    void* reserved;                 // 0 in all three tables and in the family's base table (g_aimPoseSourceBases.position); no code calls it
-};
-
-// PositionCurve::kind (CreatePositionCurve).
 enum PositionCurveKind {
-    POSITION_CURVE_KIND_AXIS = 0,   // AxisPositionCurve: a scalar curve per axis
-    POSITION_CURVE_KIND_KEYED = 1,  // VectorKeyPositionCurve: vector keys
-    POSITION_CURVE_KIND_BLEND = 2,  // BlendedPositionCurve: a blend's items mixed
+    POSITION_CURVE_KIND_AXIS = 0,
+    POSITION_CURVE_KIND_KEYED = 1,
+    POSITION_CURVE_KIND_BLEND = 2,      // made by code, not read
 };
+
+// The methods of a kind of position curve. outPosition, outVelocity and outTimes may be null; an owner is
+// given the sample to adjust (its adjustAttachedPosition method).
+struct PositionCurveMethods {
+    void (*evaluate)(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition, Vec4* outVelocity);
+    void (*read)(PositionCurve* self, BufferedStream* stream);
+    void (*getTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
+    void* reserved;
+};
+
+typedef void (*PositionCurveEvaluateFn)(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition, Vec4* outVelocity);
+typedef void (*PositionCurveReadFn)(PositionCurve* self, BufferedStream* stream);
+typedef void (*PositionCurveGetTimesFn)(PositionCurve* self, s32* outCount, f32** outTimes);
 
 struct PositionCurve {
-    const PositionCurveVt* vt;
-    s32 kind;                       // PositionCurveKind (CreatePositionCurve); calls go through vt; never read
-    s32 closed;                     // the curve ends where it began (each kind sets it as it
-                                    // reads; a blend, kind 2, only when all its targets are)
+    const PositionCurveMethods* vt;
+    s32 kind;                       // PositionCurveKind
+    s32 closed;                     // whether it ends where it began; a blend does if all its clips' do
 };
 
-// A key of a kind 1 curve: a time and three vectors, a Hermite key of a vector (ReadVectorKeys reads
-// it, EvaluateVectorKeyCurve evaluates it from one key's value and outTangent to the next one's
-// value and inTangent).
-struct __attribute__((aligned(16))) VectorKey {
-    f32 time;
-    Vec4 value;             // a position, Euler angles (radians) or a scale per axis
-    Vec4 inTangent;         // the slope into the key, per second
-    Vec4 outTangent;        // the slope out of the key, per second
-};
-
-// Kind 0 (g_axisPositionCurveMethods, 0x30 bytes): a base vector and a scalar curve for each axis (ReadAxisCurves
-// reads them, GatherAxisCurveTimes gathers their key times).
-// closed: the first and last values are under 1.0 apart (or there are none).
+// A scalar curve for each axis that moves, and the value of the others.
 struct AxisPositionCurve : PositionCurve {
     Vec4 base;
     ScalarCurve* axis[3];
 };
 
-// Kind 1 (g_vectorKeyPositionCurveMethods, 0x14 bytes).
-// closed: the last key is within 1.0 of the first (squared) or there is one key.
-struct VectorKeyPositionCurve : PositionCurve {
+struct KeyedPositionCurve : PositionCurve {
     s32 count;
     VectorKey* keys;
 };
 
-// Kind 2 (g_blendedPositionCurveMethods, 0x18 bytes): a blend, never read from the stream; BuildCombinedBlendAnimation
-// makes it (EvaluateBlendedPositionCurve evaluates it).
 struct BlendedPositionCurve : PositionCurve {
-    BlendAnimation* blend;     // the blend animation whose items weight the targets
-    BlendSequence* sequence; // the key sequence that maps the blend's time onto each clip's, or 0
-    PositionCurve** targets; // item i's curve, or 0 (the owner's own position stands in)
+    BlendAnimation* blend;
+    BlendSequence* sequence;
+    PositionCurve** targets;        // as AngleBlendScalarCurve::targets
 };
 
 // ---------------------------------------------------------------------------------------------
-// The rotation curves: an orientation over time. CreateRotationCurve makes them, by kind 0..2.
-// The eval method evaluates the matrix (kind 0's get method gives the orientation), the times
-// method gives the key times (kind 0 and 1), and the read method reads the curve from the stream.
-typedef void (*RotationCurveEval)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outRot, void* outVec, f32 key, f32 scale);
-// The get method gives the angles (and the state vector) of the same evaluation, without the
-// matrix: the kind 2 blend (EvaluateBlendedRotationCurve) mixes its targets' angles by it.
-typedef void (*RotationCurveGet)(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale);
-typedef void (*RotationCurveRead)(RotationCurve* self, BufferedStream* stream);
-typedef void (*RotationCurveTimes)(RotationCurve* self, s32* outCount, f32** outTimes);
-struct RotationCurveVt {
-    RotationCurveEval eval;
-    RotationCurveGet get;
-    RotationCurveRead read;
-    RotationCurveTimes times;
+// The rotation curves. Their keys are Euler angles, in radians.
+
+enum RotationCurveKind {
+    ROTATION_CURVE_KIND_AXIS = 0,
+    ROTATION_CURVE_KIND_KEYED = 1,
+    ROTATION_CURVE_KIND_BLEND = 2,      // made by code, not read
 };
 
-// RotationCurve::kind (CreateRotationCurve).
-enum RotationCurveKind {
-    ROTATION_CURVE_KIND_AXIS = 0,   // AxisRotationCurve: an angle curve per axis
-    ROTATION_CURVE_KIND_KEYED = 1,  // KeyedRotationCurve: vector keys of angles
-    ROTATION_CURVE_KIND_BLEND = 2,  // BlendedRotationCurve: a blend's items mixed
+// The methods of a kind of rotation curve. The outputs may be null; an owner is given the rotation to
+// offset (its applyFrameOffsetToPose method).
+struct RotationCurveMethods {
+    void (*evaluate)(RotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
+    void (*getAngles)(RotationCurve* self, PlacedObject* owner, s32 flags, Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
+    void (*read)(RotationCurve* self, BufferedStream* stream);
+    void (*getTimes)(RotationCurve* self, s32* outCount, f32** outTimes);
 };
+
+typedef void (*RotationCurveEvaluateFn)(RotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
+typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owner, s32 flags, Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
+typedef void (*RotationCurveReadFn)(RotationCurve* self, BufferedStream* stream);
+typedef void (*RotationCurveGetTimesFn)(RotationCurve* self, s32* outCount, f32** outTimes);
 
 struct RotationCurve {
-    const RotationCurveVt* vt;
-    s32 kind;                       // RotationCurveKind (CreateRotationCurve); calls go through vt; never read
-    s32 closed;                     // the curve ends where it began, as PositionCurve::closed
+    const RotationCurveMethods* vt;
+    s32 kind;                       // RotationCurveKind
+    s32 closed;                     // as PositionCurve::closed
 };
 
-// Kind 0 (g_axisRotationCurveMethods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
-// curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
     Vec4 base;
     ScalarCurve* axis[3];
 };
 
-// Kind 1 (g_keyedRotationCurveMethods, 0x14 bytes): keys as the position curves' kind 1.
-// closed: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does.
 struct KeyedRotationCurve : RotationCurve {
     s32 count;
     VectorKey* keys;
 };
 
-// Kind 2 (g_blendedRotationCurveMethods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct BlendedRotationCurve : RotationCurve {
-    BlendAnimation* blend;     // the blend animation whose items weight the targets
-    BlendSequence* sequence; // as BlendedPositionCurve::sequence
-    RotationCurve** targets; // item i's curve, or 0 (the owner's own angles stand in)
-    s32 multiplyRotations;  // 0 averages the items' Euler angles; set (SetBlendRotationsComposed),
-                            // the items' rotations are composed by weighted axis-angle turns
+    BlendAnimation* blend;
+    BlendSequence* sequence;
+    RotationCurve** targets;        // as AngleBlendScalarCurve::targets
+    s32 composeRotations;           // mix the clips' rotations, not their angles, which only suits small
+                                    // differences (SetBlendRotationsComposed)
 };
 
 // ---------------------------------------------------------------------------------------------
-// The scale curves: CreateScaleCurve makes them, by kind 0..1.
-typedef void (*ScaleCurveEval)(ScaleCurve* self, PlacedObject* owner, s32 flags, void* outScale, f32 key);
-typedef void (*ScaleCurveRead)(ScaleCurve* self, BufferedStream* stream);
-typedef void (*ScaleCurveTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
-struct ScaleCurveVt {
-    ScaleCurveEval eval;
-    ScaleCurveRead read;
-    ScaleCurveTimes times;
-    void* reserved;            // 0 in both tables and in the family's base table (g_aimPoseSourceBases.scale); no code calls it
+// The scale curves.
+
+enum ScaleCurveKind {
+    SCALE_CURVE_KIND_AXIS = 0,
+    SCALE_CURVE_KIND_KEYED = 1,
 };
 
-// ScaleCurve::kind (CreateScaleCurve).
-enum ScaleCurveKind {
-    SCALE_CURVE_KIND_AXIS = 0,      // AxisScaleCurve: a scalar curve per axis
-    SCALE_CURVE_KIND_KEYED = 1,     // KeyedScaleCurve: vector keys
+struct ScaleCurveMethods {
+    void (*evaluate)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale, f32 time);
+    void (*read)(ScaleCurve* self, BufferedStream* stream);
+    void (*getTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
+    void* reserved;
 };
+
+typedef void (*ScaleCurveEvaluateFn)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale, f32 time);
+typedef void (*ScaleCurveReadFn)(ScaleCurve* self, BufferedStream* stream);
+typedef void (*ScaleCurveGetTimesFn)(ScaleCurve* self, s32* outCount, f32** outTimes);
 
 struct ScaleCurve {
-    const ScaleCurveVt* vt;
-    s32 kind;                  // ScaleCurveKind (CreateScaleCurve); calls go through vt; never read
+    const ScaleCurveMethods* vt;
+    s32 kind;                  // ScaleCurveKind
 };
 
-// Kind 0 (g_axisScaleCurveMethods, 0x30 bytes): as the position curves' kind 0.
 struct AxisScaleCurve : ScaleCurve {
     Vec4 base;
     ScalarCurve* axis[3];
 };
 
-// Kind 1 (g_keyedScaleCurveMethods, 0x10 bytes): keys as the position curves' kind 1.
 struct KeyedScaleCurve : ScaleCurve {
     s32 count;
     VectorKey* keys;
@@ -302,24 +281,14 @@ typedef char check_HermiteScalarCurve[sizeof(HermiteScalarCurve) == 0x10 ? 1 : -
 typedef char check_BezierScalarCurve[sizeof(BezierScalarCurve) == 0x10 ? 1 : -1];
 typedef char check_LinearScalarCurve[sizeof(LinearScalarCurve) == 0x10 ? 1 : -1];
 typedef char check_AngleBlendScalarCurve[sizeof(AngleBlendScalarCurve) == 0x14 ? 1 : -1];
-typedef char check_ValueBlendScalarCurve[sizeof(ValueBlendScalarCurve) == 0x18 ? 1 : -1];
+typedef char check_WeightBlendScalarCurve[sizeof(WeightBlendScalarCurve) == 0x18 ? 1 : -1];
 typedef char check_AxisPositionCurve[sizeof(AxisPositionCurve) == 0x30 ? 1 : -1];
-typedef char check_VectorKeyPositionCurve[sizeof(VectorKeyPositionCurve) == 0x14 ? 1 : -1];
+typedef char check_KeyedPositionCurve[sizeof(KeyedPositionCurve) == 0x14 ? 1 : -1];
 typedef char check_BlendedPositionCurve[sizeof(BlendedPositionCurve) == 0x18 ? 1 : -1];
 typedef char check_AxisRotationCurve[sizeof(AxisRotationCurve) == 0x30 ? 1 : -1];
 typedef char check_KeyedRotationCurve[sizeof(KeyedRotationCurve) == 0x14 ? 1 : -1];
 typedef char check_BlendedRotationCurve[sizeof(BlendedRotationCurve) == 0x1C ? 1 : -1];
 typedef char check_AxisScaleCurve[sizeof(AxisScaleCurve) == 0x30 ? 1 : -1];
 typedef char check_KeyedScaleCurve[sizeof(KeyedScaleCurve) == 0x10 ? 1 : -1];
-
-// g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
-// curves, in the order of their factories; nothing refers to those four.
-struct AttachmentAndCurveBases {
-    AttachmentMethods attachment;
-    PositionCurveVt position;
-    RotationCurveVt rotation;
-    ScaleCurveVt scale;
-    ScalarCurveVt scalar;
-};
 
 #endif

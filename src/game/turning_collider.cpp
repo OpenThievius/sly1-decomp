@@ -115,9 +115,9 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
         LinkRecord* record = rightHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (limit != 0) {
-                record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
+                record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
             } else {
-                record->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
+                record->chainFlags &= ~LINK_CHAIN_LIMIT_REACH;
             }
         }
     }
@@ -126,10 +126,10 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
         LinkRecord* record = leftHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (limit != 0) {
-                record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
+                record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
             } else {
                 // Bug: clears the right hand's flag, not the left's.
-                self->armPartB->linkRecord->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
+                self->armPartB->linkRecord->chainFlags &= ~LINK_CHAIN_LIMIT_REACH;
             }
         }
     }
@@ -146,7 +146,7 @@ void BuildFootProbe(Character*, PlacedObject* foot, PlacedObject*, PlacedObject*
     if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
         // The direction from the hip to where the ankle is to go
         TransformPointBetweenFrames(ankle, NULL, &record->chainTarget, &target);
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(ankle->linkRecord->linkParent->worldPos));
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(ankle->linkRecord->upperSegment->worldPos));
         u128 len = Vu0::Length(Vu0::Q(dir));
         const Vec4* fallback = &g_unitXVector;
         if (Vu0::ToFloat(len) < 0.0001f) {

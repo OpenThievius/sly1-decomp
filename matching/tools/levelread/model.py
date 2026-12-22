@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-"""The object tree the reader builds. Each Obj is one object ReadSlotObjects (or a loader that
+"""The object tree the reader builds. Each Obj is one object LoadChildObjects (or a loader that
 creates objects inline) made: its class, id and script entry, where its bytes lie in the unpacked
 level, and what its loaders read, under the names of the fields retail stores them in where the
 source names them. The tree is the file's: retail takes some objects out of it while it loads

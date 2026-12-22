@@ -74,12 +74,12 @@ func_00127E60	TransformStateToAncestorFrame	composes the frame chain up to an an
 func_00128018	TransformPointBetweenFrames	original assembly: transforms a point from the first object's frame (rotation at +0x110, position at +0x140) to world, then into the second object's frame; nothing when both are the same; TransformScriptPointBetweenFrames, ReparentPlacedObject and CopyPlacedObjectFrame call it
 func_001280C0	TransformDirectionBetweenFrames	original assembly: TransformPointBetweenFrames without the position: rotates a direction from the first object's frame into the second's
 func_00128150	TransformRotationBetweenFrames	original assembly: the matrix counterpart of TransformPointBetweenFrames: carries a rotation from the first object's frame into the second's; TransformScriptRotationBetweenFrames, ReparentPlacedObject and SetFollowObjects call it
-func_00128230	HasAnimationDrivenAttachment	true when the chosen position pose source (+0x1EC) has mode0 5 or the chosen orientation pose source (+0x1F0) has mode1 5, the mode agents give the pose source of their own animation player (PlayAgentPatrolStopAnimation); ControlPlayer and collider updates test it
-func_00128278	ReleaseAnimationDrivenAttachments	calls the release slot of the chosen position (+0x1EC) and orientation (+0x1F0) pose sources while they are in mode 5 (driven by an animation player); ControlPlayer calls it
+func_00128230	HasSelfDrivenPoseSource	true when the chosen position pose source (+0x1EC) has positionMode 5 or the chosen orientation pose source (+0x1F0) has rotationMode 5, the mode agents give the pose source of their own animation player (PlayAgentPatrolStopAnimation); ControlPlayer and collider updates test it
+func_00128278	ReleaseSelfDrivenPoseSources	calls the release slot of the chosen position (+0x1EC) and orientation (+0x1F0) pose sources while they are in mode 5 (driven by an animation player); ControlPlayer calls it
 func_00128330	ConvertMotionBetweenObjectFrames	converts velocity, spin and both accelerations of a point from one object's frame to another's through their common ancestor, adding the first object's own motion there and taking away the second's
 func_00128598	ComputeFollowSteering	gives heading, pitch and speed toward the pose the object's pose sources give: the speed is a quadratic of the distance clamped to a range, plus the target's own velocity, with a moving or arrived state in followState; agents and players steer by it
 func_001288F0	ListObjectChildren	appends each child to a script list (AppendPropertyToScriptList) and returns 0 as soon as the list refuses one, else 1
-func_00128998	CreateTrackAttachment	takes a pose source from the world's pool with the table g_trackPoseSourceMethods (the animation-track variant) for the item and does nothing else
+func_00128998	CreateTrackPoseSource	takes a pose source from the world's pool with the table g_trackPoseSourceMethods (the animation-track variant) for the item and does nothing else
 func_001289C0	LoadPlacedObject	slot 10 of class 0x02: reads from the stream the matrices at +0xD0 and +0x100, the placement bits, the floats at 0x80..0x88, then the property records and the child tables
 func_00128C10	LoadFollowRecord	reads a flag word from the stream; when non-zero allocates the 0xC0-byte record at +0x224 and fills its matrices, object ids and numbers by flag bits 1 to 0x80
 func_00128DB8	ResolveFollowRecordObjects	turns the ids in the +0x224 record into objects with FindNearestObjectById according to its flag bits 0x10, 0x20 and 0x40
@@ -113,15 +113,15 @@ func_00129540	GetProjectorAngle	stores twice the arctangent of the near half-wid
 func_00129598	GetProjectorUp	copies the direction SetProjectorUp sets
 func_001295C8	GetRotationDegrees	copies the three rotation rows, calls slot 42 (matrix to angles, MatrixToEulerAngles) and converts the three results to degrees
 func_00129648	SetRotationDegrees	converts three angles from degrees to radians, builds a matrix (BuildEulerRotationMatrix) and applies it through slots 41 and 30
-func_001296E0	EnsureBaseAttachment	when +0x1FC is empty takes a pose source from the pool with the base table g_ownerPoseSourceMethods and inserts it into the pose source list
-func_00129730	EnsureAimAttachment	when +0x200 is empty takes a pose source from the pool with the aim table g_aimSwitchPoseSourceMethods and inserts it into the pose source list
-func_00129780	ChooseActiveAttachments	slot 43 of class 0x02: scans pose sources for the first record with a set mode0, mode1, mode2 and fills the per-value table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
-func_001299E0	InsertAttachment	walks pose sources past the records whose key (+0x14) is greater than the new one's, links it in there (InsertBeforeInList) and runs slot 43
-func_00129A58	SortAttachments	unlinks every record of pose sources into a local array and re-links each in descending key (+0x14) order, then runs slot 43
+func_001296E0	EnsureRestPoseSource	when +0x1FC is empty takes a pose source from the pool with the table g_restPoseSourceMethods and inserts it into the object's list
+func_00129730	EnsureTargetAimSource	when +0x200 is empty takes a pose source from the pool with the table g_targetAimPoseSourceMethods and inserts it into the object's list
+func_00129780	ChooseActivePoseSources	slot 43 of class 0x02: scans pose sources for the first record with a set positionMode, rotationMode and scaleMode and fills the per-channel table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
+func_001299E0	InsertPoseSource	walks pose sources past the records whose key (+0x14) is greater than the new one's, links it in there (InsertBeforeInList) and runs slot 43
+func_00129A58	SortPoseSources	unlinks every record of pose sources into a local array and re-links each in descending key (+0x14) order, then runs slot 43
 func_00129B98	FindObjectAnimationPlayer	walks the world's animation-player list (+0x1B64) for the first player owned by the object whose animation matches the key (-1 matches any)
 func_00129C20	FindObjectStateWalker	walks the world's state walkers for the first whose walked object is the given one, on the graph of an id (-1 for any)
 func_00129CA8	FindDrivingAnimationPlayer	walks up the parents to the first object whose position or orientation pose source follows an animation track (g_trackPoseSourceMethods) and returns that pose source's player
-func_00129D00	AddMatrixAttachment	takes a pose source with the two-matrix table g_identityPoseSourceMethods, stores its argument at +0x14 (the key), inserts it into pose sources and returns it through the pointer
+func_00129D00	AddOffsetPoseSource	takes a pose source with the table g_offsetPoseSourceMethods, stores its argument at +0x14 (the key), inserts it into pose sources and returns it through the pointer
 func_00129D70	IsObjectTreeAtRest	true when the object's velocity and spin are negligible (IsVelocityNegligible, IsSpinNegligible) and so are those of every child whose class flags have bit 0; ProcessColliderGroups and UpdateWorld call it
 func_00129DF8	ResetRootRestFrames	zeroes the rest count (restFrames) at +0x228 of the object's root (+0x50), when it has one
 func_00129E10	SetScaledPositionSpring	stores the default position spring profile g_defaultPositionSpring scaled by the float argument through SetPositionSpring
@@ -144,12 +144,12 @@ func_0012A3A0	SetPositionSourceEnabled	calls SetPositionSourceMode with 1 for a 
 func_0012A3C8	SetGroupActivityModeEnabled	calls SetGroupActivityMode with 1 for a non-zero argument and 0 for zero
 func_0012A3E8	SetGroupActivityMode	stores the low two bits of its argument in flag bits 40-41, the mode bits UpdateGroupsNearCamera reads to force a group active or inactive near the camera
 func_0012A418	GetGroupActivityMode	stores flag bits 40-41, the mode SetGroupActivityMode sets and UpdateGroupsNearCamera reads
-func_0012A430	SetPositionSourceMode	makes the rest pose source at +0x1FC (EnsureBaseAttachment) and stores its argument in mode0 (+0x10), then runs slot 43 refresh
+func_0012A430	SetPositionSourceMode	makes the rest pose source at +0x1FC (EnsureRestPoseSource) and stores its argument in mode0 (+0x10), then runs slot 43 refresh
 func_0012A478	SetOrientationSourceEnabled	calls SetOrientationSourceMode with 1 for a non-zero argument and -1 for zero
 func_0012A4A0	SetOrientationSourceMode	stores its argument in mode1 (+0x11) of the rest pose source at +0x1FC, then runs slot 43 refresh
-func_0012A4E8	SetBaseAttachmentSortKey	stores its argument in the key word (+0x14) of the rest pose source at +0x1FC, then re-sorts the pose source list with SortAttachments
+func_0012A4E8	SetRestPoseSourceKey	stores its argument in the key word (+0x14) of the rest pose source at +0x1FC, then re-sorts the object's list with SortPoseSources
 func_0012A528	SetAimOrientationMode	makes the aim pose source, stores its argument (3 becomes 9) in mode1 (+0x11) and runs slot 43
-func_0012A580	SetAimRange	makes the aim pose source (EnsureAimAttachment) and stores a float at +0x40, the distance whose square SwitchAimByTargetDistance compares with the squared distance to the target
+func_0012A580	SetAimRange	makes the aim pose source (EnsureTargetAimSource) and stores a float at +0x40, the distance whose square SwitchAimByTargetDistance compares with the squared distance to the target
 func_0012A5B8	GetAimRange	reads the float at +0x40 of the aim pose source, 0.0 when there is none
 func_0012A5D0	SetAimYawCurve	makes the aim pose source and stores a 16-byte (a, b, c) at +0x50, the quadratic GetAimRotation applies to the yaw toward the target before clamping it
 func_0012A610	GetAimYawCurve	copies the aim pose source's yaw quadratic at +0x50, or g_zeroQuad when there is none
@@ -169,8 +169,8 @@ func_0012A860	SetAimTarget	gives the aim pose source its target object and a zer
 func_0012A888	GetAimTarget	stores ResolveAimTarget of the aim pose source (its target, or the default object when none) through the pointer
 func_0012A8B8	ClearAimHold	stores 0 in the flag at +0x4C of the aim pose source (the flag that makes GetAimRotation hand back the owner's own matrix)
 func_0012A8C8	SetAimHold	stores 1 in the flag at +0x4C of the aim pose source (the flag that makes GetAimRotation hand back the owner's own matrix)
-func_0012A8D8	SetValueAttachment	makes the pose source at +0x204 from the own-value table g_aimPoseSourceBases on first use, stores mode1, a float at +0x1C and a float at +0x20, runs slot 43
-func_0012A970	FindOrCreateAimSpot	returns the object's aim spot (class 0x75) of id 0x22A (FindFirstObjectById), creating one with CreateTypedRecord when there is none
+func_0012A8D8	SetVelocityAim	makes the pose source at +0x204 from the table g_velocityAimPoseSourceMethods on first use, stores rotationMode, a float at +0x1C and a float at +0x20, runs slot 43
+func_0012A970	FindOrCreateAimSpot	returns the object's aim spot (class 0x75) of id 0x22A (FindFirstObjectById), creating one with CreateObject when there is none
 func_0012A9C8	SetAimSpotAttackMask	property setter: stores its argument, unless -1, as the AttackKind mask (+0x88, 30 at set-up) of the object's aim spot; ApplyPlayerAttackHits and FindNearestAimSpotAhead test it against the attack's kind
 func_0012AA00	SetAimSpotRadius	property setter: stores its float as the radius (+0x8C, 25.0 at set-up) of the object's aim spot; ApplyPlayerAttackHits hits within it
 func_0012AA28	SetAimSpotEnabled	property setter: stores its argument at +0x90 of the object's aim spot, which ApplyPlayerAttackHits skips while it is 0; LoadPickup sets it to 1
@@ -218,7 +218,7 @@ func_0012B2C0	GetProjectileEventFlags	stores the event-flag byte of ATTACK_KIND_
 func_0012B2D0	SetDiveLandingEventFlags	stores its argument in the event-flag byte DeliverObjectEvent gives an ATTACK_KIND_DIVE_LANDING event (+0x2B4)
 func_0012B2D8	GetDiveLandingEventFlags	stores the event-flag byte of ATTACK_KIND_DIVE_LANDING (+0x2B4)
 func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectEvent asks: takes the event when its flags (ObjectEvent +0x0C) are non-zero, the test HandleObjectEvent and HandleCrabHit return too
-func_0012B2F8	SelectValueEntryByKey	looks the key up in the (key, value) table at +0x2BC; -1 clears mode3 of the pose source at +0x2C0, a hit makes it (table g_linkedPoseSourceMethods), sets mode3 to 3 and gives it the value
+func_0012B2F8	SelectMorphPreset	looks the key up in the (key, weights) table at +0x2BC; -1 unsets morphMode of the pose source at +0x2C0, a hit makes it (table g_linkedPoseSourceMethods), sets morphMode to ramp and points it at the weights
 func_0012B420	SetObjectCameraTracked	sets or clears bit 36 of the flags at +0x2C8 and, when that changes it on an attached object, adds it to or removes it from the camera's objects (AddCameraTrackedObject, RemoveCameraTrackedObject)
 func_0012B4C8	SetPlacedObjectFrameStepClock	sets +0x294, which puts a parentless object in the world's list at +0x78 instead of +0x54 and makes ApplyPoseSourcePosition use g_frameStep instead of g_frameDt; an attached root is taken out of and put back in its list (slots 3 and 2) around the change
 func_0012B550	SetPlacedObjectHidden	sets or clears bit 32 of the flags, with which ApplyPlacedObjectTransform returns before it draws the object or its children; levels set it on objects at load
@@ -247,31 +247,31 @@ func_0012CCC0	GetAnimationMarkerTime	the time (+0x0) of the marker event FindAni
 func_0012CCE8	FindAnimationTrackForObject	walks the animation's tracks for the first whose target id MatchesObjectId accepts for the object
 func_0012CD78	SampleAnimationFrameChain	like AccumulateFrameChain but each level's position and rotation come from the animation's track at time t scaled by the animation's factors; fills arrays of position, rotation, velocity and spin
 func_0012D1B0	GatherAnimationEventObjects	counts the 16-byte events of type 0x29 and fills a new array with the object FindFirstObjectById finds for each one's id
-func_0012D2A8	MoveAnimationTrackToEnd	copies the track out, shifts the later tracks down with MoveMemory, puts it last and stores it in f9C
-func_0012D398	MoveObjectAnimationTrackToEnd	when the animation has no moved track yet (f9C), finds the track of the given object with FindAnimationTrackForObject and moves it last with MoveAnimationTrackToEnd; ResolveAgentClip calls it before starting the animation
+func_0012D2A8	MakeRootMotionTrack	copies the track out, shifts the later tracks down with MoveMemory, puts it last and stores it in rootMotionTrack (+0x9C)
+func_0012D398	MakeObjectRootMotionTrack	when the animation has no rootMotionTrack yet, finds the track of the given object with FindAnimationTrackForObject and moves it last with MakeRootMotionTrack; ResolveAgentClip calls it before starting the animation
 func_0012D3E0	SkipBlendAnimationLoad	empty; slot 10 (the load slot, LoadObjectProperties in class 0x01) of class 0x84, the blend animation BuildCombinedBlendAnimation creates (never loaded from a stream)
 func_0012D3E8	SkipBlendAnimationStart	empty; slot 16 (the start slot, StartObject in class 0x01) of class 0x84, the blend animation
 func_0012D3F0	SkipBlendAnimationCopy	empty; slot 9 (the copy slot, CopyObjectData in class 0x01) of class 0x84, the blend animation
 func_0012D3F8	NewAnimationPlayer	takes a record from the world's pool at 0x1B58, stores the table g_animationPlayerMethods, makes the pose source list with offset 0x20 and points +0x60 at its own +0x64
 func_0012D448	SetAnimationPlayerPadSelect	when the flag differs from the byte at +0x24, takes (AcquirePadSelectFlag) or gives back (ReleasePadSelectFlag) the world's pad select flag and stores it
 func_0012D4A8	SeekAnimationEventCursor	sets the next-event index (0x20) to the first timed event at or after the time (forward speed) or one past the last event at or before it (backward)
-func_0012D570	FindPlayerAttachmentByOwner	walks the player's pose source list and returns the first whose owner passes MatchesObjectId against the key
+func_0012D570	FindAnimationPlayerPoseSource	walks the player's pose source list and returns the first whose owner passes MatchesObjectId against the key
 func_0012D5D0	RunAnimationEvent	one big switch on the event kind: moves the time, plays or stops sounds, switches objects on and off, sets pose source modes, fades the screen, starts effects and sends notifications
 func_0012E4E0	RunSeekAnimationEvents	runs the timed events up to the current time that set state (types 9, 10, 14 to 18, 28, 39), stopping and zeroing the speed at a type 8 event
 func_0012E5D0	RunAnimationEventsToTime	runs the timed events the time has passed, forward for events before it and backward when the time went back, stopping when one sets the out flag
 func_0012E710	FreeEndedAnimationPlayer	takes a player out of World::endedAnimationPlayers, where StopAnimationPlayer puts it, and returns it to the pool
 func_0012E760	StopAnimationPlayer	runs the end events, notifies callbacks, releases the callbacks, takes the player out of the animation's and the world's lists and sends the animation message 0xB
-func_0012E928	ReleasePlayerAttachment	finds the player's pose source for a key and calls its release slot
+func_0012E928	ReleaseAnimationPlayerPoseSource	finds the player's pose source for a key and calls its release slot
 func_0012E968	GetDriveFalloffScale	1.0 below the minimum distance of a drive event, 0.15 from its maximum and a linear ramp between: the speed scale UpdateAnimationPlayer applies as the driven object strays
 func_0012E9E0	ApplyAnimationLoopMode	when the player's time is past the animation length or below 0, clamps it, wraps it or reflects it (reversing the speed) by the loop mode at 0x44
 func_0012EBD8	UpdateAnimationPlayer	per-step advance of an animation player: stops on a flagged owner, scales its speed by a range falloff weight and the driven pose source, advances time and handles looping and ending
 func_0012F0A0	SeekAnimationPlayer	sets the time (absolute, from the current time, or from the end), sets the speed, repositions the event cursor or runs the events, and refreshes the pose sources
-func_0012F190	ApplyListedPoseSources	walks the list at +0x44 and calls ApplyPoseSource on each item with the argument
-func_0012F1D8	SettleListedPoseSources	walks the list at +0x44 and calls SettlePoseSourceModes on each item
+func_0012F190	ApplyAnimationPlayerPoseSources	walks the list at +0x44 and calls ApplyPoseSource on each item with the argument
+func_0012F1D8	UnsettleAnimationPlayerPoseSources	walks the list at +0x44 and calls UnsettlePoseSource on each item
 func_0012F210	RefineNearestAnimationPathTime	from a starting time, searches the owner's track curve for the time nearest the point (bounded by end and radius) and returns the time, position and direction; called by FindNearestAnimationPathTime
 func_0012F6B0	SetAnimationPlayerSpeed	stores x times the speed scale (0x1C) times the animation's assistSpeed (0x98) as the speed
 func_0012F6D0	SetAnimationPlayerSpeedScale	stores a new speed scale at 0x1C and re-applies the old speed divided by the old scale through SetAnimationPlayerSpeed
-func_0012F718	SetAttachmentSortKeys	stores the value at +0x14 of each node of the owner's list and re-sorts each node's pose sources (SortAttachments)
+func_0012F718	SetAnimationPlayerSortKey	stores the value at +0x14 of each node of the owner's list and re-sorts each node's pose sources (SortPoseSources)
 func_0012F760	NotifyAnimationPlayerCallbacks	calls slot 18 of the player's object, then each callback record of the list at 0xE4 with the two arguments
 func_0012F7E0	AddAnimationPlayerCallback	adds a callback (function and argument) to the player's callback list at +0xE4 with AddCallbackNode, the list NotifyAnimationPlayerCallbacks calls; StartNextStateWalkerEdge calls it
 func_0012F810	AddAnimationPlayerListener	adds an object's handleNotification method and the object itself to the player's callbacks (+0xE4), as the player's notifications then reach it

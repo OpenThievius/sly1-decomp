@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// The attachments of a placed object (placed_object.h): a record that gives the object
-// a position, an orientation and values of its own, or takes them from somewhere else (another
-// object, a track of an animation, an aim).
+// The pose sources of a placed object (placed_object.h): each gives the object some parts of its local
+// pose (in its parent's frame), one method and one mode for each part. The parts are the position and
+// velocity, the rotation and spin (with the twist of the object's two-segment chain), the scale matrix
+// and the weights of the model's morph channels.
 //
-// The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
-// table in vt and calls its init method; ReleasePoseSource, its release method, gives it back). An object keeps its
-// attachments in the list at PlacedObject::attachments (linked through link), and the ones that give its position
-// and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (g_ownerPoseSourceMethods ...) of ten slots make
-// eight variants; they share this base, up to key, and each adds fields after it.
-// A record's size is the pool's; the largest variant takes 0xC8 bytes, and the variants have no
-// sizeof check.
+// They are records of the world's pool (World::poseSourcePool: CreatePoseSource takes one, its release
+// method gives it back) in the object's list PlacedObject::poseSources, highest key first. For each part
+// the first source whose mode is set gives it (ChooseActivePoseSources), and once per frame the object
+// moves toward its sources as their modes say (ApplyPoseSourcePosition, ApplyPoseSourceRotation,
+// ApplyPoseSourceMorphWeight). Each kind of source is a method table with a struct under PoseSource.
+//
+// With them: the animation player (AnimationPlayer), which drives the track sources, and the link
+// record (LinkRecord), the fixed offsets, the followed frame and the chain of an object.
 #ifndef ATTACHMENT_H
 #define ATTACHMENT_H
 
@@ -18,288 +20,281 @@
 #include "shapes.h"   // Mat4A
 #include "value_range.h"
 struct PlayingSound;    // playing_sound.h
+struct TransformObject; // transform_object.h
 
 struct Animation;     // an animation (animation.h)
 struct AnimEvent;     // an animation event (animation.h)
 struct QueuedCall;    // a callback record (queued_call.h)
-struct Attachment;
+struct PoseSource;
 
-// The table. getPos and getRot give the position and the orientation (each with a vector next
-// to it), getValue a float and its slope, getMatrix a matrix, getIndexed a float by index.
-struct AttachmentMethods {
-    void (*init)(Attachment* self, PlacedObject* owner);                     // set up for an owner
-    void (*copy)(Attachment* self, Attachment* src);                         // copy src's record, keeping the owner and the link
-    void (*release)(Attachment* self, s32 flags);                            // out of the owner's list, back to the pool
-    void (*update)(Attachment* self, f32 dt);                                // every frame, when set (UpdatePlacedObject)
-    void (*getPos)(Attachment* self, f32 t, Vec4* pos, Vec4* vec);
-    void (*getRot)(Attachment* self, f32 t, Mat3* rot, Vec4* vec);
-    void (*getValue)(Attachment* self, f32* value, f32* slope);
-    void (*getMatrix)(Attachment* self, Mat3* out);
-    f32 (*getIndexed)(Attachment* self, s32 index);
-    void* reserved;                                                          // 0 in all eight tables (the seven AttachmentMethods of class_descriptors.cpp and g_aimPoseSourceBases.attachment) and never called
+// The methods of a kind of pose source. The poses are those lead seconds ahead of now.
+struct PoseSourceMethods {
+    void (*init)(PoseSource* self, PlacedObject* owner);
+    void (*copy)(PoseSource* self, PoseSource* src);    // copies src, keeping the owner and the list links
+    void (*release)(PoseSource* self, s32 flags);       // PoseSourceReleaseFlag bits
+    void (*update)(PoseSource* self, f32 dt);           // every frame (UpdatePlacedObject), or 0
+    void (*getPosition)(PoseSource* self, f32 lead, Vec4* outPosition, Vec4* outVelocity);
+    void (*getRotation)(PoseSource* self, f32 lead, Mat3* outRotation, Vec4* outSpin);
+    void (*getChainTwist)(PoseSource* self, f32* outTwist, f32* outRate);
+    void (*getScaleMatrix)(PoseSource* self, Mat3* out);
+    f32 (*getMorphWeight)(PoseSource* self, s32 channel);
+    void* reserved;                                     // 0 in every table
 };
 
-// The types of the table's slots, to define a table with.
-typedef void (*AttachInit)(Attachment* self, PlacedObject* owner);
-typedef void (*AttachCopy)(Attachment* self, Attachment* src);
-typedef void (*AttachRelease)(Attachment* self, s32 flags);
-typedef void (*AttachUpdate)(Attachment* self, f32 dt);
-typedef void (*AttachGetPos)(Attachment* self, f32 t, Vec4* pos, Vec4* vec);
-typedef void (*AttachGetRot)(Attachment* self, f32 t, Mat3* rot, Vec4* vec);
-typedef void (*AttachGetValue)(Attachment* self, f32* value, f32* slope);
-typedef void (*AttachGetMatrix)(Attachment* self, Mat3* out);
-typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
+// The types of the table's methods, to define a table with.
+typedef void (*PoseSourceInitFn)(PoseSource* self, PlacedObject* owner);
+typedef void (*PoseSourceCopyFn)(PoseSource* self, PoseSource* src);
+typedef void (*PoseSourceReleaseFn)(PoseSource* self, s32 flags);
+typedef void (*PoseSourceUpdateFn)(PoseSource* self, f32 dt);
+typedef void (*PoseSourceGetPositionFn)(PoseSource* self, f32 lead, Vec4* outPosition, Vec4* outVelocity);
+typedef void (*PoseSourceGetRotationFn)(PoseSource* self, f32 lead, Mat3* outRotation, Vec4* outSpin);
+typedef void (*PoseSourceGetChainTwistFn)(PoseSource* self, f32* outTwist, f32* outRate);
+typedef void (*PoseSourceGetScaleMatrixFn)(PoseSource* self, Mat3* out);
+typedef f32 (*PoseSourceGetMorphWeightFn)(PoseSource* self, s32 channel);
 
-// The release method's flags (AttachRelease; ReleasePoseSource): what the owner keeps of the motion
-// the attachment gave it, constrained by its anchors.
-enum ReleaseFlag {
-    RELEASE_KEEP_VELOCITY = 0x1,
-    RELEASE_KEEP_SPIN = 0x2,
-    RELEASE_UNREAD = 0x4,       // passed with the other two, read by no release method
-    RELEASE_KEEP_ALL = RELEASE_KEEP_VELOCITY | RELEASE_KEEP_SPIN | RELEASE_UNREAD,
+// The release method's flags: which of the owner's motions, once no source gives it any more, is brought in line
+// with its anchors, or stopped (ReleasePoseSource).
+enum PoseSourceReleaseFlag {
+    RELEASE_CONSTRAIN_VELOCITY = 0x1,
+    RELEASE_CONSTRAIN_SPIN = 0x2,
+    RELEASE_UNUSED = 0x4,
+    RELEASE_CONSTRAIN_ALL = RELEASE_CONSTRAIN_VELOCITY | RELEASE_CONSTRAIN_SPIN | RELEASE_UNUSED,
 };
 
-// The sort key (Attachment::key) of the identity-matrix attachment a part of a hover blaster, a
-// turret van or the player is hung on (AddMatrixAttachment): a higher key comes first in the
-// owner's attachments, so its pose wins.
-#define ATTACHMENT_KEY_PART_MATRIX 5
-
-// The link in the owner's list: the next and the previous attachment.
-struct AttachmentListLink {
-    Attachment* next;
-    Attachment* prev;
+// How the owner follows a part of its pose (PoseSource::positionMode, rotationMode, scaleMode, morphMode).
+enum PoseSourceMode {
+    POSE_SOURCE_MODE_UNSET = -1,        // not given here: the next source down the list is asked
+    POSE_SOURCE_MODE_END_OF_CHAIN = 0,  // no source further down is asked: the owner's own pose
+    POSE_SOURCE_MODE_SPRING = 1,        // pulled toward the source by a damped spring
+    POSE_SOURCE_MODE_SNAP = 2,          // copied from the source
+    POSE_SOURCE_MODE_RAMP = 3,          // approached at a ramped speed, then settled
+    POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at endTime
+    POSE_SOURCE_MODE_SELF_DRIVEN = 5,   // not applied: the owner moves itself, steering after the source
+                                        // (ComputeFollowSteering)
+    POSE_SOURCE_MODE_RAMP_BY_END = 6,   // ramped, but fast enough to arrive by endTime
+    POSE_SOURCE_MODE_SETTLED = 7,       // arrived: copied like POSE_SOURCE_MODE_SNAP
+    POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled
 };
 
-struct Attachment {
-    const AttachmentMethods* vt;
-    PlacedObject* owner;    // set by the init method
-    AttachmentListLink link; // in PlacedObject::attachments
-    s8 positionMode;        // -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
-    s8 rotationMode;        // the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
-    s8 matrixMode;
-    s8 valueMode;
-    s32 key;                // the list is kept in descending key order (InsertAttachment, SortAttachments)
+// The key of the offset source a part of the player, a hover blaster or a turret van is moved by
+// (AddOffsetPoseSource): it comes before the part's animation, and offsets it.
+#define POSE_SOURCE_KEY_PART_OFFSET 5
+
+// The links in the owner's list.
+struct PoseSourceLink {
+    PoseSource* next;
+    PoseSource* prev;
+};
+
+struct PoseSource {
+    const PoseSourceMethods* vt;
+    PlacedObject* owner;
+    PoseSourceLink link;    // in PlacedObject::poseSources
+    s8 positionMode;        // a PoseSourceMode for each part; rotationMode covers the chain twist too
+    s8 rotationMode;
+    s8 scaleMode;
+    s8 morphMode;
+    s32 key;                // the list is kept in descending key order (InsertPoseSource, SortPoseSources)
+    f32 endTime;            // the clock time a timed mode arrives at
 
     void SetRotationMode(s32 mode) { rotationMode = mode; }
 };
 
-// LinkRecord::flags: which parts LoadFollowRecord read from the stream, and LINK_RESOLVED once
-// ResolveFollowRecordObjects has turned the stored ids into objects.
-enum LinkRecordFlag {
-    LINK_FIRST_OFFSET = 0x1,      // m[0] is a fixed rotation applied to the owner's pose
-    LINK_SECOND_OFFSET = 0x2,     // m[1] is a fixed rotation applied to the pose and its offset
-    LINK_FOLLOW_POSITION = 0x4,   // the owner's position sits in followed's frame, not its parent's
-    LINK_FOLLOW_ROTATION = 0x8,   // the owner's rotation sits in followed's frame, not its parent's
-    LINK_FOLLOWS_FRAME = 0xC,     // either of the two (followed is read by LoadFollowRecord)
-    LINK_FOLLOW = 0x10,           // followed is constrained to (by index until resolved)
-    LINK_TWO_SEGMENT_CHAIN = 0x20, // the owner poses a two-segment chain ending at chainEnd (angle)
-    LINK_PAIR = 0x40,             // followed and second
-    LINK_OWN_DRAW_MATRIX = 0x80,  // the record keeps the draw matrix (drawMatrix; unscaleByParent read with it)
-    LINK_RESOLVED = 0x8000,
+// g_storedPoseSourceMethods: gives the pose it holds, the owner's rest pose until something sets it.
+// g_offsetPoseSourceMethods: adds the pose it holds, no offset until something sets it, to that of
+// the next source down the list.
+struct StoredPoseSource : PoseSource {
+    Vec4 pos;
+    Vec4 velocity;
+    Mat3 rot;
+    Vec4 spin;
+    f32 chainTwist;
+    f32 chainTwistRate;
+    Mat3 scale;
+    s32 morphWeightCount;   // unused
+    f32* morphWeights;      // the model's default weights (PlacedObjectModel::defaultMorphWeights)
 };
 
-// LinkRecord::linkFlags bits SolveTwoBoneChain reads (LINK_CHAIN_LIMIT_REACH is the one
-// SetCharacterArmReachLimit toggles).
-enum LinkChainFlag {
-    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
-    LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
+// g_linkedPoseSourceMethods: gives a pose kept elsewhere, the owner's rest pose until something points
+// it at another (SelectMorphPreset points morphWeights at a preset).
+struct LinkedPoseSource : PoseSource {
+    Vec4* pos;
+    const Vec4* velocity;
+    Mat3* rot;
+    const Vec4* spin;
+    f32* chainTwist;
+    const f32* chainTwistRate;
+    const Mat3* scale;
+    s32* morphWeightCount;  // unused
+    f32* morphWeights;
 };
 
-// The 0xC0-byte record the owner points to at PlacedObject::linkRecord (LoadFollowRecord reads it from the
-// stream by the bits of flags): two matrices, then either the objects it follows (ids until
-// ResolveFollowRecordObjects resolves them) or, with flag 0x80, the draw matrix it keeps (DrawPlacedObject).
-struct LinkRecord {
-    Mat3 m[2];             // two matrices (flags 1 and 2), each the identity at first
-    union {
-        Mat4A drawMatrix;     // flag 0x80, the draw matrix DrawPlacedObject keeps
-        struct {
-            Vec4 chainTarget;   // flag 0x20: the point the chain's end reaches for, in the owner's frame
-            Vec4 chainEndOffset; // flag 0x20: the end's offset from the lower segment
-        };
-        struct {
-            PlacedObject* followed; // the object followed (flags 4 and 8, 0x10, 0x40): the frame
-                                  // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
-            BaseObject* second; // the second one (flag 0x40); with flag 0x10 a mark instead,
-                                // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
-                                // ApplyPlacedObjectTransform set it, SolveTwoBoneChain clears it)
-            u8 unusedLinks[24];
-            PlacedObject* linkParent; // the parent of chainEnd (flag 0x20)
-            PlacedObject* chainEnd; // flag 0x20: the lower segment of the two-segment chain
-                                  // SolveTwoBoneChain poses, under linkParent
-            PlacedObject* chainTop; // the ancestor the owner shares with linkParent, above the chain
-            f32 initialAngle;   // the angle the link started at
-            f32 angle;          // EvaluateAngleBlendCurve
-            f32 angleSlope;     // copied with angle (CopyPlacedObjectFrame)
-            s32 linkFlags;      // 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetCharacterArmReachLimit when flags has 0x20
-        };
-    };
-    s32 unscaleByParent;    // set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
-    s32 hasDrawMatrix;       // whether drawMatrix is set (DrawPlacedObject)
-    u8 reserved[8];
-    s32 flags;              // the flags; bit 0x20 gives initialAngle
+// g_velocityAimPoseSourceMethods: turns the owner along its velocity, leaning into its
+// acceleration (GetVelocityAimRotation).
+struct VelocityAimPoseSource : PoseSource {
+    f32 tiltScale;          // the share of the acceleration it leans by, 1.0 at set-up
+    f32 sampleTime;         // the seconds ahead the acceleration is measured over, 0.25 at set-up
 };
 
-// The flags of a new animation player (CreateAnimationPlayer and the functions that create one
-// through it).
-enum AnimationPlayerFlag {
-    ANIMATION_PLAYER_FOLLOW_CURVES = 0x1, // the track attachments take POSE_SOURCE_MODE_RAMP instead of choosing theirs
-    ANIMATION_PLAYER_SEEK_EVENTS = 0x2,   // run the timed events up to startTime (RunSeekAnimationEvents)
-    ANIMATION_PLAYER_SETTLE_POSES = 0x4,  // ApplyListedPoseSources's flag
+// g_layerSumPoseSourceMethods: gives the sum of the offsets from the rest pose the sources after it give
+// (SumLayerPositions, SumLayerRotations).
+struct LayerSumPoseSource : PoseSource {
+    s32 count;              // how many of the sources that give a pose it adds; the player sets 2
 };
 
-// The most roots an animation player drives (AnimationPlayer::rootStore), one per object tree.
-#define ANIMATION_PLAYER_ROOT_CAPACITY 32
-
-// The player an animation track attachment follows (g_trackPoseSourceMethods): it holds the animation, a
-// time and a speed, the attachment it drives (driven) and the list of the ones that follow it
-// (followers). ApplyAnimationLoopMode keeps time and speed within the length.
-// It is a 0xEC-byte record of the world's pool at World::animationPlayerPool (NewAnimationPlayer takes one,
-// stores the table g_animationPlayerMethods in vt, makes followers, linked through
-// TrackFollowAttachment::playerLink, and points the roots' objects at its own rootStore).
-struct TrackFollowAttachment;
-struct AnimationPlayer {
-    const ClassHead* vt;    // g_animationPlayerMethods
-    u8 reservedHead[4];
-    Animation* anim;        // its tracks (Animation::tracks) are what the attachment follows
-    BaseObject* object;     // an object NotifyAnimationPlayerCallbacks tells first (its send-notification method, BaseObjectDescriptor::sendNotification)
-    f32 delay;              // the time left before the player runs
-    f32 time;
-    f32 speed;
-    f32 speedScale;         // a scale of the speed (SetAnimationPlayerSpeed, SetAnimationPlayerSpeedScale; CreateAnimationPlayer sets it)
-    s32 nextEventIndex;     // the next timed entry (RunSeekAnimationEvents, RunAnimationEvent)
-    s8 padSelect;           // SetAnimationPlayerPadSelect
-    TrackFollowAttachment* driven;
-    AnimEvent* positionFalloff; // the drive event slowing the player by the driven object's distance (RunAnimationEvent)
-    AnimEvent* rotationFalloff; // the drive event slowing it by the driven object's angle (RunAnimationEvent)
-    AnimationPlayer* next;  // the link in World::animationPlayers or World::listedAnimationPlayers (QueuePlayerEffectRingDraw)
-    AnimationPlayer* prev;  // the previous one in that list
-    AnimationPlayer* animNext; // in its animation's list at Animation::players (FindAnimationPlayerForObject)
-    AnimationPlayer* animPrev; // the previous one in its animation's list
-    ObjectList followers;   // the attachments that follow it (linked through TrackFollowAttachment::playerLink)
-    PlayingSound* sound;    // the PlayingSound its sound effect plays as (RunAnimationEvent starts it
-                            // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord;
-                            // StopAnimationPlayer clears it with ClearSoundRecordHandle)
-    ObjectSet roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
-                            // (NewAnimationPlayer): RegisterObjectGroup takes them (CreateAnimationPlayer),
-                            // UnregisterObjectGroup gives them back (StopAnimationPlayer)
-    PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // the roots, one per object tree the player drives (CreateAnimationPlayer)
-    QueuedCall* callbacks;  // its callbacks, records of World::queuedCallPool (NotifyAnimationPlayerCallbacks calls each, StopAnimationPlayer gives them back)
-    s32 sortKey;            // the sort key the script property reads (its setter, SetAttachmentSortKeys, gives the key to the followers)
+// The links in a player's list (AnimationPlayer::followers).
+struct TrackPoseSource;
+struct TrackPoseSourceLink {
+    TrackPoseSource* next;
+    TrackPoseSource* prev;
 };
 
-typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (InitWorldPools)
-
-// A follower's link in its player's list (AnimationPlayer::followers), kept across a copy.
-struct TrackFollowerLink {
-    TrackFollowAttachment* next;
-    TrackFollowAttachment* prev;
-};
-
-// g_snapshotPoseSourceMethods: a copy of the owner's position, matrix and values, taken when it is set up.
-// g_identityPoseSourceMethods use the same record with rot and matrix the identity (InitIdentityPoseSource),
-// standing on the pose sources after it (GetIdentityPoseRotation, GetIdentityPoseMatrix).
-struct OwnerSnapshotAttachment : Attachment {
-    f32 time;               // the time of the snapshot (the player compares it with the game clock)
-    Vec4 pos;               // PlacedObject::initialPos
-    Vec4 vec;
-    Mat3 rot;               // PlacedObject::initialRot
-    Vec4 rotVec;            // the vector getRot gives with rot (GetSnapshotRotation); a pose source
-                            // on another adds it to the rotated one (GetIdentityPoseRotation)
-    f32 value;              // the value getValue gives (GetSnapshotValue): LinkRecord::initialAngle,
-                            // when its flag is set
-    f32 slope;              // and its slope (GetSnapshotValue)
-    Mat3 matrix;            // the identity; the matrix getMatrix gives (GetSnapshotMatrix)
-    s32 valueCount;         // PlacedObjectModel::valueCount, copied at set-up; never read
-    f32* values;            // the owner's values (PlacedObjectModel::defaultValues)
-};
-
-// g_linkedPoseSourceMethods: pointers into the owner's own fields.
-struct OwnerPointerAttachment : Attachment {
-    u8 reserved[4];
-    Vec4* pos;              // &PlacedObject::initialPos
-    const Vec4* vec;        // g_zeroVector
-    Mat3* rot;              // &PlacedObject::initialRot
-    const Vec4* rotVec;     // g_zeroVector
-    f32* value;             // the value getValue gives (GetLinkedValue): &LinkRecord::initialAngle,
-                            // when its flag is set
-    const f32* slope;       // and its slope: g_zeroVector
-    const Mat3* ident;      // g_identityMatrix
-    s32* count;             // &PlacedObjectModel::valueCount; never read (nor dereferenced)
-    f32* values;            // the owner's values (PlacedObjectModel::defaultValues)
-};
-
-// g_aimPoseSourceBases: a value of its own.
-struct TiltValueAttachment : Attachment {
-    u8 reserved[4];
-    f32 tiltScale;          // 1.0
-    f32 sampleTime;         // 0.25
-};
-
-// g_childSumPoseSourceMethods: sums the poses of the attachments after it (SumChildPoseOffsets adds
-// their offsets, CombineChildPoseRotations composes their rotations).
-struct ChildSumPoseSource : Attachment {
-    u8 reserved[4];
-    s32 count;              // how many of the attachments after it that give a pose it takes; the
-                            // player sets 2 (StartCharacter)
-};
-
-// g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it
-// (getPos to getIndexed ask the track's curves).
-struct TrackFollowAttachment : Attachment {
-    f32 endTime;
+// g_trackPoseSourceMethods: gives the pose a track of an animation has at its player's time.
+struct AnimationPlayer;
+struct TrackPoseSource : PoseSource {
     AnimationPlayer* player;
-    TrackFollowerLink playerLink; // kept by the copy method
-    s32 index;              // the track
+    TrackPoseSourceLink playerLink;
+    s32 trackIndex;         // in Animation::tracks
 };
 
-// One axis of an aim (AimAttachment::yaw and AimAttachment::pitch): a quadratic applied to the angle
-// toward the target and the range the result is clamped to. GetAimRotation gives both axes the same
-// code, one inline per axis.
+// One axis of an aim (TargetAimPoseSource::yaw and pitch): a quadratic of the angle toward the target
+// and the range its result is clamped to.
 struct AimAxis {
     Vec4 curve;             // the quadratic's coefficients, constant first (x + t * (y + t * z))
     union {
-        ValueRange limits;  // the low and high the result is clamped to
+        ValueRange limits;
         s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardLinks)
     };
 
     f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }
 };
 
-// g_aimSwitchPoseSourceMethods: an aim at a target.
-struct AimAttachment : Attachment {
-    u8 reserved[4];
+// g_targetAimPoseSourceMethods: turns the owner toward a target (GetAimRotation).
+struct TargetAimPoseSource : PoseSource {
     s32 hasTarget;
-    s32 targetId;           // -1
+    s32 targetId;           // the target's id until it is found, -1 for none
     BaseObject* target;
-    Vec4 point;
-    f32 aimRange;           // 800.0; the aim range, the distance that picks nearKey or farKey (SwitchAimByTargetDistance)
-    s32 nearKey;            // 1; the key taken when the target is within aimRange
-    s32 farKey;             // -1; the key taken when the target is beyond aimRange
-    s32 hold;               // while set, GetAimRotation hands back the owner's own matrix
-    AimAxis yaw;            // g_defaultAimYawCurve and g_defaultAimYawLimits at set-up
-    AimAxis pitch;          // g_defaultAimPitchCurve and g_defaultAimPitchLimits at set-up
+    Vec4 point;             // the point aimed at, in the target's frame
+    f32 aimRange;           // the distance that picks nearKey or farKey (SwitchAimByTargetDistance), 800.0 at set-up
+    s32 nearKey;            // the key taken while the target is within aimRange, 1 at set-up
+    s32 farKey;             // the key taken while it is beyond, -1 at set-up
+    s32 hold;               // while set, the owner keeps the rotation it has
+    AimAxis yaw;
+    AimAxis pitch;
+};
+
+// LinkRecord::flags: the parts of the record the level data holds (LoadFollowRecord reads them), and
+// LINK_RESOLVED once ResolveFollowRecordObjects has turned the stored ids into objects.
+enum LinkRecordFlag {
+    LINK_INNER_ROTATION = 0x1,      // innerRotation
+    LINK_OUTER_ROTATION = 0x2,      // outerRotation
+    LINK_FOLLOW_POSITION = 0x4,     // the owner's position is in followed's frame, not its parent's
+    LINK_FOLLOW_ROTATION = 0x8,     // the owner's rotation is in followed's frame, not its parent's
+    LINK_FOLLOWS_FRAME = LINK_FOLLOW_POSITION | LINK_FOLLOW_ROTATION,
+    LINK_CHAIN_SEGMENT = 0x10,      // the owner is a segment of the two-segment chain chainOwner poses
+    LINK_TWO_SEGMENT_CHAIN = 0x20,  // the owner is the target a two-segment chain (an arm or a leg) reaches for
+    LINK_EYE = 0x40,                // the owner is an eye that looks at gazeTarget (AimEyeAnimator)
+    LINK_OWN_DRAW_MATRIX = 0x80,    // the record keeps the owner's draw matrix
+    LINK_RESOLVED = 0x8000,
+};
+
+// LinkRecord::chainFlags.
+enum LinkChainFlag {
+    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // the segments get spins from the target's motion too
+    LINK_CHAIN_LIMIT_REACH = 0x2,     // a target out of reach is pulled in to the chain's full length
+};
+
+// How a placed object hangs on others besides its parent (PlacedObject::linkRecord). The fixed rotations
+// make a pose source's rotation R into outerRotation R innerRotation (ApplyObjectFrameOffsetToPose);
+// flags say which of the rest is there. An object the level data names is an id until resolved.
+struct LinkRecord {
+    Mat3 innerRotation;             // the identity without its flag, as the outer one
+    Mat3 outerRotation;
+    union {
+        Mat4A drawMatrix;           // LINK_OWN_DRAW_MATRIX: the last matrix it was drawn with (DrawPlacedObject)
+        struct {
+            Vec4 chainTarget;       // LINK_TWO_SEGMENT_CHAIN: the point the chain's tip reaches for, in the owner's frame
+            Vec4 chainTipOffset;    // the tip, in the lower segment's frame
+        };
+        struct {
+            union {
+                PlacedObject* followed;     // LINK_FOLLOWS_FRAME
+                PlacedObject* chainOwner;   // LINK_CHAIN_SEGMENT: the object whose record poses the chain
+                s32 chainOwnerId;
+                BaseObject* eyeCenter;      // LINK_EYE: a point at the eyeball's center
+                s32 eyeCenterId;
+            };
+            union {
+                s32 chainDirty;             // LINK_CHAIN_SEGMENT: the chain is to be posed again (SolveTwoBoneChain)
+                BaseObject* gazeTarget;     // LINK_EYE: a point the eye looks at
+                s32 gazeTargetId;
+            };
+            u8 reservedChain[24];           // chainTarget and chainTipOffset
+            PlacedObject* upperSegment;     // LINK_TWO_SEGMENT_CHAIN: the parent of lowerSegment
+            union {
+                PlacedObject* lowerSegment;
+                s32 lowerSegmentId;
+            };
+            PlacedObject* chainTop;         // the nearest ancestor the owner shares with the chain
+            f32 restChainTwist;
+            f32 chainTwist;                 // the chain's turn about the line from its upper joint to the target
+            f32 chainTwistRate;
+            s32 chainFlags;                 // LinkChainFlag bits
+        };
+    };
+    s32 unscaleByParent;            // the owner is drawn without its parent's scale (ApplyPlacedObjectTransform)
+    s32 hasDrawMatrix;              // whether drawMatrix was set by the last draw
+    u8 reserved[8];
+    s32 flags;                      // LinkRecordFlag bits
+};
+
+// The flags an animation player is created with (CreateAnimationPlayer).
+enum AnimationPlayerFlag {
+    ANIMATION_PLAYER_FOLLOW_CURVES = 0x1, // the objects ramp to the animation's pose, whatever their own modes
+    ANIMATION_PLAYER_SEEK_EVENTS = 0x2,   // the timed events up to the start time are run too (RunSeekAnimationEvents)
+    ANIMATION_PLAYER_FORCE_POSES = 0x4,   // the objects are put in the first pose at once
+};
+
+// The most roots an animation player drives (AnimationPlayer::rootStore), one per object tree.
+#define ANIMATION_PLAYER_ROOT_CAPACITY 32
+
+// A playing animation: a record of the world's pool (World::animationPlayerPool, NewAnimationPlayer) that
+// moves its time along the animation and runs its events. Each object the animation moves has a track
+// source that reads the pose at that time.
+struct AnimationPlayer {
+    const ClassHead* vt;    // g_animationPlayerMethods
+    u8 reservedHead[4];
+    Animation* anim;
+    BaseObject* object;     // the object it is played on, told of its events first (NotifyAnimationPlayerCallbacks)
+    f32 delay;              // the time left before it starts to run
+    f32 time;               // seconds into the animation, kept within it by its end mode (ApplyAnimationLoopMode)
+    f32 speed;
+    f32 speedScale;         // multiplies each speed it is given (SetAnimationPlayerSpeed)
+    s32 nextEventIndex;     // the next of the animation's timed events
+    s8 padSelect;           // it holds the world's pad-select flag (SetAnimationPlayerPadSelect)
+    TrackPoseSource* driven; // the source whose object the player slows down for as it falls behind
+    AnimEvent* positionFalloff; // the drive event slowing it by the object's distance from the track
+    AnimEvent* rotationFalloff; // the drive event slowing it by the object's angle from the track
+    AnimationPlayer* next;  // in World::animationPlayers or World::listedAnimationPlayers
+    AnimationPlayer* prev;
+    AnimationPlayer* animNext; // in Animation::players
+    AnimationPlayer* animPrev;
+    ObjectList followers;   // its track sources, linked at TrackPoseSource::playerLink
+    PlayingSound* sound;    // the sound its last sound event started
+    ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterObjectGroup)
+    PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // where roots keeps its objects
+    QueuedCall* callbacks;  // told of its events (NotifyAnimationPlayerCallbacks)
+    s32 sortKey;            // the key of its track sources (SetAnimationPlayerSortKey)
 };
 
 typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
-typedef char check_AimAttachment[sizeof(AimAttachment) == 0x90 ? 1 : -1];
-
+typedef char check_PoseSource[sizeof(PoseSource) == 0x1C ? 1 : -1];
+typedef char check_PoseSourceMethods[sizeof(PoseSourceMethods) == 0x28 ? 1 : -1];
+typedef char check_StoredPoseSource[sizeof(StoredPoseSource) == 0xD0 ? 1 : -1];
+typedef char check_LinkedPoseSource[sizeof(LinkedPoseSource) == 0x40 ? 1 : -1];
+typedef char check_TrackPoseSource[sizeof(TrackPoseSource) == 0x2C ? 1 : -1];
+typedef char check_TargetAimPoseSource[sizeof(TargetAimPoseSource) == 0x90 ? 1 : -1];
 typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
-typedef char check_Attachment[sizeof(Attachment) == 0x18 ? 1 : -1];
-typedef char check_AttachmentMethods[sizeof(AttachmentMethods) == 0x28 ? 1 : -1];
-
-// Pose source modes (Attachment::positionMode, rotationMode, matrixMode, valueMode): how the owner
-// follows what its pose source gives, once per frame (ApplyPoseSourcePosition, ApplyPoseSourceRotation).
-enum PoseSourceMode {
-    POSE_SOURCE_MODE_UNSET = -1,       // not given here: look further down the attachment chain
-    POSE_SOURCE_MODE_END_OF_CHAIN = 0,   // stop looking down the chain: the owner's own pose
-    POSE_SOURCE_MODE_SPRING = 1,       // pulled toward the source by a damped spring
-    POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
-    POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
-    POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
-    POSE_SOURCE_MODE_SELF_DRIVEN = 5,  // not applied: the owner moves itself (MovePlacedObject skips it); an agent steers after it (ComputeFollowSteering), ANIM_EVENT_FREEZE_ATTACHMENT sets it
-    POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
-    POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
-    POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled
-};
+typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];
 
 #endif

@@ -101,7 +101,7 @@ enum WorldKeyedSlot {
     WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected
 };
 
-#define SLOT_KEY_COUNT 31               // World::keyedObjects
+#define KEYED_OBJECT_COUNT 31               // World::keyedObjects
 #define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked by it)
 #define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
 #define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
@@ -136,7 +136,7 @@ struct World : BaseObject {
     // The pools and lists of the level's other records.
     FreeListPool attachRecordPool; // ColliderAttachment
     FreeListPool queuedCallPool; // QueuedCall, and ObjectCallback
-    FreeListPool attachmentPool; // Attachment and its kinds
+    FreeListPool poseSourcePool; // PoseSource and its kinds
     FreeListPool effectPool; // Effect
     EffectOwner* freeEffectOwners;
     EffectOwner* sharedEffectOwner; // owns the effects that ask for no owner of their own
@@ -179,7 +179,7 @@ struct World : BaseObject {
     ObjectList runningScreenFlashes;
 
     Vault* vault;           // the level's vault while it is not opened
-    BaseObject* keyedObjects[SLOT_KEY_COUNT]; // the objects the level stores by key (WorldKeyedSlot)
+    BaseObject* keyedObjects[KEYED_OBJECT_COUNT]; // the objects the level stores by key (WorldKeyedSlot)
 
     // The level's look and sound.
     Rgba fillColor;         // the color the screen is cleared to

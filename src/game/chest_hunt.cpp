@@ -315,7 +315,7 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 void UpdateSubmarine(Submarine* self, f32 dt)
 {
     UpdateControllable(self, dt);
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         Vec4 pos;
         Vec4 vel;
         Vec4 toTarget;
@@ -323,7 +323,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
         Vec4 sideVel;
         RampProfile profile;
         f32 rampSpeed;
-        self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &pos, &vel);
+        self->positionSource->vt->getPosition(self->positionSource, 0.0f, &pos, &vel);
         if (self->state == SUBMARINE_STATE_EXITING) {
             // The direction to the attachment and the distance left (along x when already there)
             u128 offset = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos));
@@ -560,7 +560,7 @@ void StepSubmarine(Submarine* self, f32 dt)
 // velocity -= moveOffset - (moveOffset . normal) normal.
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
-    if (!HasAnimationDrivenAttachment(self)) {
+    if (!HasSelfDrivenPoseSource(self)) {
         Vec4* velocity = &contact->end[index].velocity;
         Vec4 drive;
         Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
@@ -574,7 +574,7 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 // points up (z above 0.7, floor-like) gets friction 20.
 void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
 {
-    if (HasAnimationDrivenAttachment(self)) {
+    if (HasSelfDrivenPoseSource(self)) {
         return;
     }
     if (contact->normal.z > 0.7f) {

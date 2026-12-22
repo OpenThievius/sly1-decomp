@@ -38,8 +38,8 @@ void InitLiquidVolume(LiquidVolume* self)
     self->dragFactor = 1.0f;
     self->pushFactor = 1.0f;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    InitTrackedNodes(&self->trackedNodes, (ContactHazard*)self);
-    self->trackedNodes.hitKind = HIT_KIND_WATER;
+    InitHazardReturnPoints(&self->returnPoints, (ContactHazard*)self);
+    self->returnPoints.hitKind = HIT_KIND_WATER;
 }
 
 // The liquid volume's start method: starts the placed object, fills the put-back places, allocates
@@ -49,7 +49,7 @@ void StartLiquidVolume(LiquidVolume* self)
 {
     ListWalk walk(&self->children);
     StartPlacedObject(self);
-    FillTrackedNodes(&self->trackedNodes);
+    FillHazardReturnPoints(&self->returnPoints);
     self->group.items = (Collider**)AllocateFrontMemory(LIQUID_VOLUME_GROUP_CAPACITY * sizeof(Collider*));
     if (self->model.links) {
         self->descriptor()->updateBounds(self);
@@ -383,21 +383,21 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
 }
 
 // The liquid volume's hit preparation: the hit it offers is its put-back places'
-// (PrepareTrackedNodeHit, HIT_KIND_WATER), which return the player to one of them; returns 1.
+// (PrepareHazardHit, HIT_KIND_WATER), which return the player to one of them; returns 1.
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* offer)
 {
-    PrepareTrackedNodeHit(&self->trackedNodes, source, offer);
+    PrepareHazardHit(&self->returnPoints, source, offer);
     return 1;
 }
 
 // The volume's put-back places, a property target of the level data (their keys and objects).
-void* GetLiquidVolumeTrackedNodes(LiquidVolume* self)
+void* GetLiquidVolumeReturnPoints(LiquidVolume* self)
 {
-    return &self->trackedNodes;
+    return &self->returnPoints;
 }
 
 // Empties the volume's put-back places (a script built-in).
-void ClearLiquidVolumeTrackedNodes(LiquidVolume* self)
+void ClearLiquidVolumeReturnPoints(LiquidVolume* self)
 {
-    self->trackedNodes.found = 0;
+    self->returnPoints.pointCount = 0;
 }

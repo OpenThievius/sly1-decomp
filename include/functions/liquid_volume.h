@@ -24,7 +24,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self);
 f32 MeasureLiquidImmersion(LiquidVolume* self, Character* o, Vec4* nOut, Vec4* hitOut);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* offer);
-void* GetLiquidVolumeTrackedNodes(LiquidVolume* self);
-void ClearLiquidVolumeTrackedNodes(LiquidVolume* self);
+void* GetLiquidVolumeReturnPoints(LiquidVolume* self);
+void ClearLiquidVolumeReturnPoints(LiquidVolume* self);
 
 #endif

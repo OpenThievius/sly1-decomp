@@ -6,8 +6,8 @@
 
 #include "common.h"
 
-struct AnimRecord;
 struct BufferedStream;
+struct Material;
 struct MeshRangeCache;
 struct MeshUv;
 struct ModelOutline;
@@ -28,8 +28,8 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
 void WriteStripMeshMscal(s32 batchIndex, VifWriter* writer);
 void WriteOutlineMscal(s32 batchIndex, VifWriter* writer);
 void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
-void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, StripOutputs* outs);
-void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, StripOutputs* outs);
+void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, Material* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, StripOutputs* outs);
+void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr, Material* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, StripOutputs* outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
 void StartAttachments(PlacedObjectModel* self, PlacedObject* ctx);
 void BindAttachmentTargets(PlacedObjectModel* self, PlacedObject* ctx);

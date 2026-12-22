@@ -50,7 +50,7 @@ struct SafePlace {
 };
 
 struct Player;
-struct Attachment;      // attachment.h
+struct PoseSource;      // attachment.h
 struct MzRubyDodgeCollider;
 struct Agent;
 struct CameraZone;        // an object of CLASS_CAMERA_ZONE (camera_zone.h)
@@ -60,7 +60,7 @@ struct PlacedObject;
 struct ChainLink;        // chain_link.h
 struct ExplosiveHat;     // CLASS_EXPLOSIVE_HAT (explosive.h)
 struct Decoy;            // decoy.h
-struct OwnerSnapshotAttachment; // attachment.h
+struct StoredPoseSource; // attachment.h
 struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
 struct RingAnchor;       // a point a ring of DrawAngleSortedRing goes around (ring_params.h)
 struct ObjectPool;       // object_pool.h
@@ -89,7 +89,7 @@ struct Rail;             // path_curve_object.h
 struct PointObject;      // point_object.h
 struct TikiTorch;        // tiki_torch.h
 struct TargetPoint;      // point_object.h
-struct AimAttachment;    // attachment.h
+struct TargetAimPoseSource;    // attachment.h
 struct SoundLevelEntry;  // sound_level.h
 struct LeapTargetPoint; // point_object.h
 struct SpirePoint; // point_object.h
@@ -692,17 +692,17 @@ struct Player : Character {
     Vec4 ledgeHandOffset;   // the offset subtracted after rotating by the pose matrix
     s32 ledgeKind;          // handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
     MeshFeature ledgeFeature; // the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1, UpdatePlayerInAir): a vertex, an edge or a face by ledgeKind
-    PlacedObject* rigObject; // the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its chooseActiveAttachments
-    Attachment* rigSumPoseSource; // a child-sum pose source on rigObject (StartPlayer); the pointer is never read
-    OwnerSnapshotAttachment* rigAttachment; // the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
-    OwnerSnapshotAttachment* armAttachmentA; // the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
-    OwnerSnapshotAttachment* armAttachmentB; // the same on armPartB
-    OwnerSnapshotAttachment* footAttachmentA; // footA's matrix attachment (AddMatrixAttachment kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
-    OwnerSnapshotAttachment* footAttachmentB; // the same for footB, with footProbeB
-    OwnerSnapshotAttachment* selfPoseSource; // the player's own pose source
-    OwnerSnapshotAttachment* rigPoseSource; // the pose source on rigObject
-    OwnerSnapshotAttachment* snapshotPoseFirst; // a snapshot pose source on armPartB
-    OwnerSnapshotAttachment* snapshotPoseSecond; // a snapshot pose source on cane
+    PlacedObject* rigObject; // the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its chooseActivePoseSources
+    PoseSource* rigSumPoseSource; // a child-sum pose source on rigObject (StartPlayer); the pointer is never read
+    StoredPoseSource* rigAttachment; // the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
+    StoredPoseSource* armAttachmentA; // the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
+    StoredPoseSource* armAttachmentB; // the same on armPartB
+    StoredPoseSource* footAttachmentA; // footA's matrix attachment (AddOffsetPoseSource kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
+    StoredPoseSource* footAttachmentB; // the same for footB, with footProbeB
+    StoredPoseSource* selfPoseSource; // the player's own pose source
+    StoredPoseSource* rigPoseSource; // the pose source on rigObject
+    StoredPoseSource* snapshotPoseFirst; // a snapshot pose source on armPartB
+    StoredPoseSource* snapshotPoseSecond; // a snapshot pose source on cane
     Vec4 poseOffset;        // an offset of the pose eased to zero (CapturePlayerPose)
     BlendItemSlot attackBlendA[2]; // the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
     Animation* attackAnimA; // the animation of PLAYER_CANE_MODE_ATTACK_A
@@ -909,7 +909,7 @@ struct FlashlightGuard : Agent {
     s32 sneakMusicZoneId;   // or, with one, while the target is in this zone
     PlacedObject* sneakMusicZone;
     BaseObject* lookTarget; // what the beam points at in the current state, or 0
-    AimAttachment* beamAim; // aims the beam
+    TargetAimPoseSource* beamAim; // aims the beam
     IdObjectSlot stateLookTargets[AGENT_STATE_COUNT]; // the lookTarget of each state
     SoundLevelEntry* sneakSoundLevel; // the sound level of the sneaking music, held while it plays
     s32 searchLoopCount;    // how often the search clip has looped
@@ -1148,9 +1148,9 @@ struct HoverBlaster : Character {
     BodyContact* heldContacts; // the contacts with parts of a part mode (ExtractContactsByPartMode)
     PlacedObject* playerFrameObject; // link 0x34E; the object whose frame the player takes
     PlacedObject* primaryPart; // link 0x60; the part moved by springs
-    OwnerSnapshotAttachment* primaryPartAttachment; // its matrix attachment (StartHoverBlaster)
+    StoredPoseSource* primaryPartOffset; // its matrix attachment (StartHoverBlaster)
     PlacedObject* secondaryPart; // link 0x50
-    OwnerSnapshotAttachment* secondaryPartAttachment;
+    StoredPoseSource* secondaryPartOffset;
     StateGraph* walkerGraph;
     StateWalker* walker;    // a handle (SetStateWalkerTarget, TeleportStateWalker take it)
 };
@@ -1282,7 +1282,7 @@ struct SwampSkiff : Controllable {
     BaseObject* groundProbes[SWAMP_SKIFF_GROUND_PROBE_COUNT]; // the four objects whose floor UpdateSwampSkiff samples
     PlacedObject* poseObject;
     BaseObject* restTarget; // the pose source's target when nothing is carried
-    AimAttachment* poseSource;
+    TargetAimPoseSource* poseSource;
     EffectSpawner* carrier; // the flamethrower, an effect spawner [inference: its record's member
                             //       (rec->member) is pointed at the torch it aims at (ControlSwampSkiff)]
     BaseObject* unreadLink; // link 0x3F0 (g_swampSkiffStartLinks); never read
@@ -1411,7 +1411,7 @@ struct TurretVan : Vehicle {
     PlacedObject* turretMount; // turns about the vertical with the camera
     PlacedObject* playerFrameObject; // Sly's figure in the turret, whose place he takes when he is thrown off
     PlacedObject* riderBody; // the figure's body, which sways with the gun on springs
-    OwnerSnapshotAttachment* riderAttachment; // what sways it
+    StoredPoseSource* riderAttachment; // what sways it
     Vec4 riderOffset;       // riderBody's position in the gun's frame at rest
     s32 pulseActive;        // the red flash; no hit lands while it lasts
     f32 pulseStartTime;     // the clock at the hit

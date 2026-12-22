@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001CB5B8	CreateGuardSquad	creates a class 0x89 record (CreateTypedRecord, id 0x436) and queues GroupGuardSquadPatrolStops on it in the world; StartAgent calls it
+func_001CB5B8	CreateGuardSquad	creates a class 0x89 record (CreateObject, id 0x436) and queues GroupGuardSquadPatrolStops on it in the world; StartAgent calls it
 func_001CB618	InitGuardSquad	slot 0 of the 0x89 class: after the base set-up (InitObject) it sets waitingStopGroupId (+0x180) to -1, no patrol stop group waited for
 func_001CB648	AddGuardSquadMember	appends an object to the 0x89 record's member list (at most 16), first setting the state to 0 (SetGuardSquadState) when the list was empty; StartAgent and RegisterAgent call it
 func_001CB6A8	AddGuardSquadMemberId	appends a value to the wanted list of the 0x89 object's first group (0x58 block) while it has fewer than 16

@@ -152,9 +152,9 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
         target = &chosen;
     }
     ComputeTargetArc(self, target, time, &launchVelocity, &endPos, &endVelocity);
-    self->selfPoseSource->time = g_gameClock.time + time;
+    self->selfPoseSource->endTime = g_gameClock.time + time;
     self->selfPoseSource->pos = endPos;
-    self->selfPoseSource->vec = endVelocity;
+    self->selfPoseSource->velocity = endVelocity;
     self->descriptor()->setVelocity(self, &launchVelocity);
     self->contactQuads[0] = target->objectQuad;
     self->contactQuads[1] = target->point;

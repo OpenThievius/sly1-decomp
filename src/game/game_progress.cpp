@@ -64,7 +64,7 @@ extern "C" u32 GetSystemLanguage(void);
 // a member of VertexBatch's unions.
 struct AppendVertexBatch {
     u8 head[248];           // VertexBatch up to record
-    AnimRecord* record;     // VertexBatch::record
+    Material* record;     // VertexBatch::record
     BatchVertexWords cur;   // VertexBatch::x to flag
     s32 count;              // VertexBatch::vertexCount
     BatchVertexWords recs[1]; // VertexBatch::vertex
@@ -1486,10 +1486,10 @@ void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* ro
     InvertRigidTransform(pos, rot, &batch->rigidInverse);
 }
 
-// What a vertex batch's record kind (VertexBatch::record, AnimRecordKind) picks: kind 0
-// (ANIM_RECORD_LAYERED) is the lit packet, 1, 6, 7 and 8 the unlit one; any other kind sends only
+// What a vertex batch's record kind (VertexBatch::record, MaterialKind) picks: kind 0
+// (MATERIAL_KIND_LIT) is the lit packet, 1, 6, 7 and 8 the unlit one; any other kind sends only
 // the batch's own words.
-#define VERTEX_BATCH_MODE_LIT ANIM_RECORD_LAYERED
+#define VERTEX_BATCH_MODE_LIT MATERIAL_KIND_LIT
 
 // Chooses the lights for a vertex batch around a sphere (center, radius) with
 // CollectLightsForSphere (up to 16 lights, static groups only), or clears the selection when the batch's record
@@ -1520,7 +1520,7 @@ void ResetVertexBatch(VertexBatch* batch)
 }
 
 // Flushes the batch, sets the record it draws with and resets the vertex color to opaque white.
-void SetVertexBatchMode(VertexBatch* batch, AnimRecord* record)
+void SetVertexBatchMode(VertexBatch* batch, Material* record)
 {
     FlushVertexBatch(batch);
     batch->record = record;
@@ -1579,18 +1579,18 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     }
     // The record's GIF tags of its animator's current frame, closed with the vertex count, then the
     // last microprogram.
-    for (s32 frameIndex = 0; frameIndex < batch->record->sourceCount; frameIndex++) {
-        FrameSource* frameData = &batch->record->sources[frameIndex];
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
+    for (s32 frameIndex = 0; frameIndex < batch->record->passCount; frameIndex++) {
+        MaterialPass* frameData = &batch->record->passes[frameIndex];
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, (u8**)&tags);
         s32 frame = 0;
-        if (batch->record->owner) {
-            frame = batch->record->owner->cursor.frame;
+        if (batch->record->animator) {
+            frame = batch->record->animator->cursor.frame;
         }
-        CopyMemory(tags, frameData->frames + frame * frameData->stride, copySize);
+        CopyMemory(tags, frameData->frames + frame * frameData->frameQuadwords, copySize);
         tags->w[0] |= GIF_TAG_EOP | batch->vertexCount;
         tags->w[4] |= GIF_TAG_EOP;
         header->frameOffsets[frameIndex] = address;
-        address += frameData->stride;
+        address += frameData->frameQuadwords;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_unlitBatchFinishProgram);
 }
@@ -1683,17 +1683,17 @@ void BuildLitVertexPacket(VertexBatch* batch)
     // The record's GIF tags of its animator's current frame, closed with the vertex count, then the
     // last microprogram.
     s32 slot = 0;
-    for (s32 t = 0; t < batch->record->sourceCount; t++) {
-        FrameSource* frameData = &batch->record->sources[t];
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
-        CursorAnimator* animator = batch->record->owner;
+    for (s32 t = 0; t < batch->record->passCount; t++) {
+        MaterialPass* frameData = &batch->record->passes[t];
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, (u8**)&tags);
+        MaterialAnimator* animator = batch->record->animator;
         s32 frame = animator ? animator->cursor.frame : 0;
-        CopyMemory((ByteSpan*)tags, frameData->frames + frame * frameData->stride, copySize);
+        CopyMemory((ByteSpan*)tags, frameData->frames + frame * frameData->frameQuadwords, copySize);
         tags[0] |= GIF_TAG_EOP | batch->vertexCount;
         tags[4] |= GIF_TAG_EOP;
         header->frameOffsets[slot] = address;
         slot++;
-        address += frameData->stride;
+        address += frameData->frameQuadwords;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
 }
@@ -1722,10 +1722,10 @@ void FlushVertexBatch(VertexBatch* batch)
     writer->cur += size;
     WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
     switch (batch->record->kind) {
-    case ANIM_RECORD_DEPTH_GREATER:
-    case ANIM_RECORD_TEXTURED_A:
-    case ANIM_RECORD_TEXTURED_B:
-    case ANIM_RECORD_TEXTURED_C:
+    case MATERIAL_KIND_UNLIT:
+    case MATERIAL_KIND_SKY:
+    case MATERIAL_KIND_OVERLAY:
+    case MATERIAL_KIND_WARP_PAGE:
         BuildUnlitVertexPacket(batch);
         break;
     case VERTEX_BATCH_MODE_LIT:
@@ -1774,7 +1774,7 @@ void AddVertex(VertexBatch* batch, s32 flag)
     self->count = count;
     if (count == max) {
         BatchVertexWords lastTwo[2];
-        AnimRecord* record = self->record;
+        Material* record = self->record;
         CopyMemory(lastTwo, &self->recs[self->count - 2], sizeof(lastTwo));
         FlushVertexBatch(batch);
         SetVertexBatchMode(batch, record);
@@ -1787,10 +1787,10 @@ void AddVertex(VertexBatch* batch, s32 flag)
 // that have one, in order.
 void CollectNonNullRefs(PlacedObjectModel* owner)
 {
-    owner->animators = (CursorAnimator**)AllocateFrontMemory(owner->animatorCount * sizeof(void*));
+    owner->animators = (MaterialAnimator**)AllocateFrontMemory(owner->animatorCount * sizeof(void*));
     s32 found = 0;
     for (s32 i = 0; i < owner->count; i++) {
-        CursorAnimator* animator = owner->parts[i].animator;
+        MaterialAnimator* animator = owner->parts[i].animator;
         if (animator)
             owner->animators[found++] = animator;
     }

@@ -24,7 +24,7 @@ struct BufferedStream;
 
 struct SecurityDevice;
 struct Alarm;
-struct CursorAnimator;
+struct MaterialAnimator;
 struct PathCurveObject;
 struct AnimationPlayer;
 struct EffectSpawner;   // effect_spawner.h
@@ -186,7 +186,7 @@ struct FloorSensor : SecurityDevice {
     f32 blinkRate;          // blinks a second in the endings
     f32 armedDuration;      // how long it stays armed before blinking out; negative, until its alarm switches it to alarm mode (SwitchFloorSensorToAlarm)
     f32 restartDelay;       // how long it stays off before coming on again
-    CursorAnimator* frameAnimator; // the frame-run animator of PlacedObjectModel::animators that SetFloorSensorFrame steps
+    MaterialAnimator* frameAnimator; // the frame-run animator of PlacedObjectModel::animators that SetFloorSensorFrame steps
     f32 armedStartTime;     // when the armed state it left began, for the endings' blink
     s32 tripped;            // set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
     u8 reserved[4];

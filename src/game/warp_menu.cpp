@@ -425,8 +425,8 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
     }
     if (self->closeAnimation) {
-        for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
-            AnimEvent* event = &self->closeAnimation->startList[i];
+        for (s32 i = 0; i < self->closeAnimation->startEventCount; i++) {
+            AnimEvent* event = &self->closeAnimation->startEvents[i];
             if (event->kind == ANIM_EVENT_HIDE_OBJECT) {
                 BaseObject* object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self);
                 if (object) object->desc->addToParent(object);

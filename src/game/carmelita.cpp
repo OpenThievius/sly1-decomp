@@ -122,7 +122,7 @@ void ResolveCarmelitaLinks(Carmelita* self)
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, FOLLOWER_TRAIL_OBJECT_ID, -1);
+    self->trailObject = (TransformObject*)CreateObject(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, FOLLOWER_TRAIL_OBJECT_ID, -1);
 }
 
 // Remembers the id, finds that perch zone and, if it exists, follows it and puts the follower on

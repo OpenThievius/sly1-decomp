@@ -1,8 +1,8 @@
 # Where the matching build puts each assembly marker back into src/ (matching/tools/markers.py).
 file	anchor	occurrence	next	block	rest
 src/eu/only/sdk/system_configuration.c	}	9	const u8 g_daysPerMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };	\nLINKER_REMNANT(func_eu_0020A870);\n\n	\n
-src/game/anim_record.cpp	}	56	void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
-src/game/anim_record.cpp	}	69	AnimRecord* FindAnimRecord(s32 key)	\nLINKER_REMNANT(func_001B4670);\n\n	\n
+src/game/anim_record.cpp	}	56	void ConvertRgbToHsv(Vec4* rgb, Vec4* hsv)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
+src/game/anim_record.cpp	}	69	Material* FindMaterial(s32 key)	\nLINKER_REMNANT(func_001B4670);\n\n	\n
 src/game/base_object.cpp	}	32	BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)	\nLINKER_REMNANT(func_00183050);\n\n	\n
 src/game/binocucom.cpp	}	119	void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius)	\nLINKER_REMNANT(func_00135E20);\n\n	\n
 src/game/binocucom.cpp	}	120	s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points)	\nLINKER_REMNANT(func_00135E40);\n\n	\n

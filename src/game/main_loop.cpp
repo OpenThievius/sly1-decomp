@@ -313,7 +313,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
 }
 
 // Starts the attachment with no target and an aim that follows one straight, without limits on the yaw.
-void InitAim(AimAttachment* self, PlacedObject* owner)
+void InitAim(TargetAimPoseSource* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
     self->targetId = OBJECT_ID_NONE;
@@ -328,7 +328,7 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
 
 // Sets what to aim at and the point on it, in its own frame. None, or what the player controls, leaves
 // the aim on whatever the player controls.
-void AssignAimTarget(AimAttachment* self, void* object, const Vec4* point)
+void AssignAimTarget(TargetAimPoseSource* self, void* object, const Vec4* point)
 {
     if (!object || object == GetActiveControllable()) {
         self->hasTarget = 0;
@@ -342,7 +342,7 @@ void AssignAimTarget(AimAttachment* self, void* object, const Vec4* point)
 }
 
 // What it aims at: the target set, or else what the player controls.
-PlacedObject* ResolveAimTarget(AimAttachment* self)
+PlacedObject* ResolveAimTarget(TargetAimPoseSource* self)
 {
     if (self->hasTarget == 0) {
         return GetActiveControllable();
@@ -352,7 +352,7 @@ PlacedObject* ResolveAimTarget(AimAttachment* self)
 
 // Takes the attachment's near key while the target is within its aim range, which also keeps the
 // owner awake, and its far key beyond; a new key means the owner's attachments are sorted again.
-void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
+void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
     PlacedObject* target = ResolveAimTarget(self);
@@ -367,7 +367,7 @@ void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
         }
         if (key != self->key) {
             self->key = key;
-            SortAttachments(self->owner);
+            SortPoseSources(self->owner);
         }
     }
 }
@@ -375,7 +375,7 @@ void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
 // The rotation that aims the owner at where the target will be dt from now, each angle through its
 // curve and limits. A held aim keeps the owner's rotation; a target out of range turns it back to
 // its initial one. The attachment turns it only: the offset is zero.
-void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* offset)
+void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
 {
     Vec4 pos;
     Vec4 toTarget;

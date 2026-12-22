@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The combined blend animations: LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the
-// duration, weight and range helpers it uses, and SetBlendRotationsComposed.
+// Blends of animations: one animation whose tracks mix those of several clips by weight, as it plays
+// (the player's leans and attacks, Clockwerk's flight).
 #include "common.h"
 #include "list_iter.h"
 #include "aim_blend_grid.h"
@@ -13,46 +13,51 @@
 #include "functions/pose_source.h"
 #include "functions/math_helpers.h"
 
-// Loops min(countA, countB) times doing nothing. BuildCombinedBlendAnimation calls it, when it has no
-// sequences, with the combined blend's timed list and the first source's, which it has just made the same list.
-void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB)
+// The item at an index of a blend's items, which are stride bytes apart.
+static inline BlendEntry* GetBlendEntry(void* items, s32 stride, s32 index)
+{
+    return (BlendEntry*)((u8*)items + index * stride);
+}
+
+// An item's own ranges for a sequence.
+static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
+{
+    return (BlendKeyRange*)((u8*)entry + rangeOffset);
+}
+
+// Debug check that the events two animations both have are the same; a release build compares nothing.
+void CheckEventsMatch(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
 {
     for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
     }
 }
 
-// Builds one blend animation (a record of class CLASS_BLEND_ANIMATION, the combined blend)
-// from count items a stride apart, each holding a weight and a clip: it makes the key sequences
-// (sequenceCount of them, each with rangeCounts[i] key ranges found at rangeOffsets[i] in each item)
-// and, for each object any clip has a track for, one combined track whose position, rotation,
-// chain-twist and morph curves are blend curves (kind 2 position and rotation curves, kind 3 and 4
-// scalar curves) with slot i holding item i's curve, so the blend is evaluated per object at play
-// time rather than baked. It copies the first clip's end mode, key, speed scale and start and end
-// events (and its timed events when there are no key sequences). *out is null when no item has a
-// clip. Runs once when collectibles up its blended moves (the player's attacks, Clockwerk's
-// flight); the weights are then changed with SetBlendItemWeights.
-void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out)
+// Makes a blend of count items, each a weight and a clip first (BlendEntry): an animation with one track
+// for every object that any of the clips moves, whose curves mix the clips' curves as it is played. The
+// owner then sets the weights with SetBlendItemWeights. With key sequences, the clips are kept in step by
+// the markers whose ranges FillBlendItemKeyRanges put in the items: sequence i has rangeCounts[i] of them,
+// at rangeOffsets[i] of each item. *out is null when no item has a clip.
+void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out)
 {
     s32 i;
-    BlendEntry* item;
+    BlendEntry* entry;
     AnimationTrack* scratchTracks;
-    // The first item with a source; its fields are the blend's own.
+    // The first clip gives the blend its end mode, speed and events.
     for (i = 0; ; i++) {
         if (i >= count) {
             *out = NULL;
             return;
         }
-        item = (BlendEntry*)(items + i * stride);
-        if (item->clip) break;
+        entry = GetBlendEntry(items, stride, i);
+        if (entry->clip) break;
     }
-    Animation* firstSource = item->clip;
+    Animation* firstClip = entry->clip;
     PushBackMemoryMark();
-    // The blend record, its copy of the items and its key sequences.
-    BlendAnimation* blend = (BlendAnimation*)CreateTypedRecord(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
+    BlendAnimation* blend = (BlendAnimation*)CreateObject(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
     blend->desc->removeFromParent(blend);
     blend->itemCount = count;
     blend->itemStride = stride;
-    blend->itemWeights = (u8*)AllocateFrontMemory(count * stride);
+    blend->items = (u8*)AllocateFrontMemory(count * stride);
     blend->sequenceCount = sequenceCount;
     blend->sequences = (BlendSequence*)AllocateFrontMemory(sequenceCount * sizeof(BlendSequence));
     for (s32 seq = 0; seq < sequenceCount; seq++) {
@@ -61,31 +66,28 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
         sequence->rangeCount = rangeCounts[seq];
         sequence->ranges = (BlendKeyRange*)AllocateFrontMemory(sequence->rangeCount * sizeof(BlendKeyRange));
     }
-    // A scratch table of combined tracks, room for every source's tracks.
+    // The combined tracks are at most as many as the clips' together.
     s32 totalTracks = 0;
     for (i = 0; i < count; i++) {
-        item = (BlendEntry*)(items + i * stride);
-        if (item->clip) totalTracks += item->clip->trackCount;
+        entry = GetBlendEntry(items, stride, i);
+        if (entry->clip) totalTracks += entry->clip->trackCount;
     }
     scratchTracks = (AnimationTrack*)AllocateZeroedBackMemory(totalTracks * sizeof(AnimationTrack));
     s32 usedTracks = 0;
-    // Merge the sources' tracks by target: each target gets one combined curve of each kind
-    // (position, rotation, weight, and each morph channel's weight) whose slot i is item i's
-    // curve. A combined curve is closed only when every source's curve is.
+    // Put each clip's curves in the combined tracks of their objects, as item i's target of a blend curve.
     for (i = 0; i < count; i++) {
-        item = (BlendEntry*)(items + i * stride);
-        if (!item->clip) continue;
-        for (s32 j = 0; j < item->clip->trackCount; j++) {
-            AnimationTrack* source = &item->clip->tracks[j];
-            if (!source->pos && !source->rot && !source->chainTwist && !source->morph) continue;
-            // The combined track of the same target, or a new one.
+        entry = GetBlendEntry(items, stride, i);
+        if (!entry->clip) continue;
+        for (s32 j = 0; j < entry->clip->trackCount; j++) {
+            AnimationTrack* source = &entry->clip->tracks[j];
+            if (!source->pos && !source->rot && !source->chainTwist && !source->morphs) continue;
             AnimationTrack* combined;
             for (s32 m = 0; m < usedTracks; m++) {
                 combined = &scratchTracks[m];
-                if (source->target == combined->target) goto haveCombined;
+                if (source->targetId == combined->targetId) goto haveCombined;
             }
             combined = &scratchTracks[usedTracks++];
-            combined->target = source->target;
+            combined->targetId = source->targetId;
         haveCombined:
             if (source->pos) {
                 if (!combined->pos) {
@@ -96,7 +98,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                     curve->closed = 1;
                     combined->pos = curve;
                 }
-                if (source->pos->closed == 0) combined->pos->closed = 0;
+                if (!source->pos->closed) combined->pos->closed = 0;
                 ((BlendedPositionCurve*)combined->pos)->targets[i] = source->pos;
             }
             if (source->rot) {
@@ -108,7 +110,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                     curve->closed = 1;
                     combined->rot = curve;
                 }
-                if (source->rot->closed == 0) combined->rot->closed = 0;
+                if (!source->rot->closed) combined->rot->closed = 0;
                 ((BlendedRotationCurve*)combined->rot)->targets[i] = source->rot;
             }
             if (source->chainTwist) {
@@ -121,155 +123,132 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                 }
                 ((AngleBlendScalarCurve*)combined->chainTwist)->targets[i] = source->chainTwist;
             }
-            if (source->morph) {
-                if (!combined->morph) {
+            if (source->morphs) {
+                if (!combined->morphs) {
                     combined->morphCount = source->morphCount;
-                    combined->morph = (ScalarCurve**)AllocateZeroedFrontMemory(source->morphCount * sizeof(ScalarCurve*));
+                    combined->morphs = (ScalarCurve**)AllocateZeroedFrontMemory(source->morphCount * sizeof(ScalarCurve*));
                 }
                 for (s32 channel = 0; channel < source->morphCount; channel++) {
-                    ScalarCurve* sourceCurve = source->morph[channel];
+                    ScalarCurve* sourceCurve = source->morphs[channel];
                     if (sourceCurve) {
-                        ScalarCurve* combinedCurve = combined->morph[channel];
+                        ScalarCurve* combinedCurve = combined->morphs[channel];
                         if (!combinedCurve) {
-                            ValueBlendScalarCurve* curve = (ValueBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_VALUE_BLEND);
+                            WeightBlendScalarCurve* curve = (WeightBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_WEIGHT_BLEND);
                             curve->blend = blend;
                             curve->sequence = blend->sequences;
                             curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
-                            curve->index = channel;
-                            combined->morph[channel] = curve;
+                            curve->channel = channel;
+                            combined->morphs[channel] = curve;
                             combinedCurve = curve;
                         }
-                        ((AngleBlendScalarCurve*)combinedCurve)->targets[i] = sourceCurve;
+                        ((WeightBlendScalarCurve*)combinedCurve)->targets[i] = sourceCurve;
                     }
                 }
             }
         }
     }
-    // Keep the combined tracks and take the first source's end mode, speed and event lists.
     blend->trackCount = usedTracks;
     blend->tracks = (AnimationTrack*)CopyToFrontMemory(usedTracks * sizeof(AnimationTrack), scratchTracks);
-    blend->endMode = firstSource->endMode;
-    blend->key = firstSource->key;
-    blend->speedScale = firstSource->speedScale;
-    blend->startCount = firstSource->startCount;
-    blend->startList = firstSource->startList;
-    blend->endCount = firstSource->endCount;
-    blend->endList = firstSource->endList;
+    blend->endMode = firstClip->endMode;
+    blend->sortKey = firstClip->sortKey;
+    blend->speedScale = firstClip->speedScale;
+    blend->startEventCount = firstClip->startEventCount;
+    blend->startEvents = firstClip->startEvents;
+    blend->endEventCount = firstClip->endEventCount;
+    blend->endEvents = firstClip->endEvents;
+    // Clips in step by markers have events at different times, so a blend with sequences has none.
     if (sequenceCount == 0) {
-        blend->timedCount = firstSource->timedCount;
-        blend->timedList = firstSource->timedList;
-        LoopOverMinCountNoOp(blend->timedCount, blend->timedList, firstSource->timedCount, firstSource->timedList);
+        blend->timedEventCount = firstClip->timedEventCount;
+        blend->timedEvents = firstClip->timedEvents;
+        CheckEventsMatch(blend->timedEventCount, blend->timedEvents, firstClip->timedEventCount, firstClip->timedEvents);
     }
     *out = blend;
     PopBackMemoryMark();
 }
 
-// For each blend item that has a clip, reads the times of the markers in markers (markerCount of
-// them) into the item's key ranges at rangeOffset and sets each range's length to the time to the
-// next marker, wrapping round the end of the clip (adding its length) for the last one. Runs before
-// BuildCombinedBlendAnimation, so that the blend's key sequences line the clips up by marker.
-void FillBlendItemKeyRanges(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers)
+// Puts in each item, at rangeOffset, the ranges its clip has between the given markers, for a key sequence
+// of BuildCombinedBlendAnimation.
+void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset, s32 markerCount, s32* markers)
 {
     for (s32 i = 0; i < count; i++) {
-        BlendEntry* item = (BlendEntry*)(items + i * stride);
-        if (!item->clip) {
+        BlendEntry* entry = GetBlendEntry(items, stride, i);
+        if (!entry->clip) {
             continue;
         }
-        BlendKeyRange* range = (BlendKeyRange*)((u8*)item + rangeOffset);
-        BlendKeyRange* firstRange = range;
-        s32 remaining;
-        // Each marker's time in the item's clip.
-        if (markerCount > 0) {
-            s32* marker = markers;
-            remaining = markerCount;
-            do {
-                remaining--;
-                range->start = GetAnimationMarkerTime(item->clip, *marker);
-                marker++;
-                range++;
-            } while (remaining != 0);
+        BlendKeyRange* ranges = GetEntryRanges(entry, rangeOffset);
+        BlendKeyRange* range = ranges;
+        s32 j;
+        for (j = 0; j < markerCount; j++, range++) {
+            range->start = GetAnimationMarkerTime(entry->clip, markers[j]);
         }
-        // Each range's length runs to the next marker's time, the last one's round the clip's end.
-        range = firstRange;
-        BlendKeyRange* previous = range + (markerCount - 1);
-        if (markerCount > 0) {
-            remaining = markerCount;
-            do {
-                f32 gap = range->start - previous->start;
-                previous->length = gap;
-                if (gap < 0.0f) {
-                    previous->length = gap + item->clip->length;
-                }
-                previous = range;
-                remaining--;
-                range++;
-            } while (remaining != 0);
+        // Each range runs to the next marker, the last one's round the clip's end to the first.
+        range = ranges;
+        BlendKeyRange* previous = &range[markerCount - 1];
+        for (j = 0; j < markerCount; j++, range++) {
+            previous->length = range->start - previous->start;
+            if (previous->length < 0.0f) {
+                previous->length += entry->clip->length;
+            }
+            previous = range;
         }
     }
 }
 
-// Works out the timing of a blend from its items' weights. Without key ranges, *out gets the sum
-// of each weighted item's clip length. With rangeCount ranges each range's length is the weighted sum
-// of the items' lengths for it, and the starts are chained from a phase that is the weighted
-// average of the clips' own phases (each taken within half a cycle of the first); *out gets the
-// total. SetBlendItemWeights runs it for each key sequence when the weights change.
-void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges, void* out)
+// Works out how long a blend with these weights is, and for a key sequence its ranges. Each is the mean of
+// the clips' by weight; the first range's start, taken as a fraction of the cycle, is a mean round the
+// circle: each clip's within half a cycle of the first one's.
+void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges, f32* outDuration)
 {
-    f32* duration = (f32*)out;
     f32 total = 0.0f;
     s32 itemIndex;
     s32 keyIndex;
-    BlendEntry* item;
+    BlendEntry* entry;
 
     if (rangeCount == 0) {
-        if (!duration) {
+        if (!outDuration) {
             return;
         }
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
-            item = (BlendEntry*)((u8*)items + itemIndex * stride);
-            if (item->weight != 0.0f) {
-                total += item->clip->length * item->weight;
+            entry = GetBlendEntry(items, stride, itemIndex);
+            if (entry->weight != 0.0f) {
+                total += entry->clip->length * entry->weight;
             }
         }
-        *duration = total;
+        *outDuration = total;
         return;
     }
-    // Each key's length: the items' lengths for it, by weight.
     for (keyIndex = 0; keyIndex < rangeCount; keyIndex++) {
         ranges[keyIndex].length = 0.0f;
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
-            item = (BlendEntry*)((u8*)items + itemIndex * stride);
-            if (item->clip) {
-                ranges[keyIndex].length += ((BlendKeyRange*)((u8*)item + rangeOffset))[keyIndex].length * item->weight;
+            entry = GetBlendEntry(items, stride, itemIndex);
+            if (entry->clip) {
+                ranges[keyIndex].length += GetEntryRanges(entry, rangeOffset)[keyIndex].length * entry->weight;
             }
         }
         total += ranges[keyIndex].length;
     }
-    // The blend's phase (a fraction of a cycle): the weighted clips' phases at the first key
-    // averaged, each taken within half a cycle of the first.
     f32 phase;
     f32 firstPhase;
     s32 isFirst = 1;
     for (itemIndex = 0; itemIndex < count; itemIndex++) {
-        item = (BlendEntry*)((u8*)items + itemIndex * stride);
-        if (item->weight != 0.0f) {
-            BlendKeyRange* key = (BlendKeyRange*)((u8*)item + rangeOffset);
+        entry = GetBlendEntry(items, stride, itemIndex);
+        if (entry->weight != 0.0f) {
+            BlendKeyRange* firstRange = GetEntryRanges(entry, rangeOffset);
             if (isFirst) {
                 isFirst = 0;
-                phase = key->start / item->clip->length;
+                phase = firstRange->start / entry->clip->length;
                 firstPhase = phase;
             } else {
-                f32 phaseOffset = key->start / item->clip->length - firstPhase;
+                f32 phaseOffset = firstRange->start / entry->clip->length - firstPhase;
                 if (phaseOffset <= -0.5f) {
                     phaseOffset += 1.0f;
                 } else if (phaseOffset > 0.5f) {
                     phaseOffset -= 1.0f;
                 }
-                phase += phaseOffset * item->weight;
+                phase += phaseOffset * entry->weight;
             }
         }
     }
-    // The ranges' starts follow on from that phase, round the total.
     ranges[0].start = WrapModulo(phase, 1.0f) * total;
     for (keyIndex = 1; keyIndex < rangeCount; keyIndex++) {
         f32 start = ranges[keyIndex - 1].start + ranges[keyIndex - 1].length;
@@ -278,16 +257,14 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
             ranges[keyIndex].start = start - total;
         }
     }
-    if (duration) {
-        *duration = total;
+    if (outDuration) {
+        *outDuration = total;
     }
 }
 
-// Gives the index of the first range (start, length) that contains time on a cycle of the
-// given period (and through out the offset of time into it), or count when none does; ranges with
-// length 0 are skipped. The ranges are a blend's key ranges (a small tolerance lets a time at a
-// range's very end still fall in it).
-s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges, f32* out)
+// The index of the range of a cycle, period seconds long, that a time is in, and the time into that
+// range; count when it is in none. The small tolerance covers rounding at a range's end.
+s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges, f32* outRangeTime)
 {
     s32 i;
     for (i = 0; i < count; ranges++, i++) {
@@ -297,8 +274,8 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
                 offset += period;
             }
             if (offset < ranges->length + 0.0001f) {
-                if (out) {
-                    *out = offset;
+                if (outRangeTime) {
+                    *outRangeTime = offset;
                 }
                 break;
             }
@@ -307,23 +284,19 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
     return i;
 }
 
-// Sets the weights of a blend animation's items (itemCount items stride bytes apart at items):
-// copies them into the blend, recomputes its duration for each key sequence
-// (ComputeBlendedDuration) and rescales the playing animation players' times so they stay at the
-// same phase of the new duration. The blend's owner calls it each frame it changes the mix (the
-// player's attack, Clockwerk's lean and look).
+// Gives a blend new weights: copies the owner's items, and works out the length again. A blend that is
+// playing stays at the same fraction of its length.
 void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items)
 {
     AnimationPlayer* player = (AnimationPlayer*)self->players.head;
     BlendSequence* sequence;
     ListFrame frame;
 
-    // The players' times as phases of the old duration, then back to times of the new one.
     while (player) {
         player->time /= self->length;
         player = player->animNext;
     }
-    CopyMemory(self->itemWeights, items, itemCount * stride);
+    CopyMemory(self->items, items, itemCount * stride);
     s32 count = self->sequenceCount;
     if (count == 0) {
         ComputeBlendedDuration(stride, itemCount, items, 0, 0, NULL, &self->length);
@@ -335,18 +308,16 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
     }
     for (player = (AnimationPlayer*)self->players.head; player; player = player->animNext) {
         player->time *= self->length;
-        SettleListedPoseSources(player);
+        UnsettleAnimationPlayerPoseSources(player);
     }
 }
 
-// Makes the blend's rotation curve for this object compose the items' rotations instead of
-// averaging their Euler angles (BlendedRotationCurve::multiplyRotations, the rotation curve of the
-// object's combined track), if the blend has a track with a rotation for it. StartAimBlendGrid
-// (aim_blend_grid.cpp) does this for the object with id 0x36 under the grid's root object.
-void SetBlendRotationsComposed(Animation* blend, void* object)
+// Has an object's combined rotation curve mix the clips' rotations, not their Euler angles
+// (BlendedRotationCurve::composeRotations).
+void SetBlendRotationsComposed(BlendAnimation* blend, BaseObject* object)
 {
-    AnimationTrack* track = FindAnimationTrackForObject(blend, (BaseObject*)object);
+    AnimationTrack* track = FindAnimationTrackForObject(blend, object);
     if (track && track->rot) {
-        ((BlendedRotationCurve*)track->rot)->multiplyRotations = 1;
+        ((BlendedRotationCurve*)track->rot)->composeRotations = 1;
     }
 }

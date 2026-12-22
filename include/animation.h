@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// CLASS_ANIMATION (descriptor g_animationClass, 0xB0 bytes), an animation, and
-// CLASS_BLEND_ANIMATION (0xD0) under it.
-//
-// Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its offset. Fields are named for what the code does with
-// them; step 6 of the roadmap may rename them.
+// Animations (CLASS_ANIMATION) and the blends of them the game makes (CLASS_BLEND_ANIMATION): tracks that
+// move objects by curves (anim_curve.h), and events run on the way. An animation player (AnimationPlayer,
+// attachment.h) plays one, giving each object a pose source for its track.
 #ifndef ANIMATION_H
 #define ANIMATION_H
 
@@ -12,47 +9,52 @@
 #include "anim_curve.h"
 #include "quadratic_curve.h"
 
-struct BufferedStream;  // the level stream an animation is read from (ReadStreamS16 and friends)
+struct BufferedStream;
 struct FadeRequest;     // screen_fade.h
 struct KeyRecord;       // key_record.h
 
-// A track (28 bytes, LoadAnimation): the id of the object it poses and one curve for each part of
-// that object's local pose (in its parent's frame) the flags select: position 0x1, rotation 0x2
-// (Euler angles), scale 0x4, the chain twist 0x8 and the morph channel weights 0x10. A player
-// binds each track to its object through a pose source (GetTrackPosition and the functions after
-// it). Each curve is made by its kind (CreatePositionCurve and the others, anim_curve.h) and reads
-// itself from the stream (its read slot).
+// The level data gives times in ticks.
+#define ANIMATION_SECONDS_PER_TICK (1.0f / 60.0f)
+
+// The curves of one object's pose; null for a part the track leaves alone.
 struct AnimationTrack {
-    s32 target;             // the id of the object it poses
+    s32 targetId;
     PositionCurve* pos;
     RotationCurve* rot;
     ScaleCurve* scale;
-    ScalarCurve* chainTwist; // the twist of the object's two-segment chain (LinkRecord::angle, only
-                            // with LINK_TWO_SEGMENT_CHAIN): SolveTwoBoneChain turns the bent chain by
-                            // it about the line from its upper joint to the target (the bend itself
-                            // comes from the segment lengths). GetTrackValue gives it,
-                            // ApplyPoseSourceRotation moves the link toward it with the rotation, and
-                            // a blend mixes it as an angle (EvaluateAngleBlendCurve)
+    ScalarCurve* chainTwist;    // the twist of the object's two-segment chain (LinkRecord::chainTwist)
     s32 morphCount;
-    ScalarCurve** morph;    // one scalar curve per morph channel, or 0 (PlacedObjectModel::currentValues)
+    ScalarCurve** morphs;       // the weight of each morph channel of its model
 };
 
-// The payloads ReadAnimationEvents reads into front memory for the kinds whose arguments do not fit
-// a word (AnimEvent::firstArg), and RunAnimationEvent reads.
+// The flags of a track in the level data: the curves that follow, in this order.
+enum AnimationTrackStreamFlag {
+    TRACK_STREAM_POSITION = 0x01,
+    TRACK_STREAM_ROTATION = 0x02,
+    TRACK_STREAM_SCALE = 0x04,
+    TRACK_STREAM_CHAIN_TWIST = 0x08,
+    TRACK_STREAM_MORPHS = 0x10,
+    TRACK_STREAM_ROOT_MOTION = 0x20,    // Animation::rootMotionTrack
+};
 
-// The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives, then
-// the distance range over which the player slows down as the driven object strays from its track
-// (GetDriveFalloffScale).
-struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
+// ---------------------------------------------------------------------------------------------
+// The events. Their arguments that do not fit in the two words of an AnimEvent are in a record of their own.
 
-// The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
-// each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
+// ANIM_EVENT_DRIVE_POSITION and ANIM_EVENT_DRIVE_ROTATION: the player slows down as this object falls behind
+// its track, from nearDistance on, the most at farDistance.
+struct EventDrive {
+    s32 objectId;
+    f32 nearDistance;
+    f32 farDistance;
+};
+
+// ANIM_EVENT_PLAY_SOUND: sounds to play one of, never the same twice running.
 #define SOUND_CHOICE_ID_CAPACITY 6
 struct SoundChoice {
     s16 count;
     s16 ids[SOUND_CHOICE_ID_CAPACITY];
-    s16 cur;
-    s16 target;
+    s16 lastIndex;
+    s16 targetId;           // the object it comes from, -1 for the player's
     s32 nearRange;
     s32 farRange;
     f32 pitch;
@@ -60,34 +62,101 @@ struct SoundChoice {
     f32 baseVolume;
 };
 
-// The 0x10-byte payload of kinds 28 and 48: two object ids, then for kind 28 the start time and
-// speed of the animation it starts, for kind 48 a linked object's id and the request's scale.
-struct EventObjectPair {
+// ANIM_EVENT_START_ANIMATION.
+struct EventAnimationStart {
     s32 animationId;
-    s32 targetId;
-    union {
-        f32 startTime;      // kind 28
-        s32 linkedId;       // kind 48
-    };
+    s32 objectId;           // to play it on, or none
+    f32 startTime;
     f32 speed;
 };
 
-// An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
-// words whose meaning the kind gives (RunAnimationEvent runs it). A payload too large for a word is
-// read into front memory and the word points to it, its type chosen by the kind.
+// ANIM_EVENT_SEND_SPAWN_MESSAGE: has an effect spawner spawn at a target, or for none at its parent or itself.
+struct EventSpawnMessage {
+    s32 spawnerId;
+    s32 targetId;
+    s32 linkedObjectId;     // SpawnMessage::linkedObject
+    f32 scale;
+};
+
+// What an event does (RunAnimationEvent), and its arguments. An ON and an OFF kind swap when the player runs
+// backward. "The object" is named by an id in firstArg.
+enum AnimEventKind {
+    ANIM_EVENT_PLAY_SOUND = 0,              // firstArg: a SoundChoice
+    ANIM_EVENT_STOP_SOUND = 1,              // stops the player's looping sound
+    ANIM_EVENT_RESTORE_MUSIC = 2,
+    ANIM_EVENT_SILENCE_MUSIC = 3,
+    ANIM_EVENT_SET_TIME_AND_SPEED = 4,      // firstArg: the player's new time, secondArg: its speed
+    ANIM_EVENT_SET_SPEED = 5,
+    ANIM_EVENT_TRIGGER_STEP_SEQUENCE = 6,
+    ANIM_EVENT_SET_TIME_AND_SPEED_ALT = 7,  // the same as ANIM_EVENT_SET_TIME_AND_SPEED
+    ANIM_EVENT_STOP_PLAYER = 8,
+    ANIM_EVENT_SHOW_OBJECT = 9,             // secondArg: the seconds to fade in, 0 for at once
+    ANIM_EVENT_HIDE_OBJECT = 10,
+    ANIM_EVENT_HOLD_AT_TIME = 11,           // stops the player at the event
+    ANIM_EVENT_PUSH_CAMERA_CONTROLLER = 12, // the object: a camera shot
+    ANIM_EVENT_REMOVE_CAMERA_CONTROLLER = 13,
+    ANIM_EVENT_PAD_SELECT_ON = 14,          // SetAnimationPlayerPadSelect
+    ANIM_EVENT_PAD_SELECT_OFF = 15,
+    ANIM_EVENT_SET_COLLIDER_ANCHORS = 16,   // secondArg: the linear and the angular one's kind, -1 to keep it
+    ANIM_EVENT_SELF_DRIVEN_ON = 17,         // the object steers after its track itself (POSE_SOURCE_MODE_SELF_DRIVEN)
+    ANIM_EVENT_SELF_DRIVEN_OFF = 18,
+    ANIM_EVENT_SCRIPTED_ON = 19,            // takes Sly out of the player's hands; secondArg: set to pose the objects now
+    ANIM_EVENT_SCRIPTED_OFF = 20,
+    ANIM_EVENT_DRIVE_POSITION = 21,         // firstArg: an EventDrive
+    ANIM_EVENT_UNDRIVE_POSITION = 22,
+    ANIM_EVENT_DRIVE_ROTATION = 23,         // firstArg: an EventDrive
+    ANIM_EVENT_UNDRIVE_ROTATION = 24,
+    ANIM_EVENT_SCREEN_FADE = 25,            // secondArg: a FadeRequest, to load a level
+    ANIM_EVENT_FADE_SKIP = 26,              // the fade for a player who skips the scene
+    ANIM_EVENT_LEVEL_EXIT = 27,
+    ANIM_EVENT_START_ANIMATION = 28,        // firstArg: an EventAnimationStart
+    ANIM_EVENT_SCALE_ON = 29,               // whether the object's track gives its scale
+    ANIM_EVENT_SCALE_OFF = 30,
+    ANIM_EVENT_MORPHS_ON = 31,              // and its morph channel weights
+    ANIM_EVENT_MORPHS_OFF = 32,
+    ANIM_EVENT_START_TIMER = 33,
+    ANIM_EVENT_STOP_TIMER = 34,
+    ANIM_EVENT_APPLY_TRACK_POSITION = 35,   // puts the object at its track's position at once
+    ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
+    ANIM_EVENT_PAD_RECORD_PATTERN = 37,     // shakes the controller
+    ANIM_EVENT_NOTIFY_OBJECT = 38,          // OBJECT_NOTIFY_ANIMATION_MESSAGE; secondArg: its value
+    ANIM_EVENT_MARKER = 39,                 // firstArg: its key; OBJECT_NOTIFY_ANIMATION_MARKER to the player's listeners
+    ANIM_EVENT_SCRIPT_EVENT = 40,           // SCRIPT_EVENT_ANIMATION_SCRIPT
+    ANIM_EVENT_OBJECT_CALLBACK = 41,        // OBJECT_NOTIFY_ANIMATION_OBJECT to the player's listeners
+    ANIM_EVENT_WAIT_FOR_VOICE = 42,         // holds the player here until the voice line is over
+    ANIM_EVENT_STOP_VOICE = 43,
+    ANIM_EVENT_START_VOICE = 44,            // firstArg: a KeyRecord
+    ANIM_EVENT_SELECT_MORPH_PRESET = 45,    // secondArg: the preset's key
+    ANIM_EVENT_CREATE_STATE_WALKER = 46,    // firstArg: the ids of a state graph and an object; secondArg: the state
+    ANIM_EVENT_DESTROY_STATE_WALKER = 47,   // firstArg: the graph's id, secondArg: the object's
+    ANIM_EVENT_SEND_SPAWN_MESSAGE = 48,     // firstArg: an EventSpawnMessage
+    ANIM_EVENT_SHOW_LETTERBOX = 49,
+    ANIM_EVENT_HIDE_LETTERBOX = 50,
+    ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a KeyRecord
+    ANIM_EVENT_SHOW_CREDITS = 52,           // the opening credits
+    ANIM_EVENT_HIDE_CREDITS = 53,
+    ANIM_EVENT_POST_CREDIT_LINE = 54,
+    ANIM_EVENT_ENTER_MEMORY_CARD_CHECK = 55, // puts the element stack in its memory card state
+    ANIM_EVENT_ENTER_TITLE = 56,            // and in its title state
+    ANIM_EVENT_SET_WORLD_BRIGHTNESS = 57,
+    ANIM_EVENT_SET_WORLD_BRIGHTNESS_TARGET = 58,
+    ANIM_EVENT_BIND_PLAYER_COMMANDS = 59,   // the object: a queue of commands for Sly
+};
+
 struct AnimEvent {
     union {
-        f32 f;              // the time, in seconds
+        f32 f;                      // seconds; not used by the start and end events
         s32 i;
     } time;
-    s32 kind;
+    s32 kind;                       // AnimEventKind
     union {
         s32 i;
         f32 f;
-        SoundChoice* sound;         // ANIM_EVENT_PLAY_SOUND
-        EventAttachmentDrive* drive; // ANIM_EVENT_DRIVE_POSITION, ANIM_EVENT_DRIVE_ROTATION
-        EventObjectPair* pair;      // ANIM_EVENT_START_ANIMATION, ANIM_EVENT_SEND_REQUEST
-        KeyRecord* keyRecord;       // ANIM_EVENT_START_VOICE, ANIM_EVENT_QUEUE_MOVIE (ReadOptionalKeyRecord; 0 for none)
+        SoundChoice* sound;
+        EventDrive* drive;
+        EventAnimationStart* animation;
+        EventSpawnMessage* spawn;
+        KeyRecord* keyRecord;       // or null
         struct {
             s16 lo;
             s16 hi;
@@ -96,10 +165,8 @@ struct AnimEvent {
     union {
         s32 i;
         f32 f;
-        FadeRequest* fade;          // ANIM_EVENT_SCREEN_FADE, ANIM_EVENT_FADE_SKIP
-        char* caption;              // ANIM_EVENT_POST_CAPTION: the text PostItemColumnEntry posts: in US the string
-                                    // (ReadStreamString), in PAL the text id read into i, which PostItemColumnEntry
-                                    // looks up (GetTextTableEntry)
+        FadeRequest* fade;
+        char* caption;              // the line; in the European version i, the id of its text
         struct {
             s16 lo;
             s16 hi;
@@ -107,159 +174,69 @@ struct AnimEvent {
     } secondArg;
 };
 
-// The stream gives times as counts of 1/60 s ticks.
-#define ANIMATION_SECONDS_PER_TICK (1.0f / 60.0f)
+// ---------------------------------------------------------------------------------------------
+// The animations.
 
-// The bits of a track's flag byte in the stream (LoadAnimation): which curves follow, and the
-// track that goes last.
-enum AnimationTrackStreamFlag {
-    TRACK_STREAM_POSITION = 0x01,
-    TRACK_STREAM_ROTATION = 0x02,
-    TRACK_STREAM_SCALE = 0x04,
-    TRACK_STREAM_CHAIN_TWIST = 0x08,
-    TRACK_STREAM_MORPHS = 0x10,
-    TRACK_STREAM_MOVE_TO_END = 0x20,
-};
-
-// AnimEvent::kind: what RunAnimationEvent does with the event (its comment gives each in full).
-// The paired on/off kinds swap when a player runs backwards over a timed event.
-enum AnimEventKind {
-    ANIM_EVENT_PLAY_SOUND = 0,              // firstArg: a SoundChoice
-    ANIM_EVENT_STOP_SOUND = 1,
-    ANIM_EVENT_RESTORE_MUSIC = 2,
-    ANIM_EVENT_SILENCE_MUSIC = 3,
-    ANIM_EVENT_SET_TIME_AND_SPEED = 4,      // firstArg: time, secondArg: speed
-    ANIM_EVENT_SET_SPEED = 5,
-    ANIM_EVENT_TRIGGER_STEP_SEQUENCE = 6,
-    ANIM_EVENT_SET_TIME_AND_SPEED_2 = 7,    // as 4
-    ANIM_EVENT_STOP_PLAYER = 8,
-    ANIM_EVENT_SHOW_OBJECT = 9,             // secondArg: a fade time, or 0
-    ANIM_EVENT_HIDE_OBJECT = 10,
-    ANIM_EVENT_HOLD_AT_TIME = 11,
-    ANIM_EVENT_PUSH_CAMERA_CONTROLLER = 12,
-    ANIM_EVENT_REMOVE_CAMERA_CONTROLLER = 13,
-    ANIM_EVENT_PAD_SELECT_ON = 14,
-    ANIM_EVENT_PAD_SELECT_OFF = 15,
-    ANIM_EVENT_SET_COLLIDER_ANCHORS = 16,
-    ANIM_EVENT_FREEZE_ATTACHMENT = 17,      // mode 5
-    ANIM_EVENT_RELEASE_ATTACHMENT = 18,
-    ANIM_EVENT_SCRIPTED_ON = 19,            // the player's state 11
-    ANIM_EVENT_SCRIPTED_OFF = 20,
-    ANIM_EVENT_DRIVE_POSITION = 21,         // firstArg: an EventAttachmentDrive
-    ANIM_EVENT_UNDRIVE_POSITION = 22,
-    ANIM_EVENT_DRIVE_ROTATION = 23,         // firstArg: an EventAttachmentDrive
-    ANIM_EVENT_UNDRIVE_ROTATION = 24,
-    ANIM_EVENT_SCREEN_FADE = 25,            // secondArg: a FadeRequest
-    ANIM_EVENT_FADE_SKIP = 26,
-    ANIM_EVENT_LEVEL_EXIT = 27,
-    ANIM_EVENT_START_ANIMATION = 28,        // firstArg: an EventObjectPair
-    ANIM_EVENT_SCALE_ON = 29,
-    ANIM_EVENT_SCALE_OFF = 30,
-    ANIM_EVENT_MORPHS_ON = 31,
-    ANIM_EVENT_MORPHS_OFF = 32,
-    ANIM_EVENT_START_TIMER = 33,
-    ANIM_EVENT_STOP_TIMER = 34,
-    ANIM_EVENT_APPLY_TRACK_POSITION = 35,
-    ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
-    ANIM_EVENT_PAD_RECORD_PATTERN = 37,
-    ANIM_EVENT_NOTIFY_OBJECT = 38,          // notification 0x12
-    ANIM_EVENT_MARKER = 39,                 // firstArg: a key; callbacks 0x13
-    ANIM_EVENT_SCRIPT_EVENT = 40,           // script event 0xA
-    ANIM_EVENT_OBJECT_CALLBACK = 41,        // firstArg: an object id; callbacks 0x15
-    ANIM_EVENT_WAIT_FOR_VOICE = 42,
-    ANIM_EVENT_STOP_VOICE = 43,
-    ANIM_EVENT_START_VOICE = 44,            // firstArg: a key record read from the stream, its voice line (StartStreamVoice)
-    ANIM_EVENT_SELECT_VALUE_ENTRY = 45,
-    ANIM_EVENT_CREATE_STATE_WALKER = 46,
-    ANIM_EVENT_DESTROY_STATE_WALKER = 47,
-    ANIM_EVENT_SEND_REQUEST = 48,           // firstArg: an EventObjectPair
-    ANIM_EVENT_SHOW_LETTERBOX = 49,         // ShowLetterbox
-    ANIM_EVENT_HIDE_LETTERBOX = 50,         // HideLetterbox
-    ANIM_EVENT_QUEUE_MOVIE = 51,            // firstArg: a block read from the stream
-    ANIM_EVENT_RESIZE_CAPTIONS = 52,
-    ANIM_EVENT_CLEAR_CAPTIONS = 53,
-    ANIM_EVENT_POST_CAPTION = 54,
-    ANIM_EVENT_ENTER_MEMORY_CARD_CHECK = 55, // the element stack into its memory card state (the front end's level, at boot)
-    ANIM_EVENT_ENTER_TITLE = 56,            // the element stack into its title state, resuming to it
-    ANIM_EVENT_SET_WORLD_BRIGHTNESS = 57,        // the value and its target
-    ANIM_EVENT_SET_WORLD_BRIGHTNESS_TARGET = 58,
-    ANIM_EVENT_BIND_PLAYER_COMMANDS = 59,
-};
-
-// An animation's end mode (Animation::endMode): what a player does past either end.
+// What a player does at either end of its animation.
 enum AnimationEndMode {
-    ANIM_END_HOLD = 0,      // stop at the end
-    ANIM_END_LOOP = 1,      // wrap around
-    ANIM_END_PING_PONG = 2, // bounce back, reversing the speed
+    ANIM_END_HOLD = 0,      // stays there
+    ANIM_END_LOOP = 1,
+    ANIM_END_PING_PONG = 2, // turns back
 };
 
-// SeekAnimationPlayer's modes: what the time is measured from.
+// What the time given to SeekAnimationPlayer is counted from.
 enum AnimationSeekMode {
-    ANIM_SEEK_ABSOLUTE = 0,           // the time itself
-    ANIM_SEEK_RELATIVE = 1,           // from the current time
-    ANIM_SEEK_FROM_END = 2,           // from the animation's length
-    ANIM_SEEK_FROM_END_WITH_EVENTS = 3, // the same, running the seek events passed
+    ANIM_SEEK_ABSOLUTE = 0,
+    ANIM_SEEK_RELATIVE = 1,             // the player's time
+    ANIM_SEEK_FROM_END = 2,
+    ANIM_SEEK_FROM_END_WITH_EVENTS = 3, // the same, running the events passed (RunSeekAnimationEvents)
 };
 
-// 0x83: an animation. LoadAnimation reads it: the id of its subject, the length in seconds, the
-// target ids, the tracks and the three event lists (startCount .. endList), then its
-// properties (object_host_functions.cpp's descriptors 178 to 189 set the fields from endMode on).
 struct Animation : BaseObject {
-    f32 length;             // seconds (the stream's 1/60 s count times 1/60)
-    s32 trackCount;         // the tracks the players bind (movedTrack, when set, follows them)
+    f32 length;             // seconds
+    s32 trackCount;
     AnimationTrack* tracks;
-    s32 subjectId;          // the id of the object it is played on, or -1: an auto-started player is
-                            // made for the object of that id (PlayAutoStartAnimation), a state graph's
-                            // first walker too (CreateInitialStateWalker), and an object starting it binds
-                            // the tracks with that target id to itself (PlayStartAnimation)
-    s32 endMode;            // ANIM_END_HOLD, ANIM_END_LOOP or ANIM_END_PING_PONG (ApplyAnimationLoopMode)
-    s32 autoStart;          // set, its start (StartAnimation) queues PlayAutoStartAnimation, which
-                            // plays it from 0 at speed 1
-    s32 padSelect;          // its players take the world's pad-select flag (SetAnimationPlayerPadSelect)
-    s32 frameStepClock;     // set, its players run on the frame-step clock (World::listedAnimationPlayers,
-                            // UpdateWorldStepClock), as PlacedObject::frameStepClock; else on the game clock
-    s32 startCount;         // the list that runs when it starts
-    AnimEvent* startList;
-    s32 timedCount;         // the timed list
-    AnimEvent* timedList;
-    s32 endCount;           // the list that runs when it ends
-    AnimEvent* endList;
-    ObjectList players;     // the list of its animation players, linked at AnimationPlayer::animNext (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerForObject walks it)
-    s32 key;                // the sort key a player's track attachments are given (CreateAnimationPlayer):
-                            // a higher key comes first in the owner's attachments, so its pose wins;
-                            // StartAimBlendGrid makes its blend's 0 one 1
-    f32 speedScale;         // 1 by default; handed to each player as its speed scale
-    QuadraticCurve assistSpeedCurve; // the players' speed factor as a quadratic in the level's assist
-                            // level (c[0] + a (c[1] + a c[2]); 1, 0, 0 by default), StartAnimation evaluates it
+    s32 subjectId;          // the object it is played on, -1 for none; when another object plays it, that one
+                            // takes the subject's track
+    s32 endMode;            // AnimationEndMode
+    s32 autoStart;          // played as soon as the level starts
+    s32 padSelect;          // its players take the world's pad select flag (SetAnimationPlayerPadSelect)
+    s32 frameStepClock;     // its players run on the frame-step clock, not the game clock
+    s32 startEventCount;
+    AnimEvent* startEvents;
+    s32 timedEventCount;
+    AnimEvent* timedEvents; // in order of time
+    s32 endEventCount;
+    AnimEvent* endEvents;
+    ObjectList players;     // the players playing it (AnimationPlayer::animNext)
+    s32 sortKey;            // PoseSource::key of its tracks' pose sources: the highest one's pose is taken
+    f32 speedScale;
+    QuadraticCurve assistSpeedCurve; // the speed for the level's assist level, given to players who keep failing
     u8 assistReserved[4];
-    f32 assistSpeedMin;     // the factor is clamped to these (0 and 1 by default)
+    f32 assistSpeedMin;     // the bounds of what the curve gives
     f32 assistSpeedMax;
-    f32 assistSpeed;        // the factor StartAnimation worked out; every player's speed is its own
-                            // times speedScale times this (SetAnimationPlayerSpeed, SampleAnimationFrameChain)
-    AnimationTrack* movedTrack; // the track MoveAnimationTrackToEnd moved past the counted ones: the
-                            // root motion of the object that plays it (stream flag TRACK_STREAM_MOVE_TO_END,
-                            // MoveObjectAnimationTrackToEnd); a player gives it only scale and morphs, and
-                            // the agents and the player read its position curve for their own movement
-    s32 targetCount;
-    s32* targets;           // ids of objects whose trees the tracks' targets are searched in next
+    f32 assistSpeed;        // what it gave when the level started; a player's speed is multiplied by it too
+    AnimationTrack* rootMotionTrack; // the subject's own track, kept after the counted ones. Its position is
+                            // not given to the subject, which moves itself by it (MakeRootMotionTrack); null
+                            // when the subject is moved like the other objects
+    s32 searchRootCount;
+    s32* searchRootIds;     // the objects under which the tracks' targets are looked for
     u8 reserved[8];
 };
 
-// 0x84: the combined blend of several animations, which BuildCombinedBlendAnimation makes (its
-// tracks' curves mix the items' curves) and SetBlendItemWeights reweights.
+// A blend of animations (BuildCombinedBlendAnimation).
 struct BlendAnimation : Animation {
-    s32 itemStride;         // the bytes from one item to the next
+    s32 itemStride;
     s32 itemCount;
-    u8* itemWeights;        // the items, itemCount of them itemStride bytes apart, each a BlendEntry first
-                            // (BuildCombinedBlendAnimation's items; SetBlendItemWeights copies new ones in)
+    u8* items;              // a copy of the owner's items, itemStride bytes apart, each a BlendEntry first
     s32 sequenceCount;
-    BlendSequence* sequences; // the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
+    BlendSequence* sequences;
     u8 reserved[12];
 };
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];
 typedef char check_Animation[sizeof(Animation) == 0xB0 ? 1 : -1];
 typedef char check_BlendAnimation[sizeof(BlendAnimation) == 0xD0 ? 1 : -1];
-typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
+typedef char check_AnimationTrack[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
 #endif

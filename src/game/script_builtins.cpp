@@ -1324,7 +1324,7 @@ ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* sco
     return result;
 }
 
-// (eval expression): evaluates a value as an expression, in the scope of the call.
+// (evaluate expression): evaluates a value as an expression, in the scope of the call.
 ScriptValue EvalScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1853,7 +1853,7 @@ ScriptValue MakeScriptUprightMatrix(s32 count, ScriptValue* args, ScriptScope* s
     return result;
 }
 
-// (eval-quadratic coefficients x), the coefficients a quadratic or a triple.
+// (evaluate-quadratic coefficients x), the coefficients a quadratic or a triple.
 ScriptValue EvalScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1862,7 +1862,7 @@ ScriptValue EvalScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope
     return result;
 }
 
-// (eval-clamped-quadratic coefficients range x): the quadratic's value kept in the range, a pair.
+// (evaluate-clamped-quadratic coefficients range x): the quadratic's value kept in the range, a pair.
 ScriptValue EvalScriptClampedQuadratic(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;

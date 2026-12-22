@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_001B5588	CopyVec3	copies the three floats at +0, +4 and +8 of its second argument into its first
 func_001B55A8	CopyVec2	copies the two floats at +0 and +4 of its second argument into its first
-func_001B55C0	UpdateTriangleAnimatorCursor	slot 4 of the triangle animator method table g_triangleAnimatorMethods: finds where the segment between two linked objects' points crosses the triangle strip of its points, takes the texture coordinates there and eases the cursor's u and v toward them within the clamps
+func_001B55C0	AimEyeAnimator	slot 4 of g_eyeAnimatorMethods, the animator of an eye's pupil: finds where the segment between the owner's two linked objects, the eye's center and what it looks at (LinkRecord flag 0x40), crosses the triangle strip of its points, takes the texture coordinates there and eases the cursor's u and v toward them within the limits
 func_001B5B58	MapAsciiToShiftJis	maps one byte of a string to a 16-bit character code by its range (the punctuation from 0x20 up first); ConvertStringToShiftJis calls it for each byte
 func_001B5C40	ConvertStringToShiftJis	maps each byte of a string through MapAsciiToShiftJis, swaps the two bytes of the result into a 16-bit unit and ends the output with 0
 func_001B5CD8	StartSkyDome	slot 16 (start) of class 0x54: StartPlacedObject, then clears flag bits 40 and 41 and sets bit 40

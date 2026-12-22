@@ -11,7 +11,7 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-struct AnimRecord;          // cursor_animator.h
+struct Material;          // cursor_animator.h
 struct StripUnpack;         // placed_model_parts.h
 struct StripExtra;          // model_build.h
 struct Oscillator;          // oscillator.h
@@ -31,7 +31,7 @@ struct ModelPartFade {
 // (ReadPlacedObjectModel), kept on the model's list; a copied model's records point at the copy's
 // parts (CopyAttachmentBlock). Once attached to the oscillator its id names (StartAttachments,
 // AttachPartToOscillator) the record is also on that oscillator's list, through oscillatorNext:
-// the oscillator moves the part's vertices, each weighed by weightMode (RefreshOscillatorFrames).
+// the oscillator moves the part's vertices, each weighed by weightMode (RefreshOscillatorVertexTerms).
 // A placed object an oscillator moves holds its record first in PlacedObjectModel::links, and its
 // readers take the oscillator from the record's owner.
 struct ModelLink {
@@ -54,9 +54,9 @@ struct ModelLink {
     f32 startWeight;
     Mat4A frame;            // the part's frame, a 4x4 matrix: the weight axis is taken back through
                             // its inverse, and with the part's matrix it gives the vertices' frame
-                            // (RefreshOscillatorFrames)
+                            // (RefreshOscillatorVertexTerms)
     ModelLink* next;        // the model's list
-    ModelLink* oscillatorNext; // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
+    ModelLink* oscillatorNext; // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorVertexTerms)
 };
 
 typedef char check_ModelLink[sizeof(ModelLink) == 0x90 ? 1 : -1];
@@ -72,7 +72,7 @@ struct ModelStrip {
     Vec4 pos;               // the center of its bounding sphere (w unused)
     f32 radius;
     u32 litScale;           // a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
-    AnimRecord* mesh;       // its mesh record (g_animRecords); the kind picks the builder and the draw
+    Material* mesh;       // its mesh record (g_materials); the kind picks the builder and the draw
     StripUnpack* unpack;    // the VU addresses its packets unpack to (in its first packet)
     StripExtra* extra;      // a linked part's pointers into the packets
     s32 nbones;             // the bones that move it (0 to 4)
@@ -133,7 +133,7 @@ struct ModelPart {
     u32 flags;              // ModelPartFlag bits: the projectors' kinds that reach it, and the draw header's last word
     ModelPartFade* fade;    // a fade by how squarely the camera sees it, or 0
     s32 cameraFacing;       // nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
-    CursorAnimator* animator; // read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
+    MaterialAnimator* animator; // read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
     f32 fogStrength;        // the factor of the camera's fog strength for the part (ComputeCameraFogTerms)
     union {
         Vec4U fog;          // the part's fog terms, computed when it is read, copied whole into the draw's header

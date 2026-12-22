@@ -9,8 +9,8 @@
 // collider falling in faster than 100 makes a splash sound and a splash effect where it crossed the
 // surface, and colliders moving through it keep splashing (SpawnSurfaceContactEffects). The player
 // whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
-// Safety page or a Lucky Charm survives (he is put back at one of trackedNodes,
-// ReturnPlayerToTrackedNode) and which otherwise drowns him; swimming, a force holds him at the
+// Safety page or a Lucky Charm survives (he is put back at one of returnPoints,
+// ReturnPlayerFromHazard) and which otherwise drowns him; swimming, a force holds him at the
 // surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the code
 // names none of these] Its list of the colliders floating in it (floaters, each link also in the
 // floater's list at Collider::attached) and itself are registered with the world as one group
@@ -40,7 +40,7 @@ struct LiquidVolume : Collider {
     s32 splashBurstEnabled; // 1 at set-up: a fast one throws droplets up too
     s32 drownsPlayer;       // nonzero (the class default), the player whose feet are inside its plane tree is
                             //        handed a HIT_KIND_WATER hit (UpdatePlayerWaterContact)
-    HazardReturnPoints trackedNodes; // the places the player is put back at after that hit (InitLiquidVolume)
+    HazardReturnPoints returnPoints; // the places the player is put back at after that hit (InitLiquidVolume)
 };
 
 typedef char check_LiquidVolume[sizeof(LiquidVolume) == 0x6B0 ? 1 : -1];

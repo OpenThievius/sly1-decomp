@@ -403,14 +403,14 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
 // The decoy's mesh follows the matrix attachment that animates it.
 void ComputeDecoyWorldFrame(Decoy* self)
 {
-    if (self->matrixAttachment) {
+    if (self->scaleSource) {
         Mat3 world;
         Mat3 frame;
         Mat3 copyA;
         Mat3 copyB;
         ComputePlacedObjectWorldFrame(self);
-        Attachment* src = self->matrixAttachment;
-        src->vt->getMatrix(src, &frame);
+        PoseSource* src = self->scaleSource;
+        src->vt->getScaleMatrix(src, &frame);
         u128 row0 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[0]));
         u128 row1 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[1]));
         u128 row2 = Vu0::RotateXyz(self->worldRot, Vu0::Q(frame.r[2]));
