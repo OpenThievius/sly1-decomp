@@ -459,7 +459,7 @@ s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 0.05f * 0.05f;
 }
 
-static inline void SetDefaultOrientationMode(PlacedObject* self, s32 mode) { self->defaultOrientationMode = mode; }
+static inline void StoreDefaultOrientationMode(PlacedObject* self, s32 mode) { self->defaultOrientationMode = mode; }
 static inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 
 // Sets a placed object up: its lists, the culling modes of a root or a child, no fade, every
@@ -480,7 +480,7 @@ void InitPlacedObject(PlacedObject* self)
     self->fadeDistanceFar = FADE_DISTANCE_UNSET;
     self->visibilityMask = ALL_VISIBILITY_BITS;
     self->fadeDistanceNear = FADE_DISTANCE_UNSET;
-    SetDefaultOrientationMode(self, POSE_SOURCE_MODE_UNSET);
+    StoreDefaultOrientationMode(self, POSE_SOURCE_MODE_UNSET);
     self->defaultPositionMode = POSE_SOURCE_MODE_UNSET;
     self->positionSpring = &g_defaultPositionSpring;
     self->velocitySpring = &g_defaultVelocitySpring;

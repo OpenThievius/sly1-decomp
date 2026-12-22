@@ -1616,7 +1616,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
     *out = acceleration;
 }
 
-static inline s32 IsSpinNegligible(const Vec4& spin)
+static inline s32 IsPoseSpinNegligible(const Vec4& spin)
 {
     return fabsf(Vu0::ToFpuFloat(Vu0::Q(spin))) < POSE_EPSILON
         && fabsf(Vu0::ToFloatY(Vu0::Q(spin))) < POSE_EPSILON
@@ -1725,7 +1725,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
     case POSE_SOURCE_MODE_TIMED_BLEND: {
         f32 left = self->endTime - now;
         if (left <= dt) {
-            if (IsSpinNegligible(sourceSpin)) {
+            if (IsPoseSpinNegligible(sourceSpin)) {
                 owner->rot = sourceRot;
                 owner->angularVelocity = g_zeroVector;
             } else {

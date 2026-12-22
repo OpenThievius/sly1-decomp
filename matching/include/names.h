@@ -494,10 +494,6 @@
 #define g_baseReaderMethods                        D_00249D80
 #define g_memoryReaderMethods                      D_00249D98
 #define g_storedPointStartDistance                 D_00249DD0
-#define g_discPathRootPrefix                       D_00249E20
-#define g_discPathFormat                           D_00249E28
-#define g_discDevicePrefix                         D_00249E30
-#define g_emptyPathPrefix                          D_00249E38
 #define g_unusedSpanLimit                          D_00249E48
 #define g_defaultChickenHuntTuning                 D_00249F00
 #define g_packetWriterVtable                       D_0024A0E0
@@ -567,7 +563,7 @@
 #define g_dmaStreamSinkMethods                     D_0024B598
 #define g_ringStreamSinkMethods                    D_0024B5B8
 #define g_submarineGunTurnRamp                     D_0024C9C0
-#define g_chestHuntPoseTable                       D_0024C9D0
+#define g_defaultChestHuntTuning                   D_0024C9D0
 #define g_unusedKanjiTag                           D_0024D278
 #define g_sneakNoteSteps                           D_0024D2A8
 #define g_sneakNoteStepRows                        D_0024D350
@@ -793,7 +789,7 @@
 #define g_pickupOrbitTarget                        D_00261A00
 #define g_pickupRollRamp                           D_00261A10
 #define g_pickupOrbitRamps                         D_00261A20
-#define g_pickupTouchRadius                        D_00261A50
+#define g_pickupCollectRadius                      D_00261A50
 #define g_pickupGlintInterval                      D_00261A54
 #define g_pickupFacingDirection                    D_00261A60
 #define g_charmPushOffOffset                       D_00261A70

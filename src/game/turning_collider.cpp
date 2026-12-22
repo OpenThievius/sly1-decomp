@@ -104,7 +104,7 @@ void StartCharacter(Character* self)
 }
 
 // Whether the arms' chains keep the hands within their reach (SolveTwoBoneChain pulls a hand back when
-// it is too far from the shoulder) or let the hands go where they are put, as on a meshMotion.
+// it is too far from the shoulder) or let the hands go where they are put, as on a hook.
 void SetCharacterArmReachLimit(Character* self, s32 limit)
 {
     PlacedObject* rightHand = self->rightHand;

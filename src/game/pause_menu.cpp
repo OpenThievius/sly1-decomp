@@ -1046,7 +1046,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
     self->open = open;
 }
 
-static inline void ReloadLevel(s32 showLives, s32 fadeStyle)
+static inline void ReloadLevelWithFade(s32 showLives, s32 fadeStyle)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -1063,7 +1063,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
     if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_TREASURE_IN_THE_DEPTHS) {
         if (restart != 0) {
-            ReloadLevel(0, fadeStyle);
+            ReloadLevelWithFade(0, fadeStyle);
         } else {
             BaseObject* manager = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CLASS_CHEST_HUNT_MANAGER, NULL);
             SetChestHuntState((ChestHuntManager*)manager, CHEST_HUNT_STATE_DONE);
@@ -1071,7 +1071,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
         return;
     }
     if (restart != 0) {
-        ReloadLevel(1, fadeStyle);
+        ReloadLevelWithFade(1, fadeStyle);
     } else {
         BeginLevelExit(0, fadeStyle);
     }

@@ -486,10 +486,6 @@ D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad
 D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
 D_00249D98	g_memoryReaderMethods	the vtable of MemoryReader (include/memory_reader.h), stored in the reader FillRingBufferFromMemory builds; entry 1 is ReadMemoryReader
 D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
-D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDiscPath copies to the start of its buffer before appending the name
-D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
-D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
-D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
 D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindFirstColliderOnSegment loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
 D_00249F00	g_defaultChickenHuntTuning	the ChickenHuntTuning InitChickenHuntManager copies into both tunings: at most 8 to 6 chickens out, a chicken every 0.3-0.6 to 0.8-1.3 s, roosters past 30% of the goal
 D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
@@ -559,7 +555,7 @@ D_0024B3E8	g_iconSysFileName	"icon.sys": the name WriteMemoryCardSaveHeader join
 D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA channel (include/stream_sink.h, TransferSink)
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
 D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with
-D_0024C9D0	g_chestHuntPoseTable	pose table InitChestHuntManager copies into the controller after the base set-up
+D_0024C9D0	g_defaultChestHuntTuning	the ChestHuntTuning (chest, crab and bonus counts, delays and speeds, each a range and a curve) InitChestHuntManager copies into both of its tunings
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
@@ -785,7 +781,7 @@ D_002619F0	g_pickupFallAcceleration	vector (0, 0, -2250, 0) SetPickupState store
 D_00261A00	g_pickupOrbitTarget	vector (angle slot, 75, 85) the target of the cylindrical position MovePickup approaches in state 4 (the angle slot is replaced by the lead's heading, the others are radius and height)
 D_00261A10	g_pickupRollRamp	ramp profile (10, 0, 0.25, 0) MovePickup passes to ApproachAngleWithRamp to bring the roll f35C to 0 in state 4
 D_00261A20	g_pickupOrbitRamps	three ramp profiles of four floats MovePickup passes to ApproachValueClampingVelocity, one for each of angle, radius and height of the state-4 orbit
-D_00261A50	g_pickupTouchRadius	300.0: CollectPickupNearPlayer compares the squared distance to the active collider's object with its square
+D_00261A50	g_pickupCollectRadius	300.0: CollectPickupNearPlayer compares the squared distance to the active collider's object with its square
 D_00261A54	g_pickupGlintInterval	1.0: UpdatePickup requires more than this many seconds since f330 before a random facing change fires
 D_00261A60	g_pickupFacingDirection	vector (1, 1, 0, 0) UpdatePickup transforms to world space and dots with the camera's f90 row to see whether the notifier faces away
 D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the active object's rotation, adds to its velocity and passes to the descriptor's setVelocity (slot 32) before entering state 3
