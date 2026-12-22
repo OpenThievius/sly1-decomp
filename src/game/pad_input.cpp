@@ -73,7 +73,7 @@ enum PadReportByte {
 
 // ShowPasswordMessage: what it takes to see the password, the byte it is scrambled with, and how long
 // it stays.
-#define PASSWORD_LEVEL LEVEL_ID(4, 0)      // A Perilous Ascent
+#define PASSWORD_LEVEL LEVEL_A_PERILOUS_ASCENT
 #define PASSWORD_GOALS (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)
 #define PASSWORD_COINS 99
 #define PASSWORD_LIVES 0

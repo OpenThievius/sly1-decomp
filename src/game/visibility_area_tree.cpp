@@ -17,7 +17,6 @@
 enum VisibilityLeafBits {
     VISIBILITY_LEAF = 0x80000000,
     VISIBILITY_LEAF_AREAS = 0x7FFFFFFF,
-    VISIBILITY_ALL_AREAS = 0x0FFFFFFF,  // what a level without areas gives
 };
 
 // Sets the object up as its world's tree.

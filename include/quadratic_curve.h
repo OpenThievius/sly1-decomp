@@ -8,6 +8,12 @@
 struct QuadraticCurve {
     f32 c[3];
 
+    void Set(f32 constant, f32 linear, f32 quadratic)
+    {
+        c[0] = constant;
+        c[1] = linear;
+        c[2] = quadratic;
+    }
     f32 Eval(f32 t) { return c[0] + t * (c[1] + t * c[2]); }
 };
 

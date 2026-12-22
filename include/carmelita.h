@@ -8,11 +8,11 @@
 #include "collider.h"
 #include "ramp_profile.h"
 #include "sound_level.h"
-struct BufferedStream;
-struct ObjectPool;      // object_pool.h
-struct ObjectNotice;    // object_message.h
-struct StateGraph;      // state_graph.h
 
+struct BufferedStream;
+struct ObjectPool;             // object_pool.h
+struct ObjectNotice;           // object_message.h
+struct StateGraph;             // state_graph.h
 struct CarmelitaPerchZone;
 struct CarmelitaAttackPattern; // carmelita_attack_pattern.h
 

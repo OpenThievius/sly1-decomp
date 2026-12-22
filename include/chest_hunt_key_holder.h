@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// ChestHuntKeyHolder (descriptor g_chestHuntKeyHolderClass, 0x570 bytes), what holds the treasure
-// key of Treasure in the Depths: once every chest is opened it opens, lets the key go and flies it
-// to the submarine (chest_hunt.cpp).
+// ChestHuntKeyHolder (g_chestHuntKeyHolderClass), what holds the treasure key of Treasure in the
+// Depths: once every chest is opened it opens, lets the key go and flies it to the submarine
+// (chest_hunt.cpp).
 #ifndef CHEST_HUNT_KEY_HOLDER_H
 #define CHEST_HUNT_KEY_HOLDER_H
 
 #include "collider.h"
 
-struct ChestHuntManager;  // chest_hunt_manager.h
-struct TriggeredEffect;      // transform_object.h
+struct ChestHuntManager; // chest_hunt_manager.h
+struct TriggeredEffect;  // transform_object.h
 
 struct ChestHuntKeyHolder : Collider {
     s32 state;              // a ChestHuntKeyHolderState (chest_hunt.cpp), -1 at set-up

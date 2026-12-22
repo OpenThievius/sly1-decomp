@@ -6,12 +6,12 @@
 #include "common.h"
 
 struct ScriptBindingList; // script_value.h
-struct ScriptScope;         // script_builtin.h
+struct ScriptScope;       // script_builtin.h
 
 struct BaseObject;
-struct PlacedObject;        // placed_object.h: the class with children, so every parent is one
-struct World;               // world.h: the level every object lives in
-struct BufferedStream;      // buffered_stream.h
+struct PlacedObject;    // placed_object.h: the class with children, so every parent is one
+struct World;           // world.h: the level every object lives in
+struct BufferedStream;  // buffered_stream.h
 
 // A list linked through its elements (object_list.cpp; list_walk.h walks one). The same functions
 // serve lists of every kind of element: SetListLinkOffset gives each list the place of its link in
@@ -42,12 +42,12 @@ struct ObjectCallback {
     ObjectCallback* next;
 };
 
-// The object group (ObjectGroup) an object is a member of, by the group's cell for it (ObjectGroupMember,
-// object_group.h). The object answers to the group's id as well as its own, and the finders treat
+// The object group (ObjectGroup) an object is a member of, by the group's record of it
+// (ObjectGroupMember, object_group.h). The object answers to the group's id as well as its own, and the finders treat
 // the group as one instance: they find its members by the group's id, and a search from outside
 // does not reach into it.
 struct ObjectAlias {
-    BaseObject* member;     // the member the cell was made for; another object when this one is a copy
+    BaseObject* member;     // the member the record was made for; another object when this one is a copy
     s32 id;                 // the group's id
 };
 
@@ -72,7 +72,7 @@ typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
 #define OBJECT_DESCRIPTOR_SLOTS \
     ObjectFn init;                  /* set up a new, zeroed object: the class defaults, then into the parent's list */ \
     ObjectFn applyClassDefaults;    /* apply the class's property defaults (g_propertyRegistry) */ \
-    ObjectFn addToParent;           /* into the parent's list, the world's at the top; runs attach when the parent is attached */ \
+    ObjectFn addToParent;           /* into the parent's list, the world's at the top; attach when the parent is attached */ \
     ObjectFn removeFromParent;      /* out of the parent's list; runs detach when attached */ \
     ObjectFn attach;                /* entered the live tree: runs registerInWorld, then notifies OBJECT_NOTIFY_ATTACHED */ \
     ObjectFn detach;                /* left the live tree: runs unregisterFromWorld, then notifies OBJECT_NOTIFY_DETACHED */ \
@@ -132,8 +132,8 @@ typedef char check_BaseObjectDescriptor[sizeof(BaseObjectDescriptor) == 0x80 ? 1
 enum ScriptEvent {
     SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
     SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
-    SCRIPT_EVENT_ACTIVATED = 2,         // the class's own event: activated, grabbed, collected, switched on, hit, a player on its path ...
-    SCRIPT_EVENT_DEACTIVATED = 3,       // its opposite: done, released, dropped, switched off, a player off its path ...
+    SCRIPT_EVENT_ACTIVATED = 2,         // the class's own event: activated, grabbed, collected, switched on, hit
+    SCRIPT_EVENT_DEACTIVATED = 3,       // its opposite: done, released, dropped, switched off
     SCRIPT_EVENT_REGISTERED = 4,        // the object entered the world's lists
     SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
     SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
@@ -159,7 +159,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_TIMELINE_RESTART = 0x1A, // Mz. Ruby's timeline restarts
     SCRIPT_EVENT_TIMELINE_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
     SCRIPT_EVENT_TIMELINE_END = 0x1C,   // the timeline ended
-    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // a teleport volume was touched (the other party's entry)
+    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // a teleport volume was touched, the other object the argument
 };
 
 // The notification kinds (sendNotification, handleNotification and the callbacks): what happened to
@@ -177,15 +177,15 @@ enum ObjectNotification {
     OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
     OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // a collider got into a liquid volume (an ObjectNotice: the volume and the collider)
     OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the collider got out of it (an ObjectNotice, as for CONTACT_BEGAN)
-    OBJECT_NOTIFY_TRIGGER_ON = 0xC, // a trigger activated (msg: the trigger)
-    OBJECT_NOTIFY_TRIGGER_OFF = 0xD, // a trigger deactivated (msg: the trigger)
-    OBJECT_NOTIFY_BROKEN = 0xE,  // a breakable broke open (msg: itself)
-    OBJECT_NOTIFY_RELEASED = 0xF, // an object was released from a breakable (an ObjectNotice: the collider and the object)
+    OBJECT_NOTIFY_TRIGGER_ON = 0xC,     // a trigger activated (msg: the trigger)
+    OBJECT_NOTIFY_TRIGGER_OFF = 0xD,    // a trigger deactivated (msg: the trigger)
+    OBJECT_NOTIFY_BROKEN = 0xE,         // a breakable broke open (msg: itself)
+    OBJECT_NOTIFY_RELEASED = 0xF,       // an object was released from a breakable (an ObjectNotice: the collider and the object)
     OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
     OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (an ObjectNotice: the player and the value)
     OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (an ObjectNotice: the player, the time and the marker's code)
     OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (msg: the walker)
-    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK; an ObjectNotice: the player, the object, the time)
+    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip's ANIM_EVENT_OBJECT_CALLBACK (an ObjectNotice: player, object, time)
     OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (an ObjectNotice: the stop, its old and new state)
     OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)
 };

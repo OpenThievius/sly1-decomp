@@ -54,17 +54,14 @@ void InitObjectPool(ObjectPool* self)
     FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
     launch->rot = g_identityMatrix;
     FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
-    QuadraticCurve* reach = &self->target.reachCurve;
-    reach->c[0] = 0.0f;
-    reach->c[1] = 1.0f;
-    reach->c[2] = 0.0f;
+    self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
     self->target.reachRange.lo = 0.0f;
     self->target.reachRange.hi = OBJECT_POOL_MAX_REACH;
     FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
     self->launch.lifetime = OBJECT_POOL_DEFAULT_LIFETIME;
     self->idsResolved = 0;
     self->target.leadTime.hi = OBJECT_POOL_NO_LEAD_LIMIT;
-    AppendQueuedCall(self->world, (void*)SpawnObjectPoolCopies, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)SpawnObjectPoolCopies, self, 0, 0);
 }
 
 // The pool left the live tree.
@@ -153,7 +150,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             copies = slots - 1;
         }
         if (slots != 0) {
-            entry->objects = (PlacedObject**)AllocateFrontMemory(slots * sizeof(void*));
+            entry->objects = (PlacedObject**)AllocateFrontMemory(slots * sizeof(PlacedObject*));
         }
         entry->objects[entry->total++] = prototype;
         for (s32 j = 0; j < copies; j++) {
@@ -385,6 +382,11 @@ found:
     }
 }
 
+static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 size)
+{
+    MoveMemory(dst, src, size);
+}
+
 // Chooses the object to launch next, if any is free: from the next entry, or the same one when the pool holds
 // it. The object leaves its entry unless the entry keeps its objects.
 void ChooseObjectPoolItem(ObjectPool* self)
@@ -405,8 +407,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
                     }
                     if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_KEEP) == 0) {
                         entry->count--;
-                        void** slot = (void**)(i * sizeof(void*) + (u32)entry->objects);
-                        MoveMemory(slot, slot + 1, (entry->count - i) * sizeof(void*));
+                        MovePoolObjects(&entry->objects[i], &entry->objects[i + 1], (entry->count - i) * sizeof(PlacedObject*));
                     }
                     break;
                 }
@@ -471,7 +472,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
 
     // Put it into the level, in its initial pose when others share it.
     obj->desc->addToParent(obj);
-    SetColliderAnchors((Collider*)obj, 0, NULL, 0, NULL);
+    SetColliderAnchors((Collider*)obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     obj->descriptor()->setPosition(obj, &launchPos);
     obj->descriptor()->setRotation(obj, &launchRot);
     if (pool->share && pool->share->shared != 0) {
@@ -617,10 +618,7 @@ void ResetObjectPoolLaunch(ObjectPool* self)
 void ResetObjectPoolTarget(ObjectPool* self)
 {
     FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
-    QuadraticCurve* reach = &self->target.reachCurve;
-    reach->c[0] = 0.0f;
-    reach->c[1] = 1.0f;
-    reach->c[2] = 0.0f;
+    self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
     self->target.reachRange.hi = OBJECT_POOL_MAX_REACH;
     self->target.reachRange.lo = 0.0f;
 }

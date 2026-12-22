@@ -8,10 +8,10 @@
 #include "collider.h"
 #include "shapes.h"
 #include "value_range.h"
-struct Camera;          // camera.h
 
+struct Camera;          // camera.h
 struct AnimationPlayer; // pose_source.h
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect; // transform_object.h
 struct BufferedStream;
 
 // An aim spot that the explosive's last move went through.
@@ -40,10 +40,9 @@ enum ExplosivePoseMode {
 
 #define EXPLOSIVE_DEBRIS_CAPACITY 16
 
-// 0x3B, an explosive.
 struct Explosive : Collider {
     s32 contactMode;        // ExplosiveContactMode
-    f32 blastTime;          // when it blows; F32_MAX while it was not set off
+    f32 blastTime;          // when it blows; TIME_NEVER while it was not set off
     f32 settleSpeed;        // slower than this, it blows
     f32 blastRadius;
     f32 playerBlastRadius;  // how near Sly must be
@@ -94,7 +93,7 @@ struct ExplosiveShotDescriptor {
 #define SHOT_IGNORED_ID_CAPACITY 4
 #define SHOT_IGNORED_KIND_CAPACITY 4
 
-// 0x3C, a shot that an object pool launches.
+// A shot that an object pool launches.
 struct ExplosiveShot : Explosive {
     f32 initialSpeed;       // the speed Carmelita and Mz. Ruby launch it at
     PlacedObject* anchorObject; // the target, or none for a point in the world
@@ -112,8 +111,8 @@ struct ExplosiveShot : Explosive {
     const ExplosiveShotDescriptor* descriptor() const { return (const ExplosiveShotDescriptor*)desc; }
 };
 
-// 0x3D, the straight shot, which flies without gravity and is steered toward goalVelocity; and 0x3E, the
-// homing shot, which flies a curve into its target.
+// The straight shot (CLASS_STRAIGHT_SHOT), which flies without gravity and is steered toward goalVelocity; and the
+// homing shot (CLASS_HOMING_SHOT), which flies a curve into its target.
 struct SteeredShot : ExplosiveShot {
     f32 glideSpeed;         // a straight shot's speed; the seconds a homing shot takes, or 0 to go by turnRate
     f32 turnRate;           // the most it accelerates sideways
@@ -122,7 +121,7 @@ struct SteeredShot : ExplosiveShot {
     Vec4 goalVelocity;      // the velocity a straight shot keeps, or a homing shot arrives with
 };
 
-// 0x3F, the explosive hat Sly drops with the Mine move.
+// The explosive hat Sly drops with the Mine move.
 struct ExplosiveHat : Explosive {
     f32 startTime;          // when it was dropped
     s32 running;            // it spins and drifts on, until it touches something

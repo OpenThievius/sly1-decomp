@@ -49,7 +49,7 @@ ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } };
 GuardSquad* CreateGuardSquad(void* world)
 {
     GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
-    AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
+    AppendQueuedCall(g_currentWorld, (QueuedCallFn)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }
 
@@ -189,7 +189,7 @@ void QueueGuardSquadUpdate(GuardSquad* self)
         return;
     }
     self->queued = 1;
-    AppendQueuedCall(g_currentWorld, (void*)UpdateGuardSquad, self, -1, 0);
+    AppendQueuedCall(g_currentWorld, (QueuedCallFn)UpdateGuardSquad, self, -1, 0);
 }
 
 PlacedObject* GetGuardSquadTarget(GuardSquad* self)

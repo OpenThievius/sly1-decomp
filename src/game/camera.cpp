@@ -18,6 +18,7 @@
 #include "mesh_hit_entry.h"
 #include "model_part.h"
 #include "vu_programs.h"
+#include "visibility_area_tree.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
 #include "functions/camera_controller.h"
@@ -67,7 +68,6 @@
 #define CAMERA_TRACK_DAMPING -3.5f
 #define CAMERA_SLOW_TRACK_STIFFNESS 1.0f
 #define CAMERA_SLOW_TRACK_DAMPING -10.0f
-#define CAMERA_ALL_AREAS 0x0FFFFFFF
 // A shake start long enough ago that no shake is running.
 #define CAMERA_NO_SHAKE_TIME -10.0f
 // How long a part stays faded once it is out of the way.
@@ -365,7 +365,7 @@ void ResetCamera(Camera* self, s32 placeAtStart)
     SetIdleCameraControllerValue(&self->idleController, 0);
     PushCameraController(self, CAMERA_PRIORITY_IDLE, &self->idleController, NULL, NULL);
     SnapCamera(self, NULL);
-    self->areaMask = CAMERA_ALL_AREAS;
+    self->areaMask = VISIBILITY_ALL_AREAS;
     self->shakeStartTime = CAMERA_NO_SHAKE_TIME;
 }
 

@@ -10,7 +10,7 @@
 struct Animation;
 struct TriggeredEffectGroup;
 struct FaceTreePlane;  // collider.h
-struct SlotMessage;    // object_message.h
+struct ObjectMessage;    // object_message.h
 
 // A position and a rotation, in the parent's frame.
 struct TransformObject : BaseObject {

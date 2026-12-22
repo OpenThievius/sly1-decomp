@@ -17,6 +17,7 @@
 #include "packet_writer.h"
 #include "scalar_math.h"
 #include "script_collector.h"
+#include "visibility_area_tree.h"
 #include "functions/material.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -50,7 +51,6 @@
 #define LIGHT_EPSILON 0.0001f           // below this an angle, a level or a length counts as zero
 #define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
 #define LIGHT_SPOT_MAX_ANGLE 175.0f
-#define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
 // Where a light's packet puts what its microprogram needs, in the vertex packet's area for the pass:
@@ -169,7 +169,7 @@ void UnregisterObject(BaseObject* self)
 void StartAndDetachObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
-        void (*postLoad)(BaseObject*) = self->desc->postLoad;
+        ObjectFn postLoad = self->desc->postLoad;
         if (postLoad) {
             postLoad(self);
         }
@@ -260,12 +260,11 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     AppendToList(hashList, self);
     self->id = src->id;
     if (src->scriptScope) {
-        ScriptCollector* collector = &g_scriptCollector;
-        SetScriptSweepStart(collector);
+        SetScriptSweepStart(&g_scriptCollector);
         ScriptScope* scopeCopy = NewScriptScope();
         CopyScriptScope(src->scriptScope, scopeCopy);
         self->scriptScope = scopeCopy;
-        AddScriptRootScope(collector, scopeCopy);
+        AddScriptRootScope(&g_scriptCollector, scopeCopy);
     }
     self->alias = src->alias;
 }
@@ -439,7 +438,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 
     QueuedCall* prev = NULL;
     for (QueuedCall* call = self->world->queuedCallHead; call; call = call->next) {
-        if (call->code == (void*)RunScriptEventHandler && call->arg == self) {
+        if (call->fn == (QueuedCallFn)RunScriptEventHandler && call->arg == self) {
             if (call->secondArg == event) {
                 if (event >= SCRIPT_EVENT_AFTER_TOUCH) {
                     return 1;
@@ -493,7 +492,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
         } else {
             argList = 0;
         }
-        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, argList);
+        AppendQueuedCall(self->world, (QueuedCallFn)RunScriptEventHandler, self, event, argList);
     }
 }
 
@@ -532,11 +531,11 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
 }
 
 // Sets one of the object's custom properties to a pair of numbers.
-void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
+void SetCustomObjectPropertyPair(BaseObject* self, s32 key, const ScriptFloatPair* src)
 {
     ScriptValue value;
     ScriptFloatPair* payload = AcquirePairPayload();
-    *payload = *(ScriptFloatPair*)src;
+    *payload = *src;
     SetScriptValuePair(&value, payload);
     SetCustomObjectProperty(self, key, &value);
 }
@@ -581,7 +580,7 @@ void ComputeLightWorldFrame(Light* self)
 {
     ComputePlacedObjectWorldFrame(self);
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Takes the light off the world's list.
@@ -595,7 +594,7 @@ void RemoveLightFromWorldList(Light* self)
 void AddLightToWorldList(Light* self)
 {
     AppendToList(&self->world->lights, self);
-    void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
+    ObjectFn recomputeFrame = self->desc->recomputeFrame;
     if (recomputeFrame) {
         recomputeFrame(self);
     }
@@ -658,7 +657,7 @@ void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1,
 }
 
 // The line of a falloff: 1 at fullAt, 0 at zeroAt.
-void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope)
+void FitFalloffLine(LightFalloff* self, f32* intercept, f32* slope)
 {
     FitLineThroughPoints(self->fullAt, 1.0f, self->zeroAt, 0.0f, intercept, slope);
 }
@@ -757,8 +756,8 @@ void RebuildLightPacket(Light* self)
         BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
         if (self->kind == LIGHT_KIND_SPOT_SQUARE) {
-            FitUnitRampBetweenPair(&self->squareFalloffX, &ramp[0][0], &ramp[1][0]);
-            FitUnitRampBetweenPair(&self->squareFalloffY, &ramp[0][1], &ramp[1][1]);
+            FitFalloffLine(&self->squareFalloffX, &ramp[0][0], &ramp[1][0]);
+            FitFalloffLine(&self->squareFalloffY, &ramp[0][1], &ramp[1][1]);
             ramp[0][2] = 1.0f;
             ramp[1][2] = 0.0f;
         } else {
@@ -766,9 +765,9 @@ void RebuildLightPacket(Light* self)
             ramp[1][0] = 0.0f;
             ramp[0][1] = 1.0f;
             ramp[1][1] = 0.0f;
-            FitUnitRampBetweenPair(&self->roundFalloff, &ramp[0][2], &ramp[1][2]);
+            FitFalloffLine(&self->roundFalloff, &ramp[0][2], &ramp[1][2]);
         }
-        FitUnitRampBetweenPair(&self->range, &ramp[0][3], &ramp[1][3]);
+        FitFalloffLine(&self->range, &ramp[0][3], &ramp[1][3]);
         WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, ramp, LIGHT_VU_MODE_DATA);
         WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &dir, LIGHT_VU_SPOT_DIRECTION);
         WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 4, &view, LIGHT_VU_SPOT_VIEW);
@@ -790,7 +789,7 @@ void SetLightKind(Light* self, s32 kind)
         self->flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     }
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Sets the light's color, given in HSV.
@@ -847,7 +846,7 @@ void SetLightDirection(Light* self, Vec4* dir)
         self->direction = g_unitZVector;
     }
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Sets whether the light moves or changes.
@@ -864,7 +863,7 @@ void SetLightRange(Light* self, LightFalloff* range)
 {
     self->range = *range;
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Sets the spot's angle.
@@ -873,7 +872,7 @@ void SetLightOuterAngle(Light* self, f32 angle)
     self->outerAngle = angle;
     UpdateLightConeTangents(self);
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Sets the angle the spot is at full strength within.
@@ -889,7 +888,7 @@ void SetLightUpVector(Light* self, Vec4* up)
 {
     self->upVector = *up;
     RebuildLightPacket(self);
-    UpdateLightBounds(self);
+    UpdateLightAreaMask(self);
 }
 
 // Works the spot's tangents and falloffs out from its two angles.
@@ -910,14 +909,14 @@ void UpdateLightConeTangents(Light* self)
 
 // Finds the visibility areas a dynamic light reaches: every one when directional, else those its range or a
 // sphere around the spot's cone reaches into.
-void UpdateLightBounds(Light* self)
+void UpdateLightAreaMask(Light* self)
 {
     if (self->dynamic == 0) {
         return;
     }
     switch (self->kind) {
     case LIGHT_KIND_DIRECTIONAL:
-        self->areaMask = LIGHT_ALL_AREAS_MASK;
+        self->areaMask = VISIBILITY_ALL_AREAS;
         break;
     case LIGHT_KIND_POINT:
         QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->areaMask);

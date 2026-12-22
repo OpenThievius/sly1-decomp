@@ -12,6 +12,7 @@
 #include "transform_object.h"
 #include "collider.h"
 #include "value_range.h"
+
 struct BufferedStream;  // buffered_stream.h
 struct Camera;          // camera.h
 struct PlayingSound;    // playing_sound.h

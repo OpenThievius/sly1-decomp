@@ -38,7 +38,7 @@ enum LightGroupFlag {
     LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
 };
 
-// Where a falloff is full and where it reaches zero (FitUnitRampBetweenPair).
+// Where a falloff is full and where it reaches zero (FitFalloffLine).
 struct LightFalloff {
     f32 fullAt;
     f32 zeroAt;
@@ -72,7 +72,7 @@ struct Light : PlacedObject {
     LightFalloff squareFalloffY;
     Vec4 planes[LIGHT_PLANE_COUNT]; // a spot's volume in the world: its four sides, its far and its near plane,
                             // each a unit normal with its distance in w
-    s32 areaMask;           // the visibility areas a dynamic light reaches (UpdateLightBounds)
+    s32 areaMask;           // the visibility areas a dynamic light reaches (UpdateLightAreaMask)
     u8 reservedAfterMask[12];
     union {
         Vec4 axis;          // basis.r[0], the spot's axis

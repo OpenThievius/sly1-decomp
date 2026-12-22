@@ -340,7 +340,8 @@ s32 GetMurrayHitPhase(Murray* self)
 void HandleMurrayNotification(Murray* self, s32 kind, ObjectNotice* notice)
 {
     HandleAgentNotification(self, kind, notice);
-    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && notice->player == self->statePlayer && notice->code == MURRAY_MARKER_LOSE_LIFE) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && notice->player == self->statePlayer
+        && notice->code == MURRAY_MARKER_LOSE_LIFE) {
         LoseLife();
     }
 }

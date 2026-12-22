@@ -173,7 +173,8 @@ void StepBee(Bee* self, f32 dt)
         Vec4 accel;
         // The acceleration that brings its velocity to the arc's one step on.
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
-        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, NULL);
+        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos,
+                                     &self->targetVelocity, &pos, &vel, NULL);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
         Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), Vu0::Scalar(1.0f / dt));
         ClampVectorLength(&accel, &accel, BEE_MAX_STEER_ACCEL);
@@ -318,7 +319,8 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     }
     default: {
         s32 frame = self->frame;
-        if (self->mode == BEE_MODE_PERCH && self->endFrameId != OBJECT_ID_NONE && 1.0f - self->endFrameShare < GetBeeStateFraction(self)) {
+        if (self->mode == BEE_MODE_PERCH && self->endFrameId != OBJECT_ID_NONE
+            && 1.0f - self->endFrameShare < GetBeeStateFraction(self)) {
             frame = self->endFrame;
         }
         self->flyFrames[frame]->descriptor()->applyTransform(self->flyFrames[frame], camera, &params);
@@ -336,7 +338,7 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
             KnockCollider(self, event->strength, &event->pos, &event->velocity);
         }
         if (self->memberGroup) {
-            SlotMessage message;
+            ObjectMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.point = event->pos;
             message.direction = event->velocity;
@@ -444,7 +446,7 @@ void SetBeeState(Bee* self, s32 state)
 // Now and then has the bee's effect spawner emit behind it.
 void EmitBeeEffect(Bee* self)
 {
-    SlotMessage message;
+    ObjectMessage message;
     if (self->spawner && self->nextSpawnTime <= g_gameClock.time) {
         message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         if (self->spawnPoint) {

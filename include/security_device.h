@@ -67,7 +67,6 @@ struct SecurityDeviceDescriptor {
     SecurityDeviceModeFn enterState;
 };
 
-// 0x30, a security device.
 struct SecurityDevice : Collider {
     Alarm* alarm;           // the alarm it sets sounding
     s32 alarmMode;          // SecurityAlarmMode
@@ -111,7 +110,7 @@ struct LaserBeam {
 
 #define LASER_BEAM_CAPACITY 16
 
-// 0x31, a laser: beams that run along path curves.
+// A laser: beams that run along path curves.
 struct Laser : SecurityDevice {
     s32 sensesPlayer;       // 1, a laser that only Sly trips tests him alone, not all that is around its beams
     s32 beamCount;
@@ -120,8 +119,7 @@ struct Laser : SecurityDevice {
     PlacedObject* idleBeamObject; // what its beams are drawn with, in idle mode and in alarm mode
     PlacedObject* alarmBeamObject;
     f32 alarmEndDuration;   // how long it takes to go out in alarm mode
-    Laser* listNext;        // the link in World::lasers
-    u8 reserved2[4];
+    ListLink laserLink;     // its link in World::lasers
     s32 inList;             // it is in that list
     f32 nextTraceTime;
     s32 watchesPlayerOnly;  // only Sly trips it
@@ -129,7 +127,7 @@ struct Laser : SecurityDevice {
     f32 fadeRate;           // the change of fade a second
 };
 
-// 0x32, a searchlight. Its collider is the cone of light, along its x axis.
+// A searchlight. Its collider is the cone of light, along its x axis.
 struct Searchlight : SecurityDevice {
     Collider* alarmModel;   // the light as drawn in alarm mode; itself by default
     PlacedObject* zapBeamObject; // what the zap's beam is drawn with
@@ -154,7 +152,7 @@ struct FrameRange {
     s32 mode;               // FrameRangeMode
 };
 
-// 0x33, an electronic floor sensor of A Rocky Start and Boneyard Casino. It shocks whoever touches it
+// An electronic floor sensor of A Rocky Start and Boneyard Casino. It shocks whoever touches it
 // in alarm mode, and may come on and go out by itself.
 struct FloorSensor : SecurityDevice {
     FrameRange armedFrames;

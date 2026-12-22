@@ -21,7 +21,7 @@
 #include "float_bits.h"
 
 // The quadratic curves that are 0 and 1 all along.
-Vec4 g_zeroCurve = {0};
+Vec4 g_zeroCurve = { 0 };
 Vec4 g_constantOneCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
 ValueRange g_signedUnitRange = { -1.0f, 1.0f };

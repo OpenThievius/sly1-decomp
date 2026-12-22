@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// StateGraph (descriptor g_stateGraphClass, 0x54 bytes), a direct child of the root BaseObject and
-// no class under it: a graph of states (docs/DISC.md). Its own methods are its load method
-// (LoadStateGraph) and its start method (StartStateGraph).
+// StateGraph (g_stateGraphClass): a graph of states, with an animation along each edge, that state
+// walkers (state_walker.h) play their way through (docs/DISC.md).
 #ifndef STATE_GRAPH_H
 #define STATE_GRAPH_H
 
@@ -11,21 +10,20 @@
 // one up) and the state a walker that arrives here as its target heads for next.
 struct GraphState {
     s32 key;
-    s32 nextTarget;         // a state index (a key in the stream, LoadStateGraph), -1 none: the walker stops (StartNextStateWalkerEdge)
+    s32 nextTarget;         // a state index (a key in the stream, LoadStateGraph); -1 for none: the walker
+                            // stops (StartNextStateWalkerEdge)
 };
 
 struct Animation;
 
-// An edge of the graph (0x14 bytes): the animation that plays along it (0 for a jump taken at
-// once), its two states (walked forwards, and backwards too when STATE_EDGE_FLAG_TWO_WAY is set),
-// its flags (state_walker.cpp) and its weight in the random choice among edges on equally short
-// ways (StartNextStateWalkerEdge).
+// An edge of the graph: walked forwards, and backwards too when STATE_EDGE_FLAG_TWO_WAY is set.
 struct StateEdge {
-    Animation* anim;        // its id picks the object the first walker drives (CreateInitialStateWalker)
+    Animation* anim;        // plays along it; null for a jump taken at once. Its id picks the object the
+                            // first walker drives (CreateInitialStateWalker)
     s32 from;               // the state index its animation starts at
     s32 to;                 // the state index its animation ends at
-    u32 flags;
-    f32 weight;
+    u32 flags;              // STATE_EDGE_FLAG_* (state_walker.cpp)
+    f32 weight;             // in the random choice among the edges on equally short ways
 };
 
 struct StateGraph : BaseObject {
@@ -33,7 +31,8 @@ struct StateGraph : BaseObject {
     GraphState* states;     // the state table
     s32 edgeCount;
     StateEdge* edges;
-    s32 createsWalker;              // set, StartStateGraph makes the graph's first walker itself (CreateInitialStateWalker); otherwise its user makes it (CreateStateWalker)
+    s32 createsWalker;      // set, StartStateGraph makes the graph's first walker itself
+                            // (CreateInitialStateWalker); otherwise its user makes it (CreateStateWalker)
     ObjectList walkers;     // its walkers (StateWalker::next, CreateStateWalker)
 };
 

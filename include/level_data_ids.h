@@ -7,10 +7,10 @@
 
 enum LevelDataId {
     // Objects the code creates itself.
-    WORLD_RECORD_ID = 0x003,
-    CAMERA_RECORD_ID = 0x004,
-    EFFECT_OWNER_RECORD_ID = 0x00A,
-    PARTICLE_SYSTEM_RECORD_ID = 0x00B,
+    CREATED_WORLD_ID = 0x003,
+    CREATED_CAMERA_ID = 0x004,
+    CREATED_EFFECT_SYSTEM_ID = 0x00A,
+    CREATED_PARTICLE_SYSTEM_ID = 0x00B,
 
     // Sly's animation of collecting a key, and an agent's.
     KEY_COLLECTED_CLIP = 0x0EF,

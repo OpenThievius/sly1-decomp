@@ -6,7 +6,7 @@
 
 #include "placed_object.h"
 
-struct TransformObject;     // transform_object.h
+struct TransformObject; // transform_object.h
 
 // CarmelitaAttackPattern::pickMode.
 enum AttackPatternPickMode {

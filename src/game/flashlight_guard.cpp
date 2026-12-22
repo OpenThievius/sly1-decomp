@@ -240,7 +240,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             Vu0::Q(boxMin) = Vu0::Min(Vu0::Q(boxMin), Vu0::Q(points[i]));
             Vu0::Q(boxMax) = Vu0::Max(Vu0::Q(boxMax), Vu0::Q(points[i]));
         }
-        GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self,
+        GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (ColliderFilterFn)IsFlashlightSightBlocker, self,
                              &blockerCount, &blockers);
         for (i = 0; i < pointCount; i++) {
             if (!FindFirstColliderOnSegment(0, eye, &points[i], blockerCount, blockers, NULL)) {

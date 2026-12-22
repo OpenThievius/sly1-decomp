@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The main loop with the game's startup, the world's lights sent to VU0 and gathered there for what
-// they reach, and the aim attachment's helpers.
+// they reach, and the pose source that aims an object at a target.
 #include "common.h"
 #include "controllable.h"
 #include "functions/collider.h"
@@ -310,7 +310,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
     return brightestTone;
 }
 
-// Starts the attachment with no target and an aim that follows one straight, without limits on the yaw.
+// Sets the pose source up with no target and an aim that follows one straight, without limits on the yaw.
 void InitAim(TargetAimPoseSource* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
@@ -348,8 +348,8 @@ PlacedObject* ResolveAimTarget(TargetAimPoseSource* self)
     return (PlacedObject*)self->target;
 }
 
-// Takes the attachment's near key while the target is within its aim range, which also keeps the
-// owner awake, and its far key beyond; a new key means the owner's attachments are sorted again.
+// Takes its near key while the target is within its aim range, which also keeps the owner awake, and its
+// far key beyond; a new key means the owner's pose sources are sorted again.
 void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
@@ -372,7 +372,7 @@ void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
 
 // The rotation that aims the owner at where the target will be dt from now, each angle through its
 // curve and limits. A held aim keeps the owner's rotation; a target out of range turns it back to
-// its initial one. The attachment turns it only: the offset is zero.
+// its initial one. It only turns the owner: the offset is zero.
 void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
 {
     Vec4 pos;

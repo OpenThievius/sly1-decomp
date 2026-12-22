@@ -65,7 +65,7 @@ func_001F0AE0):
   (`if (strip->extra != 0) { StripOscillation* e = strip->extra;`) adds the one insn the table
   needed: cse leaves the second load, and later passes delete it.
 - **Two spill slots swapped, read off the formula before any compile** (2026-11-08,
-  func_001841D0). RebuildLightPacket's last FitUnitRampBetweenPair call spills two
+  func_001841D0). RebuildLightPacket's last FitFalloffLine call spills two
   addresses PRE hoists above an earlier call: `&self->rangeMin`, (plus (reg 116) 816), and
   `&ramp[1][3]`, (plus (reg 1) 300). Ours had 319 insns at gcse, T = 161, buckets 22 and 35,
   so rangeMin's pseudo came first and took the lower slot (0x140); retail has it at 0x144.

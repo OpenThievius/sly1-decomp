@@ -29,7 +29,7 @@ void RunStepSequence(StepSequence* self);
 void ShowStepSequenceText(StepSequence* sequence, Controllable* host);
 void TriggerStepSequence(StepSequence* self);
 void ResetStepSequence(StepSequence* self);
-void AddStepSequencePlayedSlot(StepSequence* self, s32 levelKey, u32 slotId);
+void AddStepSequencePlayedSlot(StepSequence* self, s32 levelId, u32 slotId);
 extern u16 g_stepWaitButtonMasks[];
 extern u8 g_stepWaitButtonGlyphs[];
 extern s32 g_waitingSequenceCount;

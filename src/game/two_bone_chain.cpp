@@ -79,7 +79,8 @@ void SolveTwoBoneChain(PlacedObject* self)
     PlacedObject* top = record->chainTop;
     // Pull a hand that is out of reach back to the arm's full length
     if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFpuFloat(Vu0::Length(Vec::Of(record->chainTipOffset)));
+        f32 reach = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerBone->pos)))
+            + Vu0::ToFpuFloat(Vu0::Length(Vec::Of(record->chainTipOffset)));
         Vec4 to;
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;

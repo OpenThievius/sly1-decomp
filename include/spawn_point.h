@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// SpawnPoint (descriptor g_spawnPointClass, 0x570 bytes), a place objects come into play from:
-// Treasure in the Depths' tubes, which its crabs leave and carry the chests back to, and Piranha
-// Lake's, which its piranhas leap out of.
+// SpawnPoint (g_spawnPointClass), a place objects come into play from: Treasure in the Depths'
+// tubes, which its crabs leave and carry the chests back to, and Piranha Lake's, which its piranhas
+// leap out of.
 #ifndef SPAWN_POINT_H
 #define SPAWN_POINT_H
 
 #include "collider.h"
 
-struct ChestHuntManager;  // chest_hunt_manager.h
-struct PointObject;       // point_object.h
+struct ChestHuntManager; // chest_hunt_manager.h
+struct PointObject;      // point_object.h
 
 // SpawnPoint::state (SetSpawnPointState); its walker's key for each is in g_spawnPointStateKeys.
 enum SpawnPointState {

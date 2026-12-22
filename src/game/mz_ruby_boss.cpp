@@ -152,7 +152,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyDodgeColliderStartLinks), g_mzRubyDodgeColliderStartLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, MZ_RUBY_DODGE_STATE_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
-    AppendQueuedCall(self->world, (void*)CopyPlayerDataToMzRubyDodgeCollider, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)CopyPlayerDataToMzRubyDodgeCollider, self, 0, 0);
 }
 
 // Begins or ends Sly's dodging of Mz. Ruby's notes.
@@ -838,7 +838,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
             g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED;
         }
     }
-    AppendQueuedCall(self->world, (void*)SyncMzRubyBossPlayersToBeat, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)SyncMzRubyBossPlayersToBeat, self, 0, 0);
 }
 
 // Shows her gauge while she can be hit.

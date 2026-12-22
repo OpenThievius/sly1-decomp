@@ -84,7 +84,7 @@ struct ObjectFade {
     PlacedObject* owner;
     f32 level;              // 0 to 1
     f32 rate;               // per second
-    ListLink link;          // in World::worldClockFades or stepClockFades
+    ListLink link;          // in World::gameClockFades or stepClockFades
 };
 
 // A pulse of an object's outline color between two colors, along a sine (UpdateOutlinePulse). The colors
@@ -203,10 +203,13 @@ struct ObjectSet;
 // The activation groups an object can be in.
 #define PLACED_OBJECT_GROUP_CAPACITY 4
 
+// How many frames a root rests before it falls asleep (PlacedObject::restFrames).
+#define REST_FRAMES_SETTLED 2
+
 struct PlacedObject : BaseObject {
     ObjectList children;    // linked at BaseObject::next
     ListLink activeRootLink; // a root's link in World::activeRoots
-    ListLink rootListLink;  // a root's link in World::rootPlacedObjects or steppedRootObjects
+    ListLink rootListLink;  // a root's link in World::rootPlacedObjects or stepClockRoots
     PlacedObject* root;     // the topmost object above it (itself at the top); null out of the tree
     PlacedObject* clusterOwner; // the root whose cluster it is in
     ListLink clusterLink;   // in its owner's cluster
@@ -253,7 +256,7 @@ struct PlacedObject : BaseObject {
     RampProfile* positionRamp; // how it approaches a pose source on a ramp
     RampProfile* rotationRamp;
     LinkRecord* linkRecord; // how it follows or constrains other objects; null for none
-    s32 restFrames;         // a root's frames in a row with its whole tree at rest, up to 2 (UpdateWorld)
+    s32 restFrames;         // a root's frames in a row with its whole tree at rest, up to REST_FRAMES_SETTLED (UpdateWorld)
     PlacedObjectModel model;
     TextureProjector* projector; // throws its shadow or a light; null for none
     OutlinePulse* outlinePulse; // null for none

@@ -5,6 +5,8 @@
 #define FUNCTIONS_WORLD_H
 
 #include "common.h"
+#include <collider.h>
+#include <queued_call.h>
 #include <scaled_quadword.h>
 
 struct BaseObject;
@@ -67,21 +69,21 @@ void SetMusicParamBuiltin(void* unused, s32 index, s32 value);
 s32 GetMusicParamBuiltin(void* unused, s32 index);
 void ReadBackMusicParamBuiltin(void* unused, s32 index, s32 value);
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId);
-ColliderAttachment* TakeAttachRecord(World* self);
-void ReleaseAttachRecords(World* self, ColliderAttachment* record);
+ColliderAttachment* TakeColliderAttachment(World* self);
+void ReleaseColliderAttachments(World* self, ColliderAttachment* record);
 void* TakeCallRecord(World* self);
 void ReleaseCallRecords(World* self, QueuedCall* node);
-void AppendQueuedCallOnce(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
-void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondArg, s32 thirdArg);
+void AppendQueuedCallOnce(World* self, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg);
+void AppendQueuedCall(World* self, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg);
+void RemoveQueuedCalls(World* self, u32 mask, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg);
 void RunQueuedCalls(World* self);
 void RunDueDelayedScriptCalls(World* self, f32 elapsed);
-TouchedPartLink* AllocateTouchNode(World* self);
-void FreeTouchNodes(World* self, TouchedPartLink* node);
+TouchedPartLink* TakeTouchedPartLink(World* self);
+void ReleaseTouchedPartLinks(World* self, TouchedPartLink* node);
 void PushCloneBatch(World* self, BaseObject* source, s32 total);
 PlacedObject* PopCloneFromBatch(World* self, s32 index);
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
-void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
+void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner, ColliderFilterFn filter, void* arg, s32* count, Collider*** out);
+void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, ColliderFilterFn filter, void* arg, s32* count, Collider*** out);
 void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head);
 void InitContactTables(World* self);
 void PushContactTable(BodyContactTable* node, BodyContactTable** head);
@@ -97,13 +99,13 @@ void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTan
 void SetWorldAmbientMidLevel(World* self, f32 level);
 void SetWorldAmbientDarkLevel(World* self, f32 level);
 void SetWorldSoundLevel(World* self, f32 level);
-s32 IsLevelVisited(void* unused, s32 id);
-s32 IsKeyFound(void* unused, s32 id);
-s32 IsVaultOpened(void* unused, s32 id);
-s32 IsSprintBeaten(void* unused, s32 id);
-s32 IsKeyUnlocked(void* unused, s32 id);
-s32 IsVaultUnlocked(void* unused, s32 id);
-s32 IsSprintUnlocked(void* unused, s32 id);
+s32 IsLevelVisited(void* unused, s32 levelId);
+s32 IsKeyFound(void* unused, s32 levelId);
+s32 IsVaultOpened(void* unused, s32 levelId);
+s32 IsSprintBeaten(void* unused, s32 levelId);
+s32 IsKeyUnlocked(void* unused, s32 levelId);
+s32 IsVaultUnlocked(void* unused, s32 levelId);
+s32 IsSprintUnlocked(void* unused, s32 levelId);
 void SetLevelSavedValue(void* unused, s32 levelId, s32 key, s32 value);
 s32 GetLevelSavedValue(void* unused, s32 levelId, s32 key);
 s32 IsEpisodeVisited(void* unused, s32 episode);

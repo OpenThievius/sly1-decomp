@@ -38,7 +38,7 @@
 #define VAULT_REWARD_MASK ((long)(u32)VAULT_REWARD_ALL)
 
 // What the pad asks of the dials.
-enum VaultDialMove {
+enum VaultMove {
     VAULT_MOVE_NONE = -1,
     VAULT_MOVE_NEXT_DIAL = 0,
     VAULT_MOVE_PREVIOUS_DIAL = 1,
@@ -124,7 +124,8 @@ void InitVault(Vault* self)
 
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    BaseObject* stateGraph = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_GRAPH_ID, self->wheel);
+    BaseObject* stateGraph = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                                 VAULT_DIAL_GRAPH_ID, self->wheel);
     self->stateGraph = (StateGraph*)stateGraph;
     StartAndDetachObject(stateGraph);
     self->walker = CreateStateWalker(self->stateGraph, self->wheel, startKey, 0);
@@ -139,7 +140,7 @@ void StartVault(Vault* self)
     for (u32 i = 0; i < VAULT_DIAL_COUNT; i++) {
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
     }
-    StateWalker* walker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, 1);
+    StateWalker* walker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, ANIMATION_PLAYER_FOLLOW_CURVES);
     self->rewardIndex = -1;
     self->stateWalker = walker;
 
@@ -182,7 +183,8 @@ void StartVault(Vault* self)
             }
         }
         if ((self->reward & VAULT_REWARD_MASK) == 0) {
-            for (self->reward = VAULT_REWARD_DIVE; (self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward); self->reward <<= 1) {
+            for (self->reward = VAULT_REWARD_DIVE;
+                 (self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward); self->reward <<= 1) {
             }
             self->reward &= VAULT_REWARD_ALL;
         }
@@ -499,7 +501,8 @@ void OpenVault(Vault* self)
             StartMemoryCardSave(&g_memoryCard);
         }
 
-        BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
+        BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                                   sequenceId, self);
         if (sequence) {
             sequence->desc->addToParent(sequence);
         }

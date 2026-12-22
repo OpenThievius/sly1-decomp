@@ -33,7 +33,6 @@
 #include "pal_text_reader.h"
 #include "pal_text.h"
 #endif
-
 #include "functions/pause_menu.h"
 #include "functions/commentary_best_time.h"
 #include "functions/global_tables.h"
@@ -57,42 +56,42 @@
 #endif
 
 // The level being played, as g_levelBonuses and IsSprintUnlocked name it.
-static inline s32 CurrentLevelKey()
+static inline s32 CurrentLevelId()
 {
     return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
 }
 
-extern const char g_levelCredits0100[] = "Nate Fox\nHokyo Lim";
-extern const char g_levelCredits0102[] = "Rob McDaniel\nSuzanne Kaufmann";
-extern const char g_levelCredits0103[] = "Rob McDaniel\nDev Madan\nAugie Pagan\nKarin Yamagiwa\nHokyo Lim\nSuzanne Kaufmann";
-extern const char g_levelCredits0104[] = "Bruce Oberg\nRob McDaniel\nHokyo Lim";
-extern const char g_levelCredits0105[] = "Rob McDaniel\nChris Heidorn";
-extern const char g_levelCredits0106[] = "Brian Fleming\nChris Bentzel";
-extern const char g_levelCredits0107[] = "Brian Fleming\nDJ Stiner\nRob McDaniel";
-extern const char g_levelCredits0200[] = "Brian Fleming\nNate Fox\nTravis Kotzesbue";
-extern const char g_levelCredits0202[] = "Bruce Oberg\nNate Fox\nMatt Olsen";
-extern const char g_levelCredits0204[] = "Chris Zimmerman\nMatt Olsen\nBruce Oberg";
-extern const char g_levelCredits0205[] = "Nate Fox\nChris Bentzel";
-extern const char g_levelCredits0207[] = "Rob McDaniel\nBrian Fleming";
-extern const char g_levelCredits0300[] = "Nate Fox\nMatt Olsen\nAndrew Woods";
-extern const char g_levelCredits0302[] = "Nate Fox\nBrian Fleming\nReid Johnson";
-extern const char g_levelCredits0303[] = "Suzanne Kaufmann\nKelle DeForrest\nRob McDaniel";
-extern const char g_levelCredits0304[] = "Chris Bentzel\nKelle DeForrest";
-extern const char g_levelCredits0305[] = "Rob McDaniel\nSuzanne Kaufmann\nAndrew Woods\nKarin Yamagiwa";
-extern const char g_levelCredits0306[] = "Nate Fox\nMatthew Morgaine\nChris Heidorn";
-extern const char g_levelCredits0307[] = "Bruce Oberg\nGary Burd\nChris Bentzel";
-extern const char g_levelCredits0400[] = "Nate Fox\nMatt Olsen";
-extern const char g_levelCredits0402[] = "Rob McDaniel\nDarrell Plank";
-extern const char g_levelCredits0403[] = "Nate Fox\nAndrew Woods";
-extern const char g_levelCredits0404[] = "Chris Bentzel\nIan Stout\nKelle DeForrest";
-extern const char g_levelCredits0405[] = "Chris Bentzel\nRob McDaniel";
-extern const char g_levelCredits0406[] = "Rob McDaniel\nAugie Pagan\nAndrew Woods";
-extern const char g_levelCredits0407[] = "Matthew Morgaine\nChris Zimmerman";
-extern const char g_levelCredits0502[] = "Nate Fox\nChris Zimmerman";
-extern const char g_levelCredits0503[] = "Nate Fox\nMatthew Morgaine";
-extern const char g_levelCredits0504[] = "Matthew Morgaine\nMatt Olsen\nChris Bentzel";
-extern const char g_levelCredits0505[] = "Suzanne Kaufmann\nChris Bentzel";
-extern const char g_levelCredits0506[] = "Rob McDaniel\nDev Madan\nTravis Kotzesbue";
+extern const char g_levelCreditsAStealthyApproach[] = "Nate Fox\nHokyo Lim";
+extern const char g_levelCreditsHighClassHeist[] = "Rob McDaniel\nSuzanne Kaufmann";
+extern const char g_levelCreditsIntoTheMachine[] = "Rob McDaniel\nDev Madan\nAugie Pagan\nKarin Yamagiwa\nHokyo Lim\nSuzanne Kaufmann";
+extern const char g_levelCreditsACunningDisguise[] = "Bruce Oberg\nRob McDaniel\nHokyo Lim";
+extern const char g_levelCreditsTheFireDownBelow[] = "Rob McDaniel\nChris Heidorn";
+extern const char g_levelCreditsTreasureInTheDepths[] = "Brian Fleming\nChris Bentzel";
+extern const char g_levelCreditsTheGunboatGraveyard[] = "Brian Fleming\nDJ Stiner\nRob McDaniel";
+extern const char g_levelCreditsARockyStart[] = "Brian Fleming\nNate Fox\nTravis Kotzesbue";
+extern const char g_levelCreditsBoneyardCasino[] = "Bruce Oberg\nNate Fox\nMatt Olsen";
+extern const char g_levelCreditsAtTheDogTrack[] = "Chris Zimmerman\nMatt Olsen\nBruce Oberg";
+extern const char g_levelCreditsTwoToTango[] = "Nate Fox\nChris Bentzel";
+extern const char g_levelCreditsBackAlleyHeist[] = "Rob McDaniel\nBrian Fleming";
+extern const char g_levelCreditsTheDreadSwampPath[] = "Nate Fox\nMatt Olsen\nAndrew Woods";
+extern const char g_levelCreditsTheLairOfTheBeast[] = "Nate Fox\nBrian Fleming\nReid Johnson";
+extern const char g_levelCreditsAGraveUndertaking[] = "Suzanne Kaufmann\nKelle DeForrest\nRob McDaniel";
+extern const char g_levelCreditsPiranhaLake[] = "Chris Bentzel\nKelle DeForrest";
+extern const char g_levelCreditsDescentIntoDanger[] = "Rob McDaniel\nSuzanne Kaufmann\nAndrew Woods\nKarin Yamagiwa";
+extern const char g_levelCreditsAGhastlyVoyage[] = "Nate Fox\nMatthew Morgaine\nChris Heidorn";
+extern const char g_levelCreditsDownHomeCooking[] = "Bruce Oberg\nGary Burd\nChris Bentzel";
+extern const char g_levelCreditsAPerilousAscent[] = "Nate Fox\nMatt Olsen";
+extern const char g_levelCreditsFlamingTempleOfFlame[] = "Rob McDaniel\nDarrell Plank";
+extern const char g_levelCreditsTheUnseenFoe[] = "Nate Fox\nAndrew Woods";
+extern const char g_levelCreditsTheKingOfTheHill[] = "Chris Bentzel\nIan Stout\nKelle DeForrest";
+extern const char g_levelCreditsRapidFireAssault[] = "Chris Bentzel\nRob McDaniel";
+extern const char g_levelCreditsDuelByTheDragon[] = "Rob McDaniel\nAugie Pagan\nAndrew Woods";
+extern const char g_levelCreditsADesperateRace[] = "Matthew Morgaine\nChris Zimmerman";
+extern const char g_levelCreditsBurningRubber[] = "Nate Fox\nChris Zimmerman";
+extern const char g_levelCreditsADaringRescue[] = "Nate Fox\nMatthew Morgaine";
+extern const char g_levelCreditsBentleyComesThrough[] = "Matthew Morgaine\nMatt Olsen\nChris Bentzel";
+extern const char g_levelCreditsATemporaryTruce[] = "Suzanne Kaufmann\nChris Bentzel";
+extern const char g_levelCreditsSinkingPeril[] = "Rob McDaniel\nDev Madan\nTravis Kotzesbue";
 
 BuiltFrameStyle g_sprintCaptionStyle(FRAME_BOX_OUTLINED, 2, 1, 0.3f);
 
@@ -104,12 +103,12 @@ char g_bestTimeText[64] = { 0 };
 u16 g_emptyText[4] = { 0 };
 #endif
 
-const LevelBonus* FindLevelBonus(s32 levelKey)
+const LevelBonus* FindLevelBonus(s32 levelId)
 {
     const LevelBonus* entry = g_levelBonuses;
     const LevelBonus* end = g_levelBonuses + LEVEL_BONUS_COUNT;
     do {
-        if (levelKey != entry->levelId) {
+        if (levelId != entry->levelId) {
             entry++;
         } else {
             return entry;
@@ -119,12 +118,12 @@ const LevelBonus* FindLevelBonus(s32 levelKey)
 }
 
 // Whether a level has a commentary to play.
-static inline s32 HasCommentaryVoice(const DiscFileKey* record)
+static inline s32 HasCommentaryVoice(const DiscFileKey* key)
 {
-    if (!record) {
+    if (!key) {
         return 0;
     }
-    return record->maskedSize != record->sizeMask;
+    return key->maskedSize != key->sizeMask;
 }
 
 // The caption as a level starts: a level whose sprint is beaten offers its commentary, as long as it has
@@ -132,7 +131,7 @@ static inline s32 HasCommentaryVoice(const DiscFileKey* record)
 void InitSprintCaption(SprintCaption* self)
 {
     SetupScreenElementText(self);
-    const LevelBonus* entry = FindLevelBonus(CurrentLevelKey());
+    const LevelBonus* entry = FindLevelBonus(CurrentLevelId());
     if (entry) {
         if (entry->sprintDuration != 0.0f) {
             g_currentWorld->sprintDuration = entry->sprintDuration;
@@ -153,7 +152,7 @@ void InitSprintCaption(SprintCaption* self)
     SetScreenElementScale(self, 0.6f);
     u32& color = self->color.word;
     color = TEXT_COLOR_TRANSLUCENT;
-    if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {
+    if (IsSprintUnlocked(g_currentWorld, CurrentLevelId())) {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
@@ -306,9 +305,8 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         break;
     }
     case SPRINT_CAPTION_STATE_FINISHED: {
-        TimerElement* timer = &g_timerElement;
         s32 page;
-        f32 timeLeft = timer->time;
+        f32 timeLeft = g_timerElement.time;
         if (timeLeft > 0.0f) {
             LevelProgress* level = g_currentLevel;
             if (level->flags & LEVEL_FLAG_SPRINT) {
@@ -322,7 +320,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
             } else {
                 page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 level->flags |= LEVEL_FLAG_SPRINT;
-                level->sprintBestTimeLeft = timer->time;
+                level->sprintBestTimeLeft = g_timerElement.time;
                 g_currentEpisode->sprintsBeaten++;
                 if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
                     UnlockGoalRewards(LEVEL_FLAG_SPRINT);

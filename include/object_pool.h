@@ -12,8 +12,8 @@
 #include "quadratic_curve.h"
 #include "value_range.h"
 
-struct PointObject;       // point_object.h
-struct TransformObject;   // transform_object.h
+struct PointObject;     // point_object.h
+struct TransformObject; // transform_object.h
 struct AimSpot;
 struct ObjectPool;
 

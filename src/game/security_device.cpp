@@ -53,8 +53,8 @@
 
 #define LASER_HUM_SOUND 0x1A
 #define SEARCHLIGHT_ZAP_SOUND 0x1B
-#define FLOOR_SENSOR_ARMED_SOUND 15
-#define FLOOR_SENSOR_ALARM_ARMED_SOUND 27
+#define FLOOR_SENSOR_ARMED_SOUND 0x0F
+#define FLOOR_SENSOR_ALARM_ARMED_SOUND 0x1B
 
 // A shutdown within this time of the alarm being disabled keeps the device off.
 #define ALARM_DISABLED_JUST_NOW 0.2f
@@ -284,7 +284,7 @@ void PostLoadLaser(Laser* self)
             object = object->parent;
         } while (object->parent);
     }
-    g_activeListFrames = frame.prev;
+    EndListWalk(&frame);
 }
 
 // Gives every beam after the first its own copies of the first beam's cut effects.
@@ -298,8 +298,8 @@ void StartLaser(Laser* self)
         curveObject->desc->removeFromParent(curveObject);
         if (i != 0) {
             for (s32 j = 0; j < first->cutEffectCount; j++) {
-                LaserCutEffect* source = first->cutEffects + j;
-                LaserCutEffect* copy = beam->cutEffects + j;
+                LaserCutEffect* source = &first->cutEffects[j];
+                LaserCutEffect* copy = &beam->cutEffects[j];
                 BaseObject* spawner = CreateObjectCopy(source->spawner, self->world, self);
                 copy->spawner = (EffectSpawner*)spawner;
                 if (spawner->desc->postLoad) {
@@ -327,7 +327,7 @@ void StaggerLaserTraces()
         if (laser->state != SECURITY_DEVICE_STATE_OFF) {
             count++;
         }
-        laser = laser->listNext;
+        laser = (Laser*)laser->laserLink.next;
     }
     if (count != 0) {
         s32 index = 0;
@@ -337,7 +337,7 @@ void StaggerLaserTraces()
                 laser->nextTraceTime = g_gameClock.time + (LASER_TRACE_INTERVAL / (f32)count) * (f32)index;
                 index++;
             }
-            laser = laser->listNext;
+            laser = (Laser*)laser->laserLink.next;
         }
     }
     g_laserStaggerDirty = 0;
@@ -507,10 +507,12 @@ static inline s32 IsInvisibilityUsable()
 
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || DoesSecurityDeviceIgnoreObject(self, collider)) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root
+        || DoesSecurityDeviceIgnoreObject(self, collider)) {
         return 0;
     }
-    if (collider == g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
+    if (collider == g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT
+        && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
         if (IsInvisibilityUsable()) {
             return 0;
         }
@@ -557,10 +559,13 @@ void TraceLaserBeams(Laser* self, s32* state)
                 Camera* camera = g_camera;
                 u128 ones = Vu0::Ones();
                 u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
-                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE;
+                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]),
+                                              Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius))
+                    ^ CAMERA_ALL_PLANES_INSIDE;
                 searchAround = outside == 0;
                 if (searchAround && g_player && self->sensesPlayer == 1) {
-                    if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || !IsInvisibilityUsable()) {
+                    if (g_player->state != PLAYER_STATE_CONTEXT
+                        || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || !IsInvisibilityUsable()) {
                         hit = FindFirstColliderOnSegment(0, &start, &end, 1, (Collider**)&g_player, &span);
                         searchAround = 0;
                     }
@@ -570,13 +575,14 @@ void TraceLaserBeams(Laser* self, s32* state)
                 s32 count;
                 Collider** list;
                 PushBackMemoryMark();
-                GatherCollidersInSphere(self->world, NULL, radius, &middle, (s32 (*)(void*, Collider*))CanColliderCutLaser, self, &count, &list);
+                GatherCollidersInSphere(self->world, NULL, radius, &middle, (ColliderFilterFn)CanColliderCutLaser,
+                                        self, &count, &list);
                 hit = FindFirstColliderOnSegment(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
             if (hit) {
-                s32 withinReach = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.point[0])))) < reach;
-                if (withinReach) {
+                if (walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start),
+                                                                     Vu0::Vec::Of(span.point[0])))) < reach) {
                     beam->cutPoint = span.point[0];
                     beam->cutSegment = k;
                     beam->cutBy = hit;
@@ -616,7 +622,8 @@ void TraceLaserBeams(Laser* self, s32* state)
         for (s32 j = 0; j < beam->cutEffectCount; j++) {
             LaserCutEffect* entry = &beam->cutEffects[j];
             Collider* hit;
-            if (cutInAlarm && (hit = beam->cutBy) && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
+            if (cutInAlarm && (hit = beam->cutBy)
+                && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 SpawnSettings* settings = GetEffectSpawnerSettings(entry->spawner, 1);
                 settings->shape.direction = span.normal[0];
                 TransformPointBetweenFrames(NULL, self, &span.point[0], &start);
@@ -924,8 +931,10 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
                         reached = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
                     }
                     Vec4 tail;
-                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(g_player->worldPos), Vu0::Scalar(reached));
-                    DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &g_player->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
+                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached),
+                                                Vu0::Q(g_player->worldPos), Vu0::Scalar(reached));
+                    DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &g_player->worldPos,
+                                          SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }
                 width = SEARCHLIGHT_THINNEST;
                 scale.z = scale.y = width;
@@ -963,7 +972,8 @@ s32 TestSearchlightIgnoresContact()
 
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == GetActiveControllable() || collider->root == self->root || DoesSecurityDeviceIgnoreObject(self, collider)) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == GetActiveControllable()
+        || collider->root == self->root || DoesSecurityDeviceIgnoreObject(self, collider)) {
         return 0;
     }
     return (collider->flags & PLACED_FLAG_HIDDEN) == 0;
@@ -1011,10 +1021,11 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
         }
     }
     PushBackMemoryMark();
-    Vec4* playerPos = &player->worldPos;
-    GatherCollidersInBox(self->world, NULL, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))CanColliderBlockSearchlight, self, &count, &list);
-    if (!FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL)) {
-        *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+    GatherCollidersInBox(self->world, NULL, &player->worldPos, &self->root->worldPos,
+                         (ColliderFilterFn)CanColliderBlockSearchlight, self, &count, &list);
+    if (!FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &self->worldPos, &player->worldPos, count, list, NULL)) {
+        *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED
+                                                             : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();
 }
@@ -1033,7 +1044,8 @@ void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
 void ShutDownSearchlight(Searchlight* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
+        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
+                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
     if (alarm && alarm->state == ALARM_STATE_DISABLED) {
@@ -1238,7 +1250,8 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
             Collider* toucher = other->body;
             if (own->part == self && DoesSecurityDeviceAcceptObject(self, toucher)) {
                 if (self->tripped == 0) {
-                    *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+                    *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED
+                                                                         : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                 }
                 if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
                     if (toucher == g_player) {
@@ -1261,13 +1274,15 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 void SetFloorSensorAlarmMode(FloorSensor* self, s32 alarmMode)
 {
     self->alarmMode = alarmMode;
-    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED
+                                                                               : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
 void ShutDownFloorSensor(FloorSensor* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
+        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
+                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
     if (alarm && alarm->state == ALARM_STATE_DISABLED) {

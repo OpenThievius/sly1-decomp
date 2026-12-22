@@ -13,7 +13,7 @@
 #include "common.h"
 #include "value_range.h"
 
-struct ThresholdRange;      // threshold_range.h
+struct ThresholdRange;  // threshold_range.h
 
 // The count a dropper hands DropRewardPickups: N > 0 drops exactly N coins.
 enum CoinDropCount {

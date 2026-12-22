@@ -156,6 +156,6 @@ void QueuePatrolStopGroupUpdate(PatrolStopGroup* self)
 {
     if (self->updateQueued == 0) {
         self->updateQueued = 1;
-        AppendQueuedCall(g_currentWorld, (void*)UpdatePatrolStopGroup, self, -1, 0);
+        AppendQueuedCall(g_currentWorld, (QueuedCallFn)UpdatePatrolStopGroup, self, -1, 0);
     }
 }

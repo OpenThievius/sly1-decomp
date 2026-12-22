@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // What objects are told: the notices of their notification handlers (BaseObjectDescriptor::handleNotification)
-// and the messages of their receive-message methods.
+// and the messages of their receiveMessage methods.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 
@@ -42,14 +42,14 @@ struct ObjectNotice {
 
 // A message for an object: a hit or a blast, or what to spawn (SpawnEffectBurst), whose flags say which of
 // the fields it has.
-struct SlotMessage {
+struct ObjectMessage {
     union {
         s32 kind;
         s32 flags;          // SpawnMessageFlag bits
     };
     PlacedObject* owner;    // the sender, or a spawn's target
-    Vec4 direction;                // the direction
-    Vec4 point;                // the point
+    Vec4 direction;         // the way a spawn goes
+    Vec4 point;             // where
     f32 scale;              // a spawn's size, or how hard a blast or a zone throws things out
     union {
         f32 radius;         // of the blast or the zone

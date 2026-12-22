@@ -17,7 +17,7 @@ struct PlaneNode;
 
 s32 OpenBufferedSectorStream(BufferedStream* self, s32 sector, s32 size);
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
-s32 OpenBufferedStreamForKey(BufferedStream* self, DiscFileRange* range);
+s32 OpenBufferedFileStream(BufferedStream* self, DiscFileRange* range);
 void CloseBufferedStream(BufferedStream* self);
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 count);
 void RefillBufferedStreamFromSectors(BufferedStream* self);

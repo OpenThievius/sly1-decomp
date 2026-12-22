@@ -275,7 +275,7 @@ void UpdateCameraZone(CameraZone* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     if (self->forcedState != CAMERA_ZONE_STATE_OFF) {
-        AppendQueuedCall(self->world, (void*)(void (*)(CameraZone*, s32, s32))UpdateCameraZoneState, self, 0, 0);
+        AppendQueuedCall(self->world, (QueuedCallFn)UpdateCameraZoneState, self, 0, 0);
     }
 }
 
@@ -914,7 +914,7 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
         Vu0::Q(probes[i]) = probe.q;
     }
     PushBackMemoryMark();
-    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (s32 (*)(void*, Collider*))HasCameraTree, NULL, &count, &list);
+    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (ColliderFilterFn)HasCameraTree, NULL, &count, &list);
     for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
@@ -956,7 +956,7 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
     PushBackMemoryMark();
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
     Vu0::Q(hi) = Vu0::Max(Vu0::Q(*from), Vu0::Max(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
-    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (s32 (*)(void*, Collider*))HasCameraTree, NULL, &count, &list);
+    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (ColliderFilterFn)HasCameraTree, NULL, &count, &list);
     // Look from a free point, as the target itself may stand in the geometry
     FindNearestFreePointAround(count, list, &target->worldPos, &freePoint, 500.0f);
     FindFirstFreeSpan(count, list, &freePoint, wanted, 0.0f, &spanLo, &spanHi);
@@ -1106,7 +1106,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         if (stream.progress) {
             BeginLoadProgress(stream.progress);
         }
-        if (OpenBufferedStreamForKey(&stream, &file) == 0) {
+        if (OpenBufferedFileStream(&stream, &file) == 0) {
             goto end;
         }
         ResetWorldSubsystems(g_currentWorld);
@@ -1116,7 +1116,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         self->current = requested;
         EnterLevel(currentKey, self->flags);
-        g_currentWorld = (World*)CreateObject(CLASS_WORLD, NULL, NULL, WORLD_RECORD_ID, -1);
+        g_currentWorld = (World*)CreateObject(CLASS_WORLD, NULL, NULL, CREATED_WORLD_ID, -1);
         SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
         g_currentWorld->desc->load(g_currentWorld, &stream);
         CloseBufferedStream(&stream);

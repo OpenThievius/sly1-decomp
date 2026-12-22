@@ -41,6 +41,7 @@
 #include "model_part.h"
 #include "model_part_request.h"
 #include "faded_transform.h"
+#include "visibility_area_tree.h"
 #include "functions/agent.h"
 #include "functions/material.h"
 #include "functions/base_object.h"
@@ -124,7 +125,6 @@
 #define DEFAULT_FADE_DISTANCE_FAR 1.0e10f
 #define DEFAULT_FADE_DISTANCE_NEAR 2000.0f
 
-#define ALL_VISIBILITY_BITS 0x0FFFFFFF
 #define OUTLINE_ALPHA_FULL 0x80             // a pulsing outline's alpha: 1.0 to the GS
 
 TextureProjector g_defaultProjector;
@@ -182,7 +182,7 @@ void InitAlarm(Alarm* self)
 void StartAlarm(Alarm* self)
 {
     ListFrame it;
-    AppendQueuedCall(self->world, (void*)ResolveAlarmObjects, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)ResolveAlarmObjects, self, 0, 0);
     StartPlacedObject(self);
     BeginListWalk(&it, &self->children);
     BaseObject* child;
@@ -478,7 +478,7 @@ void InitPlacedObject(PlacedObject* self)
     }
     InitObject(self);
     self->fadeDistanceFar = FADE_DISTANCE_UNSET;
-    self->visibilityMask = ALL_VISIBILITY_BITS;
+    self->visibilityMask = VISIBILITY_ALL_AREAS;
     self->fadeDistanceNear = FADE_DISTANCE_UNSET;
     StoreDefaultOrientationMode(self, POSE_SOURCE_MODE_UNSET);
     self->defaultPositionMode = POSE_SOURCE_MODE_UNSET;
@@ -521,7 +521,7 @@ void RegisterPlacedObject(PlacedObject* self)
     if (!self->parent) {
         self->root = self;
         if (self->frameStepClock) {
-            AppendToList(&world->steppedRootObjects, self);
+            AppendToList(&world->stepClockRoots, self);
         } else {
             AppendToList(&world->rootPlacedObjects, self);
             self->flags |= PLACED_FLAG_IN_ACTIVE_LISTS;
@@ -593,7 +593,7 @@ void UnregisterPlacedObject(PlacedObject* self)
     World* world = self->world;
     if (!self->parent) {
         if (self->frameStepClock) {
-            RemoveFromList(&world->steppedRootObjects, self);
+            RemoveFromList(&world->stepClockRoots, self);
         } else {
             RemoveFromList(&world->rootPlacedObjects, self);
             if (self->flags & PLACED_FLAG_IN_ACTIVE_LISTS) {
@@ -764,7 +764,7 @@ void StartPlacedObject(PlacedObject* self)
     BeginListWalk(&it, &self->children);
     StartObject(self);
     if (self->animationStart && (self->animationStart->anim || self->animationStart->key != OBJECT_ID_NONE)) {
-        AppendQueuedCall(self->world, (void*)PlayStartAnimation, self, 0, 0);
+        AppendQueuedCall(self->world, (QueuedCallFn)PlayStartAnimation, self, 0, 0);
     }
     StartPlacedObjectModel(&self->model, self);
     if (self->projector) {
@@ -1001,7 +1001,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         if (self->world->visibilityAreaTree) {
             QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
         } else {
-            self->visibilityMask = ALL_VISIBILITY_BITS;
+            self->visibilityMask = VISIBILITY_ALL_AREAS;
         }
     }
     if (self->projector) {
@@ -4098,7 +4098,7 @@ void StartAnimation(Animation* self)
     f32 speed = self->assistSpeedCurve.Eval(g_currentLevel->assistLevel);
     self->assistSpeed = ClampBetween(speed, self->assistSpeedMin, self->assistSpeedMax);
     if (self->autoStart) {
-        AppendQueuedCallOnce(self->world, (void*)PlayAutoStartAnimation, self, 0, 0);
+        AppendQueuedCallOnce(self->world, (QueuedCallFn)PlayAutoStartAnimation, self, 0, 0);
     }
 }
 
@@ -4152,7 +4152,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     SetAnimationPlayerSpeed(player, speed);
     AppendToList(&self->players, player);
     if (self->frameStepClock) {
-        AppendToList(&world->listedAnimationPlayers, player);
+        AppendToList(&world->stepClockAnimationPlayers, player);
     } else {
         AppendToList(&world->animationPlayers, player);
     }
@@ -4610,7 +4610,7 @@ void SkipBlendAnimationCopy(BlendAnimation* self, BlendAnimation* src) {}
 AnimationPlayer* NewAnimationPlayer(World* world)
 {
     AnimationPlayer* player = (AnimationPlayer*)PopZeroedFreeSlot(&world->animationPlayerPool);
-    player->vt = &g_animationPlayerMethods;
+    player->desc = &g_animationPlayerClass;
     SetListLinkOffset(&player->followers, offsetof(TrackPoseSource, playerLink));
     player->roots.objects = player->rootStore;
     return player;
@@ -4683,7 +4683,7 @@ TrackPoseSource* FindAnimationPlayerPoseSource(AnimationPlayer* self, s32 ownerI
 
 // What an animation event builds on the stack, by its kind.
 union EventScratch {
-    SlotMessage message;    // ANIM_EVENT_SEND_SPAWN_MESSAGE
+    ObjectMessage message;    // ANIM_EVENT_SEND_SPAWN_MESSAGE
     Vec4U pose[3];          // ANIM_EVENT_APPLY_TRACK_POSITION and _ROTATION
     ObjectNotice notice;    // the notifications
     void* args[3];          // ANIM_EVENT_SCRIPT_EVENT
@@ -4821,8 +4821,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                                                           event->firstArg.i, scope);
         if (target) {
             // A negative kind keeps the anchor's own
-            s32 linear = event->secondArg.h.lo < 0 ? target->linearAnchor.kind : event->secondArg.h.lo;
-            s32 angular = event->secondArg.h.hi < 0 ? target->angularAnchor.kind : event->secondArg.h.hi;
+            s32 linear = event->secondArg.h.lo < 0 ? target->linearAnchor.mode : event->secondArg.h.lo;
+            s32 angular = event->secondArg.h.hi < 0 ? target->angularAnchor.mode : event->secondArg.h.hi;
             SetColliderAnchors(target, linear, NULL, angular, NULL);
         }
         break;
@@ -5282,7 +5282,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     RemoveQueuedCalls(world, QUEUED_CALL_MATCH_ARG, NULL, self, -1, 0);
     RemoveFromList(&anim->players, self);
     if (anim->frameStepClock) {
-        RemoveFromList(&world->listedAnimationPlayers, self);
+        RemoveFromList(&world->stepClockAnimationPlayers, self);
     } else {
         RemoveFromList(&world->animationPlayers, self);
     }

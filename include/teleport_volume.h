@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// TeleportVolume (descriptor g_teleportVolumeClass, 0x5B0 bytes): whatever touches it is put, at rest, at a
+// TeleportVolume (g_teleportVolumeClass): whatever touches it is put, at rest, at a
 // set place. The hot coals of Fire Down Below probably go back to the top through one.
 #ifndef TELEPORT_VOLUME_H
 #define TELEPORT_VOLUME_H

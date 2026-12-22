@@ -122,7 +122,7 @@ enum SpawnerMode {
     SPAWNER_BURST_RATE      // a value of rateRange a frame (at 60 a second), until a hold or a stop
 };
 
-// The flags of a spawn message (SlotMessage::flags), which triggers an effect: the fields that replace the
+// The flags of a spawn message (ObjectMessage::flags), which triggers an effect: the fields that replace the
 // effect's own settings.
 enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in

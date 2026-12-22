@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// ObjectGroup (descriptor g_objectGroupClass, 0x2F0 bytes): placed objects loaded together and known
-// by one id, the group's. The level data repeats a group by naming the clones of its members
-// (LoadObjectGroup). The group itself leaves the level once it has started; its members stay, each
-// answering to the group's id through its alias.
+// ObjectGroup (g_objectGroupClass): placed objects loaded together and known by one id, the
+// group's. The level data repeats a group by naming the clones of its members (LoadObjectGroup). The
+// group itself leaves the level once it has started; its members stay, each answering to the group's
+// id through its alias.
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H
 

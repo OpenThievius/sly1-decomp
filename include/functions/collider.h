@@ -112,7 +112,7 @@ s32 HandleColliderObjectEvent(Collider* self, ObjectEvent* event);
 void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extraVerts);
 void ExtractContactsByPartMode(Collider* self, BodyContact** out);
 s32 IsPointInsideCollider(Collider* self, Vec4* point);
-void SetColliderUnsafePlace(Collider* self, u32 skips);
+void SetColliderUnsafePlace(Collider* self, u32 unsafe);
 void GetColliderUnsafePlace(Collider* self, u32* out);
 void NumberColliderParts(Collider* self, s32* count, Collider** parts);
 void ComputeColliderPointVelocity(Collider* part, Vec4* point, ImpulseRow* row, Vec4* out);

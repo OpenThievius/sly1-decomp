@@ -34,8 +34,10 @@ void ClearAssistController(AssistController* self)
 // Draws the drops until the next bonus drop, fewer at a higher assist level.
 static inline s32 DrawDropsUntilBonus(AssistController* self)
 {
-    s32 min = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
-    s32 max = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
+    s32 min = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull,
+                          g_currentLevel->assistLevel);
+    s32 max = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull,
+                          g_currentLevel->assistLevel);
     return RandomIntInRange(min, max);
 }
 
@@ -61,7 +63,8 @@ void ResetAssistForLevel(AssistController* self)
     self->coinsMin = 1;
     self->coinsMax = 3;
     GameProgress* progress = g_saveData;
-    if (progress->episodeIndex == EPISODE_PROLOGUE || progress->episodeIndex == EPISODE_LAST || progress->levelIndex == LEVEL_INDEX_HUB) {
+    if (progress->episodeIndex == EPISODE_PROLOGUE || progress->episodeIndex == EPISODE_LAST
+        || progress->levelIndex == LEVEL_INDEX_HUB) {
         self->tuning = &g_assistTuningNoCarryOver;
     } else if (!(g_currentLevel->flags & LEVEL_FLAG_KEY)) {
         self->tuning = g_assistTuningNormal;
@@ -80,7 +83,8 @@ void ResetAssistForLevel(AssistController* self)
 void ApplyLevelEntryAssist(AssistController* self)
 {
     if (g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) {
-        if (self->tuning->mercyCharmLevel1 <= g_currentLevel->assistLevel && g_currentLevel->assistLevel < self->tuning->mercyCharmLevel2) {
+        if (self->tuning->mercyCharmLevel1 <= g_currentLevel->assistLevel
+            && g_currentLevel->assistLevel < self->tuning->mercyCharmLevel2) {
             if (g_saveData->luckyCharms < self->tuning->mercyCharms1) {
                 SetLuckyCharms(self->tuning->mercyCharms1);
                 self->mercyCharmsGiven = 1;
@@ -178,7 +182,8 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCount
             if (self->dropsUntilLife < 0) {
                 if (g_currentLevel->extraLifeMeter != 0.0f) {
                     dropLife = 1;
-                    g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterCostPerLife);
+                    g_currentLevel->extraLifeMeter = ClampToRange(
+                        &g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterCostPerLife);
                 }
                 self->dropsUntilLife = DrawDropsUntilLife(self);
             }
@@ -212,7 +217,8 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCount
         }
     }
     if (!keepCountdowns) {
-        g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterDecayPerDrop);
+        g_currentLevel->extraLifeMeter = ClampToRange(
+            &g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterDecayPerDrop);
     }
 }
 

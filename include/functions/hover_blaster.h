@@ -35,7 +35,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player);
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req);
 void CollectHoverBlasterContacts(HoverBlaster* self);
 void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact, s32 end);
-void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* notice);
+void HandleHoverBlasterNotification(HoverBlaster* self, s32 kind, ObjectNotice* notice);
 s32 GetHoverBlasterHitPhase(HoverBlaster* self);
 void SetHoverBlasterState(HoverBlaster* self, s32 state);
 

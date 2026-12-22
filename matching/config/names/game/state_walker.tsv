@@ -10,13 +10,13 @@ func_001B5D80	BuildFreeList	stores the stride in word 0, then chains count nodes
 func_001B5DD0	InitSlotPool	rounds the slot size up to 8, allocates size times count bytes with AllocateFrontMemory into word 1 and chains them with BuildFreeList
 func_001B5E30	InitAlignedSlotPool	allocates size times count plus 0x30 bytes, aligns the base up to 0x40 and chains the slots with BuildFreeList
 func_001B5EA0	PopFreeSlot	takes the node at the pool's head (+8), moves the head to its next word and returns the node (0 when empty)
-func_001B5EC0	TakePoolSlot	PopFreeSlot on a pool: the node allocators of contact rows, attach and call records and touch nodes (PushContactRow, TakeAttachRecord, TakeCallRecord, AllocateTouchNode) and CopyPlacedObject call it
+func_001B5EC0	TakePoolSlot	PopFreeSlot on a pool: the node allocators of contact rows, collider attachments, call records and touched-part links (PushContactRow, TakeColliderAttachment, TakeCallRecord, TakeTouchedPartLink) and CopyPlacedObject call it
 func_001B5EE0	PopZeroedFreeSlot	PopFreeSlot, then clears the slot with FillMemory over the pool's slot size (+0); CreateStateWalker takes its handle this way
 func_001B5F28	PushFreeSlot	puts a non-null item back at the head of the pool (+8) by storing the old head in its first word; DestroyStateWalker returns the handle to the world's pool with it
 func_001B5F50	LoadStateGraph	slot 10 (load) of class 0x88: reads the graph's state table (keys, FindGraphStateIndexOrZero) and its edges with their vectors from the stream onto front memory
 func_001B61A8	StartStateGraph	slot 16 (start) of class 0x88: StartObject, and when the graph is armed (+0x44) queues CreateInitialStateWalker on the world
 func_001B61F0	CreateInitialStateWalker	takes the first non-empty slot at +0x40, looks up the object named by its value at +0x40 with FindNearestObjectById and creates a walker (CreateStateWalker) on it with key -1
-func_001B6290	CreateStateWalker	takes a zeroed handle from the world's pool (PopZeroedFreeSlot), stores its table g_stateWalkerMethods, owner and arguments, links it into the world's list and the owner's, sets its index from the key with FindGraphStateIndex, plans its first move with StartNextStateWalkerEdge and sends event 0x11
+func_001B6290	CreateStateWalker	takes a zeroed handle from the world's pool (PopZeroedFreeSlot), stores its table g_stateWalkerClass, owner and arguments, links it into the world's list and the owner's, sets its index from the key with FindGraphStateIndex, plans its first move with StartNextStateWalkerEdge and sends event 0x11
 func_001B6388	FindStateWalkerForObject	walks the graph's list of walkers (StateGraph::walkers) and returns the first whose object (StateWalker::object, +0x1C) is the argument, else 0; RunAnimationEvent's animation events (ANIM_EVENT_CREATE_STATE_WALKER, ANIM_EVENT_DESTROY_STATE_WALKER) find the walker of an object with it
 func_001B63C0	FindGraphStateIndex	scans the 8-byte entries at +0x38 (count at +0x34) for one whose first word equals the key and returns its index, or -1
 func_001B63F8	FindGraphStateIndexOrZero	FindGraphStateIndex with a result below 0 turned into 0

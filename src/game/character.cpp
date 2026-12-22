@@ -338,10 +338,10 @@ s32 GetCharacterContactAnchorMode(Character* self) { return ANCHOR_LOCKED; }
 // Responds to a contact with the angular anchor in the mode its class asks for.
 void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
-    s32 old = self->angularAnchor.kind;
-    self->angularAnchor.kind = self->descriptor()->getContactAnchorMode(self);
+    s32 old = self->angularAnchor.mode;
+    self->angularAnchor.mode = self->descriptor()->getContactAnchorMode(self);
     ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
-    self->angularAnchor.kind = old;
+    self->angularAnchor.mode = old;
 }
 
 // Turns the character at once, its heading with it.

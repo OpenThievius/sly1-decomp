@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// ChickenHuntManager (descriptor g_chickenHuntManagerClass, 0x6A0 bytes), the manager of Down Home
-// Cooking (chicken_hunt.cpp): Sly has 90 seconds to whack 50 chickens, which come out of the spawns
-// around him, and past a third of them pairs of bomb roosters come out after him.
+// ChickenHuntManager (g_chickenHuntManagerClass), the manager of Down Home Cooking
+// (chicken_hunt.cpp): Sly has 90 seconds to whack 50 chickens, which come out of the spawns around
+// him, and past a third of them pairs of bomb roosters come out after him.
 #ifndef CHICKEN_HUNT_H
 #define CHICKEN_HUNT_H
 

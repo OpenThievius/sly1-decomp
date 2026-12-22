@@ -553,7 +553,7 @@ void UpdatePickup(Pickup* self, f32 dt)
     if (self->state == PICKUP_STATE_PULLED && self->countEffect) {
         self->countAccum += dt * self->countRate;
         if (self->countAccum >= 1.0f) {
-            SlotMessage msg;
+            ObjectMessage msg;
             msg.count = (s32)self->countAccum;
             msg.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_COUNT;
             msg.owner = self;
@@ -790,7 +790,7 @@ void FinishCoinVanish(CoinPickup* self)
 template <class PickupClass, void (*Finish)(PickupClass*)>
 static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind, void* target)
 {
-    SlotMessage msg;
+    ObjectMessage msg;
     s32 key;
     HandlePlacedObjectNotification(self, kind, target);
     if (kind != OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
@@ -809,7 +809,7 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
         msg.owner = self;
         effect->desc->receiveMessage(effect, &msg);
     }
-    AppendQueuedCall(self->world, (void*)(void (*)(void*))Finish, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)Finish, self, 0, 0);
 }
 
 // Updates a coin or an extra life: a dropped one at rest vanishes when its lifetime is over. The
@@ -918,7 +918,7 @@ void SetCoinPickupState(CoinPickup* self, s32 state)
             g_coinCountCaption.vt->show(&g_coinCountCaption);
             StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             if (self->collectedEffect) {
-                SlotMessage msg;
+                ObjectMessage msg;
                 msg.flags = SPAWN_MESSAGE_TARGET;
                 msg.owner = self;
                 self->collectedEffect->desc->receiveMessage(self->collectedEffect, &msg);
@@ -1046,7 +1046,7 @@ void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 // The hourglass's setState method: collecting it starts the Master Thief Sprint.
 void SetSprintHourglassState(SprintHourglass* self, s32 state)
 {
-    SlotMessage msg;
+    ObjectMessage msg;
     if (self->state == state) {
         return;
     }
@@ -1235,7 +1235,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 state)
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
         StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         if (self->collectedEffect) {
-            SlotMessage msg;
+            ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET;
             msg.owner = self;
             self->collectedEffect->desc->receiveMessage(self->collectedEffect, &msg);
@@ -1285,7 +1285,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         push.z = MaxF(0.0f, push.z);
         self->descriptor()->setVelocity(self, &push);
         if (self->collectedEffect) {
-            SlotMessage msg;
+            ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET;
             msg.owner = self;
             self->collectedEffect->desc->receiveMessage(self->collectedEffect, &msg);

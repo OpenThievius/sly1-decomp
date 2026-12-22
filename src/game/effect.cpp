@@ -681,16 +681,16 @@ void AddEffectListener(Effect* effect, BaseObject* listener)
     AddCallbackNode(g_currentWorld, &effect->endCallbacks, (NotificationFn)desc->handleNotification, listener);
 }
 
-// Has fn called with the payload when the effect ends.
-void AddEffectCallback(Effect* effect, void* fn, void* payload)
+// Has fn called with ctx when the effect ends.
+void AddEffectCallback(Effect* effect, NotificationFn fn, void* ctx)
 {
-    AddCallbackNode(g_currentWorld, &effect->endCallbacks, (NotificationFn)fn, payload);
+    AddCallbackNode(g_currentWorld, &effect->endCallbacks, fn, ctx);
 }
 
 // Takes back AddEffectCallback.
-void RemoveEffectCallback(Effect* effect, void* fn, void* payload)
+void RemoveEffectCallback(Effect* effect, NotificationFn fn, void* ctx)
 {
-    RemoveCallbackNode(g_currentWorld, &effect->endCallbacks, (NotificationFn)fn, payload);
+    RemoveCallbackNode(g_currentWorld, &effect->endCallbacks, fn, ctx);
 }
 
 // A drop of water, which falls for up to 5 s.
@@ -924,7 +924,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
     // Let go of the old anchor.
     switch (self->anchor) {
     case TRAIL_ANCHOR_EFFECT:
-        RemoveEffectCallback(self->anchorEffect, (void*)OnTrailAnchorEnded, self);
+        RemoveEffectCallback(self->anchorEffect, (NotificationFn)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
             self->prevPos = self->anchorEffect->pos;
         }
@@ -954,7 +954,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         self->pos = effect->pos;
         self->velocity = effect->velocity;
         self->anchorEffect = effect;
-        AddEffectCallback(effect, (void*)OnTrailAnchorEnded, self);
+        AddEffectCallback(effect, (NotificationFn)OnTrailAnchorEnded, self);
         break;
     }
     case TRAIL_ANCHOR_OBJECT: {
@@ -1836,7 +1836,7 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     PushBackMemoryMark();
     s32 count;
     Collider** list;
-    GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsRayEffectObstacle, settings, &count, &list);
+    GatherCollidersInBox(g_currentWorld, NULL, from, &end, (ColliderFilterFn)IsRayEffectObstacle, settings, &count, &list);
     if (FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
         speed *= span.time[0];
     }
@@ -2107,7 +2107,7 @@ void UpdateTrailEmitterEffect(Effect* self, f32 dt)
     }
     self->trailRemainder += dt * self->trailRate;
     while (self->trailRemainder >= 1.0f) {
-        SlotMessage message;
+        ObjectMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
         message.point = self->pos;
         self->trailEffect->desc->receiveMessage(self->trailEffect, &message);

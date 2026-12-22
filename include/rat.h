@@ -10,7 +10,7 @@
 #include "collider.h"
 
 struct RatHole;         // transform_object.h
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect; // transform_object.h
 struct AimSpot;         // transform_object.h
 
 // Rat::state (SetRatState).

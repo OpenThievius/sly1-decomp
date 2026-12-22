@@ -598,7 +598,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
                 continue;
             }
             if ((self->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0 || (contact->end[1 - side].body->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0) {
-                NotifyContactEnds(self->world, 1, &contact);
+                ComputeContactVelocities(self->world, 1, &contact);
             }
             // Not while moving up away from it, nor where the space above and behind is solid.
             if (g_contactSideSigns[side] * contact->relativeVelocity.z > 0.0f) {

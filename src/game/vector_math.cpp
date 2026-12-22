@@ -176,7 +176,8 @@ void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Ve
 // Finds where the segments p0-p1 and q0-q1 come closest, as FindClosestLineParams does for the lines; dir
 // is x when they meet. Each param is cut to its segment on its own, so the points are only near the closest
 // when the lines' lie beyond both segments.
-void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* outParams, f32* dist, Vec4* dir)
+void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* outParams,
+                                 f32* dist, Vec4* dir)
 {
     FindClosestLineParams(p0, p1, q0, q1, outParams, dist, dir);
     outParams[0] = ClampBetween(outParams[0], 0.0f, 1.0f);

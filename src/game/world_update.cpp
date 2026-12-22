@@ -116,7 +116,7 @@ void UpdateWorldGameTime(World* self, f32 dt)
         EndListWalk(&walk);
     }
     ListFrame walk;
-    BeginListWalk(&walk, &self->worldClockFades);
+    BeginListWalk(&walk, &self->gameClockFades);
     while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
         StepObjectFade(node, dt);
     }
@@ -151,12 +151,12 @@ void UpdateWorldStepClock(World* self, f32 dt)
         return;
     }
     ListFrame walk;
-    BeginListWalk(&walk, &self->steppedRootObjects);
+    BeginListWalk(&walk, &self->stepClockRoots);
     while (PlacedObject* tree = NextInList<PlacedObject>(&walk)) {
         UpdateObjectTree(tree, dt);
     }
     EndListWalk(&walk);
-    BeginListWalk(&walk, &self->listedAnimationPlayers);
+    BeginListWalk(&walk, &self->stepClockAnimationPlayers);
     while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
         UpdateAnimationPlayer(player, dt);
     }
@@ -166,7 +166,7 @@ void UpdateWorldStepClock(World* self, f32 dt)
         StepObjectFade(node, dt);
     }
     EndListWalk(&walk);
-    BeginListWalk(&walk, &self->steppedRootObjects);
+    BeginListWalk(&walk, &self->stepClockRoots);
     while (PlacedObject* object = NextInList<PlacedObject>(&walk)) {
         object->descriptor()->move(object, dt, 0);
     }
@@ -211,10 +211,10 @@ void UpdateWorld(World* self, f32 dt)
         UpdateWorldContacts(self, 1);
         SolveColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
 
-        // An awake root at rest for two frames falls asleep (SolveColliderGroups skips it).
+        // An awake root that has rested long enough falls asleep (SolveColliderGroups skips it).
         BeginListWalk(&walk, &self->activeRoots);
         while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
-            if (root->restFrames < 2) {
+            if (root->restFrames < REST_FRAMES_SETTLED) {
                 if (IsObjectTreeAtRest(root)) {
                     root->restFrames++;
                 } else {

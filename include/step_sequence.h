@@ -9,9 +9,9 @@
 #include "placed_object.h"
 
 struct StepSequence;
-struct AnimationPlayer;  // pose_source.h
-struct CaptionSpeaker;   // caption_speaker.h
-struct DiscFileKey;        // disc_file_key.h
+struct AnimationPlayer; // pose_source.h
+struct CaptionSpeaker;  // caption_speaker.h
+struct DiscFileKey;     // disc_file_key.h
 
 // StepSequence::state (SetStepSequenceState).
 enum StepSequenceState {

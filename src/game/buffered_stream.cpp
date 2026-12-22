@@ -101,7 +101,7 @@ void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data)
 }
 
 // Opens the stream over a file of the disc.
-s32 OpenBufferedStreamForKey(BufferedStream* self, DiscFileRange* range)
+s32 OpenBufferedFileStream(BufferedStream* self, DiscFileRange* range)
 {
     return OpenBufferedSectorStream(self, range->sector, range->size);
 }

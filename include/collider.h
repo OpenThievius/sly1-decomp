@@ -19,7 +19,6 @@ struct MeshMotion {
 };
 
 struct MeshEdge;        // mesh_collision.h
-
 struct Collider;
 struct ActiveSetItem;   // active_set_solver.h
 struct BodyContact;
@@ -45,10 +44,10 @@ typedef void (*ColliderContactFn)(Collider* self, BodyContact* contact, s32 end)
 // The same of a solver item of one of its contacts, in the pass flags (ContactSolveFlag).
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
 
-// What limits a vector: an axis and an AnchorMode.
+// What limits a vector.
 struct VectorConstraint {
     Vec4 axis;
-    s32 kind;
+    s32 mode;               // an AnchorMode
 };
 
 // How a part's motion changes, for one unit of a solver item or by the solved items together.
@@ -185,7 +184,7 @@ struct BodyContact {
     ContactEnd end[2];
     Vec4 normal;                // away from end 1, the way end 0 is pushed
     f32 depth;                  // how far the ends are apart along the normal, negative when pressed together
-    f32 friction;               // both start as the surface pair's; the contact-value methods may change them
+    f32 friction;               // both start as the surface pair's; the bodies' computeContactMaterial may change them
     f32 bounce;
     s32 kind;                   // a ContactKind
     union {
@@ -214,7 +213,7 @@ struct ContactRow {
 struct BodyContactTable {
     ContactRow* head;
     Collider* owner;
-    BodyContactTable* next; // in the world's free or used list
+    BodyContactTable* next;     // in the world's free or used list
     BodyContactTable* prev;
 };
 
@@ -230,7 +229,7 @@ struct ObjectIdList {
 struct ColliderAttachment {
     Collider* owner;
     Collider* target;
-    ColliderAttachment* next;    // in the target's list (Collider::attached)
+    ColliderAttachment* next;   // in the target's list (Collider::attached)
     ColliderAttachment* nextOwn; // in the owner's list
 };
 
@@ -246,15 +245,21 @@ typedef void (*ColliderFlagFn)(Collider* self, s32 flag);
 typedef void (*ColliderAttachmentStepFn)(Collider* self, ColliderAttachment* node, f32 dt);
 typedef void (*ColliderMeshCopyFn)(Collider* self, Collider* src, s32 extraVerts);
 typedef void (*ColliderPartNumberFn)(Collider* self, s32* count, Collider** parts);
-typedef void (*ColliderImpulseResponseFn)(Collider* self, s32 passFlags, BodyContact* contact, s32 endIndex, ActiveSetItem* item, ImpulseRow* rows);
+typedef void (*ColliderImpulseResponseFn)(Collider* self, s32 passFlags, BodyContact* contact, s32 endIndex,
+                                          ActiveSetItem* item, ImpulseRow* rows);
 typedef void (*ColliderChildRowsFn)(Collider* self, s32 passFlags, s32 partCount, Collider** parts, ImpulseRow* rows);
 typedef s32 (*ColliderIgnoreFn)(Collider* self, Collider* other);
-typedef void (*ColliderCollidePartsFn)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes, FaceTreeNode* cut, BodyContact** result);
-typedef void (*ColliderCollideObjectFn)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* cut, BodyContact** result);
+typedef void (*ColliderCollidePartsFn)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes,
+                                       FaceTreeNode* cut, BodyContact** result);
+typedef void (*ColliderCollideObjectFn)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* cut,
+                                        BodyContact** result);
 typedef void (*ColliderUpdateFn)(Collider* self, f32 dt);
 typedef void (*ColliderPoseFn)(Collider* self, f32 dt, ColliderPose* out);
 typedef void (*ColliderLiquidFn)(Collider* self, LiquidVolume* liquid, f32 dt);
 typedef s32 (*ColliderHitFn)(Collider* self, BodyContact* contact, HitRequest* hit);
+
+// Whether a query takes a part, asked with the context its caller gave it (GatherCollidersInBox).
+typedef s32 (*ColliderFilterFn)(void* context, Collider* part);
 
 // The methods Collider adds, in every collider's descriptor after the placed object's. A contact is
 // handled by the nearest object from the part up that has the method asked for (FindContactHandler:
@@ -305,7 +310,7 @@ enum ContactStateBit {
     CONTACT_STATE_SETTLED = 7,          // all of them: nothing to redo
 };
 
-// VectorConstraint::kind: what is left of a motion.
+// VectorConstraint::mode: what is left of a motion.
 enum AnchorMode {
     ANCHOR_FREE = 0,        // all of it
     ANCHOR_OFF_AXIS = 1,    // all but its part along the axis
@@ -323,9 +328,9 @@ enum ColliderPartMode {
 };
 
 struct Collider : PlacedObject {
-    ListLink bodyLink;    // in World::bodies
+    ListLink bodyLink;          // in World::bodies
     ObjectList parts;           // a body's parts, itself among them (partLink)
-    ListLink partLink;    // in the body's parts
+    ListLink partLink;          // in the body's parts
     u8 partLinkReserved[4];
     Mat3 inertia;
     Mat3 invInertia;
@@ -352,7 +357,7 @@ struct Collider : PlacedObject {
     s32 faceStripCount;
     FaceStripRef* faceStrips;   // the model strips on each face of the mesh, face by face
     s32* faceStarts;            // where each face's begin in faceStrips, and the end; null when there are none
-    ListLink updatedLink; // in World::updatedObjects
+    ListLink updatedLink;       // in World::updatedObjects
     u8 updatedLinkReserved[4];
     Vec4 boundsMin;             // a body's box in the world
     Vec4 boundsMax;
@@ -404,7 +409,7 @@ enum ColliderFlagBit {
     COLLIDER_FLAG_UNUSED_BIT = 48,          // unused (SetColliderUnusedFlag)
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // free of gravity
-    COLLIDER_FLAG_UNSAFE_PLACE_BIT = 52, // no place Sly is put back at while it is his ground
+    COLLIDER_FLAG_UNSAFE_PLACE_BIT = 52,    // no place Sly is put back at while it is his ground
     COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame
     COLLIDER_FLAG_ANCHORS_LOCKED_BIT = 54,  // locked
     COLLIDER_FLAG_TREE_LOCKED_BIT = 55,     // locked, and so are all its descendants
@@ -447,9 +452,9 @@ enum ColliderFlagBit {
 
 typedef char check_ColliderSpan[sizeof(ColliderSpan) == 0x70 ? 1 : -1];
 typedef char check_ColliderDescriptor[sizeof(ColliderDescriptor) == 0x130 ? 1 : -1];
-typedef char check_Mesh03[sizeof(CollisionMesh) == 0x24 ? 1 : -1];
-typedef char check_Contact03[sizeof(BodyContact) == 0xE0 ? 1 : -1];
-typedef char check_Contacts03[sizeof(BodyContactTable) == 0x10 ? 1 : -1];
-typedef char check_Ids03[sizeof(ObjectIdList) == 0x14 ? 1 : -1];
+typedef char check_CollisionMesh[sizeof(CollisionMesh) == 0x24 ? 1 : -1];
+typedef char check_BodyContact[sizeof(BodyContact) == 0xE0 ? 1 : -1];
+typedef char check_BodyContactTable[sizeof(BodyContactTable) == 0x10 ? 1 : -1];
+typedef char check_ObjectIdList[sizeof(ObjectIdList) == 0x14 ? 1 : -1];
 
 #endif

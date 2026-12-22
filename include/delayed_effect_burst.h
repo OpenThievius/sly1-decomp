@@ -7,13 +7,13 @@
 #include "base_object.h"
 #include "object_message.h"
 
-struct EffectBurst;   // transform_object.h
+struct EffectBurst;     // transform_object.h
 
 // A spawn message to an effect burst with a delay, in World::delayedEffectBursts until it is due
 // (DispatchDelayedEffectBursts).
 struct DelayedEffectBurst {
     EffectBurst* receiver;
-    SlotMessage body;
+    ObjectMessage body;
     f32 due;                // the game time
     ListLink link;          // in World::delayedEffectBursts
 };

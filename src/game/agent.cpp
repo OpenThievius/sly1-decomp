@@ -240,7 +240,7 @@ void StartAgent(Agent* self)
     SetCharacterGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, NULL);
     if (TestFlagTableBit(&g_flagTable, self->defeatedFlagIndex)) {
-        AppendQueuedCall(self->world, (void*)RemoveAgentFromParent, self, 0, 0);
+        AppendQueuedCall(self->world, (QueuedCallFn)RemoveAgentFromParent, self, 0, 0);
     }
 }
 
@@ -1291,7 +1291,7 @@ s32 GetAgentSquadState(Agent* self)
 // came from, is hurt or defeated, and has its hit effects spawned.
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 {
-    SlotMessage msg; // the spawn message, and then the HitNotice
+    ObjectMessage msg; // the spawn message, and then the HitNotice
     if (self->immuneToHits != 0) {
         return 1;
     }

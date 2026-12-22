@@ -510,7 +510,7 @@ f32 ScoreClimbableAt(void* context, f32 length)
 }
 
 // Whether anything is in the way of a leap from start to end, and on from there to afterPoint when given.
-s32 IsLeapArcBlocked(f32 duration, Collider* self, s32 (*filter)(void*, Collider*), void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint)
+s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint)
 {
     Vec4 lo;
     Vec4 hi;

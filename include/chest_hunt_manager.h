@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// ChestHuntManager (descriptor g_chestHuntManagerClass, 0x660 bytes), the manager of Treasure in the
-// Depths: it drops the treasure chests (TreasureChest), sends the crabs (Crab) out of their tubes,
-// counts the chests opened against chestTotal and fails the job when a crab delivers one
-// (ChestHuntState, chest_hunt.cpp).
+// ChestHuntManager (g_chestHuntManagerClass), the manager of Treasure in the Depths
+// (chest_hunt.cpp): it drops the treasure chests (TreasureChest), sends the crabs (Crab) out of
+// their tubes, counts the chests opened against chestTotal and fails the job when a crab delivers
+// one.
 #ifndef CHEST_HUNT_MANAGER_H
 #define CHEST_HUNT_MANAGER_H
 
@@ -10,9 +10,9 @@
 #include "progress_blend.h"
 #include "value_range.h"
 
-struct ChestHuntKeyHolder;  // chest_hunt_key_holder.h
-struct StepSequence;        // step_sequence.h
-struct Submarine;           // controllable.h
+struct ChestHuntKeyHolder; // chest_hunt_key_holder.h
+struct StepSequence;       // step_sequence.h
+struct Submarine;          // controllable.h
 
 // The visits to the level a manager is for: the level places one for each it has a hunt for.
 enum ChestHuntVariant {
@@ -24,7 +24,7 @@ enum ChestHuntVariant {
 
 // ChestHuntManager::state.
 enum ChestHuntState {
-    CHEST_HUNT_STATE_WAIT_SUBMARINE = 0,  // the submarine comes in
+    CHEST_HUNT_STATE_WAIT_SUBMARINE = 0, // the submarine comes in
     CHEST_HUNT_STATE_INTRO = 1,         // Bentley's briefing plays
     CHEST_HUNT_STATE_PLAYING = 2,
     CHEST_HUNT_STATE_FAILED = 3,        // a crab got a chest into a tube: the failure scene plays

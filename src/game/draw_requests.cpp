@@ -145,7 +145,7 @@ void QueueWorldDraws(World* self, Camera* camera)
     while ((node = NextInList<PlacedObject>(&activeFrame))) {
         node->descriptor()->applyTransform(node, camera, NULL);
     }
-    BeginListWalk(&steppedFrame, &self->steppedRootObjects);
+    BeginListWalk(&steppedFrame, &self->stepClockRoots);
     while ((node = NextInList<PlacedObject>(&steppedFrame))) {
         node->descriptor()->applyTransform(node, camera, NULL);
     }

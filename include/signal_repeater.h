@@ -12,7 +12,6 @@ struct StateWalker;     // state_walker.h
 #define SIGNAL_REPEATER_ANIMATION_CAPACITY 4
 #define SIGNAL_REPEATER_TRIGGER_CAPACITY 4
 
-// 0x38, a signal repeater.
 struct SignalRepeater : Collider {
     s32 animationIdCount;
     s32 animationIds[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // the animations the level names by id

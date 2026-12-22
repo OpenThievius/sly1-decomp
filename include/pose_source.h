@@ -262,7 +262,7 @@ enum AnimationPlayerFlag {
 // moves its time along the animation and runs its events. Each object the animation moves has a track
 // source that reads the pose at that time.
 struct AnimationPlayer {
-    const ClassHead* vt;    // g_animationPlayerMethods
+    const ClassHead* desc;  // g_animationPlayerClass
     u8 reservedHead[4];
     Animation* anim;
     BaseObject* object;     // the object it is played on, told of its events first (NotifyAnimationPlayerCallbacks)
@@ -275,7 +275,7 @@ struct AnimationPlayer {
     TrackPoseSource* driven; // the source whose object the player slows down for as it falls behind
     AnimEvent* positionFalloff; // the drive event slowing it by the object's distance from the track
     AnimEvent* rotationFalloff; // the drive event slowing it by the object's angle from the track
-    AnimationPlayer* next;  // in World::animationPlayers or World::listedAnimationPlayers
+    AnimationPlayer* next;  // in World::animationPlayers or World::stepClockAnimationPlayers
     AnimationPlayer* prev;
     AnimationPlayer* animNext; // in Animation::players
     AnimationPlayer* animPrev;

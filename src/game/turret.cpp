@@ -218,9 +218,9 @@ void AimTurret(Turret* self)
         Vec4 aimPoint;
         ColliderSpan hit;
         PushBackMemoryMark();
-        GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightTarget, self, &colliderCount, &colliders);
+        GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (ColliderFilterFn)IsTurretSightTarget, self, &colliderCount, &colliders);
         Collider* found = FindFirstColliderOnSegment(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
-        if (found && found->id != 1) {
+        if (found && found->id != OBJECT_ID_LEVEL) {
             target->frameObject = found;
             TransformPointBetweenFrames(NULL, found, &hit.point[0], &pool->target.point);
             aimPoint = hit.point[0];

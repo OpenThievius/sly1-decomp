@@ -30,5 +30,6 @@ enum ObjectSearchFlags {
 
 // The id that names no object.
 #define OBJECT_ID_NONE -1
+#define OBJECT_ID_LEVEL 1   // every level's first object, a collider at the origin: its ground and walls
 
 #endif

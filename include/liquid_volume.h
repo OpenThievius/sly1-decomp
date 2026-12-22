@@ -6,19 +6,13 @@
 #ifndef LIQUID_VOLUME_H
 #define LIQUID_VOLUME_H
 
+#include "activation_group.h"
 #include "collider.h"
 #include "contact_hazard.h"
 
-// The objects the world updates with the volume (RegisterActivationGroup): the volume, then its floaters.
-struct LiquidVolumeGroup {
-    u8 reserved[8];
-    s32 count;
-    Collider** items;
-};
-
 struct LiquidVolume : Collider {
     ColliderAttachment* floaters; // the colliders in it (ColliderAttachment::nextOwn)
-    LiquidVolumeGroup group;
+    ObjectSet group;        // what the world updates together (RegisterActivationGroup): the volume, then its floaters
     Vec4 flowVelocity;      // how the liquid runs, in the volume's frame
     s32 splashes;           // nonzero, what falls in or moves in it splashes...
     s32 splashSoundEnabled; // ...with a sound...

@@ -183,7 +183,8 @@ void UpdateRat(Rat* self, f32 dt)
         }
         break;
     }
-    if (threat && (state == RAT_STATE_IDLE || state == RAT_STATE_WANDER) && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+    if (threat && (state == RAT_STATE_IDLE || state == RAT_STATE_WANDER)
+        && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk(&frame, &self->world->rats);
         Rat* other;
@@ -209,12 +210,14 @@ void UpdateRat(Rat* self, f32 dt)
         // Hops forward when stuck on the ground.
         case RAT_STATE_WANDER: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStart + 0.5f < g_gameClock.time && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
+            if (self->frame == 0 && self->stateStart + 0.5f < g_gameClock.time
+                && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f), Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f),
+                                           Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
                 self->descriptor()->setVelocity(self, &hop);
                 break;
             }
@@ -222,7 +225,9 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_IDLE;
                 break;
             }
-            if (Vu0::ToFloat(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)))) < RAT_ARRIVAL_RADIUS * RAT_ARRIVAL_RADIUS) {
+            if (Vu0::ToFloat(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)),
+                                        Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos))))
+                < RAT_ARRIVAL_RADIUS * RAT_ARRIVAL_RADIUS) {
                 state = RAT_STATE_IDLE;
             }
             break;
@@ -230,12 +235,14 @@ void UpdateRat(Rat* self, f32 dt)
         // Hops forward when stuck; hides once inside the hole, or gives up after a time.
         case RAT_STATE_FLEE: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStart + 0.7f < g_gameClock.time && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
+            if (self->frame == 0 && self->stateStart + 0.7f < g_gameClock.time
+                && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f), Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f),
+                                           Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
                 self->descriptor()->setVelocity(self, &hop);
                 break;
             }
@@ -252,7 +259,8 @@ void UpdateRat(Rat* self, f32 dt)
             break;
         // Comes out after its time, once Sly is far enough away.
         case RAT_STATE_HIDDEN:
-            if (self->stateEnd < g_gameClock.time && threat && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
+            if (self->stateEnd < g_gameClock.time && threat
+                && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
                 // Waits longer while any rat out is scared.
                 // Bug: tests this rat's own distance for each, which was just found safe.
                 ListFrame frame;
@@ -337,7 +345,8 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
     if (self->currentSpeed > 0.0001f) {
         Vec4 push;
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(-self->currentSpeed));
-        Vu0::Q(push) = Vu0::Sub(Vu0::Q(push), Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Dot(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]))));
+        Vu0::Q(push) = Vu0::Sub(Vu0::Q(push), Vu0::MulX(Vu0::Q(self->worldRot.r[2]),
+                                                        Vu0::Dot(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]))));
         Vu0::Q(end->velocity) = Vu0::Add(Vu0::Q(push), Vu0::Q(end->velocity));
     }
 }
@@ -388,7 +397,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
 // Any hit catches the rat and sets off its effects where it was hit.
 s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
 {
-    SlotMessage message;
+    ObjectMessage message;
     if (self->state != RAT_STATE_CAUGHT) {
         SetRatState(self, RAT_STATE_CAUGHT);
         if (self->memberGroup) {

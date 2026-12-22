@@ -5,6 +5,7 @@
 #define FUNCTIONS_EFFECT_H
 
 #include "common.h"
+#include <base_object.h>
 
 struct BaseObject;
 struct Camera;
@@ -43,8 +44,8 @@ void UpdateEffect(Effect* self, f32 dt);
 s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot);
 void DrawEffect(Effect* self, Camera* camera);
 void AddEffectListener(Effect* effect, BaseObject* listener);
-void AddEffectCallback(Effect* effect, void* fn, void* payload);
-void RemoveEffectCallback(Effect* effect, void* fn, void* payload);
+void AddEffectCallback(Effect* effect, NotificationFn fn, void* ctx);
+void RemoveEffectCallback(Effect* effect, NotificationFn fn, void* ctx);
 void InitDropletEffect(Effect* self, void* pos, f32 scale, Collider* target);
 void EndDropletInTarget(Effect* self, s32 inside);
 void InitBubbleEffect(Effect* self, void* pos, f32 scale, Collider* target);

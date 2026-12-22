@@ -206,7 +206,7 @@ void UpdatePlayerWaterContact(Player* self)
                 crosses = 1;
             }
             if (crosses) {
-                SlotMessage message;
+                ObjectMessage message;
                 message.point = now;
                 message.point.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;

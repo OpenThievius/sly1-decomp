@@ -11,6 +11,13 @@ struct RampProfileHead {
     f32 maxSpeed;
     f32 endSpeed;           // the speed at the target
     f32 rampTime;           // the seconds it takes to slow from maxSpeed to endSpeed
+
+    void Set(f32 max, f32 end, f32 time)
+    {
+        maxSpeed = max;
+        endSpeed = end;
+        rampTime = time;
+    }
 };
 
 // A ramp whose speed takes time to change (ApproachValueClampingVelocity).

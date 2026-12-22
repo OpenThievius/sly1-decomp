@@ -768,7 +768,7 @@ struct Player : Character {
     s32 pulseActive;        // a Lucky Charm took a hit: he is immune to all but water and pits, which cost
                             //  nothing, and his outline pulses red
     f32 pulseStartTime;     // when it took the hit
-    f32 pulseFadeStart;     // when PLAYER_STATE_HURT ended, F32_MAX until then
+    f32 pulseFadeStart;     // when PLAYER_STATE_HURT ended, TIME_NEVER until then
     f32 pulseFadeDuration;  // how long the protection lasts after that; Mz. Ruby's fight sets its own
     KeyLock* keyLock;       // the lock of the key scene being played
     SplashEmitter splashEmitters[PLAYER_SPLASH_EMITTER_COUNT]; // links 0x17D to 0x184
@@ -1141,7 +1141,7 @@ struct HoverBlaster : Character {
     f32 stateTime;          // unused
     s32 recovering;         // a lucky charm just took a hit: it cannot be hit, and flashes red
     f32 hitTime;            // when it was last hit
-    f32 hitEndTime;         // when that hit's state ended; F32_MAX while it lasts
+    f32 hitEndTime;         // when that hit's state ended; TIME_NEVER while it lasts
     u8 reserved[4];
     s32 pressArmed;         // the right stick can cut the hit's clip short
     s32 parkable;           // it starts parked and Cross parks it, in a level where Sly walks
@@ -1507,7 +1507,7 @@ struct HackingAvatar : Controllable {
     ParticleRange exhaustRate; // the spawner's rate at full throttle
     s32 recovering;         // a lucky charm just saved it: it cannot be hit, and flashes red
     f32 hitTime;            // when that hit came
-    f32 hitEndTime;         // when its clip ended; F32_MAX while it plays
+    f32 hitEndTime;         // when its clip ended; TIME_NEVER while it plays
     f32 heading;            // where the left stick drives it
     f32 aimHeading;         // where the right stick aims the turret
     Vec4 desiredVelocity;

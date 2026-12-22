@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// TreasureChest (descriptor g_treasureChestClass, 0x5B0 bytes), a treasure chest of Treasure in the
-// Depths: the chest hunt manager drops it in, it sinks trailing bubbles, and hitLimit shots break it
-// open, which counts it; a crab may grab it and carry it off.
+// TreasureChest (g_treasureChestClass), a treasure chest of Treasure in the Depths: the chest hunt
+// manager drops it in, it sinks trailing bubbles, and hitLimit shots break it open, which counts it;
+// a crab may grab it and carry it off.
 #ifndef TREASURE_CHEST_H
 #define TREASURE_CHEST_H
 
@@ -9,9 +9,9 @@
 #include "effect_spawner.h"
 #include "shapes.h"
 
-struct ChestHuntManager;  // chest_hunt_manager.h
-struct Crab;              // crab.h
-struct TriggeredEffect;      // transform_object.h
+struct ChestHuntManager; // chest_hunt_manager.h
+struct Crab;             // crab.h
+struct TriggeredEffect;  // transform_object.h
 
 struct TreasureChest;
 struct TreasureChestListLink {

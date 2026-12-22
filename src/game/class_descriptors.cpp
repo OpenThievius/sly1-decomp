@@ -1132,7 +1132,7 @@ extern const BaseObjectDescriptor g_animationClass = {
     NULL, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const ClassHead g_animationPlayerMethods = { &g_classRoot, CLASS_ANIMATION_PLAYER_METHODS };
+extern const ClassHead g_animationPlayerClass = { &g_classRoot, CLASS_ANIMATION_PLAYER_METHODS };
 extern const PoseSourceMethods g_trackPoseSourceMethods = {
     InitPoseSource, (PoseSourceCopyFn)CopyTrackPoseSource, (PoseSourceReleaseFn)ReleaseTrackPoseSource, NULL,
     (PoseSourceGetPositionFn)GetTrackPosition, (PoseSourceGetRotationFn)GetTrackRotation,
@@ -1159,7 +1159,7 @@ extern const BaseObjectDescriptor g_stateGraphClass = {
     NULL, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const ClassHead g_stateWalkerMethods = { &g_classRoot, CLASS_STATE_WALKER_METHODS };
+extern const ClassHead g_stateWalkerClass = { &g_classRoot, CLASS_STATE_WALKER_METHODS };
 extern const ColliderDescriptor g_drawForwardingColliderClass = {
     { &g_colliderClass.head, CLASS_DRAW_FORWARDING_COLLIDER },
     CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(DrawForwardingCollider),

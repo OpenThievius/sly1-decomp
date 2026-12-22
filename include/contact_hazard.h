@@ -6,6 +6,7 @@
 #define CONTACT_HAZARD_H
 
 #include "collider.h"
+
 struct HitRequest;
 struct FadedTransform;
 struct Camera;
@@ -19,7 +20,7 @@ struct ContactHazard;
 // (ReturnPlayerFromHazard): the points and path curves among the owner's children, and other objects he can
 // stand on or hang from that the level data names.
 struct HazardReturnPoints {
-    ContactHazard* owner;       // or a LiquidVolume
+    Collider* owner;            // a ContactHazard or a LiquidVolume
     u32 hitKind;                // HitKind
     f32 unusedProperty;         // a level and script property no code reads
     s32 dropsPlayer;            // set, he is put down at the return point; otherwise he is tossed to it

@@ -129,11 +129,11 @@ D_00219708	g_blendedRotationCurveMethods	method table CreateRotationCurve stores
 D_00219718	g_axisScaleCurveMethods	method table CreateScaleCurve stores for SCALE_CURVE_KIND_AXIS (AxisScaleCurve: EvaluateAxisScaleCurve)
 D_00219728	g_keyedScaleCurveMethods	method table CreateScaleCurve stores for SCALE_CURVE_KIND_KEYED (KeyedScaleCurve: EvaluateKeyedScaleCurve)
 D_00219738	g_animationClass	class descriptor of Animation (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Animation methods and its parent chain is read from the descriptor)
-D_002197B8	g_animationPlayerMethods	table NewAnimationPlayer stores at +0 of each animation player record
+D_002197B8	g_animationPlayerClass	table NewAnimationPlayer stores at +0 of each animation player record
 D_002197C0	g_trackPoseSourceMethods	pose-source table of CopyTrackPoseSource, ReleaseTrackPoseSource and GetTrackPosition/Rotation/ChainTwist/ScaleMatrix/MorphWeight, which sample a track of an animation
 D_002197E8	g_blendAnimationClass	class descriptor of class 0x84, the blend animation (BlendAnimation, 0xD0 bytes): BuildCombinedBlendAnimation creates its objects with CreateObject(CLASS_BLEND_ANIMATION), and its own slots 9, 10 and 16 are the empty SkipBlendAnimationCopy, SkipBlendAnimationLoad and SkipBlendAnimationStart (matching/config/us/classes.tsv)
 D_00219868	g_stateGraphClass	class descriptor of StateGraph (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StateGraph methods and its parent chain is read from the descriptor)
-D_002198E8	g_stateWalkerMethods	table CreateStateWalker stores at +0 of each state walker handle
+D_002198E8	g_stateWalkerClass	table CreateStateWalker stores at +0 of each state walker handle
 D_002198F0	g_drawForwardingColliderClass	class descriptor of DrawForwardingCollider, class 0x35 (include/draw_forwarding_collider.h): its only own method, slot 37 ForwardColliderDraw, forwards the draw to DrawCollider; global_tables.cpp lists it at class id 0x35
 D_00219A20	g_drawForwardingObjectClass	class descriptor of DrawForwardingObject, class 0x52 (include/draw_forwarding_object.h): its only own method, slot 37 ForwardPlacedObjectDraw, forwards the draw to DrawPlacedObject; global_tables.cpp lists it at class id 0x52
 D_00219AF0	g_effectSystemClass	class descriptor of EffectSystem (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectSystem methods and its parent chain is read from the descriptor)
@@ -439,8 +439,8 @@ D_002444F8	g_raccoonLogoProperties	the 21 (property id, descriptor) pairs of cla
 D_002445A0	g_playerCommandQueueProperties	the 38 (property id, descriptor) pairs of class g_playerCommandQueueClass in g_propertyRegistry[143]; ObjectProperties indexes that registry by the object's class id
 D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_propertyRegistry[144]; ObjectProperties indexes that registry by the object's class id
 D_002447A8	g_screenFlashProperties	the 29 (property id, descriptor) pairs of class g_screenFlashClass in g_propertyRegistry[0x91]; ObjectProperties indexes that registry by the object's class id
-D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_propertyRegistry[146]; ObjectProperties indexes that registry by the object's class id
-D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_propertyRegistry[147]; ObjectProperties indexes that registry by the object's class id
+D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerClass in g_propertyRegistry[146]; ObjectProperties indexes that registry by the object's class id
+D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerClass in g_propertyRegistry[147]; ObjectProperties indexes that registry by the object's class id
 D_00244950	g_propertyRegistry	property registry: a property list per class id, each a count and a list of (id, descriptor), which ApplyObjectClassDefaults walks and FindPropertyDescriptor binary-searches; two words no code reads (0 and the address of the lists); then the argument kinds of each script event (ScriptArgKind), the object that raises it first, which TriggerScriptEvent passes to BuildScriptListFromValues from the entry after the first
 D_00244EC0	g_scriptEventArgKindOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's argument kinds inside g_propertyRegistry.eventArgKinds
 D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs EnsureSoundBankLoaded decodes into the key it loads each bank with
@@ -559,37 +559,37 @@ D_0024C9D0	g_defaultChestHuntTuning	the ChestHuntTuning (chest, crab and bonus c
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
-D_0024DCB0	g_levelCredits0100	the credits text of the LevelBonus for level 0x0100 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DCC8	g_levelCredits0102	the credits text of the LevelBonus for level 0x0102 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0206 shares the same text)
-D_0024DCE8	g_levelCredits0103	the credits text of the LevelBonus for level 0x0103 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DD38	g_levelCredits0104	the credits text of the LevelBonus for level 0x0104 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DD60	g_levelCredits0105	the credits text of the LevelBonus for level 0x0105 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DD80	g_levelCredits0106	the credits text of the LevelBonus for level 0x0106 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0203 shares the same text)
-D_0024DDA0	g_levelCredits0107	the credits text of the LevelBonus for level 0x0107 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DDC8	g_levelCredits0200	the credits text of the LevelBonus for level 0x0200 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DDF0	g_levelCredits0202	the credits text of the LevelBonus for level 0x0202 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DE10	g_levelCredits0204	the credits text of the LevelBonus for level 0x0204 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DE38	g_levelCredits0205	the credits text of the LevelBonus for level 0x0205 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DE50	g_levelCredits0207	the credits text of the LevelBonus for level 0x0207 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DE70	g_levelCredits0300	the credits text of the LevelBonus for level 0x0300 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DE98	g_levelCredits0302	the credits text of the LevelBonus for level 0x0302 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DEC0	g_levelCredits0303	the credits text of the LevelBonus for level 0x0303 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DEF0	g_levelCredits0304	the credits text of the LevelBonus for level 0x0304 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DF10	g_levelCredits0305	the credits text of the LevelBonus for level 0x0305 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DF50	g_levelCredits0306	the credits text of the LevelBonus for level 0x0306 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DF78	g_levelCredits0307	the credits text of the LevelBonus for level 0x0307 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DFA0	g_levelCredits0400	the credits text of the LevelBonus for level 0x0400 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DFB8	g_levelCredits0402	the credits text of the LevelBonus for level 0x0402 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DFD8	g_levelCredits0403	the credits text of the LevelBonus for level 0x0403 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024DFF0	g_levelCredits0404	the credits text of the LevelBonus for level 0x0404 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E018	g_levelCredits0405	the credits text of the LevelBonus for level 0x0405 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E038	g_levelCredits0406	the credits text of the LevelBonus for level 0x0406 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E060	g_levelCredits0407	the credits text of the LevelBonus for level 0x0407 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E088	g_levelCredits0502	the credits text of the LevelBonus for level 0x0502 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E0A8	g_levelCredits0503	the credits text of the LevelBonus for level 0x0503 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E0C8	g_levelCredits0504	the credits text of the LevelBonus for level 0x0504 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E0F8	g_levelCredits0505	the credits text of the LevelBonus for level 0x0505 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
-D_0024E118	g_levelCredits0506	the credits text of the LevelBonus for level 0x0506 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DCB0	g_levelCreditsAStealthyApproach	the credits text of the LevelBonus for level 0x0100 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DCC8	g_levelCreditsHighClassHeist	the credits text of the LevelBonus for level 0x0102 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0206 shares the same text)
+D_0024DCE8	g_levelCreditsIntoTheMachine	the credits text of the LevelBonus for level 0x0103 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD38	g_levelCreditsACunningDisguise	the credits text of the LevelBonus for level 0x0104 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD60	g_levelCreditsTheFireDownBelow	the credits text of the LevelBonus for level 0x0105 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD80	g_levelCreditsTreasureInTheDepths	the credits text of the LevelBonus for level 0x0106 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0203 shares the same text)
+D_0024DDA0	g_levelCreditsTheGunboatGraveyard	the credits text of the LevelBonus for level 0x0107 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DDC8	g_levelCreditsARockyStart	the credits text of the LevelBonus for level 0x0200 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DDF0	g_levelCreditsBoneyardCasino	the credits text of the LevelBonus for level 0x0202 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE10	g_levelCreditsAtTheDogTrack	the credits text of the LevelBonus for level 0x0204 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE38	g_levelCreditsTwoToTango	the credits text of the LevelBonus for level 0x0205 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE50	g_levelCreditsBackAlleyHeist	the credits text of the LevelBonus for level 0x0207 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE70	g_levelCreditsTheDreadSwampPath	the credits text of the LevelBonus for level 0x0300 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE98	g_levelCreditsTheLairOfTheBeast	the credits text of the LevelBonus for level 0x0302 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DEC0	g_levelCreditsAGraveUndertaking	the credits text of the LevelBonus for level 0x0303 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DEF0	g_levelCreditsPiranhaLake	the credits text of the LevelBonus for level 0x0304 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF10	g_levelCreditsDescentIntoDanger	the credits text of the LevelBonus for level 0x0305 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF50	g_levelCreditsAGhastlyVoyage	the credits text of the LevelBonus for level 0x0306 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF78	g_levelCreditsDownHomeCooking	the credits text of the LevelBonus for level 0x0307 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFA0	g_levelCreditsAPerilousAscent	the credits text of the LevelBonus for level 0x0400 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFB8	g_levelCreditsFlamingTempleOfFlame	the credits text of the LevelBonus for level 0x0402 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFD8	g_levelCreditsTheUnseenFoe	the credits text of the LevelBonus for level 0x0403 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFF0	g_levelCreditsTheKingOfTheHill	the credits text of the LevelBonus for level 0x0404 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E018	g_levelCreditsRapidFireAssault	the credits text of the LevelBonus for level 0x0405 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E038	g_levelCreditsDuelByTheDragon	the credits text of the LevelBonus for level 0x0406 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E060	g_levelCreditsADesperateRace	the credits text of the LevelBonus for level 0x0407 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E088	g_levelCreditsBurningRubber	the credits text of the LevelBonus for level 0x0502 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0A8	g_levelCreditsADaringRescue	the credits text of the LevelBonus for level 0x0503 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0C8	g_levelCreditsBentleyComesThrough	the credits text of the LevelBonus for level 0x0504 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0F8	g_levelCreditsATemporaryTruce	the credits text of the LevelBonus for level 0x0505 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E118	g_levelCreditsSinkingPeril	the credits text of the LevelBonus for level 0x0506 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
 D_0024E878	g_charClassTable	257-byte character class table (char_class_table.c)
 D_0024E879	g_charClassFlags	per-character class bits; UppercaseString shifts letters with bit 2, number parsing tests bit 1 and the text formatter tests bit 4
 D_0024E988	g_requestThreadErrorText	the message RunRequestThread prints with PrintToOutputHook for a request of an unknown kind
@@ -1049,7 +1049,7 @@ D_00263C00	g_jetpackAnchorSideCurve	(0, -600, 0): ComputeJetpackAnchor evaluates
 D_00263C10	g_jetpackAnchorVerticalCurve	(0, -300, 0): ComputeJetpackAnchor evaluates it as a quadratic of the steer value steerY (+0x700, from the stick's y) for the anchor's z, and its linear term times steerRateY (+0x708) for the anchor velocity's z; z is the anchor frame's vertical axis (JETPACK_FULL_LEAN_VERTICAL_SPEED in UpdateJetpack)
 D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fall modes passes it as the position gain (pull) of SteerColliderTowardPosition toward the anchor or its own position
 D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
-D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward targetRot
+D_00263C40	g_jetpackRotationRamp	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward targetRot
 D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new lean values with the steer rates steerRateX and steerRateY as k*new + (1-k)*rate
 D_00263C50	g_jetpackRecoverPressWindow	0.15 s: in JETPACK_MODE_CHARM_HIT ControlJetpack calls the finishHit method (slot 80) while the clip's press window is open (pressArmed) and less than this time has passed since Cross (PAD_BUTTON_CROSS) was pressed (recoverPressTime); the jetpack's g_hurtRecoverPressWindow
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
@@ -1064,8 +1064,8 @@ D_00263CD0	g_jetpackBankCurve	quadratic (0, 0.5, 0) of the stick's x (mirrored w
 D_00263CE0	g_jetpackPitchCurve	quadratic (0, 0.3, 0) of the stick's y giving the angle ControlJetpack turns the jetpack's target rotation about its own y axis, the side axis of its facing basis: a pitch
 D_00263CF0	g_jetpackTiltCurve	quadratic of the horizontal speed giving the tilt angle about the axis perpendicular to the velocity
 D_00263D00	g_jetpackTiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
-D_00263D08	g_jetpackPartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
-D_00263D18	g_jetpackAimRotationRamp	RampProfile the aiming part's rotation approaches its target with
+D_00263D08	g_jetpackLauncherRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
+D_00263D18	g_jetpackHeadRotationRamp	RampProfile the aiming part's rotation approaches its target with
 D_00263D30	g_jetpackHurtTintFadeCurve	(1, 0, -0.75): ApplyJetpackHurtTint evaluates it at half the time since pulseFadeStart (0 in JETPACK_MODE_CHARM_HIT) and clamps to g_unitRange: the tint's fade
 D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
 D_00263D50	g_jetpackKnockbackSpeed	700.0 after the pulse curve in clockwerk_boss.cpp; no code reads it; with the 650.0 after it the pair of g_mzRubyKnockbackSpeed and g_mzRubyKnockbackLift (700, 650) [inference]

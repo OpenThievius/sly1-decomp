@@ -629,7 +629,8 @@ ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
     if (!found) {
         fallback = NULL;
         mapArrival = NULL;
-        // The capacity passed is the array's size in bytes: a level must not have more than GATHER_CAPACITY of them.
+        // Bug: the capacity passed is the array's size in bytes, so more than GATHER_CAPACITY arrival points
+        // in a level are written past its end.
         count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, sizeof(points), points);
         count = MinInt(count, GATHER_CAPACITY);
         for (s32 i = 0; i < count; i++) {
@@ -785,7 +786,7 @@ LevelExit* FindDefaultLevelExit(void)
 {
     LevelExit* exits[GATHER_CAPACITY];
     LevelExit* found = NULL;
-    // As in FindArrivalPoint, a level must not have more than GATHER_CAPACITY of them.
+    // Bug: as in FindArrivalPoint, more than GATHER_CAPACITY exits are written past the array's end.
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, sizeof(exits), exits);
     count = MinInt(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
@@ -1270,7 +1271,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     FreePooledContactChain(self->world, contacts);
 }
 
-void InitHazardReturnPoints(HazardReturnPoints* self, ContactHazard* owner)
+void InitHazardReturnPoints(HazardReturnPoints* self, Collider* owner)
 {
     self->owner = owner;
     self->hitKind = HIT_KIND_KNOCKBACK;

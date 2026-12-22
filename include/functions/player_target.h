@@ -5,6 +5,7 @@
 #define FUNCTIONS_PLAYER_TARGET_H
 
 #include "common.h"
+#include <collider.h>
 
 struct BaseObject;
 struct Collider;
@@ -25,7 +26,7 @@ f32 ScoreSneakCurveAt(void* context, f32 length);
 void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
 f32 ScoreGrabLeapTime(void* context, f32 time);
 f32 ScoreClimbableAt(void* context, f32 length);
-s32 IsLeapArcBlocked(f32 duration, Collider* self, s32 (*filter)(void*, Collider*), void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
+s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep);
 void ControlPlayerInContext(Player* self, PadRecord* pad);

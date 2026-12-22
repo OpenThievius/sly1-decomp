@@ -237,10 +237,11 @@ void StartSubmarine(Submarine* self)
         ResolveObjectLinks(self, ARRAY_COUNT(g_submarineStartLinks), g_submarineStartLinks);
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
         if (self->stateGraph) {
-            self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
+            self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
         }
         if (self->aimStateGraph) {
-            self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+            self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, STATE_WALKER_KEY_NONE,
+                                                     ANIMATION_PLAYER_FOLLOW_CURVES);
         }
         self->wakeSpawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, CLASS_EFFECT_SPAWNER,
                                                       self->wakeRoot, SUBMARINE_WAKE_SPAWNER_CAPACITY, self->wakeSpawners);
@@ -530,7 +531,8 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
         Vec4 drive;
         Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
         Vu0::Q(drive) = Vu0::Sub(Vu0::Q(self->moveVelocity),
-                                 Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(self->moveVelocity), Vu0::Q(contact->normal))));
+                                 Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(self->moveVelocity),
+                                                                             Vu0::Q(contact->normal))));
         Vu0::Q(*velocity) = Vu0::Sub(oldVelocity.q, Vu0::Q(drive));
     }
 }
@@ -548,13 +550,14 @@ void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
 
 // The collider's impulse response; against a chest or a crab the submarine cannot be moved up or
 // down, so it shoves them aside instead of riding up on them.
-void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row)
+void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item,
+                                     ImpulseRow* row)
 {
     VectorConstraint savedAnchor;
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
     if (other && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
-        self->linearAnchor.kind = ANCHOR_OFF_AXIS;
+        self->linearAnchor.mode = ANCHOR_OFF_AXIS;
         self->linearAnchor.axis = g_unitZVector;
     }
     ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
@@ -679,7 +682,8 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
     }
     for (s32 i = 0; i < self->tubeCount; i++) {
         BaseObject* found[4];
-        s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->tubeIds[i], self, 2, found);
+        s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
+                                             self->tubeIds[i], self, 2, found);
         SpawnPoint* tube = NULL;
         for (s32 j = 0; j < foundCount; j++) {
             if (IsObjectOfKind(found[j], CLASS_SPAWN_POINT)) {
@@ -814,7 +818,8 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
 // Finds a scene of the hunt and plays it in the Binocucom screen, if the level has it.
 static inline void PlayChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
 {
-    StepSequence* sequence = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
+    StepSequence* sequence = (StepSequence*)FindFirstObjectById(
+        self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
     self->sequence = sequence;
     if (sequence) {
         g_binocucomScreen.sequence = sequence;
@@ -844,7 +849,8 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
             if (g_currentLevel->playedFlags[0]) {
                 self->sequence = NULL;
             } else {
-                self->sequence = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);
+                self->sequence = (StepSequence*)FindFirstObjectById(
+                    self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);
             }
             break;
         }
@@ -1558,10 +1564,11 @@ void SetCrabState(Crab* self, s32 state)
         break;
     }
     if (animation) {
-        CreateAnimationPlayer(animation, self, binding - bindings, bindings, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer, 0.0f, 1.0f);
+        CreateAnimationPlayer(animation, self, binding - bindings, bindings, ANIMATION_PLAYER_FOLLOW_CURVES,
+                              &self->animationPlayer, 0.0f, 1.0f);
     }
     if (stateGraph) {
-        self->graphWalker = CreateStateWalker(stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+        self->graphWalker = CreateStateWalker(stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
     }
 }
 
@@ -1569,7 +1576,7 @@ void SetCrabState(Crab* self, s32 state)
 static inline void SpawnHitEffects(TriggeredEffect* memberGroup, const ObjectEvent* ev, const f32& lift)
 {
     if (memberGroup) {
-        SlotMessage message;
+        ObjectMessage message;
         message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         message.direction = ev->velocity;
         message.point = ev->pos;
@@ -1656,7 +1663,7 @@ void StartTreasureChest(TreasureChest* self)
         self->bubbleRate = self->bubbleSpawner->rateRange;
     }
     if (self->stateGraph) {
-        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
+        self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
     }
     SetTreasureChestState(self, TREASURE_CHEST_UNTOUCHED);
     self->desc->removeFromParent(self);
@@ -1786,7 +1793,7 @@ void StartSpawnPoint(SpawnPoint* self)
     ListFrame frame;
     StartPlacedObject(self);
     if (self->stateGraph) {
-        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+        self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
     }
     for (BaseObject* child = (BaseObject*)self->children.head; child; child = child->next) {
         if (IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
@@ -1852,7 +1859,8 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
         self->desc->removeFromParent(self);
         return;
     }
-    self->key = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, CLASS_TREASURE_KEY, self->children.head);
+    self->key = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                       CLASS_TREASURE_KEY, self->children.head);
     SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 
@@ -1910,7 +1918,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
         TriggeredEffect* memberGroup = self->memberGroup;
         animation = self->openAnimation;
         if (memberGroup) {
-            SlotMessage message;
+            ObjectMessage message;
             message.flags = SPAWN_MESSAGE_POINT;
             message.point = self->worldPos;
             memberGroup->desc->receiveMessage(memberGroup, &message);

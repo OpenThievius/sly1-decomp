@@ -59,7 +59,8 @@ void ResetFlagTable(FlagTable* table)
     table->changed = 0;
     Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
     // The snapshot and the two arrival ids after it.
-    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalPointId) + sizeof(table->checkpointArrivalScopeId));
+    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalPointId)
+               + sizeof(table->checkpointArrivalScopeId));
     table->hasCheckpointArrival = 0;
     table->checkpointArrivalPointId = OBJECT_ID_NONE;
     table->checkpointArrivalScopeId = OBJECT_ID_NONE;
@@ -228,7 +229,7 @@ void StartSignalRepeater(SignalRepeater* self)
                 self->arrivalPoint = obj;
             }
         }
-        g_activeListFrames = it.prev;
+        EndListWalk(&it);
     } else {
         self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
@@ -309,7 +310,8 @@ void ActivateSignalRepeater(SignalRepeater* self)
     LowerAssistForProgress(&g_assistController, self);
     s32 stateKey;
     if (self->walker) {
-        stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
+        stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED
+                                                                   : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
     // The arrival point is looked up in the outermost group that holds the repeater.
     s32 arrivalScopeId = OBJECT_ID_NONE;

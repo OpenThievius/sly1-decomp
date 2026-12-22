@@ -14,11 +14,11 @@
 struct StateGraph;
 struct StateEdge;
 struct AnimationPlayer;
-struct ObjectCallback;      // base_object.h
-struct ClassHead;           // base_object.h
+struct ObjectCallback;  // base_object.h
+struct ClassHead;       // base_object.h
 
 struct StateWalker {
-    const ClassHead* vt;    // g_stateWalkerMethods: a class head alone, so that IsObjectOfKind works on a walker
+    const ClassHead* desc;  // g_stateWalkerClass: a class head alone, so that IsObjectOfKind works on a walker
     u8 reserved[4];
     StateWalker* next;      // in the graph's list
     StateWalker* prev;

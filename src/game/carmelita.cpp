@@ -42,6 +42,7 @@
 #include "functions/player.h"
 #include "functions/switch.h"
 #include "math_constants.h"
+#include "normalize.h"
 #include "level_data_ids.h"
 #include "pose_source.h"
 #include "state_walker.h"
@@ -78,10 +79,7 @@ void InitCarmelita(Carmelita* self)
     self->barkFarRange = 3000.0f;
     self->barkNearRange = 1000.0f;
     SetListLinkOffset(&self->activeZones, offsetof(CarmelitaPerchZone, activeZonesLink));
-    RampProfileHead* turnRamp = &self->turnRamp;
-    turnRamp->maxSpeed = 25.0f;
-    turnRamp->rampTime = 0.25f;
-    turnRamp->endSpeed = 0.0f;
+    self->turnRamp.Set(25.0f, 0.0f, 0.25f);
     g_currentCarmelita = NULL;
 }
 
@@ -93,7 +91,8 @@ void LoadCarmelita(Carmelita* self, BufferedStream* stream)
     ResolveObjectLinks(self, ARRAY_COUNT(g_carmelitaLoadLinks), g_carmelitaLoadLinks);
     for (i = 0; i < self->stateGraph->edgeCount; i++) {
         StateEdge* edge = &self->stateGraph->edges[i];
-        if (GetGraphStateKey(self->stateGraph, edge->from) == CARMELITA_KEY_TURN && GetGraphStateKey(self->stateGraph, edge->to) == CARMELITA_KEY_LEAP) {
+        if (GetGraphStateKey(self->stateGraph, edge->from) == CARMELITA_KEY_TURN
+            && GetGraphStateKey(self->stateGraph, edge->to) == CARMELITA_KEY_LEAP) {
             break;
         }
     }
@@ -182,13 +181,11 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
 // ready.
 s32 ChooseCarmelitaMode(Carmelita* self)
 {
-    CarmelitaPerchZone* newest;
-    Collider* player;
     s32 mode = self->mode;
     switch (mode) {
     case CARMELITA_MODE_ATTACK:
     case CARMELITA_MODE_IDLE: {
-        newest = (CarmelitaPerchZone*)self->activeZones.tail;
+        CarmelitaPerchZone* newest = (CarmelitaPerchZone*)self->activeZones.tail;
         if (newest != self->perchZone) {
             if (!newest) {
                 mode = CARMELITA_MODE_IDLE;
@@ -214,7 +211,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             SetCarmelitaPerchZone(self, newest);
         }
         // She holds her fire while Sly is hurt.
-        player = GetActiveControllable();
+        Collider* player = GetActiveControllable();
         if (player && player == g_player) {
             if (((Controllable*)player)->descriptor()->getHitPhase((Controllable*)player) == HIT_PHASE_NONE) {
                 if (mode == CARMELITA_MODE_IDLE && self->perchZone && self->perchZone->attackPattern) {
@@ -302,14 +299,8 @@ void FireCarmelitaShot(Carmelita* self)
     CarmelitaAttackPattern* pattern = self->perchZone->attackPattern;
     if (IsObjectOfKind(shot, CLASS_STRAIGHT_SHOT)) {
         Vec4 dir;
-        const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
-        u128 len = Vu0::Length(Vu0::Q(dir));
-        if (Vu0::ToFloat(len) < 0.0001f) {
-            dir = *fallback;
-        } else {
-            Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
-        }
+        u128 len = NormalizeVectorOr(dir, g_unitXVector);
         f32 endRatio = pattern->endSpeedRatio;
         f32 distance = Vu0::ToFloat(len);
         f32 changeFraction = pattern->speedChangeFraction;
@@ -321,7 +312,8 @@ void FireCarmelitaShot(Carmelita* self)
         } else {
             // With the first speed s, the end ratio e and the change fraction f, a flight of time T
             // covers s T (f (1 + e) / 2 + e (1 - f)).
-            f32 speed = (2.0f * distance) / ((changeFraction - endRatio * changeFraction + (2.0f * endRatio)) * pattern->flightTime);
+            f32 speed = (2.0f * distance) / ((changeFraction - endRatio * changeFraction
+                                              + (2.0f * endRatio)) * pattern->flightTime);
             shot->initialSpeed = speed;
             shot->glideSpeed = speed * endRatio;
             shot->turnRate = (shot->glideSpeed - speed) / (changeFraction * pattern->flightTime);
@@ -396,9 +388,7 @@ void StartCarmelitaBark(Carmelita* self)
         return;
     }
 #ifdef VERSION_EU
-    const s32* barkIds = g_carmelitaBarkKeys;
-    s32 bark = RandomIntInRange(0, CARMELITA_BARK_COUNT - 1);
-    StartStreamVoice(GetWorldVoiceKey(barkIds[bark]));
+    StartStreamVoice(GetWorldVoiceKey(g_carmelitaBarkKeys[RandomIntInRange(0, CARMELITA_BARK_COUNT - 1)]));
 #else
     s32 bark = RandomIntInRange(0, CARMELITA_BARK_COUNT - 1);
     StartStreamVoice(&g_carmelitaBarkKeys[bark]);
@@ -457,8 +447,8 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
         ConvertPositionToWorld(self->perchZone->perch, &perchPos);
         Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(toPerch.y, toPerch.x);
-        self->arrivalTime = F32_MAX;
-        self->leapStartTime = F32_MAX;
+        self->arrivalTime = TIME_NEVER;
+        self->leapStartTime = TIME_NEVER;
         break;
     }
     // Every few shots she fires at where Sly stands instead of one of the pattern's targets.
@@ -547,7 +537,8 @@ void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 void LoadCarmelitaAttackPattern(CarmelitaAttackPattern* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_TARGET_CAPACITY, self->targets);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
+                                     CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_TARGET_CAPACITY, self->targets);
     self->targetCount = count;
     if ((u32)count > ATTACK_PATTERN_TARGET_CAPACITY) {
         self->targetCount = ATTACK_PATTERN_TARGET_CAPACITY;
@@ -606,7 +597,8 @@ void PostLoadCarmelitaPerchZone(CarmelitaPerchZone* self)
     } else {
         self->perch = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
-    self->attackPattern = (CarmelitaAttackPattern*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->attackPatternId, self);
+    self->attackPattern = (CarmelitaAttackPattern*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST,
+                                                                       self->attackPatternId, self);
 }
 
 // Keeps Carmelita's list of the zones Sly is in.

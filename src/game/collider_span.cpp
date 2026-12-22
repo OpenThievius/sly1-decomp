@@ -25,7 +25,6 @@ struct SpanEnd {
     Vec4 normal;
 };
 
-
 // Finds which of the listed colliders the segment meets first, and gives the span in *out (optional); null
 // when it meets none. With NEAREST_SPAN_LEAVING, a collider the segment starts inside of counts only
 // where the segment enters it again.
@@ -336,7 +335,8 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Q(axis), Vu0::Q(g_unitXVector)));
     for (s32 i = 0; i < 2; i++) {
         f32 endTime = out->time[i];
-        Vu0::Q(out->point[i]) = Vu0::MulXSum(Vu0::Vec::Of(*c), Vu0::Vec::Scalar(1.0f - endTime), Vu0::Vec::Of(*d), Vu0::Vec::Scalar(endTime)).q;
+        Vu0::Q(out->point[i]) = Vu0::MulXSum(Vu0::Vec::Of(*c), Vu0::Vec::Scalar(1.0f - endTime), Vu0::Vec::Of(*d),
+                                             Vu0::Vec::Scalar(endTime)).q;
         if (out->param[0] == 0.0f) {
             Vu0::Q(out->normal[i]) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
         } else if (out->param[0] == 1.0f) {
@@ -464,7 +464,8 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
                     continue;
                 }
                 ColliderSpan* edgeSpans = out + total;
-                s32 added = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->v[0]], &mesh->verts[edge->v[1]], radius, max - total, edgeSpans);
+                s32 added = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->v[0]], &mesh->verts[edge->v[1]],
+                                                        radius, max - total, edgeSpans);
                 if (added > 0) {
                     // Their times are along the edge: take those along the segment
                     ColliderSpan* span = edgeSpans;

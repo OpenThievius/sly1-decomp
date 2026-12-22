@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// TriggerVolume (0x7A0 bytes): a volume (a sphere or a plane tree) that is not solid and is on while
-// one of the objects it watches is inside it. Like a switch it drives other objects through its
-// trigger (switch.h). CarmelitaPerchZone (0x7C0 bytes) derives from it.
+// TriggerVolume: a volume (a sphere or a plane tree) that is not solid and is on while one of the
+// objects it watches is inside it. Like a switch it drives other objects through its trigger
+// (switch.h). CarmelitaPerchZone derives from it.
 #ifndef TRIGGER_VOLUME_H
 #define TRIGGER_VOLUME_H
 
 #include "collider.h"
 #include "switch.h"
+
 struct BufferedStream;
-struct CarmelitaAttackPattern;  // carmelita_attack_pattern.h
+struct CarmelitaAttackPattern; // carmelita_attack_pattern.h
 
 // Each of a trigger volume's lists: the ids it watches, their objects, and those inside.
 #define TRIGGER_VOLUME_OBJECT_CAPACITY 8

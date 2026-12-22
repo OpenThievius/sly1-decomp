@@ -131,7 +131,7 @@ void CopyBreakable(Breakable* self, Breakable* other)
 void StartBreakable(Breakable* self)
 {
     StartPlacedObject(self);
-    AppendQueuedCall(self->world, (void*)TakeBreakableContents, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)TakeBreakableContents, self, 0, 0);
 }
 
 // Queued by StartBreakable: takes what the breakable holds out of the world until it breaks. Each
@@ -343,7 +343,7 @@ void BreakOpen(Breakable* self)
         }
         if (!wasBroken) {
             Vec4 point;
-            SlotMessage message;
+            ObjectMessage message;
             f32 radius;
             switch (self->breakRadiusKind) {
             case BREAK_RADIUS_INNER:
@@ -531,7 +531,7 @@ void UpdateDebris(Debris* self, f32 dt)
     UpdateCollider(self, dt);
     s32 next = self->state;
     if (next != DEBRIS_STATE_HELD) {
-        if (next == DEBRIS_STATE_FLYING && (self->restFrames >= 2 || self->maxFlightTime < g_gameTime - self->stateSince)) {
+        if (next == DEBRIS_STATE_FLYING && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameTime - self->stateSince)) {
             next = DEBRIS_STATE_FADING;
         }
     }
@@ -957,7 +957,7 @@ void StartTrigger(Trigger* self)
         FindTriggerClips(world, &self->sides[side], self->owner);
     }
     if (self->persistent != 0 && TestFlagTableBit(&g_flagTable, self->flagIndex)) {
-        AppendQueuedCall(world, (void*)RestoreTrigger, self, 0, 0);
+        AppendQueuedCall(world, (QueuedCallFn)RestoreTrigger, self, 0, 0);
     }
 }
 
@@ -965,7 +965,7 @@ void StartTrigger(Trigger* self)
 void RestoreTrigger(Trigger* self, s32 pass)
 {
     if (pass == 0) {
-        AppendQueuedCall(self->owner->world, (void*)RestoreTrigger, self, TRIGGER_RESTORE_PASS, 0);
+        AppendQueuedCall(self->owner->world, (QueuedCallFn)RestoreTrigger, self, TRIGGER_RESTORE_PASS, 0);
     } else {
         TurnTriggerOn(self, 1, 1);
     }

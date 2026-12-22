@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The state graphs and their walkers (state_walker.h), and before them the triangle animator, the
+// The state graphs and their walkers (state_walker.h), and before them the eye animator, the
 // conversion of text to Shift-JIS, the sky dome and the pools of fixed-size slots.
 #include "common.h"
 #include "transform_object.h"
@@ -43,7 +43,10 @@
 #include "functions/memory_set.h"
 
 // A Shift-JIS code and the ASCII character it stands for.
-struct ShiftJisCharacter { u16 code; u16 ascii; };
+struct ShiftJisCharacter {
+    u16 code;
+    u16 ascii;
+};
 
 // StripPoint::flags: no triangle of the strip ends at this point.
 #define STRIP_POINT_FLAG_NO_TRIANGLE 0x8000
@@ -96,9 +99,8 @@ static inline void DropFirst(T* window)
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
-// The triangle animator's followObject method: moves the cursor to the strip's texture coordinates
-// where the segment between the link record's two objects (second and followed) crosses the strip,
-// flipped, offset and clamped.
+// The eye animator's followObject method: moves the cursor to the strip's texture coordinates where the
+// segment from the object's gaze target to its eye center crosses the strip, flipped, offset and clamped.
 // Bug: with no triangle crossed the coordinates are never set.
 void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
@@ -391,7 +393,7 @@ void StartStateGraph(StateGraph* self)
 {
     StartObject(self);
     if (self->createsWalker != 0) {
-        AppendQueuedCall(self->world, (void*)CreateInitialStateWalker, self, 0, 0);
+        AppendQueuedCall(self->world, (QueuedCallFn)CreateInitialStateWalker, self, 0, 0);
     }
 }
 
@@ -417,7 +419,7 @@ StateWalker* CreateStateWalker(StateGraph* self, BaseObject* object, s32 startKe
 {
     StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->stateWalkerPool);
     walker->object = object;
-    walker->vt = &g_stateWalkerMethods;
+    walker->desc = &g_stateWalkerClass;
     walker->playFlags = playFlags;
     walker->speed = 1.0f;
     walker->graph = self;

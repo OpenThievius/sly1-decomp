@@ -293,7 +293,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         if (self->targetId != OBJECT_ID_NONE) {
             BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
             own->shape.target = (PlacedObject*)target;
-            if (target) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToTarget, self, 0, 0);
+            if (target) AppendQueuedCall(self->world, (QueuedCallFn)ReparentEffectSpawnerToTarget, self, 0, 0);
         }
         if (self->shownObjectId != OBJECT_ID_NONE) {
             own->output.effects.shownObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->shownObjectId, self);
@@ -856,7 +856,7 @@ void SpawnSmokePuff(Vec4* point, f32 value)
 {
     BaseObject* obj = g_currentWorld->keyedObjects[WORLD_KEYED_SMOKE_PUFF];
     if (obj) {
-        SlotMessage message;
+        ObjectMessage message;
         message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_SCALE;
         Vu0::Q(message.point) = Vu0::Q(*point);
         message.percent = value;
@@ -1353,7 +1353,7 @@ void SpawnSplashAtPoint(void* point, void* liquid, f32 value)
     if (!group) return;
     for (s32 i = 0; i < group->count; i++) {
         EffectSource* burst = (EffectSource*)group->members[i];
-        SlotMessage message;
+        ObjectMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
         message.point = *(Vec4*)point;
         if (burst->settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
@@ -1502,7 +1502,7 @@ void ComputeTriggeredEffectWorldFrame(TriggeredEffect* self, Vec4* pos, Mat3* ro
 // Triggers an effect as it is.
 void TriggerEffect(TriggeredEffect* self)
 {
-    SlotMessage message;
+    ObjectMessage message;
     FillMemory(&message, 0, sizeof(message));
     self->desc->receiveMessage(self, &message);
 }
@@ -1510,7 +1510,7 @@ void TriggerEffect(TriggeredEffect* self)
 // Triggers an effect with some of its settings replaced (SpawnMessageFlag).
 void TriggerEffectWithMessage(TriggeredEffect* self, s32 kind, PlacedObject* owner, Vec4* firstVector, Vec4* secondVector, f32 scale, f32 radius)
 {
-    SlotMessage message;
+    ObjectMessage message;
     message.kind = kind;
     message.owner = owner;
     Vu0::Q(message.direction) = Vu0::Q(*firstVector);
@@ -1715,7 +1715,7 @@ void HandleEffectBurstNotification(EffectBurst* self, s32 kind, BaseObject* othe
 }
 
 // The burst's message method: spawns now, or queues the message until its delay is over.
-void ReceiveEffectBurstMessage(EffectBurst* self, SlotMessage* message)
+void ReceiveEffectBurstMessage(EffectBurst* self, ObjectMessage* message)
 {
     s32 queuedIt = 0;
 
@@ -1746,7 +1746,7 @@ SoundParams* EnsureEffectBurstSound(EffectBurst* self)
 
 // Spawns a burst with the message's settings in place of the burst's own, and plays its sound where it
 // is.
-void SpawnEffectBurst(EffectBurst* self, SlotMessage* message)
+void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
 {
     SpawnSettings settings = *self->settings;
     SpawnFrame frame;
@@ -2059,7 +2059,7 @@ ObjectFade* AddObjectFade(PlacedObject* self)
     if (self->frameStepClock != 0) {
         AppendToList(&g_currentWorld->stepClockFades, node);
     } else {
-        AppendToList(&g_currentWorld->worldClockFades, node);
+        AppendToList(&g_currentWorld->gameClockFades, node);
     }
     return node;
 }
@@ -2070,7 +2070,7 @@ void RemoveObjectFade(ObjectFade* node)
     if (node->owner->frameStepClock != 0) {
         RemoveFromList(&g_currentWorld->stepClockFades, node);
     } else {
-        RemoveFromList(&g_currentWorld->worldClockFades, node);
+        RemoveFromList(&g_currentWorld->gameClockFades, node);
     }
     node->owner->objectFade = NULL;
     PushFreeSlot(&g_currentWorld->objectFadePool, node);

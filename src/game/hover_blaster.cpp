@@ -121,15 +121,13 @@ void StartChainLink(ChainLink* self)
         return;
     }
     PlacedObject* link = self;
-    if (self) {
-        do {
-            self->stepCount++;
-            next = (BaseObject*)link->children.head;
-            while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
-                next = next->next;
-            }
-            link = (PlacedObject*)next;
-        } while (next);
+    while (link) {
+        self->stepCount++;
+        next = (BaseObject*)link->children.head;
+        while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
+            next = next->next;
+        }
+        link = (PlacedObject*)next;
     }
     if (self->stepCount < 2 && self->headSwings == 0) {
         self->stepCount = 0;
@@ -335,7 +333,7 @@ void StartHoverBlaster(HoverBlaster* self)
     AddOffsetPoseSource(self->riderHead, POSE_SOURCE_KEY_PART_OFFSET, &self->riderHeadPose);
     self->riderHeadPose->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->riderHead->descriptor()->chooseActivePoseSources(self->riderHead);
-    self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
     s32 state;
     if (self->parkable == 0 || !g_player) {
         state = HOVER_BLASTER_STATE_STEERED;
@@ -459,7 +457,8 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     HandleStepSequenceSkipButtons(self, pad);
     if (!IsTopCameraController(&g_camera->idleController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
-        if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < HOVER_BLASTER_FIRE_MAX_ANGLE && g_movieChecksumFailed == 0) {
+        if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < HOVER_BLASTER_FIRE_MAX_ANGLE
+            && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_FIRE);
         }
     } else {
@@ -640,7 +639,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         ActivateControllable(g_player);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
-        msg.request.onHit = (void (*)(void*, void*))ThrowPlayerFromHoverBlaster;
+        msg.request.onHit = (HitReactionFn)ThrowPlayerFromHoverBlaster;
         g_player->descriptor()->applyHit(g_player, &msg.request);
         self->partMode = PART_MODE_DROP;
     }
@@ -662,9 +661,8 @@ void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact
     if (self->descriptor()->isGroundContact(self, contact, end)) {
         f32 sinceHit = g_gameTime - self->hitTime;
         f32 grip = g_unitRange.Limit(g_hoverBlasterGripCurve.Eval(sinceHit));
-        f32 gripScale = g_hoverBlasterGripScale;
+        contact->friction = grip * g_hoverBlasterGripScale;
         contact->bounce = 0.0f;
-        contact->friction = grip * gripScale;
     } else {
         contact->friction = 0.0f;
         contact->bounce = 0.0f;
@@ -672,12 +670,12 @@ void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact
 }
 
 // The markers of a hit's clip say when the right stick can cut it short.
-void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* notice)
+void HandleHoverBlasterNotification(HoverBlaster* self, s32 kind, ObjectNotice* notice)
 {
     s32 currentKey;
     s32 targetKey;
 
-    switch (code) {
+    switch (kind) {
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (notice == (ObjectNotice*)self->walker) {
             GetStateWalkerCurrentKey(self->walker, &currentKey);
@@ -700,7 +698,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
         break;
     }
     }
-    HandleControllableNotification(self, code, notice);
+    HandleControllableNotification(self, kind, notice);
 }
 
 s32 GetHoverBlasterHitPhase(HoverBlaster* self)
@@ -730,12 +728,12 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state)
             break;
         case HOVER_BLASTER_STATE_HIT:
             TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_HIT);
-            self->hitEndTime = F32_MAX;
+            self->hitEndTime = TIME_NEVER;
             break;
         case HOVER_BLASTER_STATE_THROWN:
             TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_THROWN);
             self->partMode = PART_MODE_DROP;
-            self->hitEndTime = F32_MAX;
+            self->hitEndTime = TIME_NEVER;
             break;
         }
         switch (state) {

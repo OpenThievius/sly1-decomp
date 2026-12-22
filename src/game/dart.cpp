@@ -150,9 +150,9 @@ void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
     away.z = 0.0f;
     Vec4 push;
     Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
-    const PlacedObjectDescriptor* desc = receiver->descriptor();
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_dartKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_dartKnockbackLift));
-    desc->setVelocity(receiver, &push);
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_dartKnockbackSpeed),
+                                Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_dartKnockbackLift));
+    receiver->descriptor()->setVelocity(receiver, &push);
     if (IsObjectOfKind(receiver, CLASS_PLAYER)) {
         SetPlayerState((Player*)receiver, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
@@ -166,10 +166,11 @@ void UpdateFlyingDart(Dart* self, f32 dt)
     Collider* touched = FindContactingPart(self);
     if (touched) {
         s32 lands = 1;
-        if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
+        if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT
+                                    || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
-            request.onHit = (void (*)(void*, void*))KnockBackFromDart;
+            request.onHit = (HitReactionFn)KnockBackFromDart;
             g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
             PlaySoundEffect(DART_SOUND_STICK);
@@ -222,7 +223,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             PlaySoundEffect(DART_SOUND_LAND);
             BaseObject* group = self->memberGroup;
             if (group) {
-                SlotMessage message;
+                ObjectMessage message;
                 message.flags = SPAWN_MESSAGE_POINT;
                 message.point = self->worldPos;
                 group->desc->receiveMessage(group, &message);
@@ -248,7 +249,8 @@ void UpdateFlyingDart(Dart* self, f32 dt)
     ComputeObjectFrameAtTime(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::LoadScalar(self->flightSpeed);
-    Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)), Vec::Of(g_zeroVector)).q, speed));
+    Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)),
+                                                  Vec::Of(g_zeroVector)).q, speed));
     self->descriptor()->setVelocity(self, &velocity);
     BuildBasisFromX(&velocity, &facing);
     self->descriptor()->setRotation(self, &facing);
@@ -323,7 +325,7 @@ void StartDartShooter(DartShooter* self)
     }
     original->desc->reparent(original, NULL);
     original->desc->removeFromParent(original);
-    AppendQueuedCall(self->world, (void*)TargetPlayerWithDartShooter, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)TargetPlayerWithDartShooter, self, 0, 0);
     self->walker = CreateStateWalker(self->stateGraph, self, DART_SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
@@ -510,7 +512,8 @@ void FireHeldDart(DartShooter* self)
     PlacedObject* target;
     f32 height;
     if (self->targetRat && self->launcher->targetAimSource->hasTarget != 0) {
-        if (!IsObjectAttached(self->targetRat) || self->targetRat->state == RAT_STATE_CAUGHT || self->targetRat->state == RAT_STATE_HIDDEN) {
+        if (!IsObjectAttached(self->targetRat) || self->targetRat->state == RAT_STATE_CAUGHT
+            || self->targetRat->state == RAT_STATE_HIDDEN) {
             self->targetRat = NULL;
             return;
         }

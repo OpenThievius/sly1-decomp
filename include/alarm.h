@@ -10,13 +10,13 @@
 
 #include "collider.h"
 #include "walker_target.h"
-struct ScriptListBuilder; // script_list.h
-struct StateGraph;      // state_graph.h
 
-struct SecurityDevice;     // security_device.h
+struct ScriptListBuilder; // script_list.h
+struct StateGraph;        // state_graph.h
+struct SecurityDevice;    // security_device.h
 struct PlayingSound;
 struct SoundLevelEntry;
-struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
+struct StateWalker;       // state_walker.h
 
 // Alarm::state; -1 before the alarm starts.
 enum AlarmState {

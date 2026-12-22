@@ -32,8 +32,8 @@ func_001DBAC0	SetMusicParamBuiltin	the script built-in SetScriptMusicParam calls
 func_001DBAE0	GetMusicParamBuiltin	returns GetMusicParam of the index, for the script built-ins
 func_001DBB00	ReadBackMusicParamBuiltin	calls ReadBackMusicParam with its two arguments, for the script built-ins
 func_001DBB20	IsWorldBodyLimitReached	returns 1 when the object's class has flag bit 2, the world already counts 0xF7 or more bodies (+0x38) and the value is 0; BreakOpen asks it
-func_001DBB50	TakeAttachRecord	takes a 0x10-byte entry from the world's pool at +0x1B08 and clears 16 bytes; its callers store it as an ColliderAttachment link
-func_001DBB90	ReleaseAttachRecords	walks an ColliderAttachment chain by nextOwn and pushes each node back on the world's pool at +0x1B08
+func_001DBB50	TakeColliderAttachment	takes a 0x10-byte entry from the world's pool at +0x1B08 and clears 16 bytes; its callers store it as an ColliderAttachment link
+func_001DBB90	ReleaseColliderAttachments	walks an ColliderAttachment chain by nextOwn and pushes each node back on the world's pool at +0x1B08
 func_001DBBD8	TakeCallRecord	takes a 0x14-byte entry from the world's pool at +0x1B14 (PopZeroedFreeSlot) and clears 0x14 bytes
 func_001DBC18	ReleaseCallRecords	walks the chain linked through the next word at +0x10 and pushes each 0x14-byte record back on the world's pool at +0x1B14 (PushFreeSlot)
 func_001DBC60	AppendQueuedCallOnce	walks the list at +0x1EC8 and returns if a record with the same four words exists, otherwise calls AppendQueuedCall
@@ -41,8 +41,8 @@ func_001DBCC8	AppendQueuedCall	takes a call record, stores its four words, and a
 func_001DBD40	RemoveQueuedCalls	unlinks every record of the list at +0x1EC8 whose words match the ones selected by the bit mask (bits 1, 2, 4, 8 for words 0..3) and releases them
 func_001DBE48	RunQueuedCalls	slot of the world: pops each record of the list at +0x1EC8, calls its function with the next three words, and releases it with ReleaseCallRecords
 func_001DBEC8	RunDueDelayedScriptCalls	UpdateWorld calls it with the time step: takes it off the delay of each (delay, expression) entry of the world's script variable +0x1EF8 (the list ScheduleScriptCall appends to), evaluates the expressions that fall due and drops their entries from the list
-func_001DC0C8	AllocateTouchNode	takes a record from the pool at world + 0x1C0C (TakePoolSlot) and clears its 8 bytes
-func_001DC108	FreeTouchNodes	walks a TouchedPartLink chain by next and gives each node back to the pool at owner + 0x1C0C with PushFreeSlot
+func_001DC0C8	TakeTouchedPartLink	takes a record from the pool at world + 0x1C0C (TakePoolSlot) and clears its 8 bytes
+func_001DC108	ReleaseTouchedPartLinks	walks a TouchedPartLink chain by next and gives each node back to the pool at owner + 0x1C0C with PushFreeSlot
 func_001DC150	PushCloneBatch	makes n - 1 copies of src with CreateObjectCopy into a new buffer and pushes the (count, buffer) pair on the stack at 0x1F00 indexed by 0x1EFC
 func_001DC208	PopCloneFromBatch	decrements the count of the stack entry at index in the array at 0x1F00 and returns the value it then points to
 func_001DC238	GatherCollidersInBox	allocates an array of the world's body count (+0x34) in back memory and fills it with the bodies of the world's list (+0x6C) and their parts whose bounds (+0x420 to +0x434) overlap the box of two points, skipping the given object, flagged bodies (+0x538 bits) and those the optional filter refuses; writes the array and its count; eighteen functions call it, among them ScoreTargetCandidate, BuildAgentPath and IsLeapArcBlocked

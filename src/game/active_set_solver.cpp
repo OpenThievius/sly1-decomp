@@ -66,8 +66,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     request.block = self->block;
     request.obj = object;
     request.model = &object->model;
-    Mat4A product = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
-    matrix = product;
+    matrix = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
     WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
@@ -134,7 +133,8 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 // Works out what a unit impulse of an item does, the first time the item is needed: to each part of the two
 // bodies (rows), to the relative velocity of each contact of the solve (responses), and so to the
 // residual of each item (row). parts lists each body's parts, partCounts of them, by its solverIndex.
-void BuildContactItemRows(ActiveSetSolver* self, s32 passFlags, ActiveSetItem* item, s32 contactCount, BodyContact** contacts, s32* partCounts, Collider*** parts)
+void BuildContactItemRows(ActiveSetSolver* self, s32 passFlags, ActiveSetItem* item, s32 contactCount,
+                          BodyContact** contacts, s32* partCounts, Collider*** parts)
 {
     BodyContact* contact = item->contact;
     for (s32 i = 0; i < 2; i++) {
@@ -158,10 +158,12 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 passFlags, ActiveSetItem* i
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
                 Collider* part = ends[endIndex].part;
-                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[0][part->partIndex], &endVelocity[endIndex]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[0][part->partIndex],
+                                             &endVelocity[endIndex]);
             } else if (body == contact->end[1].body) {
                 Collider* part = ends[endIndex].part;
-                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[1][part->partIndex], &endVelocity[endIndex]);
+                ComputeColliderPointVelocity(part, &ends[endIndex].point, &item->rows[1][part->partIndex],
+                                             &endVelocity[endIndex]);
             } else {
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             }
@@ -320,7 +322,8 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 
 // Solves the pending items: all the equality items first, then the one whose residual is most negative,
 // until none is below ACTIVE_SET_ENTER_RESIDUAL.
-void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts, s32* partCounts, Collider*** parts)
+void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts,
+                        s32* partCounts, Collider*** parts)
 {
     ListFrame walk;
     BeginListWalk(&walk, &self->pending);
@@ -359,7 +362,8 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, 
 
 // Solves the contacts, then again and again with a friction item added for the one that slides fastest,
 // until none slides.
-void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts, s32* partCounts, Collider*** parts, f32 dt)
+void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts,
+                              s32* partCounts, Collider*** parts, f32 dt)
 {
     Vec4 best;
     for (;;) {
@@ -444,7 +448,8 @@ static inline void AddLimited(Vec4* sum, Vec4* v, f32 limitSq, f32 limit)
 // Queues what the solved items do to each part on the part (pendingLinear, pendingAngular): the motion of
 // its own that adds to its parent's, in the parent's frame, as its anchors allow and cut to maxLinear
 // and maxAngular. parts lists each body's parts, partCounts of them.
-void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partCounts, Collider*** parts, f32 maxLinear, f32 maxAngular)
+void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partCounts, Collider*** parts,
+                                f32 maxLinear, f32 maxAngular)
 {
     s32 body;
 

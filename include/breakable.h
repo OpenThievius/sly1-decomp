@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The breakables: colliders that hold other objects (debris, coins, clue bottles, keys) and let them
 // go when they break open (BreakOpen).
-// - Breakable (0x6C0 bytes), the base of the family; no level places one.
+// - Breakable, the base of the family; no level places one.
 // - StrikeBreakable, broken by Sly's attacks and by explosions: crates, furniture, statues, and
 //   under it the alarm box, the dart shooter and the robo-falcon.
 // - ContactBreakable, which also breaks when it is touched, and under it the land mine.
@@ -13,7 +13,7 @@
 #include "common.h"
 
 struct StateGraph;      // state_graph.h
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect; // transform_object.h
 struct StateWalker;     // state_walker.h
 struct Breakable;
 struct Alarm;

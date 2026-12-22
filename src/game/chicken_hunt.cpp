@@ -79,10 +79,10 @@ static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Chicken* oth
     Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
     Vec velocity = Vec::Of(other->velocity);
     Vu0::Q(pathEnd) = Vu0::MulAddX(from, velocity, seconds).q;
-    Vec4 onProbe;
-    Vec4 onPath;
+    f32 closestParams[2];
+    Vec4 direction;
     f32 gap;
-    FindClosestPointsOnSegments(&self->worldPos, probe, &other->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
+    FindClosestPointsOnSegments(&self->worldPos, probe, &other->worldPos, &pathEnd, closestParams, &gap, &direction);
     return gap;
 }
 
@@ -111,7 +111,8 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                 if (self->pathGraph) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
-                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.planes, &self->worldPos, &probe, ARRAY_COUNT(spans), spans);
+                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.planes, &self->worldPos,
+                                                                   &probe, ARRAY_COUNT(spans), spans);
                     // How far the way is clear: to where the first span starts, or ends when the
                     // chicken stands in it.
                     // Bug: a span that covers the whole way leaves the fraction of the heading before.
@@ -136,15 +137,18 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                 }
                 Chicken* target = (Chicken*)self->descriptor()->selectTarget(self);
                 if (target) {
-                    f32 gapFraction = MeasureChickenPathGap(self, &probe, target) / ((target->outerRadius + self->outerRadius) * 5.0f);
+                    f32 gapFraction =
+                        MeasureChickenPathGap(self, &probe, target) / ((target->outerRadius + self->outerRadius) * 5.0f);
                     score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 3.0f;
                 }
                 f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other; other = (Chicken*)other->listLink.next) {
+                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other;
+                     other = (Chicken*)other->listLink.next) {
                     if (other == self) {
                         continue;
                     }
-                    f32 gapFraction = MeasureChickenPathGap(self, &probe, other) / (2.0f * (other->outerRadius + self->outerRadius));
+                    f32 gapFraction =
+                        MeasureChickenPathGap(self, &probe, other) / (2.0f * (other->outerRadius + self->outerRadius));
                     score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 0.5f;
                 }
                 f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
@@ -261,7 +265,8 @@ s32 ChooseBombRoosterState(BombRooster* self)
         next = AGENT_STATE_DEFEATED;
         player->descriptor()->applyHit(player, &hit);
     }
-    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other; other = (ChickenHuntAgent*)other->listLink.next) {
+    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
+         other = (ChickenHuntAgent*)other->listLink.next) {
         if (other != self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && AreCollidersTouching(self, other)) {
             ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }
@@ -384,9 +389,12 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     self->roosterDelay.lo = Lerp(weight, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
     self->roosterDelay.hi = Lerp(weight, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
 
-    self->roosterRunSpeed = Lerp(ClampBetween(tuning->roosterSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi), tuning->roosterSpeed.from, tuning->roosterSpeed.to);
-    self->chickenRunSpeed = Lerp(ClampBetween(tuning->chickenSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi), tuning->chickenSpeed.from, tuning->chickenSpeed.to);
-    self->maxChickens = (s32)Lerp(ClampBetween(tuning->maxChickens.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi), tuning->maxChickens.from, tuning->maxChickens.to);
+    self->roosterRunSpeed = Lerp(ClampBetween(tuning->roosterSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+                                 tuning->roosterSpeed.from, tuning->roosterSpeed.to);
+    self->chickenRunSpeed = Lerp(ClampBetween(tuning->chickenSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+                                 tuning->chickenSpeed.from, tuning->chickenSpeed.to);
+    self->maxChickens = (s32)Lerp(ClampBetween(tuning->maxChickens.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+                                  tuning->maxChickens.from, tuning->maxChickens.to);
 
     if (tuning->roosterTrigger < progress && self->roostersStarted == 0) {
         self->roostersStarted = 1;
@@ -471,7 +479,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
 {
     Vec4 firstSpawnPos;
     Vec4 pos;
-    f32 screen[2];
+    Vec4 screen;
     Mat3 rot;
     s32 released = 0;
     s32 spawnSize = sizeof(ChickenHuntSpawn);
@@ -497,8 +505,8 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                 }
                 GetObjectWorldPosition(candidate->exitPoint, &pos);
                 if (pass == 0) {
-                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->object)->worldPos, (Vec4*)screen);
-                    if (screen[0] < -1.0f || screen[0] > 1.0f || screen[1] < -1.0f || screen[1] > 1.0f) {
+                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->object)->worldPos, &screen);
+                    if (screen.x < -1.0f || screen.x > 1.0f || screen.y < -1.0f || screen.y > 1.0f) {
                         continue;
                     }
                 }
@@ -613,9 +621,11 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
         Controllable* player = GetActiveControllable();
         s32 hitPhase = player->descriptor()->getHitPhase(player);
-        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != HIT_PHASE_DOWN) {
+        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT
+            && hitPhase != HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL, ARRAY_COUNT(roosters), roosters);
+            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL,
+                                                    ARRAY_COUNT(roosters), roosters);
             for (s32 i = 0; i < roosterCount; i++) {
                 ChangeAgentState(roosters[i], AGENT_STATE_DEFEATED, NULL);
             }

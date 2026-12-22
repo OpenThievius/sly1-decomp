@@ -479,7 +479,7 @@ void EmitControllableKeyTrail(Controllable* self)
 {
     Vec4 from[KEY_EFFECT_CAPACITY];
     Vec4 to[KEY_EFFECT_CAPACITY];
-    SlotMessage msg;
+    ObjectMessage msg;
     Vec4 segmentStart;
     Vec4 segmentEnd;
     BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];

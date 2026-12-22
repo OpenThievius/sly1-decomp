@@ -40,8 +40,8 @@
 #include "functions/aim_spot.h"
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
-
 #include "class_id.h"
+#include "object_finder.h"
 #include "player_state.h"
 #include "sound_params.h"
 #include "effect_spawner.h"
@@ -50,8 +50,6 @@
 #include "scalar_math.h"
 #include "shapes.h"
 
-// Explosive::blastTime while no blast is due.
-#define EXPLOSIVE_NO_BLAST F32_MAX
 #define EXPLOSIVE_MAX_AIM_HITS 4
 // How much later another explosive in the blast goes off, in seconds.
 #define EXPLOSIVE_CHAIN_DELAY 0.1f
@@ -82,7 +80,7 @@ PaddedQuadratic g_explosiveDistanceCurve = { { 2.0f, -1.5f, 0.0f } };
 void InitExplosive(Explosive* self)
 {
     InitCollider(self);
-    self->blastTime = EXPLOSIVE_NO_BLAST;
+    self->blastTime = TIME_NEVER;
     self->blastRadius = 200.0f;
     self->playerBlastRadius = 200.0f;
     self->contactMode = EXPLOSIVE_CONTACT_ANY;
@@ -212,7 +210,8 @@ void RecordExplosiveAimSpotHits(Explosive* self)
 }
 
 // The contact with the owner of an aim spot it went through.
-void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result)
+void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last,
+                                BodyContact** result)
 {
     s32 i;
     if (self->tracksAimSpots) {
@@ -223,7 +222,8 @@ void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, Fac
         }
         if (i < self->aimSpotHitCount) {
             ExplosiveAimSpotHit* entry = &self->aimSpotHits[i];
-            CreatePooledContact(self, other, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, NULL, NULL, result);
+            CreatePooledContact(self, other, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, NULL,
+                                NULL, result);
         }
     }
 }
@@ -336,9 +336,9 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
         Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
     }
     away.z = 0.0f;
-    Vec4* awayPtr = &away;
-    Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
+    Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed),
+                                Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, &other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER)) {
@@ -371,34 +371,34 @@ void DetonateExplosive(Explosive* self)
             }
         }
     } else {
-        GatherCollidersInSphere(self->world, NULL, Greater(self->blastRadius, self->playerBlastRadius), &self->hitPos, NULL, NULL, &count, &list);
+        GatherCollidersInSphere(self->world, NULL, Greater(self->blastRadius, self->playerBlastRadius), &self->hitPos,
+                                NULL, NULL, &count, &list);
     }
-    Vec4* pos = &self->hitPos;
-    Mat3* rot = &self->hitRot;
-    Vec4* vel = &self->hitVelocity;
-    Vec4* spin = &self->hitAngularVelocity;
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
         if (collider->root == self->root) {
             continue;
         }
-        if (collider->id == 1) {
+        if (collider->id == OBJECT_ID_LEVEL) {
             continue;
         }
-        if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0 && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
+        if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0
+            && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
             StartExplosiveCountdown((Explosive*)collider, EXPLOSIVE_CHAIN_DELAY);
             continue;
         }
         if (self->contactBlast == 0 && collider->tree.nodes) {
             MeshHitEntry hit;
-            if (!CollectSphereMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit)) {
+            if (!CollectSphereMeshHits(&self->hitPos, collider->root == player ? self->playerBlastRadius : self->blastRadius,
+                                       collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1,
+                                       &hit)) {
                 continue;
             }
         }
         if (IsObjectOfKind(collider, CLASS_CONTROLLABLE)) {
             HitRequest hit;
             InitHitRequest(&hit, self->hitKind, self);
-            hit.onHit = (void (*)(void*, void*))ApplyExplosiveKnockback;
+            hit.onHit = (HitReactionFn)ApplyExplosiveKnockback;
             Controllable* target = (Controllable*)collider;
             target->descriptor()->applyHit(target, &hit);
             continue;
@@ -416,7 +416,8 @@ void DetonateExplosive(Explosive* self)
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(
+                Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
             f32 gap = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
             f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
@@ -454,14 +455,14 @@ void DetonateExplosive(Explosive* self)
     } else {
         frame = self->parent;
     }
-    TransformPointBetweenFrames(NULL, frame, pos, &at);
+    TransformPointBetweenFrames(NULL, frame, &self->hitPos, &at);
     self->descriptor()->setPosition(self, &at);
-    self->descriptor()->setRotation(self, rot);
-    self->descriptor()->setVelocity(self, vel);
-    self->descriptor()->setSpin(self, spin);
+    self->descriptor()->setRotation(self, &self->hitRot);
+    self->descriptor()->setVelocity(self, &self->hitVelocity);
+    self->descriptor()->setSpin(self, &self->hitAngularVelocity);
     if (self->announceBlast != 0) {
         if (self->memberGroup) {
-            SlotMessage msg;
+            ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
             msg.scale = self->blastStrength;
             msg.radius = self->blastRadius;
@@ -470,12 +471,13 @@ void DetonateExplosive(Explosive* self)
         } else {
             SpawnSmokePuff(&self->worldPos, self->blastRadius);
         }
-        Vec4* blastPos = &self->worldPos;
         SoundParams* sound = self->blastSound;
         if (sound) {
-            StartSoundEffect(sound->soundId, NULL, NULL, blastPos, sound->farRange, sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange, sound->baseVolume,
+                             0.0f, 0.0f, NULL, NULL);
         } else {
-            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, blastPos, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, &self->worldPos, EXPLOSIVE_DEFAULT_SOUND_OUTER,
+                             EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
         }
     }
     if (self->debrisCount > 0) {
@@ -512,7 +514,7 @@ void DetonateExplosive(Explosive* self)
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     self->hitRecorded = 0;
-    self->blastTime = EXPLOSIVE_NO_BLAST;
+    self->blastTime = TIME_NEVER;
 }
 
 // The blast's sound, set up with the defaults on first use.

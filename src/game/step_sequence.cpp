@@ -358,12 +358,14 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
     case STEP_LEFT_SPEAKER:
     case STEP_RIGHT_SPEAKER:
         if (step->portraitId != OBJECT_ID_NONE) {
-            speaker = (CaptionSpeaker*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, StepSearchScope(self));
+            speaker = (CaptionSpeaker*)FindFirstObjectById(
+                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, StepSearchScope(self));
         } else {
             speaker = NULL;
         }
         if (step->bodyId != OBJECT_ID_NONE) {
-            body = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->bodyId, StepSearchScope(self));
+            body = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
+                                                      step->bodyId, StepSearchScope(self));
         } else {
             body = NULL;
         }
@@ -410,7 +412,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
         }
         if (animation) {
-            CreateAnimationPlayerForObject((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
+            CreateAnimationPlayerForObject((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES,
+                                           &self->animationPlayer);
             AddAnimationPlayerListener(self->animationPlayer, self);
         }
         caption = step->text;
@@ -457,7 +460,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             self->waitDeadline = g_gameClock.time + step->duration;
         }
         if (step->subjectId != OBJECT_ID_NONE) {
-            PlacedObject* subject = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->subjectId, StepSearchScope(self));
+            PlacedObject* subject = (PlacedObject*)FindFirstObjectById(
+                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->subjectId, StepSearchScope(self));
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (step->anchorId != OBJECT_ID_NONE) {
@@ -719,12 +723,12 @@ void ResetStepSequence(StepSequence* self)
 }
 
 // Counts the sequence as played once the sequence slotId of another level has been.
-void AddStepSequencePlayedSlot(StepSequence* self, s32 levelKey, u32 slotId)
+void AddStepSequencePlayedSlot(StepSequence* self, s32 levelId, u32 slotId)
 {
     if ((u32)self->extraPlayedSlotCount >= STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY) {
         return;
     }
-    LevelProgress* level = GetLevelProgress(levelKey);
+    LevelProgress* level = GetLevelProgress(levelId);
     if (!level) {
         return;
     }

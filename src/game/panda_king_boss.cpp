@@ -93,7 +93,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
         self->hitCount++;
         DecrementBossGauge(&g_bossGauge);
         if (self->memberGroup) {
-            SlotMessage message;
+            ObjectMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.point = event->pos;
             Vu0::Set(message.direction, Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitXVector)));

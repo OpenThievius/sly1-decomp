@@ -20,7 +20,7 @@ f32 GetSurfacePairFriction(s32* pair);
 f32 GetSurfacePairBounce(s32* pair);
 BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* point, const Vec4* normal, f32 depth, s32 kind, void* featureEnd0, void* featureEnd1, BodyContact** list);
 void RefreshContactEndPoints(World* world, s32 count, BodyContact** list);
-void NotifyContactEnds(World* world, s32 count, BodyContact** list);
+void ComputeContactVelocities(World* world, s32 count, BodyContact** list);
 void FreePooledContactChain(World* world, BodyContact* head);
 void MeasurePointToLine(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist);
 void MeasurePointToSegment(const Vec4* p, const Vec4* a, const Vec4* b, f32* t, f32* dist);

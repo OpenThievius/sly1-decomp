@@ -149,7 +149,7 @@ void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos
     PlacedObject* player = GetActiveControllable();
     PathCurve* curve = self->curve;
     // In the curve's frame, with the difference in height left out.
-    alongGround.kind = ANCHOR_OFF_AXIS;
+    alongGround.mode = ANCHOR_OFF_AXIS;
     TransformPointBetweenFrames(NULL, self->parent, &player->worldPos, &localPos);
     TransformDirectionBetweenFrames(NULL, self->parent, &g_unitZVector, &alongGround.axis);
     if (curve->vt->findNearestPoint) {

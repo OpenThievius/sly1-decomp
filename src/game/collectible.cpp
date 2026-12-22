@@ -189,7 +189,7 @@ void PlayCollectEffect(Collectible* self)
 {
     BaseObject* effect = self->collectEffect;
     if (effect) {
-        SlotMessage msg;
+        ObjectMessage msg;
         msg.flags = SPAWN_MESSAGE_TARGET;
         msg.owner = self;
         effect->desc->receiveMessage(effect, &msg);

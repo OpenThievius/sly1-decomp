@@ -292,7 +292,7 @@ void StartHideout(Hideout* self)
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
     ResolveObjectLinks(self, ARRAY_COUNT(g_hideoutLinks), g_hideoutLinks);
     self->choice = CHOICE_NONE;
-    AppendQueuedCall(self->world, (void*)SetupHideoutChoices, self, 0, 0);
+    AppendQueuedCall(self->world, (QueuedCallFn)SetupHideoutChoices, self, 0, 0);
 }
 
 // The hideout captions' texts, and the two ways the name caption's text is set.

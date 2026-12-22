@@ -19,6 +19,7 @@
 #include "hit_request.h"
 #include "pad_record.h"
 #include "object_finder.h"
+#include "state_walker.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -37,7 +38,6 @@
 #include "functions/vector_math.h"
 #include "class_id.h"
 #include "math_constants.h"
-
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/cosine.h"
@@ -111,7 +111,7 @@ void StartHackingAvatar(HackingAvatar* self)
     StartPlacedObject(self);
     self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, ARRAY_COUNT(g_hackingAvatarLinks), g_hackingAvatarLinks);
-    self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
+    self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* turret = self->turret;
     self->aimHeading = ArctangentOfRatio(turret->rot.r[0].y, turret->rot.r[0].x);
@@ -137,9 +137,10 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     AlignedRgba hitColor;
     UpdateControllable(self, dt);
     if (self->collectedCode) {
-        void* message = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedCode);
-        if (message) {
-            TriggerEffect((TriggeredEffect*)message);
+        TriggeredEffect* effect = (TriggeredEffect*)FindFirstObjectOfClass(
+            self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedCode);
+        if (effect) {
+            TriggerEffect(effect);
         }
         self->codesCollected++;
         self->collectedCode->desc->removeFromParent(self->collectedCode);
@@ -433,7 +434,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         break;
     case HACKING_AVATAR_STATE_SAVED:
         anim = self->stateAnims[2];
-        self->hitEndTime = F32_MAX;
+        self->hitEndTime = TIME_NEVER;
         break;
     case HACKING_AVATAR_STATE_FAILED:
         anim = self->stateAnims[3];
@@ -444,7 +445,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         startTime = anim->length;
         break;
     }
-    ReplaceAnimationPlayer(anim, self, 1, &self->animPlayer, startTime, 1.0f);
+    ReplaceAnimationPlayer(anim, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animPlayer, startTime, 1.0f);
     self->state = state;
     self->stateTime = g_gameClock.time;
 }
@@ -493,7 +494,9 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
             Vec4 spin;
             ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), g_hackingAvatarItemSpeedRange.Random(), 0.0f);
             item->descriptor()->setVelocity(item, &velocity);
-            Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0], g_hackingAvatarItemSpinRange.c[1])));
+            Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f,
+                                           RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0],
+                                                              g_hackingAvatarItemSpinRange.c[1])));
             item->descriptor()->setSpin(item, &spin);
         }
     }

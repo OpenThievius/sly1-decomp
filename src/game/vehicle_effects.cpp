@@ -118,7 +118,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                 BuildBasisFromX(&direction, &spawn.rot);
                 Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
                 Vu0::Q(spawn.vel) = Vu0::RotateXyz(rotation, Vu0::Q(spawn.vel));
-                SlotMessage emission;
+                ObjectMessage emission;
                 emission.flags = SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT;
                 emission.count = (s32)wheel->spinParticlesOwed;
                 emission.frame = &spawn;
@@ -134,7 +134,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
         }
         if (wheel->skidParticlesOwed >= 1.0f) {
             Vec4 direction;
-            SlotMessage emission;
+            ObjectMessage emission;
             FillMemory(&spawn, 0, sizeof(spawn));
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
             TransformDirectionBetweenFrames(NULL, self, &wheel->contactNormal, &direction);

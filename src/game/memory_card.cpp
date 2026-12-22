@@ -921,7 +921,7 @@ s32 CopyDiscFileToMemoryCard(MemoryCard* self, const char* dir, const DiscFileKe
     FormatToString(path, g_pathJoinFormat, dir, name);
     s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
-        if (!file.Set(key) || !OpenBufferedStreamForKey(&stream, &file)) {
+        if (!file.Set(key) || !OpenBufferedFileStream(&stream, &file)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
         } else {
             s32 left = stream.totalSize;

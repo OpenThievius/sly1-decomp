@@ -9,15 +9,14 @@
 #include "shapes.h"
 #include "value_range.h"
 
-struct VisibilityAreaTree;  // visibility_area_tree.h
-struct ScriptCell;     // script_value.h
-
+struct VisibilityAreaTree; // visibility_area_tree.h
+struct ScriptCell;         // script_value.h
 struct Vault;
 struct DiscFileKey;
 struct EffectSystem;
-struct BodyContactTable;    // collider.h
+struct BodyContactTable;   // collider.h
 struct Collider;
-struct QueuedCall;          // queued_call.h
+struct QueuedCall;         // queued_call.h
 
 // The state of a pair of contact tables (World::contactPairFlags, the same at both orders;
 // SetContactPairFlags).
@@ -51,11 +50,17 @@ struct SweepAxis {
 };
 
 // A free slot of a FreeListPool.
-struct FreeSlot { FreeSlot* next; };
+struct FreeSlot {
+    FreeSlot* next;
+};
 
 // A pool of records of one size, the free ones linked through their first word (PopFreeSlot,
 // PushFreeSlot).
-struct FreeListPool { s32 size; u8* base; FreeSlot* head; };
+struct FreeListPool {
+    s32 size;
+    u8* base;
+    FreeSlot* head;
+};
 
 // An ambient sound of the level, played at random (AddWorldSoundEntry, StartWorldSoundEntries).
 struct WorldSoundEntry {
@@ -65,14 +70,23 @@ struct WorldSoundEntry {
 };
 
 // A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
-struct IopChannelSetting { s32 index; s32 value; };
+struct IopChannelSetting {
+    s32 index;
+    s32 value;
+};
 
 // Copies of one object made ahead of time (PushCloneBatch): how many are left, and the copies.
-struct CloneBatch { s32 count; PlacedObject** copies; };
+struct CloneBatch {
+    s32 count;
+    PlacedObject** copies;
+};
 
 // An expression of the level's script and the scope it was evaluated in, 0 until EvalScriptEntry
 // evaluates it.
-struct WorldScriptEntry { ScriptCell* expr; ScriptScope* scope; };
+struct WorldScriptEntry {
+    ScriptCell* expr;
+    ScriptScope* scope;
+};
 
 // The slots of World::keyedObjects the code reads, each the object a level stores under that key:
 // most draw a kind of effect (effect.cpp), or are told of something (their receiveMessage method).
@@ -87,7 +101,7 @@ enum WorldKeyedSlot {
     WORLD_KEYED_DROPPING_EFFECT = 6,
     WORLD_KEYED_BEAM_EFFECT = 7,        // the beam of trail segments and of a dropping effect's streak
     WORLD_KEYED_BLAST_EFFECT = 8,
-    WORLD_KEYED_SMOKE_PUFF = 9,   // also sent the effect spawners' point events (SpawnSmokePuff)
+    WORLD_KEYED_SMOKE_PUFF = 9,         // also sent the effect spawners' point events (SpawnSmokePuff)
     WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
     WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect or a security device that names none
     WORLD_KEYED_OUTLINE_DASH = 16,      // the long streak's and the phased effect's
@@ -101,8 +115,8 @@ enum WorldKeyedSlot {
     WORLD_KEYED_PICKUP_VANISH_EFFECT = 30,   // told when a pickup vanishes or is collected
 };
 
-#define KEYED_OBJECT_COUNT 31               // World::keyedObjects
-#define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked by it)
+#define KEYED_OBJECT_COUNT 31           // World::keyedObjects
+#define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked to it)
 #define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
 #define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
 #define WORLD_CLONE_BATCH_CAPACITY 8    // World::cloneBatches
@@ -118,7 +132,7 @@ struct World : BaseObject {
     ObjectList rootPlacedObjects; // the placed objects without a parent
     ObjectList activeRoots; // those of them that are awake (their group is active) and run on game time
     ObjectList updatedObjects; // the awake colliders: the contact passes, updateBody and the post-update
-    ObjectList steppedRootObjects; // the root placed objects that run on the frame step clock, while paused too
+    ObjectList stepClockRoots; // the root placed objects that run on the frame step clock, while paused too
                             // (PlacedObject::frameStepClock)
     ObjectList hashLists[WORLD_HASH_LIST_COUNT]; // the objects by the hash of their id (GetHashedSlot)
     BaseObject* objectsByClass[CLASS_DESCRIPTOR_COUNT]; // the objects of each class, newest first
@@ -134,7 +148,7 @@ struct World : BaseObject {
     FreeListPool contactPool; // BodyContact
 
     // The pools and lists of the level's other records.
-    FreeListPool attachRecordPool; // ColliderAttachment
+    FreeListPool colliderAttachmentPool; // ColliderAttachment
     FreeListPool queuedCallPool; // QueuedCall, and ObjectCallback
     FreeListPool poseSourcePool; // PoseSource and its kinds
     FreeListPool effectPool; // Effect
@@ -144,7 +158,7 @@ struct World : BaseObject {
     FreeListPool particleSecondEndPool; // the second ends of a curved particle system's chunk
     FreeListPool animationPlayerPool; // AnimationPlayer
     ObjectList animationPlayers; // the players that run on game time
-    ObjectList listedAnimationPlayers; // the players of objects on the frame step clock
+    ObjectList stepClockAnimationPlayers; // the players of objects on the frame step clock
     ObjectList endedAnimationPlayers; // the players that ended this frame, given back after the update
     FreeListPool stateWalkerPool; // StateWalker
     ObjectList stateWalkers;
@@ -157,10 +171,10 @@ struct World : BaseObject {
     ObjectList lights;      // UploadLightVolumes sorts them each frame
     FreeListPool projectorPool; // TextureProjector
     ObjectList projectors;
-    FreeListPool touchNodePool; // TouchedPartLink
+    FreeListPool touchedPartLinkPool; // TouchedPartLink
     FreeListPool objectFadePool; // ObjectFade
-    ObjectList worldClockFades; // the nodes of objects on the world clock
-    ObjectList stepClockFades; // the nodes of objects on the frame step clock
+    ObjectList gameClockFades; // the fades of the objects that run on game time
+    ObjectList stepClockFades; // the fades of the objects on the frame step clock
 
     // The objects of some classes.
     ObjectList objectGroups;

@@ -3063,7 +3063,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->hookAttachment) {
                 ColliderAttachment* link = self->hookAttachment;
                 RemoveColliderAttachment(link->target, link);
-                ReleaseAttachRecords(self->world, self->hookAttachment);
+                ReleaseColliderAttachments(self->world, self->hookAttachment);
                 self->hookAttachment = NULL;
             }
             ResetTrailRing(&self->trail);
@@ -3299,9 +3299,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             // What the hook hangs from gives under his weight, if a spring holds it.
             for (Collider* collider = (Collider*)self->swingHook->parent; collider; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
-                    if ((collider->linearAnchor.kind != ANCHOR_LOCKED && collider->positionSource && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING) ||
-                        (collider->angularAnchor.kind != ANCHOR_LOCKED && collider->orientationSource && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
-                        ColliderAttachment* attachment = TakeAttachRecord(self->world);
+                    if ((collider->linearAnchor.mode != ANCHOR_LOCKED && collider->positionSource && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING) ||
+                        (collider->angularAnchor.mode != ANCHOR_LOCKED && collider->orientationSource && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
+                        ColliderAttachment* attachment = TakeColliderAttachment(self->world);
                         attachment->owner = self;
                         attachment->target = collider;
                         AddColliderAttachment(collider, attachment);

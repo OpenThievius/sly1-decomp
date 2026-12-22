@@ -752,7 +752,7 @@ void CollectScriptGarbage(ScriptCollector* self)
         }
     }
     for (QueuedCall* call = g_currentWorld->queuedCallHead; call; call = call->next) {
-        if (call->code == (void*)RunScriptEventHandler && call->eventArgs) {
+        if (call->fn == (QueuedCallFn)RunScriptEventHandler && call->eventArgs) {
             MarkScriptList(self, call->eventArgs);
         }
     }

@@ -373,12 +373,12 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 void SetColliderFrozen(Collider* self, s32 frozen)
 {
     if (frozen != 0) {
-        self->savedLinearAnchorMode = self->linearAnchor.kind;
-        self->savedAngularAnchorMode = self->angularAnchor.kind;
+        self->savedLinearAnchorMode = self->linearAnchor.mode;
+        self->savedAngularAnchorMode = self->angularAnchor.mode;
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         Vu0::Q(self->acceleration) = Vu0::Zero();
         Vu0::Q(self->angularAcceleration) = Vu0::Zero();
-        FreeTouchNodes(self->world, self->touching);
+        ReleaseTouchedPartLinks(self->world, self->touching);
         self->touching = NULL;
         SetPlacedObjectFrozen(self, 1);
     } else {

@@ -9,8 +9,8 @@
 #include "placed_object.h"
 #include "ramp_profile.h"
 
-struct FaceTreePlane;       // collider.h
-struct FaceTreeNode;        // collider.h
+struct FaceTreePlane;   // collider.h
+struct FaceTreeNode;    // collider.h
 
 struct FlashlightBeam : PlacedObject {
     s32 planeCount;

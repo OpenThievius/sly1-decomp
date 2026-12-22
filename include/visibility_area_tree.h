@@ -10,7 +10,10 @@
 
 #include "base_object.h"
 
-struct PlaneNode;           // plane_node.h
+struct PlaneNode;       // plane_node.h
+
+// The mask of every area, which a level without areas gives everything.
+#define VISIBILITY_ALL_AREAS 0x0FFFFFFF
 
 struct VisibilityAreaTree : BaseObject {
     s32 nodeCount;

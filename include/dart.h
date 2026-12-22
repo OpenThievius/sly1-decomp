@@ -9,7 +9,7 @@
 #include "collider.h"
 
 struct DartShooter;     // breakable.h
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect; // transform_object.h
 struct AnimationPlayer; // pose_source.h
 struct BufferedStream;
 
@@ -28,7 +28,7 @@ struct Dart : Collider {
     s32 state;              // DartState
     f32 stateStart;         // the time the state started
     f32 flightSpeed;
-    f32 fireEffectPercent; // the size, in percent, of the world's effect as it is fired
+    f32 fireEffectPercent;  // the size, in percent, of the world's effect as it is fired
     f32 landEffectPercent;  // and as it strikes something, when it has no effect of its own
     f32 fadeOutTime;
     f32 fadeDelay;          // how long it stays stuck before it fades
