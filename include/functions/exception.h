@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct ExceptionLookupArg;
 struct HandlerSpanTable;
 struct ThrownException;
 struct type_info;
@@ -15,7 +14,7 @@ void InvokeTerminateHandler(void) __attribute__((noreturn));
 void DefaultUnexpectedHandler(void) __attribute__((noreturn));
 void InvokeUnexpectedHandler(void) __attribute__((noreturn));
 void* GetThrownObjectAddress(void);
-void* GetActiveExceptionRecord(ExceptionLookupArg* self);
+void* GetActiveExceptionRecord(void);
 ThrownException* BeginCatchHandler(void);
 void* AllocateRuntimeBlockOrTerminate(u32 size);
 void FreeRuntimeBlock(void* block);

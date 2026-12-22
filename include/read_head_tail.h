@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// What an IOP service leaves in uncached memory when it ends a read into the EE's memory: the bytes
-// of the destination's unaligned head and tail, which its DMA cannot write to cached memory itself,
-// each with its count and the address it is copied to. The read's end handler copies them through
-// the uncached address: the disc library's (CopyDiscReadTail, src/sdk/cdvd.c), the file client's
-// (HandleFileReply, iop_file_client.cpp) and the memory card client's (CopyCardReadReply,
-// memory_card_client.cpp). C and C++.
+// The ends of a read from the IOP. A transfer moves whole cache lines, so the service leaves the bytes
+// that share their line with something else here, and the client copies them to their place when the read
+// ends (the disc's, the files' and the memory card's clients). C and C++.
 #ifndef READ_HEAD_TAIL_H
 #define READ_HEAD_TAIL_H
 

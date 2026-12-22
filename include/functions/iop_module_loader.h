@@ -6,13 +6,11 @@
 
 #include "common.h"
 
-struct ModuleBlob;
-
 s32 BindModuleLoader(void);
 s32 IsModuleLoaderMismatched(void);
 s32 ForgetModuleLoader(void);
-s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* outReplyWord, s32 cmd);
-s32 LoadIopModuleFile(ModuleBlob* name, s32 size, ModuleBlob* args);
+s32 SendModuleLoadRequest(const char* name, s32 argsSize, const void* args, s32* outStartResult, s32 function);
+s32 LoadIopModuleFile(const char* path, s32 argsSize, const void* args);
 extern s32 g_moduleLoaderBound;
 extern const char* g_moduleLoaderAnyVersion;
 extern const char g_unusedModuleLoaderAllText[];

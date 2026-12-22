@@ -1,25 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's allocation support: the handler an allocation failure calls, the two
-// placement allocations, and the allocation failure's class (include/new.h), whose inline
-// member, vtable, type information and destructor are defined here (`#pragma implementation`),
-// and the empty tag object of the allocations that do not throw. C++, built by the Linux
-// cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md).
+// The C++ runtime's support of operator new: the handler of a failed allocation, the placement new, and
+// what a failed allocation throws (new.h).
 #include "common.h"
 #pragma implementation "new.h"
 #include "new.h"
 
-// The tag an allocation that must not throw takes: an empty object.
+// Asks for a new that returns NULL instead of throwing.
 struct NoThrow {};
 
 typedef void (*NewHandler)(void);
 
 extern const NoThrow g_noThrow = {};
 
-// What an allocation calls when it runs out of memory.
 NewHandler g_newHandler = NULL;
 
-// Installs the handler an allocation failure calls (g_newHandler) and returns the previous one; the
-// handler is a plain function with no arguments.
+// Sets the function a failed allocation calls (set_new_handler). Returns the last one.
 NewHandler ReplaceNewHandler(NewHandler handler)
 {
     NewHandler previous = g_newHandler;
@@ -27,13 +22,12 @@ NewHandler ReplaceNewHandler(NewHandler handler)
     return previous;
 }
 
-// Placement allocations: the memory is given.
+// The placement new, for objects and for arrays.
 void* ReturnPlacement(u32 size, void* place)
 {
     return place;
 }
 
-// Placement new for arrays: returns the given address and ignores the size.
 void* ReturnArrayPlacement(u32 size, void* place)
 {
     return place;

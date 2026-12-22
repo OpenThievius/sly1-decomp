@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, built as C
- * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The power x ** y of floats, without the report of errors. */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/absolute_value.h"
@@ -8,30 +7,33 @@
 #include "functions/scale_by_power_of_two.h"
 #include "functions/square_root_kernel.h"
 
-/* The thresholds of PowerKernel, as float bits: the largest float below 2^24 (every float above
- * it is an even integer); 2^27, a y huge enough to overflow or underflow unless x is next to 1;
- * the bounds of "next to 1"; the mantissas of sqrt(3/2) and sqrt(3), which pick the base the
- * mantissa is reduced against; and 128 and 150, where 2 to the power overflows and underflows. */
-#define POW_BELOW_EVEN_INTEGERS_BITS 0x4B7FFFFF
-#define POW_HUGE_Y_BITS 0x4D000000
+/* Floats, as bits. */
+#define POW_BELOW_EVEN_INTEGERS_BITS 0x4B7FFFFF /* every larger float is an even integer */
+#define POW_HUGE_Y_BITS 0x4D000000              /* 2^27: a larger y overflows or underflows, but for an x near 1 */
 #define POW_NEAR_ONE_LOW_BITS 0x3F7FFFF8
 #define POW_NEAR_ONE_HIGH_BITS 0x3F800007
-#define POW_SQRT_3_OVER_2_MANTISSA 0x1CC471
-#define POW_SQRT_3_MANTISSA 0x5DB3D7
-#define POW_OVERFLOW_BITS 0x43000000           /* 128.0f */
-#define POW_UNDERFLOW_BITS 0x43160000          /* 150.0f */
-#define POW_NEGATIVE_UNDERFLOW_BITS 0xC3160000 /* -150.0f */
+#define POW_SQRT_3_OVER_2_MANTISSA 0x1CC471     /* the mantissa of sqrt(3/2) */
+#define POW_SQRT_3_MANTISSA 0x5DB3D7            /* the mantissa of sqrt(3) */
+#define POW_OVERFLOW_BITS 0x43000000            /* 128: 2 to that power overflows */
+#define POW_UNDERFLOW_BITS 0x43160000           /* 150 */
+#define POW_NEGATIVE_UNDERFLOW_BITS 0xC3160000  /* -150: 2 to that power underflows */
 
-/* Long values are carried as a head and a tail: the head (cut to FLOAT_HIGH_HALF_MASK) has
- * exact products, the tail keeps the rest. */
+/* Whether y is an integer. */
+#define POW_Y_FRACTIONAL 0
+#define POW_Y_ODD 1
+#define POW_Y_EVEN 2
 
+/* Many values are in two parts: the head has only the higher half of a mantissa, so that its products are
+ * exact, and the tail is the rest. */
+
+/* The numbers a mantissa is compared to, and their base-2 logarithms. */
 static const f32 g_bases[] = { 1.0f, 1.5f };
 static const f32 g_log2BaseHead[] = { 0.0f, 5.84960938e-01f };
 static const f32 g_log2BaseTail[] = { 0.0f, 1.56322085e-06f };
 static const f32 g_zero = 0.0f;
 static const f32 g_one = 1.0f;
 static const f32 g_two = 2.0f;
-static const f32 g_subnormalScale = 16777216.0f;
+static const f32 g_subnormalScale = 16777216.0f;    /* 2^24 */
 static const f32 g_tenTo30 = 1.0e30f;
 static const f32 g_tenToMinus30 = 1.0e-30f;
 static const f32 g_logS4 = 6.0000002384e-01f;
@@ -48,7 +50,7 @@ static const f32 g_expZ10 = 4.1381369442e-08f;
 static const f32 g_ln2 = 6.9314718246e-01f;
 static const f32 g_ln2Head = 6.93145752e-01f;
 static const f32 g_ln2Tail = 1.42860654e-06f;
-static const f32 g_overflowMargin = 4.2995665694e-08f;
+static const f32 g_overflowMargin = 4.2995665694e-08f;  /* from 128 to the logarithm of the largest float */
 static const f32 g_twoOver3Ln2 = 9.6179670095e-01f;
 static const f32 g_twoOver3Ln2Head = 9.6179199219e-01f;
 static const f32 g_twoOver3Ln2Tail = 4.7017383622e-06f;
@@ -56,9 +58,7 @@ static const f32 g_invLn2 = 1.4426950216e+00f;
 static const f32 g_invLn2Head = 1.4426879883e+00f;
 static const f32 g_invLn2Tail = 7.0526075433e-06f;
 
-/* Unchecked x to the power y: handles the special arguments (zeros, infinities, NaNs, +-1,
- * negative base with an integer or odd y) first, then forms y times the logarithm of |x| in
- * extended precision and scales by a power of two; the sign follows an odd integer y. */
+/* y times the base-2 logarithm of |x|, in more precision than a float has, and then 2 to that power. */
 f32 PowerKernel(f32 x, f32 y)
 {
     f32 value, absX, logHead, logTail, prodHead, prodTail;
@@ -72,7 +72,6 @@ f32 PowerKernel(f32 x, f32 y)
     xMag = xBits & FLOAT_ABS_MASK;
     yMag = yBits & FLOAT_ABS_MASK;
 
-    /* y = 0 gives 1; a NaN gives NaN. */
     if (yMag == 0) {
         return g_one;
     }
@@ -80,21 +79,20 @@ f32 PowerKernel(f32 x, f32 y)
         return x + y;
     }
 
-    /* For a negative x, what y is: 0 not an integer, 1 an odd integer, 2 an even integer. */
-    yIntKind = 0;
+    /* What y is matters to a negative x. */
+    yIntKind = POW_Y_FRACTIONAL;
     if (xBits < 0) {
         if (yMag > POW_BELOW_EVEN_INTEGERS_BITS) {
-            yIntKind = 2;
+            yIntKind = POW_Y_EVEN;
         } else if (yMag > FLOAT_ONE_BITS - 1) {
             slot = (yMag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
             word = yMag >> (FLOAT_MANTISSA_BITS - slot);
             if ((word << (FLOAT_MANTISSA_BITS - slot)) == yMag) {
-                yIntKind = 2 - (word & 1);
+                yIntKind = POW_Y_EVEN - (word & 1);
             }
         }
     }
 
-    /* y infinite, +-1, 2 and 0.5 have their own answers. */
     if (yMag == FLOAT_INFINITY_BITS) {
         if (xMag == FLOAT_ONE_BITS) {
             return y - y;
@@ -117,8 +115,8 @@ f32 PowerKernel(f32 x, f32 y)
         return SquareRootKernel(x);
     }
 
-    /* x zero, infinite or +-1: |x| or its reciprocal, with the sign or NaN a negative x gives. */
     absX = AbsoluteValue(x);
+    /* x is zero, infinite, 1 or -1. */
     if (xMag == FLOAT_INFINITY_BITS || xMag == 0 || xMag == FLOAT_ONE_BITS) {
         value = absX;
         if (yBits < 0) {
@@ -127,20 +125,18 @@ f32 PowerKernel(f32 x, f32 y)
         if (xBits < 0) {
             if (((xMag - FLOAT_ONE_BITS) | yIntKind) == 0) {
                 value = (value - value) / (value - value);
-            } else if (yIntKind == 1) {
+            } else if (yIntKind == POW_Y_ODD) {
                 value = -value;
             }
         }
         return value;
     }
 
-    /* A negative x to a non-integer power is NaN. */
+    /* A negative x to a fractional power is a NaN. */
     if (((((u32)xBits >> 31) - 1) | yIntKind) == 0) {
         return (x - x) / (x - x);
     }
 
-    /* Huge y: overflow or underflow at once unless x is next to 1, where log2(x) is a short
-     * series in x - 1. */
     if (yMag > POW_HUGE_Y_BITS) {
         if (xMag < POW_NEAR_ONE_LOW_BITS) {
             return (yBits < 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
@@ -148,18 +144,17 @@ f32 PowerKernel(f32 x, f32 y)
         if (xMag > POW_NEAR_ONE_HIGH_BITS) {
             return (yBits > 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
         }
+        /* Near 1, log2(x) is a short series in x - 1. */
         scratch = x - g_one;
         corr = (scratch * scratch) * (0.5f - scratch * (0.333333343f - scratch * 0.25f));
         partA = g_invLn2Head * scratch;
         partB = scratch * g_invLn2Tail - corr * g_invLn2;
         log2Head = partA + partB;
-        FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(log2Head, chopBits);
+        FLOAT_HEAD(log2Head, log2Head, chopBits);
         log2Tail = partB - (log2Head - partA);
     } else {
-        /* Otherwise log2(|x|) in two parts: the mantissa reduced near 1 or 1.5, then a series in
-         * s = (m - b) / (m + b). */
+        /* |x| is 2^n times absX, near 1 or 1.5; its log2 is a series in
+         * factor = (absX - base) / (absX + base). */
         n = 0;
         if (xMag < FLOAT_MIN_NORMAL_BITS) {
             absX *= g_subnormalScale;
@@ -175,7 +170,7 @@ f32 PowerKernel(f32 x, f32 y)
             slot = 1;
         } else {
             slot = 0;
-            n += 1;
+            n++;
             xMag -= FLOAT_MIN_NORMAL_BITS;
         }
         BITS_TO_FLOAT(absX, xMag);
@@ -184,9 +179,7 @@ f32 PowerKernel(f32 x, f32 y)
         partB = g_one / (absX + g_bases[slot]);
         factor = partA * partB;
         factorHead = factor;
-        FLOAT_TO_BITS(chopBits, factorHead);
-        chopBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(factorHead, chopBits);
+        FLOAT_HEAD(factorHead, factorHead, chopBits);
         chopBits = ((xMag >> 1) | 0x20000000) + 0x40000 + (slot << 21);
         BITS_TO_FLOAT(splitHead, chopBits);
         splitTail = absX - (splitHead - g_bases[slot]);
@@ -196,42 +189,33 @@ f32 PowerKernel(f32 x, f32 y)
         poly += factorTail * (factorHead + factor);
         factor2 = factorHead * factorHead;
         splitHead = 3.0f + factor2 + poly;
-        FLOAT_TO_BITS(chopBits, splitHead);
-        chopBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(splitHead, chopBits);
+        FLOAT_HEAD(splitHead, splitHead, chopBits);
         splitTail = poly - ((splitHead - 3.0f) - factor2);
         partA = factorHead * splitHead;
         partB = factorTail * splitHead + splitTail * factor;
         prodHead = partA + partB;
-        FLOAT_TO_BITS(chopBits, prodHead);
-        chopBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(prodHead, chopBits);
+        FLOAT_HEAD(prodHead, prodHead, chopBits);
         prodTail = partB - (prodHead - partA);
         logHead = g_twoOver3Ln2Head * prodHead;
         logTail = g_twoOver3Ln2Tail * prodHead + prodTail * g_twoOver3Ln2 + g_log2BaseTail[slot];
         scratch = (f32)n;
         log2Head = ((logHead + logTail) + g_log2BaseHead[slot]) + scratch;
-        FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(log2Head, chopBits);
+        FLOAT_HEAD(log2Head, log2Head, chopBits);
         log2Tail = logTail - (((log2Head - scratch) - g_log2BaseHead[slot]) - logHead);
     }
 
-    /* A negative x to an odd power keeps its sign. */
+    /* From here on `factor` is the sign, negative for a negative x to an odd power. */
     factor = g_one;
-    if (((((u32)xBits >> 31) - 1) | (yIntKind - 1)) == 0) {
+    if (((((u32)xBits >> 31) - 1) | (yIntKind - POW_Y_ODD)) == 0) {
         factor = -g_one;
     }
 
-    /* y times log2(x), in two parts; overflow and underflow when it is out of a float's range. */
-    FLOAT_TO_BITS(chopBits, y);
-    chopBits &= FLOAT_HIGH_HALF_MASK;
-    BITS_TO_FLOAT(yHead, chopBits);
+    /* y times log2(|x|), in two parts. */
+    FLOAT_HEAD(yHead, y, chopBits);
     prodTail = (y - yHead) * log2Head + y * log2Tail;
     prodHead = yHead * log2Head;
     value = prodTail + prodHead;
     FLOAT_TO_BITS(word, value);
-    /* 2^128 overflows, 2^-150 underflows. */
     if (word > POW_OVERFLOW_BITS) {
         return factor * g_tenTo30 * g_tenTo30;
     } else if (word == POW_OVERFLOW_BITS) {
@@ -246,8 +230,7 @@ f32 PowerKernel(f32 x, f32 y)
         }
     }
 
-    /* 2 to that power: its integer part n kept apart, the rest through a series for exp, then
-     * scaled by 2^n. */
+    /* 2 to that power: a series for the fraction, times 2 to the integer part, n. */
     mag = word & FLOAT_ABS_MASK;
     slot = (mag >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     n = 0;
@@ -262,9 +245,7 @@ f32 PowerKernel(f32 x, f32 y)
         prodHead -= scratch;
     }
     scratch = prodTail + prodHead;
-    FLOAT_TO_BITS(chopBits, scratch);
-    chopBits &= FLOAT_HIGH_HALF_MASK;
-    BITS_TO_FLOAT(scratch, chopBits);
+    FLOAT_HEAD(scratch, scratch, chopBits);
     partA = scratch * g_ln2Head;
     partB = (prodTail - (scratch - prodHead)) * g_ln2 + scratch * g_ln2Tail;
     value = partA + partB;

@@ -618,7 +618,7 @@ void StartToSprChain(s32 size, ...)
     transfer->count = block;
     // The tags are sent too
     DmaChannel* channel = g_toSprChannel;
-    channel->chcr |= DMA_CHCR_TTE;
+    channel->chcr.control.transferTags = 1;
     channel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
     StartDmaChain(channel, (void*)((u32)transfer->tags & EE_PHYSICAL_MASK));
 }
@@ -652,7 +652,7 @@ void StartFromSprChain(void* firstDst, ...)
     *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) =
         ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)(sptr)dsts[i] << 32);
     // The tags stay in the scratchpad
-    channel->chcr &= ~DMA_CHCR_TTE;
+    channel->chcr.control.transferTags = 0;
     channel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;
     StartDmaChainToMemory(channel);
     transfer = &g_sprTransfers[1 - g_sprTransferIndex];

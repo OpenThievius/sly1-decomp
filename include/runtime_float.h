@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The compiler runtime's software floating point routines (src/sdk/soft_float.c and
- * soft_float_single.c), as their callers use them: doubles and floats by value. The routines
- * themselves take and return a double's bits (include/functions/soft_float.h). C and C++ both
- * include this header. */
+/* Double arithmetic in software, as the processor has none (src/sdk/soft_float.c and
+ * soft_float_single.c). The operators of double call these too. C and C++. */
 #ifndef RUNTIME_FLOAT_H
 #define RUNTIME_FLOAT_H
 
@@ -15,10 +13,10 @@ double AddDoubles(double a, double b);
 double SubtractDoubles(double a, double b);
 double MultiplyDoubles(double a, double b);
 double DivideDoubles(double a, double b);
-s32 CompareDoubles(double a, double b);
+s32 CompareDoubles(double a, double b);      /* negative, 0 or positive, as a is to b; 1 with a NaN */
 double ConvertS32ToDouble(s32 a);
-s32 ConvertDoubleToS32(double a);
-u32 ConvertDoubleToU32(double a);
+s32 ConvertDoubleToS32(double a);            /* the conversions to integers drop the fraction and saturate; */
+u32 ConvertDoubleToU32(double a);            /* a NaN gives 0 */
 double ConvertFloatToDouble(f32 x);
 f32 ConvertDoubleToFloat(double x);
 u32 ConvertFloatToU32(f32 value);

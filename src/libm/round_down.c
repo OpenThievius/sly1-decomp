@@ -1,14 +1,11 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A float rounded down to an integer. One of the math library's files, built as C by the Linux cc1
- * of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* A float rounded down to an integer (floorf). */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/round_down.h"
 
-static const f32 g_tenTo30 = 1.0e30f;
+static const f32 g_tenTo30 = 1.0e30f;   /* added to mark a result as inexact */
 
-/* The float rounded toward minus infinity (floor), by masking the fraction bits; values with no
- * fraction, infinities and NaNs come back unchanged (NaN as x + x). */
 f32 RoundDown(f32 x)
 {
     s32 bits, exponent, fractionMask;
@@ -17,7 +14,6 @@ f32 RoundDown(f32 x)
     exponent = ((bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
 
     if (exponent < FLOAT_MANTISSA_BITS) {
-        /* |x| under 1: 0 for a positive x, -1 for a negative one (the addition raises inexact) */
         if (exponent < 0) {
             if (g_tenTo30 + x > 0.0f) {
                 if (bits >= 0) {
@@ -27,7 +23,6 @@ f32 RoundDown(f32 x)
                 }
             }
         } else {
-            /* Clear the fraction bits, after stepping a negative value one unit away from zero */
             fractionMask = FLOAT_MANTISSA_MASK >> exponent;
             if ((bits & fractionMask) == 0) {
                 return x;
@@ -40,7 +35,6 @@ f32 RoundDown(f32 x)
             }
         }
     } else {
-        /* No fraction bits: unchanged, a NaN or infinity as x + x */
         if (exponent == FLOAT_EXPONENT_FIELD_MAX - FLOAT_EXPONENT_BIAS) {
             return x + x;
         }

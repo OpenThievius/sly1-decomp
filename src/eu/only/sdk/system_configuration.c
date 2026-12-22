@@ -1,71 +1,42 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* Only in PAL: a library object US does not link, which reads the console's configuration: the ROM
- * version string (ReadRomVersion, from the file "rom0:ROMVER"), whether that ROM is a tool's
- * (IsDeveloperConsole) and the console's language setting (GetSystemLanguage, which PAL's reset of
- * the game session passes to SelectLanguageFromSystem). It also holds the library's identification
- * string, a word and a table of the days of each month that no code of PAL reads, the byte
- * GetSystemLanguage returns for a tool's ROM and the ROM version buffer. C, built by the cc1 of
- * 2.9-ee-991111 like Sony's other C libraries (config/cflags.tsv, docs/TOOLCHAIN.md): its
- * identification string fills its 16 bytes with no terminator, which only C accepts. */
+/* The console's language, for the game's first choice of one: from the console's settings, or fixed
+ * for the consoles of developers, which the version of the ROM tells. */
 #include "common.h"
-
-/* The bytes of the ROM version file read. */
-#define ROM_VERSION_LENGTH 14
-/* Where the ROM version string keeps its region letter, and the letter of the consoles this asks
- * about (the development tools [inference]). */
-#define ROM_VERSION_REGION_INDEX 4
-#define ROM_REGION_TOOL 'T'
-
-/* The fields of the configuration word GetSystemLanguage reads, named by position and by use:
- * when the 3-bit field at bit 13 is zero the language is the single bit at bit 4, otherwise the
- * 5-bit field at bit 16 (SelectLanguageFromSystem maps the value to the game's language). */
-#define SYSTEM_CONFIG_BIT4_SHIFT 4
-#define SYSTEM_CONFIG_BIT4_MASK 1
-#define SYSTEM_CONFIG_SELECTOR_SHIFT 13
-#define SYSTEM_CONFIG_SELECTOR_MASK 7
-#define SYSTEM_CONFIG_LANGUAGE_SHIFT 16
-#define SYSTEM_CONFIG_LANGUAGE_MASK 0x1F
-
-/* What ReadSystemConfig fills: four words, the first holds the fields read here (US and PAL's
- * second kernel patch installer reads that word alone: ConfigWord, src/sdk/patch_installer_2.cpp). */
-typedef struct SystemConfig {
-    u32 word;
-    u32 rest[3];
-} SystemConfig;
-
 #include "functions/iop_file_client.h"
 #include "functions/text_format.h"
 #include "kernel_calls.h"
 
-/* The library's identification string. */
+#define FILE_OPEN_READ 1
+/* The bytes of the ROM version file: a version, a region letter, and a date. */
+#define ROM_VERSION_LENGTH 14
+#define ROM_VERSION_REGION_INDEX 4
+#define ROM_REGION_TOOL 'T'             /* a developer's console */
+
+/* The library's name and version. */
 char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
-/* A word no code of PAL reads. */
-s32 g_systemConfigUnusedWord = 0x21C;
-/* The language GetSystemLanguage returns for a tool's ROM. */
+s32 g_systemConfigUnusedWord = 0x21C;   /* unused */
+/* The language of a developer's console. */
 u8 g_developerConsoleLanguage = 0;
-/* The ROM version, read on first use: its first byte stays 0 until then. Its 16 bytes reach
- * memory_card_client's .data. */
+/* The ROM's version, read on first use: its first byte is 0 until then. */
 char g_romVersion[16] = { 0 };
 
-/* On first use reads the ROM version file into g_romVersion (printing a message when it cannot
- * open or read it) and returns the buffer. */
+/* The version of the console's ROM. */
 char* ReadRomVersion(void)
 {
     if (g_romVersion[0] == 0) {
-        s32 fd = OpenFile("rom0:ROMVER", 1);
-        if (fd == -1) {
+        s32 file = OpenFile("rom0:ROMVER", FILE_OPEN_READ);
+        if (file == -1) {
             PrintFormatted("Can't open rom0:ROMVER\n");
         }
-        if (ReadFile(fd, g_romVersion, ROM_VERSION_LENGTH) == -1) {
+        if (ReadFile(file, g_romVersion, ROM_VERSION_LENGTH) == -1) {
             PrintFormatted("Can't read rom error\n");
         }
-        CloseFile(fd);
+        CloseFile(file);
     }
     return g_romVersion;
 }
 
-/* Reads the ROM version on first use, then tells whether its fifth byte (the region letter) is
- * 'T'. */
+/* Whether this is a developer's console. */
 s32 IsDeveloperConsole(void)
 {
     if (g_romVersion[0] == 0) {
@@ -74,27 +45,25 @@ s32 IsDeveloperConsole(void)
     return g_romVersion[ROM_VERSION_REGION_INDEX] == ROM_REGION_TOOL;
 }
 
-/* The console's language from the system configuration word, or for a console whose ROM version
- * is a tool's the byte g_developerConsoleLanguage. */
+/* The console's language, as its settings number it. */
 u32 GetSystemLanguage(void)
 {
     SystemConfig config;
     u32 language;
-    ReadSystemConfig(&config.word);
+
+    ReadSystemConfig(&config);
     if (IsDeveloperConsole()) {
         language = g_developerConsoleLanguage;
     } else {
-        u32 word;
-        ReadSystemConfig(&config.word);
-        word = config.word;
-        if (((word >> SYSTEM_CONFIG_SELECTOR_SHIFT) & SYSTEM_CONFIG_SELECTOR_MASK) == 0) {
-            language = (word >> SYSTEM_CONFIG_BIT4_SHIFT) & SYSTEM_CONFIG_BIT4_MASK;
+        ReadSystemConfig(&config);
+        if (config.format == 0) {
+            language = config.oldLanguage;
         } else {
-            language = (word >> SYSTEM_CONFIG_LANGUAGE_SHIFT) & SYSTEM_CONFIG_LANGUAGE_MASK;
+            language = config.language;
         }
     }
     return language;
 }
 
-/* The days of each month of a common year. No code of PAL reads it. */
+/* The days of each month of a common year; unused. */
 const u8 g_daysPerMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

@@ -1,30 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// The unwinder's record of a registered block of exception frame information (src/sdk/unwind.c,
-// RegisterFrameInfo fills it): the code it covers, its frame description records, its sorted table
-// of them, how many there are, and the next registered block. The program's own block
-// (g_programFrameTable, src/sdk/frame_info_registration.cpp) is registered at startup. C and C++.
+// The frame tables the compiler writes, which say how to undo the stack frames of the functions of an
+// object, and the runtime's record of a table (src/sdk/unwind.c). C and C++.
 #ifndef FRAME_TABLE_H
 #define FRAME_TABLE_H
 
 #include "common.h"
 
-// A frame description record: its length, the distance back to its common record, the code it
-// covers.
+// A frame description: how to undo the frame of one function. A table is a list of them, with the
+// common records they share between, up to a length of 0.
 typedef struct FrameDesc {
-    u32 length;
-    s32 commonDelta;
-    void* codeStart;            // the first code address it covers, 0 for none (CountFrameDescriptions skips
-                                //       it); compared with and copied into the unwinder's void* pc
-                                //       (FindFrameDescription, FindFrameUnwindState), never dereferenced; the sort
-                                //       reads it as KeyedElem::key
-    u32 range;                  // the length of that code in bytes
+    u32 length;                 // of what follows it
+    s32 commonDelta;            // from the common record to this field; 0 marks a common record itself
+    void* codeStart;            // the function, NULL for one the linker left out
+    u32 codeSize;
 } FrameDesc;
 
+// A registered table. It is sorted, for a binary search, when an address is first looked up in it.
 typedef struct FrameTable {
-    u32 start;
-    u32 end;
-    FrameDesc* records;
-    FrameDesc** sorted;
+    u32 codeStart;              // the code it covers, 0 until it is sorted
+    u32 codeEnd;
+    FrameDesc* records;         // the table as it was registered
+    FrameDesc** sorted;         // its descriptions, by their code; until then the table's, as registered
     u32 count;
     struct FrameTable* next;
 } FrameTable;

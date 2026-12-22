@@ -267,7 +267,7 @@ D_00280898	00280898	148	.data	src/sdk/iop_file_client.cpp
 D_0028092C	0028092C	8	.data	src/sdk/iop_module_loader.cpp
 D_00280938	00280938	20	.data	src/sdk/iop_reset.cpp
 D_00280950	00280950	1984	.data	src/sdk/patch_installer_2.cpp
-D_00281110	00281110	16	.data	src/sdk/command_channel.cpp
+D_00281110	00281110	12	.data	src/sdk/command_channel.cpp
 D_00281120	00281120	944	.data	src/sdk/patch_installer_3.cpp
 D_002814D0	002814D0	656	.data	src/sdk/tlb.cpp
 D_00281760	00281760	72	.data	src/sdk/allocate.cpp

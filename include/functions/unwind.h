@@ -7,10 +7,10 @@
 #include "common.h"
 
 struct CommonInfo;
+struct FrameArray;
 struct FrameDesc;
-struct FrameList;
+struct FrameSort;
 struct FrameTable;
-struct KeyedArray;
 struct UnwindState;
 struct UnwindWork;
 
@@ -19,18 +19,18 @@ extern "C" {
 #endif
 u8* ReadUnsignedLeb128(u8* input, u32* output);
 u8* ReadSignedLeb128(u8* input, s32* output);
-void MergeFrameLists(struct KeyedArray* self, struct KeyedArray* other);
-struct FrameDesc** SortCollectedFrames(struct FrameList* list, s32 count);
+void MergeFrameLists(struct FrameArray* frames, struct FrameArray* added);
+struct FrameDesc** SortCollectedFrames(struct FrameSort* sort, s32 count);
 s32 CountFrameDescriptions(struct FrameDesc* desc);
-void CollectFrameDescriptions(struct FrameDesc* cur, struct FrameList* list, s32* lo, s32* hi);
-void SortFrameTable(struct FrameTable* self);
+void CollectFrameDescriptions(struct FrameDesc* desc, struct FrameSort* sort, u32* codeStart, u32* codeEnd);
+void SortFrameTable(struct FrameTable* table);
 struct FrameDesc* FindFrameDescription(void* pc);
 u8* ParseCommonFrameRecord(struct FrameDesc* desc, struct CommonInfo* info);
 u8* RunUnwindInstruction(u8* insn, struct UnwindWork* work, struct CommonInfo* info, u32* pc);
-void RegisterFrameInfo(void* begin, struct FrameTable* table);
-struct FrameTable* DeregisterFrameInfo(void* begin);
+void RegisterFrameInfo(void* lists, struct FrameTable* table);
+struct FrameTable* DeregisterFrameInfo(void* lists);
 struct UnwindState* FindFrameUnwindState(void* target, struct UnwindState* out);
-void SplitOutOfOrderFrames(struct KeyedArray* self, struct KeyedArray* out);
+void SplitOutOfOrderFrames(struct FrameArray* frames, struct FrameArray* outOfOrder);
 #ifdef __cplusplus
 }
 #endif

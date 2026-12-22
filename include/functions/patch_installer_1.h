@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 bytes);
+s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size);
 void InstallAlarmPatch(void);
 
 #include <syscall_patch_slot.h>

@@ -1,43 +1,45 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's first patch installer: file-local copies of the system call stubs 0x74,
-// 0x5A and 0x5B (SetSystemCallHandlerForAlarmPatch, CopyIntoKernelForAlarmPatch,
-// FindHandlerForAlarmPatch, in assembly), which only InstallAlarmPatch calls; the word
-// copy CopyWordsForAlarmPatch that the table g_alarmPatchCalls hands the kernel; and the
-// installer InstallAlarmPatch, which, unless the hardware word at 0x10001810 has bit 8 set,
-// copies the code g_alarmPatchCode to 0x80076000 and g_alarmHandlerCallerCode to 0x82000 and
-// sets the handlers g_alarmPatchCalls lists. Its data is the two pieces of code and the
-// table.
+// The kernel library's patch of the kernel's alarms: ScheduleAlarm and its kind.
 #include "common.h"
 #include "syscall_patch_slot.h"
 #include "kernel_calls.h"
+#include "ee_registers.h"
 
-// Where the patch's code goes in the kernel's memory, and its small second piece.
-#define KERNEL_PATCH_CODE_ADDRESS 0x80076000
-#define KERNEL_PATCH_STUB_ADDRESS 0x82000
-// The hardware word whose bit 8 skips the patch [inference: set when the kernel has no need of it].
-#define KERNEL_PATCH_SKIP_REGISTER 0x10001810
-#define KERNEL_PATCH_SKIP_BIT 0x100
-// The call ScheduleAlarm makes, one of those the patch replaces.
+// Where the patch goes in the kernel's memory.
+#define ALARM_PATCH_CODE_ADDRESS 0x80076000
+#define ALARM_HANDLER_CALLER_ADDRESS 0x82000
+
+// Timer 3's mode register, which the kernel runs the alarms on, and its bit that enables the
+// interrupt at the compare value.
+#define TIMER3_MODE 0x10001810
+#define TIMER_MODE_COMPARE_INTERRUPT 0x100
+
+// The system calls the patch replaces. The last is past the end of the table of system calls, where
+// the handler of timer 3's interrupt is.
 #define SYSCALL_SCHEDULE_ALARM 0xFC
+#define SYSCALL_CANCEL_ALARM 0xFD
+#define SYSCALL_SCHEDULE_ALARM_FROM_INTERRUPT 0xFE
+#define SYSCALL_CANCEL_ALARM_FROM_INTERRUPT 0xFF
+#define SYSCALL_TIMER3_INTERRUPT 0x12C
+#define SYSCALL_END_ALARM_HANDLER 0x8
 
-extern "C" void SetSystemCallHandlerForAlarmPatch(s32 number, s32 handler);
-extern "C" void CopyIntoKernelForAlarmPatch(u32 dst, void* src, s32 bytes);
-extern "C" s32 FindHandlerForAlarmPatch(s32 key);
+// This file's own stubs (src/asm/patch_installer_1.s).
+extern "C" void SetSystemCallHandlerForAlarmPatch(s32 number, u32 handler);
+extern "C" void CopyIntoKernelForAlarmPatch(u32 dst, void* src, s32 size);
+extern "C" u32 FindHandlerForAlarmPatch(s32 number);
 
-// Copies bytes / 4 words from src to dst and returns 0; the first patch installer installs it as
-// system call 0x5A and copies its code into the kernel through it.
-s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 bytes)
+// Copies size bytes of words; the handler of SYSCALL_COPY_KERNEL_WORDS. Returns 0.
+s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)
 {
-    u32 wordCount = bytes >> 2;
-    for (u32 copied = 0; copied < wordCount; copied++) {
+    u32 wordCount = size >> 2;
+    for (u32 i = 0; i < wordCount; i++) {
         *dst++ = *src++;
     }
     return 0;
 }
 
-// The patch's code, copied to KERNEL_PATCH_CODE_ADDRESS. Its first routine, which system call
-// 0x5B is pointed at, looks a call number up in the six (number, handler) pairs that end the
-// code (from 0x80076710) and returns the handler, or 0.
+// The patch, linked at ALARM_PATCH_CODE_ADDRESS. It begins with the handler of
+// SYSCALL_FIND_PATCHED_HANDLER and ends with the numbers and handlers that one looks through.
 u32 g_alarmPatchCode[] = {
     0x3C028007, 0x0000282D, 0x24436710, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20006, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00A4202A, 0x10800003,
@@ -99,46 +101,37 @@ u32 g_alarmPatchCode[] = {
     0x000000FD, 0x800762A0, 0x000000FF, 0x800762A0, 0x0000012C, 0x80076488, 0x00000008, 0x800766C0,
 };
 
-// A small piece copied to KERNEL_PATCH_STUB_ADDRESS: it sets the stack pointer to 0x81FC0, calls
-// the function whose address is in $v1, then makes system call -8 (lui, jalr, addiu, li,
-// syscall); the rest is zeros.
+// Runs an alarm's handler outside the kernel: sets a stack up, calls the function whose address is in
+// $v1 and returns to the kernel with system call -8.
 u32 g_alarmHandlerCallerCode[] = {
     0x3C1D0008, 0x0060F809, 0x27BD1FC0, 0x2403FFF8, 0x0000000C, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000,
 };
 
-// The calls the patch sets, in order: the word copy as 0x5A, the code's lookup as 0x5B, then
-// 0xFC (the call ScheduleAlarm makes), 0xFE, 0xFD, 0xFF, 0x12C and 8, each to the handler the
-// lookup gives for it.
 SyscallPatchSlot g_alarmPatchCalls[] = {
-    { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyWordsForAlarmPatch },
-    { SYSCALL_FIND_PATCHED_HANDLER, (s32)KERNEL_PATCH_CODE_ADDRESS },
+    { SYSCALL_COPY_KERNEL_WORDS, (u32)CopyWordsForAlarmPatch },
+    { SYSCALL_FIND_PATCHED_HANDLER, ALARM_PATCH_CODE_ADDRESS },
     { SYSCALL_SCHEDULE_ALARM, 0 },
-    { 0xFE, 0 },
-    { 0xFD, 0 },
-    { 0xFF, 0 },
-    { 0x12C, 0 },
-    { 0x8, 0 },
+    { SYSCALL_SCHEDULE_ALARM_FROM_INTERRUPT, 0 },
+    { SYSCALL_CANCEL_ALARM, 0 },
+    { SYSCALL_CANCEL_ALARM_FROM_INTERRUPT, 0 },
+    { SYSCALL_TIMER3_INTERRUPT, 0 },
+    { SYSCALL_END_ALARM_HANDLER, 0 },
 };
 
-// Unless bit 8 of the hardware word at 0x10001810 is set, copies g_alarmPatchCode to
-// 0x80076000 and g_alarmHandlerCallerCode to 0x82000, syncs the caches and sets the system calls
-// g_alarmPatchCalls lists (InitKernelLibrary calls it).
+// Installs the patch, unless an alarm is running.
 void InstallAlarmPatch(void)
 {
-    if ((*(volatile u32*)KERNEL_PATCH_SKIP_REGISTER & KERNEL_PATCH_SKIP_BIT) != 0) {
+    if ((EE_REGISTER(TIMER3_MODE) & TIMER_MODE_COMPARE_INTERRUPT) != 0) {
         return;
     }
-    // First the word copy as system call 0x5A, then the code copied through it.
-    SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[0].key, g_alarmPatchCalls[0].value);
-    CopyIntoKernelForAlarmPatch(KERNEL_PATCH_CODE_ADDRESS, g_alarmPatchCode, sizeof(g_alarmPatchCode));
-    CopyIntoKernelForAlarmPatch(KERNEL_PATCH_STUB_ADDRESS, g_alarmHandlerCallerCode, sizeof(g_alarmHandlerCallerCode));
+    SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[0].number, g_alarmPatchCalls[0].handler);
+    CopyIntoKernelForAlarmPatch(ALARM_PATCH_CODE_ADDRESS, g_alarmPatchCode, sizeof(g_alarmPatchCode));
+    CopyIntoKernelForAlarmPatch(ALARM_HANDLER_CALLER_ADDRESS, g_alarmHandlerCallerCode, sizeof(g_alarmHandlerCallerCode));
     SyncCache(CACHE_WRITE_BACK_DATA);
     SyncCache(CACHE_INVALIDATE_INSTRUCTIONS);
-    // System call 0x5B enters the copied code, which, asked with a number, gives that number's
-    // handler (from the table at the code's end); those set the rest.
-    SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[1].key, g_alarmPatchCalls[1].value);
+    SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[1].number, g_alarmPatchCalls[1].handler);
     for (u32 i = 2; i < ARRAY_COUNT(g_alarmPatchCalls); i++) {
-        SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[i].key, FindHandlerForAlarmPatch(g_alarmPatchCalls[i].key));
+        SetSystemCallHandlerForAlarmPatch(g_alarmPatchCalls[i].number, FindHandlerForAlarmPatch(g_alarmPatchCalls[i].number));
     }
 }

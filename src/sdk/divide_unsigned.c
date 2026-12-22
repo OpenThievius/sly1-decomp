@@ -1,11 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The unsigned quotient (__udivdi3). One of the toolchain runtime's division files, each with its
- * own table (include/divide.h). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). */
+/* The runtime's unsigned 64-bit division. */
 #include "divide.h"
 
-/* Unsigned 64-bit division: the quotient from divide(). */
 u64 DivideUnsigned64(u64 numerator, u64 denominator)
 {
-    return divide(numerator, denominator, NULL);
+    return DivideWithRemainder(numerator, denominator, NULL);
 }

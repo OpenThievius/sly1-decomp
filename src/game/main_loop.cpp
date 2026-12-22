@@ -511,7 +511,7 @@ void LoadIopModules()
     // The game's IOP modules.
     for (u32 i = 0; i < IOP_MODULE_COUNT; i++) {
         FormatDiscPath(path, g_iopModuleNames[i], 1);
-        while (LoadIopModuleFile((ModuleBlob*)path, 0, NULL) < 0) {
+        while (LoadIopModuleFile((const char*)path, 0, NULL) < 0) {
         }
     }
 }
@@ -521,21 +521,21 @@ void LoadIopModules()
 // it to finish.
 void SendVif0StartupPacket(void)
 {
-    g_vif0Channel->chcr |= DMA_CHCR_TTE;
+    g_vif0Channel->chcr.control.transferTags = 1;
     SyncCache(0);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
     WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
-    g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
+    g_vif0Channel->chcr.control.transferTags = 0;
 }
 
 // A startup initializer: the same for the VU1 program chain on the VIF1 DMA channel.
 void SendVif1StartupPacket()
 {
-    g_vif1Channel->chcr |= DMA_CHCR_TTE;
+    g_vif1Channel->chcr.control.transferTags = 1;
     SyncCache(0);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
     WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
-    g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
+    g_vif1Channel->chcr.control.transferTags = 0;
 }
 
 // Runs the table of 29 startup initializers in order behind a load-progress bar, holding screen

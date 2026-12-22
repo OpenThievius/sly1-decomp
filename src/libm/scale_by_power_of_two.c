@@ -1,41 +1,39 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A float times 2 to the power n. One of the math library's files, built as C by the Linux cc1 of
- * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* A float times a power of two (scalbnf). */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/copy_sign.h"
 #include "functions/scale_by_power_of_two.h"
 
-/* 2^25 (g_scaleUp) and 2^-25 (g_scaleDown) shift a denormal's exponent by this much. */
-#define SCALE_DENORMAL_EXPONENT 25
-/* A power past which any float overflows or underflows, whatever its exponent. */
-#define SCALE_HUGE_POWER 50000
+#define SCALE_DENORMAL_EXPONENT 25  /* how far a denormal is scaled up, to have an exponent */
+#define SCALE_HUGE_POWER 50000      /* any float overflows or underflows, even if the sum of exponents does not say so */
 
-static const f32 g_scaleUp = 3.355443200e+07f;
-static const f32 g_scaleDown = 2.9802322388e-08f;
+static const f32 g_scaleUp = 3.355443200e+07f;      /* 2^25 */
+static const f32 g_scaleDown = 2.9802322388e-08f;   /* 2^-25 */
 static const f32 g_tenTo30 = 1.0e30f;
 static const f32 g_tenToMinus30 = 1.0e-30f;
 
-/* x times 2^n for a float (scalbn), by adding n to the exponent bits; handles denormal input,
- * overflow to +-1e30 * 1e30 (infinity) and underflow through a final scaling for denormal
- * results. */
 f32 ScaleByPowerOfTwo(f32 x, s32 n)
 {
     s32 bits, exponent;
 
-    /* A denormal is scaled up first, so that its exponent is a real one. */
     FLOAT_TO_BITS(bits, x);
     exponent = (bits & FLOAT_EXPONENT_MASK) >> FLOAT_MANTISSA_BITS;
     if (exponent == 0) {
-        if ((bits & FLOAT_ABS_MASK) == 0) return x;
+        if ((bits & FLOAT_ABS_MASK) == 0) {
+            return x;
+        }
         x *= g_scaleUp;
         FLOAT_TO_BITS(bits, x);
         exponent = ((bits & FLOAT_EXPONENT_MASK) >> FLOAT_MANTISSA_BITS) - SCALE_DENORMAL_EXPONENT;
-        if (n < -SCALE_HUGE_POWER) return g_tenToMinus30 * x;
+        if (n < -SCALE_HUGE_POWER) {
+            return g_tenToMinus30 * x;
+        }
     }
-    /* Infinity and NaN stay; otherwise add n to the exponent. */
-    if (exponent == FLOAT_EXPONENT_FIELD_MAX) return x + x;
-    exponent = exponent + n;
+    if (exponent == FLOAT_EXPONENT_FIELD_MAX) {
+        return x + x;
+    }
+    exponent += n;
     if (exponent >= FLOAT_EXPONENT_FIELD_MAX) {
         return CopySign(g_tenTo30, x) * g_tenTo30;
     }
@@ -43,12 +41,13 @@ f32 ScaleByPowerOfTwo(f32 x, s32 n)
         BITS_TO_FLOAT(x, (bits & (FLOAT_SIGN_BIT | FLOAT_MANTISSA_MASK)) | (exponent << FLOAT_MANTISSA_BITS));
         return x;
     }
-    /* Too small even as a denormal: a signed zero (or an overflow when n is huge); else a denormal
-     * built 25 exponent steps up and scaled down. */
     if (exponent <= -SCALE_DENORMAL_EXPONENT) {
-        if (n > SCALE_HUGE_POWER) return CopySign(g_tenTo30, x) * g_tenTo30;
+        if (n > SCALE_HUGE_POWER) {
+            return CopySign(g_tenTo30, x) * g_tenTo30;
+        }
         return CopySign(g_tenToMinus30, x) * g_tenToMinus30;
     }
+    /* The result is a denormal. */
     exponent += SCALE_DENORMAL_EXPONENT;
     BITS_TO_FLOAT(x, (bits & (FLOAT_SIGN_BIT | FLOAT_MANTISSA_MASK)) | (exponent << FLOAT_MANTISSA_BITS));
     return x * g_scaleDown;

@@ -9,17 +9,17 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void PrintBuffered(const char* fmt, ...);
+void PrintBuffered(const char* format, ...);
 #ifdef __cplusplus
 }
 
 s32 WriteSerialChar(s32 c);
 void BufferOutputChar(s32 c);
 void WriteConsoleChar(s32 c);
-s32 RoundDoubleToInteger(double value);
+s32 RoundDoubleToInteger(u64 bits);
 void FormatExponent(double value);
-void FormatOutput(const char* fmt, char* args);
-void PrintToOutputHook(const char* fmt, ...);
+void FormatOutput(const char* format, char* args);
+void PrintToOutputHook(const char* format, ...);
 extern s32 g_outputLineLength;
 #endif
 

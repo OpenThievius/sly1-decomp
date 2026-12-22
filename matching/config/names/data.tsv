@@ -1878,11 +1878,11 @@ D_00277128	g_requestThreadId	the request thread's id; StartRequestThread returns
 D_0027712C	g_outputLineLength	the number of characters BufferOutputChar has in g_outputLine
 D_00277130	g_outputHook	the character function PrintToOutputHook formats to: WriteConsoleChar by default
 D_00277134	g_remoteCallsReady	set once InitRemoteCalls has run, cleared by ShutDownRemoteCalls
-D_00277138	g_filePendingSemaphores	a table of 32 semaphore ids, -1 when free: the reply handler clears the slot holding the finished id and the status query scans for a non-free slot.
+D_00277138	g_filePendingSemaphores	a table of 32 semaphore ids, -1 when free, of the requests that do not wait: the reply handler clears the slot holding the finished id and ControlFile's status query scans for a used one
 D_002771B8	g_fileClientOpen	set by OpenFileClient, cleared by ForgetFileClient; the file requests open the client when it is 0
 D_002771BC	g_fileRequestLock	created by the lock function (iop_file_client.cpp 219-224), awaited to take the file requests and posted by UnlockFileRequests (235)
 D_002771C0	g_fileHandleTableLock	created with g_filePendingLock by the init, awaited and posted around every access of the handle table (103-124, 265-267)
-D_002771C4	g_filePendingLock	the second semaphore created with the handle-table one, awaited by the read at 382 while a request is in flight; inferred from its single use
+D_002771C4	g_filePendingLock	the second semaphore created with the handle table's, held while a slot of g_filePendingSemaphores is taken
 D_002771C8	g_fileClientAnyVersion	points to the version string "...." that PAL's IsFileServiceMismatched accepts besides the kernel library's own version digits, as IsModuleLoaderMismatched does with g_moduleLoaderAnyVersion; no US code reads it
 D_002771CC	g_moduleLoaderBound	-1 until BindModuleLoader has bound the module loader's client, 0 after
 D_002771D0	g_moduleLoaderAnyVersion	points to the version string "...." IsModuleLoaderMismatched accepts besides the kernel library's own version digits
@@ -1933,9 +1933,9 @@ D_00279330	g_videoModeSettings	the GS parameters ResetGs records: interlacing, v
 D_00279340	g_dmaChannels	the register blocks of the EE's ten DMA channels (0x10008000 to 0x1000D400) GetDmaChannel returns
 D_00279370	g_dmaLibraryVersion	16-byte string "PsIIlibdma  2400" in the DMA library's data: no code reads it, it names the library's version
 D_00279380	g_dmaChannelsToReset	which channels ResetDmaController clears
-D_002793A8	g_dmaStallSourceCodes	lookup table SetDmaSettings indexes with the release setting; the value shifted left by 4 goes into bits 4-5 (mask 0x30) of the DMA control register 0x1000E000
-D_002793B8	g_dmaStallDrainCodes	lookup table SetDmaSettings indexes with the mfifo setting; the value shifted left by 6 goes into bits 6-7 (mask 0xC0) of the DMA control register
-D_002793C8	g_dmaFifoDrainCodes	lookup table SetDmaSettings indexes with the stall setting; the value shifted left by 2 goes into bits 2-3 (mask 0xC) of the DMA control register
+D_002793A8	g_dmaStallSourceCodes	lookup table SetDmaSettings indexes with the stall source setting (the controller's STS field, public hardware documentation); the value shifted left by 4 goes into bits 4-5 (mask 0x30) of the DMA control register 0x1000E000
+D_002793B8	g_dmaStallDrainCodes	lookup table SetDmaSettings indexes with the stall drain setting (STD); the value shifted left by 6 goes into bits 6-7 (mask 0xC0) of the DMA control register
+D_002793C8	g_dmaFifoDrainCodes	lookup table SetDmaSettings indexes with the FIFO drain setting (MFD); the value shifted left by 2 goes into bits 2-3 (mask 0xC) of the DMA control register
 D_002793D8	g_dmaSettings	the controller's last settings SetDmaSettings wrote
 D_00279400	g_discLibraryIdentification	the string "PsIIlibcdvd 2420" that begins the library's .data (cdvd.c 31); no code reads it
 D_00279410	g_discMessagesEnabled	the library prints its failure messages only while it is above 0; set to 1 at the end of the init (cdvd.c 240, 292)
@@ -2053,7 +2053,7 @@ D_00625B78	g_requestRing	the ring of 0x200 two-byte requests (kind, argument) wi
 D_00625F80	g_outputLine	the 0x80-byte line BufferOutputChar gathers characters in before it hands it to PrintToDebugConsole
 D_00626000	g_remoteRequestPackets	the 0x800-byte .bss pool of 0x40-byte request packets InitRemoteCalls gives g_remoteCallState as packets (TakeRequestPacket takes from it); its second packet carries the EE-ready announcement
 D_00626800	g_remoteReplyPackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as replies (the reply ring NextReplyPacket walks)
-D_00627000	g_remoteSparePackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as thirdPool
+D_00627000	g_remoteSparePackets	the third of the 0x800-byte .bss pools of 32 packets; InitRemoteCalls gives it to g_remoteCallState and nothing takes a packet of it
 D_00627800	g_remoteCallState	the remote call state: the next packet id, the request pool, the reply ring and the list of services (InitRemoteCalls sets it up)
 D_00627840	g_fileReplyAddress	holds the address of the reply buffer g_fileReply, sent to the IOP in the 0xFF bind call (iop_file_client.cpp 268-269)
 D_00627844	g_fileControlOutput	ControlFile stores its out pointer here and writes the reply result (0 or 1) through it
@@ -2062,16 +2062,16 @@ D_006284C0	g_fileCallResult	the 4-byte area the IOP's answers to the bind and cl
 D_00628500	g_fileReply	the 0x440-byte buffer the reply handler reads the semaphore slot, type, destination and size from (159-199)
 D_00628940	g_fileHandleTable	the table of 32 open handles of 16 bytes (the IOP's handle and an in-use word), cleared at init and indexed by (p - table) >> 4
 D_00628B40	g_fileClient	the remote call client OpenFileClient binds to the IOP's file service, which the file requests call
-D_00628B68	g_fileServiceVersion	word the init fills from the IOP's answer to the bind call (270) and clears at 280
+D_00628B68	g_fileServiceVersion	word OpenFileClient fills from the file service's answer and ForgetFileClient clears; PAL's IsFileServiceMismatched compares it with the library's own version
 D_00628B80	g_fileReplyHandlerArgument	the argument given with HandleFileReply to SetCommandHandler(0x80000011, ...) (255)
-D_00628BC0	g_fileCallback	the callback record the init clears and sets up for the command handlers (250-252)
+D_00628BC0	g_fileCallback	the function and argument RunFileCallback calls for the command 0x80000013; OpenFileClient clears it
 D_00628C00	g_moduleLoadBuffer	the 64-byte aligned buffer SendModuleLoadRequest sends and receives through
 D_00628E00	g_moduleLoaderClient	the remote call client BindModuleLoader binds to the IOP's service 0x80000006
 D_00628E28	g_moduleLoaderVersion	the module loader's version word that BindModuleLoader keeps and IsModuleLoaderMismatched compares
 D_00628E40	g_iopResetPacket	64-byte aligned reset command SendIopReset fills (the reset text, its length, command 0x80000003) and sends to the IOP, writing back the first 0x68 bytes of the data cache
 D_006292C0	g_commandReceiveBuffer	0x80-byte buffer, accessed uncached (| 0x20000000), that InitCommandChannel gives the control record as its first receive buffer and the IOP set-up requests as their buffer
-D_00629340	g_unusedCommandBuffer	0x40-byte buffer, accessed uncached, the control record's second receive buffer (buffer2)
-D_00629380	g_channelAddressPacket	the request record InitCommandChannel fills (buffer, senderWord) and sends with SendCommand to set the channel up with the IOP
+D_00629340	g_unusedCommandBuffer	0x40-byte buffer that InitCommandChannel gives the control record as its second buffer; no other code reads the record's field
+D_00629380	g_channelAddressPacket	the packet InitCommandChannel fills with the address of the EE's receive buffer and sends with SendCommand, commands 0 and 2, to set the channel up with the IOP
 D_00629394	g_commandDmaHandlerId	the id AddDmaHandler(5, HandleCommandInterrupt, 0) returned in InitCommandChannel; ShutDownCommandChannel removes the handler with it
 D_00629398	g_commandChannel	the control record of the command channel to the IOP (buffers, the IOP's address, the system and user handler tables and the word table); its address is written to the IOP register 0x80000001
 D_006293C0	g_commandSystemHandlers	32 handler slots (handler, arg) of the channel's system commands; slots 0 and 1 are StoreIopChannelAddress and StoreChannelWord

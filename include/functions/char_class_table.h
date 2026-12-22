@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern const u8 g_charClassTable[257];
+extern const u8 g_charClassTable[1 + 256];
 #ifdef __cplusplus
 }
 #endif

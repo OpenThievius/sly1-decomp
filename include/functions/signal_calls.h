@@ -11,7 +11,7 @@ struct LibraryState;
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 SendSignalFor(struct LibraryState* state, s32 pid, s32 sig);
+s32 SendSignalFor(struct LibraryState* state, s32 processId, s32 signal);
 s32 GetProcessIdFor(struct LibraryState* state);
 extern s32 g_systemCallError;
 #ifdef __cplusplus

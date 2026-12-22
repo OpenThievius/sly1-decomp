@@ -5,6 +5,7 @@
 #define FUNCTIONS_DMA_H
 
 #include "common.h"
+#include <dma_channel.h>
 #include <ee_registers.h>
 
 struct DmaChannel;
@@ -14,12 +15,13 @@ struct DmaSettings;
 extern "C" {
 #endif
 void ClearBytes(u8* dst, s32 count);
-struct DmaChannel* GetDmaChannel(u32 index);
+struct DmaChannel* GetDmaChannel(u32 channel);
 s32 ResetDmaController(s32 mode);
 s32 SetDmaSettings(struct DmaSettings* settings);
 void StartDmaChain(struct DmaChannel* channel, void* tagAddress);
 void StartDmaChainToMemory(struct DmaChannel* channel);
 s32 WaitDmaChannel(struct DmaChannel* channel, s32 mode, s32 timeout);
+extern struct DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT];
 extern char g_dmaLibraryVersion[16] __attribute__((aligned(16)));
 extern s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT];
 extern u8 g_dmaStallSourceCodes[];

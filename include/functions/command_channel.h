@@ -13,8 +13,8 @@ extern "C" {
 void TerminateProgram(s32 status);
 s32 GetProcessId(void);
 s32 SignalProcess(s32 processId, s32 signal);
-void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
-void ClearCommandHandler(s32 cmd);
+void SetCommandHandler(s32 command, CommandHandler handler, void* arg);
+void ClearCommandHandler(s32 command);
 void WriteBackDataCacheRange(void* data, s32 size);
 #ifdef __cplusplus
 }
@@ -31,9 +31,9 @@ void StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel);
 s32 GetChannelWord(s32 index);
 void InitCommandChannel(void);
 void ShutDownCommandChannel(void);
-s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size, void* data, s32 addr, s32 count);
-s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
-s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
+s32 SendCommandPacket(u32 command, s32 flags, CommandPacketHeader* header, s32 packetSize, void* data, s32 iopAddress, s32 dataSize);
+s32 SendCommand(u32 command, void* packet, s32 packetSize, void* data, s32 iopAddress, s32 dataSize);
+s32 SendCommandFromInterrupt(u32 command, void* packet, s32 packetSize, void* data, s32 iopAddress, s32 dataSize);
 s32 HandleCommandInterrupt(s32 cause);
 #endif
 

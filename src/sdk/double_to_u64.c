@@ -1,37 +1,35 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A double converted to an unsigned 64-bit integer, one of the toolchain runtime's conversion
- * files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The runtime's conversion of a double to an unsigned 64-bit integer. */
 #include "common.h"
 #include "runtime_float.h"
 #include "functions/s64_to_double.h"
 
-/* 1 / 2^32: takes a double's high word down to the units. */
-#define DOUBLE_HIGH_WORD_SCALE (1.0 / 4294967296.0)
+#define TWO_TO_32 4294967296.0
 
-/* A double converted to an unsigned 64-bit integer: 0 for a negative; otherwise the high word
- * from a / 2^32, then the remainder corrected in a second step through ConvertS64ToDouble, so the
- * result is exact for large values. */
+/* 0 for a negative number. The high word is converted first, and then what it leaves of the number,
+ * which can be negative, as the high word was rounded. */
 u64 ConvertDoubleToU64(double a)
 {
     double highPart;
     u64 result;
 
-    if (a < 0)
+    if (a < 0) {
         return 0;
-    result = ConvertDoubleToU32(a * DOUBLE_HIGH_WORD_SCALE);
+    }
+    result = ConvertDoubleToU32(a * (1.0 / TWO_TO_32));
     result <<= 32;
-    /* The high word back as a double (halved and doubled when its top bit is set, as the signed
-     * conversion needs), then the rest of a added or taken off. */
     if ((s64)result >= 0) {
         highPart = ConvertS64ToDouble(result);
     } else {
+        /* Too large for a signed integer: converted by halves. */
         highPart = ConvertS64ToDouble((result & 1) | (result >> 1));
         highPart *= 2.0;
     }
     a -= highPart;
-    if (a < 0)
+    if (a < 0) {
         result -= ConvertDoubleToU32(-a);
-    else
+    } else {
         result += ConvertDoubleToU32(a);
+    }
     return result;
 }

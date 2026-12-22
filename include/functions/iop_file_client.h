@@ -9,8 +9,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 CloseFile(s32 fd);
-s32 ReadFile(s32 fd, void* buf, s32 size);
+s32 CloseFile(s32 handle);
+s32 ReadFile(s32 handle, void* buffer, s32 size);
 
 #ifdef VERSION_EU
 s32 OpenFile(const char* name, u32 flags, ...);
@@ -20,20 +20,20 @@ s32 OpenFile(const char* name, u32 flags, ...);
 
 struct CommandChannel;
 struct CommandPacket;
-struct FileCommandCall;
+struct FileCallback;
 struct FileHandleEntry;
 
 void CreateFileTableLocks(void);
-FileHandleEntry* FindFileHandle(s32 fd);
+FileHandleEntry* FindFileHandle(s32 handle);
 void HandleFileReply(CommandPacket* packet, CommandChannel* channel);
 void CreateFileRequestLock(void);
-s32 LockFileRequests(s32 request);
+s32 LockFileRequests(s32 code);
 void UnlockFileRequests();
-void RunFileCallback(void* packet, FileCommandCall* call);
+void RunFileCallback(void* packet, FileCallback* callback);
 s32 OpenFileClient(void);
 s32 ForgetFileClient(void);
-s32 WriteFile(s32 fd, void* buf, s32 size);
-s32 ControlFile(s32 fd, s32 mode, u32* out);
+s32 WriteFile(s32 handle, void* buffer, s32 size);
+s32 ControlFile(s32 handle, s32 mode, u32* out);
 extern volatile s32 g_filePendingSemaphores[];
 extern s32 g_fileClientOpen;
 extern s32 g_fileRequestLock;

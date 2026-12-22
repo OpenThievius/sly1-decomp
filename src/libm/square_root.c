@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The checked square root of a float: the kernel's result, or a domain error below zero reported
- * through the error hook. One of the math library's files, built as C by the Linux cc1 of
- * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
-#include "libm.h"
+/* The square root of a float (sqrtf). */
+#include "math_error.h"
 #include "functions/errno.h"
 #include "functions/error_hook.h"
 #include "functions/error_mode.h"
@@ -10,9 +8,7 @@
 #include "functions/square_root.h"
 #include "functions/square_root_kernel.h"
 
-/* Checked square root: runs SquareRootKernel, and for x < 0 reports a domain error "sqrtf"
- * through the error hook (result 0 in mode 0, else NaN) and sets the error number (0x21) unless
- * the error mode is -1. */
+/* A domain error below zero. */
 f32 SquareRoot(f32 x)
 {
     MathError error;
@@ -34,10 +30,7 @@ f32 SquareRoot(f32 x)
         if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY || !HandleMathError(&error)) {
             *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
         }
-        if (error.errorCode != 0) {
-            *GetErrorNumberAddress() = error.errorCode;
-        }
-        return (f32)error.result;
+        return FinishMathError(&error);
     }
     return value;
 }

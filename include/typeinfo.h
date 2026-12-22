@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's type information, its classes named as the program's type-name strings spell
-// them (docs/NAMING.md). The one file that says `#pragma implementation "typeinfo.h"`
-// (src/sdk/type_info.cpp) writes out their inline members, vtables and type information.
+// The C++ runtime's type information, for dynamic_cast, typeid and the match of thrown types.
+// src/sdk/type_info.cpp holds the vtables and the inline members' out-of-line copies. The kinds of types
+// that are not classes are in type_info_kinds.cpp.
 #ifndef TYPEINFO_H
 #define TYPEINFO_H
 #pragma interface
@@ -41,9 +41,10 @@ public:
 class __user_type_info : public type_info {
 public:
     __user_type_info(const char* name) : type_info(name) {}
-    // The address of the `target` subobject of the object at `object`, or 0.
+    // The base of type `target` in the object at `object`, or NULL when there is none or more than one.
+    // With `sub`, of two bases the one that holds the `sub` at subObject counts.
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = NULL, void* subObject = NULL) const;
+                           const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 // A class with one public, non-virtual base at offset 0.
@@ -54,7 +55,7 @@ public:
     __si_type_info(const char* name, const __user_type_info& base)
         : __user_type_info(name), base_(base) {}
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = NULL, void* subObject = NULL) const;
+                           const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 // Any other class: its list of bases.
@@ -76,7 +77,7 @@ public:
     __class_type_info(const char* name, const Base* bases, size_t count)
         : __user_type_info(name), bases_(bases), count_(count) {}
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
-                        const type_info* sub = NULL, void* subObject = NULL) const;
+                           const type_info* sub = NULL, void* subObject = NULL) const;
 };
 
 #endif

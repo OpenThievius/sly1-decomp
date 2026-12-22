@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-void SeedRandom(u32 value);
+void SeedRandom(u32 seed);
 u32 NextRandom(void);
 
 #endif

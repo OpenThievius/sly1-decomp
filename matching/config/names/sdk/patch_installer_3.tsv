@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_001FA890	CopyIntoKernelForTlbPatch	the third patch installer's own copy of system call stub 0x5A, called by InstallTlbPatch to copy its code to 0x80075000
-func_001FA8A0	CopyWordsForTlbPatch	copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as system call 0x5A and copies its code through it
-func_001FA8D8	FindHandlerForTlbPatch	the third patch installer's own copy of system call stub 0x5B, which InstallTlbPatch has just pointed at the start of g_tlbPatchCode: that code looks the number up in the five (number, handler) pairs of its table and returns the handler, or 0; the installer calls it with each call number 0x55 to 0x59 and hands the result to the 0x74 stub
-func_001FA8E8	SetSystemCallHandlerForTlbPatch	the third patch installer's own copy of system call stub 0x74, called by InstallTlbPatch to install the table g_tlbPatchCalls's handlers by call number
-func_001FA8F8	InstallTlbPatch	copies g_tlbPatchCode to 0x80075000 and sets the system calls g_tlbPatchCalls lists (InitKernelLibrary calls it)
+func_001FA890	CopyIntoKernelForTlbPatch	the TLB patch installer's own copy of system call stub 0x5A, called by InstallTlbPatch to copy its code to 0x80075000
+func_001FA8A0	CopyWordsForTlbPatch	copies bytes / 4 words from src to dst and returns 0; the TLB patch installer installs it as system call 0x5A and copies its code through it
+func_001FA8D8	FindHandlerForTlbPatch	the TLB patch installer's own copy of system call stub 0x5B, which InstallTlbPatch has just pointed at the start of g_tlbPatchCode: that code looks the number up in the five (number, handler) pairs of its table and returns the handler, or 0; the installer calls it with each call number 0x55 to 0x59 and hands the result to the 0x74 stub
+func_001FA8E8	SetSystemCallHandlerForTlbPatch	the TLB patch installer's own copy of system call stub 0x74, called by InstallTlbPatch to install the table g_tlbPatchCalls's handlers by call number
+func_001FA8F8	InstallTlbPatch	copies g_tlbPatchCode to 0x80075000 and sets the system calls g_tlbPatchCalls lists (InitKernelLibrary calls it). It is the TLB patch by the calls it replaces, 0x54 to 0x59: 0x56 is the one SetUpTlbEntries writes an entry with

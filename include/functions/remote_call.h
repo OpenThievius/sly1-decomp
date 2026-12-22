@@ -13,27 +13,25 @@ struct RemoteCallClient;
 extern "C" {
 #endif
 void InitRemoteCalls(s32 mode);
-s32 BindRemoteService(struct RemoteCallClient* self, u32 cmd, s32 mode);
-s32 CallRemoteService(struct RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize, RemoteCallEndFn callback, void* callbackArg);
-s32 IsRemoteCallPending(struct RemoteCallClient* self);
+s32 BindRemoteService(struct RemoteCallClient* client, u32 serviceId, s32 mode);
+s32 CallRemoteService(struct RemoteCallClient* client, s32 command, s32 mode, void* send, s32 sendSize, void* receive, s32 receiveSize, RemoteCallEndFn callback, void* callbackArg);
+s32 IsRemoteCallPending(struct RemoteCallClient* client);
 #ifdef __cplusplus
 }
 
-struct IopCallPacket;
 struct RemoteCallPacket;
 struct RemoteCallState;
-struct ServerRequestPacket;
 struct ServiceRecord;
 
 void ShutDownRemoteCalls(void);
-RemoteCallPacket* TakeRequestPacket(RemoteCallState* self);
+RemoteCallPacket* TakeRequestPacket(RemoteCallState* state);
 void FreeRequestPacket(RemoteCallPacket* packet);
-IopCallPacket* NextReplyPacket(RemoteCallState* state);
-void HandleRemoteCallReply(RemoteCallPacket* reply);
-void AnswerMemoryRead(IopCallPacket* src, RemoteCallState* pools);
-ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools);
-void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
-void QueueServiceCall(ServerRequestPacket* self);
+RemoteCallPacket* NextReplyPacket(RemoteCallState* state);
+void HandleRemoteCallReply(RemoteCallPacket* packet);
+void AnswerMemoryRead(RemoteCallPacket* packet, RemoteCallState* state);
+ServiceRecord* FindRemoteService(u32 id, RemoteCallState* state);
+void AnswerServiceLookup(RemoteCallPacket* packet, RemoteCallState* state);
+void QueueServiceCall(RemoteCallPacket* packet);
 extern s32 g_remoteCallsReady;
 #endif
 

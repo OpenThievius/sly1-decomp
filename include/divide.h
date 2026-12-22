@@ -1,20 +1,15 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its statement
- * macros, which each of the runtime's division files compiles in (src/sdk/divide.c, remainder.c,
- * divide_unsigned.c, remainder_unsigned.c), with its table of significant bits: each file that
- * includes this gets its own copy of the table. C, for cc1 (docs/TOOLCHAIN.md). */
+/* The 64-bit division that the runtime's divisions and remainders share (src/sdk/divide.c, remainder.c,
+ * divide_unsigned.c, remainder_unsigned.c), from 32-bit divisions. C. */
 #ifndef DIVIDE_H
 #define DIVIDE_H
 
-#include "mul_wide.h"
+#include "common.h"
 #include "halves.h"
+#include "mul_wide.h"
 
-typedef unsigned char u8;
-typedef unsigned long long u64;
-
-/* The number of significant bits of each byte value. Static: each division file has its own
- * copy. */
-static const u8 bits_table[256] = {
+/* The number of significant bits of a byte. */
+static const u8 g_significantBits[256] = {
     0, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4,
     5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
@@ -33,65 +28,72 @@ static const u8 bits_table[256] = {
     8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
 };
 
-/* (high:low) -= (sub_high:sub_low), the borrow carried by hand. */
-#define SUBTRACT_WIDE(high, low, sub_high, sub_low)                         \
+/* (high:low) -= (subHigh:subLow) */
+#define SUBTRACT_WIDE(high, low, subHigh, subLow)               \
+    do {                                                        \
+        u32 difference_ = (low) - (subLow);                     \
+        (high) = (high) - (subHigh) - (difference_ > (low));    \
+        (low) = difference_;                                    \
+    } while (0)
+
+/* The leading zeros of x, which is not 0. */
+#define COUNT_LEADING_ZEROS(count, x)                                   \
+    do {                                                                \
+        u32 shift_;                                                     \
+        if (sizeof(u32) * 8 <= 32) {                                    \
+            if ((x) < 0x10000) {                                        \
+                shift_ = (x) < 0x100 ? 0 : 8;                           \
+            } else {                                                    \
+                shift_ = (x) < 0x1000000 ? 16 : 24;                     \
+            }                                                           \
+        } else {                                                        \
+            for (shift_ = sizeof(u32) * 8 - 8; shift_ > 0; shift_ -= 8) { \
+                if (((x) >> shift_) & 0xFF) {                           \
+                    break;                                              \
+                }                                                       \
+            }                                                           \
+        }                                                               \
+        (count) = 32 - (g_significantBits[(x) >> shift_] + shift_);     \
+    } while (0)
+
+/* quot = (high:low) / den and rem = (high:low) % den, in two digits of 16 bits, each guessed from den's
+ * high half and at most two too large. den has its top bit set, and is more than high. */
+#define DIVIDE_WIDE(quot, rem, high, low, den)                              \
     do {                                                                    \
-        u32 t_;                                                             \
-        t_ = (low) - (sub_low);                                             \
-        (high) = (high) - (sub_high) - (t_ > (low));                        \
-        (low) = t_;                                                         \
+        u32 denHigh_, denLow_, digit1_, digit0_, rem1_, rem0_, product_;    \
+        denHigh_ = (den) >> 16;                                             \
+        denLow_ = (den) & 0xFFFF;                                           \
+        digit1_ = (high) / denHigh_;                                        \
+        rem1_ = (high) % denHigh_;                                          \
+        product_ = digit1_ * denLow_;                                       \
+        rem1_ = rem1_ * 0x10000L | (low) >> 16;                             \
+        if (rem1_ < product_) {                                             \
+            digit1_--;                                                      \
+            rem1_ += (den);                                                 \
+            if (rem1_ >= (den) && rem1_ < product_) {                       \
+                digit1_--;                                                  \
+                rem1_ += (den);                                             \
+            }                                                               \
+        }                                                                   \
+        rem1_ -= product_;                                                  \
+        digit0_ = rem1_ / denHigh_;                                         \
+        rem0_ = rem1_ % denHigh_;                                           \
+        product_ = digit0_ * denLow_;                                       \
+        rem0_ = rem0_ * 0x10000L | ((low) & 0xFFFF);                        \
+        if (rem0_ < product_) {                                             \
+            digit0_--;                                                      \
+            rem0_ += (den);                                                 \
+            if (rem0_ >= (den) && rem0_ < product_) {                       \
+                digit0_--;                                                  \
+                rem0_ += (den);                                             \
+            }                                                               \
+        }                                                                   \
+        rem0_ -= product_;                                                  \
+        (quot) = digit1_ * 0x10000L | digit0_;                              \
+        (rem) = rem0_;                                                      \
     } while (0)
 
-#define LEAD_ZEROS(count, x)                                    \
-    do {                                                        \
-        u32 shift_;                                             \
-        if (sizeof(u32) * 8 <= 32) {                            \
-            if ((x) < 0x10000)                                  \
-                shift_ = (x) < 0x100 ? 0 : 8;                   \
-            else                                                \
-                shift_ = (x) < 0x1000000 ? 16 : 24;             \
-        } else {                                                \
-            for (shift_ = sizeof(u32) * 8 - 8; shift_ > 0;      \
-                 shift_ -= 8)                                   \
-                if (((x) >> shift_) & 0xFF)                     \
-                    break;                                      \
-        }                                                       \
-        (count) = 32 - (bits_table[(x) >> shift_] + shift_);    \
-    } while (0)
-
-/* (high:low) / den in two 16-bit steps; den is normalized. */
-#define DIV_STEP(quot, rem, high, low, den)                     \
-    do {                                                        \
-        u32 dh_, dl_, q1_, q0_, r1_, r0_, m_;                   \
-        dh_ = (den) >> 16;                                      \
-        dl_ = (den) & 0xFFFF;                                   \
-        q1_ = (high) / dh_;                                     \
-        r1_ = (high) % dh_;                                     \
-        m_ = q1_ * dl_;                                         \
-        r1_ = r1_ * 0x10000L | (low) >> 16;                      \
-        if (r1_ < m_) {                                         \
-            q1_--, r1_ += (den);                                \
-            if (r1_ >= (den))                                   \
-                if (r1_ < m_)                                   \
-                    q1_--, r1_ += (den);                        \
-        }                                                       \
-        r1_ -= m_;                                              \
-        q0_ = r1_ / dh_;                                        \
-        r0_ = r1_ % dh_;                                        \
-        m_ = q0_ * dl_;                                         \
-        r0_ = r0_ * 0x10000L | ((low) & 0xFFFF);                 \
-        if (r0_ < m_) {                                         \
-            q0_--, r0_ += (den);                                \
-            if (r0_ >= (den))                                   \
-                if (r0_ < m_)                                   \
-                    q0_--, r0_ += (den);                        \
-        }                                                       \
-        r0_ -= m_;                                              \
-        (quot) = q1_ * 0x10000L | q0_;                           \
-        (rem) = r0_;                                            \
-    } while (0)
-
-static inline s64 negate(s64 x)
+static inline s64 Negate64(s64 x)
 {
     Halves in, out;
 
@@ -101,105 +103,107 @@ static inline s64 negate(s64 x)
     return out.all;
 }
 
-static inline u64 divide(u64 num, u64 den, u64 *remp)
+/* The quotient. The remainder is written unless `remainder` is NULL. */
+static inline u64 DivideWithRemainder(u64 numerator, u64 denominator, u64* remainder)
 {
-    Halves nn, dd, rr, ww;
-    u32 d0, d1, n0, n1, n2;
-    u32 q0, q1;
-    u32 bm, b;
+    Halves num, den, rem, quotient;
+    u32 denLow, denHigh, numLow, numHigh, numTop;
+    u32 quotLow, quotHigh;
+    u32 shift, unshift;
 
-    nn.all = num;
-    dd.all = den;
-    d0 = dd.h.lo;
-    d1 = dd.h.hi;
-    n0 = nn.h.lo;
-    n1 = nn.h.hi;
+    num.all = numerator;
+    den.all = denominator;
+    denLow = den.h.lo;
+    denHigh = den.h.hi;
+    numLow = num.h.lo;
+    numHigh = num.h.hi;
 
-    if (d1 == 0) {
-        if (d0 > n1) {
-            LEAD_ZEROS(bm, d0);
-            if (bm != 0) {
-                d0 <<= bm;
-                n1 = (n1 << bm) | (n0 >> (32 - bm));
-                n0 <<= bm;
+    if (denHigh == 0) {
+        if (denLow > numHigh) {
+            COUNT_LEADING_ZEROS(shift, denLow);
+            if (shift != 0) {
+                denLow <<= shift;
+                numHigh = (numHigh << shift) | (numLow >> (32 - shift));
+                numLow <<= shift;
             }
-            DIV_STEP(q0, n0, n1, n0, d0);
-            q1 = 0;
+            DIVIDE_WIDE(quotLow, numLow, numHigh, numLow, denLow);
+            quotHigh = 0;
         } else {
-            if (d0 == 0)
-                d0 = 1 / d0;
-            LEAD_ZEROS(bm, d0);
-            if (bm == 0) {
-                n1 -= d0;
-                q1 = 1;
-            } else {
-                b = 32 - bm;
-                d0 <<= bm;
-                n2 = n1 >> b;
-                n1 = (n1 << bm) | (n0 >> b);
-                n0 <<= bm;
-                DIV_STEP(q1, n1, n2, n1, d0);
+            if (denLow == 0) {
+                denLow = 1 / denLow;    /* a division by zero, for its exception */
             }
-            DIV_STEP(q0, n0, n1, n0, d0);
+            COUNT_LEADING_ZEROS(shift, denLow);
+            if (shift == 0) {
+                numHigh -= denLow;
+                quotHigh = 1;
+            } else {
+                unshift = 32 - shift;
+                denLow <<= shift;
+                numTop = numHigh >> unshift;
+                numHigh = (numHigh << shift) | (numLow >> unshift);
+                numLow <<= shift;
+                DIVIDE_WIDE(quotHigh, numHigh, numTop, numHigh, denLow);
+            }
+            DIVIDE_WIDE(quotLow, numLow, numHigh, numLow, denLow);
         }
-        if (remp != NULL) {
-            rr.h.lo = n0 >> bm;
-            rr.h.hi = 0;
-            *remp = rr.all;
+        if (remainder != NULL) {
+            rem.h.lo = numLow >> shift;
+            rem.h.hi = 0;
+            *remainder = rem.all;
         }
     } else {
-        if (d1 > n1) {
-            q0 = 0;
-            q1 = 0;
-            if (remp != NULL) {
-                rr.h.lo = n0;
-                rr.h.hi = n1;
-                *remp = rr.all;
+        if (denHigh > numHigh) {
+            quotLow = 0;
+            quotHigh = 0;
+            if (remainder != NULL) {
+                rem.h.lo = numLow;
+                rem.h.hi = numHigh;
+                *remainder = rem.all;
             }
         } else {
-            LEAD_ZEROS(bm, d1);
-            if (bm == 0) {
-                if (n1 > d1 || n0 >= d0) {
-                    q0 = 1;
-                    SUBTRACT_WIDE(n1, n0, d1, d0);
+            COUNT_LEADING_ZEROS(shift, denHigh);
+            if (shift == 0) {
+                if (numHigh > denHigh || numLow >= denLow) {
+                    quotLow = 1;
+                    SUBTRACT_WIDE(numHigh, numLow, denHigh, denLow);
                 } else {
-                    q0 = 0;
+                    quotLow = 0;
                 }
-                q1 = 0;
-                if (remp != NULL) {
-                    rr.h.lo = n0;
-                    rr.h.hi = n1;
-                    *remp = rr.all;
+                quotHigh = 0;
+                if (remainder != NULL) {
+                    rem.h.lo = numLow;
+                    rem.h.hi = numHigh;
+                    *remainder = rem.all;
                 }
             } else {
-                u32 m1, m0, t;
+                u32 productHigh, productLow;
 
-                b = 32 - bm;
-                d1 = (d1 << bm) | (d0 >> b);
-                d0 <<= bm;
-                n2 = n1 >> b;
-                n1 = (n1 << bm) | (n0 >> b);
-                n0 <<= bm;
-                DIV_STEP(q0, n1, n2, n1, d1);
-                MUL_WIDE(m1, m0, q0, d0);
-                if (m1 > n1 || (m1 == n1 && m0 > n0)) {
-                    q0--;
-                    SUBTRACT_WIDE(m1, m0, d1, d0);
+                unshift = 32 - shift;
+                denHigh = (denHigh << shift) | (denLow >> unshift);
+                denLow <<= shift;
+                numTop = numHigh >> unshift;
+                numHigh = (numHigh << shift) | (numLow >> unshift);
+                numLow <<= shift;
+                DIVIDE_WIDE(quotLow, numHigh, numTop, numHigh, denHigh);
+                MUL_WIDE(productHigh, productLow, quotLow, denLow);
+                if (productHigh > numHigh || (productHigh == numHigh && productLow > numLow)) {
+                    quotLow--;
+                    SUBTRACT_WIDE(productHigh, productLow, denHigh, denLow);
                 }
-                q1 = 0;
-                if (remp != NULL) {
-                    SUBTRACT_WIDE(n1, n0, m1, m0);
-                    rr.h.lo = (n1 << b) | (n0 >> bm);
-                    rr.h.hi = n1 >> bm;
-                    *remp = rr.all;
+                quotHigh = 0;
+                if (remainder != NULL) {
+                    SUBTRACT_WIDE(numHigh, numLow, productHigh, productLow);
+                    rem.h.lo = (numHigh << unshift) | (numLow >> shift);
+                    rem.h.hi = numHigh >> shift;
+                    *remainder = rem.all;
                 }
             }
         }
     }
 
-    ww.h.lo = q0;
-    ww.h.hi = q1;
-    return ww.all;
+    quotient.h.lo = quotLow;
+    quotient.h.hi = quotHigh;
+    return quotient.all;
 }
 
 #endif

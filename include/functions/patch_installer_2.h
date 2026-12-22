@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-s32 CopyWordsForLaunchPatch(s32* dst, s32* src, u32 bytes);
+s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size);
 s32 IsLaunchPatchNeeded(void);
 void InstallLaunchPatch(void);
 

@@ -1,20 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's system call stubs: 68 stubs of four instructions each (the call number
-// into $v1, syscall, return), Syscall00 to SetUpTlbSyscall, in assembly, and four wrappers,
-// DisableInterruptCause to EnableDmaInterrupt, which call a stub between DisableInterrupts and
-// EnableInterrupts when the status register's bit 16 is set; the wrappers are C around the system
-// helpers (include/system.h). Its data is the library's identification string, which
-// IsModuleLoaderMismatched compares with the IOP's.
+// The kernel library's switches of the interrupt causes and the DMA channels' interrupts: the kernel's
+// calls, made with interrupts off. The stubs of the calls are in src/asm/system_calls.s.
 #include "common.h"
 #include "system.h"
 #include "kernel_calls.h"
 #include "functions/iop_reset.h"
 
-// The COP0 Status register's EIE bit: interrupts are enabled (public EE documentation).
-#define COP0_STATUS_EIE 0x10000
-
-// Calls a system call with interrupts held off while it runs, if they were on (the Status
-// register's EIE bit), then turns them back on; the four wrappers below are this around their call.
+// Makes a system call with interrupts off, and turns them on again if they were.
 template <s32 (*SystemCall)(s32)>
 inline s32 CallWithInterruptsHeld(s32 argument)
 {
@@ -31,31 +23,29 @@ inline s32 CallWithInterruptsHeld(s32 argument)
     return result;
 }
 
-// Disables an interrupt cause (DisableInterruptCauseSyscall) with interrupts held off.
+// Turns an interrupt cause (INTC_CAUSE_) off.
 extern "C" s32 DisableInterruptCause(s32 cause)
 {
     return CallWithInterruptsHeld<DisableInterruptCauseSyscall>(cause);
 }
 
-// Enables an interrupt cause (EnableInterruptCauseSyscall, 0x14) with interrupts held off;
-// InitDisplay and InitRenderFrames call it after AddInterruptHandler.
+// Turns an interrupt cause on.
 s32 EnableInterruptCause(s32 cause)
 {
     return CallWithInterruptsHeld<EnableInterruptCauseSyscall>(cause);
 }
 
-// Disables a DMA channel's interrupt (DisableDmaInterruptSyscall, 0x17) with interrupts held off;
-// ShutDownCommandChannel and the color conversion's set-ups call it.
+// Turns a DMA channel's interrupt off.
 s32 DisableDmaInterrupt(s32 channel)
 {
     return CallWithInterruptsHeld<DisableDmaInterruptSyscall>(channel);
 }
 
-// Enables a DMA channel's interrupt (EnableDmaInterruptSyscall, 0x16) with interrupts held off;
-// InitCommandChannel and the color conversion's set-ups call it.
+// Turns a DMA channel's interrupt on.
 s32 EnableDmaInterrupt(s32 channel)
 {
     return CallWithInterruptsHeld<EnableDmaInterruptSyscall>(channel);
 }
 
+// The library's name and version, 16 characters without a terminator (KERNEL_LIBRARY_VERSION_OFFSET).
 char g_kernelLibraryId[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };

@@ -1,29 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// A handler span table, one of the C++ runtime's unwind table entries: the marker word, a kind,
-// then the spans of code with their handlers, ended by one whose start is 0xFFFFFFFF.
-// FindHandlerInSpanTable (src/sdk/throw.c) walks the spans and hands the table to the matcher of
-// the exception in flight, which takes only a table of its own kind (MatchPendingThrowType,
-// src/sdk/exception.cpp). C and C++.
+// The table the compiler writes of a function's handlers: the spans of code they guard, an inner one
+// before those around it. C and C++.
 #ifndef HANDLER_SPAN_TABLE_H
 #define HANDLER_SPAN_TABLE_H
 
 #include "common.h"
 
-// An entry of a handler span table: the code range it covers, its handler, and the handler's
-// type function, which the matcher is given (0 for a cleanup).
 typedef struct HandlerSpan {
-    u32 lo;
-    u32 hi;
-    s32 value;
-    void* typeFn;           // the handler's type function, handed to the matcher as its type (a C++
-                            //       handler's: MatchPendingThrowType calls it for the type_info it takes); 0 for a
-                            //       cleanup
+    u32 start;              // the code guarded; HANDLER_SPAN_END in the entry after the last
+    u32 end;
+    s32 handler;            // the address to continue at
+    void* type;             // what the exception's match is given: a function that returns the type a catch
+                            // clause takes; NULL for a cleanup, which runs for any exception
 } HandlerSpan;
 
+#define HANDLER_SPAN_END 0xFFFFFFFFu
+
 typedef struct HandlerSpanTable {
-    u32 marker;             // 0xFFFFFFFE, which tells a span table from a range table
-    s16 kind;               // the exceptions its handlers take: 4 for the C++ runtime's own
+    u32 marker;             // HANDLER_SPAN_TABLE_MARKER
+    s16 language;           // that of the code: EXCEPTION_LANGUAGE_CXX
     HandlerSpan spans[1];
 } HandlerSpanTable;
+
+// Tells a handler span table from the older kind of table, a list of ranges, which has no marker.
+#define HANDLER_SPAN_TABLE_MARKER 0xFFFFFFFEu
 
 #endif

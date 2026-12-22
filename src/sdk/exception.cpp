@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's exception handling: terminate and unexpected and their setters, the routines
-// throw expressions, catch clauses and exception specifications call (the current exception, its
-// allocation, push and pop, the handler entry, the specification check), the throws of bad_cast
-// and bad_typeid, uncaught_exception and exception::what; and (`#pragma implementation`) the out-of-line
-// copies of the inline members of include/exception.h, the vtables of exception and
-// bad_exception and their type information. C++, built by the Linux cc1plus of 2.9-ee-991111
-// (config/cflags.tsv, docs/TOOLCHAIN.md).
+// The C++ runtime's exceptions: what throw expressions, catch clauses and exception specifications
+// call, and the handlers for exceptions nothing takes. The search for a handler is in throw.c.
 #include "common.h"
 #include "functions/throw.h"
 #pragma implementation "exception.h"
@@ -14,52 +9,38 @@
 #include "exception_record.h"
 #include "handler_span_table.h"
 
-// The argument GetActiveExceptionRecord passes through to the slot lookup, which ignores it.
-struct ExceptionLookupArg;
-
 typedef void (*TerminateHandler)(void) __attribute__((noreturn));
 typedef void (*UnexpectedHandler)(void) __attribute__((noreturn));
 
-// The 0x30-byte record of a thrown exception (PushThrownException makes it and puts it on the
-// slot's chain, GetActiveExceptionSlot): its header (include/exception_record.h: the function
-// that tests whether a handler takes it, MatchPendingThrowType, and its kind and subkind), the
-// object a handler matched, the type it carries, the function that destroys the thrown object,
-// whether a handler has caught it, the next record, how many handlers hold it, and the copy of
-// the thrown value.
+// A thrown exception. The exceptions being thrown or handled form a chain, the last one first.
 struct ThrownException {
     ExceptionRecordHeader header;
-    void* object;           // the object the handler matched (set by MatchPendingThrowType)
-    const type_info* type;  // the thrown type
-    void (*cleanup)(void*, s32); // destroys the thrown object
-    s32 caught;             // 1 while a handler runs (BeginCatchHandler), 0 before and after
-    ThrownException* next;  // the next record in the chain
-    s64 refs;               // the handlers that hold the record
-    void* value;            // the thrown value
+    void* object;                       // the exception as its handler sees it: the thrown object, or a base in it
+    const type_info* type;              // the thrown type
+    void (*destroy)(void* object, s32 flags); // its destructor, NULL for none
+    s32 caught;                         // 1 while its handler runs
+    ThrownException* next;
+    s64 handlers;                       // how many handlers are handling it
+    void* value;                        // the thrown object; for a thrown pointer, the pointer itself
 };
-
-// ExceptionRecordHeader::kind and HandlerSpanTable::kind of an exception this runtime threw
-// [inference: a C++ exception, the only kind the game throws].
-#define THROWN_KIND_CXX 4
-
-// What MatchPendingThrowType is handed instead of a handler's type function to ask for the match
-// already found.
-#define MATCH_PREVIOUS ((void*)-1)
-
-// The second argument the record's cleanup gets: destroy the thrown object without freeing it
-// [inference: the destructor's in-charge flag].
-#define CLEANUP_DESTROY_ONLY 2
 
 typedef char check_ThrownException[sizeof(ThrownException) == 0x30 ? 1 : -1];
 
-// The exception in flight: the record in the runtime's slot (GetActiveExceptionSlot, throw.c).
+#define THROWN_EXCEPTION_VERSION 1
+
+// Given to a record's match instead of a handler's type, asks for the object of the last match.
+#define MATCH_PREVIOUS ((void*)-1)
+
+// A destructor's argument: destroy the object but do not free it.
+#define DESTROY_ONLY 2
+
+// The head of the chain.
 static inline ThrownException*& ActiveException() { return *(ThrownException**)GetActiveExceptionSlot(); }
 
-// The function a handler gives, which returns the type it takes.
+// What a handler gives for the type it takes (HandlerSpan::type).
 typedef const type_info* (*HandlerTypeFn)();
 
 extern TerminateHandler g_terminateHandler;
-// The unexpected handler, at first DefaultUnexpectedHandler (defined at the end of the file, after
-// its first use).
 extern UnexpectedHandler g_unexpectedHandler;
 
 #include "functions/heap.h"
@@ -68,85 +49,83 @@ void InvokeTerminateHandler(void) __attribute__((noreturn));
 void DefaultUnexpectedHandler(void) __attribute__((noreturn));
 void InvokeUnexpectedHandler(void) __attribute__((noreturn));
 
-// Calls the terminate hook g_terminateHandler and never returns.
+// Ends the program through its terminate handler.
 void InvokeTerminateHandler(void)
 {
     g_terminateHandler();
 }
 
-// The first value of the unexpected handler g_unexpectedHandler: calls InvokeTerminateHandler.
+// The unexpected handler a program starts with.
 void DefaultUnexpectedHandler(void)
 {
     InvokeTerminateHandler();
 }
 
-// Stores a new terminate hook in g_terminateHandler and returns the old one.
+// Sets the terminate handler (set_terminate). Returns the last one.
 TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
 {
-    TerminateHandler old = g_terminateHandler;
+    TerminateHandler previous = g_terminateHandler;
     g_terminateHandler = handler;
-    return old;
-}
-
-// Stores a new unexpected handler in g_unexpectedHandler and returns the old one.
-UnexpectedHandler ReplaceUnexpectedHandler(UnexpectedHandler value)
-{
-    UnexpectedHandler previous = g_unexpectedHandler;
-    g_unexpectedHandler = value;
     return previous;
 }
 
-// Calls the unexpected handler g_unexpectedHandler and never returns; CheckExceptionSpecification calls it.
+// Sets the handler of exceptions a function's specification does not allow (set_unexpected). Returns
+// the last one.
+UnexpectedHandler ReplaceUnexpectedHandler(UnexpectedHandler handler)
+{
+    UnexpectedHandler previous = g_unexpectedHandler;
+    g_unexpectedHandler = handler;
+    return previous;
+}
+
+// Calls the unexpected handler, which ends the program or throws.
 void InvokeUnexpectedHandler(void)
 {
     g_unexpectedHandler();
 }
 
-// Returns the address of the object the handler matched in the active exception record.
+// Where the active exception's record keeps its object.
 void* GetThrownObjectAddress(void)
 {
     return &ActiveException()->object;
 }
 
-// Returns the active exception record from the exception context.
-void* GetActiveExceptionRecord(ExceptionLookupArg* self)
+// The active exception's record.
+void* GetActiveExceptionRecord(void)
 {
     return ActiveException();
 }
 
-// Marks the active exception record as caught, counts the handler in its 64-bit count and returns
-// it; every catch clause calls it on entry.
+// Runs on entry to a catch clause.
 ThrownException* BeginCatchHandler(void)
 {
-    ThrownException* record = ActiveException();
-    record->caught = 1;
-    record->refs++;
-    return record;
+    ThrownException* exception = ActiveException();
+    exception->caught = 1;
+    exception->handlers++;
+    return exception;
 }
 
-// Allocates a block with AllocateRuntimeMemory and calls InvokeTerminateHandler when that fails;
-// PushThrownException allocates its record with it.
+// Allocates memory for an exception.
 void* AllocateRuntimeBlockOrTerminate(u32 size)
 {
     void* block = AllocateRuntimeMemory(size);
-    if (!block)
+    if (!block) {
         InvokeTerminateHandler();
+    }
     return block;
 }
 
-// Releases a block through FreeRuntimeMemory; PopThrownException frees its record and buffer with
-// it.
+// Frees memory of an exception.
 void FreeRuntimeBlock(void* block)
 {
     FreeRuntimeMemory(block);
 }
 
-// Exception record callback: with MATCH_PREVIOUS returns the type match already found; otherwise
-// gets the handler's type from the given function, matches it with MatchThrownType against the
-// record's type and value and remembers a hit.
+// The match of a C++ exception's record (ExceptionMatchFn): the object the handler gets, or NULL when it
+// does not take the exception.
 void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerSpanTable* table)
 {
-    if (table && table->kind != THROWN_KIND_CXX) {
+    if (table && table->language != EXCEPTION_LANGUAGE_CXX) {
         return NULL;
     }
     if (handlerTypeFn == MATCH_PREVIOUS) {
@@ -159,39 +138,35 @@ void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerS
     return match;
 }
 
-// Allocates an exception record holding the thrown object, its type and its destructor, sets
-// MatchPendingThrowType as its callback and links it at the head of the active chain; the
-// every throw expression calls it.
+// Makes an object the active exception. A throw expression calls it, and then ThrowActiveException.
 void PushThrownException(void* object, const type_info* type, void* destructor)
 {
-    ThrownException* record = (ThrownException*)AllocateRuntimeBlockOrTerminate(sizeof(ThrownException));
-    record->type = type;
-    record->cleanup = (void (*)(void*, s32))destructor;
-    record->object = object;
-    record->value = object;
-    record->refs = 0;
-    record->caught = 0;
-    record->header.match = (s32 (*)(ExceptionRecordHeader*, void*, void*))MatchPendingThrowType;
-    record->header.kind = THROWN_KIND_CXX;
-    record->header.subkind = 1;
+    ThrownException* exception = (ThrownException*)AllocateRuntimeBlockOrTerminate(sizeof(ThrownException));
+    exception->type = type;
+    exception->destroy = (void (*)(void*, s32))destructor;
+    exception->object = object;
+    exception->value = object;
+    exception->handlers = 0;
+    exception->caught = 0;
+    exception->header.match = (ExceptionMatchFn)MatchPendingThrowType;
+    exception->header.language = EXCEPTION_LANGUAGE_CXX;
+    exception->header.version = THROWN_EXCEPTION_VERSION;
     ThrownException** chain = &ActiveException();
-    record->next = *chain;
-    *chain = record;
+    exception->next = *chain;
+    *chain = exception;
 }
 
-// Drops one reference of an exception record and, at the last, unlinks it, runs its destructor
-// callback, frees its buffer and the record; terminates when it is not on the chain.
+// Runs on leaving a catch clause: the last handler to leave destroys the exception, unless it is being
+// thrown on.
 void PopThrownException(ThrownException* self)
 {
     ThrownException** link = &ActiveException();
-    if (--self->refs != 0) {
+    if (--self->handlers != 0) {
         return;
     }
-    // The record on top of the chain that no handler has caught stays for a rethrow
     if (self == *link && self->caught == 0) {
         return;
     }
-    // Unlink it from the chain, then destroy the object and free both blocks
     for (; *link; link = &(*link)->next) {
         if (*link == self) {
             break;
@@ -201,8 +176,8 @@ void PopThrownException(ThrownException* self)
         InvokeTerminateHandler();
     }
     *link = self->next;
-    if (self->cleanup) {
-        self->cleanup(self->object, CLEANUP_DESTROY_ONLY);
+    if (self->destroy) {
+        self->destroy(self->object, DESTROY_ONLY);
     }
     if (!IsPointerType(self->type)) {
         FreeRuntimeBlock(self->value);
@@ -210,45 +185,42 @@ void PopThrownException(ThrownException* self)
     FreeRuntimeBlock(self);
 }
 
-// Clears the caught flag of the active exception record; terminates when none is active; the
-// a handler calls it when it is left without catching.
+// Runs when a catch clause throws its exception on.
 void AbandonCatchHandler(void)
 {
-    ThrownException* record = ActiveException();
-    if (!record)
+    ThrownException* exception = ActiveException();
+    if (!exception) {
         InvokeTerminateHandler();
-    record->caught = 0;
+    }
+    exception->caught = 0;
 }
 
-// Checks the active exception against a list of allowed types: rethrows when one matches, otherwise
-// runs the unexpected handler and rethrows what it throws if allowed, or throws bad_exception if
-// that is allowed, else terminates.
+// Runs when an exception leaves a function that lists the types it may throw. One of them goes on; for
+// another the unexpected handler runs, and may throw one of them in its place. Failing that,
+// bad_exception is thrown when it is listed, or the program ends.
 void CheckExceptionSpecification(s32 count, void** allowed)
 {
-    ThrownException* info = ActiveException();
+    ThrownException* exception = ActiveException();
 
-    // A type the specification allows passes the exception on unchanged
     for (s32 i = 0; i < count; i++) {
-        if (MatchThrownType((const type_info*)allowed[i], info->type, info->object)) {
+        if (MatchThrownType((const type_info*)allowed[i], exception->type, exception->object)) {
             throw;
         }
     }
-    // Otherwise the unexpected handler runs; whatever it throws must be allowed too, or else
-    // bad_exception, or the program terminates
     try {
         InvokeUnexpectedHandler();
     } catch (...) {
-        if (info != (ThrownException*)__exception_info) {
-            info = (ThrownException*)__exception_info;
+        if (exception != (ThrownException*)__exception_info) {
+            exception = (ThrownException*)__exception_info;
             for (s32 i = 0; i < count; i++) {
-                if (MatchThrownType((const type_info*)allowed[i], info->type, info->object)) {
+                if (MatchThrownType((const type_info*)allowed[i], exception->type, exception->object)) {
                     throw;
                 }
             }
         }
         const type_info* type = &typeid(bad_exception);
         for (s32 i = 0; i < count; i++) {
-            if (MatchThrownType((const type_info*)allowed[i], type, info->object)) {
+            if (MatchThrownType((const type_info*)allowed[i], type, exception->object)) {
                 throw bad_exception();
             }
         }
@@ -256,31 +228,30 @@ void CheckExceptionSpecification(s32 count, void** allowed)
     }
 }
 
-// Throws the exception a failed cast to a reference raises.
+// Runs when a dynamic_cast to a reference fails.
 void ThrowCastError()
 {
     throw bad_cast();
 }
 
-// Throws the exception typeid of a null pointer raises.
+// Runs for the typeid of a null pointer.
 void ThrowTypeidError()
 {
     throw bad_typeid();
 }
 
-// Returns 1 when an exception record is active and no handler has caught it yet.
+// Whether an exception is being thrown that no handler has caught yet (uncaught_exception).
 s32 HasUncaughtException(void)
 {
-    ThrownException* record = ActiveException();
+    ThrownException* exception = ActiveException();
     s32 uncaught = 0;
-    if (record) {
-        uncaught = record->caught == 0;
+    if (exception) {
+        uncaught = exception->caught == 0;
     }
     return uncaught;
 }
 
-// The exception base class's description: the name of the object's own type information (typeid of
-// *this).
+// The name of the exception's type.
 const char* exception::what() const
 {
     return typeid(*this).name();

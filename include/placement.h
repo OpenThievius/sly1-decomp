@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Placement allocation: the memory is given.
+// The placement new: constructs an object in memory the caller has.
 #ifndef PLACEMENT_H
 #define PLACEMENT_H
 

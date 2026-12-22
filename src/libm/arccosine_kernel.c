@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The arccosine of a float (the kernel, unchecked). One of the math library's files, built as C by
- * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The arccosine of a float, without the report of errors. */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/arccosine_kernel.h"
@@ -21,16 +20,13 @@ static const f32 g_denT2 = 2.0209457874e+00f;
 static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
 
-#define ACOS_TINY_BITS 0x23000000 // 2^-57: below it pi/2 - x rounds to pi/2
+#define ACOS_TINY_BITS 0x23000000 /* 2^-57: below it pi/2 - x is pi/2 */
 
-/* The numerator and denominator of the rational approximation every range uses: their ratio is
- * (asin(r) - r) / r for z = r^2. */
+/* Their ratio is (asin(r) - r) / r, for z = r^2. */
 #define ASIN_NUMERATOR(z) ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
 #define ASIN_DENOMINATOR(z) (g_one + (z) * (g_denT1 + (z) * (g_denT2 + (z) * (g_denT3 + (z) * g_denT4))))
 
-/* Unchecked arccosine in radians, 0 to pi: three ranges (|x| < 0.5, x <= -0.5, x >= 0.5) each
- * with a rational polynomial in polyInput (x squared, or (1 -+ x) / 2) and the square root
- * kernel; returns 0 for x = 1, pi for x = -1 and NaN for |x| > 1. */
+/* In radians, 0 to pi; NaN outside -1 to 1. */
 f32 ArccosineKernel(f32 x)
 {
     f32 polyInput, num, den, ratio, root, head, tail;
@@ -39,7 +35,6 @@ f32 ArccosineKernel(f32 x)
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & FLOAT_ABS_MASK;
 
-    /* |x| = 1 is exact; |x| > 1 has no arccosine */
     if (magnitude == FLOAT_ONE_BITS) {
         if (bits > 0) {
             return 0.0f;
@@ -48,7 +43,7 @@ f32 ArccosineKernel(f32 x)
     } else if (magnitude > FLOAT_ONE_BITS) {
         return (x - x) / (x - x);
     }
-    /* |x| < 0.5: pi/2 - asin(x), the polynomial in x squared (pi/2 alone when x is tiny) */
+    /* |x| < 0.5: pi/2 - asin(x) */
     if (magnitude < FLOAT_HALF_BITS) {
         if (magnitude <= ACOS_TINY_BITS) {
             return g_halfPiHead + g_halfPiTail;
@@ -67,13 +62,11 @@ f32 ArccosineKernel(f32 x)
         ratio = num / den;
         return g_pi - 2.0f * (root + (ratio * root - g_halfPiTail));
     } else {
-        /* x >= 0.5: 2 asin(sqrt((1 - x) / 2)), the root split into a short head and a tail
-         * for precision */
+        /* x >= 0.5: 2 asin(sqrt((1 - x) / 2)), the root in two parts for precision */
         polyInput = (g_one - x) * 0.5f;
         root = SquareRootKernel(polyInput);
         head = root;
-        FLOAT_TO_BITS(headBits, head);
-        BITS_TO_FLOAT(head, headBits & FLOAT_HIGH_HALF_MASK);
+        FLOAT_HEAD(head, head, headBits);
         tail = (polyInput - head * head) / (root + head);
         num = ASIN_NUMERATOR(polyInput);
         den = ASIN_DENOMINATOR(polyInput);

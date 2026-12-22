@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: CC0-1.0
-// The first words of the C++ runtime's record of a thrown exception: the function that tests
-// whether a handler takes it, then its kind and subkind. src/sdk/exception.cpp makes the record
-// (PushThrownException; its ThrownException starts with these words); src/sdk/throw.c calls the
-// matcher of the exception in flight (ActiveExceptionMatches, FindHandlerInSpanTable) and reads the
-// kind and subkind (GetExceptionRecordLanguage, GetExceptionRecordVersion). C and C++.
+// What the record of a thrown exception begins with: how a search for its handler tells whether a
+// handler takes it. src/sdk/exception.cpp makes the records of C++ exceptions; the search, in
+// src/sdk/throw.c, knows no more of them than this. C and C++.
 #ifndef EXCEPTION_RECORD_H
 #define EXCEPTION_RECORD_H
 
 #include "common.h"
 
+struct ExceptionRecordHeader;
+
+// Whether an exception's handler is one of a type. The type is a handler span's; the table is the one
+// the span is in, or NULL.
+typedef s32 (*ExceptionMatchFn)(struct ExceptionRecordHeader* self, void* type, void* table);
+
 typedef struct ExceptionRecordHeader {
-    // asks whether the record matches a handler's type, given the handler span table
-    // searched (include/handler_span_table.h) or 0 (MatchPendingThrowType)
-    s32 (*match)(struct ExceptionRecordHeader* self, void* type, void* table);
-    s16 kind;       // 4 for an exception this runtime threw [inference: a C++ exception]
-    s16 subkind;    // 1 [inference: the record layout's revision]
+    ExceptionMatchFn match;
+    s16 language;           // EXCEPTION_LANGUAGE_CXX
+    s16 version;            // of the record's layout
 } ExceptionRecordHeader;
+
+// The language of a record and of a handler span table: a C++ handler takes only C++ exceptions.
+#define EXCEPTION_LANGUAGE_CXX 4
 
 #endif

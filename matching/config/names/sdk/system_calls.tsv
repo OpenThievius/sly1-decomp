@@ -15,7 +15,7 @@ func_001F69C0	EnableDmaInterruptSyscall	system call stub 0x16; only the wrapper 
 func_001F69D0	DisableDmaInterruptSyscall	system call stub 0x17; only the wrapper DisableDmaInterrupt calls it
 func_001F69E0	ScheduleAlarm	system call stub 0xFC, which arms a timed callback; the CD/DVD library's WaitDiscTicks and the memory card library's WaitCardTicks call it with a delay and a handler that wakes them
 func_001F69F0	SyscallFromInterrupt1A	system call stub -0x1A, the interrupt-time form of call 0x1A; nothing in retail calls it
-func_001F6A00	ScheduleAlarmFromInterrupt	system call stub -0xFE, the interrupt-time form of call 0xFE, which the kernel's alarm patch makes the call that cancels an alarm (public EE kernel documentation, ps2tek, "BIOS EE Patches"); nothing in retail calls it
+func_001F6A00	ScheduleAlarmFromInterrupt	system call stub -0xFE, the interrupt-time call that arms an alarm: the table at the end of g_alarmPatchCode gives 0xFE the kernel address 0x80076440 it gives 0xFC, ScheduleAlarm's call, while 0xFD and 0xFF share the other, 0x800762A0; nothing in retail calls it
 func_001F6A10	MakeThread	system call stub 0x20; StartBackgroundJob, CreateMovieDecodeThread, CreateRenderThread and StartRequestThread pass it a record of entry point, stack, stack size and priority and keep the id it returns
 func_001F6A20	RunThread	system call stub 0x22; the same callers start the thread they made with it, passing its argument
 func_001F6A30	EndOwnThread	system call stub 0x24; RunBackgroundJob ends its own thread with it when the job is done
@@ -49,7 +49,7 @@ func_001F6BE0	CopyKernelWordsFromInterrupt	system call stub -0x5A, the interrupt
 func_001F6BF0	Syscall5D	system call stub 0x5D; nothing in retail calls it, so the name is its number
 func_001F6C00	Syscall5F	system call stub 0x5F; nothing in retail calls it, so the name is its number
 func_001F6C10	Syscall62	system call stub 0x62; nothing in retail calls it, so the name is its number
-func_001F6C20	SyncCache	system call stub 0x64; the IOP clients, PollIopCommands and StartLevelMusic call it with 0 before handing buffers to DMA, and the first patch installer with 0 and 2 after copying code
+func_001F6C20	SyncCache	system call stub 0x64; the IOP clients, PollIopCommands and StartLevelMusic call it with 0 before handing buffers to DMA, and InstallAlarmPatch with 0 (write the data cache back) and 2 (empty the instruction cache, as only code follows) after copying code
 func_001F6C30	SyscallFromInterrupt67	system call stub -0x67, the interrupt-time form of call 0x67; nothing in retail calls it
 func_001F6C40	StopIopDma	system call stub 0x6B; SendIopReset calls it before it sends the reset command
 func_001F6C50	Syscall6C	system call stub 0x6C; nothing in retail calls it, so the name is its number

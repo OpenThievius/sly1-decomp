@@ -8,10 +8,12 @@
 PROVIDE(dpadd = AddDoubles);
 PROVIDE(dpsub = SubtractDoubles);
 PROVIDE(dpmul = MultiplyDoubles);
+PROVIDE(dpdiv = DivideDoubles);
 PROVIDE(dpcmp = CompareDoubles);
 PROVIDE(dptofp = ConvertDoubleToFloat);
 PROVIDE(fptodp = ConvertFloatToDouble);
 PROVIDE(litodp = ConvertS32ToDouble);
+PROVIDE(__fixunsdfdi = ConvertDoubleToU64);
 PROVIDE(__divdi3 = DivideSigned64);
 PROVIDE(__moddi3 = RemainderSigned64);
 PROVIDE(__udivdi3 = DivideUnsigned64);

@@ -12,8 +12,8 @@ struct LibraryState;
 extern "C" {
 #endif
 s32 MakeSignalTable(struct LibraryState* state);
-s32 RaiseSignalFor(struct LibraryState* state, s32 sig);
-s32 RaiseSignal(s32 sig);
+s32 RaiseSignalFor(struct LibraryState* state, s32 signal);
+s32 RaiseSignal(s32 signal);
 #ifdef __cplusplus
 }
 #endif

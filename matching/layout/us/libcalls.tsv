@@ -61,3 +61,5 @@ _vt$12PacketWriter	D_0024A0E0	vtable of the packet writer, which the VIF writer 
 __pure_virtual	func_001FBDF8	what an abstract method's vtable slot holds (HandleAbstractCall)
 __builtin_new	func_0018D758	operator new (AllocateObjectMemory): the font's Clone allocates with it
 __builtin_vec_new	func_001FD8A8	operator new[] (AllocateOrThrow): LoadFonts allocates the fonts with it
+dpdiv	func_001FD088	double divide
+__fixunsdfdi	func_001FB528	double to unsigned 64-bit

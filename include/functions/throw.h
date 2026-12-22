@@ -7,37 +7,37 @@
 #include "common.h"
 
 struct EhContext;
-struct ExceptionBlock;
+struct EhThreadContext;
 struct ExceptionRecordHeader;
-struct UnwindFrame;
-struct UnwindRange;
+struct HandlerRange;
+struct UnwindState;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 void AbortOnTerminate(void);
 void RunTerminateHook(void);
-s32 MatchTypeNames(const char* typeName, const char* name, s32 fallback);
+void* MatchTypeNames(const char* handlerType, const char* thrownType, void* object);
 void DoNothingInExceptionRuntime(void);
-struct ExceptionBlock* AllocateExceptionContext(void);
-s32 GetExceptionContext(void);
+struct EhThreadContext* AllocateExceptionContext(void);
+struct EhContext* GetExceptionContext(void);
 struct ExceptionRecordHeader** GetActiveExceptionSlot(void);
 void InstallExceptionContextGetter(void);
 struct EhContext* GetStaticExceptionContext(void);
-u8* GetHandlerChainSlot(void);
+void** GetHandlerChainSlot(void);
 void ThrowToTopHandler(void) __attribute__((noreturn));
 void PopHandlerAndThrow(void);
 s32 ActiveExceptionMatches(void* type);
-s16 GetExceptionRecordVersion(void* object);
-s16 GetExceptionRecordLanguage(void* object);
-s32 FindInnermostRangeHandler(u32 key, struct UnwindRange* ranges);
-s32 FindHandlerInSpanTable(s32 where, void* table, struct ExceptionRecordHeader* exception, s32 resuming, s32* cleanupOnly);
-u8* ResolveSavedRegisterSlot(u32 idx, struct UnwindFrame* self, struct UnwindFrame* other);
-void* CopySavedRegister(s32 reg, struct UnwindFrame* fromFrame, struct UnwindFrame* toFrame);
+s16 GetExceptionRecordVersion(void* exception);
+s16 GetExceptionRecordLanguage(void* exception);
+s32 FindInnermostRangeHandler(u32 pc, struct HandlerRange* ranges);
+s32 FindHandlerInSpanTable(void* where, void* table, struct ExceptionRecordHeader* exception, s32 resuming, s32* cleanupOnly);
+u8* ResolveSavedRegisterSlot(u32 reg, struct UnwindState* frame, struct UnwindState* unused);
+void* CopySavedRegister(s32 reg, struct UnwindState* fromFrame, struct UnwindState* toFrame);
 void StopBeforeUncaughtException(void);
-void* FindHandlerAndRestoreRegisters(struct EhContext* context, void* startAddress, struct UnwindFrame* registerFrame, struct UnwindFrame** outFrame);
+void* FindHandlerAndRestoreRegisters(struct EhContext* context, void* startAddress, struct UnwindState* registerFrame, struct UnwindState** frameSlot);
 void ThrowActiveException(void);
-void ResumeThrow(void* index);
+void ResumeThrow(void* span);
 #ifdef __cplusplus
 }
 #endif

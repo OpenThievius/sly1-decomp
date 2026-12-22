@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's software floating point, single precision (pack, unpack, the
- * conversion to an unsigned integer, and the entry that packs from loose parts and the one that
- * widens to a double). A single travels as its 32 bits. C, built by cc1 (config/cflags.tsv), as
- * the runtime was compiled (docs/TOOLCHAIN.md). */
+/* The software floating point, single precision: only the conversions, as the processor does the
+ * arithmetic. It works as the double precision does (soft_float.c). */
 #include "common.h"
 #include "float_class.h"
 #include "functions/soft_float.h"
@@ -13,176 +11,160 @@
 #define FLOAT_EXP_MIN (-0x7E)     /* the smallest normal unbiased exponent */
 #define FLOAT_EXP_LIMIT 128      /* unbiased exponents from here on overflow to infinity */
 #define FLOAT_FRAC_MASK 0x7FFFFF  /* the 23 stored fraction bits */
-#define FLOAT_QUIET_NAN_BIT 0x100000 /* the fraction bit fp-bit takes as "quiet" (its QUIET_NAN) */
+#define FLOAT_QUIET_NAN_BIT 0x100000 /* Bug: a quiet NaN has the top bit, 0x400000 */
 #define FLOAT_GUARD_BITS 7        /* a taken-apart fraction carries 7 rounding bits below the stored ones */
 #define FLOAT_GUARD_MASK 0x7F
 #define FLOAT_GUARD_HALF 0x40     /* exactly half a unit in the last place */
-#define FLOAT_IMPLICIT_BIT 0x40000000 /* the implicit leading one, bit 30 of a taken-apart fraction */
+#define FLOAT_POINT 30            /* the implicit one's bit in a taken-apart fraction (the binary point) */
+#define FLOAT_IMPLICIT_BIT 0x40000000
+#define FLOAT_TO_DOUBLE_SHIFT 30  /* moves the binary point to a double's bit 60 */
 #define FLOAT_DENORMAL_SHIFT_LIMIT 25 /* a denormal shifted further than this keeps no bits */
 
-/* A single taken apart: its class (FloatClass), sign, unbiased exponent and fraction (the implicit
- * one at bit 30, FLOAT_GUARD_BITS rounding bits at the bottom). */
+/* A float taken apart. */
 typedef struct UnpackedFloat {
-    u32 kind;
+    enum FloatClass kind; /* the fields below hold a number's */
     s32 sign;
-    s32 exp;
-    u32 mant;
+    s32 exponent;
+    u32 fraction;       /* its leading one at bit FLOAT_POINT, the rounding bits at the bottom */
 } UnpackedFloat;
 
-#define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
-#define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
-#define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
+static inline s32 IsNan(UnpackedFloat* number) { return number->kind == FLOAT_CLASS_SNAN || number->kind == FLOAT_CLASS_QNAN; }
+static inline s32 IsZero(UnpackedFloat* number) { return number->kind == FLOAT_CLASS_ZERO; }
+static inline s32 IsInfinity(UnpackedFloat* number) { return number->kind == FLOAT_CLASS_INFINITY; }
 
-/* Packs a float taken apart (kind, sign, exponent, fraction) back into its 32 bits. */
 f32 PackFloat(UnpackedFloat* parts)
 {
     union {
         f32 f;
         struct {
-            u32 mant : 23;
-            u32 expo : 8;
+            u32 fraction : 23;
+            u32 exponent : 8;
             u32 sign : 1;
-        } b;
-    } bits;
-    u32 mant = parts->mant;
-    s32 expo = 0;
+        } fields;
+    } packed;
+    u32 fraction = parts->fraction;
+    s32 exponent = 0;
     u32 sign = parts->sign;
 
-    if (IS_NAN(parts)) {
-        expo = FLOAT_EXP_ALL_ONES;
-        mant |= FLOAT_QUIET_NAN_BIT;
-    } else if (IS_INF(parts)) {
-        expo = FLOAT_EXP_ALL_ONES;
-        mant = 0;
-    } else if (IS_ZERO(parts)) {
-        mant = 0;
-    } else if (mant != 0) {
-        /* Below the smallest exponent: shifted into a denormal (or nothing); above the largest:
-         * infinity; otherwise biased and rounded to nearest even on the 7 guard bits. */
-        s32 exponent = parts->exp;
-        if (exponent < FLOAT_EXP_MIN) {
-            /* Shifted into a denormal; past 25 bits nothing of the fraction would be left */
-            s32 shift = FLOAT_EXP_MIN - exponent;
+    if (IsNan(parts)) {
+        exponent = FLOAT_EXP_ALL_ONES;
+        fraction |= FLOAT_QUIET_NAN_BIT;
+    } else if (IsInfinity(parts)) {
+        exponent = FLOAT_EXP_ALL_ONES;
+        fraction = 0;
+    } else if (IsZero(parts)) {
+        fraction = 0;
+    } else if (fraction != 0) {
+        s32 unbiased = parts->exponent;
+        if (unbiased < FLOAT_EXP_MIN) {
+            /* A denormal, or nothing. */
+            s32 shift = FLOAT_EXP_MIN - unbiased;
             if (shift > FLOAT_DENORMAL_SHIFT_LIMIT) {
-                mant = 0;
+                fraction = 0;
             } else {
-                mant >>= shift;
+                fraction >>= shift;
             }
-            mant >>= FLOAT_GUARD_BITS;
-        } else if (exponent >= FLOAT_EXP_LIMIT) {
-            expo = FLOAT_EXP_ALL_ONES;
-            mant = 0;
+            fraction >>= FLOAT_GUARD_BITS;
+        } else if (unbiased >= FLOAT_EXP_LIMIT) {
+            exponent = FLOAT_EXP_ALL_ONES;
+            fraction = 0;
         } else {
-            expo = exponent + FLOAT_EXP_BIAS;
-            /* A tie rounds up only when the last kept bit is odd; anything else rounds to nearest */
-            if ((mant & FLOAT_GUARD_MASK) == FLOAT_GUARD_HALF) {
-                if ((mant & (1 << FLOAT_GUARD_BITS)) != 0) {
-                    mant += FLOAT_GUARD_HALF;
+            exponent = unbiased + FLOAT_EXP_BIAS;
+            /* Just under half is added to round; a tie goes to the even neighbor. */
+            if ((fraction & FLOAT_GUARD_MASK) == FLOAT_GUARD_HALF) {
+                if ((fraction & (1 << FLOAT_GUARD_BITS)) != 0) {
+                    fraction += FLOAT_GUARD_HALF;
                 }
             } else {
-                mant += (FLOAT_GUARD_HALF - 1);
+                fraction += FLOAT_GUARD_HALF - 1;
             }
-            /* A carry out of bit 30 renormalizes */
-            if ((s32)mant < 0) {
-                mant >>= 1;
-                expo++;
+            if ((s32)fraction < 0) {
+                fraction >>= 1;
+                exponent++;
             }
-            mant >>= FLOAT_GUARD_BITS;
+            fraction >>= FLOAT_GUARD_BITS;
         }
     }
 
-    bits.b.mant = mant;
-    bits.b.expo = expo;
-    bits.b.sign = sign;
-    return bits.f;
+    packed.fields.fraction = fraction;
+    packed.fields.exponent = exponent;
+    packed.fields.sign = sign;
+    return packed.f;
 }
 
-/* Takes a float's 32 bits apart into kind, sign, unbiased exponent and fraction. */
-void UnpackFloat(u32* src, UnpackedFloat* out)
+void UnpackFloat(u32* in, UnpackedFloat* out)
 {
-    u32 bits = *src;
-    u32 exp = bits >> 23;
-    u32 mant = bits & FLOAT_FRAC_MASK;
+    u32 bits = *in;
+    u32 exponent = bits >> 23;
+    u32 fraction = bits & FLOAT_FRAC_MASK;
 
-    exp &= FLOAT_EXP_ALL_ONES;
-
-    /* Exponent 0: zero (denormals too); all ones: infinity or a NaN (quiet when the top fraction
-     * bit is set); otherwise the implicit bit and 7 guard bits added. */
+    exponent &= FLOAT_EXP_ALL_ONES;
     out->sign = bits >> 31;
-    if (exp == 0) {
+    if (exponent == 0) {
         out->kind = FLOAT_CLASS_ZERO;
-        return;
-    }
-    if (exp == FLOAT_EXP_ALL_ONES) {
-        if (mant == 0) {
+    } else if (exponent == FLOAT_EXP_ALL_ONES) {
+        if (fraction == 0) {
             out->kind = FLOAT_CLASS_INFINITY;
-            return;
-        }
-        if ((mant & FLOAT_QUIET_NAN_BIT) != 0) {
-            out->kind = FLOAT_CLASS_QNAN;
         } else {
-            out->kind = FLOAT_CLASS_SNAN;
+            if (fraction & FLOAT_QUIET_NAN_BIT) {
+                out->kind = FLOAT_CLASS_QNAN;
+            } else {
+                out->kind = FLOAT_CLASS_SNAN;
+            }
+            out->fraction = fraction;
         }
-        out->mant = mant;
-        return;
+    } else {
+        out->exponent = exponent - FLOAT_EXP_BIAS;
+        out->kind = FLOAT_CLASS_NUMBER;
+        out->fraction = (fraction << FLOAT_GUARD_BITS) | FLOAT_IMPLICIT_BIT;
     }
-    out->exp = exp - FLOAT_EXP_BIAS;
-    out->kind = FLOAT_CLASS_NUMBER;
-    out->mant = (mant << FLOAT_GUARD_BITS) | FLOAT_IMPLICIT_BIT;
 }
 
-/* Converts a float to an unsigned 32-bit integer (CancelPauseMenuPage calls it). */
 u32 ConvertFloatToU32(f32 value)
 {
     UnpackedFloat parts;
 
     UnpackFloat((u32*)&value, &parts);
-    /* Zero, NaN and negative values give 0, infinity and values from 2^32 on the largest value. */
-    if (IS_ZERO(&parts)) {
+    if (IsZero(&parts)) {
         return 0;
     }
-    if (IS_NAN(&parts)) {
+    if (IsNan(&parts)) {
         return 0;
     }
     if (parts.sign != 0) {
         return 0;
     }
-    if (IS_INF(&parts)) {
-        return 0xFFFFFFFFu;
+    if (IsInfinity(&parts)) {
+        return 0xFFFFFFFF;
     }
-    if (parts.exp < 0) {
+    if (parts.exponent < 0) {
         return 0;
     }
-    if (parts.exp >= 32) {
-        return 0xFFFFFFFFu;
+    if (parts.exponent >= 32) {
+        return 0xFFFFFFFF;
     }
-    /* The fraction's leading one sits at bit 30: shift it to bit exp */
-    if (parts.exp >= 31) {
-        return parts.mant << (parts.exp - 30);
+    if (parts.exponent > FLOAT_POINT) {
+        return parts.fraction << (parts.exponent - FLOAT_POINT);
     }
-    return parts.mant >> (30 - parts.exp);
+    return parts.fraction >> (FLOAT_POINT - parts.exponent);
 }
 
-/* Packs a float from a kind, sign, exponent and fraction passed as loose arguments (the double to
- * float conversion calls it). */
+/* PackFloat for the double precision, which has parts of its own. */
 f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction)
 {
-    UnpackedFloat args;
+    UnpackedFloat parts;
 
-    args.kind = kind;
-    args.sign = sign;
-    args.exp = exponent;
-    args.mant = fraction;
-    return PackFloat(&args);
+    parts.kind = kind;
+    parts.sign = sign;
+    parts.exponent = exponent;
+    parts.fraction = fraction;
+    return PackFloat(&parts);
 }
 
-/* Unpacks a float and packs its parts as a double with PackDoubleFromParts, the fraction shifted
- * up 30 bits. */
 u64 ConvertFloatToDouble(f32 x)
 {
     UnpackedFloat parts;
 
     UnpackFloat((u32*)&x, &parts);
-    /* A double's taken-apart fraction has its leading one at bit 60 */
-    return PackDoubleFromParts(parts.kind, parts.sign, parts.exp, (u64)parts.mant << 30);
+    return PackDoubleFromParts(parts.kind, parts.sign, parts.exponent, (u64)parts.fraction << FLOAT_TO_DOUBLE_SHIFT);
 }

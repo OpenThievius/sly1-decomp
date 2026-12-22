@@ -1,57 +1,43 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's formatted output: the serial port's character output WriteSerialChar (it
-// waits on the status word at 0x1000F130 and writes to 0x1000F180), BufferOutputChar, which
-// gathers characters in the line g_outputLine and hands each full line to PrintToDebugConsole,
-// WriteConsoleChar, which writes a newline as a carriage return and a line feed, the output hook
-// g_outputHook (WriteConsoleChar by default), RoundDoubleToInteger and FormatExponent, which write
-// a double in the form 0.ddddddde+n, the formatter FormatOutput, and the two entries
-// PrintToOutputHook (through the hook) and PrintBuffered (through BufferOutputChar for the call).
-// Its data is the three formats, the constants of FormatExponent, the line's length
-// g_outputLineLength, the hook and the line.
+// The kernel library's formatted output: a small printf, whose characters go to the serial port or to
+// the debug console.
 #include "common.h"
 #include "functions/command_channel.h"
-#include "runtime_float.h"
 #include "varargs.h"
 #include "functions/formatted_output.h"
-#include "functions/double_to_u64.h"
 
 typedef void (*OutputCharFn)(s32 c);
 
-// The EE's serial port: its status word and transmit register (public hardware notes); output
-// waits while the status bit is set [inference: the transmit FIFO full].
-#define SIO_ISR 0x1000F130
-#define SIO_ISR_TX_FULL 0x8000
-#define SIO_TXFIFO 0x1000F180
+// The EE's serial port.
+#define SIO_STATUS 0x1000F130
+#define SIO_STATUS_BUSY 0x8000          // no room for another character
+#define SIO_TRANSMIT 0x1000F180
 
-// The buffered output line: a line is printed once it holds OUTPUT_LINE_SIZE - 2 characters.
 #define OUTPUT_LINE_SIZE 128
 
-static u8 g_outputLine[OUTPUT_LINE_SIZE];
+static u8 g_outputLine[OUTPUT_LINE_SIZE];   // what BufferOutputChar has not printed yet
 s32 g_outputLineLength = 0;
 
-// Waits on the status word at 0x1000F130 and writes a character to the serial
-// port at 0x1000F180 (WriteConsoleChar calls it).
+// Writes a character to the serial port.
 s32 WriteSerialChar(s32 c)
 {
-    while (*(volatile u32*)SIO_ISR & SIO_ISR_TX_FULL) {
+    while (*(volatile u32*)SIO_STATUS & SIO_STATUS_BUSY) {
     }
-    *(volatile u8*)SIO_TXFIFO = c;
+    *(volatile u8*)SIO_TRANSMIT = c;
     return c;
 }
 
-// Gathers characters in g_outputLine and hands the line to PrintToDebugConsole at a newline or when
-// it is full (PrintBuffered's output).
+// Writes a character to the debug console, which takes whole lines: it waits for the end of the line,
+// or a full buffer.
 void BufferOutputChar(s32 c)
 {
     s32 length = g_outputLineLength;
-    // A full line goes out first (terminated at the buffer's last byte).
     if (length >= OUTPUT_LINE_SIZE - 2) {
         g_outputLineLength = 0;
         g_outputLine[OUTPUT_LINE_SIZE - 1] = 0;
         PrintToDebugConsole(g_outputLine);
         length = g_outputLineLength;
     }
-    // A newline ends the line and prints it, the newline included.
     if (c == '\n') {
         g_outputLineLength = 0;
         g_outputLine[length] = (u8)c;
@@ -63,8 +49,7 @@ void BufferOutputChar(s32 c)
     g_outputLine[length] = (u8)c;
 }
 
-// Writes a character to the serial port with WriteSerialChar, a newline as a carriage return and a
-// line feed; g_outputHook's default.
+// Writes a character to the serial port as a terminal wants it.
 void WriteConsoleChar(s32 c)
 {
     if (c == '\n') {
@@ -75,25 +60,17 @@ void WriteConsoleChar(s32 c)
     }
 }
 
-OutputCharFn g_outputHook = WriteConsoleChar;  // where formatted output sends each character
+// Where formatted output sends each character.
+OutputCharFn g_outputHook = WriteConsoleChar;
 
-// A double's exponent bias plus its 52 fraction bits: the exponent field less this is the shift
-// that turns the 53-bit mantissa into the value.
+// The exponent bias of a double and its fraction's size: the exponent field less this is how far the
+// 53-bit mantissa, as an integer, must shift to give the value.
 #define DOUBLE_INTEGER_EXPONENT (1023 + 52)
 
-// Takes a double's bits, returns 0 for magnitudes below 1/2, 9999 for those of 2^65 and over, else
-// the mantissa shifted to an integer and rounded to nearest; FormatExponent turns its scaled digits
-// into an integer with it.
-s32 RoundDoubleToInteger(double value)
+// Rounds a double, given as its bits, to an integer; 9999 for one that is too large.
+s32 RoundDoubleToInteger(u64 bits)
 {
-    union {
-        double d;
-        u64 u;
-    } bits;
-
-    bits.d = value;
-    u64 mantissa = bits.u;
-    // shift: how far the mantissa, read as a 53-bit integer, must shift to give the value.
+    u64 mantissa = bits;
     s64 shift = (mantissa << 1) >> 53;
     shift -= DOUBLE_INTEGER_EXPONENT;
     if (shift < -53) {
@@ -102,10 +79,10 @@ s32 RoundDoubleToInteger(double value)
     if (shift >= 13) {
         return 9999;
     }
-    // Restore the implicit leading bit, then shift right with rounding (two guard bits) or left.
     mantissa = (mantissa << 12) >> 12;
     mantissa |= (u64)1 << 52;
     if (shift < 0) {
+        // Round on the last two bits before they go.
         shift = -shift;
         mantissa >>= shift - 2;
         if ((mantissa & 3) == 3) {
@@ -119,43 +96,40 @@ s32 RoundDoubleToInteger(double value)
     return mantissa;
 }
 
-// Writes a double through the output hook in the form 0.ddddddde+n (the formatter's %e and %f).
+// Writes a double as 0.dddddde+n.
 void FormatExponent(double value)
 {
-    s32 exp10 = 0;
-    if (CompareDoubles(value, 0.0) < 0) {
-        value = SubtractDoubles(0.0, value);
+    s32 exponent = 0;
+    if (value < 0.0) {
+        value = 0.0 - value;
         g_outputHook('-');
     }
-    if (CompareDoubles(value, 0.1) < 0) {
-        while (CompareDoubles(value, 0.1) < 0) {
-            value = MultiplyDoubles(value, 10.0);
-            exp10--;
+    if (value < 0.1) {
+        while (value < 0.1) {
+            value *= 10.0;
+            exponent--;
         }
-    } else if (CompareDoubles(value, 1.0) >= 0) {
-        while (CompareDoubles(value, 1.0) >= 0) {
-            exp10++;
-            value = DivideDoubles(value, 10.0);
+    } else if (value >= 1.0) {
+        while (value >= 1.0) {
+            exponent++;
+            value /= 10.0;
         }
     }
-    // The scaled value's integer, whose bits RoundDoubleToInteger reads as a double's.
-    union {
-        u64 u;
-        double d;
-    } scaled;
-    scaled.u = ConvertDoubleToU64(MultiplyDoubles(value, 1000000.0));
-    s32 digits = RoundDoubleToInteger(scaled.d);
+    // Bug: the value becomes an integer here, whose bits RoundDoubleToInteger then takes for a double's.
+    // The digits are always 0.
+    s32 digits = RoundDoubleToInteger((u64)(value * 1000000.0));
     PrintToOutputHook("0.%d", digits);
-    if (exp10 >= 0)
-        PrintToOutputHook("e+%d", exp10);
-    else
-        PrintToOutputHook("e%d", exp10);
+    if (exponent >= 0) {
+        PrintToOutputHook("e+%d", exponent);
+    } else {
+        PrintToOutputHook("e%d", exponent);
+    }
 }
 
-// The formatter's arguments come from 8-byte slots.
-#define NEXT_FORMAT_ARG(args, T) (args += 8, *(T*)(args - 8))
+// Takes the next argument.
+#define NEXT_FORMAT_ARG(args, T) (args += VA_SLOT_SIZE, *(T*)(args - VA_SLOT_SIZE))
 
-// The next unsigned argument, read at the size modifier's width.
+// An unsigned argument, of the size a modifier gives: 'l' for 64 bits, 'h' for 16, 0 for 32.
 static inline u64 NextUnsignedArg(char*& args, s32 sizeModifier)
 {
     if (sizeModifier == 'l') {
@@ -166,57 +140,50 @@ static inline u64 NextUnsignedArg(char*& args, s32 sizeModifier)
     return NEXT_FORMAT_ARG(args, u32);
 }
 
-// The small formatter of %c %d %u %o %x %s %e %f with l, h and a zero-padded width, writing each
-// character through its character function (PrintToOutputHook and PrintBuffered call it).
-// Each integer conversion writes its digits backwards from the end of `digits` and then sends
-// them out, from the padding when that reaches further left.
-void FormatOutput(const char* fmt, char* args)
+// Formats a string to the output hook: %d %u %o %x, with l or h, and with 0 and a width for zero
+// padding; %c, %s, %e, and %f, which is %e.
+void FormatOutput(const char* format, char* args)
 {
-    char digits[32];
+    char digits[32];        // a number's digits, written from the end back
     char* cursor;
     u64 value;
-    char* padStart;
+    char* padding;
     s32 sizeModifier;
     s32 width;
     char secondDigit;
 
-    for (; *fmt; fmt++) {
-        padStart = NULL;
+    for (; *format; format++) {
+        padding = NULL;
         sizeModifier = 0;
-        if (*fmt == '%') {
+        if (*format == '%') {
         next:
-            fmt++;
-            switch (*fmt) {
-            // %0N: a zero-padded width of one or two digits, at most 31. The digit buffer's left
-            // part is filled with zeros and `padStart` marks where the padded number starts.
+            format++;
+            switch (*format) {
             case '0':
-                width = fmt[1] - '0';
-                secondDigit = fmt[2];
+                width = format[1] - '0';
+                secondDigit = format[2];
                 if ((u8)width < 10) {
                     if ('0' <= secondDigit && secondDigit <= '9') {
                         width = width * 10 + (secondDigit - '0');
                         if (width >= 32) {
                             width = 31;
                         }
-                        fmt += 2;
+                        format += 2;
                     } else {
-                        fmt += 1;
+                        format += 1;
                     }
-                    padStart = &digits[31 - width];
+                    padding = &digits[31 - width];
                     for (; width > 0; width--) {
                         digits[31 - width] = '0';
                     }
                 }
                 goto next;
-            // The size modifiers: l reads 64 bits, h 16, none 32.
             case 'l':
                 sizeModifier = 'l';
                 goto next;
             case 'h':
                 sizeModifier = 'h';
                 goto next;
-            // Each integer conversion writes its digits backwards from the buffer's end, then
-            // starts at the padding instead when that reaches further left.
             case 'o':
                 value = NextUnsignedArg(args, sizeModifier);
                 cursor = &digits[31];
@@ -229,8 +196,8 @@ void FormatOutput(const char* fmt, char* args)
                         value >>= 3;
                     }
                 }
-                if (padStart && padStart < cursor) {
-                    cursor = padStart;
+                if (padding && padding < cursor) {
+                    cursor = padding;
                 }
                 while (*cursor) {
                     g_outputHook(*cursor++);
@@ -253,8 +220,8 @@ void FormatOutput(const char* fmt, char* args)
                         value >>= 4;
                     }
                 }
-                if (padStart && padStart < cursor) {
-                    cursor = padStart;
+                if (padding && padding < cursor) {
+                    cursor = padding;
                 }
                 while (*cursor) {
                     g_outputHook(*cursor++);
@@ -282,8 +249,8 @@ void FormatOutput(const char* fmt, char* args)
                         value = (s64)value / 10;
                     }
                 }
-                if (padStart && padStart < cursor) {
-                    cursor = padStart;
+                if (padding && padding < cursor) {
+                    cursor = padding;
                 }
                 while (*cursor) {
                     g_outputHook(*cursor++);
@@ -301,28 +268,24 @@ void FormatOutput(const char* fmt, char* args)
                         value /= 10;
                     }
                 }
-                if (padStart && padStart < cursor) {
-                    cursor = padStart;
+                if (padding && padding < cursor) {
+                    cursor = padding;
                 }
                 while (*cursor) {
                     g_outputHook(*cursor++);
                 }
                 break;
-            // %e and %f read a float; zero prints a lone 0, anything else FormatExponent's form.
             case 'e':
-            case 'f':
-            {
-                f32 floatValue = NEXT_FORMAT_ARG(args, f32);
-                if (floatValue == 0.0f) {
+            case 'f': {
+                f32 number = NEXT_FORMAT_ARG(args, f32);
+                if (number == 0.0f) {
                     g_outputHook('0');
                 } else {
-                    FormatExponent(floatValue);
+                    FormatExponent(number);
                 }
                 break;
             }
-            // %s: an empty string prints (null).
-            case 's':
-            {
+            case 's': {
                 char* string = NEXT_FORMAT_ARG(args, char*);
                 if (*string == 0) {
                     g_outputHook('(');
@@ -346,26 +309,24 @@ void FormatOutput(const char* fmt, char* args)
                 break;
             }
         } else {
-            g_outputHook(*fmt);
+            g_outputHook(*format);
         }
     }
 }
 
-// Formats its arguments through FormatOutput to g_outputHook (RunRequestThread and the TLB set-up
-// print with it).
-void PrintToOutputHook(const char* fmt, ...)
+// Prints to the output hook, the serial port unless it was changed.
+void PrintToOutputHook(const char* format, ...)
 {
-    char* ap = VA_START(fmt);
-    FormatOutput(fmt, ap);
+    char* args = VA_START(format);
+    FormatOutput(format, args);
 }
 
-// Formats its arguments through FormatOutput into g_outputLine with BufferOutputChar, so that
-// each finished line reaches PrintToDebugConsole, then puts the previous output hook back.
-extern "C" void PrintBuffered(const char* fmt, ...)
+// Prints to the debug console, line by line.
+extern "C" void PrintBuffered(const char* format, ...)
 {
-    char* ap = VA_START(fmt);
-    OutputCharFn saved = g_outputHook;
+    char* args = VA_START(format);
+    OutputCharFn previous = g_outputHook;
     g_outputHook = BufferOutputChar;
-    FormatOutput(fmt, ap);
-    g_outputHook = saved;
+    FormatOutput(format, args);
+    g_outputHook = previous;
 }

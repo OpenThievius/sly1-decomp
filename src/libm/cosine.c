@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The cosine of a float, reduced to the kernels. One of the math library's files, built as C by
- * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The cosine of a float (cosf). */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/cosine.h"
@@ -8,13 +7,9 @@
 #include "functions/reduce_by_half_pi.h"
 #include "functions/sine_kernel.h"
 
-/* Just under pi/4: below it the kernels take the angle as it is. */
-#define TRIG_UNREDUCED_LIMIT_BITS 0x3F490FD8
-
 static const f32 g_one = 1.0f;
 
-/* Cosine of a float in radians: reduces by multiples of pi/2 (ReduceByHalfPi) and picks the
- * cosine or sine kernel and the sign from the quadrant; returns NaN for infinities and NaNs. */
+/* The angle is in radians; NaN for an infinite one. */
 f32 Cosine(f32 x)
 {
     f32 parts[2];
@@ -22,10 +17,9 @@ f32 Cosine(f32 x)
     s32 magnitude;
 
     FLOAT_TO_BITS(magnitude, x);
-    magnitude = magnitude & FLOAT_ABS_MASK;
+    magnitude &= FLOAT_ABS_MASK;
 
-    /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
-    if (magnitude <= TRIG_UNREDUCED_LIMIT_BITS) {
+    if (magnitude <= FLOAT_QUARTER_PI_BITS) {
         return CosineKernel(x, 0.0f);
     }
     if (magnitude > FLOAT_MAX_BITS) {

@@ -1,16 +1,12 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The tangent kernel: tan(x + y), or -1 / tan when sign is -1, for a reduced float argument in two
- * parts. One of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01
- * (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The tangent of an angle near zero. */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/absolute_value.h"
 #include "functions/tangent_kernel.h"
 
-/* 2^-28: below it tan x is x. */
-#define TANGENT_TINY_BITS 0x31800000
-/* About 0.6744: above it tan x comes from tan(pi/4 - x). */
-#define TANGENT_FOLD_BITS 0x3F2CA13F
+#define TANGENT_TINY_BITS 0x31800000    /* 2^-28: below it tan x is x */
+#define TANGENT_FOLD_BITS 0x3F2CA13F    /* about 0.6744: above it tan x comes from tan(pi/4 - x) */
 
 static const f32 g_one = 1.0f;
 static const f32 g_quarterPiHead = 7.8539812565e-01f;
@@ -22,8 +18,8 @@ static const f32 g_tanCoefficients[] = {
     2.5907305826e-05f,
 };
 
-/* Tangent of x + y for |x| up to about pi/4 (sign = 1), or minus the reciprocal for the odd
- * quadrants (sign = -1), from a polynomial of degree 13 in x squared. */
+/* The tangent of x + y, for x up to about pi/4 and y the small rest of an angle that was reduced: a
+ * polynomial in x squared. With a sign of -1, minus the reciprocal, the tangent a quarter turn on. */
 f32 TangentKernel(f32 x, f32 y, s32 sign)
 {
     s32 bits, magnitude, chopBits;
@@ -31,7 +27,6 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & FLOAT_ABS_MASK;
-    /* Tiny x: tan x is x (or -1 / x). */
     if (magnitude < TANGENT_TINY_BITS) {
         if ((s32)x == 0) {
             if ((magnitude | (sign + 1)) == 0) {
@@ -53,7 +48,7 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
         x = x2 + x4;
         y = 0.0f;
     }
-    /* The odd polynomial in x, its even and odd terms in x^4 summed apart. */
+    /* The polynomial, its even and odd terms apart. */
     x2 = x * x;
     x4 = x2 * x2;
     poly = g_tanCoefficients[1] + x4 * (g_tanCoefficients[3] + x4 * (g_tanCoefficients[5] + x4 * (g_tanCoefficients[7] + x4 * (g_tanCoefficients[9] + x4 * g_tanCoefficients[11]))));
@@ -61,8 +56,6 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     x3 = x2 * x;
     poly = y + x2 * (x3 * (poly + polyOdd) + y);
     poly += g_tanCoefficients[0] * x3;
-    /* Above 0.6744: tan from tan(pi/4 - x); otherwise the result, or minus its
-     * reciprocal with a split head for accuracy. */
     x4 = x + poly;
     if (magnitude > TANGENT_FOLD_BITS) {
         polyOdd = (f32)sign;
@@ -71,12 +64,11 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     if (sign == 1) {
         return x4;
     }
-    FLOAT_TO_BITS(chopBits, x4);
-    BITS_TO_FLOAT(x2, chopBits & FLOAT_HIGH_HALF_MASK);
+    /* -1 / x4, in two parts for precision. */
+    FLOAT_HEAD(x2, x4, chopBits);
     polyOdd = poly - (x2 - x);
     negRecip = -g_one / x4;
-    FLOAT_TO_BITS(chopBits, negRecip);
-    BITS_TO_FLOAT(recipHead, chopBits & FLOAT_HIGH_HALF_MASK);
+    FLOAT_HEAD(recipHead, negRecip, chopBits);
     x3 = g_one + recipHead * x2;
     return recipHead + negRecip * (x3 + recipHead * polyOdd);
 }

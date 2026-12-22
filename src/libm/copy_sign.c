@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A float with the magnitude of x and the sign of y. One of the math library's files, built as C
- * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* A float with the sign of another (copysignf). */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/copy_sign.h"
 
-/* A float with the magnitude of x and the sign of y. */
+/* The magnitude of x with the sign of y. */
 f32 CopySign(f32 x, f32 y)
 {
     s32 xBits, yBits;

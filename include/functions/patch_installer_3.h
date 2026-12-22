@@ -6,9 +6,12 @@
 
 #include "common.h"
 
-s32 CopyWordsForTlbPatch(s32* dst, s32* src, u32 bytes);
+s32 CopyWordsForTlbPatch(s32* dst, const s32* src, u32 size);
 void InstallTlbPatch();
+
+#include <syscall_patch_slot.h>
+
 extern u32 g_tlbPatchCode[];
-extern u32 g_tlbPatchCalls[];
+extern SyscallPatchSlot g_tlbPatchCalls[];
 
 #endif

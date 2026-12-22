@@ -1,15 +1,11 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The error hook the checked functions call: it handles nothing and returns 0. One of the math
- * library's files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). */
-#include "libm.h"
+/* The hook that a program can replace to handle the math library's errors. */
+#include "math_error.h"
 #include "functions/error_hook.h"
 
-/* The math library's error hook, which the checked functions call with a MathError record; the
- * library has no handler, so it always returns 0 (the caller then sets the error number itself). */
+/* Returns whether the error was handled. This one handles none. */
 s32 HandleMathError(MathError* error)
 {
-    /* A NaN argument is told apart, but both ways decline. */
     if (error->firstArg != error->firstArg) {
         return 0;
     }

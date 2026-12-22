@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's TLB set-up: a file-local copy of the system call stub 0x56
-// (WriteTlbEntryForSetUp, which only SetUpTlbEntries calls; the public one is
-// WriteTlbEntrySyscall), the entry SetUpTlbForMemory, which sets the TLB up through
-// SetUpTlbEntries when QueryMemorySize reports 0x2000000 and calls SetUpTlbSyscall otherwise, and
-// SetUpTlbEntries itself, which reports the entry counts and writes the three tables of entries
-// g_tlbSetup points to (C with a register variable and the TLB's system sequence). Its data is
-// the four messages, the three tables and the record pointing to them.
+// The kernel library's set-up of the TLB: the entries that map memory, the hardware and the
+// scratchpad for the program.
 #include "common.h"
 #include "system.h"
 #include "functions/command_channel.h"
@@ -13,44 +8,41 @@
 #include "functions/tlb.h"
 #include "kernel_calls.h"
 
-// One TLB entry as the kernel's call takes it: the page mask, the virtual page (EntryHi) and
-// the two physical pages (EntryLo0, EntryLo1).
+// One TLB entry: its page size, and the even and the odd page of a pair.
 struct TlbEntry {
-    u32 mask;
-    u32 hi;
-    u32 lo0;
-    u32 lo1;
+    u32 pageMask;
+    u32 entryHi;
+    u32 entryLo0;
+    u32 entryLo1;
 };
 
-// The set-up's record: how many entries each of the three tables holds (the message reports
-// them as the kernel, default and extended ranges), the wired count written back, and the
-// tables.
+// The entries to write, in the TLB's order. The kernel's and the defaults are wired: a write at a
+// random index never replaces them.
 struct TlbSetup {
     s32 kernelCount;
     s32 defaultCount;
     s32 extendedCount;
-    s32 wiredCount;
-    TlbEntry* kernel;
-    TlbEntry* defaults;
-    TlbEntry* extended;
-    void* destructorFunctions; // the address of the destructor list's first function (g_destructorFunctions); nothing reads it
+    s32 wiredCount;         // set by SetUpTlbEntries
+    TlbEntry* kernelEntries;
+    TlbEntry* defaultEntries;
+    TlbEntry* extendedEntries;
+    void* unused;           // the list of destructors
 };
 
 extern TlbSetup g_tlbSetup;
 extern u8 g_destructorFunctions[];
 
-extern "C" void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
+// This file's own stub (src/asm/tlb.s).
+extern "C" void WriteTlbEntryForSetUp(s32 index, u32 pageMask, u32 entryHi, u32 entryLo0, u32 entryLo1);
 
-// The EE's TLB has 48 entries; each maps an even/odd pair of pages.
 #define TLB_ENTRY_COUNT 48
-// The main memory size (32 MB) for which the library writes its own tables.
+// The memory of a console sold to the public. A developer's has more, and the kernel sets its TLB up.
 #define TLB_MEMORY_SIZE_32MB 0x2000000
-// The unused entries map an empty pair of 4 KB pages each (8 KB apart) from this address.
+// The unused entries map nothing, each at an address of its own.
 #define TLB_UNUSED_BASE 0xE0000000
 #define TLB_PAGE_PAIR_SHIFT 13
 
-// Sets the TLB up through SetUpTlbEntries when QueryMemorySize reports 32 MB, and calls the
-// system call stub SetUpTlbSyscall otherwise.
+// Sets the TLB up for the memory the console has.
 s32 SetUpTlbForMemory(void)
 {
     if (QueryMemorySize() == TLB_MEMORY_SIZE_32MB) {
@@ -59,9 +51,8 @@ s32 SetUpTlbForMemory(void)
     return SetUpTlbSyscall();
 }
 
-// Reports the three ranges, writes the kernel and default entries and wires them, then the
-// extended ones, and maps every entry left with an empty page from TLB_UNUSED_BASE. Returns the
-// entry count.
+// Writes the entries of g_tlbSetup and empties the rest of the TLB. Ends the program when they do not
+// fit. Returns the number of entries written.
 s32 SetUpTlbEntries(void)
 {
     register s32 index __asm__("$25");
@@ -71,39 +62,35 @@ s32 SetUpTlbEntries(void)
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount + g_tlbSetup.extendedCount - 1);
     SetTlbWired(0);
-    // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
-    // entries stops the program
     index = 0;
     s32 end = g_tlbSetup.kernelCount;
     if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbKernelOverflowText);
         TerminateProgram(1);
     }
-    for (entry = g_tlbSetup.kernel; index < end; index++, entry++) {
-        WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
+    for (entry = g_tlbSetup.kernelEntries; index < end; index++, entry++) {
+        WriteTlbEntryForSetUp(index, entry->pageMask, entry->entryHi, entry->entryLo0, entry->entryLo1);
     }
     end = index + g_tlbSetup.defaultCount;
     if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbDefaultOverflowText);
         TerminateProgram(1);
     }
-    for (entry = g_tlbSetup.defaults; index < end; index++, entry++) {
-        WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
+    for (entry = g_tlbSetup.defaultEntries; index < end; index++, entry++) {
+        WriteTlbEntryForSetUp(index, entry->pageMask, entry->entryHi, entry->entryLo0, entry->entryLo1);
     }
     g_tlbSetup.wiredCount = index;
     SetTlbWired(index);
-    // The extended entries, not wired
     if (g_tlbSetup.extendedCount > 0) {
         end = index + g_tlbSetup.extendedCount;
         if (end > TLB_ENTRY_COUNT) {
             PrintToOutputHook(g_tlbExtendedOverflowText);
             TerminateProgram(1);
         }
-        for (entry = g_tlbSetup.extended; index < end; index++, entry++) {
-            WriteTlbEntryForSetUp(index, entry->mask, entry->hi, entry->lo0, entry->lo1);
+        for (entry = g_tlbSetup.extendedEntries; index < end; index++, entry++) {
+            WriteTlbEntryForSetUp(index, entry->pageMask, entry->entryHi, entry->entryLo0, entry->entryLo1);
         }
     }
-    // Every remaining entry maps an empty page pair
     for (s32 unused = index; unused < TLB_ENTRY_COUNT; unused++) {
         WriteTlbEntryForSetUp(unused, 0, TLB_UNUSED_BASE + (unused << TLB_PAGE_PAIR_SHIFT), 0, 0);
     }
@@ -115,79 +102,82 @@ extern const char g_tlbKernelOverflowText[] = "# TLB over flow (1)";
 extern const char g_tlbDefaultOverflowText[] = "# TLB over flow (2)";
 extern const char g_tlbExtendedOverflowText[] = "# TLB over flow (3)";
 
-// The three tables' fields, as public MIPS and EE documentation reads them. A page mask by its page
-// size (each entry maps an even and an odd page of that size):
-#define TLB_PAGE_4KB 0x0
-#define TLB_PAGE_16KB 0x6000
-#define TLB_PAGE_64KB 0x1E000
-#define TLB_PAGE_256KB 0x7E000
-#define TLB_PAGE_1MB 0x1FE000
-#define TLB_PAGE_4MB 0x7FE000
-#define TLB_PAGE_16MB 0x1FFE000
-// EntryLo: the page frame from bit 6, the cache mode in bits 3 to 5, then the dirty (writable),
-// valid and global bits; EntryLo0's bit 31 maps the scratchpad.
+// The page mask of a page size, 4 KB to 16 MB by powers of four.
+#define TLB_PAGE_MASK(pageSize) ((((pageSize) >> 12) - 1) << TLB_PAGE_PAIR_SHIFT)
+// An EntryLo: the physical page from bit 6 up, how the data cache treats it in bits 3 to 5, and three
+// flags. The scratchpad has a flag of its own in EntryLo0.
 #define TLB_UNCACHED 2
 #define TLB_CACHED 3
 #define TLB_UNCACHED_ACCELERATED 7
-#define TLB_DIRTY 0x4
+#define TLB_DIRTY 0x4                   // may be written
 #define TLB_VALID 0x2
 #define TLB_GLOBAL 0x1
 #define TLB_MAPPED (TLB_DIRTY | TLB_VALID | TLB_GLOBAL)
 #define TLB_SCRATCHPAD 0x80000000
 #define TLB_LO(physical, cache, flags) (((physical) >> 6) | ((cache) << 3) | (flags))
+// An entry that maps two pages at an address to the physical memory at another.
+#define TLB_MAP(address, physical, pageSize, cache) \
+    { TLB_PAGE_MASK(pageSize), address, TLB_LO(physical, cache, TLB_MAPPED), \
+      TLB_LO((physical) + (pageSize), cache, TLB_MAPPED) }
 
-// The kernel's entries: the scratchpad at 0x70000000; 0xFFFF8000 to 0xFFFFFFFF onto physical
-// 0x78000 to 0x7FFFF, cached; the hardware registers 0x10000000 to 0x1000FFFF, uncached, in
-// 4 KB pages (those at 0x10001000 and 0x1000C000 without the writable bit); 64 KB at
-// 0x11000000 and at 0x12000000, uncached, their odd halves invalid; and 0x1E000000 to
-// 0x1FFFFFFF, uncached.
+#define KB 1024
+#define MB (1024 * KB)
+
+// The scratchpad; 32 KB of the kernel's at the top of the address space; the hardware registers,
+// two pages of them read-only; the vector units' memories; the GS's registers; and the ROM and the
+// IOP's memory.
 TlbEntry g_tlbKernelEntries[] = {
-    { TLB_PAGE_4KB, 0x70000000, TLB_SCRATCHPAD | TLB_MAPPED, TLB_MAPPED },
-    { TLB_PAGE_16KB, 0xFFFF8000, TLB_LO(0x78000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x7C000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x10000000, TLB_LO(0x10000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10001000, TLB_UNCACHED, TLB_VALID | TLB_GLOBAL) },
-    { TLB_PAGE_4KB, 0x10002000, TLB_LO(0x10002000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10003000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x10004000, TLB_LO(0x10004000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10005000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x10006000, TLB_LO(0x10006000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10007000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x10008000, TLB_LO(0x10008000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10009000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x1000A000, TLB_LO(0x1000A000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1000B000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x1000C000, TLB_LO(0x1000C000, TLB_UNCACHED, TLB_VALID | TLB_GLOBAL), TLB_LO(0x1000D000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4KB, 0x1000E000, TLB_LO(0x1000E000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1000F000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_64KB, 0x11000000, TLB_LO(0x11000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x11010000, TLB_UNCACHED, TLB_DIRTY | TLB_GLOBAL) },
-    { TLB_PAGE_64KB, 0x12000000, TLB_LO(0x12000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x12010000, TLB_UNCACHED, TLB_DIRTY | TLB_GLOBAL) },
-    { TLB_PAGE_16MB, 0x1E000000, TLB_LO(0x1E000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1F000000, TLB_UNCACHED, TLB_MAPPED) }
+    { TLB_PAGE_MASK(4 * KB), 0x70000000, TLB_SCRATCHPAD | TLB_MAPPED, TLB_MAPPED },
+    TLB_MAP(0xFFFF8000, 0x78000, 16 * KB, TLB_CACHED),
+    { TLB_PAGE_MASK(4 * KB), 0x10000000, TLB_LO(0x10000000, TLB_UNCACHED, TLB_MAPPED),
+      TLB_LO(0x10001000, TLB_UNCACHED, TLB_VALID | TLB_GLOBAL) },
+    TLB_MAP(0x10002000, 0x10002000, 4 * KB, TLB_UNCACHED),
+    TLB_MAP(0x10004000, 0x10004000, 4 * KB, TLB_UNCACHED),
+    TLB_MAP(0x10006000, 0x10006000, 4 * KB, TLB_UNCACHED),
+    TLB_MAP(0x10008000, 0x10008000, 4 * KB, TLB_UNCACHED),
+    TLB_MAP(0x1000A000, 0x1000A000, 4 * KB, TLB_UNCACHED),
+    { TLB_PAGE_MASK(4 * KB), 0x1000C000, TLB_LO(0x1000C000, TLB_UNCACHED, TLB_VALID | TLB_GLOBAL),
+      TLB_LO(0x1000D000, TLB_UNCACHED, TLB_MAPPED) },
+    TLB_MAP(0x1000E000, 0x1000E000, 4 * KB, TLB_UNCACHED),
+    { TLB_PAGE_MASK(64 * KB), 0x11000000, TLB_LO(0x11000000, TLB_UNCACHED, TLB_MAPPED),
+      TLB_LO(0x11010000, TLB_UNCACHED, TLB_DIRTY | TLB_GLOBAL) },
+    { TLB_PAGE_MASK(64 * KB), 0x12000000, TLB_LO(0x12000000, TLB_UNCACHED, TLB_MAPPED),
+      TLB_LO(0x12010000, TLB_UNCACHED, TLB_DIRTY | TLB_GLOBAL) },
+    TLB_MAP(0x1E000000, 0x1E000000, 16 * MB, TLB_UNCACHED)
 };
-// The defaults: main memory from 0x80000 to 0x1FFFFFF at its own addresses, cached, and the
-// same memory again from 0x20080000, uncached.
+
+// Main memory from 0x80000 at its own addresses, and again uncached from 0x20000000 up.
 TlbEntry g_tlbDefaultEntries[] = {
-    { TLB_PAGE_256KB, 0x80000, TLB_LO(0x80000, TLB_CACHED, TLB_MAPPED), TLB_LO(0xC0000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x100000, TLB_LO(0x100000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x140000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x180000, TLB_LO(0x180000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x1C0000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x200000, TLB_LO(0x200000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x300000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x400000, TLB_LO(0x400000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x500000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x600000, TLB_LO(0x600000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x700000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x800000, TLB_LO(0x800000, TLB_CACHED, TLB_MAPPED), TLB_LO(0xC00000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x1000000, TLB_LO(0x1000000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x1400000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x1800000, TLB_LO(0x1800000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_CACHED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x20080000, TLB_LO(0x80000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0xC0000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x20100000, TLB_LO(0x100000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x140000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x20180000, TLB_LO(0x180000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1C0000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x20200000, TLB_LO(0x200000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x300000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x20400000, TLB_LO(0x400000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x500000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x20600000, TLB_LO(0x600000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x700000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x20800000, TLB_LO(0x800000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0xC00000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x21000000, TLB_LO(0x1000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1400000, TLB_UNCACHED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x21800000, TLB_LO(0x1800000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_UNCACHED, TLB_MAPPED) }
+    TLB_MAP(0x80000, 0x80000, 256 * KB, TLB_CACHED),
+    TLB_MAP(0x100000, 0x100000, 256 * KB, TLB_CACHED),
+    TLB_MAP(0x180000, 0x180000, 256 * KB, TLB_CACHED),
+    TLB_MAP(0x200000, 0x200000, 1 * MB, TLB_CACHED),
+    TLB_MAP(0x400000, 0x400000, 1 * MB, TLB_CACHED),
+    TLB_MAP(0x600000, 0x600000, 1 * MB, TLB_CACHED),
+    TLB_MAP(0x800000, 0x800000, 4 * MB, TLB_CACHED),
+    TLB_MAP(0x1000000, 0x1000000, 4 * MB, TLB_CACHED),
+    TLB_MAP(0x1800000, 0x1800000, 4 * MB, TLB_CACHED),
+    TLB_MAP(0x20080000, 0x80000, 256 * KB, TLB_UNCACHED),
+    TLB_MAP(0x20100000, 0x100000, 256 * KB, TLB_UNCACHED),
+    TLB_MAP(0x20180000, 0x180000, 256 * KB, TLB_UNCACHED),
+    TLB_MAP(0x20200000, 0x200000, 1 * MB, TLB_UNCACHED),
+    TLB_MAP(0x20400000, 0x400000, 1 * MB, TLB_UNCACHED),
+    TLB_MAP(0x20600000, 0x600000, 1 * MB, TLB_UNCACHED),
+    TLB_MAP(0x20800000, 0x800000, 4 * MB, TLB_UNCACHED),
+    TLB_MAP(0x21000000, 0x1000000, 4 * MB, TLB_UNCACHED),
+    TLB_MAP(0x21800000, 0x1800000, 4 * MB, TLB_UNCACHED)
 };
-// The extended entries: main memory from 0x100000 again from 0x30100000, uncached accelerated.
+
+// Main memory once more from 0x30000000 up, uncached but accelerated.
 TlbEntry g_tlbExtendedEntries[] = {
-    { TLB_PAGE_256KB, 0x30100000, TLB_LO(0x100000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x140000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_256KB, 0x30180000, TLB_LO(0x180000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1C0000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x30200000, TLB_LO(0x200000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x300000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x30400000, TLB_LO(0x400000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x500000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_1MB, 0x30600000, TLB_LO(0x600000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x700000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x30800000, TLB_LO(0x800000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0xC00000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x31000000, TLB_LO(0x1000000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1400000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
-    { TLB_PAGE_4MB, 0x31800000, TLB_LO(0x1800000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) }
+    TLB_MAP(0x30100000, 0x100000, 256 * KB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x30180000, 0x180000, 256 * KB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x30200000, 0x200000, 1 * MB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x30400000, 0x400000, 1 * MB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x30600000, 0x600000, 1 * MB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x30800000, 0x800000, 4 * MB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x31000000, 0x1000000, 4 * MB, TLB_UNCACHED_ACCELERATED),
+    TLB_MAP(0x31800000, 0x1800000, 4 * MB, TLB_UNCACHED_ACCELERATED)
 };
 
 TlbSetup g_tlbSetup = { ARRAY_COUNT(g_tlbKernelEntries), ARRAY_COUNT(g_tlbDefaultEntries),

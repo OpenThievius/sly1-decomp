@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// The EE kernel's calls, through the stubs of src/asm/system_calls.s (each loads its call number
-// and enters the kernel; the kernel's result comes back as the stub's). C and C++ both include
-// it.
+// The EE kernel's calls. src/asm/system_calls.s has a stub for each, which enters the kernel with the
+// call's number. The calls named FromInterrupt are for interrupt handlers. C and C++.
 #ifndef KERNEL_CALLS_H
 #define KERNEL_CALLS_H
 
 #include "common.h"
 #include "iop_dma_transfer.h"
 #include "semaphore_params.h"
+#include "system_config.h"
+
+// Where the version's four digits are in g_kernelLibraryId (src/sdk/system_calls.cpp).
+#define KERNEL_LIBRARY_VERSION_OFFSET 12
 
 struct ThreadParams;
+
+// SyncCache's modes.
+#define CACHE_WRITE_BACK_DATA 0             // writes the data cache back to memory and empties it
+#define CACHE_INVALIDATE_INSTRUCTIONS 2     // empties the instruction cache
 
 #ifdef __cplusplus
 extern "C" {
@@ -54,7 +61,7 @@ s32 StartIopDmaFromInterrupt(IopDmaTransfer* transfers, s32 count);
 s32 GetIopDmaStatus(s32 transfer);
 void ArmIopDmaChain(void);
 s32 ArmIopDmaChainFromInterrupt(void);
-void StopIopDma(char* text, void* option);
+void StopIopDma(void);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
 
@@ -65,10 +72,10 @@ s32 WriteGsInterruptMask(u64 mask);
 
 // The machine.
 void ExitProgramSyscall(s32 status);
-void SyncCache(s32 unused);
+void SyncCache(s32 mode);
 s32 QueryMemorySize(void);
-void ReadSystemConfig(u32* word);
-void WriteSystemConfig(u32* word);
+void ReadSystemConfig(SystemConfig* config);
+void WriteSystemConfig(SystemConfig* config);
 s32 SetUpTlbSyscall(void);
 void CallDebugService(s32 request, void* arg);
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));

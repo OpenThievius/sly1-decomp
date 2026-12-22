@@ -1,29 +1,14 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's unwinder: the readers of the frame tables' encoded numbers, the sort of
- * each registered table's records, the lookup of a code address's record, the reading of its
- * common record and instructions, and the registration of a table, which throw (src/sdk/throw.c)
- * relies on to unwind each frame. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). */
+/* The runtime's reader of the frame tables, which say how to undo each function's stack frame: the list
+ * of the tables, the search for the description of a code address, and its instructions, a small
+ * language for how the frame changes from one address to the next (the call frame information of the
+ * DWARF debugging format). */
 #include "common.h"
 #include "unaligned_word.h"
 #include "frame_table.h"
+#include "unwind_state.h"
 
-/* What the common record says: its augmentation string, the handler data, the return column
- * (read as a halfword by the caller, written as a word where the record is parsed). */
-typedef struct CommonInfo {
-    char* augmentation;
-    void* handlerData;
-    s32 codeAlign;
-    s32 dataAlign;
-    union {
-        s32 word;   /* as the record is parsed */
-        u16 column; /* as the caller reads it */
-    } returnColumn;
-    s32 reserved[3];
-} CommonInfo;
-
-/* A common record as it starts in the table: its length, its id, the version byte and the
- * augmentation string. */
+/* What frame descriptions share, as the table holds it up to its augmentation string. */
 typedef struct CommonRecord {
     u32 length;
     s32 id;
@@ -31,51 +16,46 @@ typedef struct CommonRecord {
     char augmentation[1];
 } CommonRecord;
 
-/* A frame's unwind state as the caller gets it, 0x2F0 bytes: how the frame's address is
- * computed, and for each register how it was saved and where. throw.c reads the same record as
- * its UnwindFrame, with its own field types. */
-typedef struct UnwindState {
-    s32 cfa;
-    void* handlerData;
-    s64 cfaOffset;
-    s64 cfaReg;
-    s64 value[80];
-    s16 cfaColumn;
-    s16 returnColumn;
-    u8 how[84];
-} UnwindState;
+/* A common record's contents. */
+typedef struct CommonInfo {
+    char* augmentation;             /* "", "eh" or "z...": which other fields the record has */
+    void* handlerTable;
+    s32 codeAlign;                  /* what the instructions' distances and offsets are multiples of */
+    s32 dataAlign;
+    u32 returnRegister;
+    s32 reserved[3];
+} CommonInfo;
 
-/* The interpreter's state: the caller's, and the saved one. */
+/* The state the instructions change, and the one a remember instruction kept. */
 typedef struct UnwindWork {
     UnwindState state;
     struct UnwindWork* saved;
 } UnwindWork;
 
-/* The records of a table being listed: the list, the room for a second one, and the range. */
-typedef struct FrameList {
+/* A list of frame descriptions. */
+typedef struct FrameArray {
     FrameDesc** items;
-    s32 count;
-    FrameDesc** other;
-    s32 otherCount;
-    u32 lo;
-    s32 hi;
-} FrameList;
+    u32 count;
+} FrameArray;
 
-/* A record's length word, which its length does not count. */
-#define FRAME_LENGTH_SIZE 4
-/* The end of SplitOutOfOrderFrames' chain of records. */
-#define FRAME_CHAIN_END 0xFFFFFFFFu
+/* What a table is sorted with: its descriptions, a second array of the same size for those found out of
+ * order, and the code they cover. */
+typedef struct FrameSort {
+    FrameArray frames;
+    FrameArray outOfOrder;
+    u32 codeStart;
+    u32 codeEnd;
+} FrameSort;
 
-/* How UnwindState.how says a register was saved: unchanged, at an offset from the frame
- * address, in another register. */
-enum UnwindSaveRule {
-    UNWIND_RULE_SAME = 0,
-    UNWIND_RULE_OFFSET = 1,
-    UNWIND_RULE_REGISTER = 2
-};
+#define FRAME_LENGTH_SIZE 4             /* a record's length does not count its own field */
+#define FRAME_CHAIN_END 0xFFFFFFFFu     /* the end of SplitOutOfOrderFrames' chain */
 
-/* The unwind instructions (DWARF's call frame opcodes): the three with an operand in their low
- * six bits, then the plain ones. */
+/* The common record of a frame description. */
+#define COMMON_RECORD_OF(desc) ((CommonRecord*)((char*)&(desc)->commonDelta - (desc)->commonDelta))
+/* The record after one. */
+#define NEXT_FRAME_DESC(desc) ((FrameDesc*)((u8*)(desc) + (desc)->length + FRAME_LENGTH_SIZE))
+
+/* The instructions: three with an operand in their low six bits, then the others. */
 enum CallFrameOpcode {
     CFA_ADVANCE_LOC = 0x40,
     CFA_OFFSET = 0x80,
@@ -100,28 +80,15 @@ enum CallFrameOpcode {
     CFA_GNU_ARGS_SIZE = 46
 };
 
-/* A LEB128 byte: seven value bits, the continuation bit, and the last byte's sign bit. */
+/* A byte of a LEB128 number: seven bits of it, the lowest first, and whether more follow. The top bit
+ * of the last seven is a signed number's sign. */
 #define LEB128_VALUE_MASK 0x7F
 #define LEB128_MORE 0x80
 #define LEB128_SIGN 0x40
 
-/* A table's elements, as MergeFrameLists and SplitOutOfOrderFrames merge them by key. */
-typedef struct KeyedElem {
-    s32 length;
-    s32 commonDelta;
-    s32 key;
-} KeyedElem;
-
-/* A list of a table's elements and its length. */
-typedef struct KeyedArray {
-    KeyedElem** data;
-    u32 count;
-} KeyedArray;
-
-/* The head of the blocks of frame descriptions. */
+/* The registered tables. */
 static FrameTable* g_frameTableList;
-/* The lock of the list, in a runtime built for one thread: its functions do nothing, and nothing
- * reads it; FindFrameDescription takes it around its walk. */
+/* Their lock, which does nothing in a runtime for one thread. */
 static s32 g_frameTableLock = 0;
 
 static inline s32 LockFrameTables(s32* lock) { return 0; }
@@ -134,8 +101,7 @@ static inline s32 UnlockFrameTables(s32* lock) { return 0; }
 #include "functions/string_compare.h"
 #include "functions/unwind.h"
 
-/* Reads an unsigned number of 7-bit groups (the top bit marks a continuation) from the unwind
- * tables and returns the position after it. */
+/* Reads an unsigned LEB128 number. Returns the position after it. */
 u8* ReadUnsignedLeb128(u8* input, u32* output)
 {
     u8 byte = *input;
@@ -154,8 +120,7 @@ u8* ReadUnsignedLeb128(u8* input, u32* output)
     return input;
 }
 
-/* Reads a signed number of 7-bit groups, extending the sign from bit 6 of the last byte, and
- * returns the position after it. */
+/* Reads a signed LEB128 number. Returns the position after it. */
 u8* ReadSignedLeb128(u8* input, s32* output)
 {
     u32 shift = 0;
@@ -175,46 +140,41 @@ u8* ReadSignedLeb128(u8* input, s32* output)
     return input;
 }
 
-/* Merges the second sorted array of frame descriptions into the first, from the back, ordered by
- * key. */
-void MergeFrameLists(KeyedArray* self, KeyedArray* other)
+/* The order of two descriptions, by their code. */
+static inline s32 CompareFrames(FrameDesc* a, FrameDesc* b)
 {
-    s32 j = other->count;
+    return (s32)a->codeStart - (s32)b->codeStart;
+}
+
+/* Merges a second sorted array into a sorted array with room for both. */
+void MergeFrameLists(FrameArray* frames, FrameArray* added)
+{
+    s32 j = added->count;
     if (j != 0) {
-        s32 firstCount = self->count;
-        s32 i = firstCount;
+        s32 count = frames->count;
+        s32 i = count;
         do {
-            KeyedElem* elem = other->data[--j];
-            if (i != 0 && self->data[i - 1]->key - elem->key > 0) {
-                do {
-                    self->data[i + j] = self->data[i - 1];
-                    i--;
-                } while (i != 0 && self->data[i - 1]->key - elem->key > 0);
+            FrameDesc* desc = added->items[--j];
+            while (i != 0 && CompareFrames(frames->items[i - 1], desc) > 0) {
+                frames->items[i + j] = frames->items[i - 1];
+                i--;
             }
-            self->data[i + j] = elem;
+            frames->items[i + j] = desc;
         } while (j != 0);
-        self->count = firstCount + other->count;
+        frames->count = count + added->count;
     }
 }
 
-/* The order of two records: by key. */
-static inline s32 CompareFrames(KeyedElem* x, KeyedElem* y)
-{
-    return x->key - y->key;
-}
+#define SWAP_FRAMES(a, b) do { FrameDesc* held = a; a = b; b = held; } while (0)
 
-/* The runtime's swap, a statement macro. */
-#define SWAP_FRAMES(x, y) do { KeyedElem* tmp = x; x = y; y = tmp; } while (0)
-
-/* A heap sort of the records that came out of order. */
-static inline void SortFrames(KeyedArray* erratic)
+/* Sorts an array: a heap sort. */
+static inline void SortFrames(FrameArray* frames)
 {
-    KeyedElem** items = erratic->data;
-    u32 count = erratic->count;
+    FrameDesc** items = frames->items;
+    u32 count = frames->count;
     u32 root = count;
     u32 i;
 
-    /* Build a max-heap: sift each parent down, the larger child moving up. */
     while (root > 0) {
         --root;
         for (i = root; 2 * i + 1 < count;) {
@@ -225,11 +185,11 @@ static inline void SortFrames(KeyedArray* erratic)
             } else if (CompareFrames(items[2 * i + 1], items[i]) > 0) {
                 SWAP_FRAMES(items[i], items[2 * i + 1]);
                 i = 2 * i + 1;
-            } else
+            } else {
                 break;
+            }
         }
     }
-    /* Move the largest to the end, one at a time, and sift the new root down. */
     while (count > 1) {
         --count;
         SWAP_FRAMES(items[0], items[count]);
@@ -241,112 +201,107 @@ static inline void SortFrames(KeyedArray* erratic)
             } else if (CompareFrames(items[2 * i + 1], items[i]) > 0) {
                 SWAP_FRAMES(items[i], items[2 * i + 1]);
                 i = 2 * i + 1;
-            } else
+            } else {
                 break;
+            }
         }
     }
 }
 
-/* The end of a table's sort: the records in order split from those out of it, these sorted and
- * merged back; the second list is freed. */
-FrameDesc** SortCollectedFrames(FrameList* list, s32 count)
+/* Sorts the descriptions collected, count of them, and returns them. They come almost sorted, so only
+ * those out of order are sorted, and merged back. */
+FrameDesc** SortCollectedFrames(FrameSort* sort, s32 count)
 {
-    if (list->count != count)
+    if (sort->frames.count != count) {
         AbortProgram();
-    SplitOutOfOrderFrames((KeyedArray*)list, (KeyedArray*)&list->other);
-    if (list->count + list->otherCount != count)
+    }
+    SplitOutOfOrderFrames(&sort->frames, &sort->outOfOrder);
+    if (sort->frames.count + sort->outOfOrder.count != count) {
         AbortProgram();
-    SortFrames((KeyedArray*)&list->other);
-    MergeFrameLists((KeyedArray*)list, (KeyedArray*)&list->other);
-    FreeRuntimeMemory(list->other);
-    return list->items;
+    }
+    SortFrames(&sort->outOfOrder);
+    MergeFrameLists(&sort->frames, &sort->outOfOrder);
+    FreeRuntimeMemory(sort->outOfOrder.items);
+    return sort->frames.items;
 }
 
-/* Counts the frame descriptions of a block that have a common record and a start address. */
+/* The number of frame descriptions of functions in a list of records. */
 s32 CountFrameDescriptions(FrameDesc* desc)
 {
     s32 count = 0;
-    s32 length = desc->length;
 
-    /* The block ends at a record of length 0. */
-    if (length != 0) {
-        for (;;) {
-            if (desc->commonDelta != 0 && desc->codeStart)
-                count++;
-            desc = (FrameDesc*)((u8*)desc + length + FRAME_LENGTH_SIZE);
-            if (desc->length == 0)
-                break;
-            length = desc->length;
+    for (; desc->length != 0; desc = NEXT_FRAME_DESC(desc)) {
+        if (desc->commonDelta != 0 && desc->codeStart) {
+            count++;
         }
     }
     return count;
 }
 
-/* Appends a block's usable frame descriptions to a list and widens the lowest and highest code
- * address it has seen. */
-void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
+/* Adds the frame descriptions of functions in a list of records to a sort, and widens the code range to
+ * theirs. */
+void CollectFrameDescriptions(FrameDesc* desc, FrameSort* sort, u32* codeStart, u32* codeEnd)
 {
-    s32 lowest = *lo;
-    s32 highest = *hi;
-    while (cur->length != 0) {
-        if (cur->commonDelta != 0 && cur->codeStart) {
-            list->items[list->count++] = cur;
-            {
-                s32 start = (s32)cur->codeStart;
-                s32 end = start + cur->range;
-                if ((u32)start < (u32)lowest)
-                    lowest = start;
-                if ((u32)highest < (u32)end)
-                    highest = end;
+    u32 lowest = *codeStart;
+    u32 highest = *codeEnd;
+
+    for (; desc->length != 0; desc = NEXT_FRAME_DESC(desc)) {
+        if (desc->commonDelta != 0 && desc->codeStart) {
+            u32 start;
+            u32 end;
+            sort->frames.items[sort->frames.count++] = desc;
+            start = (u32)desc->codeStart;
+            end = start + desc->codeSize;
+            if (start < lowest) {
+                lowest = start;
+            }
+            if (end > highest) {
+                highest = end;
             }
         }
-        cur = (FrameDesc*)((u8*)cur + cur->length + FRAME_LENGTH_SIZE);
     }
-    *lo = lowest;
-    *hi = highest;
+    *codeStart = lowest;
+    *codeEnd = highest;
 }
 
-/* Counts and collects a registered block's frame descriptions, sorts them and stores the sorted
- * table with the code range it covers. */
-void SortFrameTable(FrameTable* self)
+/* Sorts a registered table for the search. */
+void SortFrameTable(FrameTable* table)
 {
     s32 count;
-    FrameDesc** block;
-    FrameList list;
+    FrameDesc** list;
+    FrameSort sort;
 
-    /* Count the descriptions: of every block of a list of blocks, or of the one block. */
-    if (self->sorted) {
-        block = self->sorted;
+    /* The table is either a list of lists of records, ended by NULL, or one list. */
+    if (table->sorted) {
+        list = table->sorted;
         count = 0;
-        while (*block) {
-            count += CountFrameDescriptions(*block);
-            block++;
+        while (*list) {
+            count += CountFrameDescriptions(*list);
+            list++;
         }
     } else {
-        count = CountFrameDescriptions(self->records);
+        count = CountFrameDescriptions(table->records);
     }
-    self->count = count;
-    /* Collect them into a list with the code range they cover, then sort the list. */
-    list.items = (FrameDesc**)AllocateRuntimeMemory(count << 2);
-    list.other = (FrameDesc**)AllocateRuntimeMemory(count << 2);
-    list.lo = 0xFFFFFFFF;
-    list.count = 0;
-    list.otherCount = 0;
-    list.hi = 0;
-    if (self->sorted) {
-        for (block = self->sorted; *block; block++) {
-            CollectFrameDescriptions(*block, &list, (s32*)&list.lo, &list.hi);
+    table->count = count;
+    sort.frames.items = (FrameDesc**)AllocateRuntimeMemory(count * sizeof(FrameDesc*));
+    sort.outOfOrder.items = (FrameDesc**)AllocateRuntimeMemory(count * sizeof(FrameDesc*));
+    sort.codeStart = 0xFFFFFFFF;
+    sort.frames.count = 0;
+    sort.outOfOrder.count = 0;
+    sort.codeEnd = 0;
+    if (table->sorted) {
+        for (list = table->sorted; *list; list++) {
+            CollectFrameDescriptions(*list, &sort, &sort.codeStart, &sort.codeEnd);
         }
     } else {
-        CollectFrameDescriptions(self->records, &list, (s32*)&list.lo, &list.hi);
+        CollectFrameDescriptions(table->records, &sort, &sort.codeStart, &sort.codeEnd);
     }
-    self->sorted = SortCollectedFrames(&list, count);
-    self->start = list.lo;
-    self->end = list.hi;
+    table->sorted = SortCollectedFrames(&sort, count);
+    table->codeStart = sort.codeStart;
+    table->codeEnd = sort.codeEnd;
 }
 
-/* Finds the frame description holding a code address: picks the registered block covering it
- * (building its index on first use), then binary-searches its sorted table. */
+/* The frame description of the function that holds a code address, or NULL. */
 FrameDesc* FindFrameDescription(void* pc)
 {
     FrameTable* table;
@@ -355,66 +310,67 @@ FrameDesc* FindFrameDescription(void* pc)
 
     LockFrameTables(&g_frameTableLock);
     for (table = g_frameTableList; table; table = table->next) {
-        if (table->start == 0)
+        if (table->codeStart == 0) {
             SortFrameTable(table);
-        if ((u32)pc >= table->start && (u32)pc < table->end)
+        }
+        if ((u32)pc >= table->codeStart && (u32)pc < table->codeEnd) {
             break;
+        }
     }
     UnlockFrameTables(&g_frameTableLock);
-    if (!table)
+    if (!table) {
         return NULL;
+    }
 
-    /* Binary search of the sorted descriptions by code range. */
     lo = 0;
     hi = table->count;
     while (lo < hi) {
         mid = (lo + hi) / 2;
         desc = table->sorted[mid];
-        if (pc < desc->codeStart)
+        if (pc < desc->codeStart) {
             hi = mid;
-        else if ((u32)pc >= (u32)desc->codeStart + desc->range)
+        } else if ((u32)pc >= (u32)desc->codeStart + desc->codeSize) {
             lo = mid + 1;
-        else
+        } else {
             return desc;
+        }
     }
     return NULL;
 }
 
-/* Reads a frame description's common record: its augmentation string, handler data, code and data
- * alignment and return column, and returns where its instructions start; 0 for an unknown
- * augmentation. */
+/* Reads the common record of a description. Returns its instructions, or NULL for a record of an unknown
+ * kind. */
 u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
 {
-    CommonRecord* common = (CommonRecord*)((char*)&desc->commonDelta - desc->commonDelta);
+    CommonRecord* common = COMMON_RECORD_OF(desc);
     u8* cursor;
-    u32 len;
+    u32 length;
 
     info->augmentation = common->augmentation;
-    if (CompareStrings(info->augmentation, "") != 0 &&
-        CompareStrings(info->augmentation, "eh") != 0 &&
-        info->augmentation[0] != 'z') {
+    if (CompareStrings(info->augmentation, "") != 0
+        && CompareStrings(info->augmentation, "eh") != 0
+        && info->augmentation[0] != 'z') {
         return NULL;
     }
     cursor = (u8*)info->augmentation + GetStringLength(info->augmentation) + 1;
     if (CompareStrings(info->augmentation, "eh") == 0) {
-        info->handlerData = (void*)((UnalignedWord*)cursor)->value;
+        info->handlerTable = (void*)LOAD_WORD(cursor);
         cursor += 4;
     } else {
-        info->handlerData = NULL;
+        info->handlerTable = NULL;
     }
     cursor = ReadUnsignedLeb128(cursor, (u32*)&info->codeAlign);
     cursor = ReadSignedLeb128(cursor, &info->dataAlign);
-    info->returnColumn.word = *cursor++;
+    info->returnRegister = *cursor++;
     if (info->augmentation[0] == 'z') {
-        cursor = ReadUnsignedLeb128(cursor, &len);
-        cursor += len;
+        cursor = ReadUnsignedLeb128(cursor, &length);
+        cursor += length;
     }
     return cursor;
 }
 
-/* Runs one unwind instruction (advance the location, record a register saved at an offset, set
- * the frame address rule, push or pop the rule state) on an unwind state and returns the next
- * instruction. */
+/* Runs one instruction on a state. *pc is the address the state is for; an instruction that changes it
+ * ends the instructions of the address before. Returns the next instruction. */
 u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
 {
     s32 offset;
@@ -422,28 +378,27 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
     u32 reg2;
     u8 op = *insn++;
 
-    /* The opcodes with an operand in their low six bits: advance the location, a register saved
-     * at an offset. The test for restore is never reached, its advance bit being tested first. */
+    /* Bug: CFA_RESTORE holds the bits of CFA_ADVANCE_LOC and is taken for it. */
     if (op & CFA_ADVANCE_LOC) {
         *pc += (op & CFA_OPERAND_MASK) * info->codeAlign;
     } else if (op & CFA_OFFSET) {
         reg = op & CFA_OPERAND_MASK;
         insn = ReadUnsignedLeb128(insn, (u32*)&offset);
         offset *= info->dataAlign;
-        work->state.how[reg] = UNWIND_RULE_OFFSET;
+        work->state.rule[reg] = UNWIND_IN_FRAME;
         work->state.value[reg] = offset;
     } else if (op & CFA_RESTORE) {
         reg = op & CFA_OPERAND_MASK;
-        work->state.how[reg] = UNWIND_RULE_SAME;
+        work->state.rule[reg] = UNWIND_UNCHANGED;
     } else {
         switch (op) {
         case CFA_NOP:
             break;
         case CFA_SET_LOC:
-            *pc = ((UnalignedWord*)insn)->value;
+            *pc = LOAD_WORD(insn);
             insn += 4;
             break;
-        case CFA_ADVANCE_LOC1: /* advance the location by a byte, a half-word, a word */
+        case CFA_ADVANCE_LOC1:
             *pc += *insn;
             insn += 1;
             break;
@@ -452,38 +407,38 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
             insn += 2;
             break;
         case CFA_ADVANCE_LOC4:
-            *pc += ((UnalignedWord*)insn)->value;
+            *pc += LOAD_WORD(insn);
             insn += 4;
             break;
-        case CFA_OFFSET_EXTENDED: /* the register as an operand */
+        case CFA_OFFSET_EXTENDED:
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
             offset *= info->dataAlign;
-            work->state.how[reg] = UNWIND_RULE_OFFSET;
+            work->state.rule[reg] = UNWIND_IN_FRAME;
             work->state.value[reg] = offset;
             break;
-        case CFA_RESTORE_EXTENDED: /* back to the rule of no change */
+        case CFA_RESTORE_EXTENDED:
             insn = ReadUnsignedLeb128(insn, &reg);
-            work->state.how[reg] = UNWIND_RULE_SAME;
+            work->state.rule[reg] = UNWIND_UNCHANGED;
             break;
-        case CFA_UNDEFINED: /* no record */
+        case CFA_UNDEFINED:
         case CFA_SAME_VALUE:
             break;
         case CFA_REGISTER:
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, &reg2);
-            work->state.how[reg] = UNWIND_RULE_REGISTER;
+            work->state.rule[reg] = UNWIND_IN_REGISTER;
             work->state.value[reg] = reg2;
             break;
         case CFA_DEF_CFA:
             insn = ReadUnsignedLeb128(insn, &reg);
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
-            work->state.cfaColumn = reg;
+            work->state.cfaRegister = reg;
             work->state.cfaOffset = offset;
             break;
         case CFA_DEF_CFA_REGISTER:
             insn = ReadUnsignedLeb128(insn, &reg);
-            work->state.cfaColumn = reg;
+            work->state.cfaRegister = reg;
             break;
         case CFA_DEF_CFA_OFFSET:
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
@@ -501,15 +456,15 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
             FreeRuntimeMemory(copy);
             break;
         }
-        case CFA_GNU_WINDOW_SAVE: /* registers 16 to 31 at consecutive words */
+        case CFA_GNU_WINDOW_SAVE:   /* a register window: 16 to 31, in consecutive words */
             for (reg = 16; reg < 32; reg++) {
-                work->state.how[reg] = UNWIND_RULE_OFFSET;
+                work->state.rule[reg] = UNWIND_IN_FRAME;
                 work->state.value[reg] = (reg - 16) * 4;
             }
             break;
         case CFA_GNU_ARGS_SIZE:
             insn = ReadUnsignedLeb128(insn, (u32*)&offset);
-            work->state.cfaReg = offset;
+            work->state.argsSize = offset;
             break;
         default:
             AbortProgram();
@@ -519,21 +474,19 @@ u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc)
     return insn;
 }
 
-/* Adds an object's frame information to the runtime's list g_frameTableList
- * (RegisterProgramFrameInfo calls it at startup). */
-void RegisterFrameInfo(void* begin, FrameTable* table)
+/* Registers a list of lists of frame descriptions; `table` is the runtime's record of it. */
+void RegisterFrameInfo(void* lists, FrameTable* table)
 {
-    table->records = begin;
-    table->start = table->end = 0;
+    table->records = lists;
+    table->codeStart = table->codeEnd = 0;
     table->count = 0;
     table->next = g_frameTableList;
     g_frameTableList = table;
-    table->sorted = (FrameDesc**)begin;
+    table->sorted = (FrameDesc**)lists;
 }
 
-/* Removes an object's frame information from the runtime's list g_frameTableList, freeing its sorted
- * table, and aborts when it is not there (ReleaseProgramFrameInfo calls it at exit). */
-FrameTable* DeregisterFrameInfo(void* begin)
+/* Takes a registered list back, and returns the record of it. */
+FrameTable* DeregisterFrameInfo(void* lists)
 {
     FrameTable** slot = &g_frameTableList;
     FrameTable* table;
@@ -541,10 +494,11 @@ FrameTable* DeregisterFrameInfo(void* begin)
     if (g_frameTableList) {
         do {
             table = *slot;
-            if (table->records == begin) {
+            if (table->records == lists) {
                 *slot = table->next;
-                if (table->start != 0)
+                if (table->codeStart != 0) {
                     FreeRuntimeMemory(table->sorted);
+                }
                 return table;
             }
             slot = &table->next;
@@ -553,11 +507,12 @@ FrameTable* DeregisterFrameInfo(void* begin)
     AbortProgram();
 }
 
-/* Finds the frame description of a code address and runs its unwind instructions into a state
- * record (the throw and rethrow entries call it). */
+/* Reads how to undo the frame of the function that holds an address, at that address. Returns `out`, or
+ * NULL when the function has no frame description. */
 UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
 {
     FrameDesc* desc;
+    CommonRecord* common;
     u8* insn;
     u8* end;
     void* pc;
@@ -565,70 +520,68 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
     UnwindWork work;
 
     desc = FindFrameDescription(target);
-    if (!desc)
+    if (!desc) {
         return NULL;
+    }
     insn = ParseCommonFrameRecord(desc, &info);
-    if (!insn)
+    if (!insn) {
         return NULL;
+    }
 
     FillMemory(&work, 0, sizeof(work));
-    work.state.returnColumn = info.returnColumn.column;
-    work.state.handlerData = info.handlerData;
+    work.state.returnRegister = info.returnRegister;
+    work.state.handlerTable = info.handlerTable;
 
-    {
-        CommonRecord* common = (CommonRecord*)((char*)&desc->commonDelta - desc->commonDelta);
-        end = (u8*)common + common->length + FRAME_LENGTH_SIZE;
-    }
-    /* The common record's initial instructions, then the description's own up to the target
-     * address. */
-    while (insn < end)
+    /* The common instructions, for the function's start. */
+    common = COMMON_RECORD_OF(desc);
+    end = (u8*)common + common->length + FRAME_LENGTH_SIZE;
+    while (insn < end) {
         insn = RunUnwindInstruction(insn, &work, &info, NULL);
+    }
 
+    /* The function's own, up to the address. */
     insn = (u8*)(desc + 1);
     if (info.augmentation[0] == 'z') {
-        u32 skip;
-        insn = ReadUnsignedLeb128(insn, &skip);
-        insn += skip;
+        u32 length;
+        insn = ReadUnsignedLeb128(insn, &length);
+        insn += length;
     }
-
     end = (u8*)desc + desc->length + FRAME_LENGTH_SIZE;
     pc = desc->codeStart;
-    while (insn < end && pc <= target)
+    while (insn < end && pc <= target) {
         insn = RunUnwindInstruction(insn, &work, &info, (u32*)&pc);
+    }
 
     *out = work.state;
     return out;
 }
 
-/* Moves the frame descriptions that break the key order out of an array into a second one and
- * closes the gaps. */
-void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out)
+/* Moves the descriptions that are out of order from an array to another, in linear time: it keeps a chain
+ * of those in order so far, and one lower than the chain's end pushes out those above it. */
+void SplitOutOfOrderFrames(FrameArray* frames, FrameArray* outOfOrder)
 {
-    u32 count = self->count;
-    u32 next[count];
-    u32 head = FRAME_CHAIN_END;
+    u32 count = frames->count;
+    u32 previous[count];
+    u32 last = FRAME_CHAIN_END;
     u32 i;
-    u32 cur;
-    /* Keep a chain of the records still in order (each linked to the last one not above it);
-     * a record lower than the chain's head pushes those above it out to the second array. */
+    u32 k;
+
     for (i = 0; i < count; i++) {
-        for (cur = head; cur != FRAME_CHAIN_END; cur = next[cur]) {
-            KeyedElem* elem = self->data[i];
-            KeyedElem* earlier = self->data[cur];
-            if (elem->key - earlier->key >= 0) break;
-            out->data[out->count++] = self->data[cur];
-            self->data[cur] = NULL;
+        for (k = last; k != FRAME_CHAIN_END; k = previous[k]) {
+            if (CompareFrames(frames->items[i], frames->items[k]) >= 0) {
+                break;
+            }
+            outOfOrder->items[outOfOrder->count++] = frames->items[k];
+            frames->items[k] = NULL;
         }
-        head = i;
-        next[i] = cur;
+        last = i;
+        previous[i] = k;
     }
-    /* Close the gaps the moved records left. */
-    cur = 0;
+    k = 0;
     for (i = 0; i < count; i++) {
-        KeyedElem* elem = self->data[i];
-        if (elem) {
-            self->data[cur++] = elem;
+        if (frames->items[i]) {
+            frames->items[k++] = frames->items[i];
         }
     }
-    self->count = cur;
+    frames->count = k;
 }

@@ -1,62 +1,48 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's second patch installer: file-local copies of the system call stubs 0x74,
-// 0x5A and 0x5B (SetSystemCallHandlerForLaunchPatch, CopyIntoKernelForLaunchPatch,
-// FindHandlerForLaunchPatch, in assembly), which only InstallLaunchPatch calls; the word
-// copy CopyWordsForLaunchPatch that the table g_launchPatchCalls hands the kernel;
-// IsLaunchPatchNeeded, which checks a field of a kernel word through the stubs 0x4B and
-// 0x4A; and the installer InstallLaunchPatch, which, when that check passes, copies the code
-// g_launchPatchCode to 0x80074000 and sets the handlers g_launchPatchCalls lists.
-// Its data is the code and the table.
+// The kernel library's patch of the kernel's start of a program, for the oldest consoles.
 #include "common.h"
 #include "syscall_patch_slot.h"
 #include "kernel_calls.h"
 
-// The system configuration as ReadSystemConfig and WriteSystemConfig read and write it here: its
-// first word. PAL's src/eu/only/sdk/system_configuration.c gives the record four words
-// (SystemConfig); IsLaunchPatchNeeded's frame holds this word alone, which a four-word
-// record does not give.
-struct ConfigWord { u32 value; };
+// Where the patch goes in the kernel's memory.
+#define LAUNCH_PATCH_CODE_ADDRESS 0x80074000
 
-extern "C" void SetSystemCallHandlerForLaunchPatch(s32 number, s32 handler);
-extern "C" void CopyIntoKernelForLaunchPatch(s32 dst, void* src, s32 bytes);
-extern "C" s32 FindHandlerForLaunchPatch(s32 key);
+// The "system call" that starts a program: an index before the table of system calls, which makes the
+// kernel store into its own code. The patch gives a jump to its routine for it, not an address.
+#define SYSCALL_LAUNCH_PROGRAM ((s32)0xFFFFC402)
 
-// Copies bytes / 4 words from src to dst and returns 0; the second patch installer installs it as
-// system call 0x5A and copies its code through it.
-s32 CopyWordsForLaunchPatch(s32* dst, s32* src, u32 bytes)
+// This file's own stubs (src/asm/patch_installer_2.s).
+extern "C" void SetSystemCallHandlerForLaunchPatch(s32 number, u32 handler);
+extern "C" void CopyIntoKernelForLaunchPatch(u32 dst, void* src, s32 size);
+extern "C" u32 FindHandlerForLaunchPatch(s32 number);
+
+// Copies size bytes of words; the handler of SYSCALL_COPY_KERNEL_WORDS. Returns 0.
+s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)
 {
-    u32 wordCount = bytes >> 2;
+    u32 wordCount = size >> 2;
     for (u32 i = 0; i < wordCount; i++) {
         *dst++ = *src++;
     }
     return 0;
 }
 
-// The 3-bit field of the system configuration word IsLaunchPatchNeeded probes (bits 13-15).
-#define CONFIG_PROBED_FIELD_SHIFT 13
-#define CONFIG_PROBED_FIELD_MASK 7
-
-// Writes the system configuration word back with its bits 13 to 15 set to 1 (WriteSystemConfig),
-// reads it again (ReadSystemConfig), restores the original and returns whether the field came
-// back 0, i.e. the kernel ignores it and wants the patch [inference] (InstallLaunchPatch's
-// test).
+// Whether the console is one of the oldest: their kernel does not keep the format of its settings.
+// The settings are put back as they were.
 s32 IsLaunchPatchNeeded(void)
 {
-    ConfigWord original;
-    ConfigWord probe;
-    ReadSystemConfig(&original.value);
-    probe.value = (original.value & ~(CONFIG_PROBED_FIELD_MASK << CONFIG_PROBED_FIELD_SHIFT))
-                | (1 << CONFIG_PROBED_FIELD_SHIFT);
-    WriteSystemConfig(&probe.value);
-    ReadSystemConfig(&probe.value);
-    WriteSystemConfig(&original.value);
-    return ((probe.value >> CONFIG_PROBED_FIELD_SHIFT) & CONFIG_PROBED_FIELD_MASK) == 0;
+    SystemConfig original;
+    SystemConfig probe;
+    ReadSystemConfig(&original);
+    probe = original;
+    probe.format = 1;
+    WriteSystemConfig(&probe);
+    ReadSystemConfig(&probe);
+    WriteSystemConfig(&original);
+    return (s32)probe.format == 0;
 }
 
-// The patch's code, copied to 0x80074000. Its first routine, which system call 0x5B is pointed
-// at, makes a call of its own, then looks a key up in the five (key, handler) pairs at
-// 0x80074780 and returns the handler, or 0; for the key 0xFFFFC402 it returns a jal instruction
-// to the handler (0x0C000000 with the handler's word address) instead.
+// The patch, linked at LAUNCH_PATCH_CODE_ADDRESS. It begins with the handler of
+// SYSCALL_FIND_PATCHED_HANDLER and ends with the numbers and handlers that one looks through.
 u32 g_launchPatchCode[] = {
     0x27BDFFE0, 0x24050026, 0xFFB00000, 0x0080802D, 0xFFBF0010, 0x3C048007, 0x0C01D07A, 0x24844700,
     0x3C028007, 0x3C05FFFF, 0x3C0603FF, 0x3C070C00, 0x24434780, 0x0000202D, 0x34A5C402, 0x34C6FFFF,
@@ -122,32 +108,23 @@ u32 g_launchPatchCode[] = {
     0xFFFFC402, 0x80074498
 };
 
-// The kernel address the installer's code is copied to (g_launchPatchCalls' second entry).
-#define SECOND_PATCH_CODE_ADDRESS 0x80074000
-
 SyscallPatchSlot g_launchPatchCalls[] = {
-    { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyWordsForLaunchPatch },
-    { SYSCALL_FIND_PATCHED_HANDLER, SECOND_PATCH_CODE_ADDRESS },
-    { (s32)0xFFFFC402, 0 },
+    { SYSCALL_COPY_KERNEL_WORDS, (u32)CopyWordsForLaunchPatch },
+    { SYSCALL_FIND_PATCHED_HANDLER, LAUNCH_PATCH_CODE_ADDRESS },
+    { SYSCALL_LAUNCH_PROGRAM, 0 },
 };
 
-// When IsLaunchPatchNeeded passes, copies g_launchPatchCode to 0x80074000 and sets the
-// system calls g_launchPatchCalls lists (InitKernelLibrary calls it): first the word copy
-// as system call 0x5A, used to copy the code, then the code itself as 0x5B, and last the remaining
-// entries, each set to what system call 0x5B gives for its key.
+// Installs the patch on a console that needs it.
 void InstallLaunchPatch(void)
 {
-    SyscallPatchSlot* slot;
     if (IsLaunchPatchNeeded()) {
-        SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[0].key, g_launchPatchCalls[0].value);
-        CopyIntoKernelForLaunchPatch(SECOND_PATCH_CODE_ADDRESS, g_launchPatchCode, sizeof(g_launchPatchCode));
+        SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[0].number, g_launchPatchCalls[0].handler);
+        CopyIntoKernelForLaunchPatch(LAUNCH_PATCH_CODE_ADDRESS, g_launchPatchCode, sizeof(g_launchPatchCode));
         SyncCache(CACHE_WRITE_BACK_DATA);
         SyncCache(CACHE_INVALIDATE_INSTRUCTIONS);
-        SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[1].key, g_launchPatchCalls[1].value);
-        // The remaining entries (one)
-        slot = &g_launchPatchCalls[2];
-        for (u32 i = 2; i < 3; i++, slot++) {
-            SetSystemCallHandlerForLaunchPatch(slot->key, FindHandlerForLaunchPatch(slot->key));
+        SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[1].number, g_launchPatchCalls[1].handler);
+        for (u32 i = 2; i < ARRAY_COUNT(g_launchPatchCalls); i++) {
+            SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[i].number, FindHandlerForLaunchPatch(g_launchPatchCalls[i].number));
         }
     }
 }

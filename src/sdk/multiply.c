@@ -1,11 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The 64-bit product of a long long multiply, the runtime helper such multiplies call. The low
- * halves multiply with MUL_WIDE (include/mul_wide.h), as the division files do. */
+/* The runtime's 64-bit multiplication. */
 #include "mul_wide.h"
 #include "halves.h"
 
-/* The 64-bit product: the full 64-bit product of the two low words plus the two cross products
- * added into the high word. */
+/* The low 64 bits of the product, which are the same for signed and unsigned numbers. */
 s64 MultiplySigned64(s64 a, s64 b)
 {
     Halves aHalves, bHalves, product;

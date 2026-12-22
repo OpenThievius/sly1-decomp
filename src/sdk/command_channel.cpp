@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's small calls SetUpTlb to SignalProcess (TerminateProgram runs the TLB
-// set-up SetUpTlbForMemory through SetUpTlb, then the system call stub 4, ExitProgramSyscall) and
-// the request PrintToDebugConsole, then the command channel to the IOP: InitCommandChannel sets it
-// up once (the flag g_commandChannelReady: the control record g_commandChannel, the table of 32
-// handler slots g_commandSystemHandlers and the 32 words g_commandChannelWords, the receive buffers
-// g_commandReceiveBuffer and g_unusedCommandBuffer, the interrupt handler
-// HandleCommandInterrupt), SetCommandHandler and ClearCommandHandler set and clear a command's
-// handler, and SendCommandPacket (through SendCommand and SendCommandFromInterrupt) sends a packet
-// by DMA. WriteBackDataCacheRange is written in assembly.
+// The kernel library's program and signal calls, its debug console, and the command channel: the
+// EE and the IOP send each other small counted packets by DMA, and an interrupt handler runs the
+// function installed for each packet that arrives. The remote calls (remote_call.cpp) and the
+// disc, file and memory card clients are built on it.
 #include "common.h"
 #include "system.h"
 #include "functions/system_calls.h"
@@ -20,34 +15,15 @@
 #include "kernel_calls.h"
 #include "link_symbols.h"
 
-// A command number's top bit: set for the channel's own system commands (their slot number in the
-// low bits), clear for the user commands the remote-call layer installs.
-#define COMMAND_SYSTEM 0x80000000
-#define COMMAND_SYSTEM_SET_IOP_ADDRESS 0   // StoreIopChannelAddress
-#define COMMAND_SYSTEM_SET_WORD 1          // StoreChannelWord
 #define COMMAND_SYSTEM_SLOT_COUNT 32
 #define COMMAND_CHANNEL_WORD_COUNT 32
-// The two commands InitCommandChannel sends the IOP [inference: their meaning from the two paths
-// that send them]: the IOP's channel already known, or the first contact with the receive buffer.
-#define COMMAND_ANNOUNCE (COMMAND_SYSTEM | 0)
-#define COMMAND_INIT_CHANNEL (COMMAND_SYSTEM | 2)
-
-// The IOP registers ReadIopRegister and WriteIopRegister reach: 2 holds the IOP's channel address
-// once it publishes it, 4 the IOP's flags, and the top-bit ones are kept across an EE restart
-// (InitCommandChannel reads the first back to reuse the IOP's address).
-#define IOP_REGISTER_IOP_ADDRESS 2
-#define IOP_REGISTER_IOP_FLAGS 4
-#define IOP_FLAG_CHANNEL_READY 0x20000
-#define IOP_REGISTER_SAVED_IOP_ADDRESS 0x80000000
-#define IOP_REGISTER_SAVED_EE_ADDRESS 0x80000001
+#define COMMAND_NUMBER(command) ((command) & ~COMMAND_SYSTEM)   // a command's index in its handler table
 
 // The packet sizes SendCommandPacket accepts, and its flags.
 #define COMMAND_PACKET_MIN_SIZE 16
 #define COMMAND_PACKET_MAX_SIZE 112
-#define SEND_FROM_INTERRUPT 1             // start the DMA with the interrupt-handler call
+#define SEND_FROM_INTERRUPT 1             // start the DMA with the interrupt handlers' call
 #define SEND_WRITE_BACK_DATA 4            // write the data back from the cache first
-// The mode word of the packet's transfer [inference: the IOP is told of its arrival].
-#define DMA_TRANSFER_MODE_PACKET 0x44
 
 // The kernel debug service's request that prints a line.
 #define DEBUG_SERVICE_PRINT 0x10
@@ -58,77 +34,72 @@ struct HandlerSlot {
     void* arg;
 };
 
-// The channel's control record: the receive buffers' uncached addresses, the IOP's address, the
-// system and user handler tables, the table of words, and two words no code reads (its label
-// is 0x28 bytes).
+// The channel's control record. Its address is given to the IOP.
 struct CommandChannel {
-    u32 buffer;
-    u32 buffer2;
-    s32 iop;
-    HandlerSlot* system;
-    s32 systemCount;
-    HandlerSlot* user;
-    s32 userCount;
-    s32* words;
-    s32 reserved[2];      // never written or read
+    u32 receiveBuffer;          // uncached address of g_commandReceiveBuffer
+    u32 unusedBuffer;           // uncached address of g_unusedCommandBuffer
+    s32 iopReceiveBuffer;       // where packets for the IOP go
+    HandlerSlot* systemHandlers;
+    s32 systemHandlerCount;
+    HandlerSlot* userHandlers;
+    s32 userHandlerCount;
+    s32* words;                 // what the IOP stored with COMMAND_SET_WORD
+    s32 reserved[2];
 };
 
-// The request InitCommandChannel sends the IOP: the header and the receive buffer's address.
-struct ChannelRequest {
+// The packet of COMMAND_SET_ADDRESS and COMMAND_INIT: the header and the EE's receive buffer.
+struct ChannelAddressPacket {
     CommandPacketHeader header;
-    void* buffer;
+    void* receiveBuffer;
 };
 
-// A two-word record whose second word points at the heap's base (ClearHeapBaseRecordWord).
+// The heap's record: a word cleared when the IOP comes back from a reset, and the heap's base.
 struct HeapBaseRecord { s32 word; void* heapBase; };
 
 // A quadword, moved with lq and sq.
 typedef unsigned int Quadword __attribute__((mode(TI)));
 
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
-static s32 g_commandChannelReady[] = { 0, 0 };
+static s32 g_commandChannelReady = 0;
 
 static u8 g_commandReceiveBuffer[128];
 static u8 g_unusedCommandBuffer[64];
-static ChannelRequest g_channelAddressPacket;
+static ChannelAddressPacket g_channelAddressPacket;
 static s32 g_commandDmaHandlerId;
 static CommandChannel g_commandChannel;
-static HandlerSlot g_commandSystemHandlers[32];
-static s32 g_commandChannelWords[32];
+static HandlerSlot g_commandSystemHandlers[COMMAND_SYSTEM_SLOT_COUNT];
+static s32 g_commandChannelWords[COMMAND_CHANNEL_WORD_COUNT];
 
-// Runs the kernel's TLB set-up (SetUpTlbForMemory); TerminateProgram and the exit path call it
-// before leaving.
+// Sets the TLB up for the machine's memory.
 void SetUpTlb(void)
 {
     SetUpTlbForMemory();
 }
 
-// Ends the program with a status: the TLB set-up first, then the kernel's exit call.
+// Ends the program with a status.
 extern "C" void TerminateProgram(s32 status)
 {
     SetUpTlb();
     ExitProgramSyscall(status);
 }
 
-// Clears the first word of a two-word record whose second word points at the heap's base
-// (g_heapBase, above the main thread's stack); nothing reads that word, and IsIopResetDone calls
-// this when the IOP has come back from a reset.
+// Clears the heap record's word, once the IOP is back from a reset.
 void ClearHeapBaseRecordWord(void)
 {
     g_heapBaseRecord.word = 0;
 }
 
-// The program's process id: the program is the only process.
+// The program is the only process.
 #define PROGRAM_PROCESS_ID 1
 
-// The program's process id (PROGRAM_PROCESS_ID).
+// The program's process id.
 extern "C" s32 GetProcessId(void)
 {
     return PROGRAM_PROCESS_ID;
 }
 
-// Sends a signal to a process (SendSignalFor): signaling the program terminates it with
-// the signal as its status; any other process id does nothing. Returns 0.
+// Sends a signal to a process: the program ends with the signal as its status, any other process
+// id does nothing. Returns 0.
 extern "C" s32 SignalProcess(s32 processId, s32 signal)
 {
     if (processId == PROGRAM_PROCESS_ID) {
@@ -137,58 +108,48 @@ extern "C" s32 SignalProcess(s32 processId, s32 signal)
     return 0;
 }
 
-// Hands a NUL-terminated line to the kernel's debug service (its print request, the pointer passed
-// by address); BufferOutputChar calls it when a line is complete.
+// Prints a line through the kernel's debug service, which takes the pointer by address.
 void PrintToDebugConsole(const u8* text)
 {
     CallDebugService(DEBUG_SERVICE_PRINT, &text);
 }
 
-// Command handler for system command 1: stores the packet's value into the channel's table of 32
-// words at the packet's index; the IOP uses these to pass numbers to the EE.
+// The handler of COMMAND_SET_WORD.
 void StoreChannelWord(CommandPacket* packet, CommandChannel* channel)
 {
     channel->words[packet->index] = packet->value;
 }
 
-// Command handler for system command 0: stores the IOP's address of its channel (the packet's index
-// word) in the channel record, where SendCommandPacket takes its DMA destination from.
+// The handler of COMMAND_SET_ADDRESS: where SendCommandPacket sends its packets from now on.
 void StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel)
 {
-    channel->iop = packet->index;
+    channel->iopReceiveBuffer = packet->index;
 }
 
-// The command channel's word at an index (0 to 31), as the IOP last stored it with command 1;
-// InitRemoteCalls reads one.
+// The word at an index (0 to 31) of the channel's table, as the IOP last stored it.
 s32 GetChannelWord(s32 index)
 {
     return g_commandChannelWords[index];
 }
 
-// Sets up the command channel to the IOP, once (a flag guards it, tested with interrupts off):
-// clears the handler table and the 32 words, installs handlers for system commands 0 and 1, clears
-// the SIF0 DMA channel's interrupt state, arms the receive chain, installs HandleCommandInterrupt
-// on that channel's DMA cause, and then either reuses the IOP's address when it is already known
-// (sending COMMAND_ANNOUNCE) or waits for the IOP to publish it, writes both addresses back
-// through the IOP registers and sends COMMAND_INIT_CHANNEL with the receive buffer's address.
+// Sets up the command channel to the IOP; later calls do nothing. Waits for the IOP's side to come
+// up unless an earlier program already met it.
 void InitCommandChannel(void)
 {
     s32 i;
     DisableInterrupts();
-    if (g_commandChannelReady[0] != 0) {
+    if (g_commandChannelReady != 0) {
         EnableInterrupts();
         return;
     }
-    g_commandChannelReady[0] = 1;
-    // The control record, with uncached addresses of the receive buffers, and the system handlers
-    // for commands 0 and 1.
-    g_commandChannel.buffer = (u32)g_commandReceiveBuffer | EE_UNCACHED;
-    g_commandChannel.buffer2 = (u32)g_unusedCommandBuffer | EE_UNCACHED;
-    g_commandChannel.systemCount = COMMAND_SYSTEM_SLOT_COUNT;
-    g_commandChannel.iop = 0;
-    g_commandChannel.system = g_commandSystemHandlers;
-    g_commandChannel.user = NULL;
-    g_commandChannel.userCount = 0;
+    g_commandChannelReady = 1;
+    g_commandChannel.receiveBuffer = (u32)g_commandReceiveBuffer | EE_UNCACHED;
+    g_commandChannel.unusedBuffer = (u32)g_unusedCommandBuffer | EE_UNCACHED;
+    g_commandChannel.systemHandlerCount = COMMAND_SYSTEM_SLOT_COUNT;
+    g_commandChannel.iopReceiveBuffer = 0;
+    g_commandChannel.systemHandlers = g_commandSystemHandlers;
+    g_commandChannel.userHandlers = NULL;
+    g_commandChannel.userHandlerCount = 0;
     g_commandChannel.words = g_commandChannelWords;
     for (i = 0; i < COMMAND_SYSTEM_SLOT_COUNT; i++) {
         g_commandSystemHandlers[i].handler = NULL;
@@ -197,119 +158,104 @@ void InitCommandChannel(void)
     for (i = 0; i < COMMAND_CHANNEL_WORD_COUNT; i++) {
         g_commandChannelWords[i] = 0;
     }
-    g_commandSystemHandlers[COMMAND_SYSTEM_SET_IOP_ADDRESS].handler = StoreIopChannelAddress;
-    g_commandSystemHandlers[COMMAND_SYSTEM_SET_WORD].handler = StoreChannelWord;
-    g_commandSystemHandlers[COMMAND_SYSTEM_SET_IOP_ADDRESS].arg = &g_commandChannel;
-    g_commandSystemHandlers[COMMAND_SYSTEM_SET_WORD].arg = &g_commandChannel;
+    g_commandSystemHandlers[COMMAND_NUMBER(COMMAND_SET_ADDRESS)].handler = StoreIopChannelAddress;
+    g_commandSystemHandlers[COMMAND_NUMBER(COMMAND_SET_WORD)].handler = StoreChannelWord;
+    g_commandSystemHandlers[COMMAND_NUMBER(COMMAND_SET_ADDRESS)].arg = &g_commandChannel;
+    g_commandSystemHandlers[COMMAND_NUMBER(COMMAND_SET_WORD)].arg = &g_commandChannel;
     EnableInterrupts();
-    // Clear the DMA channel's pending interrupt, arm the receive chain unless it is running, and
+    // Clear the receiving DMA channel's pending interrupt, arm the channel unless it is running, and
     // take its interrupt.
-    SyncCache(0);
-    if ((*(volatile u32*)DMA_STAT & (1 << DMA_CHANNEL_FROM_SIF0)) != 0) {
-        *(volatile u32*)DMA_STAT = 1 << DMA_CHANNEL_FROM_SIF0;
+    SyncCache(CACHE_WRITE_BACK_DATA);
+    if ((EE_REGISTER(DMA_STAT) & (1 << DMA_CHANNEL_FROM_SIF0)) != 0) {
+        EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_FROM_SIF0;
     }
-    if ((*(volatile u32*)DMA_FROM_SIF0_CHCR & DMA_CHCR_STR) == 0) {
+    if ((EE_REGISTER(DMA_FROM_SIF0_CHCR) & DMA_CHCR_STR) == 0) {
         ArmIopDmaChain();
     }
     g_commandDmaHandlerId = AddDmaHandler(DMA_CHANNEL_FROM_SIF0, (void*)HandleCommandInterrupt, 0);
     EnableDmaInterrupt(DMA_CHANNEL_FROM_SIF0);
-    // When the IOP's address is already in its register, reuse it and announce ourselves...
-    g_commandChannel.iop = ReadIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS);
-    if (g_commandChannel.iop != 0) {
-        g_channelAddressPacket.buffer = g_commandReceiveBuffer;
-        SendCommand(COMMAND_ANNOUNCE, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
+    // An IOP that an earlier program met only needs this program's receive buffer.
+    g_commandChannel.iopReceiveBuffer = ReadIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS);
+    if (g_commandChannel.iopReceiveBuffer != 0) {
+        g_channelAddressPacket.receiveBuffer = g_commandReceiveBuffer;
+        SendCommand(COMMAND_SET_ADDRESS, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
         return;
     }
-    // ...otherwise wait for the IOP to publish it, and give it ours.
+    // Otherwise wait for its receive buffer's address, keep it, and announce this side.
     while ((ReadIopRegister(IOP_REGISTER_IOP_FLAGS) & IOP_FLAG_CHANNEL_READY) == 0) {
     }
-    g_commandChannel.iop = ReadIopRegister(IOP_REGISTER_IOP_ADDRESS);
-    WriteIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS, g_commandChannel.iop);
+    g_commandChannel.iopReceiveBuffer = ReadIopRegister(IOP_REGISTER_IOP_ADDRESS);
+    WriteIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS, g_commandChannel.iopReceiveBuffer);
     WriteIopRegister(IOP_REGISTER_SAVED_EE_ADDRESS, (u32)&g_commandChannel);
-    g_channelAddressPacket.buffer = g_commandReceiveBuffer;
-    g_channelAddressPacket.header.option = 0;
-    SendCommand(COMMAND_INIT_CHANNEL, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
+    g_channelAddressPacket.receiveBuffer = g_commandReceiveBuffer;
+    g_channelAddressPacket.header.option = COMMAND_INIT_CHANNEL;
+    SendCommand(COMMAND_INIT, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
 }
 
-// Disables the SIF0 channel's DMA interrupt, removes the channel's handler for it and clears the
-// ready flag so InitCommandChannel can run again.
+// Stops receiving packets, so that InitCommandChannel can run again.
 void ShutDownCommandChannel(void)
 {
     DisableDmaInterrupt(DMA_CHANNEL_FROM_SIF0);
     RemoveDmaHandler(DMA_CHANNEL_FROM_SIF0, g_commandDmaHandlerId);
-    g_commandChannelReady[0] = 0;
+    g_commandChannelReady = 0;
 }
 
-// Stores a handler and its argument for a command number: a number with the top bit set
-// (COMMAND_SYSTEM | N) picks slot N of the system table, any other the user table. The top bit
-// falls out of the slot's byte offset (N * 8 in 32 bits), so the slot is the table's address plus
-// the shifted command.
-extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg)
+// Installs a command's handler and the argument it is given.
+extern "C" void SetCommandHandler(s32 command, CommandHandler handler, void* arg)
 {
-    s32 slotOffset = cmd << 3;
-    if (cmd < 0) {
-        cmd = (s32)g_commandChannel.system;
+    if (command < 0) {
+        g_commandChannel.systemHandlers[COMMAND_NUMBER(command)].handler = handler;
+        g_commandChannel.systemHandlers[COMMAND_NUMBER(command)].arg = arg;
     } else {
-        cmd = (s32)g_commandChannel.user;
+        g_commandChannel.userHandlers[command].handler = handler;
+        g_commandChannel.userHandlers[command].arg = arg;
     }
-    slotOffset += cmd;
-    HandlerSlot* slot = (HandlerSlot*)slotOffset;
-    slot->handler = handler;
-    slot->arg = arg;
 }
 
-// Clears a command's handler (top bit set: system table, else user table; the same form as
-// SetCommandHandler's); the slot's argument is left as it was.
-extern "C" void ClearCommandHandler(s32 cmd)
+// Removes a command's handler; its argument stays.
+extern "C" void ClearCommandHandler(s32 command)
 {
-    s32 slotOffset = cmd << 3;
-    if (cmd < 0) {
-        cmd = (s32)g_commandChannel.system;
+    if (command < 0) {
+        g_commandChannel.systemHandlers[COMMAND_NUMBER(command)].handler = NULL;
     } else {
-        cmd = (s32)g_commandChannel.user;
+        g_commandChannel.userHandlers[command].handler = NULL;
     }
-    slotOffset += cmd;
-    ((HandlerSlot*)slotOffset)->handler = NULL;
 }
 
-// Sends a command packet (16 to 0x70 bytes, else returns 0) to the IOP by DMA: stamps the command
-// number and size into the packet header, optionally adds a second transfer of count bytes of data
-// to the IOP address addr (written back from the cache first with SEND_WRITE_BACK_DATA), and
-// starts both transfers in one chain, from an interrupt handler with SEND_FROM_INTERRUPT. Returns
-// what the DMA start returns.
-s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size, void* data, s32 addr, s32 count)
+// Sends a command packet to the IOP, and before it dataSize bytes of data to the IOP address
+// iopAddress when there are any. Fills in the packet's header. Returns the transfer's id, or 0 for
+// a packet too small or too large.
+s32 SendCommandPacket(u32 command, s32 flags, CommandPacketHeader* header, s32 packetSize, void* data, s32 iopAddress,
+                      s32 dataSize)
 {
     IopDmaTransfer transfers[2];
 
-    if (size < COMMAND_PACKET_MIN_SIZE || size > COMMAND_PACKET_MAX_SIZE) {
+    if (packetSize < COMMAND_PACKET_MIN_SIZE || packetSize > COMMAND_PACKET_MAX_SIZE) {
         return 0;
     }
-    // The data, when there is any, goes first; the header records its size and address.
     s32 transferCount = 0;
-    if (count > 0) {
-        u8 sizeByte = ((u8*)header)[0];
+    if (dataSize > 0) {
         transferCount = 1;
         transfers[0].src = (s32)data;
-        transfers[0].dst = addr;
-        header->addr = addr;
-        header->sizeCount = sizeByte | (count << 8);
-        transfers[0].size = count;
+        transfers[0].dst = iopAddress;
+        header->dataAddress = iopAddress;
+        header->dataSize = dataSize;
+        transfers[0].size = dataSize;
         transfers[0].mode = 0;
         if (flags & SEND_WRITE_BACK_DATA) {
-            WriteBackDataCacheRange(data, count);
+            WriteBackDataCacheRange(data, dataSize);
         }
     } else {
-        header->addr = 0;
-        header->sizeCount = ((u8*)header)[0];
+        header->dataAddress = 0;
+        header->dataSize = 0;
     }
-    // The packet itself, to the IOP's channel address.
     transfers[transferCount].src = (s32)header;
-    transfers[transferCount].dst = g_commandChannel.iop;
-    transfers[transferCount].size = size;
-    header->cmd = cmd;
-    ((u8*)header)[0] = (u8)size;
-    transfers[transferCount].mode = DMA_TRANSFER_MODE_PACKET;
-    WriteBackDataCacheRange(header, size);
+    transfers[transferCount].dst = g_commandChannel.iopReceiveBuffer;
+    transfers[transferCount].size = packetSize;
+    header->command = command;
+    header->packetSize = packetSize;
+    transfers[transferCount].mode = IOP_TRANSFER_MODE_PACKET;
+    WriteBackDataCacheRange(header, packetSize);
     transferCount++;
     if (flags & SEND_FROM_INTERRUPT) {
         return StartIopDmaFromInterrupt(transfers, transferCount);
@@ -317,66 +263,57 @@ s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size,
     return StartIopDma(transfers, transferCount);
 }
 
-// Sends a command packet from normal code, without data being flagged for write-back
-// (SendCommandPacket with no flags). BindRemoteService and CallRemoteService send through it.
-s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count)
+// Sends a command packet from a thread; the data is not written back from the cache.
+s32 SendCommand(u32 command, void* packet, s32 packetSize, void* data, s32 iopAddress, s32 dataSize)
 {
-    return SendCommandPacket(cmd, 0, (CommandPacketHeader*)packet, size, data, addr, count);
+    return SendCommandPacket(command, 0, (CommandPacketHeader*)packet, packetSize, data, iopAddress, dataSize);
 }
 
-// Sends a command packet from an interrupt handler (SendCommandPacket with SEND_FROM_INTERRUPT);
-// AnswerMemoryRead and AnswerServiceLookup send their replies through it.
-s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count)
+// Sends a command packet from an interrupt handler.
+s32 SendCommandFromInterrupt(u32 command, void* packet, s32 packetSize, void* data, s32 iopAddress, s32 dataSize)
 {
-    return SendCommandPacket(cmd, SEND_FROM_INTERRUPT, (CommandPacketHeader*)packet, size, data, addr, count);
+    return SendCommandPacket(command, SEND_FROM_INTERRUPT, (CommandPacketHeader*)packet, packetSize, data, iopAddress, dataSize);
 }
 
-// The DMA interrupt handler of the command channel: with interrupts enabled again, takes the
-// packet from the receive buffer (the low byte of its first word is its size; zero when none
-// came), frees the buffer, re-arms the DMA chain and runs the handler of the packet's command,
-// a system command (the top bit set) or a user one, then ends the handler.
-// The receive buffer is written by the DMA channel, so its quadwords, and the copy taken of them,
-// are volatile. sizeOrIndex holds the packet's size in bytes, then in quadwords, then its
-// command's index.
+// The receiving DMA channel's interrupt handler: takes the packet out of the receive buffer, frees
+// the buffer for the next one and runs the handler of the packet's command. The buffer is written
+// by the DMA, so it and the copy are volatile.
 s32 HandleCommandInterrupt(s32 cause)
 {
-    volatile Quadword copy[7];
-    volatile u8* buffer;
-    volatile CommandPacket* packet;
-    volatile Quadword* source;
-    CommandHandler handler;
+    volatile Quadword copy[COMMAND_PACKET_MAX_SIZE / sizeof(Quadword)];
 
     EnableInterrupts();
     CommandChannel* channel = &g_commandChannel;
-    buffer = (volatile u8*)channel->buffer;
-    // Copy the packet out of the receive buffer (whole quadwords) and free the buffer.
-    s32 sizeOrIndex = buffer[0];
-    if (sizeOrIndex == 0) {
+    // Copy the packet out of the buffer, and free it by clearing its size.
+    volatile u8* buffer = (volatile u8*)channel->receiveBuffer;
+    s32 n = buffer[0];      // the packet's size, in bytes then in quadwords, then its command's number
+    if (n == 0) {
         return 0;
     }
-    sizeOrIndex = (sizeOrIndex + 15) / 16;
+    n = (n + 15) / 16;
     buffer[0] = 0;
-    source = (volatile Quadword*)buffer;
-    for (s32 i = 0; i < sizeOrIndex; i++) {
+    volatile Quadword* source = (volatile Quadword*)buffer;
+    for (s32 i = 0; i < n; i++) {
         copy[i] = *source++;
     }
     ArmIopDmaChainFromInterrupt();
-    // Run the handler of its command: a system one (top bit set) or a user one.
-    packet = (volatile CommandPacket*)copy;
-    if (packet->header.cmd < 0) {
-        sizeOrIndex = packet->header.cmd & ~COMMAND_SYSTEM;
-        if (sizeOrIndex < channel->systemCount) {
-            handler = channel->system[sizeOrIndex].handler;
+
+    CommandHandler handler;
+    volatile CommandPacket* packet = (volatile CommandPacket*)copy;
+    if (packet->header.command < 0) {
+        n = COMMAND_NUMBER(packet->header.command);
+        if (n < channel->systemHandlerCount) {
+            handler = channel->systemHandlers[n].handler;
             if (handler) {
-                handler((CommandPacket*)packet, (CommandChannel*)channel->system[sizeOrIndex].arg);
+                handler((CommandPacket*)packet, (CommandChannel*)channel->systemHandlers[n].arg);
             }
         }
     } else {
-        sizeOrIndex = packet->header.cmd;
-        if (sizeOrIndex < channel->userCount) {
-            handler = channel->user[sizeOrIndex].handler;
+        n = packet->header.command;
+        if (n < channel->userHandlerCount) {
+            handler = channel->userHandlers[n].handler;
             if (handler) {
-                handler((CommandPacket*)packet, (CommandChannel*)channel->user[sizeOrIndex].arg);
+                handler((CommandPacket*)packet, (CommandChannel*)channel->userHandlers[n].arg);
             }
         }
     }

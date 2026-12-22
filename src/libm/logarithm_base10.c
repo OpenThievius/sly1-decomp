@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The checked base-10 logarithm of a float: the kernel's result, or a singularity at zero or a
- * domain error below it reported through the error hook. One of the math library's files, built as
- * C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
-#include "libm.h"
+/* The base-10 logarithm of a float (log10f). */
+#include "math_error.h"
+#include "math_constants.h"
 #include "functions/errno.h"
 #include "functions/error_hook.h"
 #include "functions/error_mode.h"
@@ -11,12 +10,7 @@
 #include "functions/logarithm_base10.h"
 #include "functions/logarithm_base10_kernel.h"
 
-/* The largest finite float, as a double. */
-#define MATH_LARGEST_FLOAT 3.40282346638528859812e+38
-
-/* Checked base-10 logarithm: runs LogarithmBase10Kernel, and for x <= 0 reports an error "log10f"
- * through the error hook (kind 2 for 0, kind 1 for a negative) and sets the error number (0x22 or
- * 0x21) unless the error mode is -1. */
+/* A singularity at zero, and a domain error below. */
 f32 LogarithmBase10(f32 x)
 {
     MathError error;
@@ -25,18 +19,15 @@ f32 LogarithmBase10(f32 x)
     if (g_mathErrorMode == MATH_ERROR_MODE_OFF || IsNotANumber(x)) {
         return value;
     }
-    /* Zero or below: the error record, with the result the error mode asks for (the largest
-     * negative float, or -infinity). */
     if (x <= 0.0f) {
         error.errorCode = 0;
         error.function = "log10f";
         error.firstArg = error.secondArg = (double)x;
         if (g_mathErrorMode == MATH_ERROR_MODE_FINITE) {
-            error.result = -MATH_LARGEST_FLOAT;
+            error.result = -F32_MAX;
         } else {
             error.result = -g_mathInfinity;
         }
-        /* At zero a singularity; below it a domain error. */
         if (x == 0.0f) {
             error.kind = MATH_ERROR_SINGULARITY;
             if (g_mathErrorMode == MATH_ERROR_MODE_ERRNO_ONLY) {
@@ -50,10 +41,7 @@ f32 LogarithmBase10(f32 x)
                 *GetErrorNumberAddress() = MATH_ERRNO_DOMAIN;
             }
         }
-        if (error.errorCode != 0) {
-            *GetErrorNumberAddress() = error.errorCode;
-        }
-        return (f32)error.result;
+        return FinishMathError(&error);
     }
     return value;
 }

@@ -1,33 +1,35 @@
 // SPDX-License-Identifier: CC0-1.0
-// A float's bits as an integer, a double's two words, and back, and a float's fields as bits, for
-// the math library (src/libm/), as macros of the do/while(0) form. Only src/libm uses them.
+// The parts of floats and doubles, for the math library (src/libm/). C.
 #ifndef FLOAT_BITS_H
 #define FLOAT_BITS_H
 
 #include "common.h"
 
-// A float's fields and some values, as its bits.
+// A float's fields.
 #define FLOAT_SIGN_BIT 0x80000000
-#define FLOAT_ABS_MASK 0x7FFFFFFF           // everything but the sign
-#define FLOAT_INFINITY_BITS 0x7F800000
-#define FLOAT_ONE_BITS 0x3F800000           // 1.0
-#define FLOAT_HALF_BITS 0x3F000000          // 0.5
+#define FLOAT_ABS_MASK 0x7FFFFFFF           // all but the sign
+#define FLOAT_EXPONENT_MASK 0x7F800000
 #define FLOAT_MANTISSA_MASK 0x007FFFFF
-#define FLOAT_MIN_NORMAL_BITS 0x00800000    // the smallest normal float, the exponent's lowest bit
-#define FLOAT_MANTISSA_BITS 23              // the exponent's shift
+#define FLOAT_MANTISSA_BITS 23
 #define FLOAT_EXPONENT_BIAS 127
-#define FLOAT_HIGH_HALF_MASK 0xFFFFF000     // keeps the top 11 fraction bits: a head whose products are exact
-#define FLOAT_EXPONENT_MASK 0x7F800000      // the exponent field
 #define FLOAT_EXPONENT_FIELD_MAX 0xFF       // the exponent field of infinity and NaN
-#define FLOAT_MAX_BITS 0x7F7FFFFF           // the largest finite float
-#define FLOAT_MINUS_ONE_BITS 0xBF800000     // -1.0
-#define FLOAT_TWO_BITS 0x40000000           // 2.0
-#define FLOAT_MIN_EXPONENT (-126)           // the binary exponent of the smallest normal float
+#define FLOAT_MIN_EXPONENT (-126)           // of the smallest normal float
+#define FLOAT_HIGH_HALF_MASK 0xFFFFF000     // all but the lower half of the mantissa: products of such floats are exact
 
-// A double's fields as its high word holds them (the low word holds the mantissa's low 32 bits).
-#define DOUBLE_HIGH_ABS_MASK 0x7FFFFFFF     // everything but the sign
-#define DOUBLE_HIGH_MANTISSA_MASK 0xFFFFF   // the mantissa's top 20 bits
-#define DOUBLE_HIGH_MANTISSA_BITS 20        // the exponent's shift in the high word
+// Some floats, as bits.
+#define FLOAT_MIN_NORMAL_BITS 0x00800000    // the smallest normal float; also the mantissa's implicit bit
+#define FLOAT_HALF_BITS 0x3F000000
+#define FLOAT_QUARTER_PI_BITS 0x3F490FD8    // just under pi/4
+#define FLOAT_ONE_BITS 0x3F800000
+#define FLOAT_TWO_BITS 0x40000000
+#define FLOAT_MAX_BITS 0x7F7FFFFF           // the largest finite float
+#define FLOAT_INFINITY_BITS 0x7F800000
+#define FLOAT_MINUS_ONE_BITS 0xBF800000
+
+// A double's fields, in its high word but for the mantissa's low 32 bits.
+#define DOUBLE_HIGH_ABS_MASK 0x7FFFFFFF     // all but the sign
+#define DOUBLE_HIGH_MANTISSA_MASK 0xFFFFF
+#define DOUBLE_HIGH_MANTISSA_BITS 20
 #define DOUBLE_MANTISSA_BITS 52
 #define DOUBLE_EXPONENT_BIAS 0x3FF
 #define DOUBLE_EXPONENT_FIELD_MAX 0x7FF     // the exponent field of infinity and NaN
@@ -37,6 +39,7 @@ typedef union FloatBits {
     s32 i;
 } FloatBits;
 
+// bits = value's bits
 #define FLOAT_TO_BITS(bits, value) \
     do {                           \
         FloatBits fb_;             \
@@ -44,12 +47,21 @@ typedef union FloatBits {
         (bits) = fb_.i;            \
     } while (0)
 
+// value = the float of bits
 #define BITS_TO_FLOAT(value, bits) \
     do {                           \
         FloatBits fb_;             \
         fb_.i = (bits);            \
         (value) = fb_.f;           \
     } while (0)
+
+// head = value without the lower half of its mantissa. bits is a variable to work in.
+#define FLOAT_HEAD(head, value, bits)     \
+    {                                     \
+        FLOAT_TO_BITS(bits, value);       \
+        bits &= FLOAT_HIGH_HALF_MASK;     \
+        BITS_TO_FLOAT(head, bits);        \
+    }
 
 typedef union DoubleWords {
     double d;

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's type information: type_info's destructor and comparison, the three routines
-// that fill in a class's type information, and the three casts that find a base inside an object.
-// This file also holds (`#pragma implementation`) the inline members of include/typeinfo.h, the
-// classes' vtables and their type information.
+// The C++ runtime's type information of classes: their comparison, the search for a base in an object,
+// and the making of each class's information, on first use.
 #include "common.h"
 #include "placement.h"
 #include "new.h"
@@ -10,85 +8,75 @@
 #include "typeinfo.h"
 #include "functions/string_compare.h"
 
-// The destructor of the C++ runtime's type information record; it has no work of its own.
 type_info::~type_info()
 {
 }
 
-// Two type informations are equal when they are the same object or their names compare equal as
-// strings.
+// By name, as each object file has type information of its own for the same type.
 bool type_info::operator==(const type_info& other) const
 {
     return &other == this || CompareStrings(name_, other.name_) == 0;
 }
 
-// Builds, at `at`, the type information of a class with several bases (or a non-public one);
-// each such class's type-information function calls it on first use.
+// Makes the information, at `at`, of a class with several bases, or a virtual or a non-public one.
 extern "C" void __rtti_class(void* at, const char* name, const __class_type_info::Base* bases, size_t count)
 {
     new (at) __class_type_info(name, bases, count);
 }
 
-// Builds, at `at`, the type information of a class with one public, non-virtual base.
+// Makes the information of a class with one public, non-virtual base.
 extern "C" void __rtti_si(void* at, const char* name, const type_info* base)
 {
     new (at) __si_type_info(name, static_cast<const __user_type_info&>(*base));
 }
 
-// Builds, at `at`, the type information of a class with no bases.
+// Makes the information of a class without bases.
 extern "C" void __rtti_user(void* at, const char* name)
 {
     new (at) __user_type_info(name);
 }
 
-// The pointer to the target type inside an object of this class: the object itself when this is the
-// target, else 0 (a class with no bases).
 void* __user_type_info::findBase(const type_info& target, int, void* object, const type_info*, void*) const
 {
     return *this == target ? object : NULL;
 }
 
-// The pointer to the target type inside an object of this single-inheritance class: the object when
-// this is the target, else the answer of its one base class.
 void* __si_type_info::findBase(const type_info& target, int publicOnly, void* object, const type_info* sub,
-                            void* subObject) const
+                               void* subObject) const
 {
-    if (*this == target)
+    if (*this == target) {
         return object;
+    }
     return base_.findBase(target, publicOnly, object, sub, subObject);
 }
 
-// The pointer to the target type inside an object of this class with several bases: the object when
-// this is the target, else the answer of each base (skipping non-public bases when publicOnly and
-// following a virtual base through its pointer); 0 when two bases find it at different places that
-// the sub-object test cannot settle.
 void* __class_type_info::findBase(const type_info& target, int publicOnly, void* object, const type_info* sub,
-                               void* subObject) const
+                                  void* subObject) const
 {
-
-    if (*this == target)
+    if (*this == target) {
         return object;
+    }
     void* found = NULL;
-    // Ask each base in turn, at its place in the object.
     for (size_t i = 0; i < count_; i++) {
-        if (publicOnly && bases_[i].access != PUBLIC)
+        if (publicOnly && bases_[i].access != PUBLIC) {
             continue;
+        }
         void* inBase = (char*)object + bases_[i].offset;
-        if (bases_[i].isVirtual)
+        if (bases_[i].isVirtual) {
             inBase = *(void**)inBase;
+        }
         inBase = bases_[i].type->findBase(target, publicOnly, inBase, sub, subObject);
         if (inBase) {
             if (!found) {
                 found = inBase;
             } else if (found != inBase) {
-                // Found at two places: the cast is ambiguous unless the sub-object test shows
-                // which of the two holds subObject.
+                // Found twice: only the one that holds subObject counts, if just one does.
                 if (sub) {
                     const __user_type_info& targetInfo = static_cast<const __user_type_info&>(target);
                     void* subInFound = targetInfo.findBase(*sub, 1, found);
                     void* subInBase = targetInfo.findBase(*sub, 1, inBase);
                     if (subInFound == subInBase) {
-                        // Both places hold the same sub-object: still ambiguous.
+                        // Both, or neither.
                     } else if (subInFound == subObject) {
                         continue;
                     } else if (subInBase == subObject) {

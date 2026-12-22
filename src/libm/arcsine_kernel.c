@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The arcsine of a float (the kernel, unchecked). One of the math library's files, built as C by
- * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* The arcsine of a float, without the report of errors. */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/absolute_value.h"
@@ -26,8 +25,11 @@ static const f32 g_denT2 = 2.0209457874e+00f;
 static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
 
-/* Unchecked arcsine in radians, -pi/2 to pi/2: a rational polynomial for |x| < 0.5, else a
- * square-root identity; returns x for tiny x, +-pi/2 for |x| = 1 and NaN for |x| > 1. */
+/* Their ratio is (asin(r) - r) / r, for z = r^2. */
+#define ASIN_NUMERATOR(z) ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
+#define ASIN_DENOMINATOR(z) (g_one + (z) * (g_denT1 + (z) * (g_denT2 + (z) * (g_denT3 + (z) * g_denT4))))
+
+/* In radians, -pi/2 to pi/2; NaN outside -1 to 1. */
 f32 ArcsineKernel(f32 x)
 {
     s32 bits, magnitude, rootBits;
@@ -35,43 +37,38 @@ f32 ArcsineKernel(f32 x)
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & FLOAT_ABS_MASK;
-    /* |x| = 1 gives +-pi/2 and |x| > 1 a NaN. */
     if (magnitude == FLOAT_ONE_BITS) {
         return x * g_halfPiHead + x * g_halfPiTail;
     }
     if (magnitude > FLOAT_ONE_BITS) {
         return (x - x) / (x - x);
     }
-    /* |x| < 0.5: x + x^3 R(x^2), R a rational approximation (x itself when tiny). */
     if (magnitude < FLOAT_HALF_BITS) {
         if (magnitude < FLOAT_TINY_BITS) {
-            /* Returns x, raising inexact unless x is 0. */
+            /* Always true: the sum marks the result as inexact. */
             if (g_tenTo30 + x > g_one) {
                 return x;
             }
         } else {
             reduced = x * x;
         }
-        num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));
-        den = g_one + reduced * (g_denT1 + reduced * (g_denT2 + reduced * (g_denT3 + reduced * g_denT4)));
+        num = ASIN_NUMERATOR(reduced);
+        den = ASIN_DENOMINATOR(reduced);
         scratch = num / den;
         return x + x * scratch;
     }
-    /* |x| >= 0.5: pi/2 - 2 asin(sqrt((1 - |x|) / 2)), the root split near 1 for
-     * accuracy. */
+    /* |x| >= 0.5: pi/2 - 2 asin(sqrt((1 - |x|) / 2)) */
     scratch = g_one - AbsoluteValue(x);
     reduced = scratch * 0.5f;
-    num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));
-    den = g_one + reduced * (g_denT1 + reduced * (g_denT2 + reduced * (g_denT3 + reduced * g_denT4)));
+    num = ASIN_NUMERATOR(reduced);
+    den = ASIN_DENOMINATOR(reduced);
     root = SquareRootKernel(reduced);
     if (magnitude >= FLOAT_NEAR_ONE_BITS) {
         scratch = num / den;
         reduced = g_halfPiHead - (2.0f * (root + root * scratch) - g_halfPiTail);
     } else {
-        FLOAT_TO_BITS(rootBits, root);
-        rootBits &= FLOAT_HIGH_HALF_MASK;
-        BITS_TO_FLOAT(scratch, rootBits);
-        /* root = scratch + tail exactly enough: tail = (reduced - scratch^2) / (root + scratch). */
+        /* The root in two parts, scratch and tail, for precision. */
+        FLOAT_HEAD(scratch, root, rootBits);
         tail = (reduced - scratch * scratch) / (root + scratch);
         ratio = num / den;
         num = 2.0f * root * ratio - (g_halfPiTail - 2.0f * tail);

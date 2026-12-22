@@ -1,16 +1,12 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's character class table: one byte of class bits for the end-of-file value and
- * each of the 256 characters, read from +1 (g_charClassTable + 1, indexed by the character) by
- * the game's text code (UppercaseString, the text formatter, number parsing). A file with no
- * code: one object of 257 bytes, whose first byte nothing reads by itself. Built
- * like the C library's other files (config/cflags.tsv). */
+/* The C library's classes of characters (isalpha and its kind). */
 #include "common.h"
 
 #define CC_UPPER 0x01   /* A to Z */
 #define CC_LOWER 0x02   /* a to z */
 #define CC_DIGIT 0x04   /* 0 to 9 */
 #define CC_SPACE 0x08   /* tab, line feed, vertical tab, form feed, carriage return, space */
-#define CC_PUNCT 0x10   /* the printable characters that are neither letters nor digits */
+#define CC_PUNCT 0x10   /* what else is printed, but for the space */
 #define CC_CTRL  0x20   /* the control characters */
 #define CC_HEX   0x40   /* A to F, a to f */
 #define CC_BLANK 0x80   /* space */
@@ -24,7 +20,8 @@
 #define LX (CC_LOWER | CC_HEX)
 #define L CC_LOWER
 
-const u8 g_charClassTable[257] = {
+/* The class bits of the end-of-file value, -1, and then of each character. */
+const u8 g_charClassTable[1 + 256] = {
     0,
     C, C, C, C, C, C, C, C, C, S, S, S, S, S, C, C,
     C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,

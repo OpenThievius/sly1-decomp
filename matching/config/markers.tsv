@@ -128,23 +128,23 @@ src/sdk/command_channel.cpp	}	6	void PrintToDebugConsole(const u8* text)	\nLINKE
 src/sdk/command_channel.cpp	}	7	void StoreChannelWord(CommandPacket* packet, CommandChannel* channel)	\nLINKER_REMNANT(func_001FA168);\n\n	\n
 src/sdk/command_channel.cpp	}	10	void InitCommandChannel(void)	\nLINKER_REMNANT(func_001FA1D8);\n\n	\n
 src/sdk/command_channel.cpp	}	38		\nASM_FUNC(func_001FA7D8);\n\nLINKER_REMNANT(func_001FA884);\n	
-src/sdk/dma.c	}	16	void StartDmaChainToMemory(DmaChannel* channel)	\nLINKER_REMNANT(func_00202B58);\n\n	\n
-src/sdk/dma.c	}	17	s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)	\nLINKER_REMNANT(func_00202C30);\n\n	\n
-src/sdk/dma.c	}	24		\nLINKER_REMNANT(func_00202D00);\n	
+src/sdk/dma.c	}	21	void StartDmaChainToMemory(DmaChannel* channel)	\nLINKER_REMNANT(func_00202B58);\n\n	\n
+src/sdk/dma.c	}	22	s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)	\nLINKER_REMNANT(func_00202C30);\n\n	\n
+src/sdk/dma.c	}	27		\nLINKER_REMNANT(func_00202D00);\n	
 src/sdk/global_constructors.cpp	static s32 g_constructorsRun;	1	void RunConstructorsOnce(void)	\nASM_FUNC(func_001FAC00);\n\n	\n
 src/sdk/graph.c	VideoModeSettings g_videoModeSettings = { 1, GS_VIDEO_MODE_NTSC, 1, 3, 0, 0 };	1	typedef unsigned int u128 __attribute__((mode(TI)));	\nLINKER_REMNANT(func_002018E0);\n\n	\n
-src/sdk/iop_file_client.cpp	#else	1	#endif	LINKER_REMNANT(func_001F8BF0);\n	
-src/sdk/iop_file_client.cpp	#else	2	#endif	LINKER_REMNANT(func_001F8C30);\n	
-src/sdk/iop_file_client.cpp	}	76	const char* g_fileClientAnyVersion = "....";	\nLINKER_REMNANT(func_001F9638);\n\n	\n
-src/sdk/iop_module_loader.cpp	}	10	s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* outReplyWord, s32 cmd)	\nLINKER_REMNANT(func_001F9858);\n\n	\n
+src/sdk/iop_file_client.cpp	#endif	2	s32 ForgetFileClient(void)	\n#ifndef VERSION_EU\nLINKER_REMNANT(func_001F8BF0);\n#endif\n	\n
+src/sdk/iop_file_client.cpp	}	37	#ifdef VERSION_EU	\n#ifndef VERSION_EU\nLINKER_REMNANT(func_001F8C30);\n#endif\n	\n
+src/sdk/iop_file_client.cpp	}	84	const char* g_fileClientAnyVersion = "....";	\nLINKER_REMNANT(func_001F9638);\n\n	\n
+src/sdk/iop_module_loader.cpp	}	10	s32 SendModuleLoadRequest(const char* name, s32 argsSize, const void* args, s32* outStartResult, s32 function)	\nLINKER_REMNANT(func_001F9858);\n\n	\n
 src/sdk/iop_module_loader.cpp	}	17		\nLINKER_REMNANT(func_001F9AB0);\n	
-src/sdk/iop_reset.cpp	}	12	s32 FindSystemCallTable(void)	\nASM_FUNC(func_001F9E40);\n\n	\n
-src/sdk/iop_reset.cpp	}	13	extern "C" void InitKernelLibrary()	\nASM_FUNC(func_001F9E90);\n\nLINKER_REMNANT(func_001F9EA0);\n\n	\n
-src/sdk/memory_card_client.cpp	extern const char g_cardNewCardFailureMessage[] = "sceMcUdCheckNewCard RPC faild\\n";	1	s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)	\nLINKER_REMNANT(func_002095A8);\n\n	\n
-src/sdk/memory_card_client.cpp	}	21	void CopyCardReadReply(void* reply)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
-src/sdk/memory_card_client.cpp	}	53	s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries)	\nLINKER_REMNANT(func_00209E40);\n\n	\n
+src/sdk/iop_reset.cpp	}	16	s32 FindSystemCallTable(void)	\nASM_FUNC(func_001F9E40);\n\n	\n
+src/sdk/iop_reset.cpp	}	17	extern "C" void InitKernelLibrary()	\nASM_FUNC(func_001F9E90);\n\nLINKER_REMNANT(func_001F9EA0);\n\n	\n
+src/sdk/memory_card_client.cpp	}	13	s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)	\nLINKER_REMNANT(func_002095A8);\n\n	\n
+src/sdk/memory_card_client.cpp	}	22	void CopyCardReadReply(void* transfer)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
+src/sdk/memory_card_client.cpp	}	54	s32 ReadCardDirectory(s32 port, s32 slot, const char* path, s32 continueListing, s32 entryCount, void* entries)	\nLINKER_REMNANT(func_00209E40);\n\n	\n
 src/sdk/memory_card_client.cpp	}	59	s32 RequestCardFormat(s32 port, s32 slot)	\nLINKER_REMNANT(func_00209FA0);\n\n	\n
-src/sdk/memory_card_client.cpp	}	63	s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)	\nLINKER_REMNANT(func_0020A070);\n\n	\n
+src/sdk/memory_card_client.cpp	}	62	s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)	\nLINKER_REMNANT(func_0020A070);\n\n	\n
 src/sdk/mpeg_decoder.cpp	}	4	s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)	\nLINKER_REMNANT(func_0020B050);\n\n	\n
 src/sdk/mpeg_decoder.cpp	}	5	s32 GetMpegDecoderStatus(MpegHandle* device)	\nLINKER_REMNANT(func_0020B0A0);\n\n	\n
 src/sdk/mpeg_decoder.cpp	}	14	void InitMpegRing(MpegRing* ring, u32 start, u32 size)	\nLINKER_REMNANT(func_0020B208);\n\n	\n
@@ -154,16 +154,16 @@ src/sdk/pad.c	}	22	s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 k
 src/sdk/pad.c	}	24	s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)	\nLINKER_REMNANT(func_002047F0);\n\n	\n
 src/sdk/pad.c	}	35	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
 src/sdk/pad.c	}	37	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
-src/sdk/patch_installer_1.cpp	extern "C" s32 FindHandlerForAlarmPatch(s32 key);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 bytes)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
+src/sdk/patch_installer_1.cpp	extern "C" u32 FindHandlerForAlarmPatch(s32 number);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
 src/sdk/patch_installer_1.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
-src/sdk/patch_installer_2.cpp	extern "C" s32 FindHandlerForLaunchPatch(s32 key);	1	s32 CopyWordsForLaunchPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
-src/sdk/patch_installer_2.cpp	}	2	#define CONFIG_PROBED_FIELD_SHIFT 13	\nASM_FUNC(func_001F9F40);\n\n	\n
-src/sdk/patch_installer_3.cpp	#define THIRD_PATCH_HANDLER_SLOTS 8	1	s32 CopyWordsForTlbPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001FA890);\n\n	\n
+src/sdk/patch_installer_2.cpp	extern "C" u32 FindHandlerForLaunchPatch(s32 number);	1	s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
+src/sdk/patch_installer_2.cpp	}	2	s32 IsLaunchPatchNeeded(void)	\nASM_FUNC(func_001F9F40);\n\n	\n
+src/sdk/patch_installer_3.cpp	extern "C" void ResumeFromSavedContext(void);	1	s32 CopyWordsForTlbPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001FA890);\n\n	\n
 src/sdk/patch_installer_3.cpp	}	2	u32 g_tlbPatchCode[] = {	\nASM_FUNC(func_001FA8D8);\n\nASM_FUNC(func_001FA8E8);\n\n	\n
-src/sdk/remote_call.cpp	}	39		\nLINKER_REMNANT(func_001F84C0);\n	
+src/sdk/remote_call.cpp	}	43		\nLINKER_REMNANT(func_001F84C0);\n	
 src/sdk/request_thread.cpp	}	10		\nLINKER_REMNANT(func_001F7268);\n	
-src/sdk/signal.c	}	2	s32 RaiseSignalFor(LibraryState* state, s32 sig)	\nLINKER_REMNANT(func_00201570);\n\n	\n
-src/sdk/signal.c	}	7		\nLINKER_REMNANT(func_00201690);\n	
-src/sdk/soft_float_single.c	}	12	u32 ConvertFloatToU32(f32 value)	\nLINKER_REMNANT(func_001FD770);\n\n	\n
-src/sdk/system_calls.cpp	#define COP0_STATUS_EIE 0x10000	1	template <s32 (*SystemCall)(s32)>	\nASM_FUNC(func_001F6900);\n\nASM_FUNC(func_001F6910);\n\nASM_FUNC(func_001F6920);\n\nASM_FUNC(func_001F6930);\n\nASM_FUNC(func_001F6940);\n\nASM_FUNC(func_001F6950);\n\nASM_FUNC(func_001F6960);\n\nASM_FUNC(func_001F6970);\n\nASM_FUNC(func_001F6980);\n\nASM_FUNC(func_001F6990);\n\nASM_FUNC(func_001F69A0);\n\nASM_FUNC(func_001F69B0);\n\nASM_FUNC(func_001F69C0);\n\nASM_FUNC(func_001F69D0);\n\nASM_FUNC(func_001F69E0);\n\nASM_FUNC(func_001F69F0);\n\nASM_FUNC(func_001F6A00);\n\nASM_FUNC(func_001F6A10);\n\nASM_FUNC(func_001F6A20);\n\nASM_FUNC(func_001F6A30);\n\nASM_FUNC(func_001F6A40);\n\nASM_FUNC(func_001F6A50);\n\nASM_FUNC(func_001F6A60);\n\nASM_FUNC(func_001F6A70);\n\nASM_FUNC(func_001F6A80);\n\nASM_FUNC(func_001F6A90);\n\nASM_FUNC(func_001F6AA0);\n\nASM_FUNC(func_001F6AB0);\n\nASM_FUNC(func_001F6AC0);\n\nASM_FUNC(func_001F6AD0);\n\nASM_FUNC(func_001F6AE0);\n\nASM_FUNC(func_001F6AF0);\n\nASM_FUNC(func_001F6B00);\n\nASM_FUNC(func_001F6B10);\n\nASM_FUNC(func_001F6B20);\n\nASM_FUNC(func_001F6B30);\n\nASM_FUNC(func_001F6B40);\n\nASM_FUNC(func_001F6B50);\n\nASM_FUNC(func_001F6B60);\n\nASM_FUNC(func_001F6B70);\n\nASM_FUNC(func_001F6B80);\n\nASM_FUNC(func_001F6B90);\n\nASM_FUNC(func_001F6BA0);\n\nASM_FUNC(func_001F6BB0);\n\nASM_FUNC(func_001F6BC0);\n\nASM_FUNC(func_001F6BD0);\n\nASM_FUNC(func_001F6BE0);\n\nASM_FUNC(func_001F6BF0);\n\nASM_FUNC(func_001F6C00);\n\nASM_FUNC(func_001F6C10);\n\nASM_FUNC(func_001F6C20);\n\nASM_FUNC(func_001F6C30);\n\nASM_FUNC(func_001F6C40);\n\nASM_FUNC(func_001F6C50);\n\nASM_FUNC(func_001F6C60);\n\nASM_FUNC(func_001F6C70);\n\nASM_FUNC(func_001F6C80);\n\nASM_FUNC(func_001F6C90);\n\nASM_FUNC(func_001F6CA0);\n\nASM_FUNC(func_001F6CB0);\n\nASM_FUNC(func_001F6CC0);\n\nASM_FUNC(func_001F6CD0);\n\nASM_FUNC(func_001F6CE0);\n\nASM_FUNC(func_001F6CF0);\n\nASM_FUNC(func_001F6D00);\n\nASM_FUNC(func_001F6D10);\n\nASM_FUNC(func_001F6D20);\n\nASM_FUNC(func_001F6D30);\n\n	\n
-src/sdk/tlb.cpp	extern "C" void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);	1	#define TLB_ENTRY_COUNT 48	\nASM_FUNC(func_001FA9B0);\n\n	\n
+src/sdk/signal.c	}	4	s32 RaiseSignalFor(LibraryState* state, s32 signal)	\nLINKER_REMNANT(func_00201570);\n\n	\n
+src/sdk/signal.c	}	10		\nLINKER_REMNANT(func_00201690);\n	
+src/sdk/soft_float_single.c	}	11	u32 ConvertFloatToU32(f32 value)	\nLINKER_REMNANT(func_001FD770);\n\n	\n
+src/sdk/system_calls.cpp	#include "functions/iop_reset.h"	1	template <s32 (*SystemCall)(s32)>	\nASM_FUNC(func_001F6900);\n\nASM_FUNC(func_001F6910);\n\nASM_FUNC(func_001F6920);\n\nASM_FUNC(func_001F6930);\n\nASM_FUNC(func_001F6940);\n\nASM_FUNC(func_001F6950);\n\nASM_FUNC(func_001F6960);\n\nASM_FUNC(func_001F6970);\n\nASM_FUNC(func_001F6980);\n\nASM_FUNC(func_001F6990);\n\nASM_FUNC(func_001F69A0);\n\nASM_FUNC(func_001F69B0);\n\nASM_FUNC(func_001F69C0);\n\nASM_FUNC(func_001F69D0);\n\nASM_FUNC(func_001F69E0);\n\nASM_FUNC(func_001F69F0);\n\nASM_FUNC(func_001F6A00);\n\nASM_FUNC(func_001F6A10);\n\nASM_FUNC(func_001F6A20);\n\nASM_FUNC(func_001F6A30);\n\nASM_FUNC(func_001F6A40);\n\nASM_FUNC(func_001F6A50);\n\nASM_FUNC(func_001F6A60);\n\nASM_FUNC(func_001F6A70);\n\nASM_FUNC(func_001F6A80);\n\nASM_FUNC(func_001F6A90);\n\nASM_FUNC(func_001F6AA0);\n\nASM_FUNC(func_001F6AB0);\n\nASM_FUNC(func_001F6AC0);\n\nASM_FUNC(func_001F6AD0);\n\nASM_FUNC(func_001F6AE0);\n\nASM_FUNC(func_001F6AF0);\n\nASM_FUNC(func_001F6B00);\n\nASM_FUNC(func_001F6B10);\n\nASM_FUNC(func_001F6B20);\n\nASM_FUNC(func_001F6B30);\n\nASM_FUNC(func_001F6B40);\n\nASM_FUNC(func_001F6B50);\n\nASM_FUNC(func_001F6B60);\n\nASM_FUNC(func_001F6B70);\n\nASM_FUNC(func_001F6B80);\n\nASM_FUNC(func_001F6B90);\n\nASM_FUNC(func_001F6BA0);\n\nASM_FUNC(func_001F6BB0);\n\nASM_FUNC(func_001F6BC0);\n\nASM_FUNC(func_001F6BD0);\n\nASM_FUNC(func_001F6BE0);\n\nASM_FUNC(func_001F6BF0);\n\nASM_FUNC(func_001F6C00);\n\nASM_FUNC(func_001F6C10);\n\nASM_FUNC(func_001F6C20);\n\nASM_FUNC(func_001F6C30);\n\nASM_FUNC(func_001F6C40);\n\nASM_FUNC(func_001F6C50);\n\nASM_FUNC(func_001F6C60);\n\nASM_FUNC(func_001F6C70);\n\nASM_FUNC(func_001F6C80);\n\nASM_FUNC(func_001F6C90);\n\nASM_FUNC(func_001F6CA0);\n\nASM_FUNC(func_001F6CB0);\n\nASM_FUNC(func_001F6CC0);\n\nASM_FUNC(func_001F6CD0);\n\nASM_FUNC(func_001F6CE0);\n\nASM_FUNC(func_001F6CF0);\n\nASM_FUNC(func_001F6D00);\n\nASM_FUNC(func_001F6D10);\n\nASM_FUNC(func_001F6D20);\n\nASM_FUNC(func_001F6D30);\n\n	\n
+src/sdk/tlb.cpp	extern "C" void WriteTlbEntryForSetUp(s32 index, u32 pageMask, u32 entryHi, u32 entryLo0, u32 entryLo1);	1	#define TLB_ENTRY_COUNT 48	\nASM_FUNC(func_001FA9B0);\n\n	\n

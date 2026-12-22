@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's client of the IOP's file service over the command channel.
-// OpenFileClient opens it once
-// (the flag g_fileClientOpen): the reply handler HandleFileReply and the command handler RunFileCallback
-// are set for the commands 0x80000011 and 0x80000013, the client g_fileClient is bound to the
-// service, the table of 32 open handles g_fileHandleTable is cleared and the reply buffer g_fileReply is
-// handed over. CreateFileTableLocks and CreateFileRequestLock create the two semaphores (g_fileHandleTableLock and
-// g_filePendingLock, g_fileRequestLock) that guard the table and the requests; LockFileRequests and UnlockFileRequests
-// take and release the request lock. CloseFile, ReadFile, WriteFile and ControlFile
-// send a request on a handle and wait for its reply; FindFileHandle gives a handle's entry. The
-// reply handler copies the reply out of g_fileReply's uncached address and frees the waiter's
-// slot in g_filePendingSemaphores. Its data ends with the pointer g_fileClientAnyVersion to the string
-// "....", the file service's version this client accepts besides the kernel library's own (only
-// PAL's IsFileServiceMismatched reads it).
+// The kernel library's file calls: a client of the IOP's file service. Each call sends one request
+// and sleeps on a semaphore until the reply comes back as a command of the command channel, or
+// returns at once for a file opened with FILE_OPEN_NO_WAIT.
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
@@ -27,122 +17,102 @@
 
 #define UNCACHED(p) ((void*)((u32)(p) | EE_UNCACHED))
 
-// The busy-wait between two tries at binding the file service.
+// The IOP's file service, the command its replies come with, and the command that runs the client's
+// callback.
+#define FILE_SERVICE_ID 0x80000001
+#define FILE_COMMAND_REPLY (COMMAND_SYSTEM | 0x11)
+#define FILE_COMMAND_CALLBACK (COMMAND_SYSTEM | 0x13)
+
+// The spins between two tries at binding the file service.
 #define FILE_BIND_RETRY_SPINS 0x100000
 
-// The command channel's ids: the IOP's file service, the command its replies come with, and the
-// command that runs a callback.
-#define FILE_SERVICE_ID 0x80000001
-#define FILE_COMMAND_REPLY 0x80000011
-#define FILE_COMMAND_CALLBACK 0x80000013
-
-// The requests the file service takes (the remote call's function number; a reply carries it as
-// its type). 11 and 12 return a status block, 23, 25 and 26 control data [inference: the
-// service's stat calls and its device controls].
+// The file service's functions; a reply carries its request's as its type. The client has no calls
+// for those from FILE_REQUEST_READ_DIRECTORY on, only their replies' handling.
 enum FileRequestCode {
     FILE_REQUEST_OPEN = 0,
     FILE_REQUEST_CLOSE = 1,
     FILE_REQUEST_READ = 2,
     FILE_REQUEST_WRITE = 3,
     FILE_REQUEST_CONTROL = 5,
-    FILE_REQUEST_NAMED_STATUS = 11,
-    FILE_REQUEST_STATUS = 12,
-    FILE_REQUEST_CONTROL_23 = 23,
+    FILE_REQUEST_READ_DIRECTORY = 11,   // replies with an entry's status and name
+    FILE_REQUEST_GET_STATUS = 12,       // replies with a status
+    FILE_REQUEST_CONTROL_23 = 23,       // these three reply with a block of data
     FILE_REQUEST_CONTROL_25 = 25,
     FILE_REQUEST_CONTROL_26 = 26,
-    FILE_REQUEST_INIT = 0xFF       // hands the reply buffer over (OpenFileClient)
+    FILE_REQUEST_INIT = 0xFF            // hands the reply buffer over
 };
 
-// The open flags a handle keeps in FileHandleEntry::used.
-#define FILE_MODE_NO_WAIT 0x8000             // requests return at once; the reply frees the slot
-#define FILE_MODE_NO_WRITEBACK 0x20000000    // the caller's buffer needs no data-cache write-back
+// The open flags the client itself uses.
+#define FILE_OPEN_NO_WAIT 0x8000             // requests return at once; ControlFile tells when they are done
+#define FILE_OPEN_NO_WRITE_BACK 0x20000000   // the caller writes its buffers back from the data cache
 
-// What the requests return on failure [inference: the IOP's errno values].
-#define FILE_ERROR_NOT_OPEN (-1)       // the client could not be opened
-#define FILE_ERROR_BAD_HANDLE (-9)     // no such open handle
-#define FILE_ERROR_CALL_FAILED (-0xB)  // the remote call was refused or not accepted
-#define FILE_ERROR_INIT_FAILED 0xFFFEFFFF // OpenFileClient could not hand the reply buffer over
+// The calls' errors: the IOP's error numbers, and the client's own.
+#define FILE_ERROR_NOT_OPEN (-1)            // the client is not open
+#define FILE_ERROR_BAD_HANDLE (-9)          // no such open file
+#define FILE_ERROR_CALL_FAILED (-11)        // the service did not take the request
+#define FILE_ERROR_INIT_FAILED (-0x10001)
 
-#define FILE_HANDLE_COUNT 32           // g_fileHandleTable's entries
-#define FILE_SEMAPHORE_SLOT_COUNT 32   // g_filePendingSemaphores' entries
-#define FILE_CONTROL_DATA_SIZE 1024    // the most control data a request or reply carries
+#define FILE_HANDLE_COUNT 32
+#define FILE_PENDING_COUNT 32
+#define FILE_NAME_SIZE 1024                 // the longest name, its terminator included
+#define FILE_CONTROL_DATA_SIZE 1024         // the most control data a request or reply carries
 
-// An open handle of the table g_fileHandleTable: the IOP's handle and whether it is in use.
+// An open file.
 struct FileHandleEntry {
-    s32 id;
-    s32 used;     // 0 when free, else the open flags
-    u8 reserved[8];
+    s32 id;             // the IOP's handle
+    s32 flags;          // the open flags, 0 for a free entry
+    s32 reserved[2];
 };
 
-// The request CloseFile sends.
-struct FileCloseRequest {
-    s32 sema;
-    void* resultDest;     // where the reply's result goes
+// What every request begins with: how its reply finds the caller.
+struct FileRequestHeader {
+    s32 semaphore;      // posted by the reply; negated for a request that does not wait
+    void* resultDest;
     s32 resultSize;
-    s32 id;
-    s32 index;
 };
 
-// The request ControlFile sends: the control block goes with it.
-struct FileControlBlock {
-    u8 bytes[FILE_CONTROL_DATA_SIZE];
-};
-
-// The request ControlFile sends for the modes it does not answer itself: the reply slot and the
-// handle, the mode, the control block, and the room for the reply's data (0 when the caller wants
-// none).
-struct FileControlRequest {
-    s32 sema;
-    void* resultDest;     // where the reply's result goes
-    s32 resultSize;
-    s32 id;
-    s32 mode;
-    FileControlBlock blk;
-    s32 reserved[2];    // cleared by ControlFile before each request, never read
-    s32 size;
-};
-
-// The request ReadFile sends.
-struct FileReadRequest {
-    s32 sema;
-    void* resultDest;     // where the reply's result goes
-    s32 resultSize;
-    s32 id;
-    void* buf;
-    s32 size;
-    s32 reserved;       // not set by ReadFile; sent as an earlier request left it
-    s32 index;
-};
-
-// The request WriteFile sends: the bytes before the buffer's first 16-byte boundary go with it.
-struct FileWriteRequest {
-    s32 sema;
-    void* resultDest;     // where the reply's result goes
-    s32 resultSize;
-    s32 id;
-    void* buf;
-    s32 size;
-    s32 head;
-    u8 bytes[16];
-    s32 index;
-};
-
-#define FILE_NAME_SIZE 1024          // the longest name OpenFile sends, its terminator included
-
-// The request OpenFile sends (PAL only).
-struct FileOpenRequest {
-    s32 sema;
-    void* resultDest;     // where the reply's result goes
-    s32 resultSize;
+struct FileOpenRequest : FileRequestHeader {
     s32 flags;
     s32 mode;
     char name[FILE_NAME_SIZE];
-    s32 index;
+    s32 handle;
 };
 
-// The request buffer of the file client: each call fills the layout of its own request in it,
-// which all begin with the reply slot (the semaphore it waits on, where the result goes and its
-// size) and the IOP's handle.
+struct FileCloseRequest : FileRequestHeader {
+    s32 id;
+    s32 handle;
+};
+
+struct FileReadRequest : FileRequestHeader {
+    s32 id;
+    void* buffer;
+    s32 size;
+    s32 reserved;
+    s32 handle;
+};
+
+// The bytes before the buffer's first 16-byte boundary go with the request.
+struct FileWriteRequest : FileRequestHeader {
+    s32 id;
+    void* buffer;
+    s32 size;
+    s32 headSize;
+    u8 head[16];
+    s32 handle;
+};
+
+struct FileControlData {
+    u8 bytes[FILE_CONTROL_DATA_SIZE];
+};
+
+struct FileControlRequest : FileRequestHeader {
+    s32 id;
+    s32 mode;
+    FileControlData data;
+    s32 reserved[2];
+    s32 replySize;      // the room for the reply's data, 0 when the caller wants none
+};
+
 union FileRequest {
     FileOpenRequest open;
     FileCloseRequest close;
@@ -152,9 +122,43 @@ union FileRequest {
     u8 bytes[3136];
 };
 
-// What the handler of the command 0x80000013 is given with a command: a function and its argument.
-struct FileCommandCall {
-    void (*fn)(void* arg);  // run when set
+struct FileStatus {
+    u8 bytes[64];
+};
+
+struct FileDirectoryEntry {
+    FileStatus status;
+    char name[260];
+};
+
+// A reply: the request's header, the result, and what some requests add to it.
+struct FileReply {
+    s32 semaphore;
+    s32 type;           // a FileRequestCode
+    void* resultDest;
+    s32 resultSize;
+    s32 result;         // a doubleword for some requests
+    union {
+        ReadHeadTail read;
+        struct {
+            void* dest;
+            FileStatus status;
+        } getStatus;
+        struct {
+            void* dest;
+            FileDirectoryEntry entry;
+        } readDirectory;
+        struct {
+            void* dest;
+            u32 size;
+            u8 data[FILE_CONTROL_DATA_SIZE];
+        } control;
+    } extra;
+} __attribute__((aligned(64)));
+
+// What FILE_COMMAND_CALLBACK runs.
+struct FileCallback {
+    void (*function)(void* arg);
     void* arg;
 };
 
@@ -167,7 +171,7 @@ struct FileCommandCall {
 #include "functions/system_calls.h"
 #include "kernel_calls.h"
 
-// A semaphore for one request's reply: it starts taken, and the reply handler posts it.
+// A semaphore for one request's reply: it starts taken, and the reply posts it.
 static inline s32 NewReplySemaphore(void)
 {
     SemaphoreParams params;
@@ -177,26 +181,28 @@ static inline s32 NewReplySemaphore(void)
     return NewSemaphore(&params);
 }
 
-volatile s32 g_filePendingSemaphores[FILE_SEMAPHORE_SLOT_COUNT] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+// The semaphores of the requests that did not wait and have no reply yet, -1 in a free slot.
+volatile s32 g_filePendingSemaphores[FILE_PENDING_COUNT] = {
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+};
 s32 g_fileClientOpen = 0;
-s32 g_fileRequestLock = -1;
+s32 g_fileRequestLock = -1;         // held while the request buffer is in use
 s32 g_fileHandleTableLock = -1;
-s32 g_filePendingLock = -1;
+s32 g_filePendingLock = -1;         // guards g_filePendingSemaphores
 
-static u8* g_fileReplyAddress;
+static FileReply* g_fileReplyAddress;
 static u32* g_fileControlOutput;
 static FileRequest g_fileRequest __attribute__((aligned(64)));
-static u8 g_fileCallResult[64] __attribute__((aligned(64)));
-static u8 g_fileReply[1088] __attribute__((aligned(64)));
+static s32 g_fileCallResult __attribute__((aligned(64)));   // nonzero when the service took the request
+static FileReply g_fileReply;
 static FileHandleEntry g_fileHandleTable[FILE_HANDLE_COUNT] __attribute__((aligned(64)));
 static RemoteCallClient g_fileClient __attribute__((aligned(64)));
-static s32 g_fileServiceVersion;
-static u8 g_fileReplyHandlerArgument[64] __attribute__((aligned(64)));
-static FileCommandCall g_fileCallback __attribute__((aligned(64)));
+static char g_fileServiceVersion[4];
+static s32 g_fileReplyHandlerArgument __attribute__((aligned(64)));
+static FileCallback g_fileCallback __attribute__((aligned(64)));
 
-// Creates the two semaphores that guard the file client's handle table and its replies
-// (OpenFileClient and FindFileHandle call it).
+// Creates the locks of the handle table and the pending requests, the first time.
 void CreateFileTableLocks(void)
 {
     if (g_fileHandleTableLock == -1) {
@@ -210,18 +216,17 @@ void CreateFileTableLocks(void)
 }
 
 #ifdef VERSION_EU
-// The mark of a handle claimed but not yet opened (OpenFile adds the open flags to it).
+// The flag that keeps a handle whose file is not open yet.
 #define FILE_HANDLE_CLAIMED 0x10000000
 
-// Only in PAL: claims the first free handle of the file table (marking it used) and returns it, or 0
-// when all 32 are in use.
+// Claims a free handle; NULL when all are in use.
 FileHandleEntry* ClaimFreeFileHandle(void)
 {
     CreateFileTableLocks();
     AwaitSemaphore(g_fileHandleTableLock);
     for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + FILE_HANDLE_COUNT; entry++) {
-        if (entry->used == 0) {
-            entry->used = FILE_HANDLE_CLAIMED;
+        if (entry->flags == 0) {
+            entry->flags = FILE_HANDLE_CLAIMED;
             PostSemaphore(g_fileHandleTableLock);
             return entry;
         }
@@ -231,126 +236,95 @@ FileHandleEntry* ClaimFreeFileHandle(void)
 }
 #endif
 
-// Returns the entry of the file client's table of 32 open handles for a handle, or 0.
-FileHandleEntry* FindFileHandle(s32 fd)
+// The entry of a handle, NULL for a number that is none.
+FileHandleEntry* FindFileHandle(s32 handle)
 {
     CreateFileTableLocks();
     AwaitSemaphore(g_fileHandleTableLock);
-    if ((u32)fd >= FILE_HANDLE_COUNT) {
+    if ((u32)handle >= FILE_HANDLE_COUNT) {
         PostSemaphore(g_fileHandleTableLock);
         return NULL;
     }
-    FileHandleEntry* entry = &g_fileHandleTable[fd];
+    FileHandleEntry* entry = &g_fileHandleTable[handle];
     PostSemaphore(g_fileHandleTableLock);
     return entry;
 }
 
-// Copies the word at src's uncached address to dst, byte by byte where either may be unaligned.
-static inline void ReadUncachedWord(void* dst, void* src) { *(UnalignedWord*)dst = *(UnalignedWord*)UNCACHED(src); }
+// Copies a word the IOP wrote, past the data cache.
+static inline void ReadUncachedWord(void* dst, void* src)
+{
+    *(UnalignedWord*)dst = *(UnalignedWord*)UNCACHED(src);
+}
 
-// The block a reply of type 11 carries (0x144 bytes, copied whole to where the request asked): a
-// status block of type 12's size and 0x104 bytes after it [inference: a name, as a directory
-// entry has].
-struct NamedFileStatusReply {
-    u8 bytes[324];
-};
-
-// The status block a reply of type 12 carries (0x40 bytes, copied whole to where the request
-// asked).
-struct FileStatusReply {
-    u8 bytes[64];
-};
-
-// Where the parts of a reply lie in g_fileReply: the waiter's semaphore, the request type,
-// where its result word goes and its size, the result, then what the type adds (an address, then
-// data or a size and data).
-enum FileReplyOffset {
-    FILE_REPLY_SEMA = 0,
-    FILE_REPLY_TYPE = 4,
-    FILE_REPLY_RESULT_DEST = 8,
-    FILE_REPLY_RESULT_SIZE = 12,
-    FILE_REPLY_RESULT = 16,
-    FILE_REPLY_EXTRA = 20
-};
-
-// The handler of the IOP file service's replies (command 0x80000011): copies the reply out of the
-// reply buffer's uncached address into the waiting request's result and wakes the thread blocked
-// in CloseFile, ReadFile, WriteFile or ControlFile, or, for a request that does not wait, frees its
-// slot in g_filePendingSemaphores.
+// The handler of FILE_COMMAND_REPLY: hands the reply's result and data over to the request's caller
+// and wakes it, or frees the slot of a request that does not wait.
 void HandleFileReply(CommandPacket* packet, CommandChannel* channel)
 {
-    s32 sema;
+    s32 semaphore;
     s32 type;
-    void *dst;
-    s32 size;
-    void *replyDst;
-    u32 replySize;
+    void* resultDest;
+    s32 resultSize;
+    void* dest;
+    u32 size;
     s32 i;
 
-    // The reply's header: the waiter's semaphore (negative for a request that does not wait), the
-    // request type, and where its result goes.
-    ReadUncachedWord(&sema, g_fileReply + FILE_REPLY_SEMA);
-    ReadUncachedWord(&type, g_fileReply + FILE_REPLY_TYPE);
-    ReadUncachedWord(&dst, g_fileReply + FILE_REPLY_RESULT_DEST);
-    ReadUncachedWord(&size, g_fileReply + FILE_REPLY_RESULT_SIZE);
-    if (sema >= 0) {
-        CopyBytes(dst, UNCACHED(g_fileReply + FILE_REPLY_RESULT), size);
+    ReadUncachedWord(&semaphore, &g_fileReply.semaphore);
+    ReadUncachedWord(&type, &g_fileReply.type);
+    ReadUncachedWord(&resultDest, &g_fileReply.resultDest);
+    ReadUncachedWord(&resultSize, &g_fileReply.resultSize);
+    if (semaphore >= 0) {
+        CopyBytes(resultDest, UNCACHED(&g_fileReply.result), resultSize);
     }
-    // Extra data by request type: a read's unaligned head and tail bytes (2), status blocks (11,
-    // 12), or up to 0x400 bytes of control data (23, 25, 26).
     switch (type) {
     case FILE_REQUEST_READ: {
-        ReadHeadTail *copy = (ReadHeadTail *)UNCACHED(g_fileReply + FILE_REPLY_EXTRA);
-        if (copy->headSize > 0) {
-            u8 *target = copy->headDst;
-            for (i = 0; i < copy->headSize; i++) {
-                target[i] = copy->head[i];
+        ReadHeadTail* read = (ReadHeadTail*)UNCACHED(&g_fileReply.extra.read);
+        if (read->headSize > 0) {
+            u8* headDst = read->headDst;
+            for (i = 0; i < read->headSize; i++) {
+                headDst[i] = read->head[i];
             }
         }
-        if (copy->tailSize > 0) {
-            u8 *target = copy->tailDst;
-            for (i = 0; i < copy->tailSize; i++) {
-                target[i] = copy->tail[i];
+        if (read->tailSize > 0) {
+            u8* tailDst = read->tailDst;
+            for (i = 0; i < read->tailSize; i++) {
+                tailDst[i] = read->tail[i];
             }
         }
         break;
     }
-    case FILE_REQUEST_NAMED_STATUS:
-        ReadUncachedWord(&replyDst, g_fileReply + FILE_REPLY_EXTRA);
-        *(struct NamedFileStatusReply *)replyDst = *(struct NamedFileStatusReply *)UNCACHED(g_fileReply + FILE_REPLY_EXTRA + 4);
+    case FILE_REQUEST_READ_DIRECTORY:
+        ReadUncachedWord(&dest, &g_fileReply.extra.readDirectory.dest);
+        *(FileDirectoryEntry*)dest = *(FileDirectoryEntry*)UNCACHED(&g_fileReply.extra.readDirectory.entry);
         break;
-    case FILE_REQUEST_STATUS:
-        ReadUncachedWord(&replyDst, g_fileReply + FILE_REPLY_EXTRA);
-        *(struct FileStatusReply *)replyDst = *(struct FileStatusReply *)UNCACHED(g_fileReply + FILE_REPLY_EXTRA + 4);
+    case FILE_REQUEST_GET_STATUS:
+        ReadUncachedWord(&dest, &g_fileReply.extra.getStatus.dest);
+        *(FileStatus*)dest = *(FileStatus*)UNCACHED(&g_fileReply.extra.getStatus.status);
         break;
     case FILE_REQUEST_CONTROL_23:
     case FILE_REQUEST_CONTROL_25:
     case FILE_REQUEST_CONTROL_26:
-        ReadUncachedWord(&replyDst, g_fileReply + FILE_REPLY_EXTRA);
-        ReadUncachedWord(&replySize, g_fileReply + FILE_REPLY_EXTRA + 4);
-        if (replySize > FILE_CONTROL_DATA_SIZE) {
-            replySize = FILE_CONTROL_DATA_SIZE;
+        ReadUncachedWord(&dest, &g_fileReply.extra.control.dest);
+        ReadUncachedWord(&size, &g_fileReply.extra.control.size);
+        if (size > FILE_CONTROL_DATA_SIZE) {
+            size = FILE_CONTROL_DATA_SIZE;
         }
-        CopyBytes(replyDst, UNCACHED(g_fileReply + FILE_REPLY_EXTRA + 8), replySize);
+        CopyBytes(dest, UNCACHED(g_fileReply.extra.control.data), size);
         break;
     }
-    // Free the slot of a request that does not wait, or wake the waiter.
-    if (sema < 0) {
-        sema = -sema;
-        i = 0;
-        for (;;) {
-            if (g_filePendingSemaphores[i] == sema) {
+    if (semaphore < 0) {
+        semaphore = -semaphore;
+        for (i = 0; i < FILE_PENDING_COUNT; i++) {
+            if (g_filePendingSemaphores[i] == semaphore) {
                 g_filePendingSemaphores[i] = -1;
                 break;
             }
-            if (++i >= FILE_SEMAPHORE_SLOT_COUNT) return;
         }
     } else {
-        PostSemaphoreFromInterrupt(sema);
+        PostSemaphoreFromInterrupt(semaphore);
     }
 }
 
-// Creates the semaphore that keeps one file request at a time (LockFileRequests calls it first).
+// Creates the lock of the request buffer, the first time.
 void CreateFileRequestLock(void)
 {
     if (g_fileRequestLock == -1) {
@@ -362,126 +336,123 @@ void CreateFileRequestLock(void)
     }
 }
 
-// Waits on the file client's request semaphore, creating it first when needed.
-s32 LockFileRequests(s32 request)
+// Takes the request buffer; one request is built and sent at a time. The request's code is unused.
+s32 LockFileRequests(s32 code)
 {
     CreateFileRequestLock();
     AwaitSemaphore(g_fileRequestLock);
     return 0;
 }
 
-// Lets the next file request through.
-void UnlockFileRequests() { PostSemaphore(g_fileRequestLock); }
-
-// The handler of command 0x80000013: runs the call it is given, if any, and ends the handler.
-void RunFileCallback(void* packet, FileCommandCall* call)
+// Gives the request buffer back.
+void UnlockFileRequests()
 {
-    if (call->fn) {
-        call->fn(call->arg);
+    PostSemaphore(g_fileRequestLock);
+}
+
+// The handler of FILE_COMMAND_CALLBACK.
+void RunFileCallback(void* packet, FileCallback* callback)
+{
+    if (callback->function) {
+        callback->function(callback->arg);
     }
     SyncAndEnableInterrupts();
 }
 
-// Once, installs HandleFileReply and RunFileCallback for the commands 0x80000011 and
-// 0x80000013, binds the client to the IOP's file service, clears the handle table and hands the
-// reply buffer over.
+// Binds the client to the IOP's file service, waiting until the IOP has it up, and gives it the
+// reply buffer. All handles are free again. Returns 0, or an error.
 s32 OpenFileClient(void)
 {
     s32 i;
-    FileCommandCall* call = &g_fileCallback;
+    FileCallback* callback = &g_fileCallback;
     InitRemoteCalls(0);
-    call->fn = NULL;
-    call->arg = NULL;
+    callback->function = NULL;
+    callback->arg = NULL;
     DisableInterrupts();
-    SetCommandHandler(FILE_COMMAND_REPLY, HandleFileReply, g_fileReplyHandlerArgument);
-    SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)&RunFileCallback, call);
+    SetCommandHandler(FILE_COMMAND_REPLY, HandleFileReply, &g_fileReplyHandlerArgument);
+    SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)RunFileCallback, callback);
     EnableInterrupts();
-    // Bind to the file service, spinning a while between tries until the IOP has it up.
     for (;;) {
-        if (BindRemoteService(&g_fileClient, FILE_SERVICE_ID, 0) < 0) return -1;
-        if (g_fileClient.server != 0) break;
+        if (BindRemoteService(&g_fileClient, FILE_SERVICE_ID, REMOTE_CALL_WAIT) < 0) {
+            return -1;
+        }
+        if (g_fileClient.server != NULL) {
+            break;
+        }
         i = FILE_BIND_RETRY_SPINS;
         while (i-- != 0) {
         }
     }
     CreateFileTableLocks();
     AwaitSemaphore(g_fileHandleTableLock);
-    for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + FILE_HANDLE_COUNT; entry++) entry->used = 0;
+    for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + FILE_HANDLE_COUNT; entry++) {
+        entry->flags = 0;
+    }
     PostSemaphore(g_fileHandleTableLock);
-    g_fileReplyAddress = g_fileReply;
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_INIT, 0, &g_fileReplyAddress, 4, g_fileCallResult, 4, NULL, NULL) < 0) return FILE_ERROR_INIT_FAILED;
-    ReadUncachedWord(&g_fileServiceVersion, g_fileCallResult);
+    g_fileReplyAddress = &g_fileReply;
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_INIT, REMOTE_CALL_WAIT, &g_fileReplyAddress, sizeof(g_fileReplyAddress),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        return FILE_ERROR_INIT_FAILED;
+    }
+    ReadUncachedWord(g_fileServiceVersion, &g_fileCallResult);
     g_fileClientOpen = 1;
     return 0;
 }
 
 #ifdef VERSION_EU
-// Only in PAL. True when the file service's
-// answer (g_fileServiceVersion, the word the client got from the IOP) differs from both words this
-// client knows: the kernel library's version digits and the string g_fileClientAnyVersion points
-// at, which also differ from each other, as IsModuleLoaderMismatched tests the module loader's.
-// CompareMemory returns 0 for equal words, so a known answer gives 0.
+// Whether the file service is of another version than this library. Either may accept any version.
 s32 IsFileServiceMismatched(void)
 {
-    const void* version = &g_kernelLibraryId[12];
-    const void* reply = &g_fileServiceVersion;
-    s32 ok = 0;
-    if (CompareMemory(reply, version, 4) != 0 && CompareMemory(reply, g_fileClientAnyVersion, 4) != 0) {
-        ok = CompareMemory(version, g_fileClientAnyVersion, 4) != 0;
+    const void* libraryVersion = &g_kernelLibraryId[KERNEL_LIBRARY_VERSION_OFFSET];
+    const void* serviceVersion = g_fileServiceVersion;
+    s32 mismatched = 0;
+    if (CompareMemory(serviceVersion, libraryVersion, 4) != 0 && CompareMemory(serviceVersion, g_fileClientAnyVersion, 4) != 0) {
+        mismatched = CompareMemory(libraryVersion, g_fileClientAnyVersion, 4) != 0;
     }
-    return ok;
+    return mismatched;
 }
-#else
 #endif
 
-// Clears the file client's opened flag and its binding (LoadIopModules calls it before it resets
-// the IOP).
+// Forgets the file service, which goes away with a reset of the IOP.
 s32 ForgetFileClient(void)
 {
     g_fileClientOpen = 0;
-    FillMemory(&g_fileServiceVersion, 0, 4);
+    FillMemory(g_fileServiceVersion, 0, sizeof(g_fileServiceVersion));
     return 0;
 }
 
 #ifdef VERSION_EU
-// The bits of the open flags the IOP is sent: not the client's own claimed-handle bit (28) nor
-// the top bit.
+// The open flags the IOP is given: all but the client's own.
 #define FILE_OPEN_FLAGS_SENT 0x6FFFFFFF
-#define FILE_ERROR_UNKNOWN_SERVICE 0xFFFEFFFC // the file service answered with a version this client does not know
-#define FILE_ERROR_NO_HANDLE (-0x13)   // all FILE_HANDLE_COUNT handles are in use [inference: errno]
+#define FILE_ERROR_NO_HANDLE (-19)          // all handles are in use
+#define FILE_ERROR_MISMATCHED (-0x10004)    // the file service is of another version
 
-// Only in PAL. Opens a file on the IOP:
-// claims a handle of the file table (ClaimFreeFileHandle), sends the open request (the flags
-// without their top bits, the mode, the name up to 0x400 bytes) and waits for the reply; the
-// handle's id and flags are set under the table's lock (g_fileHandleTableLock, the one
-// ClaimFreeFileHandle takes). Returns the handle's index, or a negative error.
+// Opens a file on the IOP; a third argument gives the mode of a file it creates. Returns the
+// handle, or an error.
 extern "C" s32 OpenFile(const char* name, u32 flags, ...)
 {
     FileOpenRequest* request = &g_fileRequest.open;
     FileHandleEntry* entry;
     s32 mode;
-    s32 sema;
+    s32 semaphore;
     s32 i;
     s32 result;
-    s32 index;
-    s32 out;
+    s32 handle;
+    s32 openResult;
 
-    // One request at a time, to a file service of a known version, with a free handle.
-    LockFileRequests(0);
+    LockFileRequests(FILE_REQUEST_OPEN);
     if (g_fileClientOpen == 0) {
         OpenFileClient();
     }
     if (IsFileServiceMismatched()) {
         UnlockFileRequests();
-        return FILE_ERROR_UNKNOWN_SERVICE;
+        return FILE_ERROR_MISMATCHED;
     }
     entry = ClaimFreeFileHandle();
     if (!entry) {
         UnlockFileRequests();
         return FILE_ERROR_NO_HANDLE;
     }
-    // The request: the name (cut at 0x400 bytes), the flags without their top bits, the mode and
-    // the handle's index, with a semaphore the reply posts.
     mode = *(s32*)VA_START(flags);
     for (i = 0; i < FILE_NAME_SIZE; i++) {
         if ((request->name[i] = name[i]) == 0) {
@@ -491,264 +462,251 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
     if (i == FILE_NAME_SIZE) {
         request->name[FILE_NAME_SIZE - 1] = 0;
     }
-    index = entry - g_fileHandleTable;
+    handle = entry - g_fileHandleTable;
     request->flags = flags & FILE_OPEN_FLAGS_SENT;
     request->mode = mode;
-    request->index = index;
-    sema = NewReplySemaphore();
-    request->resultDest = &out;
-    request->sema = sema;
-    request->resultSize = 4;
-    // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, 0, &g_fileRequest, sizeof(FileOpenRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
-        FreeSemaphore(sema);
+    request->handle = handle;
+    semaphore = NewReplySemaphore();
+    request->resultDest = &openResult;
+    request->semaphore = semaphore;
+    request->resultSize = sizeof(openResult);
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_OPEN, REMOTE_CALL_WAIT, &g_fileRequest, sizeof(FileOpenRequest),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        FreeSemaphore(semaphore);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    result = *(s32*)UNCACHED(g_fileCallResult);
+    result = *(s32*)UNCACHED(&g_fileCallResult);
     UnlockFileRequests();
     if (result == 0) {
-        FreeSemaphore(sema);
+        FreeSemaphore(semaphore);
         return FILE_ERROR_CALL_FAILED;
     }
-    AwaitSemaphore(sema);
-    FreeSemaphore(sema);
-    // A failed open frees the handle; a good one records the IOP's file id and the flags.
-    if (out < 0) {
+    AwaitSemaphore(semaphore);
+    FreeSemaphore(semaphore);
+    if (openResult < 0) {
         AwaitSemaphore(g_fileHandleTableLock);
-        entry->used = 0;
+        entry->flags = 0;
         PostSemaphore(g_fileHandleTableLock);
-        return out;
+        return openResult;
     }
-    result = index;
+    result = handle;
     AwaitSemaphore(g_fileHandleTableLock);
-    entry->id = out;
-    entry->used |= flags;
+    entry->id = openResult;
+    entry->flags |= flags;
     PostSemaphore(g_fileHandleTableLock);
     return result;
 }
-#else
 #endif
 
-// Sends the close request for a handle and waits for its reply (CloseStreamReader and
-// CloseBufferedStream call it).
-extern "C" s32 CloseFile(s32 fd)
+// Closes a file. Returns 0, or an error.
+extern "C" s32 CloseFile(s32 handle)
 {
     FileCloseRequest* request = &g_fileRequest.close;
     s32 closeResult;
 
-    // The handle, once the client is open.
-    FileHandleEntry* entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(handle);
     LockFileRequests(FILE_REQUEST_CLOSE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (!entry || entry->used == 0) {
+    if (!entry || entry->flags == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
-    // The request, with a semaphore the reply posts.
     request->id = entry->id;
-    request->index = entry - g_fileHandleTable;
-    s32 sema = NewReplySemaphore();
-    request->sema = sema;
+    request->handle = entry - g_fileHandleTable;
+    s32 semaphore = NewReplySemaphore();
+    request->semaphore = semaphore;
     request->resultDest = &closeResult;
-    request->resultSize = 4;
-    // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    s32 reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, NULL, NULL);
-    if (reply >= 0) {
-        entry->used = 0;
-    } else {
-        FreeSemaphore(sema);
+    request->resultSize = sizeof(closeResult);
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, REMOTE_CALL_WAIT, request, sizeof(FileCloseRequest),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        FreeSemaphore(semaphore);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    reply = *(s32*)UNCACHED(g_fileCallResult);
+    entry->flags = 0;
+    s32 taken = *(s32*)UNCACHED(&g_fileCallResult);
     UnlockFileRequests();
-    if (reply == 0) {
-        FreeSemaphore(sema);
+    if (taken == 0) {
+        FreeSemaphore(semaphore);
         return FILE_ERROR_CALL_FAILED;
     }
-    AwaitSemaphore(sema);
-    FreeSemaphore(sema);
-    // The service's result, success read as 0.
+    AwaitSemaphore(semaphore);
+    FreeSemaphore(semaphore);
     return MinInt(closeResult, 0);
 }
 
-// Sends a read request for a handle into a buffer and waits for its reply (StartChunkRead and
-// RefillBufferedStreamFromFile call it).
-extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
+// Makes a request one that does not wait: the reply will find its semaphore, negated, in a slot of
+// g_filePendingSemaphores and free the slot instead of posting the semaphore. The caller holds
+// g_filePendingLock.
+static inline void KeepPendingRequest(FileRequestHeader* request)
+{
+    for (s32 i = 0; i < FILE_PENDING_COUNT; i++) {
+        if (g_filePendingSemaphores[i] == -1) {
+            g_filePendingSemaphores[i] = request->semaphore;
+            request->semaphore = -request->semaphore;
+            break;
+        }
+    }
+}
+
+// Reads size bytes of a file into a buffer. Returns the number of bytes read, 0 for a file that
+// does not wait, or an error.
+extern "C" s32 ReadFile(s32 handle, void* buffer, s32 size)
 {
     FileReadRequest* request = &g_fileRequest.read;
     s32 bytesRead;
 
-    // The handle, once the client is open.
-    FileHandleEntry* entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(handle);
     LockFileRequests(FILE_REQUEST_READ);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (!entry || entry->used == 0) {
+    if (!entry || entry->flags == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
-    // The request, with a semaphore the reply posts.
-    s32 mode = entry->used;
+    s32 flags = entry->flags;
     request->id = entry->id;
-    request->index = entry - g_fileHandleTable;
-    request->buf = buf;
+    request->handle = entry - g_fileHandleTable;
+    request->buffer = buffer;
     request->size = size;
-    s32 sema = NewReplySemaphore();
-    request->sema = sema;
+    s32 semaphore = NewReplySemaphore();
+    request->semaphore = semaphore;
     request->resultDest = &bytesRead;
-    request->resultSize = 4;
-    // A handle opened not to wait parks the semaphore, negated, in a free slot that the
-    // reply clears.
-    if (mode & FILE_MODE_NO_WAIT) {
+    request->resultSize = sizeof(bytesRead);
+    if (flags & FILE_OPEN_NO_WAIT) {
         AwaitSemaphore(g_filePendingLock);
-        for (s32 i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
-            if (g_filePendingSemaphores[i] == -1) {
-                g_filePendingSemaphores[i] = request->sema;
-                request->sema = -request->sema;
-                break;
-            }
-        }
+        KeepPendingRequest(request);
         PostSemaphore(g_filePendingLock);
     }
-    // The buffer and the request go to memory before the IOP's DMA reads or writes it.
-    if (!(mode & FILE_MODE_NO_WRITEBACK)) {
-        WriteBackDataCacheRange(buf, size);
+    // Out of the data cache with what the IOP's DMA reads or writes.
+    if (!(flags & FILE_OPEN_NO_WRITE_BACK)) {
+        WriteBackDataCacheRange(buffer, size);
     }
-    WriteBackDataCacheRange(g_fileReply, FILE_REPLY_EXTRA + sizeof(ReadHeadTail));
+    WriteBackDataCacheRange(&g_fileReply, offsetof(FileReply, extra) + sizeof(ReadHeadTail));
     WriteBackDataCacheRange(request, sizeof(FileReadRequest));
-    // Send it; a refused call or a zero result fails; a request that does not wait returns at once.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_READ, 0, &g_fileRequest, sizeof(FileReadRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
-        FreeSemaphore(sema);
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_READ, REMOTE_CALL_WAIT, &g_fileRequest, sizeof(FileReadRequest),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        FreeSemaphore(semaphore);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    s32 reply = *(s32*)UNCACHED(g_fileCallResult);
+    s32 taken = *(s32*)UNCACHED(&g_fileCallResult);
     UnlockFileRequests();
-    if (reply == 0) {
-        FreeSemaphore(sema);
+    if (taken == 0) {
+        FreeSemaphore(semaphore);
         return FILE_ERROR_CALL_FAILED;
     }
-    if (mode & FILE_MODE_NO_WAIT) {
-        FreeSemaphore(sema);
+    if (flags & FILE_OPEN_NO_WAIT) {
+        FreeSemaphore(semaphore);
         return 0;
     }
-    AwaitSemaphore(sema);
-    FreeSemaphore(sema);
+    AwaitSemaphore(semaphore);
+    FreeSemaphore(semaphore);
     return bytesRead;
 }
 
-// Sends a write request of a buffer to a handle and waits for its reply (FlushOutputBuffer calls
-// it).
-s32 WriteFile(s32 fd, void* buf, s32 size)
+// Writes size bytes of a buffer to a file. Returns the number of bytes written, 0 for a file that
+// does not wait, or an error.
+s32 WriteFile(s32 handle, void* buffer, s32 size)
 {
     FileWriteRequest* request = &g_fileRequest.write;
     s32 bytesWritten;
-    s32 head;
+    s32 headSize;
 
-    // The handle, once the client is open.
-    FileHandleEntry* entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(handle);
     LockFileRequests(FILE_REQUEST_WRITE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (!entry || entry->used == 0) {
+    if (!entry || entry->flags == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
-    // The request, with a semaphore the reply posts.
-    s32 mode = entry->used;
+    s32 flags = entry->flags;
     request->id = entry->id;
-    request->index = entry - g_fileHandleTable;
+    request->handle = entry - g_fileHandleTable;
     request->size = size;
-    request->buf = buf;
-    s32 sema = NewReplySemaphore();
-    request->sema = sema;
+    request->buffer = buffer;
+    s32 semaphore = NewReplySemaphore();
+    request->semaphore = semaphore;
     request->resultDest = &bytesWritten;
-    request->resultSize = 4;
-    // A handle opened not to wait parks the semaphore, negated, in a free slot that the
-    // reply clears.
-    if (mode & FILE_MODE_NO_WAIT) {
+    request->resultSize = sizeof(bytesWritten);
+    if (flags & FILE_OPEN_NO_WAIT) {
         AwaitSemaphore(g_filePendingLock);
-        for (s32 i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
-            if (g_filePendingSemaphores[i] == -1) {
-                g_filePendingSemaphores[i] = request->sema;
-                request->sema = -request->sema;
-                break;
-            }
-        }
+        KeepPendingRequest(request);
         PostSemaphore(g_filePendingLock);
     }
-    // The bytes up to the buffer's first 16-byte boundary travel inside the request itself.
-    if (((u32)buf & 0xF) == 0)
-        head = 0;
-    else
-        head = (((u32)buf >> 4) << 4) + 16 - (u32)buf;
-    if (size < head)
-        head = size;
-    if (!(mode & FILE_MODE_NO_WRITEBACK))
-        WriteBackDataCacheRange(buf, size);
-    buf = UNCACHED(buf);
-    request->head = head;
-    for (s32 j = 0; j < head; j++)
-        request->bytes[j] = ((u8*)buf)[j];
-    // Send it; a refused call or a zero result fails; a request that does not wait returns at once.
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_WRITE, 0, &g_fileRequest, sizeof(FileWriteRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
-        FreeSemaphore(sema);
+    // The bytes up to the buffer's first 16-byte boundary travel inside the request.
+    if (((u32)buffer & 0xF) == 0) {
+        headSize = 0;
+    } else {
+        headSize = (((u32)buffer >> 4) << 4) + 16 - (u32)buffer;
+    }
+    if (size < headSize) {
+        headSize = size;
+    }
+    if (!(flags & FILE_OPEN_NO_WRITE_BACK)) {
+        WriteBackDataCacheRange(buffer, size);
+    }
+    buffer = UNCACHED(buffer);
+    request->headSize = headSize;
+    for (s32 i = 0; i < headSize; i++) {
+        request->head[i] = ((u8*)buffer)[i];
+    }
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_WRITE, REMOTE_CALL_WAIT, &g_fileRequest, sizeof(FileWriteRequest),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        FreeSemaphore(semaphore);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    s32 reply = *(s32*)UNCACHED(g_fileCallResult);
+    s32 taken = *(s32*)UNCACHED(&g_fileCallResult);
     UnlockFileRequests();
-    if (reply == 0) {
-        FreeSemaphore(sema);
+    if (taken == 0) {
+        FreeSemaphore(semaphore);
         return FILE_ERROR_CALL_FAILED;
     }
-    if (mode & FILE_MODE_NO_WAIT) {
-        FreeSemaphore(sema);
+    if (flags & FILE_OPEN_NO_WAIT) {
+        FreeSemaphore(semaphore);
         return 0;
     }
-    AwaitSemaphore(sema);
-    FreeSemaphore(sema);
+    AwaitSemaphore(semaphore);
+    FreeSemaphore(semaphore);
     return bytesWritten;
 }
 
-// Sends FILE_REQUEST_CONTROL with a mode and a block of data for a handle, answering the
-// FileControlMode modes from the client's own state (PollChunkRead asks whether a read finished
-// with FILE_CONTROL_PENDING).
-s32 ControlFile(s32 fd, s32 mode, u32* out)
+// Asks something of a file. The client answers the FileControlMode modes itself; any other goes to
+// the file's device with the data at `out`, and gives the device's result.
+s32 ControlFile(s32 handle, s32 mode, u32* out)
 {
     FileControlRequest* request = &g_fileRequest.control;
     s32 result = 1;
-    FileHandleEntry* entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(handle);
     LockFileRequests(FILE_REQUEST_CONTROL);
     g_fileControlOutput = out;
     if (g_fileClientOpen == 0) {
         OpenFileClient();
     }
-    if (!entry || entry->used == 0) {
+    if (!entry || entry->flags == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
     request->reserved[0] = 0;
     request->reserved[1] = 0;
-    // Modes answered here: whether a request that does not wait is still pending, and the last
-    // reply's result word or doubleword.
     switch (mode) {
     case FILE_CONTROL_PENDING: {
         AwaitSemaphore(g_filePendingLock);
-        s32 slot = 0;
-        while (slot < FILE_SEMAPHORE_SLOT_COUNT && g_filePendingSemaphores[slot] == -1) {
-            slot++;
+        s32 i = 0;
+        while (i < FILE_PENDING_COUNT && g_filePendingSemaphores[i] == -1) {
+            i++;
         }
-        if (slot == FILE_SEMAPHORE_SLOT_COUNT) {
+        if (i == FILE_PENDING_COUNT) {
             *g_fileControlOutput = 0;
         } else {
             *g_fileControlOutput = 1;
@@ -758,48 +716,47 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
         return 0;
     }
     case FILE_CONTROL_LAST_RESULT_WORD:
-        *out = *(u32*)UNCACHED(g_fileReply + FILE_REPLY_RESULT);
+        *out = *(u32*)UNCACHED(&g_fileReply.result);
         UnlockFileRequests();
         return 0;
     case FILE_CONTROL_LAST_RESULT_DOUBLEWORD:
-        *(u64*)out = *(u64*)UNCACHED(g_fileReply + FILE_REPLY_RESULT);
+        *(u64*)out = *(u64*)UNCACHED(&g_fileReply.result);
         UnlockFileRequests();
         return 0;
     default:
         break;
     }
-    // Other modes go to the IOP with up to 0x400 bytes of data, and wait for the reply.
     request->id = entry->id;
     request->mode = mode;
     s32 controlResult;
     if (!out) {
-        request->size = 0;
+        request->replySize = 0;
     } else {
-        request->size = FILE_CONTROL_DATA_SIZE;
-        request->blk = *(FileControlBlock*)out;
+        request->replySize = FILE_CONTROL_DATA_SIZE;
+        request->data = *(FileControlData*)out;
     }
-    s32 sema = NewReplySemaphore();
-    request->sema = sema;
+    s32 semaphore = NewReplySemaphore();
+    request->semaphore = semaphore;
     request->resultDest = &controlResult;
-    request->resultSize = 4;
+    request->resultSize = sizeof(controlResult);
     WriteBackDataCacheRange(&g_fileRequest, sizeof(FileControlRequest));
-    if (CallRemoteService(&g_fileClient, FILE_REQUEST_CONTROL, 0, &g_fileRequest, sizeof(FileControlRequest), g_fileCallResult, 4, NULL, NULL) < 0) {
-        FreeSemaphore(sema);
+    if (CallRemoteService(&g_fileClient, FILE_REQUEST_CONTROL, REMOTE_CALL_WAIT, &g_fileRequest, sizeof(FileControlRequest),
+                          &g_fileCallResult, sizeof(g_fileCallResult), NULL, NULL) < 0) {
+        FreeSemaphore(semaphore);
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    u32 accepted = *(u32*)UNCACHED(g_fileCallResult);
+    s32 taken = *(s32*)UNCACHED(&g_fileCallResult);
     UnlockFileRequests();
-    if (accepted == 0) {
-        FreeSemaphore(sema);
+    if (taken == 0) {
+        FreeSemaphore(semaphore);
         return FILE_ERROR_CALL_FAILED;
     }
-    AwaitSemaphore(sema);
-    FreeSemaphore(sema);
+    AwaitSemaphore(semaphore);
+    FreeSemaphore(semaphore);
     result = controlResult;
     return result;
 }
 
-// The version string the
-// client accepts besides the kernel library's own, read only by PAL's IsFileServiceMismatched.
+// The version of a file service that any library accepts, and of a library that accepts any.
 const char* g_fileClientAnyVersion = "....";

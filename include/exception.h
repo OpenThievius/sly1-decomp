@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C++ runtime's exception base class and the exception an unexpected one becomes, named as
-// their type information spells them (docs/NAMING.md). The one file that says `#pragma
-// implementation "exception.h"` (src/sdk/exception.cpp) writes out their inline members, vtables
-// and type information; every other file refers to them by name.
+// The base class of the exceptions the C++ runtime and its library throw, and the exception that takes
+// the place of one a function may not throw. src/sdk/exception.cpp holds the vtables and the inline
+// members' out-of-line copies.
 #ifndef EXCEPTION_H
 #define EXCEPTION_H
 #pragma interface

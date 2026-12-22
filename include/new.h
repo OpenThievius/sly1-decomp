@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The allocation failure the C++ runtime throws, named as its type information spells it
-// (docs/NAMING.md). Its inline members, vtable and type information are written out by the one file
-// that says `#pragma implementation "new.h"` (src/sdk/new_handler.cpp).
+// What a failed allocation throws. src/sdk/new_handler.cpp holds the vtable and the inline members'
+// out-of-line copies.
 #ifndef NEW_H
 #define NEW_H
 #pragma interface

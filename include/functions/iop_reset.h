@@ -15,7 +15,7 @@ void InitKernelLibrary();
 #ifdef __cplusplus
 }
 
-s32 SendIopReset(char* text, void* option);
+s32 SendIopReset(char* commandLine, s32 option);
 s32 IsIopResetDone(void);
 s32 ResetIop(char* argument);
 void CreateLibrarySemaphores(void);

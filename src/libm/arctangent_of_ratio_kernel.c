@@ -1,34 +1,28 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The arctangent of y / x for floats, in the right quadrant (the kernel, unchecked). One of the
- * math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). */
+/* The arctangent of y / x for floats, without the report of errors. */
 #include "common.h"
 #include "float_bits.h"
 #include "functions/absolute_value.h"
 #include "functions/arctangent.h"
 #include "functions/arctangent_of_ratio_kernel.h"
 
-static const f32 g_tenToMinus30 = 1.0e-30f;
+static const f32 g_tenToMinus30 = 1.0e-30f;     /* added to mark a result as inexact */
 static const f32 g_zero = 0.0f;
 static const f32 g_quarterPi = 7.8539818525e-01f;
 static const f32 g_halfPi = 1.5707963705e+00f;
 static const f32 g_pi = 3.1415925026e+00f;
 static const f32 g_piTail = 1.5099578832e-07f;
 
-/* Unchecked two-argument arctangent of y / x in radians, -pi to pi, in the right quadrant:
- * handles zero and infinite arguments by case, otherwise takes Arctangent of |y / x| (or a
- * constant when the exponents differ by more than 60) and folds it into the quadrant from the two
- * signs. */
+/* In radians, -pi to pi, by the quadrant of the point (x, y). */
 f32 ArctangentOfRatioKernel(f32 y, f32 x)
 {
-    s32 xBits, yBits, xMag, yMag, quadrantCase, exponentGap, angleBits;
+    s32 xBits, yBits, xMag, yMag, quadrant, exponentGap, angleBits;
     f32 angle;
 
     FLOAT_TO_BITS(xBits, x);
     xMag = xBits & FLOAT_ABS_MASK;
     FLOAT_TO_BITS(yBits, y);
     yMag = yBits & FLOAT_ABS_MASK;
-    /* A NaN in, a NaN out; x = 1 is the plain arctangent. */
     if (xMag > FLOAT_INFINITY_BITS || yMag > FLOAT_INFINITY_BITS) {
         return x + y;
     }
@@ -36,10 +30,9 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
         return Arctangent(y);
     }
     /* The quadrant: bit 0 the sign of y, bit 1 the sign of x. */
-    quadrantCase = ((u32)yBits >> 31) | ((xBits >> 30) & 2);
-    /* y zero, x zero, or either infinite: exact angles by quadrant. */
+    quadrant = ((u32)yBits >> 31) | ((xBits >> 30) & 2);
     if (yMag == 0) {
-        switch (quadrantCase) {
+        switch (quadrant) {
         case 0:
         case 1:
             return y;
@@ -54,7 +47,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     }
     if (xMag == FLOAT_INFINITY_BITS) {
         if (yMag == xMag) {
-            switch (quadrantCase) {
+            switch (quadrant) {
             case 0:
                 return g_quarterPi + g_tenToMinus30;
             case 1:
@@ -65,7 +58,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
                 return -3.0f * g_quarterPi - g_tenToMinus30;
             }
         } else {
-            switch (quadrantCase) {
+            switch (quadrant) {
             case 0:
                 return g_zero;
             case 1:
@@ -80,7 +73,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     if (yMag == FLOAT_INFINITY_BITS) {
         return yBits < 0 ? -g_halfPi - g_tenToMinus30 : g_halfPi + g_tenToMinus30;
     }
-    /* Otherwise the arctangent of |y / x|, or its limits when the magnitudes are far apart. */
+    /* The angle in the first quadrant, or its limits when the magnitudes are far apart. */
     exponentGap = (yMag - xMag) >> FLOAT_MANTISSA_BITS;
     if (exponentGap > 60) {
         angle = g_halfPi + 0.5f * g_piTail;
@@ -89,8 +82,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     } else {
         angle = Arctangent(AbsoluteValue(y / x));
     }
-    /* Fold the angle into the quadrant. */
-    switch (quadrantCase) {
+    switch (quadrant) {
     case 0:
         return angle;
     case 1:
