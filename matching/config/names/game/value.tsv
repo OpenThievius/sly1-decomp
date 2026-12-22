@@ -1,39 +1,39 @@
 symbol	name	evidence
-func_0011AE78	NewScriptBoundMethod	takes a 12-byte entry from pool g_scriptMethodPool with PopZeroedPoolEntry and clears it; its one caller, ReadPropertyValue, fills it with the object, the PROP_CALLABLE descriptor's method and argCount (ScriptBoundMethod) and wraps it as a tag 0x21 value
-func_0011AEB8	CopyScriptList	deep-copies a value with CloneValue, then recurses over the next pointer, making a new node for each
-func_0011AF28	NewScriptCell	takes a 0xC-byte node from the pool g_scriptCellPool, clears it and sets its value to unset (tag -1)
-func_0011AF78	DestroyScriptCell	the node pool's removeCallback: destroys the node's value with DestroyValue (flags 2)
-func_0011AF98	CopyScriptClosure	copies the five words of a function record (tag 0x1F: scope, parameters, their count, rest flag, body), using a given first word (the scope) unless it is 0
-func_0011AFC8	NewScriptClosure	takes a 0x14-byte function record from g_scriptClosurePool and clears it; EvalScriptLambda fills it
+func_0011AE78	NewScriptBoundMethod	takes a 12-byte entry from g_scriptMethodPool and clears it; its one caller, ReadPropertyValue, fills it with the object, the PROP_CALLABLE descriptor's method and argCount (ScriptBoundMethod) and wraps it as a tag 0x21 value
+func_0011AEB8	CopyScriptList	copies a cell's value with CloneScriptValue, then recurses over next, making a new cell for each
+func_0011AF28	NewScriptCell	takes a 0xC-byte cell from g_scriptCellPool, clears it and sets its value to unset (tag -1)
+func_0011AF78	DestroyScriptCell	the finalizer of the cell pool: destroys the cell's value
+func_0011AF98	CopyScriptClosure	copies the five words of a closure (scope, parameters, their count, rest flag, body), using the given scope unless it is 0
+func_0011AFC8	NewScriptClosure	takes a 0x14-byte closure from g_scriptClosurePool and clears it; EvalScriptLambda fills it
 func_0011B0F8	AreScriptValuesEqual	0 when the tags differ; then compares by tag: float equality (0x15), bytes (0x17), 2 or 3 floats (0x19, 0x16/0x18/0x1A), booleans (0x1B), words for the integer and pointer tags
-func_0011B258	CloneScriptValue	copies the tag and, per tag, makes a fresh node chain (0x1E), a fresh pooled payload (0x16..0x1A) or a fresh record (0x1F), else copies the word
+func_0011B258	CloneScriptValue	copies the tag and, per tag, makes new cells (0x1E), a new payload (0x16 to 0x1A) or a new closure (0x1F), else copies the word
 func_0011B418	ReleaseScriptValuePayload	for tags 0x16..0x1A calls the matching Release...Payload on the word
 func_0011B4A8	AddRefScriptValuePayload	for tags 0x16..0x1A calls the matching AddRef...Payload on the word
 func_0011B538	SetScriptValueTag	releases the payload and sets only the tag (BD28 uses it to make the empty result, 0x22)
 func_0011B570	SetScriptValueInt	releases the payload, stores the integer and sets tag 0x14
 func_0011B5B0	SetScriptValueFloat	releases the payload, stores the float and sets tag 0x15
 func_0011B5F0	SetScriptValueBool	releases the payload, stores 1 or 0 from the flag and sets tag 0x1B
-func_0011B640	SetScriptValueSymbol	releases the payload, stores the word and sets tag 0x1C, the tag ReadScriptList gives a name: EvalScriptExpression looks a 0x1C node's word up as a variable key (EvalScriptVariable), and define, set!, let and lambda read their names' keys from such nodes
-func_0011B680	SetScriptValueBuiltin	releases the payload, stores the integer and sets tag 0x1D (the stream reader's case 29), the tag EvalScriptCall reads as an index into g_scriptBuiltins
-func_0011B6C0	SetScriptValueList	releases the payload, stores the first node and sets tag 0x1E
-func_0011B700	SetScriptValueClosure	releases the payload, stores a function record (tag 0x1F payload) and sets tag 0x1F (SCRIPT_TAG_CLOSURE)
+func_0011B640	SetScriptValueSymbol	releases the payload, stores the word and sets tag 0x1C, the tag ReadScriptList gives a name: EvalScriptExpression looks a 0x1C word up as a variable's key (EvalScriptVariable), and define, set!, let and lambda read their names' keys from such cells
+func_0011B680	SetScriptValueBuiltin	releases the payload, stores the integer and sets tag 0x1D, which EvalScriptCall reads as an index into g_scriptBuiltins
+func_0011B6C0	SetScriptValueList	releases the payload, stores the list's first cell and sets tag 0x1E
+func_0011B700	SetScriptValueClosure	releases the payload, stores a closure and sets tag 0x1F
 func_0011B740	SetScriptValueVector	references the pooled block, releases the old payload, stores it and sets tag 0x16, the vector of MakeScriptVector, the cross product and GetScriptMatrixTranslation
 func_0011B788	SetScriptValueMatrix	references the pooled block, releases the old payload, stores it and sets tag 0x17
 func_0011B7D0	SetScriptValueQuadratic	references the pooled block, releases the old payload, stores it and sets tag 0x18: three curve coefficients, as FitScriptQuadratic makes with FitQuadraticCurve and the ARG_QUADRATIC properties hold (SetAimYawCurve's (a, b, c), SetPositionSpring's gains, a BlendQuad)
 func_0011B818	SetScriptValuePair	references the pooled block, releases the old payload, stores it and sets tag 0x19
 func_0011B860	SetScriptValueTriple	references the pooled block, releases the old payload, stores it and sets tag 0x1A
-func_0011B8A8	SetScriptValueObject	releases the payload, stores the pointer and sets tag 0x20 (the stream reader's case 32): the value GetScriptWorld, GetScriptCamera, FindScriptObject and ARG_OBJECT properties give, and the object RunScriptEventHandler binds to a handler's first parameter
-func_0011B8E8	SetScriptValueMethod	releases the payload, stores the word and sets tag 0x21, the host-function tag EvalScriptCall calls through: ReadPropertyValue passes it the address of a ScriptBoundMethod (NewScriptBoundMethod)
+func_0011B8A8	SetScriptValueObject	releases the payload, stores the pointer and sets tag 0x20: the value GetScriptWorld, GetScriptCamera, FindScriptObject and ARG_OBJECT properties give, and the object RunScriptEventHandler binds to a handler's first parameter
+func_0011B8E8	SetScriptValueMethod	releases the payload, stores a ScriptBoundMethod and sets tag 0x21, the tag EvalScriptCall calls an object's method through: ReadPropertyValue passes it the one NewScriptBoundMethod made
 func_0011B928	ConvertScriptValueToInt	gives back a copy when the tag is already 0x14, otherwise a tag 0x14 value holding the float truncated to an integer
 func_0011B9A8	ConvertScriptValueToFloat	gives back a copy when the tag is already 0x15, otherwise a tag 0x15 value holding the integer converted to float
-func_0011BA28	ReadScriptList	reads a tag byte from the stream (0xFF ends, bit 7 means another node follows), reads the payload that tag needs into a new node (integers, floats, pooled vectors, a nested chain) and links the next node
-func_0011BD28	AddScriptBinding	makes a keyed node holding a copy of the value and pushes it at the head of the list without looking for the key; gives back an empty (0x22) value
-func_0011BDD0	UpdateScriptBinding	walks the list for the key and assigns the value to the node found; gives back an empty (0x22) value either way
+func_0011BA28	ReadScriptList	reads a tag byte from the stream (0xFF ends, bit 7 means another cell follows), reads the payload that tag needs into a new cell (words, floats of a payload, a nested list) and links the next cell
+func_0011BD28	AddScriptBinding	makes a binding holding a copy of the value and puts it at the head of the list without looking for the key; gives back an empty (0x22) value
+func_0011BDD0	UpdateScriptBinding	walks the list for the key and assigns the value to the binding found; gives back an empty (0x22) value either way
 func_0011BE90	LookupScriptBinding	walks the list for the key and, when found, copies its value to the out value (if given) and returns 1, else 0
-func_0011BEE0	CopyScriptBindingList	makes a keyed node, copies the list into it with CopyScriptBindings and stores it as the head of the out list
-func_0011BF30	NewScriptBindingList	allocates the 4-byte list head with AllocateZeroedFrontMemory and clears it
-func_0011BF70	InitScriptValuePools	sets up the five pools g_scriptCellPool..g_scriptMethodPool with InitEntryPool and installs the removeCallbacks of the node, scope and keyed pools
-func_0011C040	ShutDownScriptValuePools	calls the pools' teardown ShutDownEntryPool for each, ShutDownPayloadPools and ShutDownScriptCollector (mirror of InitValuePools)
-func_0011C0A8	ConstructValuePools	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) zeroes the head word of each of the five value pools g_scriptCellPool..g_scriptMethodPool (+0x18)
+func_0011BEE0	CopyScriptBindingList	makes a binding, copies the list into it with CopyScriptBindings and stores it as the head of the other list
+func_0011BF30	NewScriptBindingList	allocates the 4-byte list head with AllocateZeroedFrontMemory and clears it; an object's list of extra properties
+func_0011BF70	InitScriptValuePools	sets up the collector (InitScriptCollector), the five pools g_scriptCellPool to g_scriptMethodPool with InitEntryPool and the finalizers of the cell, scope and binding pools, and the payload pools
+func_0011C040	ShutDownScriptValuePools	calls ShutDownEntryPool for each pool, ShutDownPayloadPools and ShutDownScriptCollector (the mirror of InitScriptValuePools)
+func_0011C0A8	ConstructValuePools	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) zeroes the finalizer (+0x18) of each of the five pools g_scriptCellPool to g_scriptMethodPool
 func_0011C0E8	ConstructValuePoolsAtStartup	the file's _GLOBAL_$I: calls ConstructValuePools(1, 0xFFFF); it is in the constructor list g_constructorList
 func_0011C108	DestroyValuePoolsAtExit	the file's _GLOBAL_$D: calls ConstructValuePools(0, 0xFFFF), which does nothing on the destruction pass

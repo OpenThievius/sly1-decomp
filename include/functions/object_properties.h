@@ -12,7 +12,6 @@ struct PropertyDescriptor;
 struct ScriptListBuilder;
 struct ScriptScope;
 struct ScriptValue;
-struct ScriptValueFilter;
 struct World;
 
 void LoadScriptEntryTable(World* self, BufferedStream* stream);
@@ -21,7 +20,7 @@ ScriptValue EvalScriptEntry(s32 index, World* world);
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 id);
 ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc);
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* value);
+s32 ScriptListContainsValue(ScriptListBuilder* list, void* value);
 ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const s32* kinds, void** dsts);
 ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values);
 ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* val);

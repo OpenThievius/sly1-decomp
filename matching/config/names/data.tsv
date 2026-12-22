@@ -626,24 +626,24 @@ D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head w
 D_002505C0	g_patrolStopGroupMethods	method table CreatePatrolStopGroup stores in the PatrolStopGroup it allocates (PatrolStopGroup::methods, patrol_stop.h; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors RegisterObjectProperties fills (object_host_functions.cpp)
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls g_scriptMathFunctions[index]
-D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
+D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of a function, how many arguments it needs and whether it takes further ones as a list, which EvalScriptCall indexes with the word of a tag 0x1D value; the levels' scripts name built-ins by these indexes
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the count word of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
-D_00259F38	g_scriptCollector	the collector's roots and mark stacks (0x2318 bytes): InitScriptCollector, AddScriptRootList and the Push/PopMark functions use it, MarkReachableScriptValues walks it and CollectScriptGarbage runs it
-D_0025C250	g_scriptCellPool	EntryPool of 0xC-byte chain value nodes: NewScriptCell takes from it, DestroyScriptCell is its removeCallback
-D_0025C268	g_scriptCellPoolFinalizer	a label at g_scriptCellPool's removeCallback (+0x18, EntryPool::removeCallback); ConstructValuePools clears it through this label
-D_0025C270	g_scriptScopePool	EntryPool of 0x1C-byte scope records: NewScriptScope takes from it, DestroyScriptScope is its removeCallback
-D_0025C288	g_scriptScopePoolFinalizer	a label at g_scriptScopePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C290	g_scriptBindingPool	EntryPool of 0x10-byte keyed values: NewScriptBinding takes from it, DestroyScriptBinding is its removeCallback
-D_0025C2A8	g_scriptBindingPoolFinalizer	a label at g_scriptBindingPool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2B0	g_scriptClosurePool	EntryPool of 0x800 0x14-byte function records (ScriptClosure, the payload of tag 0x1F function values EvalScriptLambda makes): NewScriptClosure takes from it, InitScriptValuePools sets it up with no release callback
-D_0025C2C8	g_scriptClosurePoolFinalizer	a label at g_scriptClosurePool's removeCallback (+0x18); ConstructValuePools clears it through this label
-D_0025C2D0	g_scriptMethodPool	the fifth pool of value.cpp, 0x80 entries of 12 bytes (InitScriptValuePools): NewScriptBoundMethod takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount (ScriptBoundMethod) for a tag 0x21 value
-D_0025C2E8	g_scriptMethodPoolFinalizer	a label at g_scriptMethodPool's removeCallback (+0x18); ConstructValuePools clears it through this label
+D_00259F38	g_scriptCollector	the garbage collector's roots and mark stacks (0x2318 bytes): AddScriptRootScope and AddScriptRootList add roots, the Push and PopMarked functions use the stacks, and CollectScriptGarbage runs it
+D_0025C250	g_scriptCellPool	EntryPool of 0xC-byte list cells: NewScriptCell takes from it, DestroyScriptCell is its finalizer
+D_0025C268	g_scriptCellPoolFinalizer	a label at g_scriptCellPool's finalizer (+0x18, EntryPool::finalizer); ConstructValuePools clears it through this label
+D_0025C270	g_scriptScopePool	EntryPool of 0x1C-byte scopes: NewScriptScope takes from it, DestroyScriptScope is its finalizer
+D_0025C288	g_scriptScopePoolFinalizer	a label at g_scriptScopePool's finalizer (+0x18, EntryPool::finalizer); ConstructValuePools clears it through this label
+D_0025C290	g_scriptBindingPool	EntryPool of 0x10-byte bindings (key, value, next): NewScriptBinding takes from it, DestroyScriptBinding is its finalizer
+D_0025C2A8	g_scriptBindingPoolFinalizer	a label at g_scriptBindingPool's finalizer (+0x18, EntryPool::finalizer); ConstructValuePools clears it through this label
+D_0025C2B0	g_scriptClosurePool	EntryPool of 0x800 0x14-byte closures (ScriptClosure, the payload of tag 0x1F, which EvalScriptLambda makes): NewScriptClosure takes from it; it has no finalizer
+D_0025C2C8	g_scriptClosurePoolFinalizer	a label at g_scriptClosurePool's finalizer (+0x18, EntryPool::finalizer); ConstructValuePools clears it through this label
+D_0025C2D0	g_scriptMethodPool	EntryPool of 0x80 12-byte bound methods: NewScriptBoundMethod takes from it, and ReadPropertyValue fills one with an object and its PROP_CALLABLE descriptor's method and argCount for a tag 0x21 value
+D_0025C2E8	g_scriptMethodPoolFinalizer	a label at g_scriptMethodPool's finalizer (+0x18, EntryPool::finalizer); ConstructValuePools clears it through this label
 D_0025C2F0	g_vectorPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x16 vector pool (g_vectorPayloadPool) and its reference counts
 D_0025C2F4	g_matrixPayloadCapacity	256: the slot count InitPayloadPools gives the tag 0x17 matrix pool and its reference counts
 D_0025C2F8	g_quadraticPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x18 quadratic pool and its reference counts
 D_0025C2FC	g_pairPayloadCapacity	64: the slot count InitPayloadPools gives the tag 0x19 pair pool and its reference counts
-D_0025C300	g_triplePayloadCapacity	32 (the first word of a 0x40-byte label): the slot count InitPayloadPools gives the tag 0x1A triple pool and its reference counts
+D_0025C300	g_triplePayloadCapacity	32 (the first word of a 0x40-byte label, the rest zero): the slot count InitPayloadPools gives the tag 0x1A triple pool and its reference counts
 D_0025C340	g_iopReplyBuffer	the armed reply buffer pointer: ArmIopReplyBuffer sets it, IsIopReplyReady clears it, PollIopCommands and SendIopCommandAndWait test it
 D_0025C344	g_iopReplyWordCount	the word count of the armed reply buffer: ArmIopReplyBuffer stores it beside g_iopReplyBuffer and IsIopReplyReady reads the word after that many
 D_0025C348	g_soundBankLoadError	cleared when LoadSoundBankAtLocation or StartSoundBankLoad starts and set to 0x106 when the RPC call fails

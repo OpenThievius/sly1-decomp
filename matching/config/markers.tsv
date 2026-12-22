@@ -110,9 +110,9 @@ src/game/text_format.cpp	}	114	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210)
 src/game/text_format.cpp	}	137	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
 src/game/text_format.cpp	}	142	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
 src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n
-src/game/value_pools.cpp	}	33	f32* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
-src/game/value_pools.cpp	}	40	f32* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
-src/game/value_pools.cpp	}	43	f32* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
+src/game/value_pools.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
+src/game/value_pools.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
+src/game/value_pools.cpp	}	31	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
 src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 target)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	

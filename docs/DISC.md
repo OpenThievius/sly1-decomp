@@ -354,7 +354,7 @@ vector, a quadratic), 0x17 sixteen (a matrix), 0x19 and 0x1A two and three, 0x1B
 0x1C a u32 name key, 0x1D a u32 index into `g_scriptBuiltins`, 0x1E a nested chain (a list),
 0x20 a u32 object pointer; 0x00 is the empty list and 0x1F and 0x21 read nothing.
 Tags 1–19 read nothing and mean something only at the head of a list, where they are special
-forms (`ScriptForm` in include/script_value.h): set, define, assert, if, or, and, cond, else,
+forms (`ScriptFormKind` in include/script_value.h): set, define, assert, if, or, and, cond, else,
 case, let, while, lambda, sequence, import, quote, and 0x13 marks a rest parameter. Any other
 list is a call: its head a built-in, a function, or an object's method.
 
@@ -369,11 +369,11 @@ object as the first argument. include/base_object.h lists the events: 0 started,
 frame's update, 2 and 3 the class's own activated and deactivated, 4 and 5 registered and
 unregistered, 6 and 7 a touch beginning and ending, 9 to 0xB an animation's players.
 
-Scripts reach objects by id through the built-ins 103–106, which find objects out of the
-tree too, and by class through 110 (FindScriptObjectsOfClass, which despite its name takes a
-class); they read and write properties through 99–102, which look an id below 0x495 up in the
-object's class's list (FindPropertyDescriptor) and keep higher ids as extra values on the
-object. Built-in 97 schedules a call after a delay (RunDueDelayedScriptCalls).
+Scripts reach objects by id through the built-ins 103–106, which find objects out of the tree
+too, and by class through 110 (FindScriptObjectsOfClass); they read and write properties
+through 99–102, which look an id below 0x495 up in the object's class's list
+(FindPropertyDescriptor) and keep higher ids as extra values on the object. Built-in 97
+schedules a call after a delay (RunDueDelayedScriptCalls).
 
 ## Sound banks
 

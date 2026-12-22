@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's value (src/game/value.cpp): a tag and one word.
+// The values of the script language (src/game/value.cpp) and the records they point to. A script is
+// a program in a small Lisp, stored in the level as the lists its evaluator walks
+// (script_machine.cpp): code and data are the same values.
 //
-// Eight bytes. The copy constructor and the assignment copy tag and the word and nothing else;
-// CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold one put the
-// next field right after it (ScriptCell: 0xC-byte entries of g_scriptCellPool, next after
-// value; ScriptBinding: 0x10-byte entries of g_scriptBindingPool, value after key, next after it).
-// The 16- and 64-byte payloads that a tag 0x16..0x18 value points to (AcquireVectorPayload,
-// AcquireMatrixPayload, AcquireQuadraticPayload; CloneScriptValue) are copied whole, apart from
-// the value.
-//
-// A class: the constructor leaves the value unset (tag -1), the copy constructor and the
-// assignment take a reference on the source's payload, and the destructor releases the value's
-// own. A function that gives a value back returns it by value.
+// A value is a tag and one word. Numbers, bools and symbols are held in the word. Vectors,
+// matrices, quadratics, pairs and triples are floats in a reference-counted payload
+// (value_pools.cpp), which copies of the value share: the copy constructor and the assignment add a
+// reference and the destructor drops one. Lists, closures and bound methods are entries of the
+// garbage-collected pools.
 #ifndef SCRIPT_VALUE_H
 #define SCRIPT_VALUE_H
 
@@ -20,52 +16,41 @@
 struct ScriptCell;
 struct ScriptScope;
 struct ScriptClosure;
-struct ScriptBoundMethod;     // script_builtin.h
+struct ScriptBoundMethod;   // script_builtin.h
 struct BufferedStream;
+struct PaddedQuadratic;     // shapes.h
 struct Vec4;                // placed_object.h
 struct Mat3;                // placed_object.h
 struct Mat4A;               // shapes.h
-struct ScriptVectorRow;     // script_builtins.cpp
-struct ScriptMatrix; // script_builtins.cpp
+struct ScriptMatrix;        // script_builtins.cpp
 struct BaseObject;          // base_object.h
 struct PlacedObject;        // placed_object.h
 struct PlayingSound;        // playing_sound.h
-struct MarkEntry;           // mark_stacks.h
 
-// Tags: the setters, AreScriptValuesEqual (the comparison), CloneScriptValue (the deep copy),
-// ReleaseScriptValuePayload / AddRefScriptValuePayload (the payload's release and reference), ReadScriptList (the reader).
-//   below 0x14: an operator node of ReadScriptList, no payload (ScriptFormKind)
-//   0x14 int (SetScriptValueInt)              0x15 float (SetScriptValueFloat)
-//   0x16 vector, 16 bytes (SetScriptValueVector) 0x17 matrix, 0x40 bytes (SetScriptValueMatrix)
-//   0x18 quadratic, 16 bytes (SetScriptValueQuadratic) 0x19 two floats (SetScriptValuePair)
-//   0x1A three floats (SetScriptValueTriple)     0x1B bool (SetScriptValueBool)
-//   0x1C symbol: a name's key (SetScriptValueSymbol) 0x1D built-in index (SetScriptValueBuiltin)
-//   0x1E a chain of nodes (SetScriptValueList) 0x1F a ScriptClosure (SetScriptValueClosure)
-//   0x20 object pointer (SetScriptValueObject)   0x21 ScriptBoundMethod (SetScriptValueMethod)
-//   0x22 nothing: SetScriptValueTag sets the tag alone (the built-ins' empty result)
-//   -1 unset (the constructor)
+// The kinds of value. The tags below SCRIPT_TAG_INT carry no payload: they are the empty list and
+// the operators of ScriptFormKind.
 enum ScriptValueTag {
     SCRIPT_TAG_UNSET = -1,
-    SCRIPT_TAG_EMPTY_LIST = 0x00,   // the empty list (also the first operator node kind)
+    SCRIPT_TAG_EMPTY_LIST = 0x00,
     SCRIPT_TAG_INT = 0x14,
     SCRIPT_TAG_FLOAT = 0x15,
     SCRIPT_TAG_VECTOR = 0x16,
     SCRIPT_TAG_MATRIX = 0x17,
-    SCRIPT_TAG_QUADRATIC = 0x18,    // three coefficients (c0, c1, c2) of a curve in a 16-byte payload: FitScriptQuadratic builds one with FitQuadraticCurve; the aim curves, spring gains and BlendQuad properties (ARG_QUADRATIC) hold them
+    SCRIPT_TAG_QUADRATIC = 0x18,    // the coefficients of c0 + c1 t + c2 t^2
     SCRIPT_TAG_FLOAT_PAIR = 0x19,
     SCRIPT_TAG_FLOAT_TRIPLE = 0x1A,
     SCRIPT_TAG_BOOL = 0x1B,
-    SCRIPT_TAG_SYMBOL = 0x1C,       // a name: its key, which EvalScriptExpression looks up as a variable (EvalScriptVariable); the level's reader stores every name this way
-    SCRIPT_TAG_BUILTIN = 0x1D,      // a built-in function: its index into g_scriptBuiltins, which EvalScriptCall calls through
+    SCRIPT_TAG_SYMBOL = 0x1C,       // a name, as its number in the level's table of names; evaluates to the variable's value
+    SCRIPT_TAG_BUILTIN = 0x1D,      // a built-in function, as its index in g_scriptBuiltins
     SCRIPT_TAG_LIST = 0x1E,
     SCRIPT_TAG_CLOSURE = 0x1F,
-    SCRIPT_TAG_OBJECT = 0x20,       // a game object's pointer (GetScriptWorld, GetScriptCamera, FindScriptObject; an event handler's first argument)
-    SCRIPT_TAG_METHOD = 0x21, // a ScriptBoundMethod: an object's method bound to it (ReadPropertyValue of a PROP_CALLABLE property)
-    SCRIPT_TAG_NOTHING = 0x22,
+    SCRIPT_TAG_OBJECT = 0x20,       // a game object, or null
+    SCRIPT_TAG_METHOD = 0x21,       // an object's method, bound to it
+    SCRIPT_TAG_NOTHING = 0x22,      // the result of a function that gives none
 };
 
-// The operator node kinds below 0x14 that head a special form (EvalScriptExpression dispatches on
-// the head node's tag); any other head (3, 4 and 0x12 included) makes the list a call. [inference] for the form names.
+// The operators that make a list a special form when they head it (EvalScriptExpression). A list
+// with any other head is a call.
 enum ScriptFormKind {
     SCRIPT_FORM_ASSIGN = 1,
     SCRIPT_FORM_DEFINE = 2,
@@ -74,7 +59,7 @@ enum ScriptFormKind {
     SCRIPT_FORM_OR = 7,
     SCRIPT_FORM_AND = 8,
     SCRIPT_FORM_COND = 9,
-    SCRIPT_FORM_ELSE = 10,          // the clause head of cond and case that always matches
+    SCRIPT_FORM_ELSE = 10,          // heads the clause of cond and case that always matches
     SCRIPT_FORM_CASE = 11,
     SCRIPT_FORM_LET = 12,
     SCRIPT_FORM_WHILE = 13,
@@ -82,41 +67,36 @@ enum ScriptFormKind {
     SCRIPT_FORM_SEQUENCE = 15,
     SCRIPT_FORM_IMPORT = 16,
     SCRIPT_FORM_QUOTE = 17,
-    SCRIPT_FORM_REST = 0x13         // in a parameter list: the next parameter takes the rest
+    SCRIPT_FORM_REST = 0x13         // in a parameter list: the next parameter takes the remaining arguments as a list
 };
 
-// The payloads of tags 0x19 (two floats) and 0x1A (three floats): pooled (AcquirePairPayload,
-// AcquireTriplePayload) and copied into the pooled block as one value (object_properties.cpp,
-// SetCustomObjectPropertyPair, script_builtins.cpp).
+// The payloads of the pairs (often a range: low, high) and the triples.
 struct ScriptFloatPair { f32 v[2]; };
 struct ScriptFloatTriple { f32 v[3]; };
 
 struct ScriptValue {
-    s32 tag;                    // the constructor (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
+    s32 tag;                    // its ScriptValueTag or, at the head of a form, its ScriptFormKind
     union {
-        s32 i;                  // 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueBuiltin, SetScriptValueMethod)
-        f32 f;                  // 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
-        f32* v;                 // 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
-        void* p;                // the word as an untyped pointer, the tag selecting its kind: 0x1C a symbol's key (SetScriptValueSymbol; the reader stores the stream's word);
-                                //       0x20 an object of any kind (SetScriptValueObject: a class object, an animation player, a state walker, none of a common type);
-                                //       and every pooled payload where one function serves several tags (CloneScriptValue, ReleaseScriptValuePayload, AreScriptValuesEqual)
-        Vec4* vector;           // 0x16, 0x18 as a point or a direction (the vector built-ins, CloneScriptValue, StoreScriptArguments)
-        ScriptVectorRow* row;   // 0x16, 0x18 as four floats by index, 0x17 as its four rows (the arithmetic built-ins, GetScriptElement, MakeScriptMatrix)
-        Mat4A* matrix;          // 0x17 as a transform (the matrix built-ins, CloneScriptValue)
-        Mat3* rotation;         // 0x17's first three rows, its rotation (the rotation built-ins, StoreScriptArguments)
-        ScriptMatrix* matrixRows; // 0x17 copied as a value (MultiplyScriptValues, DivideScriptValues)
-        ScriptFloatPair* pair;  // 0x19 (CloneScriptValue, StoreScriptArguments, the arithmetic built-ins)
-        ScriptFloatTriple* triple; // 0x1A, and 0x18's three coefficients (CloneScriptValue, StoreScriptArguments, EvalScriptQuadratic)
-        BaseObject* object;     // 0x20 a class object (the object-property built-ins, StartScriptSound)
-        PlacedObject* placed;   // 0x20 an object with a frame (the frame built-ins, SetScriptObjectEventTimer)
-        PlayingSound* sound;    // a sound's handle, given as an int by StartScriptSound (StopScriptSound)
-        MarkEntry* entry;       // 0x1E, 0x1F, 0x21 as the collector marks it (script_machine.cpp)
-        ScriptCell* node;  // 0x1E (SetScriptValueList, CloneScriptValue)
-        ScriptClosure* rec; // 0x1F (SetScriptValueClosure, CloneScriptValue)
-        ScriptBoundMethod* host;   // 0x21, set as `i` by SetScriptValueMethod (EvalScriptCall, CompareScriptValues)
+        s32 i;                  // an int, a bool (0 or 1), a symbol's key, a built-in's index
+        f32 f;
+        void* p;                // an object of any class, or any payload
+        f32* floats;            // the payload of a vector, matrix, quadratic, pair or triple, by index
+        Vec4* vector;
+        Mat4A* matrix;
+        ScriptMatrix* matrixRows; // a matrix, copied row by row
+        Mat3* rotation;         // a matrix's first three rows
+        PaddedQuadratic* quadratic;
+        ScriptFloatPair* pair;
+        ScriptFloatTriple* triple;
+        ScriptCell* list;       // the first cell of a list
+        ScriptClosure* closure;
+        ScriptBoundMethod* method;
+        BaseObject* object;     // an object, when a function needs its BaseObject part
+        PlacedObject* placed;   // an object, when a function needs its frame
+        PlayingSound* sound;    // a playing sound, which scripts hold as an int
     };
 
-    // The vector of a tag 0x16 or 0x18 value (FindScriptObjectsInBox).
+    // The vector of a vector value.
     Vec4* Vector() const { return vector; }
 
     ScriptValue();
@@ -127,51 +107,44 @@ struct ScriptValue {
 
 typedef char check_ScriptValue[sizeof(ScriptValue) == 8 ? 1 : -1];
 
-// A value in a chain: the 0xC-byte entries of g_scriptCellPool, made by NewScriptCell (cleared and
-// constructed), destroyed by DestroyScriptCell (the pool's callback), copied with its chain by
-// CopyScriptList, read from a stream by ReadScriptList. A tag 0x1E value points to the first.
+// A cell of a list: an item and the rest of the list.
 struct ScriptCell {
-    ScriptValue value;              // the element
-    ScriptCell* next;          // CopyScriptList, ReadScriptList
+    ScriptValue value;
+    ScriptCell* next;
 
     ScriptCell() { value.tag = SCRIPT_TAG_UNSET; }
 };
 
-typedef char check_ScriptValueNode[sizeof(ScriptCell) == 0xC ? 1 : -1];
+typedef char check_ScriptCell[sizeof(ScriptCell) == 0xC ? 1 : -1];
 
-// A keyed value: the 0x10-byte entries of g_scriptBindingPool, made by NewScriptBinding (cleared, the value
-// constructed) and destroyed by DestroyScriptBinding (the pool's callback); CopyScriptBindings copies a list
-// of them, AddScriptBinding pushes one, UpdateScriptBinding and LookupScriptBinding find one by key.
+// A key bound to a value: a variable of a scope, by its symbol's key, or an object's extra
+// property, by its id.
 struct ScriptBinding {
-    s32 key;                    // AddScriptBinding, UpdateScriptBinding, LookupScriptBinding
-    ScriptValue value;          // AddScriptBinding, UpdateScriptBinding, LookupScriptBinding
-    ScriptBinding* next;     // AddScriptBinding, UpdateScriptBinding, LookupScriptBinding
+    s32 key;
+    ScriptValue value;
+    ScriptBinding* next;
 
     ScriptBinding() { value.tag = SCRIPT_TAG_UNSET; }
 };
 
-typedef char check_KeyedScriptValue[sizeof(ScriptBinding) == 0x10 ? 1 : -1];
+typedef char check_ScriptBinding[sizeof(ScriptBinding) == 0x10 ? 1 : -1];
 
-// A list of ScriptBinding: four bytes, made by NewScriptBindingList (AllocateZeroedFrontMemory(4), cleared), copied
-// by CopyScriptBindingList; AddScriptBinding pushes at the head.
+// The extra properties of an object, newest first.
 struct ScriptBindingList {
-    ScriptBinding* head;           // AddScriptBinding, UpdateScriptBinding, LookupScriptBinding, CopyScriptBindingList
+    ScriptBinding* head;
 };
 
-typedef char check_KeyedScriptValueList[sizeof(ScriptBindingList) == 4 ? 1 : -1];
+typedef char check_ScriptBindingList[sizeof(ScriptBindingList) == 4 ? 1 : -1];
 
-// The tag 0x1F payload, a function value: the 0x14-byte entries of g_scriptClosurePool, made by NewScriptClosure
-// (cleared) and filled by EvalScriptLambda, copied by CopyScriptClosure (its scope given, or kept when 0).
-// EvalScriptCall and RunScriptEventHandler run it; CompareScriptValues compares paramCount, takesRest, scope and body.
+// A function of the script: what a lambda evaluates to.
 struct ScriptClosure {
-    ScriptScope* scope;            // the scope it was defined in (EvalScriptLambda)
-    ScriptCell* params;       // the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
-                                   //       parameter's key; RunScriptEventHandler binds the first to the object
-    s32 paramCount;                // how many parameters
-    s32 takesRest;                 // 1 when a tag-0x13 marker makes it take the rest of the arguments
-    ScriptCell* body;         // its body (EvalScriptBody)
+    ScriptScope* scope;         // the scope the lambda was evaluated in, the parent of each call's scope
+    ScriptCell* params;         // the parameters' symbols, with a SCRIPT_FORM_REST before the last when it takes a rest list
+    s32 paramCount;             // the parameters before the rest marker
+    s32 takesRest;              // whether a call gathers its remaining arguments into a list
+    ScriptCell* body;           // the expressions a call evaluates in order
 };
 
-typedef char check_ScriptFunctionRecord[sizeof(ScriptClosure) == 0x14 ? 1 : -1];
+typedef char check_ScriptClosure[sizeof(ScriptClosure) == 0x14 ? 1 : -1];
 
 #endif

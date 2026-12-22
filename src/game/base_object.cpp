@@ -260,7 +260,7 @@ void CloneObject(BaseObject* self, BaseObject* src)
 }
 
 // Copies another object's data into this one: its custom properties and script scope are duplicated (and
-// registered with the mark stacks), the bytes after the base object header are copied, the id is
+// registered with the script collector), the bytes after the base object header are copied, the id is
 // taken over (moving the object to the id's hash slot) and so is the alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
@@ -279,12 +279,12 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     AppendToList(slot, self);
     self->id = src->id;
     if (src->scriptScope) {
-        ScriptCollector* stacks = &g_scriptCollector;
-        SetScriptSweepStart(stacks);
+        ScriptCollector* collector = &g_scriptCollector;
+        SetScriptSweepStart(collector);
         ScriptScope* scopeCopy = NewScriptScope();
         CopyScriptScope(src->scriptScope, scopeCopy);
         self->scriptScope = scopeCopy;
-        AddScriptRootScope(stacks, (MarkEntry*)scopeCopy);
+        AddScriptRootScope(collector, scopeCopy);
     }
     self->alias = src->alias;
 }
@@ -416,7 +416,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptCell* list)
     }
     // A fresh scope under the one the handler was made in, with the handler's self name bound to
     // this object and each parameter to the next value of the list.
-    ScriptClosure* method = handler.rec;
+    ScriptClosure* method = handler.closure;
     ScriptScope* scope = NewScriptScope();
     SetScriptScopeParent(scope, method->scope);
     SetScriptValueObject(&selfValue, self);
@@ -473,7 +473,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
             if (call->secondArg == key) {
                 // Only 4 to 7 get here, so the first test never holds
                 if (key >= SCRIPT_EVENT_AFTER_TOUCH) return 1;
-                else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return call->eventArg->value.i == *value; }
+                else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return call->eventArgs->value.i == *value; }
                 else return 1;
                 // Not reached.
                 ASSERT(0);
@@ -553,9 +553,9 @@ void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
 {
     ScriptValue value;
-    PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
+    PaddedQuadratic* payload = AcquireQuadraticPayload();
     *payload = *src;
-    SetScriptValueQuadratic(&value, (f32*)payload);
+    SetScriptValueQuadratic(&value, payload);
     SetCustomObjectProperty(self, key, &value);
 }
 
@@ -564,9 +564,9 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
 void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
-    ScriptFloatPair* payload = (ScriptFloatPair*)AcquirePairPayload();
+    ScriptFloatPair* payload = AcquirePairPayload();
     *payload = *(ScriptFloatPair*)src;
-    SetScriptValuePair(&value, (f32*)payload);
+    SetScriptValuePair(&value, payload);
     SetCustomObjectProperty(self, key, &value);
 }
 
@@ -582,9 +582,9 @@ void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
 void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
 {
     ScriptValue value;
-    Vec4* payload = (Vec4*)AcquireVectorPayload();
+    Vec4* payload = AcquireVectorPayload();
     *payload = *src;
-    SetScriptValueVector(&value, (f32*)payload);
+    SetScriptValueVector(&value, payload);
     SetCustomObjectProperty(self, key, &value);
 }
 

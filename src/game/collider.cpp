@@ -1691,7 +1691,7 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* list)
             s32 ownEnd = contact->end[0].body != body;
             if (contact->end[ownEnd].part == self) {
                 void* other = contact->end[1 - ownEnd].part;
-                if (ScriptListContainsValue((ScriptValueFilter*)list, &other) == 0) {
+                if (ScriptListContainsValue((ScriptListBuilder*)list, &other) == 0) {
                     if (AppendPropertyToScriptList((ScriptListBuilder*)list, &other) == 0) return 0;
                 }
             }

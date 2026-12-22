@@ -6,10 +6,9 @@
 
 #include "common.h"
 
-struct MarkEntry;
-struct MarkRecord;
 struct ScriptBindingList;
 struct ScriptCell;
+struct ScriptClosure;
 struct ScriptCollector;
 struct ScriptScope;
 struct ScriptValue;
@@ -26,7 +25,7 @@ ScriptValue EvalScriptCase(ScriptCell* expr, ScriptScope* scope);
 ScriptValue EvalScriptLet(ScriptCell* expr, ScriptScope* scope);
 ScriptValue EvalScriptWhile(ScriptCell* expr, ScriptScope* scope);
 ScriptValue EvalScriptLambda(ScriptCell* expr, ScriptScope* scope);
-ScriptValue EvalScriptBody(ScriptCell* list, ScriptScope* scope);
+ScriptValue EvalScriptBody(ScriptCell* body, ScriptScope* scope);
 ScriptValue EvalScriptSequence(ScriptCell* expr, ScriptScope* scope);
 ScriptValue EvalScriptCall(ScriptCell* expr, ScriptScope* scope);
 ScriptValue EvalScriptImport(ScriptCell* expr, ScriptScope* scope);
@@ -42,14 +41,14 @@ ScriptScope* NewScriptScope(void);
 void DestroyScriptScope(ScriptScope* scope);
 void InitScriptCollector(ScriptCollector* self);
 void ShutDownScriptCollector(ScriptCollector* self);
-void AddScriptRootScope(ScriptCollector* self, MarkEntry* value);
+void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope);
 void AddScriptRootList(ScriptCollector* self, ScriptBindingList* list);
-void PushMarkedScope(ScriptCollector* self, MarkEntry* value);
-MarkEntry* PopMarkedScope(ScriptCollector* self);
-void PushMarkedList(ScriptCollector* self, MarkEntry* value);
-MarkEntry* PopMarkedList(ScriptCollector* self);
-void PushMarkedClosure(ScriptCollector* self, MarkRecord* value);
-MarkRecord* PopMarkedClosure(ScriptCollector* self);
+void PushMarkedScope(ScriptCollector* self, ScriptScope* scope);
+ScriptScope* PopMarkedScope(ScriptCollector* self);
+void PushMarkedList(ScriptCollector* self, ScriptCell* list);
+ScriptCell* PopMarkedList(ScriptCollector* self);
+void PushMarkedClosure(ScriptCollector* self, ScriptClosure* closure);
+ScriptClosure* PopMarkedClosure(ScriptCollector* self);
 void SetScriptSweepStart(ScriptCollector* self);
 void MarkReachableScriptValues(ScriptCollector* self);
 void CollectScriptGarbage(ScriptCollector* self);

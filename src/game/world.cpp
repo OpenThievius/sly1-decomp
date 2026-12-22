@@ -1215,8 +1215,8 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     // Count each entry down; run the ones that are due and blank them
     ScriptCell* node;
     s32 anyDue = 0;
-    for (node = calls.node; node; node = node->next) {
-        ScriptCell* timeLeft = node->value.node;   // the entry: its time, then its expression
+    for (node = calls.list; node; node = node->next) {
+        ScriptCell* timeLeft = node->value.list;   // the entry: its time, then its expression
         f32 remaining = timeLeft->value.f - elapsed;
         if (remaining <= 0.0f) {
             anyDue = 1;
@@ -1231,9 +1231,9 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
     }
     // Drop the blanked entries and store the list back
     LookupScriptVariable(self->scriptScope, self->scheduledCallsKey, 0, &calls);
-    ScriptCell* head = calls.node;
+    ScriptCell* head = calls.list;
     ScriptCell* prev = NULL;
-    for (node = calls.node; node; node = node->next) {
+    for (node = calls.list; node; node = node->next) {
         if (node->value.tag == SCRIPT_TAG_LIST) {
             prev = node;
         } else if (prev) {
@@ -1242,7 +1242,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
             head = node->next;
         }
     }
-    if (head != calls.node) {
+    if (head != calls.list) {
         if (head) {
             SetScriptValueList(&calls, head);
         } else {

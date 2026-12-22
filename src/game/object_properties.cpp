@@ -97,7 +97,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
         }
     }
     self->scriptScope = NewScriptScope();
-    AddScriptRootScope(&g_scriptCollector, (MarkEntry*)self->scriptScope);
+    AddScriptRootScope(&g_scriptCollector, self->scriptScope);
     // The names' keys count from 0, so this one is free
     self->scheduledCallsKey = nameCount;
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
@@ -116,7 +116,7 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
     }
     ScriptScope* scope = self->scriptEntries[index].scope;
     if (scope) {
-        AddScriptRootScope(&g_scriptCollector, (MarkEntry*)scope);
+        AddScriptRootScope(&g_scriptCollector, scope);
     }
     return scope;
 }
@@ -183,11 +183,11 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
     char* source;           // the field's address, or the object the getter is called on
     PropertyGetter getter;
     if (desc->flags & PROP_CALLABLE) {
-        ScriptBoundMethod* call = NewScriptBoundMethod();
-        call->self = base;
-        call->fn = (ScriptMethodFn)desc->method;
-        call->count = desc->argCount;
-        SetScriptValueMethod(&result, (s32)call);
+        ScriptBoundMethod* method = NewScriptBoundMethod();
+        method->self = base;
+        method->fn = (ScriptMethodFn)desc->method;
+        method->argCount = desc->argCount;
+        SetScriptValueMethod(&result, method);
     } else if (desc->flags & PROP_GET_FIELD) {
         if (desc->flags & PROP_IN_TARGET) {
             source = (char*)desc->target(base, PROPERTY_TARGET_READ) + desc->getter;
@@ -205,33 +205,33 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, *(s32*)source);
             break;
         case ARG_VECTOR: {
-            Vec4* payload = (Vec4*)AcquireVectorPayload();
+            Vec4* payload = AcquireVectorPayload();
             *payload = *(Vec4*)source;
-            SetScriptValueVector(&result, (f32*)payload);
+            SetScriptValueVector(&result, payload);
             break;
         }
         case ARG_MATRIX: {
-            f32* payload = AcquireMatrixPayload();
-            CopyRotationMatrix((Mat4A*)payload, (const Mat4A*)source);
+            Mat4A* payload = AcquireMatrixPayload();
+            CopyRotationMatrix(payload, (const Mat4A*)source);
             SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
-            PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
+            PaddedQuadratic* payload = AcquireQuadraticPayload();
             *payload = *(PaddedQuadratic*)source;
-            SetScriptValueQuadratic(&result, (f32*)payload);
+            SetScriptValueQuadratic(&result, payload);
             break;
         }
         case ARG_PAIR: {
-            ScriptFloatPair* payload = (ScriptFloatPair*)AcquirePairPayload();
+            ScriptFloatPair* payload = AcquirePairPayload();
             *payload = *(ScriptFloatPair*)source;
-            SetScriptValuePair(&result, (f32*)payload);
+            SetScriptValuePair(&result, payload);
             break;
         }
         case ARG_TRIPLE: {
-            ScriptFloatTriple* payload = (ScriptFloatTriple*)AcquireTriplePayload();
+            ScriptFloatTriple* payload = AcquireTriplePayload();
             *payload = *(ScriptFloatTriple*)source;
-            SetScriptValueTriple(&result, (f32*)payload);
+            SetScriptValueTriple(&result, payload);
             break;
         }
         case ARG_COLOR:
@@ -270,32 +270,32 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, boolResult);
             break;
         case ARG_VECTOR: {
-            f32* payload = AcquireVectorPayload();
+            Vec4* payload = AcquireVectorPayload();
             getter(source, payload);
             SetScriptValueVector(&result, payload);
             break;
         }
         case ARG_MATRIX: {
-            f32* payload = AcquireMatrixPayload();
+            Mat4A* payload = AcquireMatrixPayload();
             getter(source, payload);
-            ResetMatrixHomogeneous((Mat4A*)payload);
+            ResetMatrixHomogeneous(payload);
             SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
-            f32* payload = AcquireQuadraticPayload();
+            PaddedQuadratic* payload = AcquireQuadraticPayload();
             getter(source, payload);
             SetScriptValueQuadratic(&result, payload);
             break;
         }
         case ARG_PAIR: {
-            f32* payload = AcquirePairPayload();
+            ScriptFloatPair* payload = AcquirePairPayload();
             getter(source, payload);
             SetScriptValuePair(&result, payload);
             break;
         }
         case ARG_TRIPLE: {
-            f32* payload = AcquireTriplePayload();
+            ScriptFloatTriple* payload = AcquireTriplePayload();
             getter(source, payload);
             SetScriptValueTriple(&result, payload);
             break;
@@ -339,14 +339,14 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     return 1;
 }
 
-// Whether the value at `value`, of the filter's type, is in the filter's list. Vectors, matrices,
+// Whether the value at `value`, of the list's type, is in the script list. Vectors, matrices,
 // quadratics, pairs and triples cannot be compared.
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* value)
+s32 ScriptListContainsValue(ScriptListBuilder* list, void* value)
 {
     ScriptValue probe;
-    ScriptCell* node = filter->list;
+    ScriptCell* node = list->head;
     if (node) {
-        switch (filter->type) {
+        switch (list->type) {
         case ARG_FLOAT:
             SetScriptValueFloat(&probe, *(f32*)value);
             break;
@@ -359,9 +359,9 @@ s32 ScriptListContainsValue(ScriptValueFilter* filter, void* value)
             SetScriptValueInt(&probe, *(s32*)value);
             break;
         default:
-            if (filter->type & ARG_ENUM) {
+            if (list->type & ARG_ENUM) {
                 SetScriptValueInt(&probe, *(s32*)value);
-            } else if (filter->type & ARG_OBJECT) {
+            } else if (list->type & ARG_OBJECT) {
                 SetScriptValueObject(&probe, *(void**)value);
             }
             break;

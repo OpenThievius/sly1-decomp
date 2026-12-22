@@ -205,25 +205,25 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             case ARG_QUADRATIC: {
-                f32* value = AcquireQuadraticPayload();
-                value[0] = ReadBufferedFloat(stream);
-                value[1] = ReadBufferedFloat(stream);
-                value[2] = ReadBufferedFloat(stream);
+                PaddedQuadratic* value = AcquireQuadraticPayload();
+                value->c[0] = ReadBufferedFloat(stream);
+                value->c[1] = ReadBufferedFloat(stream);
+                value->c[2] = ReadBufferedFloat(stream);
                 SetScriptValueQuadratic(&args[index], value);
                 break;
             }
             case ARG_PAIR: {
-                f32* value = AcquirePairPayload();
-                value[0] = ReadBufferedFloat(stream);
-                value[1] = ReadBufferedFloat(stream);
+                ScriptFloatPair* value = AcquirePairPayload();
+                value->v[0] = ReadBufferedFloat(stream);
+                value->v[1] = ReadBufferedFloat(stream);
                 SetScriptValuePair(&args[index], value);
                 break;
             }
             case ARG_VECTOR: {
-                f32* value = AcquireVectorPayload();
-                value[0] = ReadBufferedFloat(stream);
-                value[1] = ReadBufferedFloat(stream);
-                value[2] = ReadBufferedFloat(stream);
+                Vec4* value = AcquireVectorPayload();
+                value->x = ReadBufferedFloat(stream);
+                value->y = ReadBufferedFloat(stream);
+                value->z = ReadBufferedFloat(stream);
                 SetScriptValueVector(&args[index], value);
                 break;
             }
