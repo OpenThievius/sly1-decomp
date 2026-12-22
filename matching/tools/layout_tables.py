@@ -238,10 +238,11 @@ def rows(path):
     return [l.split("\t") for l in lines[1:]]
 
 
-def checksums():
+def checksums(key=None):
     """[(first address, the name whose address is the range's length, the address of the word that
-    brings the range's CRC to zero)] of checksums.tsv."""
-    return [(int(start, 16), length, int(word, 16)) for start, length, word in rows(LAYOUT / "checksums.tsv")]
+    brings the range's CRC to zero)] of checksums.tsv, the selected version's or `key`'s."""
+    path = (layout_dir(key) if key else LAYOUT) / "checksums.tsv"
+    return [(int(start, 16), length, int(word, 16)) for start, length, word in rows(path)]
 
 
 def program():

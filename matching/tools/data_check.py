@@ -12,7 +12,8 @@ the global's PAL address. The address is the translation of the US one
 (matching/tools/check.py: Resolver.translate): paired directly, or the nearest paired
 address below it plus the same offset when that stays short of the next one.
 Nothing is masked and nothing is guessed: a global counts only when every byte
-equals PAL's.
+equals PAL's. The game's code checksum words, zero in the source, are computed
+as the build computes them after its link, from PAL's bytes (checksum_words).
 
 The results go to matching/config/eu/c_data_status.tsv, one row per US global:
 `match`, `differs` (PAL's bytes are not what this C builds) or `absent` (the
@@ -36,10 +37,12 @@ links), or two matching rows overlap.
 
 import argparse
 import sys
+import zlib
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
+import checksums  # noqa: E402
 import layout_tables  # noqa: E402
 import version_src  # noqa: E402
 import versions  # noqa: E402
@@ -178,8 +181,20 @@ def section_lead(obj, section, addr, resolver):
     return offsets[0] if offsets else 0
 
 
-def check_global(obj, row, resolver, image, whole):
-    """(eu address or None, status, note) of one row of c_data.tsv, `obj` being its source's object."""
+def checksum_words(image, key="eu"):
+    """{address: word} of the version's code checksum words (layout/<key>/checksums.tsv): what
+    brings the CRC-32 of each range of its executable to zero, computed from the range's bytes
+    before the word, as the build does after its link (matching/tools/build.py, finish)."""
+    out = {}
+    for start, _length, word in layout_tables.checksums(key):
+        lo, hi = checksums.file_offset(image.data, start), checksums.file_offset(image.data, word)
+        out[word] = (zlib.crc32(image.data[lo:hi]) ^ 0xFFFFFFFF).to_bytes(4, "little")
+    return out
+
+
+def check_global(obj, row, resolver, image, whole, computed=()):
+    """(eu address or None, status, note) of one row of c_data.tsv, `obj` being its source's object.
+    computed: {address: word} of what the build writes after the link (checksum_words)."""
     name, addr, size, section, _source = row
     if section == ".bss":
         return None, "absent", "bss: no bytes in the executable"
@@ -194,6 +209,9 @@ def check_global(obj, row, resolver, image, whole):
     data, note = section_bytes(obj, section, resolver, whole)
     if data is None:
         return eu, "differs", note
+    for at in computed:
+        if eu <= at and at + 4 <= eu + len(data):
+            data = data[:at - eu] + computed[at] + data[at - eu + 4:]
     try:
         theirs = image.read_vaddr(eu, len(data))
     except ValueError:
@@ -236,6 +254,7 @@ def run():
     resolver = check.Resolver("eu")
     image = check.retail_image("eu")
     wholes = layout_tables.whole_files()
+    computed = checksum_words(image)
     by_source = {}
     for row in us_globals():
         resolver.place(row[1], row[2])      # every datum placed before any pointer into one is resolved
@@ -248,7 +267,7 @@ def run():
             obj_path = Path(tmp) / "unit.o"
             obj = elf.Elf(build_object(ROOT / source, obj_path, whole is not None).read_bytes())
         for row in group:
-            eu, status, note = check_global(obj, row, resolver, image, whole)
+            eu, status, note = check_global(obj, row, resolver, image, whole, computed)
             rows[row[0]] = ("-" if eu is None else "%08X" % eu, pal_size(obj, row, status), status, note)
     rows.update(check_only_files(resolver, image))
     write(rows)
