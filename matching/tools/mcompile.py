@@ -12,8 +12,8 @@ before the assembler:
 - -fdata-sections for a file that is not yet a whole file (each global found and placed at its
   address), and each included assembly function in a section of its own;
 - Sony's libraries other than the graphics library assembled by the June-2000 ee-as that built
-  them (matching/tools/volatile_slots.py; where it is missing, volatile_slots.fill makes its
-  moves), which filled a call's delay slot with the volatile store before it; and
+  them (tools/compile.py; where it is missing, volatile_slots.fill makes its moves), which filled
+  a call's delay slot with the volatile store before it; and
   matching/tools/short_loops.py for every file, where the assembler pads a short loop that needs
   no padding, as the assemblers that built retail never did.
 
@@ -300,9 +300,6 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         flags = flags + LAYOUT_FLAGS
     defines = ["-include", os.path.relpath(NAMES, ROOT), "-include", os.path.relpath(ASM_FUNC_H, ROOT)] + list(defines)
 
-    release = compiler_for(source)
-    own = volatile_slots.assembler(source, release)
-
     def rewrite(asm, unit):
         # -dp (regalloc.py) marks each instruction with its insn; the steps below read
         # instruction lines without comments, so the marks come off first and go back after them.
@@ -319,7 +316,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
-        if volatile_slots.rewrites(source, unit.release, own):
+        if volatile_slots.needed(unit):
             asm = volatile_slots.fill(asm)
         if short_loops.miscounts(unit):
             loops = short_loops.oracle(asm)
@@ -329,4 +326,4 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         return asm
 
     return _compile_file(versions.source_file(src), out, flags, source=source, defines=defines, rewrite=rewrite,
-                         keep_asm=keep_asm, keep_dumps=keep_dumps, release=release, assembler=own)
+                         keep_asm=keep_asm, keep_dumps=keep_dumps, release=compiler_for(source))

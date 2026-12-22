@@ -93,8 +93,8 @@ toolchain's assembler and the ones that built retail:
   Sony's libraries went through an assembler, Sony's own June-2000 build of 2.9-ee-991111-01's,
   that moved a volatile store or load (or the end of a 64-to-32-bit truncation) into the delay
   slot of the next call or return; 2.9-ee-991111b's leaves a `nop` there. Where
-  tools/toolchain.py finds that assembler (slot_filling_assembler), those files are assembled by
-  it; elsewhere matching/tools/volatile_slots.py makes the same moves in the text. The graphics
+  tools/toolchain.py finds that assembler (slot_filling_assembler), tools/compile.py gives it those
+  files in both builds; elsewhere matching/tools/volatile_slots.py makes the same moves in the text. The graphics
   library went through one that, as 2.9-ee-991111b's, moves nothing: ResetGsPaths
   (func_002018E8) keeps its last volatile store before its return and the slot empty, and the
   rest of that file's code is the same either way.

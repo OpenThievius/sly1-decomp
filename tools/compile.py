@@ -7,7 +7,8 @@ The compiler driver's steps, run one by one: the release's preprocessor (cpp) wi
 predefined macros, the release's cc1plus (cc1 for a `.c` file), then the driver's assembler, the
 `ee/bin/as` of 2.9-ee-991111 (GNU as 2.9-ee-991111b), with the options the driver gives it (-G and
 -O from the file's flags). The assembler matters: it expands `move` to `daddu`, puts no `nop`
-after `mtc1` and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md).
+after `mtc1` and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md). Sony's
+libraries go through the assembler that built them where the toolchain has it (slots_filled).
 tools/toolchain.py finds the programs, Windows or Linux ones, and what runs them.
 
 A file's compiler and flags come from config/cflags.tsv: its own row (`file<TAB>flags<TAB>compiler`,
@@ -47,6 +48,11 @@ C_DEFINES = [d for d in CPP_DEFINES if d not in ("-lang-c++", "-D__GNUG__=2", "-
 # A compile takes a second or two; a run under the Windows runner can hang for good (seen with
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
+# Sony's libraries, the files compiled with this release, were assembled by Sony's June-2000 build
+# of GNU as (toolchain.slot_filling_assembler), which moves the instruction before a call or a
+# return into its delay slot, all but the graphics library (docs/TOOLCHAIN.md, "The pipeline").
+LIBRARY_RELEASE = "2.9-ee-991111"
+SLOTS_LEFT_EMPTY = ("src/sdk/graph.c",)
 # A line marker of the preprocessed unit: # LINE "FILE" FLAGS.
 LINE_MARKER = re.compile(r'^# \d+ "([^"]+)"', re.M)
 
@@ -108,9 +114,18 @@ class Tools(NamedTuple):
     assembler: list
 
 
-def tools(release=None):
-    """The programs that build a release's files. A COMPANION release takes the other's
-    preprocessor, and its compilers too when its own are missing."""
+def slots_filled(source, release):
+    """Whether retail's assembler filled the delay slots of `source` (the file whose
+    config/cflags.tsv row applies), compiled by `release`."""
+    path = Path(source).resolve()
+    return release == LIBRARY_RELEASE and not (
+        path.is_relative_to(ROOT) and path.relative_to(ROOT).as_posix() in SLOTS_LEFT_EMPTY)
+
+
+def tools(release=None, source=None):
+    """The programs that build a release's files, with the assembler of `source` when it is given:
+    the one that built its library where that is here, else the toolchain's. A COMPANION release
+    takes the other's preprocessor, and its compilers too when its own are missing."""
     if not toolchain.trees():
         raise CompileError("no toolchain: set SLY1_TOOLCHAIN or link ./toolchain (docs/TOOLCHAIN.md)")
     release = release or os.environ.get("SLY1_COMPILER") or compiler_release()
@@ -120,7 +135,8 @@ def tools(release=None):
         raise CompileError("no cpp of %s, or nothing to run it (python3 tools/toolchain.py)" % base)
     fronts = [toolchain.program(release, f) or (toolchain.program(base, f) if base != release else None)
               for f in ("cc1", "cc1plus")]
-    ee_as = toolchain.assembler()
+    filled = source is not None and slots_filled(source, release)
+    ee_as = (toolchain.slot_filling_assembler() if filled else None) or toolchain.assembler()
     if ee_as is None:
         raise CompileError("no ee/bin/as of %s, or nothing to run it (python3 tools/toolchain.py)"
                            % toolchain.ASSEMBLER_RELEASE)
@@ -201,7 +217,7 @@ class Unit:
 
 
 def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, keep_asm=None, keep_dumps=None,
-                 depfile=False, release=None, assembler=None):
+                 depfile=False, release=None):
     """Compile `src` to the object `out`. Returns the compiler's assembly text, after `rewrite`.
 
     source: the file whose config/cflags.tsv row applies (by default `src`).
@@ -212,15 +228,12 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
     assembly as unit.s.
     depfile: write OUT.d for make.
     release: the compiler release (by default config/cflags.tsv's for `source`).
-    assembler: the command running the assembler (by default the toolchain's, tools/toolchain.py).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
     release = release or compiler_for(source)
     is_c = src.suffix == ".c"
-    progs = tools(release)
-    if assembler:
-        progs = progs._replace(assembler=assembler)
+    progs = tools(release, source)
     front = progs.cc1 if is_c else progs.cc1plus
     if front is None:
         raise CompileError("no %s of %s, or nothing to run it (python3 tools/toolchain.py)"

@@ -23,19 +23,15 @@ import volatile_slots  # noqa: E402
 
 
 def compile_file(src, out, defines):
-    src = Path(src).resolve()
-    release = cc.compiler_for(src)
-    own = volatile_slots.assembler(src, release)
-
     def rewrite(asm, unit):
-        if volatile_slots.rewrites(src, unit.release, own):
+        if volatile_slots.needed(unit):
             asm = volatile_slots.fill(asm)
         if short_loops.miscounts(unit):
             loops = short_loops.oracle(asm)
             asm = short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
         return asm
 
-    cc.compile_file(src, out, defines=defines, rewrite=rewrite, depfile=True, release=release, assembler=own)
+    cc.compile_file(src, out, defines=defines, rewrite=rewrite, depfile=True)
 
 
 def main(argv=None):

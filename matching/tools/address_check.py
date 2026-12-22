@@ -80,7 +80,11 @@ class Build:
     """The game's build (`make`), with retail's assemblers, linked again with its relocations."""
 
     def __init__(self, key):
+        import toolchain
         import units
+        if toolchain.slot_filling_assembler() is None:
+            print("note: this toolchain lacks the assembler that built Sony's libraries (docs/TOOLCHAIN.md): "
+                  "the build checked here stands in for it, and what `make` builds has other delay slots in them")
         out = paths.BUILD / "game" / key
         proc = subprocess.run(["make", "-j%d" % (os.cpu_count() or 4), "VERSION=%s" % key,
                                "BUILD=%s" % out.relative_to(ROOT), "COMPILE=%s" % EXACT_COMPILE],

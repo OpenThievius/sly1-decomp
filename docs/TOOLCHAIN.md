@@ -44,7 +44,9 @@ A C file (`.c`) goes through the release's `cc1`, a C++ file through its `cc1plu
 tools/compile.py runs the compiler driver's steps one by one: the release's preprocessor `cpp`
 with the macros the driver would define, then `cc1plus` (or `cc1`), then the assembler,
 `ee/bin/as` of 2.9-ee-991111 (GNU as 2.9-ee-991111b), with the driver's options (`-G0 -O2`).
-2.9-ee-991111-01 takes the preprocessor of 2.9-ee-991111. That assembler matters, because
+2.9-ee-991111-01 takes the preprocessor of 2.9-ee-991111. Sony's libraries, the files compiled with
+2.9-ee-991111, take Sony's June-2000 assembler instead where the toolchain has it ("Getting the
+compilers"), as retail's did, all but the graphics library (src/sdk/graph.c). The assembler matters, because
 the compiler leaves macro expansion and hazards to it:
 
 - it expands `move` to `daddu`, as retail does (a current GNU as writes `or`);
@@ -53,11 +55,10 @@ the compiler leaves macro expansion and hazards to it:
 - it pads short loops for the R5900's short-loop erratum, putting nops before the backward
   branch until five instructions precede it.
 
-The matching build adds two corrections where this assembler differs from the ones that built
-retail, each only where the assembler it is given needs it (matching/docs/LAYOUT.md); the game's
-build does not need them. The graphics library (src/sdk/graph.c) went through an assembler that,
-as this one, moves no volatile store into a delay slot, and takes at most the short-loop
-correction.
+Where a toolchain's assemblers differ from the ones that built retail, the matching build corrects
+the text it gives them, each correction only where a probe of the assembler shows it is needed
+(matching/docs/LAYOUT.md). The game's build makes no correction: without the June-2000 assembler
+it still builds, with a `nop` in some delay slots of Sony's libraries that retail fills.
 
 GNU objcopy then reorders the object's symbol table the way a modern linker expects; it does not
 touch the code.
@@ -98,10 +99,10 @@ How each program is found and run (tools/toolchain.py):
 - Optionally, Sony's own June-2000 build of 2.9-ee-991111-01's `ee/bin/as`, in any tree or
   package: `python3 tools/toolchain.py` lists it as `June-2000 as` when it finds it. That build
   moves the instruction before a jump or a return into its delay slot in reorder mode, where the
-  build of its released source (the one most packages hold) and 2.9-ee-991111b's leave the slot
-  empty, and a probe tells them apart. The matching build assembles most of Sony's libraries
-  with it, and stands in for it where it is missing (matching/docs/LAYOUT.md); the game's build
-  does not use it.
+  build of its released source (the one most packages hold) and 2.9-ee-991111b's leave the
+  slot empty, and a probe tells them apart. Both builds assemble Sony's libraries, all but the
+  graphics library, with it; where it is missing, the matching build stands in for it
+  (matching/docs/LAYOUT.md).
 
 The toolchain and runner links are ignored by git, and `tests/check_repository.py` refuses them
 if they are ever staged.

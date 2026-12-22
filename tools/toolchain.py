@@ -21,7 +21,7 @@ SLY1_LINUX_RUNNER overrides it). Where two trees hold one release, the one whose
 announces the build the release must be (RELEASE_BANNERS) is used. The assembler is the
 `ee/bin/as` of the tree that holds ASSEMBLER_RELEASE. slot_filling_assembler() finds, among every
 tree's and package's `ee/bin/as`, Sony's June-2000 build of 2.9-ee-991111-01's by what it does
-with a probe; the matching build assembles most of Sony's libraries with it where it is here.
+with a probe; both builds assemble most of Sony's libraries with it where it is here.
 
 Sony's Linux build 2.9-ee-991111-01 may also be a folder of a tree as unpacked from its own
 package (LINUX_TREES, or SLY1_LINUX_TOOLCHAIN): `cc1.bin`, `cc1plus.bin` and `ee/bin/as` run
@@ -302,7 +302,7 @@ def main():
         ok = False
     filling = slot_filling_assembler()
     print("%-17s %s" % ("June-2000 as:", " ".join(filling) if filling else
-                        "missing (optional; the matching build stands in for it)"))
+                        "missing (optional: Sony's libraries build, with other delay slots than retail's)"))
     if any(program(r, "cc1plus") is None and find_file(t / "lib" / "gcc-lib" / "ee" / r, "cc1plus")
            for r in RELEASE_BANNERS for t in found):
         print("runner:    none for the Windows programs. Install wibo (github.com/decompals/wibo) or Wine,"

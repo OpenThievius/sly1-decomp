@@ -421,7 +421,7 @@ def compile_with_dumps(path, func, key, keep):
     out.symbol, out.section, out.start = sym["name"], section, sym["value"]
     as_flags = [f for f in flags if f.startswith(("-G", "-O"))]
     listing = folder / "unit.lst"
-    proc = cc.run_step(cc.tools(cc.compiler_for(source)).assembler + as_flags + [
+    proc = cc.run_step(cc.tools(cc.compiler_for(source), source).assembler + as_flags + [
         "-alm=%s" % os.path.relpath(listing, ROOT), os.path.relpath(folder / "unit.s", ROOT),
         "-o", os.path.relpath(folder / "listing.o", ROOT)], cwd=ROOT)
     if proc.returncode or not listing.exists():

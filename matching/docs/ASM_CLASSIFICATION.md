@@ -357,7 +357,7 @@ reorder-mode return. The toolchain's as.exe, its bin/ee-as.exe and the released 
 2.9-ee-991111-01's assembler leave that slot empty; Sony's own June-2000 ee-as and
 matching/tools/volatile_slots.py move the store into it. So the graphics library went through
 an assembler that, unlike the one volatile_slots.py stands for, moves no volatile store:
-src/sdk/graph.c takes the toolchain's own assembler and no rewrite (`volatile_slots.UNSWAPPED`),
+src/sdk/graph.c takes the toolchain's own assembler and no rewrite (`SLOTS_LEFT_EMPTY` in tools/compile.py),
 and the file's other code is the same either way.
 
 Decision (2026-12-13, the maintainer): both are matched as C, with `ResetVu1` and `ReadVpuStat`

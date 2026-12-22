@@ -60,6 +60,18 @@ class ToolchainTest(unittest.TestCase):
         good = self.program(self.tmp / "b-991111b" / "ee" / "bin" / "as")
         self.assertEqual(toolchain.assembler()[-1], str(good.resolve()))
 
+    def test_the_libraries_take_the_assembler_that_built_them(self):
+        self.release("b-991111b", "2.9-ee-991111", "2.9-ee-991111b/r4")
+        own = str(self.program(self.tmp / "b-991111b" / "ee" / "bin" / "as").resolve())
+
+        def assembler(rel, release="2.9-ee-991111"):
+            return compile.tools(release, compile.ROOT / rel).assembler[-1]
+        with mock.patch.object(toolchain, "slot_filling_assembler", return_value=["june"]):
+            self.assertEqual(assembler("src/sdk/pad.c"), "june")
+            self.assertEqual(assembler("src/sdk/graph.c"), own)
+            self.assertEqual(assembler("src/libm/sine.c", "2.9-ee-991111-01"), own)
+        self.assertEqual(assembler("src/sdk/pad.c"), own)   # a toolchain without it
+
     def test_a_windows_program_is_used_over_a_linux_file_that_cannot_run(self):
         folder = self.tmp / "sdk" / "lib" / "gcc-lib" / "ee" / "2.95.3"
         self.program(folder / "cc1plus", executable=False)

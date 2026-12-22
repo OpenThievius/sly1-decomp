@@ -25,14 +25,14 @@ That assembler is the `ee/bin/as` of Sony's own 2.9-ee-991111-01 of June 2000 (n
 its released source, which fills no slot, as 2.9-ee-991111b's as.exe), found by
 tools/toolchain.py's probe (slot_filling_assembler). Every file compiled with 2.9-ee-991111 but
 the graphics library, assembled by it instead of as.exe, gives retail's code with no rewrite
-(2026-12-18, both versions). Where it is here, the matching build assembles those files with it
-(`assembler`); fill() stands in for it where it is missing (`rewrites`).
+(2026-12-18, both versions). Where it is here, tools/compile.py assembles those files with it;
+fill() stands in for it where a unit goes through another (`needed`).
 
 The graphics library (src/sdk/graph.c) went through an assembler that, as the toolchain's
 as.exe, moves nothing into a slot: func_002018E8 (ResetGsPaths) ends with a volatile store to
 GIF_CTRL right before a reorder-mode return, and retail keeps that slot empty (`sw; jr $ra;
 nop`), where the June-2000 ee-as fills it. That file takes the toolchain's assembler and no
-rewrite (UNSWAPPED); the rest of its code is the same either way.
+rewrite (tools/compile.py's SLOTS_LEFT_EMPTY); the rest of its code is the same either way.
 
     python3 matching/tools/volatile_slots.py IN.s [OUT.s]    (rewrites IN.s in place without OUT.s)
 """
@@ -42,12 +42,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import compile as cc  # noqa: E402
 import toolchain  # noqa: E402
-
-# The release whose compiler built the files this applies to.
-COMPILER_RELEASE = "2.9-ee-991111"
-# The source files of that release whose library another assembler built (above).
-UNSWAPPED = ("src/sdk/graph.c",)
 
 STORE = re.compile(r"^\s*(sb|sh|sw|sd)\s+(\$\w+),\s*(.+?)\s*$")
 LOAD = re.compile(r"^\s*(lb|lbu|lh|lhu|lw|lwu|ld)\s+(\$\w+),\s*(-?\w*\(?.*?\(\$\w+\))\s*$")
@@ -92,27 +88,10 @@ def movable(line):
     return bool(ALU.match(line)) and not any(r in RA for r in re.findall(r"\$\w+", line))
 
 
-def swapped(source, release):
-    """Whether the June-2000 ee-as built the library of `source` (the file whose
-    config/cflags.tsv row applies), compiled by `release`."""
-    if release != COMPILER_RELEASE:
-        return False
-    path = Path(source).resolve()
-    return not (path.is_relative_to(ROOT) and path.relative_to(ROOT).as_posix() in UNSWAPPED)
-
-
-def assembler(source, release):
-    """The command running the June-2000 ee-as, where it built the library of `source` (compiled
-    by `release`) and it is here; None for the toolchain's own."""
-    if not swapped(source, release):
-        return None
-    return toolchain.slot_filling_assembler()
-
-
-def rewrites(source, release, own):
-    """Whether fill() must stand in for that assembler: it built the library of `source`, and
-    `own` (assembler()) is None."""
-    return own is None and swapped(source, release)
+def needed(unit):
+    """Whether fill() must stand in for the June-2000 ee-as: it built the library of `unit`
+    (tools/compile.py's Unit), which goes through another assembler here."""
+    return cc.slots_filled(unit.source, unit.release) and not toolchain.fills_slots(tuple(unit.assembler))
 
 
 def fill(asm):
