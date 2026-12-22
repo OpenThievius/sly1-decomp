@@ -75,7 +75,7 @@ src/game/memory_card.cpp	}	93	extern const IconSysMagic g_iconSysMagic = { 0x443
 src/game/memory_card.cpp	}	119	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
 src/game/memory_card.cpp	}	122		\nLINKER_REMNANT(func_0018D408);\n	
 src/game/movie_player.cpp	#endif	25		\nLINKER_REMNANT(func_0018F938);\n	
-src/game/mz_ruby_boss.cpp	}	127		\nLINKER_REMNANT(func_001ED638);\n	
+src/game/mz_ruby_boss.cpp	}	136		\nLINKER_REMNANT(func_001ED638);\n	
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/object_properties.cpp	}	80		\nLINKER_REMNANT(func_001C27A8);\n	
 src/game/packet_writer.cpp	}	17	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n

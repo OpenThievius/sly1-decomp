@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The darts (Dart) and the dart shooters (DartShooter) that fire them from the world's shared
-// queue at Sly or at the rats scripts report in range, with their link tables and launch speeds. A
-// dart knocks Sly back unless he is in a barrel, sticks in a barrel and fades, like
-// the darts of the game's booby-trapped rugs and dart shooters [inference: from behavior].
+// The dart (Dart, dart.h) and the dart shooter that fires it (DartShooter, masked_collider.h).
 #include "barrel.h"
 #include "common.h"
 #include "game_clock.h"
@@ -44,25 +41,25 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-#define DART_SOUND_LAND 0x33            // a thrown dart lands
-#define DART_SOUND_CAUGHT 0x34          // a dart sticks in a barrel
-#define DART_RUMBLE_CAUGHT 4            // the pad pattern when a dart sticks in the barrel Sly is in
-#define DART_MAX_LEAD_TIME 0.25f        // a thrown dart aims at most this far ahead of its target
-#define SHOOTER_RAT_THROW_HEIGHT 15.0f  // the height above an aimed rat a throw goes to
+#define DART_SOUND_LAND 0x33            // a dart strikes something
+#define DART_SOUND_STICK 0x34           // a dart sticks in a barrel
+#define DART_RUMBLE_STICK 4             // the pad pattern as one sticks in Sly's barrel
+#define DART_MAX_LEAD_TIME 0.25f        // how far ahead in time a dart aims at most
+#define DART_RAT_AIM_HEIGHT 15.0f       // how far above a rat it aims
 
-// Dart's init method: sets up the collider with no state yet.
 void InitDart(Dart* self)
 {
     InitCollider(self);
     SetDartState(self, DART_STATE_NONE);
 }
 
-// Dart's register method: takes the object out of the world's free queue as it enters a
-// parent, registers it as a collider and marks whether it rests on a barrel.
-void RemoveFromWorldQueue(Dart* self)
+// Takes the dart out of the queue. Under a barrel it is stuck there, so nothing touches it.
+void RegisterDart(Dart* self)
 {
     RegisterCollider(self);
-    if (IsInList(&self->world->darts, self)) RemoveFromList(&self->world->darts, self);
+    if (IsInList(&self->world->darts, self)) {
+        RemoveFromList(&self->world->darts, self);
+    }
     if (self->parent && IsObjectOfKind(self->parent, CLASS_BARREL)) {
         self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     } else {
@@ -70,33 +67,28 @@ void RemoveFromWorldQueue(Dart* self)
     }
 }
 
-// Dart's remove-from-parent method: leaves its
-// parent and goes back to the world's free queue.
-void AddToWorldQueue(Dart* self)
+// A dart that leaves the world goes back to the queue.
+void ReturnDartToQueue(Dart* self)
 {
     RemoveObjectFromParentList(self);
     AppendToList(&self->world->darts, self);
     SetDartState(self, DART_STATE_FREE);
 }
 
-// Dart's copy method: copies the collider from other but keeps this object's own eight bytes
-// (ownWords).
-void CopyDart(Dart* self, Collider* other)
+// Copies the dart, keeping its own link in the queue.
+void CopyDart(Dart* self, Dart* src)
 {
-    UnalignedDword kept = self->ownWords;
-    CopyCollider(self, other);
-    self->ownWords = kept;
+    ListLink link = self->dartLink;
+    CopyCollider(self, src);
+    self->dartLink = link;
 }
 
-// Dart's load method: loads the collider, then
-// finds or builds the group it reports landings to.
 void LoadDart(Dart* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrGroupTriggeredEffects(&self->memberGroup, self);
 }
 
-// Dart's notification handler: when its landing clip's player ends, the object has settled.
 void HandleDartNotification(Dart* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -106,15 +98,12 @@ void HandleDartNotification(Dart* self, s32 kind, void* msg)
     }
 }
 
-// Dart's start method: starts the placed object and resolves its links (g_dartLinks).
 void StartDart(Dart* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_dartLinks), g_dartLinks);
 }
 
-// Dart's update method, every frame: a thrown object flies on; a landed one starts fading
-// once its delay is over, unless Sly is carrying the barrel it rests on.
 void UpdateDart(Dart* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -124,62 +113,54 @@ void UpdateDart(Dart* self, f32 dt)
     case DART_STATE_SETTLING:
     case DART_STATE_FADING:
         break;
-    case DART_STATE_THROWN:
-        UpdateThrownDart(self, dt);
+    case DART_STATE_FLYING:
+        UpdateFlyingDart(self, dt);
         break;
     case DART_STATE_LANDED:
-        if (self->delay < g_gameClock.time - self->stateTime) {
-            if (!g_player || self->parent != g_player->barrel)
+        if (self->fadeDelay < g_gameClock.time - self->stateStart) {
+            if (!g_player || self->parent != g_player->barrel) {
                 SetDartState(self, DART_STATE_FADING);
+            }
         }
         break;
     }
 }
 
-// Moves the object to a new state and stamps its time; leaving the flight forgets its target and
-// its taker, and entering DART_STATE_FADING starts the fade-out.
 void SetDartState(Dart* self, s32 state)
 {
     if (self->state != state) {
-        if (self->state == DART_STATE_THROWN) {
+        if (self->state == DART_STATE_FLYING) {
             self->flightTarget = NULL;
             self->flightTime = 0.0f;
             self->aimHeight = 0.0f;
-            self->taker = NULL;
+            self->shooter = NULL;
         }
         self->state = state;
-        self->stateTime = g_gameClock.time;
+        self->stateStart = g_gameClock.time;
         if (state == DART_STATE_FADING) {
             FadeOutPlacedObject(self, self->fadeOutTime);
         }
     }
 }
 
-// The hit callback of a thrown object that strikes Sly (UpdateThrownDart): knocks the
-// struck object away along the thrown object's horizontal heading (its velocity with z cleared,
-// unit length, or +X when it has none) at g_launchHorizontalSpeed, lifted by g_launchLiftSpeed;
-// Sly is knocked back.
-void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
+// The hit callback of a dart: throws who it strikes up and along its flight.
+void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
 {
-    Vec4 away = self->velocity;
+    Vec4 away = dart->velocity;
     away.z = 0.0f;
     Vec4 push;
-    Vec4* awayPtr = &away;
-    Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
-    const PlacedObjectDescriptor* desc = other->descriptor();
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_launchHorizontalSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_launchLiftSpeed));
-    desc->setVelocity(other, &push);
-    if (IsObjectOfKind(other, CLASS_PLAYER)) {
-        SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
+    const PlacedObjectDescriptor* desc = receiver->descriptor();
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_dartKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_dartKnockbackLift));
+    desc->setVelocity(receiver, &push);
+    if (IsObjectOfKind(receiver, CLASS_PLAYER)) {
+        SetPlayerState((Player*)receiver, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
 }
 
-// UpdateDart's step while the object flies at its target. On contact: Sly (unless in a
-// barrel) takes a knockback hit; a barrel catches it and it comes to rest there; a resting
-// dart is knocked away while this one flies on; anything else is told it was struck.
-// Unless caught or flying on, it lands: a sound, a landing event, and back to the free queue.
-// With no contact it steers at the point above its target, leading the target's motion.
-void UpdateThrownDart(Dart* self, f32 dt)
+// Flies the dart at its target, or deals with what it touched: it hits Sly unless he is in a barrel,
+// sticks in a barrel, knocks out a dart already stuck and flies on, and hits anything else.
+void UpdateFlyingDart(Dart* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
     Collider* touched = FindContactingPart(self);
@@ -188,19 +169,18 @@ void UpdateThrownDart(Dart* self, f32 dt)
         if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
-            request.onHit = (void (*)(void*, void*))LaunchObjectFromDart;
+            request.onHit = (void (*)(void*, void*))KnockBackFromDart;
             g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
-            // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading
-            // the earliest object it holds, then this one rests on it, playing its landing clip.
-            PlaySoundEffect(DART_SOUND_CAUGHT);
+            PlaySoundEffect(DART_SOUND_STICK);
             if (g_player && g_player->barrel == touched) {
-                StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
+                StartPadRecordPattern(&g_padRecord, DART_RUMBLE_STICK, 0.25f);
             }
+            // A full barrel loses its oldest dart.
             if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->maxDarts) {
-                Dart* earliest = FindEarliestDartInBarrel((Dart*)touched);
-                if (earliest) {
-                    SetDartState(earliest, DART_STATE_FADING);
+                Dart* oldest = FindEarliestDartInBarrel(touched);
+                if (oldest) {
+                    SetDartState(oldest, DART_STATE_FADING);
                 }
             }
             self->desc->reparent(self, touched);
@@ -216,12 +196,10 @@ void UpdateThrownDart(Dart* self, f32 dt)
             }
             lands = 0;
         } else if (IsObjectOfKind(touched, CLASS_DART)) {
-            // A dart resting on a barrel is knocked back to the free queue and this
-            // one flies on; one still free, held or in flight stops this one.
             switch (((Dart*)touched)->state) {
             case DART_STATE_FREE:
             case DART_STATE_HELD:
-            case DART_STATE_THROWN:
+            case DART_STATE_FLYING:
                 break;
             case DART_STATE_SETTLING:
             case DART_STATE_LANDED:
@@ -232,38 +210,34 @@ void UpdateThrownDart(Dart* self, f32 dt)
                 break;
             }
         } else {
-            ObjectEvent ev;
-            ev.Clear();
-            ev.target = touched;
-            ev.pos = self->worldPos;
-            ev.velocity = self->velocity;
-            ev.source = self;
-            DeliverObjectEvent(&ev, 0, NULL);
+            ObjectEvent event;
+            event.Clear();
+            event.target = touched;
+            event.pos = self->worldPos;
+            event.velocity = self->velocity;
+            event.source = self;
+            DeliverObjectEvent(&event, 0, NULL);
         }
         if (lands) {
-            // Tell the member group where it landed (or the world's listener), then back to the
-            // free queue.
             PlaySoundEffect(DART_SOUND_LAND);
             BaseObject* group = self->memberGroup;
             if (group) {
-                SlotMessage ev;
-                ev.flags = SPAWN_MESSAGE_POINT;
-                ev.vb = self->worldPos;
-                group->desc->receiveMessage(group, &ev);
+                SlotMessage message;
+                message.flags = SPAWN_MESSAGE_POINT;
+                message.vb = self->worldPos;
+                group->desc->receiveMessage(group, &message);
             } else {
-                SpawnSmokePuff(&self->worldPos, self->landEventValue);
+                SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
             }
             self->desc->reparent(self, NULL);
             self->desc->removeFromParent(self);
         }
         return;
     }
-    // Frozen while Sly is hurt.
     if (g_player && g_player->state == PLAYER_STATE_HURT) {
         return;
     }
-    // Aim where the target will be after the time it takes to get there (at most
-    // DART_MAX_LEAD_TIME), aimHeight above it, and fly at that point at flightSpeed, facing it.
+    // Fly at where the target will be when the dart gets there.
     Vec4 aimPoint;
     Vec4 velocity;
     Mat3 facing;
@@ -280,73 +254,66 @@ void UpdateThrownDart(Dart* self, f32 dt)
     self->descriptor()->setRotation(self, &facing);
 }
 
-// DartShooter's init method: sets up the collider with no template object yet.
 void InitDartShooter(DartShooter* self)
 {
     InitStrikeBreakable(self);
-    self->templateId = OBJECT_ID_NONE;
+    self->templateDartId = OBJECT_ID_NONE;
 }
 
-// DartShooter's notification handler: when its state walker arrives at SHOOTER_KEY_IDLE, a holder
-// broken (SetBreakableBroken) drops the walker; otherwise the aim part stops aiming and goes back
-// to its initial pose, with its mount.
+// Back at rest the launcher returns to its place, or, broken, the shooter lets its walker go.
 void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
 {
-    s32 arrivedKey;
+    s32 key;
 
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && msg == self->walker) {
-        GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
-        if (arrivedKey == SHOOTER_KEY_IDLE) {
+        GetStateWalkerTargetKey((StateWalker*)msg, &key);
+        if (key == DART_SHOOTER_KEY_IDLE) {
             if (self->broken != 0) {
                 DestroyStateWalker(self->walker);
                 self->walker = NULL;
             } else {
-                self->aimPart->targetAimSource->hold = 1;
-                self->aimPart->targetAimSource->hasTarget = 0;
-                self->aimPart->descriptor()->setPosition(self->aimPart, &self->aimPart->initialPos);
-                self->aimPart->descriptor()->setRotation(self->aimPart, &self->aimPart->initialRot);
-                self->aimPartMount->descriptor()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
+                self->launcher->targetAimSource->hold = 1;
+                self->launcher->targetAimSource->hasTarget = 0;
+                self->launcher->descriptor()->setPosition(self->launcher, &self->launcher->initialPos);
+                self->launcher->descriptor()->setRotation(self->launcher, &self->launcher->initialRot);
+                self->launcherMount->descriptor()->setRotation(self->launcherMount, &self->launcherMount->initialRot);
             }
         }
     }
 }
 
-// After loading: looks up each stored item id and keeps the rats (Rat) found.
+// Looks up the rats the shooter watches.
 void PostLoadDartShooter(DartShooter* self)
 {
     PostLoadPlacedObject(self);
-    for (s32 i = 0; i < self->itemIdCount; i++) {
-        BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item && IsObjectOfKind(item, CLASS_RAT)) {
-            self->items[self->itemCount++] = (Rat*)item;
+    for (s32 i = 0; i < self->ratIdCount; i++) {
+        BaseObject* rat = FindNearestObjectById(self->world, self->ratIds[i], self);
+        if (rat && IsObjectOfKind(rat, CLASS_RAT)) {
+            self->rats[self->ratCount++] = (Rat*)rat;
         }
     }
 }
 
-// Queued by StartDartShooter to run once the world is up: Sly's rig becomes the throw target.
-void SyncDartShooterWithPlayer(DartShooter* self)
+// Aims the shooter at Sly's rig. Queued by StartDartShooter, to run once Sly is in the world.
+void TargetPlayerWithDartShooter(DartShooter* self)
 {
     if (g_player) {
-        self->throwTarget = g_player->bodyRoot;
+        self->playerRig = g_player->bodyRoot;
     }
 }
 
-// DartShooter's start method: fills the world's free queue with the holder's darts: the
-// template object (templateId) gives the pose they are taken at and their parent, and is copied
-// until there are objectCount objects in all, each started and sent to the queue, the template
-// last. Then waits for Sly (SyncDartShooterWithPlayer)
-// and starts the state walker at SHOOTER_KEY_IDLE.
+// Puts the shooter's darts in the world's queue: its own dart and dartCount - 1 copies.
 void StartDartShooter(DartShooter* self)
 {
     StartBreakable(self);
-    ResolveObjectLinks(self, ARRAY_COUNT(g_takerLinks), g_takerLinks);
-    self->aimPart->targetAimSource->hold = 1;
-    PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateId, self);
-    self->savedPos = original->initialPos;
-    self->savedRot = original->initialRot;
-    self->savedParent = original->parent;
-    for (s32 made = 1; made < self->objectCount; made++) {
+    ResolveObjectLinks(self, ARRAY_COUNT(g_dartShooterLinks), g_dartShooterLinks);
+    self->launcher->targetAimSource->hold = 1;
+    PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateDartId, self);
+    self->heldPos = original->initialPos;
+    self->heldRot = original->initialRot;
+    self->heldParent = original->parent;
+    for (s32 made = 1; made < self->dartCount; made++) {
         BaseObject* copy = CreateObjectCopy(original, original->world, NULL);
         if (copy->desc->postLoad) {
             copy->desc->postLoad(copy);
@@ -356,92 +323,102 @@ void StartDartShooter(DartShooter* self)
     }
     original->desc->reparent(original, NULL);
     original->desc->removeFromParent(original);
-    AppendQueuedCall(self->world, (void*)SyncDartShooterWithPlayer, self, 0, 0);
-    self->walker = CreateStateWalker(self->stateGraph, self, SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
+    AppendQueuedCall(self->world, (void*)TargetPlayerWithDartShooter, self, 0, 0);
+    self->walker = CreateStateWalker(self->stateGraph, self, DART_SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
-// DartShooter's update method, every frame: while it is not broken and knows Sly, and its walker
-// rests at a key, picks the next key: Sly near beats items in range, which beat idling; while
-// aiming it takes an object and throws it (the throw keys go back to the aim they came from).
+// Picks what the shooter does next each time its walker comes to rest: Sly in range comes first, then
+// the rats.
 void UpdateDartShooter(DartShooter* self, f32 dt)
 {
-    s32 keys[2]; // the walker's current key, then the one to go to
+    s32 current;
+    s32 next;
     UpdateBreakable(self, dt);
-    if (self->broken == 0 && self->throwTarget && self->walker) {
-        GetStateWalkerCurrentKey(self->walker, &keys[0]);
-        GetStateWalkerTargetKey(self->walker, &keys[1]);
-        if (keys[1] == -1) keys[1] = keys[0];
-        if (keys[0] == keys[1]) {
-            switch (keys[0]) {
-            case SHOOTER_KEY_IDLE:
-                if (self->playerTouched != 0) keys[1] = SHOOTER_KEY_AIM_AT_SLY;
-                else if (self->collectedCount > 0) keys[1] = SHOOTER_KEY_AIM_AT_RAT;
-                break;
-            case SHOOTER_KEY_AIM_AT_SLY:
-                if (self->playerTouched == 0) {
-                    if (self->collectedCount > 0) keys[1] = SHOOTER_KEY_AIM_AT_RAT;
-                    else keys[1] = SHOOTER_KEY_IDLE;
-                } else {
-                    UpdateDartShooterAim(self, &keys[1]);
+    if (self->broken == 0 && self->playerRig && self->walker) {
+        GetStateWalkerCurrentKey(self->walker, &current);
+        GetStateWalkerTargetKey(self->walker, &next);
+        if (next == STATE_WALKER_KEY_NONE) {
+            next = current;
+        }
+        if (current == next) {
+            switch (current) {
+            case DART_SHOOTER_KEY_IDLE:
+                if (self->playerInRange != 0) {
+                    next = DART_SHOOTER_KEY_AIM_AT_SLY;
+                } else if (self->ratsInRangeCount > 0) {
+                    next = DART_SHOOTER_KEY_AIM_AT_RAT;
                 }
                 break;
-            case SHOOTER_KEY_AIM_AT_RAT:
-                if (self->playerTouched != 0) keys[1] = SHOOTER_KEY_AIM_AT_SLY;
-                else if (self->collectedCount <= 0) keys[1] = SHOOTER_KEY_IDLE;
-                else UpdateDartShooterAim(self, &keys[1]);
+            case DART_SHOOTER_KEY_AIM_AT_SLY:
+                if (self->playerInRange == 0) {
+                    if (self->ratsInRangeCount > 0) {
+                        next = DART_SHOOTER_KEY_AIM_AT_RAT;
+                    } else {
+                        next = DART_SHOOTER_KEY_IDLE;
+                    }
+                } else {
+                    UpdateDartShooterAim(self, &next);
+                }
                 break;
-            case SHOOTER_KEY_THROW_AT_SLY:
-                ThrowHeldDart(self);
-                keys[1] = SHOOTER_KEY_AIM_AT_SLY;
+            case DART_SHOOTER_KEY_AIM_AT_RAT:
+                if (self->playerInRange != 0) {
+                    next = DART_SHOOTER_KEY_AIM_AT_SLY;
+                } else if (self->ratsInRangeCount <= 0) {
+                    next = DART_SHOOTER_KEY_IDLE;
+                } else {
+                    UpdateDartShooterAim(self, &next);
+                }
                 break;
-            case SHOOTER_KEY_THROW_AT_RAT:
-                ThrowHeldDart(self);
-                keys[1] = SHOOTER_KEY_AIM_AT_RAT;
+            case DART_SHOOTER_KEY_FIRE_AT_SLY:
+                FireHeldDart(self);
+                next = DART_SHOOTER_KEY_AIM_AT_SLY;
+                break;
+            case DART_SHOOTER_KEY_FIRE_AT_RAT:
+                FireHeldDart(self);
+                next = DART_SHOOTER_KEY_AIM_AT_RAT;
                 break;
             }
-            if (keys[1] != keys[0]) SetDartShooterWalkerState(self, keys[1]);
+            if (next != current) {
+                SetDartShooterKey(self, next);
+            }
         }
     }
 }
 
-// The contact filter: the holder ignores a dart
-// it took; anything else the colliders' test decides.
+// The shooter does not touch the darts it fires.
 s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 {
-    if (IsObjectOfKind(other, CLASS_DART) && ((Dart*)other)->taker == self) {
+    if (IsObjectOfKind(other, CLASS_DART) && ((Dart*)other)->shooter == self) {
         return 1;
     }
     return TestCollidersIgnoreContact(self, other);
 }
 
-// DartShooter's activation handler: sends the object it holds back to the free queue, snaps
-// the walker to SHOOTER_KEY_IDLE and drops it once there, and tells the aim attachment (its release
-// method, with RELEASE_CONSTRAIN_ALL) before the masked collider's own activation.
-void ReleaseDartShooter(DartShooter* self)
+// Breaks the shooter: its dart goes back to the queue, and it closes and stops aiming.
+void BreakDartShooter(DartShooter* self)
 {
-    s32 currentKey;
+    s32 key;
 
-    if (self->heldObject) {
-        self->heldObject->desc->reparent(self->heldObject, NULL);
-        self->heldObject->desc->removeFromParent(self->heldObject);
+    if (self->heldDart) {
+        self->heldDart->desc->reparent(self->heldDart, NULL);
+        self->heldDart->desc->removeFromParent(self->heldDart);
     }
     if (self->walker) {
-        TeleportStateWalker(self->walker, SHOOTER_KEY_IDLE);
-        GetStateWalkerCurrentKey(self->walker, &currentKey);
-        if (currentKey == SHOOTER_KEY_IDLE) {
+        TeleportStateWalker(self->walker, DART_SHOOTER_KEY_IDLE);
+        GetStateWalkerCurrentKey(self->walker, &key);
+        if (key == DART_SHOOTER_KEY_IDLE) {
             DestroyStateWalker(self->walker);
             self->walker = NULL;
         }
     }
-    TargetAimPoseSource* aim = self->aimPart->targetAimSource;
+    TargetAimPoseSource* aim = self->launcher->targetAimSource;
     aim->vt->release(aim, RELEASE_CONSTRAIN_ALL);
     BreakOpen(self);
 }
 
-// Sends the holder's state walker toward key unless it is there or already heading there.
-// Leaving SHOOTER_KEY_IDLE frees the aim part; the aim keys pick what it aims at and, unless
-// coming back from a throw, let it take an object at once.
-void SetDartShooterWalkerState(DartShooter* self, s32 key)
+// Sends the shooter's walker to a key. Newly aiming, the shooter may fire at once; back from firing it
+// waits out its delay.
+void SetDartShooterKey(DartShooter* self, s32 key)
 {
     s32 current;
 
@@ -452,83 +429,76 @@ void SetDartShooterWalkerState(DartShooter* self, s32 key)
     if (key == current) {
         return;
     }
-    if (current == SHOOTER_KEY_IDLE) {
-        self->aimPart->targetAimSource->hold = 0;
+    if (current == DART_SHOOTER_KEY_IDLE) {
+        self->launcher->targetAimSource->hold = 0;
     }
-    if (key < SHOOTER_KEY_THROW_AT_SLY) {
-        if (key >= SHOOTER_KEY_AIM_AT_SLY) {
-            self->aimPart->targetAimSource->hasTarget = (key == SHOOTER_KEY_AIM_AT_RAT);
-            // Not when coming back from a throw (SHOOTER_KEY_THROW_AT_SLY or SHOOTER_KEY_THROW_AT_RAT).
-            if (current != SHOOTER_KEY_THROW_AT_SLY && current != SHOOTER_KEY_THROW_AT_RAT) {
-                self->acquireTime = 0;
-            }
+    switch (key) {
+    case DART_SHOOTER_KEY_AIM_AT_SLY:
+    case DART_SHOOTER_KEY_AIM_AT_RAT:
+        self->launcher->targetAimSource->hasTarget = (key == DART_SHOOTER_KEY_AIM_AT_RAT);
+        if (current != DART_SHOOTER_KEY_FIRE_AT_SLY && current != DART_SHOOTER_KEY_FIRE_AT_RAT) {
+            self->lastAcquireTime = 0.0f;
         }
+        break;
     }
     SetStateWalkerTarget(self->walker, key);
 }
 
-// UpdateDartShooter's step while aiming (*key is the key to go to). At Sly it aims through the
-// throw target; at an item it keeps aiming at an item in range that is still there. Once
-// acquireDelay has passed since it last took an object, it takes one and goes to the throw key.
+// Keeps aiming at Sly or at a rat in range, and turns *key to the matching firing key once the delay
+// between darts is over and one is loaded.
 void UpdateDartShooterAim(DartShooter* self, s32* key)
 {
-    if (*key == SHOOTER_KEY_AIM_AT_SLY) {
-        self->aimPart->targetAimSource->hasTarget = 0;
-        if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
-            *key = SHOOTER_KEY_THROW_AT_SLY;
+    if (*key == DART_SHOOTER_KEY_AIM_AT_SLY) {
+        self->launcher->targetAimSource->hasTarget = 0;
+        if (self->fireDelay < g_gameClock.time - self->lastAcquireTime && AcquireDart(self)) {
+            *key = DART_SHOOTER_KEY_FIRE_AT_SLY;
         }
         return;
     }
-    if (!self->targetObject || !IsObjectAttached(self->targetObject)
-        || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
-        self->targetObject = FindFirstAttachedRat(self);
+    if (!self->targetRat || !IsObjectAttached(self->targetRat)
+        || self->targetRat->state == RAT_STATE_CAUGHT || self->targetRat->state == RAT_STATE_HIDDEN) {
+        self->targetRat = FindRatInRange(self);
     }
-    if (!self->targetObject) {
+    if (!self->targetRat) {
         return;
     }
-    AssignAimTarget(self->aimPart->targetAimSource, self->targetObject, &g_zeroVector);
-    if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
-        *key = SHOOTER_KEY_THROW_AT_RAT;
+    AssignAimTarget(self->launcher->targetAimSource, self->targetRat, &g_zeroVector);
+    if (self->fireDelay < g_gameClock.time - self->lastAcquireTime && AcquireDart(self)) {
+        *key = DART_SHOOTER_KEY_FIRE_AT_RAT;
     }
 }
 
-// Gives the holder an object to throw: the first in the world's free queue, put under the
-// template's parent at the saved pose, still, in DART_STATE_HELD. With the queue empty (or an
-// object still fading for it) it has the earliest resting object fade to free one. Returns 1
-// when the holder has an object.
+// Loads the first free dart. When none is free it fades the oldest stuck one, to be loaded once it has
+// gone. Returns whether a dart is loaded.
 s32 AcquireDart(DartShooter* self)
 {
-
-    if (self->heldObject) {
+    if (self->heldDart) {
         return 1;
     }
-    if (self->reservedObject && self->reservedObject->state != DART_STATE_FADING) {
-        self->reservedObject = NULL;
+    if (self->fadingDart && self->fadingDart->state != DART_STATE_FADING) {
+        self->fadingDart = NULL;
     }
-    if (IsListEmpty(&self->world->darts) || self->reservedObject) {
-        SelectEarliestDart(self);
+    if (IsListEmpty(&self->world->darts) || self->fadingDart) {
+        FreeEarliestStuckDart(self);
         return 0;
     }
-    Dart* object = (Dart*)self->world->darts.head;
-    object->taker = self;
-    object->desc->addToParent(object);
-    object->desc->reparent(object, self->savedParent);
-    SetColliderAnchors(object, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    object->descriptor()->setPosition(object, &self->savedPos);
-    object->descriptor()->setRotation(object, &self->savedRot);
-    object->descriptor()->setVelocity(object, &g_zeroVector);
-    object->descriptor()->setSpin(object, &g_zeroVector);
-    SetDartState(object, DART_STATE_HELD);
-    self->heldObject = object;
-    self->acquireTime = g_gameClock.time;
+    Dart* dart = (Dart*)self->world->darts.head;
+    dart->shooter = self;
+    dart->desc->addToParent(dart);
+    dart->desc->reparent(dart, self->heldParent);
+    SetColliderAnchors(dart, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
+    dart->descriptor()->setPosition(dart, &self->heldPos);
+    dart->descriptor()->setRotation(dart, &self->heldRot);
+    dart->descriptor()->setVelocity(dart, &g_zeroVector);
+    dart->descriptor()->setSpin(dart, &g_zeroVector);
+    SetDartState(dart, DART_STATE_HELD);
+    self->heldDart = dart;
+    self->lastAcquireTime = g_gameClock.time;
     return 1;
 }
 
-// Throws the held object: at the aimed item (SHOOTER_RAT_THROW_HEIGHT above it) when aiming at
-// one that is still there (none left: no throw), else at Sly (throwHeight above him). The object
-// faces the aim point and flies at its flightSpeed toward where the target will be when it gets
-// there; the world listener and the holder's script (event 0xD, with the object) hear of it.
-void ThrowHeldDart(DartShooter* self)
+// Fires the loaded dart at Sly or the rat aimed at, leading it by the time of flight.
+void FireHeldDart(DartShooter* self)
 {
     Vec4 aimPoint;
     Vec4 toAim;
@@ -539,127 +509,139 @@ void ThrowHeldDart(DartShooter* self)
     void* args[1];
     PlacedObject* target;
     f32 height;
-    if (self->targetObject && self->aimPart->targetAimSource->hasTarget != 0) {
-        if (!IsObjectAttached(self->targetObject) || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
-            self->targetObject = NULL;
+    if (self->targetRat && self->launcher->targetAimSource->hasTarget != 0) {
+        if (!IsObjectAttached(self->targetRat) || self->targetRat->state == RAT_STATE_CAUGHT || self->targetRat->state == RAT_STATE_HIDDEN) {
+            self->targetRat = NULL;
             return;
         }
-        height = SHOOTER_RAT_THROW_HEIGHT;
-        target = self->targetObject;
+        height = DART_RAT_AIM_HEIGHT;
+        target = self->targetRat;
     } else {
-        target = self->throwTarget;
-        height = self->throwHeight;
+        target = self->playerRig;
+        height = self->fireHeight;
     }
-    Dart* thrown = (Dart*)self->heldObject;
-    self->targetObject = NULL;
-    self->heldObject = NULL;
-    thrown->desc->reparent(thrown, NULL);
-    SetColliderAnchors(thrown, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
-    if (thrown->restPoseSource) {
-        PoseSource* attachment = thrown->restPoseSource;
-        attachment->vt->release(attachment, RELEASE_CONSTRAIN_ALL);
+    Dart* dart = self->heldDart;
+    self->targetRat = NULL;
+    self->heldDart = NULL;
+    dart->desc->reparent(dart, NULL);
+    SetColliderAnchors(dart, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
+    if (dart->restPoseSource) {
+        PoseSource* restPose = dart->restPoseSource;
+        restPose->vt->release(restPose, RELEASE_CONSTRAIN_ALL);
     }
-    // Face the point above the target; the flight time at flightSpeed gives how far the target
-    // moves meanwhile, and the object flies at that led point.
     aimPoint = target->worldPos;
     aimPoint.z += height;
-    Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
+    Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(dart->worldPos));
     BuildBasisFromX(&toAim, &facing);
-    thrown->descriptor()->setRotation(thrown, &facing);
-    thrown->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
+    dart->descriptor()->setRotation(dart, &facing);
+    dart->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
     TransformDirectionBetweenFrames(target->root, NULL, &target->root->velocity, &targetVelocity);
-    Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(thrown->flightTime));
+    Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(dart->flightTime));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(aimPoint), Vu0::Q(lead));
-    Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
-    thrown->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
+    Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(dart->worldPos));
+    dart->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
     Vu0::Q(toAim) = Vu0::DivX(Vu0::Q(toAim), Vu0::Length(Vu0::Q(toAim)));
-    Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::ScalarAt(thrown->flightSpeed));
-    thrown->descriptor()->setVelocity(thrown, &velocity);
-    SetDartState(thrown, DART_STATE_THROWN);
-    thrown->flightTarget = (Collider*)target;
-    thrown->aimHeight = height;
-    SpawnSmokePuff(&thrown->worldPos, thrown->throwEventValue);
-    args[0] = &thrown;
+    Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::ScalarAt(dart->flightSpeed));
+    dart->descriptor()->setVelocity(dart, &velocity);
+    SetDartState(dart, DART_STATE_FLYING);
+    dart->flightTarget = (Collider*)target;
+    dart->aimHeight = height;
+    SpawnSmokePuff(&dart->worldPos, dart->fireEffectPercent);
+    args[0] = &dart;
     TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
 }
 
-// Frees a dart for the shooter (AcquireDart), unless one is fading for it already: of the darts
-// stuck in the barrels on g_barrelList, the one that stuck first starts fading and is kept as
-// reservedObject.
-void SelectEarliestDart(DartShooter* self)
+// Fades the dart that has been stuck in a barrel longest, for the shooter to load.
+void FreeEarliestStuckDart(DartShooter* self)
 {
     ListFrame frame;
-    if (self->reservedObject) return;
+    if (self->fadingDart) {
+        return;
+    }
     Barrel* barrel = (Barrel*)g_barrelList.head;
     Dart* earliest = NULL;
     f32 earliestTime = F32_MAX;
     while (barrel) {
         Dart* candidate = FindEarliestDartInBarrel(barrel);
         barrel = (Barrel*)barrel->listLink.next;
-
-        if (candidate && candidate->stateTime < earliestTime) { earliest = candidate; earliestTime = candidate->stateTime; }
+        if (candidate && candidate->stateStart < earliestTime) {
+            earliest = candidate;
+            earliestTime = candidate->stateStart;
+        }
     }
-    if (earliest) { SetDartState(earliest, DART_STATE_FADING); self->reservedObject = earliest; }
+    if (earliest) {
+        SetDartState(earliest, DART_STATE_FADING);
+        self->fadingDart = earliest;
+    }
 }
 
-// The first rat in range that is still in the world, neither caught nor hidden in its hole, or null.
-Rat* FindFirstAttachedRat(DartShooter* self)
+// The first rat in range that is there to be shot at, or null.
+Rat* FindRatInRange(DartShooter* self)
 {
-    for (s32 i = 0; i < self->collectedCount; ++i) {
-        Rat* candidate = self->collected[i];
-        if (!IsObjectAttached(candidate)) continue;
-        if (candidate->state == RAT_STATE_CAUGHT) continue;
-        if (candidate->state == RAT_STATE_HIDDEN) continue;
-        return candidate;
+    for (s32 i = 0; i < self->ratsInRangeCount; ++i) {
+        Rat* rat = self->ratsInRange[i];
+        if (!IsObjectAttached(rat)) {
+            continue;
+        }
+        if (rat->state == RAT_STATE_CAUGHT) {
+            continue;
+        }
+        if (rat->state == RAT_STATE_HIDDEN) {
+            continue;
+        }
+        return rat;
     }
     return NULL;
 }
 
-// Adds an item's object id to the holder's list (PostLoadDartShooter looks them up).
-void AddDartShooterItem(DartShooter* self, s32 itemId)
+// Adds a rat, by its id, to those the shooter watches.
+void AddDartShooterRatId(DartShooter* self, s32 ratId)
 {
-    u32 count = (u32)self->itemIdCount;
-    if (count < SHOOTER_MAX_ITEMS) {
-        self->itemIds[count] = itemId;
-        self->itemIdCount = count + 1;
+    u32 count = self->ratIdCount;
+    if (count < DART_SHOOTER_RAT_CAPACITY) {
+        self->ratIds[count] = ratId;
+        self->ratIdCount = count + 1;
     }
 }
 
-// Forgets what is in range: the items and Sly.
-void ResetCollectedItems(DartShooter* self)
+// Forgets who is in range, before the script reports it anew.
+void ClearDartShooterRange(DartShooter* self)
 {
-    self->collectedCount = 0;
-    self->playerTouched = 0;
+    self->ratsInRangeCount = 0;
+    self->playerInRange = 0;
 }
 
-// Notes an object in the holder's range: Sly, or one of its own listed items.
-void RecordCollectedItem(DartShooter* self, BaseObject* object)
+// Notes Sly or one of the watched rats as in range.
+void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
 {
     if (IsObjectOfKind(object, CLASS_PLAYER)) {
-        self->playerTouched = 1;
+        self->playerInRange = 1;
         return;
     }
     if (!IsObjectOfKind(object, CLASS_RAT)) {
         return;
     }
     s32 found = 0;
-    for (s32 i = 0; i < self->itemCount; i++) {
-        if (self->items[i] == object) {
+    for (s32 i = 0; i < self->ratCount; i++) {
+        if (self->rats[i] == object) {
             found = 1;
             break;
         }
     }
     if (found) {
-        u32 count = self->collectedCount;
-        if (count < SHOOTER_MAX_ITEMS) {
-            self->collected[count] = (Rat*)object;
-            self->collectedCount = count + 1;
+        u32 count = self->ratsInRangeCount;
+        if (count < DART_SHOOTER_RAT_CAPACITY) {
+            self->ratsInRange[count] = (Rat*)object;
+            self->ratsInRangeCount = count + 1;
         }
     }
 }
 
-// The file's globals: those its functions read.
 ObjectLink g_dartLinks[1] = { { OBJECT_LINK_OPTIONAL, 0x2BC, offsetof(Dart, landingClip) } };
-f32 g_launchHorizontalSpeed = 500.0f;
-f32 g_launchLiftSpeed = 800.0f;
-ObjectLink g_takerLinks[3] = { { OBJECT_LINK_NO_START, 0x2B4, offsetof(DartShooter, aimPart) }, { OBJECT_LINK_NO_START, 0x2B5, offsetof(DartShooter, aimPartMount) }, { 0, 0x2B6, offsetof(DartShooter, stateGraph) } };
+f32 g_dartKnockbackSpeed = 500.0f;
+f32 g_dartKnockbackLift = 800.0f;
+ObjectLink g_dartShooterLinks[3] = {
+    { OBJECT_LINK_NO_START, 0x2B4, offsetof(DartShooter, launcher) },
+    { OBJECT_LINK_NO_START, 0x2B5, offsetof(DartShooter, launcherMount) },
+    { 0, 0x2B6, offsetof(DartShooter, stateGraph) },
+};

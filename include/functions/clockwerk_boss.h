@@ -29,7 +29,7 @@ void HandleJetpackActivation(Jetpack* self, s32 active);
 void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform);
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind);
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request);
-void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message);
+void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* notice);
 s32 GetJetpackHitPhase(Jetpack* self);
 void SetJetpackMode(Jetpack* self, s32 mode);
 void PlaceJetpackAtAnchor(Jetpack* self);
@@ -52,32 +52,35 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 #include <object_link.h>
 #include <ramp_profile.h>
 #include <shapes.h>
+#include <value_range.h>
 
-extern f32 g_clockwerkFourthBlendWeight;
+extern f32 g_clockwerkRestBlendWeight;
 extern ObjectLink g_jetpackLinks[];
-extern f32 g_jetpackAnchorSideCurve[];
-extern f32 g_jetpackAnchorVerticalCurve[];
+extern PaddedQuadratic g_jetpackAnchorSideCurve;
+extern PaddedQuadratic g_jetpackAnchorVerticalCurve;
 extern f32 g_jetpackAnchorPositionGain[];
 extern f32 g_jetpackAnchorVelocityGain[];
 extern f32 g_jetpackRotationGain[];
 extern f32 g_jetpackLeanSmoothing;
-extern f32 g_jetpackRecoverPressWindow[];
+extern f32 g_jetpackRecoverPressWindow;
 extern RampProfile g_jetpackAimBoundsRamp;
 extern RampProfile g_jetpackAimSpeedRamp;
-extern f32 g_jetpackAimMargin[];
+extern ValueRange g_jetpackAimMargin;
 extern RampProfile g_jetpackSteerRamp;
-extern f32 g_jetpackSteerLimits[];
-extern f32 g_jetpackAimMapY[];
-extern f32 g_jetpackAimMapZ[];
-extern f32 g_jetpackSteerProgressCoefficients[];
-extern f32 g_jetpackBankCoefficients[];
-extern f32 g_jetpackPitchCoefficients[];
-extern f32 g_jetpackTiltCoefficients[];
-extern f32 g_jetpackTiltLimits[];
+extern ValueRange g_jetpackSteerLimits;
+extern PaddedQuadratic g_jetpackAimMapY;
+extern PaddedQuadratic g_jetpackAimMapZ;
+extern PaddedQuadratic g_jetpackHitSteerCurve;
+extern PaddedQuadratic g_jetpackBankCurve;
+extern PaddedQuadratic g_jetpackPitchCurve;
+extern PaddedQuadratic g_jetpackTiltCurve;
+extern ValueRange g_jetpackTiltLimits;
 extern RampProfile g_jetpackPartRotationRamp;
 extern RampProfile g_jetpackAimRotationRamp;
 extern PaddedQuadratic g_jetpackHurtTintFadeCurve;
-extern f32 g_jetpackHurtTintPulseCurve[];
+extern PaddedQuadratic g_jetpackHurtTintPulseCurve;
+extern f32 g_jetpackKnockbackSpeed;
+extern f32 g_jetpackKnockbackLift;
 extern ObjectLink g_clockwerkBossLinks[];
 extern f32 g_clockwerkBlendLookaheadTime;
 extern f32 g_clockwerkFlyBlendSpeed;

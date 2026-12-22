@@ -12,8 +12,8 @@ struct RoboFalcon;
 void InitRoboFalcon(RoboFalcon* self);
 void StartRoboFalcon(RoboFalcon* self);
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt);
-void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt);
-void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration);
+void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute);
+void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration);
 
 #include <object_link.h>
 #include <ramp_profile.h>

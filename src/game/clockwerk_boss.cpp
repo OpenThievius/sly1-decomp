@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Clockwerk's fight, the last of the game: Sly's jetpack, the flying Clockwerk (0x4A)
-// and his head (0x4B).
-//
-// The level's script runs the fight; this code gives it its pieces. In the air, Sly flies the
-// jetpack about an anchor the level moves, steering with the stick, Square working its state walker
-// [inference: firing its rockets]; the script sets the flying Clockwerk's mode (flying, hovering, or
-// one of two without a meter) and the object a projectile must hit (weakPoint), and each such hit
-// takes one off his power meter and tells the script (SCRIPT_EVENT_ACTIVATED). A hit on the jetpack
-// costs a Lucky Charm or, without one, drops Sly (a pit hit). On foot at the end, the script puts
-// the head into its fight: 16 damaging hits (4 segments of 4 on the meter), then the boss of
-// episode 5 is beaten (MarkBossBeaten(5): the story's movies unlocked), the game saved, and 3 s
-// later the screen fades to the hideout with the "Ten Seconds" movie and the credits queued.
+// The last fight, against Clockwerk: the jetpack Sly flies (Jetpack), Clockwerk in the air
+// (ClockwerkBoss) and his head once he is brought down (ClockwerkHead). The level's script runs the
+// fight; these are its pieces.
 #include "common.h"
 #include "game_clock.h"
 #include "hit_request.h"
@@ -66,82 +57,87 @@
 #include "scalar_math.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
-// Jetpack, CLASS_CLOCKWERK_BOSS and ClockwerkHead (Clockwerk's head).
-
-// The float UpdateClockwerkBoss reads as zero.
-f32 g_clockwerkFourthBlendWeight = 0.0f;
+// The share of the rest clip in Clockwerk's flight and hover.
+f32 g_clockwerkRestBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[] = {
-    { 0, 0x453, offsetof(Jetpack, restClip) },
-    { 0, 0x454, offsetof(Jetpack, negXClip) },
-    { 0, 0x455, offsetof(Jetpack, posXClip) },
-    { 0, 0x456, offsetof(Jetpack, negYClip) },
-    { 0, 0x457, offsetof(Jetpack, posYClip) },
+    { 0, 0x453, offsetof(Jetpack, leanItems[JETPACK_LEAN_REST].clip) },
+    { 0, 0x454, offsetof(Jetpack, leanItems[JETPACK_LEAN_LEFT].clip) },
+    { 0, 0x455, offsetof(Jetpack, leanItems[JETPACK_LEAN_RIGHT].clip) },
+    { 0, 0x456, offsetof(Jetpack, leanItems[JETPACK_LEAN_UP].clip) },
+    { 0, 0x457, offsetof(Jetpack, leanItems[JETPACK_LEAN_DOWN].clip) },
     { 0, 0x458, offsetof(Jetpack, unusedModeAnim) },
     { 0, 0x459, offsetof(Jetpack, charmHitAnim) },
     { 0, 0x45A, offsetof(Jetpack, fallAnim) },
     { 0, 0x44E, offsetof(Jetpack, stateGraph) },
-    { OBJECT_LINK_NO_START, 0x50, offsetof(Jetpack, thirdTurnedPart) },
-    { OBJECT_LINK_NO_START, 0x45, offsetof(Jetpack, followTarget) },
+    { OBJECT_LINK_NO_START, 0x50, offsetof(Jetpack, slyHead) },
+    { OBJECT_LINK_NO_START, 0x45, offsetof(Jetpack, packMount) },
     { OBJECT_LINK_NO_START, 0x44C, offsetof(Jetpack, playerFrameObject) },
-    { OBJECT_LINK_NO_START, 0x44D, offsetof(Jetpack, follower) },
+    { OBJECT_LINK_NO_START, 0x44D, offsetof(Jetpack, pack) },
     { 0, 0x162, offsetof(Jetpack, collector.charmDisplays[1]) },
     { 0, 0x163, offsetof(Jetpack, collector.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(Jetpack, collector.charmAnchor) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Jetpack, charmLossObject) },
-    { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, turnedParts[0]) },
-    { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, turnedParts[1]) },
-    { OBJECT_LINK_NO_START, 0x465, offsetof(Jetpack, unreadLinks[0]) },
-    { OBJECT_LINK_NO_START, 0x466, offsetof(Jetpack, unreadLinks[1]) },
-    { OBJECT_LINK_NO_START, 0x45D, offsetof(Jetpack, shotPool) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, offsetof(Jetpack, unreadLink) },
+    { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, rocketLaunchers[0]) },
+    { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, rocketLaunchers[1]) },
+    { OBJECT_LINK_NO_START, 0x465, offsetof(Jetpack, flameSpawners[0]) },
+    { OBJECT_LINK_NO_START, 0x466, offsetof(Jetpack, flameSpawners[1]) },
+    { OBJECT_LINK_NO_START, 0x45D, offsetof(Jetpack, rocketPool) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, offsetof(Jetpack, flightPathObject) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45F, offsetof(Jetpack, aimFrame) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, aimTargetObject) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) }
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, reticleCenterObject) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) },
 };
-f32 g_jetpackAnchorSideCurve[] = { 0.0f, -600.0f, 0.0f, 0.0f };
-f32 g_jetpackAnchorVerticalCurve[] = { 0.0f, -300.0f, 0.0f, 0.0f };
-
+// Where the jetpack hangs in its anchor's frame by its steer values: to the right and down.
+PaddedQuadratic g_jetpackAnchorSideCurve = { { 0.0f, -600.0f, 0.0f } };
+PaddedQuadratic g_jetpackAnchorVerticalCurve = { { 0.0f, -300.0f, 0.0f } };
 f32 g_jetpackAnchorPositionGain[] = { 0.0f, 20.0f, 0.0f, 0.0f };
 f32 g_jetpackAnchorVelocityGain[] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 g_jetpackRotationGain[] = { 25.0f, 0.0f, 0.5f };
 f32 g_jetpackLeanSmoothing = 0.7f;
-f32 g_jetpackRecoverPressWindow[] = { 0.15f, 0.0f };
+f32 g_jetpackRecoverPressWindow = 0.15f;
 RampProfile g_jetpackAimBoundsRamp = { 1.5f, 0.0f, 0.75f, 0.0f };
 RampProfile g_jetpackAimSpeedRamp = { 20.0f, 0.0f, 0.1f, 0.0f };
-f32 g_jetpackAimMargin[] = { -1.0f, 1.0f };
+ValueRange g_jetpackAimMargin = { -1.0f, 1.0f };
 RampProfile g_jetpackSteerRamp = { 10.0f, 0.0f, 0.1f, 0.0f };
-f32 g_jetpackSteerLimits[] = { -1.0f, 1.0f, 0.0f, 0.0f };
-f32 g_jetpackAimMapY[] = { 0.0f, -750.0f, 0.0f, 0.0f };
-f32 g_jetpackAimMapZ[] = { 0.0f, -450.0f, 0.0f, 0.0f };
-f32 g_jetpackSteerProgressCoefficients[] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 g_jetpackBankCoefficients[] = { 0.0f, 0.5f, 0.0f, 0.0f };
-f32 g_jetpackPitchCoefficients[] = { 0.0f, 0.3f, 0.0f, 0.0f };
-f32 g_jetpackTiltCoefficients[] = { 0.0f, 0.001f, 0.0f, 0.0f };
-f32 g_jetpackTiltLimits[] = { 0.0f, 0.3f };
+ValueRange g_jetpackSteerLimits = { -1.0f, 1.0f };
+// The reticle's place in the aim frame by its aim values: to the right and down.
+PaddedQuadratic g_jetpackAimMapY = { { 0.0f, -750.0f, 0.0f } };
+PaddedQuadratic g_jetpackAimMapZ = { { 0.0f, -450.0f, 0.0f } };
+// The rate a hit jetpack steers at by the progress of the hit's clip.
+PaddedQuadratic g_jetpackHitSteerCurve = { { 0.0f, 2.0f, -1.0f } };
+// Its turns by the stick, and by its speed.
+PaddedQuadratic g_jetpackBankCurve = { { 0.0f, 0.5f, 0.0f } };
+PaddedQuadratic g_jetpackPitchCurve = { { 0.0f, 0.3f, 0.0f } };
+PaddedQuadratic g_jetpackTiltCurve = { { 0.0f, 0.001f, 0.0f } };
+ValueRange g_jetpackTiltLimits = { 0.0f, 0.3f };
 RampProfile g_jetpackPartRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_jetpackAimRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
-
+// The strength of the red flash after a hit, by the time it fades and by a cosine of its pulse.
 PaddedQuadratic g_jetpackHurtTintFadeCurve = { { 1.0f, 0.0f, -0.75f } };
-f32 g_jetpackHurtTintPulseCurve[] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
+PaddedQuadratic g_jetpackHurtTintPulseCurve = { { 0.7f, 0.3f, 0.0f } };
+f32 g_jetpackKnockbackSpeed = 700.0f;   // unused
+f32 g_jetpackKnockbackLift = 650.0f;    // unused
 
 ObjectLink g_clockwerkBossLinks[] = {
-    { 0, 0x468, offsetof(ClockwerkBoss, flightItems[3].clip) },
-    { 0, 0x469, offsetof(ClockwerkBoss, flightItems[1].clip) },
-    { 0, 0x46A, offsetof(ClockwerkBoss, flightItems[0].clip) },
-    { 0, 0x46B, offsetof(ClockwerkBoss, flightItems[2].clip) },
-    { 0, 0x46C, offsetof(ClockwerkBoss, hoverItems[0].clip) },
-    { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[1].clip) },
-    { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[2].clip) },
-    { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[3].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
+    { 0, 0x468, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_REST].clip) },
+    { 0, 0x469, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_LEVEL].clip) },
+    { 0, 0x46A, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_FORWARD].clip) },
+    { 0, 0x46B, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_BACKWARD].clip) },
+    { 0, 0x46C, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_REST].clip) },
+    { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_FORWARD].clip) },
+    { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_LEFT].clip) },
+    { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_RIGHT].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x470, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_AHEAD].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x471, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_UP].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x472, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_DOWN].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x473, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_LEFT].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x474, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_RIGHT].clip) },
 };
 f32 g_clockwerkBlendLookaheadTime = 0.5f;
+// The speeds that bring his flight and hover clips in fully.
 f32 g_clockwerkFlyBlendSpeed = 1250.0f;
 f32 g_clockwerkHoverBlendSpeedX = 750.0f;
 f32 g_clockwerkHoverBlendSpeedY = 750.0f;
@@ -150,63 +146,43 @@ f32 g_clockwerkHeadEndingDelay = 3.0f;
 
 ObjectLink g_clockwerkHeadLinks[] = {
     { 0, 0x478, offsetof(ClockwerkHead, hitAnimation) },
-    { 0, 0x479, offsetof(ClockwerkHead, altHitAnimation) },
-    { 0, 0x47A, offsetof(ClockwerkHead, thirdHitAnimation) }
+    { 0, 0x479, offsetof(ClockwerkHead, otherSwingHitAnimation) },
+    { 0, 0x47A, offsetof(ClockwerkHead, jumpAttackHitAnimation) },
 };
-// The head state UpdateClockwerkHead enters on its next update, CLOCKWERK_HEAD_STATE_NONE for none.
+// The state the head takes on its next update.
 s32 g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_IDLE;
-
 s32 g_clockwerkHeadEndingStarted = 0;
 
-// Initializer of the jetpack: a switched collider with no mode yet (-1).
 void InitJetpack(Jetpack* self)
 {
     InitControllable(self);
     self->mode = JETPACK_MODE_NONE;
 }
 
-// The stride of the items BuildCombinedBlendAnimation and SetBlendItemWeights walk
-// (BlendItemSlot), and the jetpack's lean clips: rest, then minus and plus x and y.
-#define BLEND_WEIGHT_STRIDE 12
-#define JETPACK_LEAN_CLIP_COUNT 5
-
-// Starts the jetpack (class slot start): resolves its links, makes its follow objects, aims its
-// object pool's target (shotPool) at aimFrame, makes its state walker, builds its five-way lean
-// blend at rest (rest weight 1), starts flying and gives the aim reticle its icon, fully
-// transparent.
 void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_jetpackLinks), g_jetpackLinks);
-    SetFollowObjects(self->follower, self->followTarget, self->followTarget);
-    self->shotPool->target.frameObject = self->aimFrame;
-    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight, 0, NULL, NULL, &self->leanBlend);
-    self->restWeight = 1.0f;
-    SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
+    SetFollowObjects(self->pack, self->packMount, self->packMount);
+    self->rocketPool->target.frameObject = self->aimFrame;
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), JETPACK_LEAN_CLIP_COUNT, self->leanItems, 0, NULL, NULL, &self->leanBlend);
+    self->leanItems[JETPACK_LEAN_REST].weight = 1.0f;
+    SetBlendItemWeights(self->leanBlend, sizeof(BlendItemSlot), JETPACK_LEAN_CLIP_COUNT, self->leanItems);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
     reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
-// The jetpack's anchor point and its velocity: the side and vertical curves (quadratics) of the
-// steer values for the anchor's y and z, and each curve's linear term times the steer rate for the
-// velocity's.
+// Where the steer values hang the jetpack in its anchor's frame, and how fast it moves there.
 void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity)
 {
-    Vu0::Q(*anchor) = Vu0::FromFloats(0.0f,
-        g_jetpackAnchorSideCurve[0] + self->steerX * (g_jetpackAnchorSideCurve[1] + self->steerX * g_jetpackAnchorSideCurve[2]),
-        g_jetpackAnchorVerticalCurve[0] + self->steerY * (g_jetpackAnchorVerticalCurve[1] + self->steerY * g_jetpackAnchorVerticalCurve[2]));
-    Vu0::Q(*velocity) = Vu0::FromFloats(0.0f,
-        self->steerRateX * g_jetpackAnchorSideCurve[1],
-        self->steerRateY * g_jetpackAnchorVerticalCurve[1]);
+    Vu0::Q(*anchor) = Vu0::FromFloats(0.0f, g_jetpackAnchorSideCurve.Eval(self->steerX), g_jetpackAnchorVerticalCurve.Eval(self->steerY));
+    Vu0::Q(*velocity) = Vu0::FromFloats(0.0f, self->steerRateX * g_jetpackAnchorSideCurve.c[1], self->steerRateY * g_jetpackAnchorVerticalCurve.c[1]);
 }
 
-// Per-frame forces of the jetpack (class slot stepBeforeMove): in modes below JETPACK_MODE_FLY the
-// ordinary collider step; flying or charm-hit it is pulled toward its anchor point (taken to the
-// frame of the anchor object), falling it holds its own position; either way it then turns toward
-// its target rotation.
+// Pulls the jetpack to its place about the anchor frame and turns it.
 void StepJetpack(Jetpack* self, f32 dt)
 {
     Vec4 anchor;
@@ -230,32 +206,24 @@ void StepJetpack(Jetpack* self, f32 dt)
     TurnColliderTowardRotation(self, dt, &self->targetRot, g_jetpackRotationGain);
 }
 
-// Moves the collider, then recomputes its frame through its descriptor when it has that slot.
 void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
 {
     MoveCollider(self, dt, 0);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-    if (recomputeFrame) recomputeFrame(self);
+    if (recomputeFrame) {
+        recomputeFrame(self);
+    }
 }
 
-// Speeds (relative to the anchor frame) at which the jetpack leans fully: sideways (y) and up or
-// down (z).
+// The speeds at which the jetpack leans fully.
 #define JETPACK_FULL_LEAN_SIDE_SPEED 600.0f
 #define JETPACK_FULL_LEAN_VERTICAL_SPEED 300.0f
-// How long the hurt flash lasts after a hit's clip ends.
 #define JETPACK_HURT_FLASH_TIME 2.0f
 
-// Per-frame update of the jetpack (class slot update): when the fall clip has reached its
-// release event, hands Sly back to the player object falling with a pit hit; ends the hurt flash
-// JETPACK_HURT_FLASH_TIME after the hit clip; shows the aim reticle while Sly flies it; and turns
-// its motion relative to the anchor frame into the weights of its five-way lean blend.
+// Drops Sly when the fall lets him go, ends the flash of a hit, and leans the jetpack into its motion.
 void UpdateJetpack(Jetpack* self, f32 dt)
 {
-    Vec4 frameMotion; // also the pit hit's HitRequest, before it holds the frame's motion
-    Vec4 relVel;
-    Vec4 aimLocal;
     UpdateControllable(self, dt);
-    // A pending release: Sly leaves the jetpack, falls, and takes a pit hit.
     if (self->fallReleasePending != 0) {
         self->fallReleasePending = 0;
         if (g_player) {
@@ -265,10 +233,10 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
             ActivateControllable(g_player);
-            InitHitRequest((HitRequest*)&frameMotion, HIT_KIND_PIT, self);
-            g_player->descriptor()->applyHit(g_player, (HitRequest*)&frameMotion);
+            HitRequest hit;
+            InitHitRequest(&hit, HIT_KIND_PIT, self);
+            g_player->descriptor()->applyHit(g_player, &hit);
         }
-        // The jetpack drops out of the world's collision queries.
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
         InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
@@ -278,16 +246,16 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             self->pulseActive = 0;
         }
     }
-    // The aiming reticle shows while Sly flies the jetpack (and pad select bit 1 is clear).
     if (self == GetActiveControllable() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
     }
-    // Lean the five-way blend against the motion relative to the anchor frame (smoothed with the
-    // steering rates, mirrored when the aim frame lies behind).
-    ComputeObjectMotionInFrame(self->anchorFrame, NULL, &self->pos, &frameMotion, NULL, NULL, NULL);
-    Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(frameMotion));
+    Vec4 anchorMotion;
+    Vec4 relVel;
+    Vec4 aimLocal;
+    ComputeObjectMotionInFrame(self->anchorFrame, NULL, &self->pos, &anchorMotion, NULL, NULL, NULL);
+    Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(anchorMotion));
     TransformDirectionBetweenFrames(NULL, self->anchorFrame, &relVel, &relVel);
     f32 leanX = relVel.y * (-1.0f / JETPACK_FULL_LEAN_SIDE_SPEED);
     f32 leanY = relVel.z * (-1.0f / JETPACK_FULL_LEAN_VERTICAL_SPEED);
@@ -295,26 +263,26 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     f32 keep = 1.0f - smoothing;
     leanX = smoothing * leanX + keep * self->steerRateX;
     leanY = smoothing * leanY + keep * self->steerRateY;
+    // Facing back along the way, its left is the frame's right.
     TransformPointBetweenFrames(NULL, self->anchorFrame, &self->aimFrame->worldPos, &aimLocal);
     if (aimLocal.x < 0.0f) {
         leanX = -leanX;
     }
-    // The four lean weights share at most a total weight of 1 with the rest weight.
     f32 sum = fabsf(leanX) + fabsf(leanY);
     if (sum > 1.0f) {
         leanX /= sum;
         leanY /= sum;
     }
-    self->negXWeight = ClampBetween(-leanX, 0.0f, 1.0f);
-    self->posXWeight = ClampBetween(leanX, 0.0f, 1.0f);
-    self->negYWeight = ClampBetween(-leanY, 0.0f, 1.0f);
-    self->posYWeight = ClampBetween(leanY, 0.0f, 1.0f);
-    self->restWeight = 1.0f - self->negXWeight - self->posXWeight - self->negYWeight - self->posYWeight;
-    SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
+    self->leanItems[JETPACK_LEAN_LEFT].weight = ClampBetween(-leanX, 0.0f, 1.0f);
+    self->leanItems[JETPACK_LEAN_RIGHT].weight = ClampBetween(leanX, 0.0f, 1.0f);
+    self->leanItems[JETPACK_LEAN_UP].weight = ClampBetween(-leanY, 0.0f, 1.0f);
+    self->leanItems[JETPACK_LEAN_DOWN].weight = ClampBetween(leanY, 0.0f, 1.0f);
+    self->leanItems[JETPACK_LEAN_REST].weight = 1.0f - self->leanItems[JETPACK_LEAN_LEFT].weight - self->leanItems[JETPACK_LEAN_RIGHT].weight
+        - self->leanItems[JETPACK_LEAN_UP].weight - self->leanItems[JETPACK_LEAN_DOWN].weight;
+    SetBlendItemWeights(self->leanBlend, sizeof(BlendItemSlot), JETPACK_LEAN_CLIP_COUNT, self->leanItems);
 }
 
-// The product outer inner of two rotations into product: inner's rows each rotated by outer's,
-// each result row kept in a vector local and stored to product's row.
+// product = outer * inner: inner's rotation, then outer's.
 static inline void RotationProductInto(Mat3* product, const Mat3& outer, const Mat3& inner)
 {
     Vu0::Vec row0 = Vu0::Vec::Of(outer.r[0]);
@@ -328,25 +296,19 @@ static inline void RotationProductInto(Mat3* product, const Mat3& outer, const M
     Vu0::Q(product->r[2]) = Vu0::Q(productRow2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
 }
 
-// The end of the jetpack's two walker key pairs (JETPACK_WALKER_FIRST_PAIR, level_ids.h).
-#define JETPACK_WALKER_PAIRS_END (JETPACK_WALKER_FIRST_PAIR + 4)
-
-// The jetpack's pad control: the Lucky Charm's early end of a hit, Square's switch of the state
-// walker's key, then while flying (or hit, or falling) the reticle's aim and the jetpack's steer
-// values and pose from the stick, the turned parts pointed at the reticle.
+// Flies the jetpack from the pad: Square fires its launchers in turn, the stick steers it and moves its
+// reticle, and its launchers and Sly's head turn to the reticle. Cross recovers from a hit early.
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {
-    Mat3 partAims[2];
+    Mat3 launcherAims[2];
     s32 i;
-    Mat3 thirdPartAim;
+    Mat3 headAim;
     s32 key;
     f32 highX;
     f32 lowX;
     f32 highY;
     f32 lowY;
 
-    // With a Lucky Charm, the hit clip ends early once it stops, or on Cross pressed while the
-    // clip's window is open (pressArmed) and within g_jetpackRecoverPressWindow of the press.
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm()) {
         AnimationPlayer* clipPlayer = self->modeAnimPlayer;
         if (!clipPlayer || clipPlayer->speed == 0.0f) {
@@ -356,21 +318,22 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
                 ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
                 self->recoverPressTime = g_gameTime;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_jetpackRecoverPressWindow[0]) {
+            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_jetpackRecoverPressWindow) {
                 self->descriptor()->finishHit(self);
             }
         }
     }
-    // While Square is held the state walker heads for the other pair's first key each frame:
-    // from the first pair to the second, from the second back to the first. Any other key stays.
     if (pad->buttons & PAD_BUTTON_SQUARE) {
         GetStateWalkerCurrentKey(self->stateWalker, &key);
-        if (key >= JETPACK_WALKER_FIRST_PAIR) {
-            if (key < JETPACK_WALKER_SECOND_PAIR) {
-                key = JETPACK_WALKER_SECOND_PAIR;
-            } else if (key < JETPACK_WALKER_PAIRS_END) {
-                key = JETPACK_WALKER_FIRST_PAIR;
-            }
+        switch (key) {
+        case JETPACK_KEY_LEFT_READY:
+        case JETPACK_KEY_LEFT_FIRED:
+            key = JETPACK_KEY_RIGHT_READY;
+            break;
+        case JETPACK_KEY_RIGHT_READY:
+        case JETPACK_KEY_RIGHT_FIRED:
+            key = JETPACK_KEY_LEFT_READY;
+            break;
         }
         SetStateWalkerTarget(self->stateWalker, key);
     }
@@ -378,17 +341,17 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_FLY:
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL: {
-        // Move the reticle within a window about the aim target: the stick sets where it
-        // heads while flying, the window's center otherwise.
-        Vec4 targetInAim;
+        // The stick sends the reticle anywhere within its margin of the object it stays about; during a
+        // hit it goes back to that object.
+        Vec4 centerInAim;
         Vec4 reticlePos;
-        TransformPointBetweenFrames(NULL, self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
-        f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
-        f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
+        TransformPointBetweenFrames(NULL, self->aimFrame, &self->reticleCenterObject->worldPos, &centerInAim);
+        f32 centerX = (centerInAim.y - g_jetpackAimMapY.c[0]) / g_jetpackAimMapY.c[1];
+        f32 centerY = (centerInAim.z - g_jetpackAimMapZ.c[0]) / g_jetpackAimMapZ.c[1];
+        ApproachValueWithRamp(self->aimX, centerX + g_jetpackAimMargin.hi, 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
+        ApproachValueWithRamp(self->aimX, centerX + g_jetpackAimMargin.lo, 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
+        ApproachValueWithRamp(self->aimY, centerY + g_jetpackAimMargin.hi, 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
+        ApproachValueWithRamp(self->aimY, centerY + g_jetpackAimMargin.lo, 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) {
             stickY = -stickY;
@@ -404,48 +367,42 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         }
         self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, &g_jetpackAimSpeedRamp.ramp, NULL);
         self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, &g_jetpackAimSpeedRamp.ramp, NULL);
-        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, targetX + g_jetpackAimMargin[0], targetX + g_jetpackAimMargin[1]);
-        f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, targetY + g_jetpackAimMargin[0], targetY + g_jetpackAimMargin[1]);
-        self->aimY = clampedY;
-        f32 currentX = self->aimX;
-        Vu0::Q(reticlePos) = Vu0::FromFloats(targetInAim.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
-                                      g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
+        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, centerX + g_jetpackAimMargin.lo, centerX + g_jetpackAimMargin.hi);
+        self->aimY = ClampBetween(self->aimY + dt * self->aimRateY, centerY + g_jetpackAimMargin.lo, centerY + g_jetpackAimMargin.hi);
+        Vu0::Q(reticlePos) = Vu0::FromFloats(centerInAim.x, g_jetpackAimMapY.Eval(self->aimX), g_jetpackAimMapZ.Eval(self->aimY));
         TransformPointBetweenFrames(self->aimFrame, NULL, &reticlePos, &reticlePos);
-        TransformPointBetweenFrames(NULL, self->aimFrame, &reticlePos, &self->shotPool->target.point);
+        TransformPointBetweenFrames(NULL, self->aimFrame, &reticlePos, &self->rocketPool->target.point);
         ProjectPointToCamera(g_camera, &reticlePos, (Vec4*)g_spinningSpriteElement.aim);
-        // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;
-            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos)).q;
-            BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &partAims[i]);
-            TransformRotationBetweenFrames(NULL, self->turnedParts[i]->parent, &partAims[i], &partAims[i]);
+            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->rocketLaunchers[i]->worldPos)).q;
+            BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &launcherAims[i]);
+            TransformRotationBetweenFrames(NULL, self->rocketLaunchers[i]->parent, &launcherAims[i], &launcherAims[i]);
         }
-        // The steer values: from the stick while flying (stick up, steerY up, flies down unless
-        // GAME_OPTION_INVERT_JET_PACK turns the stick's y round); through the hit or fall clip,
-        // eased toward the middle of steerX's range and the top of steerY's, the bottom of the
-        // anchor's range (z -300 on g_jetpackAnchorVerticalCurve), faster as the clip goes on.
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
+        // The stick steers the jetpack the same way; a hit sinks it to the bottom.
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits.hi, 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits.lo, 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits.hi, 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits.lo, 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
         RampProfileHead steerRamp = g_jetpackSteerRamp.ramp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
         } else {
             f32 progress = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
-            f32 progressScale = g_jetpackSteerProgressCoefficients[0] + progress * (g_jetpackSteerProgressCoefficients[1] + progress * g_jetpackSteerProgressCoefficients[2]);
+            f32 rampScale = g_jetpackHitSteerCurve.Eval(progress);
             goalX = (lowX + highX) * 0.5f;
             goalY = highY;
-            progressScale = ClampBetween(progressScale, g_unitRange.lo, g_unitRange.hi);
-            steerRamp.maxSpeed *= progressScale;
-            steerRamp.endSpeed *= progressScale;
+            rampScale = ClampBetween(rampScale, g_unitRange.lo, g_unitRange.hi);
+            steerRamp.maxSpeed *= rampScale;
+            steerRamp.endSpeed *= rampScale;
         }
         self->steerRateX = ApproachValueWithRamp(self->steerRateX, goalX, dt, &steerRamp, NULL);
         self->steerRateY = ApproachValueWithRamp(self->steerRateY, goalY, dt, &steerRamp, NULL);
-        self->steerX = ClampBetween(self->steerX + dt * self->steerRateX, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
-        self->steerY = ClampBetween(self->steerY + dt * self->steerRateY, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
+        self->steerX = g_jetpackSteerLimits.Limit(self->steerX + dt * self->steerRateX);
+        self->steerY = g_jetpackSteerLimits.Limit(self->steerY + dt * self->steerRateY);
 
+        // It faces the aim frame, tilted into its motion, banked and pitched by the stick.
         Mat3 bank;
         Mat3 pitch;
         Mat3 face;
@@ -453,25 +410,21 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 aimInAnchor;
         Mat3 tilt;
         Vec4 axis;
-        // The jetpack's target rotation: facing the aim frame (its x axis toward it), tilted into
-        // its motion, banked about that x axis by the stick's x and pitched about its y axis by the
-        // stick's y; the third part aims at the reticle.
         TransformPointBetweenFrames(NULL, self->anchorFrame, &self->aimFrame->worldPos, &aimInAnchor);
         f32 bankStick = pad->stickX;
         if (aimInAnchor.x < 0.0f) {
             bankStick = -bankStick;
         }
-        BuildAxisAngleMatrix(&g_unitXVector, g_jetpackBankCoefficients[0] + bankStick * (g_jetpackBankCoefficients[1] + bankStick * g_jetpackBankCoefficients[2]), &bank);
-        f32 pitchStick = pad->stickY;
-        BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCoefficients[0] + pitchStick * (g_jetpackPitchCoefficients[1] + pitchStick * g_jetpackPitchCoefficients[2]), &pitch);
+        BuildAxisAngleMatrix(&g_unitXVector, g_jetpackBankCurve.Eval(bankStick), &bank);
+        BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCurve.Eval(pad->stickY), &pitch);
         Vu0::V(toward) = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
-        f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
+        f32 angle = g_jetpackTiltLimits.Clamp(g_jetpackTiltCurve.Eval(speed));
         Vu0::Vec side;
         side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
         Vu0::V(axis) = side;
-        *(Vu0::Vec*)&axis = Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector));
+        Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector)));
         BuildAxisAngleMatrix(&axis, angle, &tilt);
         Mat3 combined;
         Mat3 tiltFacePitch;
@@ -480,95 +433,81 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         RotationProductInto(&tiltFacePitch, tiltFace, pitch);
         RotationProductInto(&combined, tiltFacePitch, bank);
         self->targetRot = combined;
-        Vu0::Q(toward) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
-        BuildBasisFromXAndZHint(&toward, &g_unitZVector, &thirdPartAim);
-        TransformRotationBetweenFrames(NULL, self->thirdTurnedPart->linkRecord->followed, &thirdPartAim, &thirdPartAim);
+        Vu0::Q(toward) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->slyHead->worldPos)).q;
+        BuildBasisFromXAndZHint(&toward, &g_unitZVector, &headAim);
+        TransformRotationBetweenFrames(NULL, self->slyHead->linkRecord->followed, &headAim, &headAim);
         break;
     }
-    // Other modes: face the heading, parts at rest.
     default:
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->targetRot);
         for (i = 0; i < 2; i++) {
-            partAims[i] = self->turnedParts[i]->initialRot;
+            launcherAims[i] = self->rocketLaunchers[i]->initialRot;
         }
-        thirdPartAim = g_identityMatrix;
+        headAim = g_identityMatrix;
         break;
     }
-    // Ease the parts toward their aims.
     Mat3 eased;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp.ramp, dt, &eased, NULL);
-        self->turnedParts[i]->descriptor()->setRotation(self->turnedParts[i], &eased);
+        ApproachRotationWithRamp(&self->rocketLaunchers[i]->rot, &launcherAims[i], &g_jetpackPartRotationRamp.ramp, dt, &eased, NULL);
+        self->rocketLaunchers[i]->descriptor()->setRotation(self->rocketLaunchers[i], &eased);
     }
-    if (!self->thirdTurnedPart->orientationSource) {
-        MulRotationRowsIndexed(&thirdPartAim, thirdPartAim, self->thirdTurnedPart->initialRot);
-        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
-        self->thirdTurnedPart->descriptor()->setRotation(self->thirdTurnedPart, &eased);
+    if (!self->slyHead->orientationSource) {
+        MulRotationRowsIndexed(&headAim, headAim, self->slyHead->initialRot);
+        ApproachRotationWithRamp(&self->slyHead->rot, &headAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
+        self->slyHead->descriptor()->setRotation(self->slyHead, &eased);
     }
     HandleStepSequenceSkipButtons(self, pad);
     ResetRootRestFrames(self);
 }
 
-// Finishes a charm hit (class slot finishHit): the switched collider's own finish, which spends a
-// Lucky Charm and shows its loss, then back to flying.
+// Ends a hit a lucky charm has taken, which spends the charm.
 void FinishJetpackHit(Jetpack* self)
 {
     FinishControllableHit(self);
     SetJetpackMode(self, JETPACK_MODE_FLY);
 }
 
-// Reacts to the jetpack becoming the active switched collider (or no longer being it): on
-// activation the aim reticle is put straight ahead at (0, 0, 2000); on deactivation the reticle
-// hides and the hurt flash ends.
+// The reticle's place as it appears, straight ahead.
+#define JETPACK_RETICLE_START_DEPTH 2000.0f
+
 void HandleJetpackActivation(Jetpack* self, s32 active)
 {
     HandleControllableActivation(self, active);
     if (active) {
-        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;
     }
 }
 
-// The hurt flash's color (r 0xA0, g 0, b 0, a 0x80: a dark red) and how fast it pulses.
-#define JETPACK_HURT_COLOR 0x800000A0
+#define JETPACK_HURT_COLOR 0x800000A0       // dark red
 #define JETPACK_HURT_PULSE_RATE 10.0f
 
-// Draw-time tint of the jetpack (class slot applyTransform): while the hurt flash is on, its
-// object tree's color is the default model color mixed toward the hurt color by a pulse (a
-// cosine of the time since the hit) faded out over the time since the hit clip ended; otherwise
-// the default color. Then applies the placed object's transform. Skipped for objects with flag
-// bit 32 (hidden).
+// Flashes the jetpack red after a hit.
 void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform)
 {
     Rgba tint;
-    f32 fadeTime;
-    f32 wave;
-    f32 fade;
-    f32 pulse;
-    f32 mix;
-    f32 fadeClamped;
-    u8 hurtColor[4];
+    Rgba hurtColor;
 
-    if ((self->flags & PLACED_FLAG_HIDDEN) != 0) return;
-    *(u32*)hurtColor = JETPACK_HURT_COLOR;
+    if ((self->flags & PLACED_FLAG_HIDDEN) != 0) {
+        return;
+    }
+    hurtColor.word = JETPACK_HURT_COLOR;
     if (self->pulseActive != 0) {
-        // The fade holds while the charm-hit clip runs, then runs on half speed.
+        f32 fadeTime;
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
             fadeTime = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
         } else {
             fadeTime = 0.0f;
         }
-        wave = Cosine((g_gameClock.time - self->pulseStartTime) * JETPACK_HURT_PULSE_RATE);
-        fade = g_jetpackHurtTintFadeCurve.Eval(fadeTime);
-        fadeClamped = ClampBetween(fade, g_unitRange.lo, g_unitRange.hi);
-        pulse = g_jetpackHurtTintPulseCurve[0] + wave * (g_jetpackHurtTintPulseCurve[1] + wave * g_jetpackHurtTintPulseCurve[2]);
-        pulse = ClampBetween(pulse, g_unitRange.lo, g_unitRange.hi);
-        mix = fadeClamped * pulse;
-        tint.r = (s32)((1.0f - mix) * g_defaultOutlineColor.r + mix * hurtColor[0]);
-        tint.g = (s32)((1.0f - mix) * g_defaultOutlineColor.g + mix * hurtColor[1]);
-        tint.b = (s32)((1.0f - mix) * g_defaultOutlineColor.b + mix * hurtColor[2]);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * JETPACK_HURT_PULSE_RATE);
+        f32 fade = g_unitRange.Limit(g_jetpackHurtTintFadeCurve.Eval(fadeTime));
+        f32 pulse = g_unitRange.Clamp(g_jetpackHurtTintPulseCurve.Eval(wave));
+        f32 mix = fade * pulse;
+        tint.r = (s32)((1.0f - mix) * g_defaultOutlineColor.r + mix * hurtColor.r);
+        tint.g = (s32)((1.0f - mix) * g_defaultOutlineColor.g + mix * hurtColor.g);
+        tint.b = (s32)((1.0f - mix) * g_defaultOutlineColor.b + mix * hurtColor.b);
         tint.a = g_defaultOutlineColor.a;
     } else {
         tint = g_defaultOutlineColor;
@@ -577,33 +516,22 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
     ApplyPlacedObjectTransform(self, camera, transform);
 }
 
-// Whether the jetpack ignores a hit (class slot isImmuneToHit): always for a pit, and for any hit
-// in mode 0, while a hit clip runs (charm hit or fall), while the hurt flash is on or while the
-// pad's select flag is held.
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
 {
-    if (hitKind == HIT_KIND_PIT || self->mode == JETPACK_MODE_CHARM_HIT || self->mode == 0
+    if (hitKind == HIT_KIND_PIT || self->mode == JETPACK_MODE_CHARM_HIT || self->mode == JETPACK_MODE_IDLE
         || self->mode == JETPACK_MODE_FALL || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;
 }
 
-// The steer rates a hit with a Lucky Charm sets: none along steerX, and steerY driven toward the
-// top of its range, the bottom of the anchor's (g_jetpackAnchorVerticalCurve): knocked down.
+// The steer rates a hit gives the jetpack: straight down.
 #define JETPACK_KNOCK_RATE_X 0.0f
 #define JETPACK_KNOCK_RATE_Y 3.0f
 
-// Takes a hit (class slot applyHit) unless the jetpack is immune: with a Lucky Charm the hurt
-// flash starts (since an immune jetpack never gets here, the flash is on only then) and the
-// jetpack is knocked (JETPACK_KNOCK_RATE_X, JETPACK_KNOCK_RATE_Y) and set moving with its anchor;
-// then the charm-hit clip plays (with a charm) or the fall (without), and the listeners are told
-// of the hit. Gives 1 when the hit counts. The charm is spent when the hit ends (FinishJetpackHit).
+// Knocks the jetpack down for a lucky charm, or drops Sly without one.
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
 {
-    Vec4 anchor; // then the HitNotice
-    Vec4 anchorVel;
-
     if (self->descriptor()->isImmuneToHit(self, request->kind) != 0) {
         return 0;
     }
@@ -612,6 +540,8 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
         self->pulseStartTime = g_gameClock.time;
     }
     if (self->pulseActive != 0) {
+        Vec4 anchor;
+        Vec4 anchorVel;
         self->steerRateX = JETPACK_KNOCK_RATE_X;
         self->steerRateY = JETPACK_KNOCK_RATE_Y;
         ComputeJetpackAnchor(self, &anchor, &anchorVel);
@@ -623,19 +553,17 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     } else {
         SetJetpackMode(self, JETPACK_MODE_FALL);
     }
-    HitNotice* notice = (HitNotice*)&anchor;
-    notice->receiver = self;
-    notice->source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, notice);
+    HitNotice notice;
+    notice.receiver = self;
+    notice.source = request->source;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 
-// Notification handler (class slot handleNotification): marks the events of its mode clip (ControlJetpack and
-// UpdateJetpack act on them), then runs the switched collider's own handler.
-void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message)
+void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* notice)
 {
-    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && message->player == self->modeAnimPlayer) {
-        switch (message->code) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && notice->player == self->modeAnimPlayer) {
+        switch (notice->code) {
         case ANIMATION_MARKER_PRESS_ARM:
             self->pressArmed = 1;
             break;
@@ -647,24 +575,21 @@ void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message)
             break;
         }
     }
-    HandleControllableNotification(self, kind, message);
+    HandleControllableNotification(self, kind, notice);
 }
 
-// Whether the jetpack's hurt flash is on (a hit has counted and not yet worn off).
 s32 GetJetpackHitPhase(Jetpack* self)
 {
     return self->pulseActive != 0;
 }
 
-// Changes the jetpack's mode and starts the mode's clip (flying: the five-way lean blend).
-// Leaving a hit clip starts the hurt flash's fade; entering one holds it (FLT_MAX); flying resets
-// the aim reticle straight ahead and shows it; the fall makes the follower follow the jetpack
-// itself.
 void SetJetpackMode(Jetpack* self, s32 mode)
 {
-    s32 old = self->mode;
-    if (mode == old) return;
-    switch (old) {
+    s32 oldMode = self->mode;
+    if (mode == oldMode) {
+        return;
+    }
+    switch (oldMode) {
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL:
         self->pulseFadeStart = g_gameClock.time;
@@ -672,13 +597,12 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     }
     Animation* clip = NULL;
     switch (mode) {
-    case JETPACK_MODE_FLY: {
-        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+    case JETPACK_MODE_FLY:
+        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
         Vu0::Q(g_spinningSpriteElement.rate) = Vu0::Q(g_zeroVector);
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
         clip = self->leanBlend;
         break;
-    }
     case JETPACK_MODE_UNUSED:
         clip = self->unusedModeAnim;
         break;
@@ -687,9 +611,10 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         self->pulseFadeStart = F32_MAX;
         break;
     case JETPACK_MODE_FALL:
+        // Sly falls out of the pack.
         clip = self->fallAnim;
         self->pulseFadeStart = F32_MAX;
-        SetFollowObjects(self->follower, self, self);
+        SetFollowObjects(self->pack, self, self);
         break;
     }
     self->mode = mode;
@@ -697,7 +622,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     ReplaceAnimationPlayer(clip, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
-// Puts the jetpack at its anchor point, moving with it (both in the anchor frame's ancestor).
+// Puts the jetpack at its place about the anchor frame at once, as the level's script moves the frame.
 void PlaceJetpackAtAnchor(Jetpack* self)
 {
     Vec4 anchor;
@@ -708,110 +633,103 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     self->descriptor()->setVelocity(self, &anchorVel);
 }
 
-// Initializer of the boss object: a collider with no mode yet (-1).
 void InitClockwerkBoss(ClockwerkBoss* self)
 {
     InitCollider(self);
     self->mode = CLOCKWERK_BOSS_MODE_NONE;
 }
 
-// Starts the flying Clockwerk (class slot start): resolves his links, builds his three blend
-// animations (flight with its fourth clip at weight 1, hover and look at rest), starts flying and
-// turns his look on.
 void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkBossLinks), g_clockwerkBossLinks);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems, 0, NULL, NULL, &self->flightBlend);
-    self->flightItems[3].weight = 1.0f;
-    SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems, 0, NULL, NULL, &self->flightBlend);
+    self->flightItems[CLOCKWERK_FLIGHT_REST].weight = 1.0f;
+    SetBlendItemWeights(self->flightBlend, sizeof(BlendItemSlot), CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems, 0, NULL, NULL, &self->hoverBlend);
-    self->hoverItems[0].weight = 1.0f;
-    SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems, 0, NULL, NULL, &self->hoverBlend);
+    self->hoverItems[CLOCKWERK_HOVER_REST].weight = 1.0f;
+    SetBlendItemWeights(self->hoverBlend, sizeof(BlendItemSlot), CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems, 0, NULL, NULL, &self->lookBlend);
-    self->lookItems[0].weight = 1.0f;
-    SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems, 0, NULL, NULL, &self->lookBlend);
+    self->lookItems[CLOCKWERK_LOOK_AHEAD].weight = 1.0f;
+    SetBlendItemWeights(self->lookBlend, sizeof(BlendItemSlot), CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
 
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
     SetClockwerkBossLookEnabled(self, 1);
 }
 
-// The flying Clockwerk's update: blends his flight or hover clips by where his motion is about
-// to take him, turns his head toward the active collider (Sly), and ends a finished hit clip.
-// Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in
-// place.
+// Blends his flight or hover by the way he is about to move, and turns his head to Sly.
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {
-    Vec4 frameMotion; // then Sly's position in his frame
-    Vec4 lookAxis;    // first his motion in his own axes, which nothing reads
-    Vec4 aheadVel;
-    Vec4 lookaheadVel;
-    Vec4 aheadPos;
-    Mat3 aheadRot;
-
     UpdateCollider(self, dt);
-    if (self->mode >= CLOCKWERK_BOSS_MODE_FLY) {
-        if (self->mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-            ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &frameMotion, NULL, NULL, NULL);
-            Vu0::Q(lookAxis) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(frameMotion));
-            ComputeObjectFrameAtTime(self, NULL, g_clockwerkBlendLookaheadTime, &aheadPos, &aheadRot, &aheadVel, NULL);
-            Vu0::Q(lookaheadVel) = Vu0::RotateTransposed(aheadRot, Vu0::Q(aheadVel));
-            // Flying: the two outer clips by the speed ahead along his x axis, the level clip between.
-            if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
-                f32 alongX = ClampBetween(lookaheadVel.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
-                f32 posWeight = MaxF(0.0f, alongX);
-                f32 negWeight = MaxF(0.0f, -alongX);
-                self->flightItems[0].weight = posWeight;
-                self->flightItems[1].weight = 1.0f - posWeight - negWeight;
-                self->flightItems[2].weight = negWeight;
-                self->flightItems[3].weight = g_clockwerkFourthBlendWeight;
-                f32 flyScale = 1.0f - g_clockwerkFourthBlendWeight;
-                self->flightItems[0].weight *= flyScale;
-                self->flightItems[2].weight *= flyScale;
-                self->flightItems[1].weight *= flyScale;
-                SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
-            } else {
-                // Hovering: the forward clip by the speed ahead along x, the side clips by that along y,
-                // together at most the weight left by the fourth.
-                f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
-                f32 sideWeight = ClampBetween(lookaheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
-                f32 scale = 1.0f / MaxF(1.0f, fabsf(forwardWeight) + fabsf(sideWeight));
-                scale *= (1.0f - g_clockwerkFourthBlendWeight);
-                sideWeight *= scale;
-                forwardWeight *= scale;
-                self->hoverItems[1].weight = forwardWeight;
-                self->hoverItems[2].weight = ClampBetween(sideWeight, 0.0f, 1.0f);
-                self->hoverItems[3].weight = ClampBetween(-sideWeight, 0.0f, 1.0f);
-                self->hoverItems[0].weight = 1.0f - forwardWeight - fabsf(sideWeight);
-                SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
-            }
+    switch (self->mode) {
+    case CLOCKWERK_BOSS_MODE_FLY:
+    case CLOCKWERK_BOSS_MODE_HOVER: {
+        Vec4 motion;
+        Vec4 localMotion;
+        Vec4 aheadVel;
+        Vec4 localAheadVel;
+        Vec4 aheadPos;
+        Mat3 aheadRot;
+        ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &motion, NULL, NULL, NULL);
+        Vu0::Q(localMotion) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(motion));
+        ComputeObjectFrameAtTime(self, NULL, g_clockwerkBlendLookaheadTime, &aheadPos, &aheadRot, &aheadVel, NULL);
+        Vu0::Q(localAheadVel) = Vu0::RotateTransposed(aheadRot, Vu0::Q(aheadVel));
+        if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
+            f32 speed = ClampBetween(localAheadVel.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
+            f32 forwardWeight = MaxF(0.0f, speed);
+            f32 backwardWeight = MaxF(0.0f, -speed);
+            self->flightItems[CLOCKWERK_FLIGHT_FORWARD].weight = forwardWeight;
+            self->flightItems[CLOCKWERK_FLIGHT_LEVEL].weight = 1.0f - forwardWeight - backwardWeight;
+            self->flightItems[CLOCKWERK_FLIGHT_BACKWARD].weight = backwardWeight;
+            self->flightItems[CLOCKWERK_FLIGHT_REST].weight = g_clockwerkRestBlendWeight;
+            f32 scale = 1.0f - g_clockwerkRestBlendWeight;
+            self->flightItems[CLOCKWERK_FLIGHT_FORWARD].weight *= scale;
+            self->flightItems[CLOCKWERK_FLIGHT_BACKWARD].weight *= scale;
+            self->flightItems[CLOCKWERK_FLIGHT_LEVEL].weight *= scale;
+            SetBlendItemWeights(self->flightBlend, sizeof(BlendItemSlot), CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
+        } else {
+            f32 forwardWeight = ClampBetween(localAheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
+            f32 sideWeight = ClampBetween(localAheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
+            f32 scale = 1.0f / MaxF(1.0f, fabsf(forwardWeight) + fabsf(sideWeight));
+            scale *= (1.0f - g_clockwerkRestBlendWeight);
+            sideWeight *= scale;
+            forwardWeight *= scale;
+            self->hoverItems[CLOCKWERK_HOVER_FORWARD].weight = forwardWeight;
+            self->hoverItems[CLOCKWERK_HOVER_LEFT].weight = ClampBetween(sideWeight, 0.0f, 1.0f);
+            self->hoverItems[CLOCKWERK_HOVER_RIGHT].weight = ClampBetween(-sideWeight, 0.0f, 1.0f);
+            self->hoverItems[CLOCKWERK_HOVER_REST].weight = 1.0f - forwardWeight - fabsf(sideWeight);
+            SetBlendItemWeights(self->hoverBlend, sizeof(BlendItemSlot), CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
         }
+        break;
     }
-    // Look toward Sly: the four look clips by the pitch and yaw to him. The turn from his x axis to
-    // Sly is about lookAxis: its y part is the pitch (Sly above gives -y, so a positive pitch), its
-    // z part the yaw (Sly toward +y gives +z).
+    case CLOCKWERK_BOSS_MODE_UNUSED:
+    case CLOCKWERK_BOSS_MODE_DOWN:
+        break;
+    }
     PlacedObject* active = GetActiveControllable();
     if (active) {
-        TransformPointBetweenFrames(NULL, self, &active->worldPos, &frameMotion);
-        f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &frameMotion, &lookAxis);
+        // The turn to Sly from straight ahead is about the axis: along -y up, along z left.
+        Vec4 toActive;
+        Vec4 axis;
+        TransformPointBetweenFrames(NULL, self, &active->worldPos, &toActive);
+        f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &toActive, &axis);
         angle = MinF(1.0f, angle);
-        f32 pitchWeight = -angle * lookAxis.y;
-        f32 yawWeight = angle * lookAxis.z;
-        f32 lookYawPos = MaxF(yawWeight, 0.0f);
-        f32 lookPitchPos = MaxF(pitchWeight, 0.0f);
-        f32 lookYawNeg = MaxF(-yawWeight, 0.0f);
-        f32 lookPitchNeg = MaxF(-pitchWeight, 0.0f);
-        self->lookItems[3].weight = lookYawPos;
-        self->lookItems[1].weight = lookPitchPos;
-        self->lookItems[4].weight = lookYawNeg;
-        self->lookItems[2].weight = lookPitchNeg;
-        self->lookItems[0].weight = 1.0f - lookPitchPos - lookPitchNeg - lookYawPos - lookYawNeg;
-        SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
+        f32 pitch = -angle * axis.y;
+        f32 yaw = angle * axis.z;
+        f32 leftWeight = MaxF(yaw, 0.0f);
+        f32 upWeight = MaxF(pitch, 0.0f);
+        f32 rightWeight = MaxF(-yaw, 0.0f);
+        f32 downWeight = MaxF(-pitch, 0.0f);
+        self->lookItems[CLOCKWERK_LOOK_LEFT].weight = leftWeight;
+        self->lookItems[CLOCKWERK_LOOK_UP].weight = upWeight;
+        self->lookItems[CLOCKWERK_LOOK_RIGHT].weight = rightWeight;
+        self->lookItems[CLOCKWERK_LOOK_DOWN].weight = downWeight;
+        self->lookItems[CLOCKWERK_LOOK_AHEAD].weight = 1.0f - upWeight - downWeight - leftWeight - rightWeight;
+        SetBlendItemWeights(self->lookBlend, sizeof(BlendItemSlot), CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
     }
-    // A hit clip that has run out stops.
     AnimationPlayer* hitPlayer = self->hitPlayer;
     if (hitPlayer && hitPlayer->speed == 0.0f) {
         StopAnimationPlayer(hitPlayer);
@@ -819,28 +737,30 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
 }
 
-// Whether nothing covers the power meter: the Binocucom screen shows no framed caption, or
-// it does and neither portrait arc shows a speaker.
+// Whether the power meter would be clear of the Binocucom's talking heads.
 #define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != BINOCUCOM_STATE_FRAMED_CAPTION || (g_leftPortrait.shownSpeaker == 0 && g_rightPortrait.shownSpeaker == 0))
 
-// Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
-// otherwise hides it (each frame, before drawing).
 void ShowClockwerkBossBar(ClockwerkBoss* self)
 {
-    s32 showBar = 0;
-    s32 mode = self->mode;
-    if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-        if (mode >= CLOCKWERK_BOSS_MODE_FLY && AreMenusAndFadeClear() != 0) {
-            if (IS_GAUGE_BAR_UNCOVERED()) showBar = 1;
+    s32 shown = 0;
+    switch (self->mode) {
+    case CLOCKWERK_BOSS_MODE_FLY:
+    case CLOCKWERK_BOSS_MODE_HOVER:
+        if (AreMenusAndFadeClear() != 0) {
+            if (IS_GAUGE_BAR_UNCOVERED()) {
+                shown = 1;
+            }
         }
+        break;
     }
-    if (showBar) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
-    else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+    if (shown) {
+        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+    } else {
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+    }
 }
 
-// A hit on the flying Clockwerk (class slot handleEvent): a projectile's event that hit the
-// object the script set (weakPoint) takes one away from his power meter, plays his hit animation
-// and sends SCRIPT_EVENT_ACTIVATED. Always gives 1.
+// Only a rocket that strikes his weak point hurts him.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
 {
     if (event->attackMask & ATTACK_KIND_PROJECTILE && event->target == self->weakPoint) {
@@ -851,53 +771,53 @@ s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
     return 1;
 }
 
-// Changes the boss's mode (the level's script, and StartClockwerkBoss) and starts the mode's
-// blend: flying and hovering refill the power meter and make him the world's active follower;
-// modes 2 and 3 hide the meter and release the follower.
+// Starts a part of the fight. In the air he has a full power meter.
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
     if (mode == self->mode) {
         return;
     }
-    void* animation = NULL;
-    if (mode != CLOCKWERK_BOSS_MODE_FLY) {
-        if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
-            animation = self->hoverBlend;
-        }
-    } else {
+    Animation* animation = NULL;
+    switch (mode) {
+    case CLOCKWERK_BOSS_MODE_HOVER:
+        animation = self->hoverBlend;
+        break;
+    case CLOCKWERK_BOSS_MODE_FLY:
         animation = self->flightBlend;
+        break;
     }
-    if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
-        if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-            GaugeBar* bar = &g_gaugeBarElement;
-            bar->fillTarget = 1.0f;
-            bar->segmentsLeft = bar->segmentCount;
-            bar->cellsLeft = bar->cellsPerSegment;
-            bar->fill = 0.0f;
-            SetWorldHudOwner(self->world, self);
-        } else if (mode < CLOCKWERK_BOSS_MODE_COUNT) {
-            GaugeBar* bar = &g_gaugeBarElement;
-            bar->vt->hide(bar);
-            SetWorldHudOwner(self->world, NULL);
-        }
+    switch (mode) {
+    case CLOCKWERK_BOSS_MODE_FLY:
+    case CLOCKWERK_BOSS_MODE_HOVER: {
+        GaugeBar* bar = &g_gaugeBarElement;
+        bar->fillTarget = 1.0f;
+        bar->segmentsLeft = bar->segmentCount;
+        bar->cellsLeft = bar->cellsPerSegment;
+        bar->fill = 0.0f;
+        SetWorldHudOwner(self->world, self);
+        break;
     }
-    ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modePlayer, 0.0f, 1.0f);
+    case CLOCKWERK_BOSS_MODE_UNUSED:
+    case CLOCKWERK_BOSS_MODE_DOWN:
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        SetWorldHudOwner(self->world, NULL);
+        break;
+    }
+    ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modePlayer, 0.0f, 1.0f);
     self->mode = mode;
     self->modeTime = g_gameClock.time;
 }
 
-// Turns his look blend on (or, with enabled 0, off) on its own player.
+// Whether his head follows Sly.
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled)
 {
-    void* animation = NULL;
+    Animation* animation = NULL;
     if (enabled != 0) {
         animation = self->lookBlend;
     }
-    ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->lookPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->lookPlayer, 0.0f, 1.0f);
 }
 
-// Sets his hit animation (the level's script): the object with that id in his group, or none for
-// -1.
 void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
 {
     if (id == OBJECT_ID_NONE) {
@@ -907,21 +827,16 @@ void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
     }
 }
 
-// Plays his hit animation on himself (hitPlayer).
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 {
     ReplaceAnimationPlayer(self->hitAnimation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
 }
 
-// Hits it takes to beat Clockwerk's head: its power meter's 4 segments of 4 cells.
-#define CLOCKWERK_HEAD_HITS 16
+// The hits that break the head up: its power meter's segments by their cells.
 #define CLOCKWERK_HEAD_METER_SEGMENTS 4
 #define CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT 4
-// The episode whose boss Clockwerk is, for MarkBossBeaten.
-#define CLOCKWERK_EPISODE EPISODE_COLD_HEART_OF_HATE
+#define CLOCKWERK_HEAD_HITS (CLOCKWERK_HEAD_METER_SEGMENTS * CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT)
 
-// Initializer of Clockwerk's head: CLOCKWERK_HEAD_HITS hits left, no pending state request and the
-// ending not started.
 void InitClockwerkHead(ClockwerkHead* self)
 {
     InitCollider(self);
@@ -930,16 +845,13 @@ void InitClockwerkHead(ClockwerkHead* self)
     g_clockwerkHeadEndingStarted = 0;
 }
 
-// Start of Clockwerk's head: the placed object's start, then resolves its three hit animations.
 void StartClockwerkHead(ClockwerkHead* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkHeadLinks), g_clockwerkHeadLinks);
 }
 
-// Per-frame update of Clockwerk's head: stops its hit player once it has run out, applies a pending
-// state request (g_clockwerkHeadStateRequest), and once defeated fades out to the ending movie
-// after g_clockwerkHeadEndingDelay seconds.
+// A while after its defeat, fades out to the ending.
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -959,30 +871,27 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
     }
 }
 
-// Same as ShowClockwerkBossBar for Clockwerk's head, which shows the meter during the fight only.
 void ShowClockwerkHeadBar(ClockwerkHead* self)
 {
-    s32 showBar = 0;
+    s32 shown = 0;
     if (self->state == CLOCKWERK_HEAD_STATE_FIGHT && AreMenusAndFadeClear() != 0) {
-        if (IS_GAUGE_BAR_UNCOVERED()) showBar = 1;
+        if (IS_GAUGE_BAR_UNCOVERED()) {
+            shown = 1;
+        }
     }
-    if (showBar) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
-    else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+    if (shown) {
+        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+    } else {
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+    }
 }
 
-// A hit on Clockwerk's head (class slot handleEvent): a damaging event takes one hit off his
-// count and his power meter and requests his defeat at zero; otherwise it plays a hit clip by the
-// move (the first for one cane swing, the second for the other, the third for the jump attack) and
-// sends SCRIPT_EVENT_ACTIVATED. The event, with its damage flag consumed, then goes to the
-// object's own handler.
+// Each of Sly's hits takes a cell of the head's meter and shakes it the way of his blow.
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
 {
-    void* animation;
+    Animation* animation;
     if (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
-        // One hit off, not below zero.
-        s32 remaining = self->hitsLeft - 1;
-        s32 positive = (remaining > 0);
-        self->hitsLeft = positive ? remaining : 0;
+        self->hitsLeft = MaxInt(0, self->hitsLeft - 1);
         DecrementGaugeCount(&g_gaugeBarElement);
         if (self->hitsLeft == 0) {
             g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_DEFEATED;
@@ -997,26 +906,23 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
                     if (caneMode == PLAYER_CANE_MODE_FOREHAND || caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                         animation = self->hitAnimation;
                     } else {
-                        animation = self->altHitAnimation;
+                        animation = self->otherSwingHitAnimation;
                     }
                 }
             } else if (attacks & ATTACK_KIND_JUMP_ATTACK) {
-                animation = self->thirdHitAnimation;
+                animation = self->jumpAttackHitAnimation;
             } else {
                 animation = self->hitAnimation;
             }
         }
-        ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
+        ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
         event->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     return HandleObjectEvent(self, event);
 }
 
-// Switches Clockwerk's head's state (UpdateClockwerkHead, on a request). The fight sets up his
-// power meter (full, CLOCKWERK_HEAD_HITS cells in 4 segments of 4) and makes him the world's active
-// follower; defeat marks the boss of episode 5 beaten and saves the game. Records the time of the
-// change.
+// Puts the head in the fight with a full power meter, or ends the game's last fight.
 void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
 {
     if (state == self->state) {
@@ -1036,7 +942,7 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
         break;
     }
     case CLOCKWERK_HEAD_STATE_DEFEATED:
-        MarkBossBeaten(CLOCKWERK_EPISODE);
+        MarkBossBeaten(EPISODE_COLD_HEART_OF_HATE);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }

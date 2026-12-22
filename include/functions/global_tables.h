@@ -41,9 +41,9 @@ extern const DiscFileKey g_hideoutLevelKey;
 #endif
 extern const LevelDefinition g_levelDefinitions[];
 #ifdef VERSION_EU
-extern const s32 g_streamVoiceKeys[];
+extern const s32 g_carmelitaBarkKeys[];
 #else
-extern const DiscFileKey g_streamVoiceKeys[];
+extern const DiscFileKey g_carmelitaBarkKeys[];
 #endif
 extern const char g_scrambledPassword[24];
 extern const Mat3 g_identityMatrix;

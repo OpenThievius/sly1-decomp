@@ -127,10 +127,10 @@ func_00105CC0	DropScriptPlayerExplosiveHat	host function: no arguments, calls Dr
 func_00105D60	QueueScriptPlayerKeyLock	host function: one argument to QueuePlayerKeyLock on its object, returns the empty result
 func_00105E10	QueueScriptPlayerTreasureKey	host function: one argument to QueuePlayerTreasureKey on its object, returns the empty result
 func_00105EC0	QueueScriptPlayerPickup	host function: one argument to QueuePlayerPickup on its object, returns the empty result
-func_00105F70	SetScriptAimBlendGridVector	builtin: three floats forwarded to SetAimBlendGridVector, empty result
-func_00106048	SetScriptAimBlendGridVectorFlagged	builtin: three floats forwarded to SetAimBlendGridVectorFlagged, empty result
-func_00106120	ResetScriptCollectedItems	builtin wrapper: no arguments; calls ResetCollectedItems which zeroes the collected count at 0x78C and the flag at 0x7B0
-func_001061C0	CollectScriptItem	builtin wrapper: one value passed to RecordCollectedItem, which appends it to the list at 0x790 (max 8) when it is in the list at 0x76C
+func_00105F70	SetScriptAimBlendGridVector	builtin: three floats forwarded to SetAimBlendGridRestCoord, empty result
+func_00106048	SetScriptAimBlendGridVectorFlagged	builtin: three floats forwarded to SetAimBlendGridOriginCoord, empty result
+func_00106120	ClearScriptDartShooterRange	script function: calls ClearDartShooterRange
+func_001061C0	NoteScriptDartShooterObject	script function: calls NoteObjectInDartShooterRange with an object
 func_00106270	AddScriptShotIgnoredId	builtin: one argument forwarded to AddShotIgnoredId, empty result
 func_00106320	AddScriptShotIgnoredKind	builtin: one argument forwarded to AddShotIgnoredKind, empty result
 func_001063D0	AddScriptPatrolStopWalkerTarget	host function: its arguments to AddPatrolStopWalkerTarget on its object, returns the empty result
@@ -141,7 +141,7 @@ func_001066F0	EnableScriptObjectPoolEntry	builtin wrapper: one value to EnableOb
 func_001067A0	DisableScriptObjectPoolEntry	builtin wrapper: one value to DisableObjectPoolEntry
 func_00106850	SetScriptObjectPoolEntryCount	builtin wrapper: two ints to SetObjectPoolEntryCount
 func_00106920	ChooseScriptObjectPoolItem	builtin wrapper: no arguments, calls ChooseObjectPoolItem
-func_001069C0	LaunchScriptChosenPoolObject	builtin: one int argument to LaunchChosenPoolObject, which places the pool's chosen item and releases it (LaunchPoolItemAtTarget calls it), result returned as a script bool
+func_001069C0	LaunchScriptChosenPoolObject	builtin: one int argument to LaunchChosenPoolObject, which places the pool's chosen item and releases it (FireCarmelitaShot calls it), result returned as a script bool
 func_00106A70	ResetScriptObjectPoolLaunch	host function: calls ResetObjectPoolLaunch on its object, returns the empty result
 func_00106B10	ResetScriptObjectPoolTarget	builtin without arguments: calls ResetObjectPoolTarget, which zeroes the 0x70 bytes at +0xE0 and resets the values at +0x110, +0x120 and +0x124 (1, 0, 20000) that LaunchChosenPoolObject clamps its release distance by, empty result
 func_00106BB0	ClearScriptObjectPoolHeading	builtin without arguments: calls ClearObjectPoolHeading, which zeroes the 0x18-byte record at +0x150 that LaunchChosenPoolObject passes to GetObjectPoolHeadingYaw, empty result
@@ -162,8 +162,8 @@ func_00107570	AddScriptVehicleZone	builtin: five arguments forwarded to AddVehic
 func_00107678	ResetScriptVehicle	builtin: no arguments, calls ResetVehicle on the object, empty result
 func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInFlashlightBeam on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
-func_00107898	AddScriptMurrayObject	builtin: one argument, the result of AddMurrayObject returned as a script bool
-func_00107948	SetScriptRoboFalconPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at RoboFalcon::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
+func_00107898	AddScriptMurrayThreat	script function: calls AddMurrayThreat with an object and returns its answer
+func_00107948	SetScriptRoboFalconPath	builtin: a path curve object and a duration in seconds forwarded to SetRoboFalconPath, which stores the path at RoboFalcon::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
 func_00107A10	ResetScriptPlayerCommandQueue	builtin wrapper: no arguments, calls ResetPlayerCommandQueue
 func_00107AB0	BindScriptPlayerCommandQueue	builtin wrapper: one value (kind 0x2000, an object) to BindPlayerCommandQueue
 func_00107B60	UnbindScriptPlayerCommandQueue	builtin wrapper: no arguments, calls UnbindPlayerCommandQueue
@@ -188,14 +188,14 @@ func_00108878	SetScriptMzRubyBossPendingTimeline	host function: its argument to 
 func_00108928	EndScriptMzRubyBossTimeline	builtin: no arguments, calls EndMzRubyBossTimeline on the object, empty result
 func_001089C8	AddScriptMzRubyBossSyncedPlayer	builtin: two arguments forwarded to AddMzRubyBossSyncedPlayer, empty result
 func_00108A98	RemoveScriptMzRubyBossSyncedPlayer	host function: its argument to RemoveMzRubyBossSyncedPlayer on its object, returns the empty result
-func_00108B48	DecrementScriptMzRubyBossGauge	host function: calls DecrementMzRubyBossGauge on its object, returns the empty result
+func_00108B48	SkipScriptMzRubyBossFirstRound	script function: calls SkipMzRubyBossFirstRound
 func_00108BE8	AppendScriptMzRubyTimelineNote	builtin: three arguments forwarded to AppendMzRubyTimelineNote, empty result
 func_00108CC8	AppendScriptMzRubyTimelineScriptEvent	builtin: three arguments forwarded to AppendMzRubyTimelineScriptEvent, empty result
 func_00108DA8	AppendScriptMzRubyTimelineResponseStart	builtin: two arguments forwarded to AppendMzRubyTimelineResponseStart, empty result
 func_00108E70	AppendScriptMzRubyTimelineResponseEnd	builtin: two arguments forwarded to AppendMzRubyTimelineResponseEnd, empty result
 func_00108F38	AppendScriptMzRubyTimelineCallStart	builtin: two arguments forwarded to AppendMzRubyTimelineCallStart, empty result
 func_00109000	AppendScriptMzRubyTimelineCallEnd	builtin: two arguments forwarded to AppendMzRubyTimelineCallEnd, empty result
-func_001090C8	SetScriptPandaKingBossHitAnimations	builtin: three arguments forwarded to SetPandaKingBossHitAnimations, empty result
+func_001090C8	SetScriptPandaKingBossHitAnimations	script function: calls SetPandaKingBossHitAnimations with three animations
 func_001091A8	KnockBackScriptHackingAvatar	builtin: knocks the avatar back from the object given (KnockBackHackingAvatar), empty result
 func_00109258	AddScriptHackingAvatarPlacePoint	builtin: one argument forwarded to AddHackingAvatarPlacePoint, empty result
 func_00109308	PlaceScriptHackingAvatarItem	builtin: one object argument forwarded to PlaceHackingAvatarItem, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result

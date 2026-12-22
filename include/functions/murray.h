@@ -17,21 +17,21 @@ struct PlacedObject;
 
 void InitMurray(Murray* self);
 void StartMurray(Murray* self);
-void EnterMurrayState(Murray* self, s32 evt, Animation* clipOverride);
-void LeaveMurrayState(Murray* self, s32 mode);
-void UpdateMurrayGoal(Murray* self, s32 flag);
+void EnterMurrayState(Murray* self, s32 previousState, Animation* clip);
+void LeaveMurrayState(Murray* self, s32 nextState);
+void UpdateMurrayGoal(Murray* self, s32 onEntry);
 void UpdateMurrayState(Murray* self);
-s32 IsMurrayImmuneToHit(Murray* self, s32 kind);
+s32 IsMurrayImmuneToHit(Murray* self, s32 hitKind);
 s32 ApplyHitToMurray(Murray* self, HitRequest* request);
-s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* ev);
-s32 HasAttachedSeekingTarget(Murray* self);
-s32 CanMurrayAttackTarget(void);
-s32 AddMurrayObject(Murray* self, Agent* item);
-void SetMurrayStateTarget(Murray* self, BaseObject* value);
-void SetMurrayTarget(Murray* self, BaseObject* value);
-void StartMurrayKeyScene(Murray* self, s32 flag, PlacedObject* extra);
+s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event);
+s32 CanMurraySeeThreat(Murray* self);
+s32 CanMurrayAttackTarget(Murray* self);
+s32 AddMurrayThreat(Murray* self, Agent* threat);
+void SetMurrayCoverSpot(Murray* self, BaseObject* spot);
+void SetMurrayWalkTarget(Murray* self, BaseObject* target);
+void StartMurrayKeyScene(Murray* self, s32 mode, PlacedObject* object);
 s32 GetMurrayHitPhase(Murray* self);
-void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req);
+void HandleMurrayNotification(Murray* self, s32 kind, ObjectNotice* notice);
 
 #include <object_link.h>
 

@@ -360,9 +360,9 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     for (BaseObject* child = (BaseObject*)walk.Next(); child; child = (BaseObject*)walk.Next()) {
         if (IsObjectOfKind(child, CLASS_DART)) {
             Dart* dart = (Dart*)child;
-            if (dart->state == DART_STATE_LANDED && dart->stateTime < earliestTime) {
+            if (dart->state == DART_STATE_LANDED && dart->stateStart < earliestTime) {
                 earliest = dart;
-                earliestTime = dart->stateTime;
+                earliestTime = dart->stateStart;
             }
         }
     }

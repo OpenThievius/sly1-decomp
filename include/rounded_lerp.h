@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// An integer taken a fraction t (0 to 1) of the way from `from` to `to`, the span widened by 0.999
-// so that the truncation still reaches the far end: how the game blends a color's channels
-// (GsColor::Blend, LogoColor::Blend) and draws a count between two bounds by the assist level
-// (assist_controller.cpp).
+// Blends two integers: t of the way (0 to 1) from one to the other, such that each integer between them
+// gets an equal share and the far end is still reached.
 #ifndef ROUNDED_LERP_H
 #define ROUNDED_LERP_H
 

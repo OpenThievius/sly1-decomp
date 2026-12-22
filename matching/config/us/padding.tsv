@@ -14,6 +14,7 @@ address	size	align	before
 0024A0F8	8	16	src/game/active_set_solver.cpp .rodata
 0024A114	12	16	src/game/effect_spawner.cpp .rodata
 0024A184	12	16	src/game/bee.cpp .rodata
+0024A21C	4	8	src/game/font.cpp .rodata
 0024A7E8	8	16	src/game/carmelita.cpp .rodata
 0024A85C	4	16	src/game/player.cpp .rodata
 0024AF94	12	16	src/game/target_arc.cpp .rodata

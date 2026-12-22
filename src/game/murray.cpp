@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Murray, the friendly agent a turret covers (Murray, switched_collider.h), with its
-// states, goals, hits, objects and notifications.
+// Murray on foot (Murray, an agent), whom Sly covers from a turret.
 #include "common.h"
 #include "object_message.h"
 #include "class_id.h"
@@ -29,10 +28,11 @@
 #include "attachment.h"
 #include "level_ids.h"
 
-ObjectLink g_murrayStartLinks[] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, collector.trailSources[0]) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, collector.trailSources[1]) } };
+ObjectLink g_murrayStartLinks[] = {
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, collector.trailSources[0]) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, collector.trailSources[1]) },
+};
 
-// Murray's init method: the agent's set-up, but it does not fade out when defeated
-// (fadesOut) and does not turn with a hit's push (hitTurnFraction 0).
 void InitMurray(Murray* self)
 {
     InitAgent(self);
@@ -40,9 +40,6 @@ void InitMurray(Murray* self)
     self->hitTurnFraction = 0.0f;
 }
 
-// Murray's start method: starts the agent, resolves its links and five clips: the key
-// scene's (keyAnimation) and the defeat and hurt clips, each with its alternate for a
-// HIT_KIND_SINK hit.
 void StartMurray(Murray* self)
 {
     StartAgent(self);
@@ -54,88 +51,76 @@ void StartMurray(Murray* self)
     self->hurtClipSink = ResolveAgentClip(self, MURRAY_HURT_SINK_CLIP);
 }
 
-// Murray's enter-state method: RETURN forgets its state target and its
-// objects; HURT and DEFEATED play their own clips (the alternates for a HIT_KIND_SINK hit), and
-// DEFEATED leaves its squad. Then the agent's entry runs with that clip (clipOverride otherwise),
-// and in HURT and DEFEATED contacts stay on.
-void EnterMurrayState(Murray* self, s32 evt, Animation* clipOverride)
+void EnterMurrayState(Murray* self, s32 previousState, Animation* clip)
 {
-    Animation* clip = clipOverride;
+    Animation* stateClip = clip;
     switch (self->state) {
-    // Return: forget the target and the objects.
     case AGENT_STATE_RETURN:
-        self->stateTarget = NULL;
-        self->objectCount = 0;
+        self->coverSpot = NULL;
+        self->threatCount = 0;
         break;
-    // Hurt and defeated: their clips, by the request kind; defeated also leaves its squad.
     case AGENT_STATE_HURT:
         if (self->hitKind == HIT_KIND_SINK) {
-            clip = self->hurtClipSink;
+            stateClip = self->hurtClipSink;
         } else {
-            clip = self->hurtClip;
+            stateClip = self->hurtClip;
         }
         break;
     case AGENT_STATE_DEFEATED:
         if (self->hitKind == HIT_KIND_SINK) {
-            clip = self->defeatClipSink;
+            stateClip = self->defeatClipSink;
         } else {
-            clip = self->defeatClip;
+            stateClip = self->defeatClip;
         }
         if (self->squad) {
             RemoveGuardSquadMember(self->squad, self);
         }
         break;
     }
-    EnterAgentState(self, evt, clip);
+    EnterAgentState(self, previousState, stateClip);
     s32 state = self->state;
     if (state == AGENT_STATE_DEFEATED || state == AGENT_STATE_HURT) {
         self->contactsDisabled = 0;
     }
 }
 
-// Murray's leave-state method: after the agent's own leave handling, leaving HURT lets
-// the turret that covers it recover from the hit (its hit recovery, finishHit), and leaving
-// LOSE_TARGET (the key scene StartMurrayKeyScene started) ends the key scene (its setKeySceneMode
-// method) while it is collecting.
-void LeaveMurrayState(Murray* self, s32 mode)
+// Once his hurt is over Sly's lucky charm is spent; once he has shown the key its scene ends.
+void LeaveMurrayState(Murray* self, s32 nextState)
 {
-    LeaveAgentState(self, mode);
-    s32 state = self->state;
-    if (state != AGENT_STATE_LOSE_TARGET) {
-        if (state == AGENT_STATE_HURT) {
-            Turret* partner = self->partner;
-            if (partner) {
-                partner->descriptor()->finishHit(partner);
-            }
+    LeaveAgentState(self, nextState);
+    switch (self->state) {
+    case AGENT_STATE_HURT: {
+        Turret* turret = self->turret;
+        if (turret) {
+            turret->descriptor()->finishHit(turret);
         }
-    } else if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
-        self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_NONE);
+        break;
+    }
+    case AGENT_STATE_LOSE_TARGET:
+        if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
+            self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_NONE);
+        }
+        break;
     }
 }
 
-// Murray's goal update: its goal point by state. On entering NOTICE, the first object of
-// its list still attached; in RETURN, its walk target (or where it stands) unless a patrol clip
-// leads it; in CHASE and FACE_TARGET, its state target; otherwise the agent's own goals.
-void UpdateMurrayGoal(Murray* self, s32 flag)
+// Startled, he looks at the first threat; then he runs for cover, and afterwards walks on.
+void UpdateMurrayGoal(Murray* self, s32 onEntry)
 {
     Vec4 goal;
 
     switch (self->state) {
-    // Notice: head for the first of its objects still attached.
     case AGENT_STATE_NOTICE:
-        if (flag != 0) {
-            s32 i;
-            Agent** slot;
-            for (i = 0, slot = self->objects; i < self->objectCount; slot++, i++) {
-                Agent* object = *slot;
-                if (IsObjectAttached(object)) {
-                    SetAgentGoalPoint(self, &object->worldPos);
+        if (onEntry != 0) {
+            for (s32 i = 0; i < self->threatCount; i++) {
+                Agent* threat = self->threats[i];
+                if (IsObjectAttached(threat)) {
+                    SetAgentGoalPoint(self, &threat->worldPos);
                     break;
                 }
             }
         }
         break;
-    // Return: to its walk target (or stay) unless a patrol clip leads it.
     case AGENT_STATE_RETURN:
         if (!self->patrolClip) {
             if (self->walkTarget) {
@@ -145,113 +130,103 @@ void UpdateMurrayGoal(Murray* self, s32 flag)
                 SetAgentGoalPoint(self, &self->worldPos);
             }
         } else {
-            UpdateAgentGoal(self, flag);
+            UpdateAgentGoal(self, onEntry);
         }
         break;
-    // Chase and face target: the state's target.
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
-        if (self->stateTarget) {
-            GetObjectWorldPosition(self->stateTarget, &goal);
+        if (self->coverSpot) {
+            GetObjectWorldPosition(self->coverSpot, &goal);
             SetAgentGoalPoint(self, &goal);
         }
         break;
     default:
-        UpdateAgentGoal(self, flag);
+        UpdateAgentGoal(self, onEntry);
         break;
     }
 }
 
-// Murray's state update, its per-frame state work: NOTICE faces the goal point; IDLE
-// faces along its walk target (or toward the active switched collider) unless a patrol clip plays;
-// FACE_TARGET faces along its state target; LOSE_TARGET faces the camera while the key scene's clip
-// plays; HURT and DEFEATED, after a shot of the covering turret, face away from the turret, turned
-// by 4 or 4.7 radians; the other states do the agent's work.
+// How a shot of the turret's turns him, from straight away from the turret.
+#define MURRAY_SHOT_HURT_TURN 4.0f
+#define MURRAY_SHOT_DEFEAT_TURN 4.7f
+
+// Turns him: the way his place faces, to the camera as he shows the key, and away from a stray shot.
 void UpdateMurrayState(Murray* self)
 {
-    Mat3 facing;    // the rotation to face along: its first row is the heading
-    f32 angle;
-
     switch (self->state) {
-    // Notice: face the goal.
     case AGENT_STATE_NOTICE:
         FaceAgentTowardGoalPoint(self);
         break;
-    // Idle: face along the walk target, or toward the active collider.
     case AGENT_STATE_IDLE:
         if (self->patrolPlayer) {
             UpdateAgentState(self);
             break;
         }
         if (self->walkTarget) {
+            Mat3 facing;
             GetObjectWorldRotation(self->walkTarget, &facing);
-            angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
-            SetAgentFacingAngles(self, angle, 0.0f);
+            SetAgentFacingAngles(self, ArctangentOfRatio(facing.r[0].y, facing.r[0].x), 0.0f);
         } else {
             Controllable* other = GetActiveControllable();
             if (!other || other == self) {
                 break;
             }
-            Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
-            angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
-            SetAgentFacingAngles(self, angle, 0.0f);
+            Vec4 toOther;
+            Vu0::Q(toOther) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
+            SetAgentFacingAngles(self, ArctangentOfRatio(toOther.y, toOther.x), 0.0f);
         }
         break;
-    // Face target: face along the target.
-    case AGENT_STATE_FACE_TARGET:
-        if (!self->stateTarget) {
+    case AGENT_STATE_FACE_TARGET: {
+        if (!self->coverSpot) {
             break;
         }
-        GetObjectWorldRotation(self->stateTarget, &facing);
-        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
-        SetAgentFacingAngles(self, angle, 0.0f);
+        Mat3 facing;
+        GetObjectWorldRotation(self->coverSpot, &facing);
+        SetAgentFacingAngles(self, ArctangentOfRatio(facing.r[0].y, facing.r[0].x), 0.0f);
         break;
-    // Lose target, while its key animation plays: face the camera.
-    case AGENT_STATE_LOSE_TARGET:
-        if ((void*)self->statePlayer->anim != self->collector.keyAnimation) {
+    }
+    case AGENT_STATE_LOSE_TARGET: {
+        if (self->statePlayer->anim != self->collector.keyAnimation) {
             break;
         }
-        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
-        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
-        SetAgentFacingAngles(self, angle, 0.0f);
+        Vec4 toCamera;
+        Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
+        SetAgentFacingAngles(self, ArctangentOfRatio(toCamera.y, toCamera.x), 0.0f);
         break;
-    // Defeated and hurt by the covering turret's shot: face away from the turret, turned by a set angle.
+    }
     case AGENT_STATE_DEFEATED:
-    case AGENT_STATE_HURT:
+    case AGENT_STATE_HURT: {
         if (self->hitByTurretShot == 0) {
             break;
         }
-        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->partner->worldPos));
-        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
+        Vec4 away;
+        Vu0::Q(away) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->turret->worldPos));
+        f32 angle = ArctangentOfRatio(away.y, away.x);
         if (self->state == AGENT_STATE_HURT) {
-            angle = WrapAngle(angle + 4.0f);
+            angle = WrapAngle(angle + MURRAY_SHOT_HURT_TURN);
         } else {
-            angle = WrapAngle(angle + 4.7f);
+            angle = WrapAngle(angle + MURRAY_SHOT_DEFEAT_TURN);
         }
         SetAgentFacingAngles(self, angle, 0.0f);
         break;
+    }
     default:
         UpdateAgentState(self);
         break;
     }
 }
 
-// Murray's hit-immunity test: immune while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the
-// scene hold is set (IsPadSelectFlagHeld), else as the agent's own test decides.
-s32 IsMurrayImmuneToHit(Murray* self, s32 kind)
+s32 IsMurrayImmuneToHit(Murray* self, s32 hitKind)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
     }
     if (!IsPadSelectFlagHeld(self->world)) {
-        return IsAgentImmuneToHit(self, kind);
+        return IsAgentImmuneToHit(self, hitKind);
     }
     return 1;
 }
 
-// Murray's hit handler: refuses a hit its hit-immunity test is immune to; otherwise
-// records its kind and whether a HIT_KIND_KNOCKBACK came from the covering turret's pool (a stray
-// shot), then hands it to the agent.
 s32 ApplyHitToMurray(Murray* self, HitRequest* request)
 {
     if (self->descriptor()->isImmuneToHit(self, request->kind)) {
@@ -259,122 +234,112 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request)
     }
     self->hitByTurretShot = 0;
     self->hitKind = request->kind;
-    if (request->kind == HIT_KIND_KNOCKBACK && request->source && IsObjectInPool(self->partner->pool, request->source)) {
+    if (request->kind == HIT_KIND_KNOCKBACK && request->source && IsObjectInPool(self->turret->pool, request->source)) {
         self->hitByTurretShot = 1;
     }
     return ApplyHitToAgent(self, request);
 }
 
-// Murray's event handler: it survives a hit (hitsLeft 1, so HURT) only while Sly wears a
-// lucky charm (HasLuckyCharm) and the hit was not the turret's own shot; otherwise it is defeated.
-// After the agent's handling it sends itself OBJECT_NOTIFY_HIT once more with the event's source.
-s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* ev)
+// Sly's lucky charm saves him from any hit but Sly's own.
+s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
 {
-    HitNotice args;
+    HitNotice notice;
     if (HasLuckyCharm() && self->hitByTurretShot == 0) {
         self->hitsLeft = 1;
     } else {
         self->hitsLeft = 0;
     }
-    if (HandleAgentObjectEvent(self, ev) == 0) {
+    if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
-    args.receiver = self;
-    args.source = ev->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &args);
+    notice.receiver = self;
+    notice.source = event->source;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 
-// Murray's sight test: true while it has a state target and an object of
-// its list is still attached, an agent among them counting only when not defeated (nor, unless a
-// flashlight guard, taunting); otherwise it drops the state target. Its squad is alerted, and it
-// heads for the state target (CHASE), only while there is something there to deal with.
-s32 HasAttachedSeekingTarget(Murray* self)
+// Whether any of his threats is still about: an agent neither defeated nor, unless it carries a
+// flashlight, taunting, or anything else still in the world. With none he leaves his cover.
+s32 CanMurraySeeThreat(Murray* self)
 {
     s32 i;
-    if (self->stateTarget) {
-        for (i = 0; i < self->objectCount; i++) {
-            Agent* object = self->objects[i];
-            if (IsObjectOfKind(object, CLASS_AGENT)) {
-                s32 objectState = object->state;
-                if (objectState == AGENT_STATE_DEFEATED) {
+    if (self->coverSpot) {
+        for (i = 0; i < self->threatCount; i++) {
+            Agent* threat = self->threats[i];
+            if (IsObjectOfKind(threat, CLASS_AGENT)) {
+                s32 threatState = threat->state;
+                if (threatState == AGENT_STATE_DEFEATED) {
                     continue;
                 }
-                if (!IsObjectOfKind(object, CLASS_FLASHLIGHT_GUARD) && objectState == AGENT_STATE_TAUNT) {
+                if (!IsObjectOfKind(threat, CLASS_FLASHLIGHT_GUARD) && threatState == AGENT_STATE_TAUNT) {
                     continue;
                 }
             }
-            if (IsObjectAttached(object)) {
+            if (IsObjectAttached(threat)) {
                 break;
             }
         }
-        if (i < self->objectCount) {
+        if (i < self->threatCount) {
             return 1;
         }
-        self->stateTarget = NULL;
+        self->coverSpot = NULL;
     }
     return 0;
 }
 
-// Murray's attack test: it never attacks.
-s32 CanMurrayAttackTarget(void)
+s32 CanMurrayAttackTarget(Murray* self)
 {
     return 0;
 }
 
-// Script built-in: appends an attached object to the agent's list of up to 4, unless it is a
-// defeated agent; gives 1 when added.
-s32 AddMurrayObject(Murray* self, Agent* item)
+// Adds a threat, unless it is already dealt with or he has his fill. Returns whether it did.
+s32 AddMurrayThreat(Murray* self, Agent* threat)
 {
-    if (item && IsObjectAttached(item) && (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED)) {
-        s32 count = self->objectCount;
-        if ((u32)count < MURRAY_OBJECT_CAPACITY) {
-            self->objects[count] = item;
-            self->objectCount = count + 1;
+    if (threat && IsObjectAttached(threat) && (!IsObjectOfKind(threat, CLASS_AGENT) || threat->state != AGENT_STATE_DEFEATED)) {
+        s32 count = self->threatCount;
+        if ((u32)count < MURRAY_THREAT_CAPACITY) {
+            self->threats[count] = threat;
+            self->threatCount = count + 1;
             return 1;
         }
     }
     return 0;
 }
 
-// Script setter: the frame CHASE heads for and FACE_TARGET faces along.
-void SetMurrayStateTarget(Murray* self, BaseObject* value)
+void SetMurrayCoverSpot(Murray* self, BaseObject* spot)
 {
-    self->stateTarget = value;
+    self->coverSpot = spot;
 }
 
-// Script setter: the frame RETURN heads for and IDLE faces along.
-void SetMurrayTarget(Murray* self, BaseObject* value)
+void SetMurrayWalkTarget(Murray* self, BaseObject* target)
 {
-    self->walkTarget = value;
+    self->walkTarget = target;
 }
 
-// Murray's startKeyScene method: starts the switched collider's effect; once collected it also
-// changes to LOSE_TARGET with the key scene's clip (keyAnimation).
-void StartMurrayKeyScene(Murray* self, s32 flag, PlacedObject* extra)
+// He holds up the key he has fetched.
+void StartMurrayKeyScene(Murray* self, s32 mode, PlacedObject* object)
 {
-    StartControllableKeyScene(self, flag, extra);
-    if (flag == KEY_SCENE_START_COLLECTED) {
+    StartControllableKeyScene(self, mode, object);
+    if (mode == KEY_SCENE_START_COLLECTED) {
         ChangeAgentState(self, AGENT_STATE_LOSE_TARGET, self->collector.keyAnimation);
     }
 }
 
-// Murray's hit phase (Murray): hurt while hurt, down once defeated, else none.
 s32 GetMurrayHitPhase(Murray* self)
 {
     switch (self->state) {
-    case AGENT_STATE_HURT: return HIT_PHASE_HURT;
-    case AGENT_STATE_DEFEATED: return HIT_PHASE_DOWN;
+    case AGENT_STATE_HURT:
+        return HIT_PHASE_HURT;
+    case AGENT_STATE_DEFEATED:
+        return HIT_PHASE_DOWN;
     }
     return HIT_PHASE_NONE;
 }
 
-// Murray's notification handler: the agent's handling, then a SEEK_MARKER_LOSE_LIFE
-// marker of its state clip costs the player a life (LoseLife).
-void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req)
+void HandleMurrayNotification(Murray* self, s32 kind, ObjectNotice* notice)
 {
-    HandleAgentNotification(self, code, req);
-    if (code == OBJECT_NOTIFY_ANIMATION_MARKER && req->player == self->statePlayer && req->code == SEEK_MARKER_LOSE_LIFE) {
+    HandleAgentNotification(self, kind, notice);
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && notice->player == self->statePlayer && notice->code == MURRAY_MARKER_LOSE_LIFE) {
         LoseLife();
     }
 }

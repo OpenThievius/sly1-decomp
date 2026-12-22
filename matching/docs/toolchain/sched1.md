@@ -1337,7 +1337,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
 
 ### Twenty-four weight products: the statement order and local-alloc's first tie (func_0019CC10)
 
-ComputeGridBlendWeights writes out[i*8 + j*4 + k] = zk * yj * xi for three x weights, two y
+ComputeAimGridWeights writes out[i*8 + j*4 + k] = zk * yj * xi for three x weights, two y
 weights and four z weights (2026-11-10, still a near miss):
 
 - **The statement order decides the x weights' registers.** CSE makes the eight zk * yj
@@ -1920,7 +1920,7 @@ the 24 statements, scored by bytes against retail (matching/build/swarm/w49-g/f2
 exchanged). The fourteen are a diagonal walk (xa ahead of xb by a z weight) rather than a nest,
 which is why the 1,728 regular nests missed it. The analysis below is kept as it was written.
 
-Read from the `.sched` trace of ComputeGridBlendWeights' last block (aim_blend_grid.cpp,
+Read from the `.sched` trace of ComputeAimGridWeights' last block (aim_blend_grid.cpp,
 2026-11-13, w46-d): eight pair products (priority 8), 24 triple products (5) and 24 stores,
 one multiply a cycle and a store beside it.
 

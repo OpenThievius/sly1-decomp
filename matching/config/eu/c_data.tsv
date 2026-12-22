@@ -28,7 +28,7 @@ D_0024C850	0024C850	192	.rodata	src/game/step_sequence.cpp
 D_0024C910	0024C910	24	.rodata	src/game/packet_writer.cpp
 D_0024C930	0024C930	20	.rodata	src/game/active_set_solver.cpp
 D_0024C950	0024C950	100	.rodata	src/game/effect_spawner.cpp
-D_0024C9C0	0024C9C0	144	.rodata	src/game/bee.cpp
+D_0024C9C0	0024C9C0	140	.rodata	src/game/bee.cpp
 D_0024CA50	0024CA50	176	.rodata	src/game/font.cpp
 D_0024CB00	0024CB00	144	.rodata	src/game/game_progress.cpp
 D_0024CB90	0024CB90	132	.rodata	src/game/placed_object_model.cpp

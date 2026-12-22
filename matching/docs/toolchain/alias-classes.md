@@ -614,7 +614,7 @@ rows should be RotateVecRows.
 
 ### A method read as a descriptor member passes the weight slots (func_001EB698)
 
-ContinueMzRubyDodgeColliderRequest (a MulXSum of two rows of the object's matrix, weights
+KnockBackFromMissedNote (a MulXSum of two rows of the object's matrix, weights
 `-D_00275CD0` and `D_00275CD4`, then the player's slot 0x90 method with the sum) matched on
 2026-11-09 with the scalar slot and one more change (`-dS -dR -fsched-verbose-6` dumps):
 

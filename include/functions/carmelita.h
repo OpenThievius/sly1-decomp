@@ -14,35 +14,35 @@ struct ObjectNotice;
 struct TransformObject;
 
 void InitCarmelita(Carmelita* self);
-void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream);
-void ResolveCarmelitaLinks(Carmelita* self);
-void FollowObjectById(Carmelita* self, s32 objectId);
+void LoadCarmelita(Carmelita* self, BufferedStream* stream);
+void StartCarmelita(Carmelita* self);
+void PutCarmelitaInPerchZone(Carmelita* self, s32 zoneId);
 void StepCarmelita(Carmelita* self, f32 dt);
 void UpdateCarmelita(Carmelita* self, f32 dt);
 s32 ChooseCarmelitaMode(Carmelita* self);
-void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable);
-void LaunchPoolItemAtTarget(Carmelita* self);
-void PlaceCarmelitaOnFollowed(Carmelita* self);
-void LaunchCarmelitaAtFollowed(Carmelita* self);
-void StartRandomStreamVoice(Carmelita* self);
-void PlayPendingFollowerSound(Carmelita* self);
-void HandleCarmelitaNotification(Carmelita* self, s32 kind, ObjectNotice* packet);
+void SetCarmelitaPerchZone(Carmelita* self, CarmelitaPerchZone* zone);
+void FireCarmelitaShot(Carmelita* self);
+void PlaceCarmelitaOnPerch(Carmelita* self);
+void LeapCarmelitaToPerch(Carmelita* self);
+void StartCarmelitaBark(Carmelita* self);
+void PlaceCarmelitaBark(Carmelita* self);
+void HandleCarmelitaNotification(Carmelita* self, s32 kind, ObjectNotice* notice);
 void SetCarmelitaMode(Carmelita* self, s32 mode);
-void SetCurrentCarmelita(Carmelita* follower);
-void ClearCurrentCarmelita(Carmelita* follower);
+void SetCurrentCarmelita(Carmelita* self);
+void ClearCurrentCarmelita(Carmelita* self);
 void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self);
-void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream);
+void LoadCarmelitaAttackPattern(CarmelitaAttackPattern* self, BufferedStream* stream);
 void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self);
 TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
 void InitCarmelitaPerchZone(CarmelitaPerchZone* self);
-void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self);
+void PostLoadCarmelitaPerchZone(CarmelitaPerchZone* self);
 void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg);
 
 #include <object_link.h>
 
 extern Carmelita* g_currentCarmelita;
 extern ObjectLink g_carmelitaLoadLinks[];
-extern ObjectLink g_carmelitaResolveLinks[];
-extern f32 g_followerLaunchLifetimeScale[];
+extern ObjectLink g_carmelitaStartLinks[];
+extern f32 g_carmelitaShotLifetimeScale[];
 
 #endif

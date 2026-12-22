@@ -55,7 +55,7 @@ struct BreakableDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    BreakableFn breakOpen;  // BreakOpen, BreakAlarmBox or ReleaseDartShooter
+    BreakableFn breakOpen;  // BreakOpen, BreakAlarmBox or BreakDartShooter
     void* reservedSlot;     // unused
 };
 
@@ -121,36 +121,36 @@ struct AlarmBox : StrikeBreakable {
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
-#define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
+// How many rats a dart shooter can watch.
+#define DART_SHOOTER_RAT_CAPACITY 8
 
-// DartShooter: a dart shooter, placed in A Cunning Disguise (9) and A Daring Rescue (3). It fills
-// the world's shared queue with copies of its template dart, aims a turning part (aimPart) at Sly
-// or at a rat that scripts report in range (RecordCollectedItem), and fires darts (dart.cpp).
-// Breaking it (its activation slot, as the alarm box's) lets go of the held dart.
+// A dart shooter: a hatch with a turning launcher that fires darts (dart.h) at Sly, or else at a rat,
+// when the level's script reports them in range. It keeps the world's queue of darts filled with
+// copies of its own. Once broken it fires no more.
 struct DartShooter : StrikeBreakable {
-    s32 templateId;         // -1 at set-up; the kind of object the start method looks up
-    s32 objectCount;        // how many darts StartDartShooter makes, the template included
-    BaseObject* heldObject; // the activation handler lets go of it
-    Dart* reservedObject;   // the dart it holds while its state is 5 (AcquireDart)
-    f32 acquireDelay;       // how long before AcquireDart runs again
-    f32 throwHeight;        // the height above throwTarget (Sly) a throw aims at (ThrowHeldDart)
-    f32 acquireTime;        // the clock when AcquireDart took the object
-    PlacedObject* throwTarget; // Sly's rig object, what it throws at without an aimed rat (SyncDartShooterWithPlayer)
-    Rat* targetObject;      // the rat it aims at (UpdateDartShooterAim)
-    Vec4 savedPos;          // the template object's initial position, where AcquireDart puts an object
-    Mat3 savedRot;          // and its initial rotation
-    BaseObject* savedParent;
-    PlacedObject* aimPart;  // linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandleDartShooterNotification)
-    PlacedObject* aimPartMount; // linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
+    s32 templateDartId;     // the dart in its group that it copies
+    s32 dartCount;          // how many darts it brings to the world's queue
+    Dart* heldDart;         // the dart loaded
+    Dart* fadingDart;       // a stuck dart fading out to be loaded next
+    f32 fireDelay;          // the time between darts
+    f32 fireHeight;         // how far above Sly's root it aims
+    f32 lastAcquireTime;    // when it last loaded a dart
+    PlacedObject* playerRig; // Sly's rig object, its target
+    Rat* targetRat;         // the rat it aims at
+    Vec4 heldPos;           // where in heldParent a dart is loaded
+    Mat3 heldRot;
+    BaseObject* heldParent;
+    PlacedObject* launcher; // the part that aims
+    PlacedObject* launcherMount; // what the launcher sits on
     StateGraph* stateGraph;
-    StateWalker* walker;
-    s32 itemIdCount;
-    s32 itemIds[SHOOTER_MAX_ITEMS]; // object ids
-    s32 itemCount;
-    Rat* items[SHOOTER_MAX_ITEMS]; // the objects of itemIds that are rats (PostLoadDartShooter); RecordCollectedItem collects those it touches
-    s32 collectedCount;
-    Rat* collected[SHOOTER_MAX_ITEMS]; // the rats in range (RecordCollectedItem)
-    s32 playerTouched;      // set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
+    StateWalker* walker;    // opens, aims and fires it (DART_SHOOTER_KEY_*)
+    s32 ratIdCount;
+    s32 ratIds[DART_SHOOTER_RAT_CAPACITY]; // the rats it watches
+    s32 ratCount;
+    Rat* rats[DART_SHOOTER_RAT_CAPACITY]; // those the level has
+    s32 ratsInRangeCount;
+    Rat* ratsInRange[DART_SHOOTER_RAT_CAPACITY];
+    s32 playerInRange;
 };
 
 typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
@@ -158,27 +158,19 @@ typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
-// RoboFalcon, a robo-falcon: the levels place the class only in A Hazardous Path, where an object
-// pool of ten (object 1489 in its group) is the template the level's script sends out in waves at
-// the van, and A Temporary Truce (object 1381 and a copy), the two levels whose robo-falcons
-// swarm and dive-bomb and are only ever shot, from the van's turret and Carmelita's gun. It is
-// an object that flies along a path curve in a set time and then strikes the player
-// (UpdateRoboFalcon): the script sets the path and the time (BuildPathSpeedProfile), which
-// spreads the time over the path by the speed its bends allow; at the end, or near it within
-// g_roboFalconHitRange of the player, it hits him and leaves. Its hit burns in the level
-// LEVEL_ID(5, 5), A Temporary Truce, and knocks back elsewhere. Against a turret (Carmelita's gun
-// in that level, the van's) it strikes the object the turret stands for. The game's fire slugs are
-// not this class but cone guards (ConeGuard) with a chain-link body (switched_collider.h).
+// A robo-falcon, one of those that swarm the van in A Hazardous Path and Sly in A Temporary Truce. The
+// level's script sends it along a path in a set time, at the end of which it dives at Sly and hits him,
+// unless he has shot it down.
 struct RoboFalcon : StrikeBreakable {
-    PathCurveObject* path;  // the path object it follows (MoveRoboFalcon)
-    StateGraph* stateGraph; // loaded (g_roboFalconLinks)
-    StateWalker* walker;    // a handle CreateStateWalker makes for stateGraph
-    RampProfile ramp;       // the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
-    f32 travelDuration;     // the seconds the run along the path takes (BuildPathSpeedProfile's duration; 10 at set-up)
-    f32 timeScale;          // how fast travelTime advances with the clock (1 at set-up)
-    f32 travelTime;         // the time into the run, 0 to travelDuration, raised by timeScale each second (UpdateRoboFalcon)
-    HermiteScalarCurve* curveTable; // the distance along the path over travelTime, a key at each of the path's nodes (BuildPathSpeedProfile)
-    TriggeredEffect* messageTarget; // loaded (g_roboFalconLinks)
+    PathCurveObject* path;
+    StateGraph* stateGraph;
+    StateWalker* walker;    // its flight, then its dive (ROBO_FALCON_KEY_*)
+    RampProfile ramp;       // how it slows toward the path's end; maxAccel is how sharply it can turn
+    f32 travelDuration;     // how long the run takes
+    f32 timeScale;          // how fast its time goes
+    f32 travelTime;         // the time into the run
+    HermiteScalarCurve* distanceCurve; // the distance along the path by travelTime
+    TriggeredEffect* impactEffect; // set off as it hits
 };
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];

@@ -11,17 +11,17 @@ from .registry import loader
 
 # RegisterObjectProperties's indexes (src/game/object_host_functions.cpp) of the properties read here.
 PROP_BEE_MODE = 948      # Bee::mode, PROP_CLASS_DEFAULT 0
-PROP_BEE_SWAP_KIND = 955  # Bee::swapKind, -1 from InitBee
+PROP_BEE_SWAP_KIND = 955  # Bee::endFrameId, -1 from InitBee
 PROP_SPAWN_RECORD_KIND = 366        # SpawnSettings::kind, 0 from InitSpawnSettings
 
-BEE_MODE_LOOP = 0
+BEE_MODE_BUZZ = 0
 BEE_MODE_PERCH = 1
-BEE_FLY_OBJECT_ID_FIRST = 0x23C
-BEE_FLY_OBJECT_COUNT = 16
-BEE_PERCH_OBJECT_ID_FIRST = 0x24D
-BEE_PERCH_OBJECT_COUNT = 8
+BEE_FLY_FRAME_FIRST_ID = 0x23C
+BEE_FLY_FRAME_CAPACITY = 16
+BEE_PERCH_FRAME_FIRST_ID = 0x24D
+BEE_PERCH_FRAME_CAPACITY = 8
 
-RAT_FRAME_FIRST_ID = 0x269
+RAT_WANDER_FRAME_FIRST_ID = 0x269
 RAT_FLEE_FRAME_FIRST_ID = 0x279
 RAT_FRAME_LAST_ID = 0x287
 
@@ -84,15 +84,15 @@ def load_explosive_shot(s, obj, ctx):
 @loader("LoadBee")
 def load_bee(s, obj, ctx):
     common.load_collider(s, obj, ctx)
-    mode = props.prop_value(obj, PROP_BEE_MODE, BEE_MODE_LOOP)
+    mode = props.prop_value(obj, PROP_BEE_MODE, BEE_MODE_BUZZ)
     swap_kind = props.prop_value(obj, PROP_BEE_SWAP_KIND, -1)
     obj.fields["mode"] = mode
-    obj.fields["swapKind"] = swap_kind
+    obj.fields["endFrameId"] = swap_kind
     _links(obj, (0x256, 0x259))
     objs = []
     swap_index = None
-    for i in range(BEE_FLY_OBJECT_COUNT):
-        kind = BEE_FLY_OBJECT_ID_FIRST + i
+    for i in range(BEE_FLY_FRAME_CAPACITY):
+        kind = BEE_FLY_FRAME_FIRST_ID + i
         o = _find_descendant(obj, kind)
         if o is None:
             continue
@@ -102,14 +102,14 @@ def load_bee(s, obj, ctx):
     obj.fields["objs"] = objs
     obj.fields["count"] = len(objs)
     if swap_index is not None:
-        obj.fields["swapIndex"] = swap_index
+        obj.fields["endFrame"] = swap_index
     if mode == BEE_MODE_PERCH:
         alt = []
-        for i in range(BEE_PERCH_OBJECT_COUNT):
-            o = _find_descendant(obj, BEE_PERCH_OBJECT_ID_FIRST + i)
+        for i in range(BEE_PERCH_FRAME_CAPACITY):
+            o = _find_descendant(obj, BEE_PERCH_FRAME_FIRST_ID + i)
             if o is not None:
                 alt.append((o.id, o.cls))
-        obj.fields["altObjects"] = alt
+        obj.fields["perchFrames"] = alt
 
 
 # LoadRat (rat.cpp): its frames are its descendants with ids 0x269-0x278 (wandering) and
@@ -117,7 +117,7 @@ def load_bee(s, obj, ctx):
 @loader("LoadRat")
 def load_rat(s, obj, ctx):
     common.load_collider(s, obj, ctx)
-    found = [i for i in range(RAT_FRAME_FIRST_ID, RAT_FRAME_LAST_ID + 1) if _find_descendant(obj, i)]
+    found = [i for i in range(RAT_WANDER_FRAME_FIRST_ID, RAT_FRAME_LAST_ID + 1) if _find_descendant(obj, i)]
     obj.fields["wanderFrameCount"] = sum(1 for i in found if i < RAT_FLEE_FRAME_FIRST_ID)
     obj.fields["fleeFrameCount"] = sum(1 for i in found if i >= RAT_FLEE_FRAME_FIRST_ID)
 
@@ -152,8 +152,8 @@ def load_dart(s, obj, ctx):
     common.load_collider(s, obj, ctx)
 
 
-# LoadCarmelitaRecords (carmelita.cpp): reads nothing past the collider.
-@loader("LoadCarmelitaRecords")
+# LoadCarmelita (carmelita.cpp): reads nothing past the collider.
+@loader("LoadCarmelita")
 def load_carmelita_records(s, obj, ctx):
     common.load_collider(s, obj, ctx)
 

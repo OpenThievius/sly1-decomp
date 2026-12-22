@@ -28,17 +28,14 @@ struct TriggerVolume : Collider {
     u8 reserved[12];
 };
 
-// the Carmelita perch zone: a trigger volume that tells the current Carmelita where to
-// stand while it is on: the perch (anchor) she leaps to, and the attack pattern
-// (CarmelitaAttackPattern) she fires with from there. Its zone turning on appends it to her list of
-// zones, turning off removes it (HandleCarmelitaPerchZoneNotification); she follows the newest
-// (ChooseCarmelitaMode). Only Carmelita reads it.
+// A trigger volume that gives Carmelita (carmelita.h) a perch near the way Sly takes through it. She
+// goes to the perch of the zone he entered last and attacks him from there.
 struct CarmelitaPerchZone : TriggerVolume {
-    s32 anchorId;           // the id of its perch; -1 (none) at set-up
-    BaseObject* anchor;     // the perch: the object of anchorId, or its first child of kind 0x7E (post-load)
-    s32 tuneObjectId;       // the id of its attack pattern; -1 at set-up
-    CarmelitaAttackPattern* tuneObject; // its attack pattern (post-load), or none: Carmelita on its perch then idles without firing
-    ListLink followablesLink; // the link in the current Carmelita's list of zones that are on (Carmelita::followables)
+    s32 perchId;            // the perch, or OBJECT_ID_NONE for the point under the zone itself
+    BaseObject* perch;
+    s32 attackPatternId;
+    CarmelitaAttackPattern* attackPattern; // how she fires from the perch; without one she does not
+    ListLink activeZonesLink; // its link in Carmelita::activeZones
     u8 reserved[8];
 };
 

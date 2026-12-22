@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// ClockwerkHead (descriptor g_clockwerkHeadClass, 0x570 bytes), Clockwerk's head at the end of the fight:
-// 16 hits on its power meter (4 segments of 4) beat the boss and start the ending movie
-// (ClockwerkHeadState, boss_stage.h).
+// Clockwerk's head, which Sly breaks up on foot to end the last fight (ClockwerkHead).
 #ifndef CLOCKWERK_HEAD_H
 #define CLOCKWERK_HEAD_H
 
@@ -10,13 +8,13 @@
 struct AnimationPlayer;
 
 struct ClockwerkHead : Collider {
-    s32 state;              // a ClockwerkHeadState
-    f32 startTime;          // the clock when the state was set
-    s32 hitsLeft;           // 16 unless the level sets another number; at 0 he is defeated
-    Animation* hitAnimation; // what a hit plays: a cane swing's, or one with no animation of its own
-    Animation* altHitAnimation; // the other cane swing's
-    Animation* thirdHitAnimation; // the jump attack's
-    AnimationPlayer* hitPlayer; // the player of the last hit's animation, until it has run to its end
+    s32 state;              // ClockwerkHeadState (boss_stage.h)
+    f32 startTime;          // when the state began
+    s32 hitsLeft;
+    Animation* hitAnimation; // what it plays when hit: by a cane swing
+    Animation* otherSwingHitAnimation; // by the swing the other way
+    Animation* jumpAttackHitAnimation; // by the jump attack
+    AnimationPlayer* hitPlayer;
 };
 
 typedef char check_ClockwerkHead[sizeof(ClockwerkHead) == 0x570 ? 1 : -1];

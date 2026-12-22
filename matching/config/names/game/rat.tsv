@@ -2,8 +2,8 @@ symbol	name	evidence
 func_0019B038	InitRat	slot 0 of the 0x41 class: runs the base set-up, sets 0x608 to 0.5 and 0x60C to 1.0, stores RandomGaussian of the clock and sets 0x664 to -1
 func_0019B0A0	LoadRat	slot 10 of the 0x41 class: runs the base load, FindOrGroupTriggeredEffects for its group record, then finds the objects of ids 0x269..0x287, its flipbook frames, and files each in the wandering (below 0x279) or the fleeing cycle
 func_0019B188	StartRat	slot 16 of the 0x41 class: registers its table g_ratStartLinks, sets state -1, enters mode 1 with SetRatState and copies its worldPos to 0x650
-func_0019B1E0	AddRat	slot 6 of the 0x41 class: runs the base step then appends itself to the world list at +0x1C60 (AppendToList)
-func_0019B218	RemoveRat	slot 7 of the 0x41 class: runs the base step then removes itself from the world list at +0x1C60 (RemoveFromList)
+func_0019B1E0	RegisterRat	slot 6 of the 0x41 class: runs the base step then appends itself to the world list at +0x1C60 (AppendToList)
+func_0019B218	UnregisterRat	slot 7 of the 0x41 class: runs the base step then removes itself from the world list at +0x1C60 (RemoveFromList)
 func_0019B250	CopyRat	slot 9 of the 0x41 class: keeps the eight bytes at 0x600 across the base copy CopyCollider
 func_0019B298	StepRat	slot 0x80 (step) of class 0x41: StepCollider, then wandering or fleeing (states 1 and 2) turns it in the horizontal plane toward its wander point or rat hole (TurnColliderTowardRotation with g_ratTurnRamp), and in the other states steers its rotation toward zero
 func_0019B378	UpdateRat	slot 0x54 (update) of class 0x41: works with the active switched collider, UpdateCollider, and the per-state sounds (StartSoundEffect)

@@ -13,7 +13,7 @@ from .registry import loader
 # Property index of SpawnSettings::shape.kind, PROPERTY_EFFECT_SOURCE_SHAPE_KIND (include/object_property.h).
 PROP_SPAWN_RECORD_KIND = 421
 SPAWN_SHAPE_MESH = 4
-AIM_BLEND_SLOT_COUNT = 24      # include/aim_blend_grid.h
+AIM_GRID_SLOT_COUNT = 24      # include/aim_blend_grid.h
 
 
 def _pos(v):
@@ -182,9 +182,9 @@ def load_camera_zone(s, obj, ctx):
     props.read_property_records(s, obj, ctx)
 
 
-@loader("LoadEntryTable")
+@loader("LoadCarmelitaAttackPattern")
 def load_entry_table(s, obj, ctx):
-    """LoadEntryTable (src/game/carmelita.cpp); GatherObjectsOfClass reads nothing."""
+    """LoadCarmelitaAttackPattern (src/game/carmelita.cpp); GatherObjectsOfClass reads nothing."""
     common.load_placed_object(s, obj, ctx)
 
 
@@ -342,8 +342,8 @@ def load_point_graph(s, obj, ctx):
 
 @loader("LoadAimBlendGrid")
 def load_aim_blend_grid(s, obj, ctx):
-    """LoadAimBlendGrid (src/game/aim_blend_grid.cpp); AIM_BLEND_SLOT_COUNT slot ids first."""
-    obj.fields["slots"] = [s.s16() for _ in range(AIM_BLEND_SLOT_COUNT)]
+    """LoadAimBlendGrid (src/game/aim_blend_grid.cpp); AIM_GRID_SLOT_COUNT slot ids first."""
+    obj.fields["slots"] = [s.s16() for _ in range(AIM_GRID_SLOT_COUNT)]
     obj.fields["resolution"] = s.s16()
     mesh = common.read_mesh(s)
     for _ in range(mesh["vertCount"]):

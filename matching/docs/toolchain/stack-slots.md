@@ -541,7 +541,7 @@ of GCC 2.95.3 (2026-11-10), with the frame dumped (`-dr`; virtual-stack-vars is 
   that the surviving code never writes. In func_0017D5D8, retail's 0x50 is created after
   bestLand and stays allocated through both list walks (the second walk's position reuses the
   first walk's freed slots from 0x60): the walks' ListFrame, declared after the best values,
-  which matching/AGENTS.md's list-walk rule allows (SelectEarliestDart walks g_barrelList with one
+  which matching/AGENTS.md's list-walk rule allows (FreeEarliestStuckDart walks g_barrelList with one
   too). Retail's 0xA0 is created in the point-object walk after the relative velocity (0x90)
   and is still allocated when the segment end (0xB0) and the weight's Scalar frame (0xC0) are:
   only a local declared there gives that, and no walk frame belongs inside a loop's body. The

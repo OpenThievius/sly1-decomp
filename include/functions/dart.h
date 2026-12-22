@@ -15,39 +15,39 @@ struct PlacedObject;
 struct Rat;
 
 void InitDart(Dart* self);
-void RemoveFromWorldQueue(Dart* self);
-void AddToWorldQueue(Dart* self);
-void CopyDart(Dart* self, Collider* other);
+void RegisterDart(Dart* self);
+void ReturnDartToQueue(Dart* self);
+void CopyDart(Dart* self, Dart* src);
 void LoadDart(Dart* self, BufferedStream* stream);
 void HandleDartNotification(Dart* self, s32 kind, void* msg);
 void StartDart(Dart* self);
 void UpdateDart(Dart* self, f32 dt);
 void SetDartState(Dart* self, s32 state);
-void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other);
-void UpdateThrownDart(Dart* self, f32 dt);
+void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver);
+void UpdateFlyingDart(Dart* self, f32 dt);
 void InitDartShooter(DartShooter* self);
 void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg);
 void PostLoadDartShooter(DartShooter* self);
-void SyncDartShooterWithPlayer(DartShooter* self);
+void TargetPlayerWithDartShooter(DartShooter* self);
 void StartDartShooter(DartShooter* self);
 void UpdateDartShooter(DartShooter* self, f32 dt);
 s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other);
-void ReleaseDartShooter(DartShooter* self);
-void SetDartShooterWalkerState(DartShooter* self, s32 key);
+void BreakDartShooter(DartShooter* self);
+void SetDartShooterKey(DartShooter* self, s32 key);
 void UpdateDartShooterAim(DartShooter* self, s32* key);
 s32 AcquireDart(DartShooter* self);
-void ThrowHeldDart(DartShooter* self);
-void SelectEarliestDart(DartShooter* self);
-Rat* FindFirstAttachedRat(DartShooter* self);
-void AddDartShooterItem(DartShooter* self, s32 itemId);
-void ResetCollectedItems(DartShooter* self);
-void RecordCollectedItem(DartShooter* self, BaseObject* object);
+void FireHeldDart(DartShooter* self);
+void FreeEarliestStuckDart(DartShooter* self);
+Rat* FindRatInRange(DartShooter* self);
+void AddDartShooterRatId(DartShooter* self, s32 ratId);
+void ClearDartShooterRange(DartShooter* self);
+void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object);
 
 #include <object_link.h>
 
 extern ObjectLink g_dartLinks[1];
-extern f32 g_launchHorizontalSpeed;
-extern f32 g_launchLiftSpeed;
-extern ObjectLink g_takerLinks[3];
+extern f32 g_dartKnockbackSpeed;
+extern f32 g_dartKnockbackLift;
+extern ObjectLink g_dartShooterLinks[3];
 
 #endif

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A sound effect started with no source object or position, at the default distances (3000 and
-// 300) and full volume, and no handle kept: the menus' and screen elements' sounds.
+// Plays a sound that comes from nowhere in the world: those of the menus and the screen.
 #ifndef SOUND_EFFECT_H
 #define SOUND_EFFECT_H
 

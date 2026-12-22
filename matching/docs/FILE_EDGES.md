@@ -213,7 +213,7 @@ It is cut by role, and every cut inside it is a choice:
   role. No signal shows a boundary inside: no static initializer, and no gap in .rodata or .data
   that one file would not leave too. Each part's .rodata and .data are read only by its own
   functions, so each cut lies where the data separates:
-  - darts to step sequence: from 0x150338 (after SelectEarliestDart, its
+  - darts to step sequence: from 0x150338 (after FreeEarliestStuckDart, its
     FLT_MAX's reader) to 0x150570 (ReadSequenceSteps); at 0x1504E0.
   - step sequence to assist controller: from 0x1517C0 (after SkipRemainingSteps) to 0x151A58
     (GetAssistController); at 0x151A58.

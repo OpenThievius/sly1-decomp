@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// CarmelitaAttackPattern: how Carmelita fires from one of her perches. A perch zone names it; the
-// TransformObjects under it are the points she fires at, and it holds her firing settings.
+// How Carmelita fires from a perch (CarmelitaAttackPattern): the shot she uses and its flight, and the
+// points about Sly's way she fires at.
 #ifndef CARMELITA_ATTACK_PATTERN_H
 #define CARMELITA_ATTACK_PATTERN_H
 
@@ -8,26 +8,33 @@
 
 struct TransformObject;     // transform_object.h
 
-// CarmelitaAttackPattern::pickMode (ChooseAttackPatternTarget).
+// CarmelitaAttackPattern::pickMode.
 enum AttackPatternPickMode {
-    ATTACK_PATTERN_PICK_NEAREST = 0,            // the target point nearest the player
-    ATTACK_PATTERN_PICK_RANDOM = 1,             // a target point at random
+    ATTACK_PATTERN_PICK_NEAREST = 0,    // the target nearest Sly
+    ATTACK_PATTERN_PICK_RANDOM = 1
+};
+
+// CarmelitaAttackPattern::shotKind: the entry of her pool.
+enum CarmelitaShotKind {
+    CARMELITA_SHOT_STRAIGHT = 0,        // speeds up on its way (CLASS_STRAIGHT_SHOT)
+    CARMELITA_SHOT_LOBBED = 1,          // falls in an arc and explodes
+    CARMELITA_SHOT_HOMING = 2           // rises, then drops on its target (CLASS_HOMING_SHOT)
 };
 
 #define ATTACK_PATTERN_TARGET_CAPACITY 16
 
 struct CarmelitaAttackPattern : PlacedObject {
-    TransformObject* targetPoints[ATTACK_PATTERN_TARGET_CAPACITY];
-    s32 targetPointCount;
+    TransformObject* targets[ATTACK_PATTERN_TARGET_CAPACITY];
+    s32 targetCount;
     s32 pickMode;           // AttackPatternPickMode
-    s32 shotKind;           // the entry of her launch pool she fires, which also picks the clips she fires with
-    f32 launchInterval;     // seconds between launches, 2.25 by default
-    f32 flightTime;         // seconds a launched shot takes to reach its target, 2 by default
-    f32 speedChangeFraction; // the fraction of the flight over which a straight shot's speed changes, 0.8 by default
-    f32 endSpeedRatio;      // a straight shot's end speed over its initial speed, 4 by default
-    f32 launchAngle;        // the angle of a ballistic launch, 0.5 by default
-    f32 launchSpeed;        // the speed a homing shot is launched straight up at, 1000 by default
-    f32 dropSpeed;          // the downward speed a homing shot arrives with (SteeredShot::goalVelocity), 2000 by default
+    s32 shotKind;           // CarmelitaShotKind
+    f32 shotInterval;       // the time between shots
+    f32 flightTime;         // how long every shot takes to its target
+    f32 speedChangeFraction; // a straight shot: the share of its flight in which its speed changes
+    f32 endSpeedRatio;      // and its last speed over its first
+    f32 launchAngle;        // the angle a lobbed shot rises at
+    f32 riseSpeed;          // the speed a homing shot rises at
+    f32 dropSpeed;          // and drops on its target at
     u8 reserved[8];
 };
 

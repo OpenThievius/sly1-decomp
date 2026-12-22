@@ -769,10 +769,11 @@ extern const LevelDefinition g_levelDefinitions[] = {
 #endif
 
 #ifdef VERSION_EU
-// The voice lines that play in any level. PAL finds a line's file in the world, by these numbers.
-extern const s32 g_streamVoiceKeys[] = { 7, 8, 9, 10, 11, 12, 13 };
+// Carmelita's chase lines. PAL finds a line's file in the world, by these numbers.
+extern const s32 g_carmelitaBarkKeys[] = { 7, 8, 9, 10, 11, 12, 13 };
 #else
-extern const DiscFileKey g_streamVoiceKeys[] = {
+// Carmelita's chase lines.
+extern const DiscFileKey g_carmelitaBarkKeys[] = {
     { 0x239C1F4B, 0x4F1B6BCE, 0x332880C9, 0xDC1FC810, 0xB3EF7189, 0x239FB500, 0x332882F6, 0x4F1B486E },
     { 0x674A1AEF, 0xEAAAB4AD, 0xCE2EF724, 0xB0B61237, 0x30E7A079, 0x67448204, 0xCE2EF564, 0xEAAA8C7D },
     { 0x9FFD39A4, 0x92C0B086, 0x1904453E, 0x13763226, 0x52A098D3, 0x9FFD0941, 0x1904477F, 0x92C08E66 },

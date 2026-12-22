@@ -14,10 +14,10 @@ void StartPandaKingBoss(PandaKingBoss* self);
 s32 CanPandaKingBossSeeTarget(PandaKingBoss* self);
 void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry);
 void UpdatePandaKingBossState(PandaKingBoss* self);
-void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim);
+void EnterPandaKingBossState(PandaKingBoss* self, s32 previousState, Animation* clip);
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt);
-void ShowPandaKingBossBar(void);
-s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev);
-void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* altHit, Animation* thirdHit);
+void ShowPandaKingBossBar(PandaKingBoss* self);
+s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event);
+void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* otherSwing, Animation* jumpAttack);
 
 #endif

@@ -1,33 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// MzRubyTimeline (descriptor g_mzRubyTimelineClass, 0x48 bytes), a direct child of BaseObject: a
-// timeline of Mz. Ruby's fight, the notes she plays and the windows Sly answers in, by bar and beat
-// of her beat clock (MzRubyTimelineEntryKind, boss_stage.h). Fields follow the parent's 0x34 bytes;
-// pads keep each at its offset.
+// A timeline of Mz. Ruby's fight: the notes she casts and the windows Sly answers in, by the bars and
+// beats of her music. The level's script fills it.
 #ifndef MZ_RUBY_TIMELINE_H
 #define MZ_RUBY_TIMELINE_H
 
 #include "base_object.h"
 
-// A 16-byte entry of the timeline (AppendMzRubyTimelineEntry adds one).
-struct TimelineEntry {
-    s32 kind;               // its MzRubyTimelineEntryKind
-    s32 bar;                // the bar it is due at, against MzRubyBoss::bar plus barOffset
-    f32 beat;               // the beat in that bar, against MzRubyBoss::barPosition
-    s32 value;              // a MzRubyNote for a note, the event's value for a script event
-};
-
 struct MzRubyBoss;
 
-// 0x90: InitMzRubyTimeline allocates its 0xC00-byte table of entries, StartMzRubyTimeline finds
-// Mz. Ruby (MzRubyBoss) in the level.
+struct MzRubyTimelineEntry {
+    s32 kind;               // MzRubyTimelineEntryKind (boss_stage.h)
+    s32 bar;                // when it is due, from the timeline's start
+    f32 beat;
+    s32 value;              // a note's MzRubyNote, a script event's value
+};
+
 struct MzRubyTimeline : BaseObject {
     s32 entryCount;
-    TimelineEntry* entries; // entryCount entries (0xC00 bytes)
-    s32 nextEntry;          // the next entry due (RunDueMzRubyTimelineEntries)
-    MzRubyBoss* boss;       // Mz. Ruby
-    s32 barOffset;          // her bar when the timeline (re)started, added to an entry's bar
-
-    TimelineEntry* Cur() { return &entries[nextEntry]; }
+    MzRubyTimelineEntry* entries; // in the order they are due
+    s32 nextEntry;
+    MzRubyBoss* boss;
+    s32 barOffset;          // her bar when the timeline started
 };
 
 typedef char check_MzRubyTimeline[sizeof(MzRubyTimeline) == 0x48 ? 1 : -1];

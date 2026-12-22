@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The robo-falcon (RoboFalcon, under StrikeBreakable; masked_collider.h names the levels that
-// hold it): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
-// travel-time table its motion steps through.
+// The robo-falcon that flies a path and dives at Sly (RoboFalcon, masked_collider.h).
 #include "common.h"
 #include "hit_kind.h"
 #include "vu0.h"
@@ -34,21 +32,22 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-// The level where the object's hit burns instead of knocking back: LEVEL_ID(5, 5), whose row in
-// the game's level table (g_levelDefinitions, global_tables.cpp) names A Temporary Truce.
-#define ROBO_FALCON_BURN_LEVEL 0x505
-// The curve table's key storage, 0xC00 bytes (up to 128 keys).
-#define ROBO_FALCON_CURVE_BYTES 3072
-
-// The file's data.
-ObjectLink g_roboFalconLinks[] = { { 0, 0x36B, offsetof(RoboFalcon, stateGraph) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x36C, offsetof(RoboFalcon, messageTarget) } };
+ObjectLink g_roboFalconLinks[] = {
+    { 0, 0x36B, offsetof(RoboFalcon, stateGraph) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x36C, offsetof(RoboFalcon, impactEffect) },
+};
+// How long before its end the run turns into a dive.
 f32 g_roboFalconNearEndTime = 2.5f;
 f32 g_roboFalconHitRange = 300.0f;
 RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// Initializes a robo-falcon (its init method): the player-flagged collider's defaults, then
-// a run of 10 seconds at time scale 1 and the speed ramp toward the path's end (top speed 1000,
-// end speed 0, ramp time 0.5, top acceleration 3000).
+// The level where its hit burns Sly: A Temporary Truce.
+#define ROBO_FALCON_BURN_LEVEL LEVEL_ID(5, 5)
+// The keys of its distance curve: how many it has room for, one for each node of its path, and their
+// kind.
+#define ROBO_FALCON_KEY_CAPACITY 128
+#define SCALAR_KEY_TANGENT_SMOOTH 4
+
 void InitRoboFalcon(RoboFalcon* self)
 {
     InitStrikeBreakable(self);
@@ -60,41 +59,33 @@ void InitRoboFalcon(RoboFalcon* self)
     self->ramp.ramp.rampTime = 0.5f;
 }
 
-// Starts a robo-falcon: starts it as a masked collider, resolves its links, creates its
-// state walker and the curve table (an empty Hermite scalar curve with room for its keys) that
-// BuildPathSpeedProfile fills.
 void StartRoboFalcon(RoboFalcon* self)
 {
     StartBreakable(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_roboFalconLinks), g_roboFalconLinks);
     self->walker = CreateStateWalker(self->stateGraph, self, ROBO_FALCON_KEY_START, 0);
     HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_HERMITE);
-    self->curveTable = curve;
+    self->distanceCurve = curve;
     curve->count = 0;
-    self->curveTable->keys = (HermiteScalarKey*)AllocateFrontMemory(ROBO_FALCON_CURVE_BYTES);
+    self->distanceCurve->keys = (HermiteScalarKey*)AllocateFrontMemory(ROBO_FALCON_KEY_CAPACITY * sizeof(HermiteScalarKey));
 }
 
-// Per-frame update of the robo-falcon: advances its travel time by timeScale (kept between 0
-// and travelDuration); when the run is over, or when the walker is at the near-end key and the
-// player is within g_roboFalconHitRange, it hits the player, notifies its message target,
-// leaves its parent and raises script event 2; near the end it sends its walker to the near-end key.
+// Flies on along the path; near Sly in its dive, or at the path's end, it hits him and is gone.
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 {
     Controllable* target;
     HitRequest hit;
     s32 key;
     UpdateBreakable(self, dt);
-    if (self->curveTable) {
-        // The active switched collider, or for a turret the object it stands for.
+    if (self->distanceCurve) {
+        // It dives at Sly, not at the turret he fires from.
         target = GetActiveControllable();
         if (IsObjectOfKind(target, CLASS_TURRET)) {
             target = ((Turret*)target)->covered;
         }
-        // Advance the travel time, kept between 0 and the duration.
         f32 time = self->travelTime + dt * self->timeScale;
         time = ClampBetween(time, 0.0f, self->travelDuration);
         self->travelTime = time;
-        // The walker's key: where it is going, or where it is.
         GetStateWalkerTargetKey(self->walker, &key);
         if (key == STATE_WALKER_KEY_NONE) {
             GetStateWalkerCurrentKey(self->walker, &key);
@@ -106,17 +97,14 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         } else if (self->travelTime >= self->travelDuration) {
             done = 1;
         }
-        // Done: hit the player (a burn in A Temporary Truce, else a knockback), tell the message
-        // target, leave and raise event 2.
         if (done) {
             InitHitRequest(&hit, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->descriptor()->applyHit(target, &hit);
-            TriggerEffect(self->messageTarget);
+            TriggerEffect(self->impactEffect);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
             return;
         }
-        // Close to the end: send the walker to the near-end key.
         if (self->walker && self->travelDuration - self->travelTime < g_roboFalconNearEndTime) {
             SetStateWalkerTarget(self->walker, ROBO_FALCON_KEY_NEAR_END);
         }
@@ -124,33 +112,27 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
     ResetRootRestFrames(self);
 }
 
-// Moves the robo-falcon (its class's move slot, each frame) to the point and velocity its
-// curve table gives for the current travel time, turns it toward the velocity (with the
-// acceleration relative to gravity as its up hint) through a rotation ramp, moves its placed
-// children, and lets the class rebuild its frame unless skipRecompute is set.
-void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
+// Moves the falcon to its place on the path, facing along it and banked into its turns.
+void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
 {
-    if (self->curveTable) {
+    if (self->distanceCurve) {
         Vec4 pos;
         Vec4 dir;
         Vec4 vel;
         Vec4 upHint;
         Mat3 basis;
-        f32 distance, speed;
-        // The distance along the path and the speed at the travel time, as a point and a
-        // velocity in the world.
-        self->curveTable->vt->evaluate(self->curveTable, self, self->travelTime, self->timeScale, 0, &distance, &speed);
+        f32 distance;
+        f32 speed;
+        self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0, &distance, &speed);
         PathCurve* curve = self->path->curve;
-        void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
-        if (sample) {
-            sample(curve, distance, &pos, &dir);
+        if (curve->vt->sampleAtLength) {
+            curve->vt->sampleAtLength(curve, distance, &pos, &dir);
         }
         u128 speedVector = Vu0::FromFloatAt(speed);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
         PlacedObject* pathParent = self->path->parent;
         Vu0::Set(upHint, speedVector);
         TransformStateToAncestorFrame(pathParent, NULL, &pos, NULL, &vel, NULL);
-        // Face the velocity, banked by the acceleration against gravity.
         Vu0::Set(upHint, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
                                       Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
@@ -158,29 +140,25 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
         self->velocity = vel;
         ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp.ramp, dt, &self->rot, &self->angularVelocity);
     }
-    // Move the placed children with it, then let the class rebuild the frame.
-    ListWalk frame(&self->children);
-    PlacedObject* child = (PlacedObject*)frame.First();
+    ListWalk children(&self->children);
+    PlacedObject* child = (PlacedObject*)children.First();
     while (child) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->descriptor()->move(child, dt, 1);
         }
-        child = (PlacedObject*)frame.Next();
+        child = (PlacedObject*)children.Next();
     }
     if (skipRecompute == 0) {
-        void (*recompute)(BaseObject*) = self->desc->recomputeFrame;
-        if (recompute) {
-            recompute(self);
+        void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
+        if (recomputeFrame) {
+            recomputeFrame(self);
         }
     }
 }
 
-// Builds the speed table for running a path curve in a set time: at each curve node the speed
-// is limited by sqrt(maxAccel / chord), the chord between the points half a unit either side of
-// the node, and by a ramp toward the end; the times to each node are accumulated and the table is
-// rescaled so the whole path takes the duration. Restarts the run at time 0 and the walker at its
-// start key.
-void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration)
+// Sends the falcon along a path in the given time: slower where the path bends and, by its ramp, toward
+// the end.
+void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
     Vec4 after;
@@ -192,11 +170,11 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
     PathCurve* curve = path->curve;
     f32 totalLength = curve->vt->endLength(curve);
     s32 nodeCount = curve->count;
-    HermiteScalarKey* keys = self->curveTable->keys;
-    self->curveTable->count = nodeCount;
+    HermiteScalarKey* keys = self->distanceCurve->keys;
+    self->distanceCurve->count = nodeCount;
     f32* speeds = (f32*)AllocateBackMemory(nodeCount * sizeof(f32));
-    // At each node, the limit sqrt(maxAccel / chord) (the chord across the node is 1 on a
-    // straight run and shorter in a bend), and no more than a ramp toward the end allows.
+    // before and after are the path's directions to each side of the node, so that their difference is
+    // how sharply it bends there.
     for (i = 0; i < nodeCount; i++) {
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, NULL, &before);
@@ -204,13 +182,11 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
                 curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
             }
         }
-        f32 chord = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
-        speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / chord);
+        f32 bend = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
+        speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / bend);
         ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);
         speeds[i] = MinF(rampSpeed, speeds[i]);
     }
-    // A key per node: the time to reach it at those speeds (trapezoids: distance over the mean
-    // speed), its distance, and the speed as its slope.
     HermiteScalarKey* key;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
@@ -223,14 +199,13 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
         key->inTangentType = SCALAR_KEY_TANGENT_SMOOTH;
         key->inSlope = speeds[i];
     }
-    // Rescale the times so that the whole path takes the duration (the slopes scale inversely).
+    // The run takes what it takes at those speeds; stretch it to the duration.
     f32 scale = duration / key->time;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
         key->time *= scale;
         key->inSlope /= scale;
     }
-    // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
         key->outTangentType = SCALAR_KEY_TANGENT_SMOOTH;

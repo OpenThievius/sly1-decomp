@@ -127,8 +127,8 @@ enum LevelDataId {
     KEY_LOCK_MISSING = 0x231,           // a padlock whose key is not found yet
 
     // The first of a swarm's 16 flying bees, and of its 8 perched ones.
-    BEE_FLY_OBJECT_ID_FIRST = 0x23C,
-    BEE_PERCH_OBJECT_ID_FIRST = 0x24D,
+    BEE_FLY_FRAME_FIRST_ID = 0x23C,
+    BEE_PERCH_FRAME_FIRST_ID = 0x24D,
 
     // A pickup's state graph. A pickup may have its own node in place of the idle one.
     PICKUP_KEY_FALLING = 0x260,
@@ -137,7 +137,7 @@ enum LevelDataId {
     PICKUP_KEY_VANISHING = 0x263,
 
     // The models a rat runs through as it wanders, then those as it flees.
-    RAT_FRAME_FIRST_ID = 0x269,
+    RAT_WANDER_FRAME_FIRST_ID = 0x269,
     RAT_FLEE_FRAME_FIRST_ID = 0x279,
     RAT_FRAME_LAST_ID = 0x287,
 
@@ -157,19 +157,18 @@ enum LevelDataId {
     BINDING_KEY_CHEST = 0x2A0,
 
     // A dart shooter's state graph.
-    SHOOTER_KEY_IDLE = 0x2B7,           // nothing to aim at
-    SHOOTER_KEY_AIM_AT_SLY = 0x2B8,
-    SHOOTER_KEY_AIM_AT_RAT = 0x2B9,
-    SHOOTER_KEY_THROW_AT_SLY = 0x2BA,
-    SHOOTER_KEY_THROW_AT_RAT = 0x2BB,
+    DART_SHOOTER_KEY_IDLE = 0x2B7,        // closed, or resting
+    DART_SHOOTER_KEY_AIM_AT_SLY = 0x2B8,
+    DART_SHOOTER_KEY_AIM_AT_RAT = 0x2B9,
+    DART_SHOOTER_KEY_FIRE_AT_SLY = 0x2BA,
+    DART_SHOOTER_KEY_FIRE_AT_RAT = 0x2BB,
 
-    // Sir Raleigh's phases. He bounces after Sly over a ring of six platforms until he runs out of breath
-    // and can be hit, and each hit starts the next phase.
+    // The state graph of Sir Raleigh's fight: a phase for each hit he takes, by what his platforms do.
     RALEIGH_PHASE_INTRO = 0x2D7,
-    RALEIGH_PHASE_1 = 0x2D8,              // every platform raised
-    RALEIGH_PHASE_2 = 0x2D9,              // every platform sunk but the one nearest Sly
-    RALEIGH_PHASE_3 = 0x2DA,              // each platform he lands on sinks, but the last
-    RALEIGH_PHASE_4 = 0x2DB,              // every platform sunk but Sly's; he also attacks with his tongue
+    RALEIGH_PHASE_1 = 0x2D8,              // all stay up
+    RALEIGH_PHASE_2 = 0x2D9,              // all sink but the one nearest Sly
+    RALEIGH_PHASE_3 = 0x2DA,              // each sinks as he lands on it, but the last
+    RALEIGH_PHASE_4 = 0x2DB,              // all sink but Sly's, and he spins his tongue at him
     RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC,
     RALEIGH_PHASE_DEFEATED = 0x2DD,
 
@@ -178,24 +177,24 @@ enum LevelDataId {
     RALEIGH_PLATFORM_SUNK = 0x2DF,
     RALEIGH_PLATFORM_SINKING = 0x2E0,
 
-    // Inspector Carmelita Fox's state graph. An attack pattern's follower mode picks the numbered nodes.
-    FOLLOWER_KEY_TURN = 0x2EF,
-    FOLLOWER_KEY_LEAP = 0x2F0,
-    FOLLOWER_KEY_LAUNCH_0 = 0x2F1,
-    FOLLOWER_KEY_LAUNCH_1 = 0x2F2,
-    FOLLOWER_KEY_IDLE = 0x2F3,
-    FOLLOWER_KEY_ATTACK = 0x2F4,        // the other modes, and mode 0 at random
-    FOLLOWER_KEY_ATTACK_0 = 0x2F5,
-    FOLLOWER_KEY_ATTACK_1 = 0x2F6,
+    // Inspector Carmelita Fox's state graph, by her modes and shots.
+    CARMELITA_KEY_TURN = 0x2EF,
+    CARMELITA_KEY_LEAP = 0x2F0,
+    CARMELITA_KEY_FIRE_STRAIGHT = 0x2F1,
+    CARMELITA_KEY_FIRE_LOBBED = 0x2F2,
+    CARMELITA_KEY_IDLE = 0x2F3,
+    CARMELITA_KEY_ATTACK = 0x2F4,       // the stance for any shot
+    CARMELITA_KEY_ATTACK_STRAIGHT = 0x2F5,
+    CARMELITA_KEY_ATTACK_LOBBED = 0x2F6,
 
     // The markers of her clips.
-    FOLLOWER_MARKER_LAUNCH_ITEM = 0x2FD, // she fires her shock pistol
-    FOLLOWER_MARKER_VOICE = 0x2FE,       // she may say a line
-    FOLLOWER_MARKER_ATTACK = 0x2FF,
-    FOLLOWER_MARKER_LEAP = 0x300,        // she leaps at Sly
+    CARMELITA_MARKER_FIRE = 0x2FD,
+    CARMELITA_MARKER_BARK = 0x2FE,      // she may call after Sly
+    CARMELITA_MARKER_ATTACK = 0x2FF,    // the shot is over: takes aim again
+    CARMELITA_MARKER_LEAP = 0x300,
 
-    // The object her trail follows.
-    FOLLOWER_TRAIL_OBJECT_ID = 0x302,
+    // The target she puts where Sly stands (Carmelita::playerSpot).
+    CARMELITA_PLAYER_SPOT_ID = 0x302,
 
     // The player's own camera zone.
     PLAYER_CAMERA_ZONE_ID = 0x316,
@@ -238,7 +237,7 @@ enum LevelDataId {
     // The texture of the jetpack's and the turret van's aim reticle.
     RETICLE_ICON = 0x36A,
 
-    // The robo falcon's state graph.
+    // The robo-falcon's state graph: its flight, then its dive.
     ROBO_FALCON_KEY_START = 0x36E,
     ROBO_FALCON_KEY_NEAR_END = 0x36F,
 
@@ -304,30 +303,33 @@ enum LevelDataId {
     // The guard squads the code creates.
     GUARD_SQUAD_ID = 0x436,
 
-    // The state graph of Muggshot's fight: he fights from three places in turn, and retreats from each
-    // when the level's script says so.
-    MUGGSHOT_STAGE_START = 0x438,       // stays at home; idle while his squad is calm
-    MUGGSHOT_STAGE_WAITING = 0x439,     // stays at home
-    MUGGSHOT_STAGE_FIGHT_1 = 0x43A,     // fires when he has a clear line to Sly
+    // The state graph of Muggshot's fight: three fights, each in its own place.
+    MUGGSHOT_STAGE_START = 0x438,       // Sly is not there yet
+    MUGGSHOT_STAGE_INTRO = 0x439,
+    MUGGSHOT_STAGE_FIGHT_1 = 0x43A,
     MUGGSHOT_STAGE_RETREAT_1 = 0x43B,
     MUGGSHOT_STAGE_FIGHT_2 = 0x43C,
     MUGGSHOT_STAGE_RETREAT_2 = 0x43D,
-    MUGGSHOT_STAGE_FIGHT_3 = 0x43E,     // fires with no line test, aiming higher
+    MUGGSHOT_STAGE_FIGHT_3 = 0x43E,
     MUGGSHOT_STAGE_DEFEATED = 0x43F,
 
-    // The markers of his clips, and two objects he shoots through.
-    MUGGSHOT_MARKER_FIRE_FIRST = 0x442,  // with the first gun
-    MUGGSHOT_MARKER_FIRE_SECOND = 0x443, // with the second
-    MUGGSHOT_MARKER_BURN_ON = 0x444,     // the ring of fire around him
+    // The markers of Muggshot's clips.
+    MUGGSHOT_MARKER_FIRE_LEFT = 0x442,
+    MUGGSHOT_MARKER_FIRE_RIGHT = 0x443,
+    MUGGSHOT_MARKER_BURN_ON = 0x444,
     MUGGSHOT_MARKER_BURN_OFF = 0x445,
+
+    // Two fixtures of Muggshot's second floor that never block his line of fire.
     MUGGSHOT_SEE_THROUGH_ID_A = 0x449,
     MUGGSHOT_SEE_THROUGH_ID_B = 0x44A,
 
-    // The jetpack's state graph: a pair of nodes for each of its two launchers, which fire in turn.
-    JETPACK_WALKER_FIRST_PAIR = 0x44F,
-    JETPACK_WALKER_SECOND_PAIR = 0x451,
+    // The jetpack's state graph: each launcher in turn is ready, then has fired.
+    JETPACK_KEY_LEFT_READY = 0x44F,
+    JETPACK_KEY_LEFT_FIRED = 0x450,
+    JETPACK_KEY_RIGHT_READY = 0x451,
+    JETPACK_KEY_RIGHT_FIRED = 0x452,
 
-    // The marker of the jetpack's clip where Sly lets go of it as he falls.
+    // The marker of the jetpack's fall where Sly lets go.
     JETPACK_CLIP_EVENT_RELEASE = 0x467,
 
     // The state graphs of the hacking avatar and of a vehicle that scores: at rest, and firing.
@@ -346,8 +348,7 @@ enum LevelDataId {
     // The animation that stands still while the Binocucom is up.
     FROZEN_ANIMATIONS_ID = 0x495,
 
-    // The state graph of Sly's dodges in Mz. Ruby's fight, one for each button: Square dodges right, Circle
-    // left, Triangle ducks and Cross jumps.
+    // The state graph of Sly's dodges in Mz. Ruby's fight, by the notes they answer (MzRubyNote).
     MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
     MZ_RUBY_DODGE_STATE_JUDGING = 0x4CB,
     MZ_RUBY_DODGE_STATE_RIGHT = 0x4CC,
@@ -355,19 +356,20 @@ enum LevelDataId {
     MZ_RUBY_DODGE_STATE_DUCK = 0x4CE,
     MZ_RUBY_DODGE_STATE_JUMP = 0x4CF,
 
-    // The state graph of Mz. Ruby's fight: four rounds, each a spell of notes that Sly answers with the
-    // buttons and then a slam that opens her to a hit.
+    // The state graph of Mz. Ruby's fight: four rounds in which she casts at Sly, then
+    // slams her tail and can be hit; after each hit she goes to her next place. In the first round she
+    // sends the temple's crocodile jaws at him, in the others the notes he answers on her beat.
     MZ_RUBY_STAGE_INTRO = 0x4EC,
     MZ_RUBY_STAGE_CAST_1 = 0x4ED,
     MZ_RUBY_STAGE_SLAM_1 = 0x4EE,
     MZ_RUBY_STAGE_AFTER_HIT_1 = 0x4EF,
-    MZ_RUBY_STAGE_CAST_2 = 0x4F0,
+    MZ_RUBY_STAGE_CAST_2 = 0x4F0,       // riding Chumley
     MZ_RUBY_STAGE_SLAM_2 = 0x4F1,
     MZ_RUBY_STAGE_AFTER_HIT_2 = 0x4F2,
-    MZ_RUBY_STAGE_CAST_3 = 0x4F3,
+    MZ_RUBY_STAGE_CAST_3 = 0x4F3,       // on rising spires
     MZ_RUBY_STAGE_SLAM_3 = 0x4F4,
     MZ_RUBY_STAGE_AFTER_HIT_3 = 0x4F5,
-    MZ_RUBY_STAGE_CAST_4 = 0x4F6,
+    MZ_RUBY_STAGE_CAST_4 = 0x4F6,       // riding a mosquito
     MZ_RUBY_STAGE_SLAM_4 = 0x4F7,
     MZ_RUBY_STAGE_DEFEATED = 0x4F8,
 
@@ -380,8 +382,8 @@ enum LevelDataId {
     // The security codes a hacking avatar collects.
     HACKING_CODE_ID = 0x52F,
 
-    // The marker of Murray's clip where a life is lost.
-    SEEK_MARKER_LOSE_LIFE = 0x53A,
+    // The marker of Murray's defeat where Sly loses a life.
+    MURRAY_MARKER_LOSE_LIFE = 0x53A,
 
     // A signal repeater's state graph.
     SIGNAL_REPEATER_STATE_INACTIVE = 0x546,

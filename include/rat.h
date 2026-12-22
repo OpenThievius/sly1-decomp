@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Rat (descriptor g_ratClass, 0x670 bytes), a rat: a small body that idles and wanders about
-// its home, and when the active collider comes within 300 (half a second ahead) runs off with its
-// neighbors to a rat hole (the world's ratHoles), hides inside it for 3 to 15 seconds
-// and comes out once the collider is 600 away. It hops when stuck. Hit, it plays its catch sound,
-// drops coins (DropRewardPickups) and leaves. It draws itself as a flipbook: an idle object, then a
-// cycle of frames (ids 0x269 to 0x278 wandering, 0x279 to 0x287 fleeing) that steps each time it
-// has moved a set distance. The levels place rats in Paris, Into the Machine, A Cunning Disguise
-// and The Gunboat Graveyard.
-//
-// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
-// field at its offset.
+// The rat (Rat) of Paris, Into the Machine, A Cunning Disguise and The Gunboat Graveyard. It idles
+// and wanders about its home; when Sly comes near it runs off with its neighbors to a rat hole
+// (RatHole, transform_object.h), hides inside for a while and comes out once he is gone. It hops when
+// stuck. Hit, it drops coins and leaves. It is drawn as a flipbook that turns a frame each time the
+// rat has moved a set distance.
 #ifndef RAT_H
 #define RAT_H
 
@@ -17,53 +11,51 @@
 
 struct RatHole;         // transform_object.h
 struct TriggeredEffect;    // transform_object.h
+struct AimSpot;         // transform_object.h
 
-// Rat::state (SetRatState, UpdateRat).
+// Rat::state (SetRatState).
 enum RatState {
-    RAT_STATE_NONE = -1,   // before the first state is set (StartRat)
-    RAT_STATE_IDLE = 0,    // stands still for idleTimeMin..idleTimeMax seconds
-    RAT_STATE_WANDER = 1,  // runs to a random point within wanderRadius of initialPos
-    RAT_STATE_FLEE = 2,    // runs to the rat hole chosen away from the active collider
+    RAT_STATE_NONE = -1,   // before the first state
+    RAT_STATE_IDLE = 0,    // stands still for a moment
+    RAT_STATE_WANDER = 1,  // runs to a random point about its home
+    RAT_STATE_FLEE = 2,    // runs to a rat hole
     RAT_STATE_CAUGHT = 3,  // hit: drops its coins and leaves the world
-    RAT_STATE_HIDDEN = 4,  // inside the rat hole: suspended, not drawn
+    RAT_STATE_HIDDEN = 4,  // inside the rat hole
 };
 
-// The frames each of a rat's cycles holds (Rat::wanderFrames, Rat::fleeFrames).
+// The frames each of a rat's cycles holds.
 #define RAT_FRAME_CAPACITY 16
 
 struct Rat : Collider {
-    s32 state;              // RatState; RAT_STATE_NONE at set-up (StartRat, the rat's start method)
-    f32 stateStartTime;     // the clock when the state last changed (SetRatState)
-    f32 stateEndTime;       // when the state next changes
-    f32 nextSoundTime;      // the clock of its next idle sound (about 3 seconds apart, NextRatSoundTime)
-    s32 frame;              // the frame of the cycle it shows (ApplyRatTransform)
-    s32 wanderFrameCount;   // how many of wanderFrames are filled (LoadRat, the rat's load method)
-    PlacedObject* wanderFrames[RAT_FRAME_CAPACITY]; // the wandering cycle, its children of ids 0x269..0x278
-    s32 fleeFrameCount;     // how many of fleeFrames are filled
-    PlacedObject* fleeFrames[RAT_FRAME_CAPACITY]; // the fleeing cycle, ids 0x279..0x287
-    PlacedObject* idleObject; // what it shows idle, the object of id 0x268 (g_ratLoadLinks)
-    f32 wanderFrameStep;    // how far it moves wandering before the next frame
-    f32 fleeFrameStep;      // the same fleeing
-    TriggeredEffect* group;    // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
-                            //        (FindOrGroupTriggeredEffects, the load method); HandleRatObjectEvent sends it a message
-    PlacedObject* companionObject; // the object turned on and off with the rat
-    ListLink ratLink;       // its link in the world's list of rats (World::rats' link offset), which
-                            // CopyRat keeps across the copy
-    f32 idleTimeMin;        // 0.5 at set-up
-    f32 idleTimeMax;        // 1.0 at set-up
-    f32 wanderRadius;       // the radius about initialPos it picks its wander point within
-    f32 wanderSpeed;        // its speed wandering (UpdateRat)
-    f32 fleeSpeed;          // its speed fleeing, less near the rat hole (g_ratApproachCurve)
-    f32 currentSpeed;       // the speed set each update, which its floor contacts drive it at (ResolveRatContact)
-    f32 upwardPush;         // the upward speed of a hop when it is stuck
-    f32 neighborRadius;     // how near another rat must be to flee with it; also how far a rat hole may be
-    Vec4 heading;           // the direction it heads in
-    Vec4 wanderPoint;       // the point mode 1 picks, within wanderRadius of initialPos
-    Vec4 frameAdvancePos;   // worldPos when the frame last advanced (the start method copies it first): once
-                            //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
-    RatHole* hole; // the rat hole it flees to (ChooseRatHole), a RatHole object
-    s32 coinDropCount;      // the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
-    s32 coinDropSkipsAssist; // set, its drop does not advance the assist controller's countdowns
+    s32 state;              // RatState
+    f32 stateStart;         // the time the state started
+    f32 stateEnd;           // the time it ends
+    f32 nextSoundTime;      // when it next squeaks
+    s32 frame;              // the frame of the cycle it shows
+    s32 wanderFrameCount;
+    PlacedObject* wanderFrames[RAT_FRAME_CAPACITY];
+    s32 fleeFrameCount;
+    PlacedObject* fleeFrames[RAT_FRAME_CAPACITY];
+    PlacedObject* idleObject; // what it shows idle
+    f32 wanderFrameDistance; // how far it moves wandering before the next frame
+    f32 fleeFrameDistance;  // the same fleeing
+    TriggeredEffect* memberGroup; // the effects of its being caught
+    AimSpot* aimSpot;       // where Sly's attacks aim at it; out of the world while it hides
+    ListLink ratLink;       // its link in World::rats
+    f32 idleTimeMin;        // the seconds it idles
+    f32 idleTimeMax;
+    f32 wanderRadius;       // how far from its home it wanders
+    f32 wanderSpeed;
+    f32 fleeSpeed;
+    f32 currentSpeed;       // the speed its floor contacts drive it at (ResolveRatContact)
+    f32 hopSpeed;           // the upward speed of its hop when stuck
+    f32 neighborRadius;     // how near another rat must be to flee with it, and how far it runs to a rat hole
+    Vec4 heading;           // the way to its wander point or rat hole
+    Vec4 wanderPoint;
+    Vec4 frameAdvancePos;   // where it was when its frame last changed
+    RatHole* hole;          // the rat hole it flees to
+    s32 coinDropCount;      // the coins it drops (CoinDropCount)
+    s32 coinDropSkipsAssist; // set, its drop does not count toward the next bonus or life
 };
 
 typedef char check_Rat[sizeof(Rat) == 0x670 ? 1 : -1];

@@ -192,8 +192,8 @@ ScriptValue QueueScriptPlayerTreasureKey(Player* obj, s32 count, ScriptValue* ar
 ScriptValue QueueScriptPlayerPickup(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, ScriptValue* args);
-ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* args);
-ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args);
+ScriptValue ClearScriptDartShooterRange(DartShooter* obj, s32 count, ScriptValue* args);
+ScriptValue NoteScriptDartShooterObject(DartShooter* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptShotIgnoredId(ExplosiveShot* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptShotIgnoredKind(ExplosiveShot* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptPatrolStopWalkerTarget(PatrolStop* obj, s32 count, ScriptValue* args);
@@ -225,7 +225,7 @@ ScriptValue AddScriptVehicleZone(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptVehicle(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptMurrayObject(Murray* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptMurrayThreat(Murray* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptRoboFalconPath(RoboFalcon* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptPlayerCommandQueue(PlayerCommandQueue* obj, s32 count, ScriptValue* args);
 ScriptValue BindScriptPlayerCommandQueue(PlayerCommandQueue* obj, s32 count, ScriptValue* args);
@@ -251,7 +251,7 @@ ScriptValue SetScriptMzRubyBossPendingTimeline(MzRubyBoss* obj, s32 count, Scrip
 ScriptValue EndScriptMzRubyBossTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue RemoveScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args);
-ScriptValue DecrementScriptMzRubyBossGauge(MzRubyBoss* obj, s32 count, ScriptValue* args);
+ScriptValue SkipScriptMzRubyBossFirstRound(MzRubyBoss* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineNote(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineScriptEvent(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineResponseStart(MzRubyTimeline* obj, s32 count, ScriptValue* args);

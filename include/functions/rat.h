@@ -6,19 +6,19 @@
 
 #include "common.h"
 
-struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
 struct Camera;
 struct ObjectEvent;
 struct Rat;
+struct RatHole;
 struct ScaledTransform;
 
 void InitRat(Rat* self);
 void LoadRat(Rat* self, BufferedStream* stream);
 void StartRat(Rat* self);
-void AddRat(Rat* self);
-void RemoveRat(Rat* self);
+void RegisterRat(Rat* self);
+void UnregisterRat(Rat* self);
 void CopyRat(Rat* self, Rat* src);
 void StepRat(Rat* self, f32 dt);
 void UpdateRat(Rat* self, f32 dt);
@@ -27,10 +27,10 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
 void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf);
 s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event);
 void ChooseRatHole(Rat* self);
-void SetRatHidden(Rat* self, s32 suspend);
+void SetRatHidden(Rat* self, s32 hidden);
 void SetRatState(Rat* self, s32 state);
-void RegisterRatHole(BaseObject* self);
-void UnregisterRatHole(BaseObject* self);
+void RegisterRatHole(RatHole* self);
+void UnregisterRatHole(RatHole* self);
 
 #include <object_link.h>
 

@@ -368,9 +368,9 @@ void UpdatePlayerAimTarget(Player* self)
         return;
     }
     if (self->aimTarget) {
-        TrackAimTargetObject(self, self->aimGrid, self->aimTarget);
+        PoseAimGridAtSpot(self, self->aimGrid, self->aimTarget);
     } else if (self->climbable) {
-        TrackAimTargetPoint(self, self->aimGrid, self->climbable, &self->climbGrabPos);
+        PoseAimGridAtClimbable(self, self->aimGrid, self->climbable, &self->climbGrabPos);
     }
 }
 

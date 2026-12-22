@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for
-// the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim
-// (FindNearestAcceptedPointOnSegment). CLASS_AIM_BLEND_GRID (descriptor g_aimBlendGridClass, 0x3F0
-// bytes), a child of the root: an object read from a level stream (LoadAimBlendGrid) that is made
-// of a grid of positions, a list of points on it, and triangles linked to their neighbors; after
-// loading (StartAimBlendGrid) it finds its objects, fills a table of 24 slots, and measures it.
-//
-// The 24 slots (slots, 0x20 bytes each) follow the loader's own fields; the stream's 24 ids land
-// in their id fields.
+// The aim blend grid (AimBlendGrid): the poses of Sly reaching out with his cane, by where the cane's
+// tip ends up. The level data gives the tip's position for the blends at a grid of points
+// (left to right, low to high, and four levels), cells of four neighboring points, and a plane tree
+// that finds the cell a point is in. Aiming at a point limits it to the grid (LimitPointToAimGrid)
+// and blends the poses of its cell's corners (BlendAimGridCell).
 #ifndef AIM_BLEND_GRID_H
 #define AIM_BLEND_GRID_H
 
@@ -16,64 +12,73 @@
 
 #include "collider.h"  // CollisionMesh
 
-// A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
-// behind and in front of it (0 where that side ends in a leaf cell, AimPlaneEdge).
-struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
-// The leaf cells a node's two sides end in, when they have no child node.
-struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
-// How many pose slots an aim blend grid blends (AimBlendGrid::slots, a GridRecord's weights).
-#define AIM_BLEND_SLOT_COUNT 24
-
-// A grid point's record: its id and its slot weights (ComputeGridBlendWeights). The id is a
-// stream byte per point LoadAimBlendGrid stores; never read.
-struct GridRecord { s32 id; f32 weights[AIM_BLEND_SLOT_COUNT]; };
-
-// Samples the chain of objects from o up to top (not included) at time t and scale: the n
-// positions, rotations, velocities and spins, each output optional (placed_object.cpp).
 struct PlacedObject;
 struct Vec4;
 struct Mat3;
+
+// Samples the chain of objects from o up to top (not included) at time t and scale: the n
+// positions, rotations, velocities and spins, each output optional (placed_object.cpp).
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin);
 
-struct GridBlendSlot {
-    f32 weight;                 // the slot's blend weight
-    Animation* clip;            // the slot's animation, named by the id (a BlendEntry's clip)
+// A cell of the grid, a tetrahedron: its corners' indices among the grid's points.
+#define AIM_GRID_CELL_CORNER_COUNT 4
+struct AimGridCell { s32 corner[AIM_GRID_CELL_CORNER_COUNT]; };
+
+// A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
+// behind and in front of it (0 where that side ends in a cell, AimPlaneLeaves).
+struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
+// The cells a node's two sides end in where they have no child node; 0 outside the grid.
+struct AimPlaneLeaves { AimGridCell* behindCell; AimGridCell* frontCell; };
+
+// The poses a grid blends: left, middle and right, by low and high, by the four levels.
+#define AIM_GRID_SLOT_COUNT 24
+
+// The weights of the poses at a grid point.
+struct AimGridPointWeights {
+    s32 id;                 // unused
+    f32 weights[AIM_GRID_SLOT_COUNT];
+};
+
+// One of the poses (an item of the grid's combined blend).
+struct AimGridSlot {
+    f32 weight;             // its weight in the blend
+    Animation* clip;
     u8 reserved[4];
-    s32 id;                 // the id read from the stream
-    u8 keyRanges[16];       // the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
+    s32 id;                 // the clip's id
+    u8 keyRanges[16];       // the clip's two key ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {
-    s32 rootObjectId;       // -1 at construction
-    s32 sampledObjectId;    // -1 at construction
-    Collider* rootObject;
-    PlacedObject* sampledObject;
-    s32 unusedWordProperty; // a level property (0x31A, of a word set no other property uses); no code reads it
-    s32 resolution;         // grid size, read from the stream
-    s32 attackMask;         // AttackKind bits, a level property under AimSpot::attackMask's id (0xAB) [inference]; no code reads it
-    s32 started;            // 1 once StartAimBlendGrid has run; never read
-    f32 blendX;
-    f32 blendY;
-    f32 blendZ;
-    f32 sampleTime;         // the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
-    Vec4 blendPoint;
-    s32 hasSecondVector;
-    f32 secondBlendX;
-    f32 secondBlendY;
-    f32 secondBlendZ;
-    Vec4 originPoint;
-    CollisionMesh mesh;     // the grid's points (vertCount, verts) and faces, as read by ReadCollisionMesh
-    GridRecord* pointRecords; // one per mesh point
+    s32 rootObjectId;       // -1 at set-up
+    s32 aimedObjectId;      // -1 at set-up
+    Collider* rootObject;   // the object the poses animate (Sly), whose frame the grid is in
+    PlacedObject* aimedObject; // the part of it whose position the points give (the cane's tip)
+    s32 unusedWordProperty; // unused
+    s32 resolution;         // the steps from one pose to the next along each axis
+    s32 attackMask;         // unused: the AttackKind it serves (the cane in every level)
+    s32 started;            // unused: set once started
+    f32 restCoordX;         // the grid coordinate of restPoint
+    f32 restCoordY;
+    f32 restCoordZ;
+    f32 unusedSampleTime;   // unused: the time restPoint and originPoint were sampled at
+    Vec4 restPoint;         // where the aimed object is there; aimed at when nothing nearer is found
+    s32 hasOriginCoord;     // set, originPoint has a coordinate of its own
+    f32 originCoordX;
+    f32 originCoordY;
+    f32 originCoordZ;
+    Vec4 originPoint;       // the point inside the grid that points outside are drawn back toward
+    CollisionMesh mesh;     // the grid's points (verts) and the faces of its cells
+    AimGridPointWeights* pointWeights; // one per point of mesh
     s32 cellCount;
-    u8* cells;              // cellCount records of 16 bytes
+    AimGridCell* cells;
     s32 nodeCount;
-    s32 loadedNodeCount;    // nodeCount as loaded (LoadAimBlendGrid); never read
-    AimPlaneNode* nodes;
-    AimPlaneEdge* leaves;
-    f32 trailingValue;      // the stream's last float (LoadAimBlendGrid); never read
-    GridBlendSlot slots[AIM_BLEND_SLOT_COUNT];
-    BlendAnimation* blendAnimation;
+    s32 unusedNodeCount;    // unused: a copy of nodeCount
+    AimPlaneNode* nodes;    // the plane tree, its root first
+    AimPlaneLeaves* leaves; // one per node
+    f32 unusedFloat;        // unused: the last float of the grid's data
+    AimGridSlot slots[AIM_GRID_SLOT_COUNT];
+    BlendAnimation* blendAnimation; // the poses combined
 };
 
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];

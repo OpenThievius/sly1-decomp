@@ -5,7 +5,6 @@
 #define FUNCTIONS_BEE_H
 
 #include "common.h"
-#include <vu0.h>
 
 struct Bee;
 struct BufferedStream;
@@ -13,22 +12,23 @@ struct Camera;
 struct Collider;
 struct ObjectEvent;
 struct ScaledTransform;
+struct Vec4;
 
 void InitBee(Bee* self);
 void LoadBee(Bee* self, BufferedStream* stream);
 void CopyBee(Bee* self, Bee* src);
-void SetBeeHandle(Bee* self, s32 stop);
+void SetBeeFrozen(Bee* self, s32 frozen);
 void StartBee(Bee* self);
 void StepBee(Bee* self, f32 dt);
 void UpdateBee(Bee* self, f32 dt);
 void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform);
 s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event);
 void SetBeeState(Bee* self, s32 state);
-void SendBeeMessage(Bee* self);
-s32 FindBeeLandingPoint(Bee* self, s128* groundPoint);
-s32 ChooseBeeNextState(Bee* self);
-s32 IsActiveColliderNearBee(Bee* self);
-s32 IsBeeGroundCandidate(Bee* context, Collider* candidate);
+void EmitBeeEffect(Bee* self);
+s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint);
+s32 ChooseBeeStateAfterLanding(Bee* self);
+s32 IsBeeScared(Bee* self);
+s32 IsBeeGroundCandidate(void* bee, Collider* candidate);
 s32 IsBeeUnsupported(Bee* self);
 
 #include <object_link.h>
@@ -36,21 +36,20 @@ s32 IsBeeUnsupported(Bee* self);
 #include <ramp_profile.h>
 #include <value_range.h>
 
-extern const f32 g_beeNoLandingDistance[];
 extern ValueRange g_beeTargetRadiusRange;
 extern ValueRange g_beeTargetHeightRange;
 extern ValueRange g_beeTangentRadiusRange;
 extern ValueRange g_beeTangentHeightRange;
-extern ValueRange g_beeCheckDelayRange;
-extern ValueRange g_beeHoldExtraRange;
-extern ValueRange g_beeAdvanceDelayRange;
-extern ValueRange g_beeWrapDelayRange;
-extern ValueRange g_beeMessageIntervalRange;
+extern ValueRange g_beeLandingCheckDelayRange;
+extern ValueRange g_beePerchTimeRange;
+extern ValueRange g_beePerchFrameDelayRange;
+extern ValueRange g_beePerchRestDelayRange;
+extern ValueRange g_beeSpawnIntervalRange;
 extern ObjectLink g_beeLoadLinks[2];
 extern ObjectLink g_beeStartLinks[2];
-extern RampProfile g_beeRotationRamp;
-extern SpringGains g_beeFallPositionSteer;
-extern f32 g_beeFallRotationSteer[];
+extern RampProfile g_beeTurnRamp;
+extern SpringGains g_beeFallVelocityGains;
+extern f32 g_beeFallSpinGains[];
 extern f32 g_beeFadeOutCurve[];
 extern f32 g_beeFadeInCurve[];
 

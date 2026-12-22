@@ -10,11 +10,11 @@ struct AssistController;
 struct SignalRepeater;
 struct Vec4;
 
-void* GetAssistController(void);
-void ClearAssistController(void* controller);
+AssistController* GetAssistController();
+void ClearAssistController(AssistController* self);
 void ResetAssistForLevel(AssistController* self);
 void ApplyLevelEntryAssist(AssistController* self);
-void NotifyAssistControllerLoaded(void* self);
+void NotifyAssistControllerLoaded(AssistController* self);
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint);
 void ResetAssist(AssistController* self);

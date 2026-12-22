@@ -1,48 +1,45 @@
 // SPDX-License-Identifier: CC0-1.0
-// Dart (descriptor g_dartClass, 0x590 bytes): a dart, placed in A Cunning Disguise and A
-// Daring Rescue. A dart shooter (masked_collider.h) takes one from the world's shared
-// queue (World::darts) and fires it at Sly or at a rat; it flies straight, knocks Sly back unless
-// he is in a barrel, sticks in a barrel (plays its landing clip and fades after its delay)
-// and goes back to the queue, as the darts of the game's booby-trapped rugs and dart shooters do.
-// SetDartState sets its state; the update method, UpdateDart, runs it.
+// The dart (Dart) that the dart shooters (DartShooter, masked_collider.h) of A Cunning Disguise and
+// A Daring Rescue fire at Sly or at a rat. It flies straight, knocks Sly back, sticks in a barrel
+// (Sly's too, while he hides in it), and fades after a while. The world keeps a queue of free darts
+// (World::darts) that its shooters share.
 #ifndef DART_H
 #define DART_H
 
 #include "collider.h"
-#include "unaligned_word.h"
 
 struct DartShooter;     // masked_collider.h
 struct TriggeredEffect;    // transform_object.h
 struct AnimationPlayer; // attachment.h
 struct BufferedStream;
 
-// A dart's states (Dart::state; SetDartState).
+// Dart::state (SetDartState).
 enum DartState {
-    DART_STATE_NONE = -1,       // just set up
-    DART_STATE_FREE = 0,        // in the world's queue of free darts (AddToWorldQueue)
-    DART_STATE_HELD = 1,        // taken by a shooter, waiting at its saved pose to be fired (AcquireDart)
-    DART_STATE_THROWN = 2,      // in flight toward its target (UpdateThrownDart)
-    DART_STATE_SETTLING = 3,    // stuck in a barrel, playing its landing clip
-    DART_STATE_LANDED = 4,      // stuck; fades once its delay is over, unless Sly is in its barrel
-    DART_STATE_FADING = 5,      // fading out, to go back to the free queue
+    DART_STATE_NONE = -1,       // before the first state
+    DART_STATE_FREE = 0,        // in the world's queue
+    DART_STATE_HELD = 1,        // loaded in a shooter
+    DART_STATE_FLYING = 2,      // in flight
+    DART_STATE_SETTLING = 3,    // stuck in a barrel, quivering
+    DART_STATE_LANDED = 4,      // stuck; fades after its delay, unless Sly is in the barrel
+    DART_STATE_FADING = 5,      // fades out, then goes back to the queue
 };
 
 struct Dart : Collider {
-    s32 state;              // SetDartState (-1 at set-up, 0 on entering the world)
-    f32 stateTime;          // the clock when the state changed (g_gameTime)
-    f32 flightSpeed;        // thrown, the speed it flies at toward flightTarget (UpdateThrownDart)
-    f32 throwEventValue;    // handed to SpawnSmokePuff when it is thrown (ThrowHeldDart)
-    f32 landEventValue;     // handed to SpawnSmokePuff when it lands (UpdateThrownDart)
-    f32 fadeOutTime;        // handed to FadeOutPlacedObject when the state becomes 5
-    f32 delay;              // the update method waits this long in state 4
-    UnalignedDword ownWords; // the object's own eight bytes at an odd word offset, kept across a copy (CopyDart)
-    Animation* landingClip; // the clip it plays as it comes to rest on a barrel (UpdateThrownDart)
-    AnimationPlayer* landingPlayer; // the player of its landing clip, whose end (notification 6) clears it (the notification handler)
-    Collider* flightTarget; // thrown (state 2), the object it flies at (UpdateThrownDart); cleared when the state leaves 2
-    f32 flightTime;         // thrown, the time it takes to reach its target at flightSpeed (ThrowHeldDart)
-    f32 aimHeight;          // thrown, the height above flightTarget it aims at (UpdateThrownDart)
-    DartShooter* taker;     // the dart shooter that took it (AcquireDart; TestDartShooterIgnoresContact)
-    TriggeredEffect* memberGroup; // the member (TriggeredEffect) or member group (0x78) FindOrGroupTriggeredEffects finds (the load method); told where it landed (UpdateThrownDart)
+    s32 state;              // DartState
+    f32 stateStart;         // the time the state started
+    f32 flightSpeed;
+    f32 fireEffectPercent; // the size, in percent, of the world's effect as it is fired
+    f32 landEffectPercent;  // and as it strikes something, when it has no effect of its own
+    f32 fadeOutTime;
+    f32 fadeDelay;          // how long it stays stuck before it fades
+    ListLink dartLink;      // its link in World::darts
+    Animation* landingClip; // quivers as it sticks
+    AnimationPlayer* landingPlayer; // plays it
+    Collider* flightTarget; // what it flies at
+    f32 flightTime;         // how long it takes to get there
+    f32 aimHeight;          // how far above the target it aims
+    DartShooter* shooter;   // the dart shooter it was fired from
+    TriggeredEffect* memberGroup; // its effects as it strikes something
 };
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];

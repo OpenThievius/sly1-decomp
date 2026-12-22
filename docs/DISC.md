@@ -57,7 +57,7 @@ The records are grouped in tables (US names):
 | `g_logoMovieKey` | 17 × 0x20 | videos | MPEG program streams |
 | `g_soundBankKeys` | 7 × 0x20 | sound banks, loaded by the IOP sound driver | see Sound banks |
 | `g_levelEntries` | 33 × 0x2C | music, by level code | VAG |
-| `g_streamVoiceKeys`, `g_hideoutChoiceSounds` (from its second record) | 7, 6 × 0x20 | sounds | VAG |
+| `g_carmelitaBarkKeys`, `g_hideoutChoiceSounds` (from its second record) | 7, 6 × 0x20 | sounds | VAG |
 | `g_memoryCardIconKey` | 1 | a file copied to the memory card | |
 
 PAL has the same scheme in its own tables (see PAL).
@@ -434,7 +434,7 @@ copies' strings make the slots English, French, German, Spanish and Italian.
 Videos (`g_logoMovieKey`), sound banks (`g_soundBankKeys`), the memory-card file and the disc check (sector
 1,427,630) are tables as on US. The music table (`g_levelEntries`, 33 × 0xC) keeps only the level
 code, a float and the credits; the music is named by the level's own record. The sounds the
-US tables name (`g_streamVoiceKeys`, `g_hideoutChoiceSounds`, `g_pauseStreamKey`) become indices into 14 voice records each
+US tables name (`g_carmelitaBarkKeys`, `g_hideoutChoiceSounds`, `g_pauseStreamKey`) become indices into 14 voice records each
 level holds.
 
 A PAL level is a US level with two more parts and three changed fields, read by PAL's world

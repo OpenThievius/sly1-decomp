@@ -144,11 +144,10 @@ struct AgentAttackPart {
     s32 hitKind;            // the HitKind a controllable it touches is sent
 };
 
-// A press Mz. Ruby's dodge collider expects (its list entries): the note's button and the beat
-// it is due at (bar times 4 plus the beat).
+// A note that Sly must answer (MzRubyDodgeCollider::entries).
 struct MzRubyExpectedPress {
-    s32 note;               // a MzRubyNote
-    f32 beat;
+    s32 note;               // MzRubyNote
+    f32 beat;               // when, in beats since her music's section began
 };
 
 // How a foot of Sly's meets the ground. The first part places it while he stands
@@ -613,7 +612,7 @@ struct Player : Character {
     BodyContact* hittingPartContacts; // this frame's contacts with hitting parts (ExtractContactsByPartMode)
     TrailRing trail;        // the cane's swoosh
     s32 trailEnabled;       // the swoosh is drawn
-    AimBlendGrid* aimGrid;  // the aim grid TrackAimTargetObject and TrackAimTargetPoint blend
+    AimBlendGrid* aimGrid;  // the aim grid PoseAimGridAtSpot and PoseAimGridAtClimbable blend
     f32 squarePressTime;    // when Square was last pressed; -1 once an attack starts
     s32 boundsPointCount;   // how many of boundsPoints count
     Vec4 boundsPoints[3];   // the cane's reach this frame, which his bounds are grown over (MovePlayer)
@@ -979,87 +978,76 @@ struct ConeGuard : Agent {
 
 typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 
-// 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
-// over a ring of six platforms and, once his bounces run out, gives the chase up; he takes four
-// hits, each moving him to his next phase (RALEIGH_PHASE_*, level_ids.h).
-#define RALEIGH_HIT_COUNT 4         // the hits of his power meter, one per phase
-#define RALEIGH_PLATFORM_COUNT 6    // his ring of platforms
+// Sir Raleigh, the boss of Tide of Terror (a cone guard). Swollen with air he bounces after Sly over a
+// ring of platforms; out of bounces he deflates and can be hit. Each of his four hits brings his next
+// phase (RALEIGH_PHASE_*, level_ids.h).
+#define RALEIGH_HIT_COUNT 4
+#define RALEIGH_PLATFORM_COUNT 6
 struct RaleighBoss : ConeGuard {
-    StateGraph* stateGraph; // the graph of his phase walker
-    StateWalker* stateWalker; // his phase walker
-    s32 phase;              // his RALEIGH_PHASE_* key
-    s32 bouncesLeft;        // 5 at each chase (8 when, outside phase 3, it starts within 300 of initialPos); at 0 he no longer sees Sly (CanRaleighBossSeeTarget) and gives the chase up [inference: deflated, open to the cane]
-    BaseObject* returnObject; // link 0x2E7, found in the world: what he heads back to (AGENT_STATE_RETURN) unless disabled
-    PlacedObject* platforms[RALEIGH_PLATFORM_COUNT]; // the six platforms, which the contact-ignore test never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
-    PlacedObject* lastPlatform; // the platform he last landed on in RALEIGH_PHASE_3
-    s32 phaseFlagIndices[RALEIGH_HIT_COUNT]; // a flag table bit per phase, set by its hit
-    s32 phasesLeft;         // the hits still to land; no code reads it
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // the phase of the fight, for the level
+    s32 phase;
+    s32 bouncesLeft;        // before he deflates
+    BaseObject* returnObject; // his dais in the middle of the ring
+    PlacedObject* platforms[RALEIGH_PLATFORM_COUNT];
+    PlacedObject* lastPlatform; // the one he landed on last
+    s32 hitFlagIndices[RALEIGH_HIT_COUNT]; // the flag that remembers each hit across a retry
+    s32 phasesLeft;         // unused
     u8 reserved[12];
 };
 
-// 0x0C, Muggshot, the boss of episode 2 (MarkBossBeaten(2)): fires his two guns in three fights
-// (MUGGSHOT_STAGE_*, level_ids.h). A hurt never uses up a hit (EnterMuggshotBossState): the level's
-// script ends each fight (AdvanceMuggshotBossPhase) and he retreats to the next [inference: when
-// Sly has turned the mirrors' light on him, which burns him].
-#define MUGGSHOT_PHASE_COUNT 3  // the fights before he is beaten
+// Muggshot, the boss of Sunset Snake Eyes. He has three fights, each in its own place (MUGGSHOT_STAGE_*,
+// level_ids.h), and retreats after each as the mirrors Sly has turned burn him.
+#define MUGGSHOT_PHASE_COUNT 3
 struct MuggshotBoss : Agent {
-    s32 disabled;           // a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
-    GaitClip blendItems[GAIT_CLIP_COUNT]; // the six entries of his chase clip's blend (CreateGaitBlend)
-    BlendAnimation* blendView;
-    s32 footAInFirstRange;  // leftFoot's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
-    s32 footBInFirstRange;  // the same for rightFoot
+    s32 disabled;           // set by the level's script to keep him from Sly
+    GaitClip gaitClips[GAIT_CLIP_COUNT]; // his walk and run
+    BlendAnimation* gaitBlend; // the clip of his chase, blended from them
+    s32 leftFootDown;       // whether the foot stood on the ground in the last frame
+    s32 rightFootDown;
     StateGraph* walkerGraph;
-    StateWalker* walker;    // his stage walker (MUGGSHOT_STAGE_* keys); a script property
-    BaseObject* returnObject; // a frame (TransformObject) the level's script sets: AGENT_STATE_RETURN heads for it
-    ObjectPool* firstPool;  // Muggshot's first gun (link 0x440)
-    ObjectPool* secondPool; // his second gun (link 0x441)
-    s32 ringAnchorCount;    // the number of ringAnchors
-    RingAnchor* ringAnchors; // the burn ring's anchors (a copy of g_muggshotBossRingAnchors)
-    s32 phase;              // the fights ended (AdvanceMuggshotBossPhase)
-    s32 burning;            // set between his clip's markers MUGGSHOT_MARKER_BURN_ON and _OFF: the burn ring is drawn
-    Animation* phaseEndClips[MUGGSHOT_PHASE_COUNT]; // the clip of each fight's end state (g_muggshotBossClipIds, ResolveAgentClip)
-    s32 pendingWalkerTarget; // the walker key to go to when state 16 ends
-    Vec4 launchPoint;       // where his guns aim: the target a lead time ahead (UpdateMuggshotBossState)
+    StateWalker* walker;    // the stage of the fight
+    BaseObject* returnObject; // where he retreats to, set by the script
+    ObjectPool* leftGunPool;
+    ObjectPool* rightGunPool;
+    s32 ringAnchorCount;
+    RingAnchor* ringAnchors; // the parts of him the burn ring goes around
+    s32 phase;              // the fights he has lost
+    s32 burning;
+    Animation* phaseEndClips[MUGGSHOT_PHASE_COUNT]; // he burns with at the end of each fight
+    s32 pendingStage;       // the stage he goes to once he has burned
+    Vec4 aimPoint;          // where he fires
 };
 
-// 0x0D, the Panda King, the boss of episode 4 (MarkBossBeaten(4)): each hit lowers his power meter;
-// none of his attacks is in this class's code [inference: the agent's attack state with the clips
-// the level gives it, and the level's script]. While the script has given him hit animations, a
-// hit only counts, lowers the meter and plays one (HandlePandaKingBossObjectEvent); without them a
-// hit goes the agent's way (hurt, or defeated at no hits left).
+// The Panda King, the boss of Fire in the Sky. The level's script runs his attacks and gives him the hit
+// animations with which he only shakes off a blow (HandlePandaKingBossObjectEvent).
 struct PandaKingBoss : Agent {
-    s32 hitCount;           // one more for each hit he takes with hit animations set; no C reads it, but it is script property 0x18E (read and set), so the level script can
-    Animation* hitAnimation; // the hit animations the script gives (SetPandaKingBossHitAnimations): the default, and a forehand cane hit's
-    Animation* altHitAnimation; // a backhand's
-    Animation* thirdHitAnimation; // the jump attack's
-    AnimationPlayer* hitPlayer; // the animation player of the hit it plays, stopped and cleared once its speed is 0 (UpdatePandaKingBoss)
-    s32 seesTarget;         // set by the level's script (property 0x48E); his sight test (CanPandaKingBossSeeTarget) gives it
+    s32 hitCount;           // the blows he has taken, read and reset by the level's script
+    Animation* hitAnimation; // what he plays when hit: by a cane swing
+    Animation* otherSwingHitAnimation; // by the swing the other way
+    Animation* jumpAttackHitAnimation; // by the jump attack
+    AnimationPlayer* hitPlayer;
+    s32 seesTarget;         // set by the level's script to send him at Sly
     u8 reserved[8];
 };
 
-// 0x0E, Murray, Sly's partner: the levels place him (as id 7, OBJECT_ID_PARTNER) in his four
-// levels, Murray's Big Gamble, The King of the Hill, At the Dog Track and A Desperate Race. The
-// friendly character a turret covers (Turret, StartTurret finds it as OBJECT_ID_PARTNER). The
-// level's script gives it a frame to go to (stateTarget) and the objects to be dealt with there
-// (objects); its sight test is whether any of them is left (HasAttachedSeekingTarget), so its
-// squad is alerted and it heads for the frame (CHASE, FACE_TARGET) only while one is, and
-// otherwise it goes back to its walk target
-// (RETURN). It never attacks. A hit defeats it unless Sly wears a lucky charm and the hit was not
-// the turret's own shot, and a marker of its state clip costs the player a life
-// (SEEK_MARKER_LOSE_LIFE, HandleMurrayNotification).
-#define MURRAY_OBJECT_CAPACITY 4
+// Murray, Sly's partner, on foot in Murray's Big Gamble and The King of the Hill, where Sly covers him
+// from a turret. He walks the way the level's script gives him. When enemies come out the script adds
+// them to his threats, and he runs to a cover spot until they are gone. A hit is the end of him unless
+// Sly wears a lucky charm; one of Sly's own shots always is.
+#define MURRAY_THREAT_CAPACITY 4
 struct Murray : Agent {
-    s32 objectCount;        // the number of objects (AddMurrayObject)
-    Agent* objects[MURRAY_OBJECT_CAPACITY];      // the objects to be dealt with at stateTarget (a script built-in adds them)
-    BaseObject* walkTarget; // a frame (TransformObject) RETURN heads for and IDLE faces along (script property)
-    BaseObject* stateTarget; // a frame (TransformObject) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
-    Turret* partner;        // the turret that covers it (StartTurret); leaving HURT calls its finishHit
-    s32 hitKind;            // the HitKind of the last hit it took (ApplyHitToMurray): HIT_KIND_SINK picks the alternate clips
-    s32 hitByTurretShot;    // set when the last hit was a HIT_KIND_KNOCKBACK from the partner's pool
-    Animation* defeatClip;  // clip 0x16C
-    Animation* hurtClip;    // clip 0x16D
-    Animation* defeatClipSink; // clip 0x16A, the defeat clip after a HIT_KIND_SINK
-    Animation* hurtClipSink; // clip 0x16B, the hurt clip after a HIT_KIND_SINK
+    s32 threatCount;
+    Agent* threats[MURRAY_THREAT_CAPACITY];
+    BaseObject* walkTarget; // where he walks to while no threat is near
+    BaseObject* coverSpot;  // where he waits while one is
+    Turret* turret;         // the turret that covers him
+    s32 hitKind;            // the HitKind of his last hit
+    s32 hitByTurretShot;    // set when it was one of Sly's shots
+    Animation* defeatClip;
+    Animation* hurtClip;
+    Animation* defeatClipSink; // the same for a HIT_KIND_SINK
+    Animation* hurtClipSink;
     u8 reserved[8];
 };
 
@@ -1095,48 +1083,47 @@ struct BombRooster : ChickenHuntAgent {
     u8 reserved[8];
 };
 
-// An entry of Mz. Ruby's table syncedPlayers (AddMzRubyBossSyncedPlayer adds one): an animation
-// player and the number of beats its animation spans, whose speed SyncMzRubyBossPlayersToBeat keeps
-// on her beat.
+// A clip that Mz. Ruby's clock keeps on the beat.
 struct BeatSyncedPlayer {
     AnimationPlayer* player;
-    s32 beats;
+    s32 beats;              // how many beats one loop of its clip lasts
 };
 
-// 0x13, Mz. Ruby, the boss of episode 3 (MarkBossBeaten(3)): counts beats at a tempo
-// (UpdateMzRubyBoss) and sends notes to arrive on them, for her dodge collider to judge Sly's
-// presses against (JudgeMzRubyDodgeInput); her fight's stages are MZ_RUBY_STAGE_* (level_ids.h).
+// Mz. Ruby, the boss of Vicious Voodoo. Her fight is set to music: a beat clock runs with it, and her
+// timelines (mz_ruby_timeline.h) lay out on its beats the notes she casts at Sly, who dodges each with
+// its button. Each round of notes ends in a stage where she slams her tail down and can be hit
+// (MZ_RUBY_STAGE_*, level_ids.h).
 struct MzRubyBoss : Agent {
-    Animation* noteClips[MZ_RUBY_NOTE_COUNT]; // the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
-    Animation* castClip;    // the clip of the note just scheduled, played on her next attack in a cast stage
-    ObjectPool* notePools[MZ_RUBY_NOTE_COUNT]; // the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
-    MzRubyTimeline* pendingTimeline; // the timeline to start when the beat clock restarts
-    MzRubyTimeline* timeline; // the timeline she runs (EndMzRubyBossTimeline)
-    MzRubyDodgeCollider* dodgeCollider; // the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
-    s32 castNote;           // the MzRubyNote just scheduled
-    f32 castTime;           // the clock when it was scheduled
-    BaseObject* faceObject; // a frame (TransformObject) the level's script sets: she goes to it in states 12 and 13 and, in the intro and after a hit, faces along it
-    s32 callShown;          // set while her call is shown (MZ_RUBY_TIMELINE_CALL_START to CALL_END); no reader
-    StateGraph* walkerGraph; // the graph of her stage walker
-    StateWalker* walker;    // her stage walker (MZ_RUBY_STAGE_*); a script property
+    Animation* noteClips[MZ_RUBY_NOTE_COUNT]; // she casts each note with, by MzRubyNote
+    Animation* castClip;    // that of the note due, until she casts it
+    ObjectPool* notePools[MZ_RUBY_NOTE_COUNT]; // the projectiles of each note, by MzRubyNote
+    MzRubyTimeline* pendingTimeline; // starts with the next section of the music
+    MzRubyTimeline* timeline; // the timeline that runs
+    MzRubyDodgeCollider* dodgeCollider;
+    s32 castNote;           // the MzRubyNote she casts
+    f32 castTime;           // when it was due
+    BaseObject* standPoint; // the place the level's script gives her to stand at
+    s32 callShown;          // unused
+    StateGraph* walkerGraph;
+    StateWalker* walker;    // the stage of the fight
     u8 reserved1[4];
-    s32 tempo;              // the tempo in beats a minute (SetMzRubyBossTempo)
-    s32 responseDelayBeats; // the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
-    f32 responseDelaySeconds; // the same in seconds: the note's flight time
-    s32 syncedPlayerCount;  // the number of syncedPlayers (AddMzRubyBossSyncedPlayer)
-    BeatSyncedPlayer* syncedPlayers; // a table of 128 animation players kept on the beat (init)
-    s32 bar;                // the bars counted (four beats each)
-    s32 beat;               // the beats counted
-    s32 beatInBar;          // the beat in the bar, 0 to 3
-    f32 barPosition;        // the position in the bar, in beats
-    f32 lastBeatTime;       // the time of the last beat
-    f32 nextBeatTime;       // the time of the next beat
-    f32 beatLength;         // the beat length in use, in seconds
-    f32 pendingBeatLength;  // the beat length set, 60 over the tempo (taken at the bar)
+    s32 tempo;              // in beats a minute
+    s32 responseDelayBeats; // from a note cast to its answer
+    f32 responseDelaySeconds;
+    s32 syncedPlayerCount;
+    BeatSyncedPlayer* syncedPlayers; // the clips kept on the beat
+    s32 bar;                // the bars since the music's section began
+    s32 beat;               // the beats since then
+    s32 beatInBar;          // 0 to 3
+    f32 barPosition;        // the time in the bar, in beats
+    f32 lastBeatTime;
+    f32 nextBeatTime;
+    f32 beatLength;         // in seconds
+    f32 pendingBeatLength;  // that of the tempo set, taken at the next bar
     u8 reserved2[4];
-    s32 slamGate;           // its MzRubySlamGate
-    s32 ringAnchorCount;    // the number of ringAnchors
-    RingAnchor* ringAnchors; // the burn ring's anchors (a copy of g_mzRubyBossRingAnchors)
+    s32 slamGate;           // MzRubySlamGate
+    s32 ringAnchorCount;
+    RingAnchor* ringAnchors; // the parts of her the burn ring goes around
 };
 
 enum HoverBlasterState {
@@ -1432,83 +1419,77 @@ struct TurretVan : Vehicle {
     PlacedObject* pathFrameObject; // carried along the path with the van, level with it
 };
 
-// 0x1B, the jetpack Sly flies in Clockwerk's fight (clockwerk_boss.cpp; the "Invert Jet Pack"
-// option, GAME_OPTION_INVERT_JET_PACK, turns its stick's y round): held at an anchor point that
-// the stick steers about a frame the level moves, it aims a reticle about an object of the level [inference: Clockwerk] and takes a hit
-// with a Lucky Charm (JETPACK_MODE_CHARM_HIT) or drops Sly (JETPACK_MODE_FALL) without one.
-struct Jetpack : Controllable {
-    s32 mode;               // its JetpackMode (SetJetpackMode)
-    f32 modeStartTime;      // the clock when the mode was set
-    AnimationPlayer* modeAnimPlayer; // the player of the mode's clip (a speed of 0 ends a charm hit at once)
-    f32 heading;            // the angle about z targetRot takes outside modes 2 to 4 (ControlJetpack); no C writes it
-    Mat3 targetRot;         // the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
-    ObjectPool* shotPool;   // an object pool (ObjectPool; link 0x45D, found by id alone): StartJetpack makes aimFrame its target's frame (ObjectPoolTarget::frameObject, 0xE0) and ControlJetpack sets its target point (0xF0) to the reticle's point in that frame, as AimTurret does for the turret's pool [inference: the pool of the jetpack's shots; the class from the layout and use of that record]
-    StateGraph* stateGraph; // the graph of the walker (level data)
-    StateWalker* stateWalker; // the state walker Square moves between its two pairs of keys (ControlJetpack)
-    BaseObject* unreadLink; // link 0x461 (g_jetpackLinks); never read
-    PlacedObject* aimFrame; // the object whose frame the reticle's aim is in, and shotPool's target frame; the jetpack faces it
-    PlacedObject* aimTargetObject; // the object the reticle's aim window centers on, taken into aimFrame's frame (ControlJetpack)
-    PlacedObject* anchorFrame; // the object whose frame the anchor point and the lean are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
-    BaseObject* unreadLinks[2]; // links 0x465 and 0x466 (g_jetpackLinks); never read
-    PlacedObject* turnedParts[2]; // the two objects ControlJetpack turns toward the reticle's point [inference: its two rocket launchers]
-    PlacedObject* thirdTurnedPart; // a third, turned toward that point in its attachment's frame unless it has an orientation attachment (ControlJetpack)
-    PlacedObject* followTarget; // an object g_jetpackLinks links (ResolveObjectLinks): what follower follows (StartJetpack)
-    f32 restWeight;         // the lean blend's items (BLEND_WEIGHT_STRIDE apart, as BlendItemSlot): the rest clip's weight
-    Animation* restClip;    // the rest clip (g_jetpackLinks)
-    u8 reserved3[4];
-    f32 negXWeight;         // the weight of the clip for a negative side lean (leanX, from the velocity along anchorFrame's y; UpdateJetpack)
-    Animation* negXClip;
-    u8 reserved4[4];
-    f32 posXWeight;         // the weight of the clip for a positive side lean
-    Animation* posXClip;
-    u8 reserved5[4];
-    f32 negYWeight;         // the weight of the clip for a negative vertical lean (leanY, from the velocity along anchorFrame's z)
-    Animation* negYClip;
-    u8 reserved6[4];
-    f32 posYWeight;         // the weight of the clip for a positive vertical lean
-    Animation* posYClip;
-    u8 reserved7[4];
-    BlendAnimation* leanBlend; // the clip of JETPACK_MODE_FLY, the blend StartJetpack builds of the five lean clips; the clips of modes 1, 3 and 4 follow (SetJetpackMode)
-    Animation* unusedModeAnim; // the clip of JETPACK_MODE_UNUSED, which no C enters
-    Animation* charmHitAnim; // the clip of JETPACK_MODE_CHARM_HIT
-    Animation* fallAnim;    // the clip of JETPACK_MODE_FALL
-    s32 pulseActive;        // the hurt flash: set by a hit with a Lucky Charm (ApplyHitToJetpack), cleared 2 s after the hit clip ends (UpdateJetpack); immune to hits while set
-    f32 pulseStartTime;     // the clock at the hit, the phase of the flash's pulse (ApplyJetpackHurtTint)
-    f32 pulseFadeStart;     // the clock when the hit clip ended, from which the flash fades; FLT_MAX while it runs (SetJetpackMode)
-    f32 recoverPressTime;    // the clock when Cross was last pressed in JETPACK_MODE_CHARM_HIT (ControlJetpack)
-    s32 pressArmed;         // set between the mode clip's events 0x15E and 0x15F (HandleJetpackNotification): a Cross press within g_jetpackRecoverPressWindow then ends the charm hit
-    PlacedObject* playerFrameObject; // the object whose frame Sly takes when the fall releases him, then taken out of the world (UpdateJetpack)
-    PlacedObject* follower; // an object that follows followTarget in position and rotation, and the jetpack itself in mode 4 (SetFollowObjects in StartJetpack, SetJetpackMode)
-    f32 aimX;               // the reticle's place along aimFrame's y, in the units of g_jetpackAimMapY, eased by aimRateX (ControlJetpack)
-    f32 aimY;               // its place along aimFrame's z (g_jetpackAimMapZ), eased by aimRateY
-    f32 aimRateX;           // the rate of aimX
-    f32 aimRateY;           // the rate of aimY
-    f32 steerX;             // the anchor's place on g_jetpackAnchorSideCurve, -1 to 1, eased by steerRateX from the stick's x (ControlJetpack); a script property (0x47E)
-    f32 steerY;             // its place on g_jetpackAnchorVerticalCurve, from the stick's y; a script property (0x47F)
-    f32 steerRateX;         // the rate of steerX
-    f32 steerRateY;         // the rate of steerY
-    s32 fallReleasePending; // set at the fall clip's event 0x467; UpdateJetpack then hands Sly back to the player, falling
+// The clips a flying jetpack's lean is blended from (Jetpack::leanItems).
+enum JetpackLeanClip {
+    JETPACK_LEAN_REST = 0,
+    JETPACK_LEAN_LEFT = 1,
+    JETPACK_LEAN_RIGHT = 2,
+    JETPACK_LEAN_UP = 3,
+    JETPACK_LEAN_DOWN = 4,
+    JETPACK_LEAN_CLIP_COUNT = 5
 };
 
-// 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat
-// (JudgeMzRubyDodgeInput) and plays the dodge of each button [inference: each button a dodge, as
-// the fight plays].
+// The jetpack Sly fights the flying Clockwerk with. The level moves a frame along behind Clockwerk;
+// the stick steers the jetpack about that frame and moves its reticle about Clockwerk, and Square fires
+// its two rocket launchers in turn. A hit costs a lucky charm or, without one, drops Sly.
+struct Jetpack : Controllable {
+    s32 mode;               // JetpackMode
+    f32 modeStartTime;
+    AnimationPlayer* modeAnimPlayer; // plays the mode's clip
+    f32 heading;            // the way it faces when Sly does not fly it
+    Mat3 targetRot;         // the rotation it turns toward
+    ObjectPool* rocketPool; // the homing rockets it fires
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // fires the launchers in turn (JETPACK_KEY_*)
+    BaseObject* flightPathObject; // unused
+    PlacedObject* aimFrame; // the object it faces, in whose frame the reticle moves
+    PlacedObject* reticleCenterObject; // the object the reticle stays about
+    PlacedObject* anchorFrame; // the frame it flies about
+    BaseObject* flameSpawners[2]; // unused
+    PlacedObject* rocketLaunchers[2]; // left and right, turned to the reticle
+    PlacedObject* slyHead;  // turned to the reticle as well
+    PlacedObject* packMount; // the part of Sly the pack hangs on
+    BlendItemSlot leanItems[JETPACK_LEAN_CLIP_COUNT];
+    BlendAnimation* leanBlend; // the clip of JETPACK_MODE_FLY
+    Animation* unusedModeAnim; // that of JETPACK_MODE_UNUSED
+    Animation* charmHitAnim; // that of JETPACK_MODE_CHARM_HIT
+    Animation* fallAnim;    // that of JETPACK_MODE_FALL
+    s32 pulseActive;        // set while it flashes red after a hit; it takes no other hit until then
+    f32 pulseStartTime;     // when the flash began
+    f32 pulseFadeStart;     // when the hit's clip ended, from which the flash fades
+    f32 recoverPressTime;   // when Cross was last pressed during a hit
+    s32 pressArmed;         // set while a press of Cross ends the hit early
+    PlacedObject* playerFrameObject; // Sly's body on the jetpack, from which he falls
+    PlacedObject* pack;     // the model of the jetpack itself
+    f32 aimX;               // the reticle's place in aimFrame, in units of its reach (g_jetpackAimMapY)
+    f32 aimY;               // (g_jetpackAimMapZ)
+    f32 aimRateX;           // its speed
+    f32 aimRateY;
+    f32 steerX;             // the jetpack's place about anchorFrame, -1 to 1 (g_jetpackAnchorSideCurve)
+    f32 steerY;             // (g_jetpackAnchorVerticalCurve)
+    f32 steerRateX;         // its speed
+    f32 steerRateY;
+    s32 fallReleasePending; // set as the fall's clip lets Sly go
+};
+
+// The dodge collider that Mz. Ruby's fight puts in Sly's place while he rides and answers her notes:
+// it judges each press against the beat and plays the dodge (JudgeMzRubyDodgeInput).
 #define MZ_RUBY_EXPECTED_PRESS_CAPACITY 8
 struct MzRubyDodgeCollider : Controllable {
     StateGraph* walkerGraph;
-    StateWalker* walker;
-    TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note's projectile flies to, by MzRubyNote
-    PlayerCommandQueue* commandQueue; // the entry queue it binds to the player (JudgeMzRubyDodgeInput)
-    s32 nextEntry;          // the index of the entry being judged
-    s32 entryCount;         // the number of entries held
-    MzRubyExpectedPress entries[MZ_RUBY_EXPECTED_PRESS_CAPACITY]; // the presses expected, entryCount of them, nextEntry the next (the control method, JudgeMzRubyDodgeInput)
-    f32 pressBeat;          // the beat position of the press
-    s32 pressedNote;        // the MzRubyNote pressed
-    TransformObject* frameAnchor; // the transform the collider and Sly are held on
-    s32 judging;            // set while presses are judged
-    f32 timingWindowBeats;  // the width of the window around a beat, in beats (g_mzRubyTimingWindowRange)
-    s32 charmSpent;         // set when a Lucky Charm took a missed note; immune until the response ends
-    MzRubyBoss* boss;       // Mz. Ruby
+    StateWalker* walker;    // plays the dodges (MZ_RUBY_DODGE_STATE_*)
+    TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note flies to, by MzRubyNote
+    PlayerCommandQueue* commandQueue; // what Sly does after the jump of a Cross note
+    s32 nextEntry;          // the press expected next
+    s32 entryCount;
+    MzRubyExpectedPress entries[MZ_RUBY_EXPECTED_PRESS_CAPACITY];
+    f32 pressBeat;          // when Sly last pressed in time, in beats
+    s32 pressedNote;        // the MzRubyNote he pressed
+    TransformObject* frameAnchor; // where Sly is held: on Chumley's back, or on a spire
+    s32 judging;            // set while Sly may answer
+    f32 timingWindowBeats;  // the width of the window around a note's beat
+    s32 charmSpent;         // set once a lucky charm has taken a note, until the answer ends
+    MzRubyBoss* boss;
 };
 
 // 0x1D, the avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick

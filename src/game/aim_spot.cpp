@@ -1,29 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim spots (AimSpot) and the list they register in: InitAimSpotList sets the list
-// up, ClearAimSpotList empties it, and the class's methods add and remove themselves.
+// The aim spots, the points Sly's attacks are drawn to (AimSpot, transform_object.h), and the list of
+// those in the world.
 #include "common.h"
 #include "attack_kind.h"
 #include "transform_object.h"
+#include "functions/aim_spot.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
 #include "functions/oscillator.h"
 
-AimSpotList g_aimSpotList = {NULL};
+AimSpotList g_aimSpotList = { NULL };
 
-// Sets up the aim spot list, linked through each spot's link (AimSpot::link).
 void InitAimSpotList()
 {
     SetListLinkOffset(&g_aimSpotList.list, offsetof(AimSpot, link));
 }
 
-// Empties the aim spot list.
 void ClearAimSpotList()
 {
     ClearList(&g_aimSpotList.list);
 }
 
-// The init method of the aim spot: transform object init, answering to every attack but
-// the hook and the landing, with a radius of 25.
 void InitAimSpot(AimSpot* self)
 {
     InitTransformObject(self);
@@ -31,24 +28,22 @@ void InitAimSpot(AimSpot* self)
     self->radius = 25.0f;
 }
 
-// AimSpot's register method: registers the object and appends it to the class's list.
 void RegisterAimSpot(AimSpot* self)
 {
     RegisterObject(self);
     AppendToList(&g_aimSpotList.list, self);
 }
 
-// AimSpot's unregister method: unregisters the object and removes it from the class's list.
 void UnregisterAimSpot(AimSpot* self)
 {
     UnregisterObject(self);
     RemoveFromList(&g_aimSpotList.list, self);
 }
 
-// AimSpot's copy method: copies the object data but keeps its own list link.
-void CopyAimSpotData(AimSpot* self, AimSpot* src)
+// Copies the spot, keeping its own link in the list.
+void CopyAimSpot(AimSpot* self, AimSpot* src)
 {
-    AimSpotLink savedLink = self->link;
+    AimSpotLink link = self->link;
     CopyObjectData(self, src);
-    self->link = savedLink;
+    self->link = link;
 }

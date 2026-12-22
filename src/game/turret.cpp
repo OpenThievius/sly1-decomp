@@ -79,7 +79,7 @@ void StartTurret(Turret* self)
     if (murray) {
         self->covered = murray;
         self->coveredAgent = murray;
-        murray->partner = self;
+        murray->turret = self;
         self->collector.pickupReachObject = murray;
         self->collector.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_ANCHOR_ID, murray);
         for (s32 i = 0; i < CHARM_DISPLAY_COUNT; i++) {

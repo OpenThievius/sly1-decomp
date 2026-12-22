@@ -18,25 +18,25 @@ struct ScaledTransform;
 struct Vec4;
 
 void InitMuggshotBoss(MuggshotBoss* self);
-void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader);
+void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* stream);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossBurnRing(DeferredRequest* request);
 void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform);
 Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders, ColliderSpan* hitOut, f32 range);
-s32 IsMuggshotBossBlocker(void* boss, Collider* node);
+s32 IsMuggshotBossBlocker(void* boss, Collider* collider);
 s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end);
 s32 CanMuggshotBossAttackTarget(MuggshotBoss* self);
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self);
-void EnterMuggshotBossState(MuggshotBoss* self, s32 evt, Animation* arg);
+void EnterMuggshotBossState(MuggshotBoss* self, s32 state, Animation* clip);
 s32 ChooseMuggshotBossState(MuggshotBoss* self);
 void AdvanceMuggshotBossPhase(MuggshotBoss* self);
 void UpdateMuggshotBoss(MuggshotBoss* self, f32 dt);
 void ShowMuggshotBossBar(MuggshotBoss* self);
 void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag);
 void UpdateMuggshotBossState(MuggshotBoss* self);
-void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode);
-void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectNotice* message);
-void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut);
+void LeaveMuggshotBossState(MuggshotBoss* self, s32 nextState);
+void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* notice);
+void GetMuggshotBossAssistFactor(MuggshotBoss* self, f32* factorOut);
 
 #include <object_link.h>
 #include <ring_params.h>
@@ -44,9 +44,9 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut);
 
 extern ObjectLink g_muggshotBossLoadLinks[];
 extern ObjectLink g_muggshotBossStartLinks[];
-extern s32 g_muggshotBossClipIds[];
+extern s32 g_muggshotBossPhaseEndClipIds[];
 extern RingAnchor g_muggshotBossRingAnchors[];
-extern s32 g_muggshotBossBlockerKinds[];
+extern s32 g_muggshotBossSeeThroughKinds[];
 extern f32 g_muggshotBossLineRadius;
 extern f32 g_muggshotBossAimLookaheadTime;
 extern f32 g_muggshotBossLeadTimeLimits[];
@@ -54,7 +54,8 @@ extern s32 g_muggshotBossPhaseEndStates[];
 extern s32 g_muggshotBossRetreatStages[];
 extern PaddedQuadratic g_muggshotBossPaceCurve;
 extern PaddedQuadratic g_muggshotBossAssistedPaceCurve;
-extern f32 g_muggshotBossTurnBlendCurve[];
+extern PaddedQuadratic g_muggshotBossTurnBlendCurve;
+extern f32 g_muggshotBossUnusedTime;
 extern f32 g_muggshotBossShotHeight;
 extern f32 g_muggshotBossShotRaise;
 

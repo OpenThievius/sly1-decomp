@@ -907,7 +907,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->pickups, offsetof(Pickup, link));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, offsetof(RatHole, holeLink));
-    SetListLinkOffset(&self->darts, offsetof(Dart, ownWords));
+    SetListLinkOffset(&self->darts, offsetof(Dart, dartLink));
     SetListLinkOffset(&self->spirePoints, offsetof(SpirePoint, link));
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
     SetListLinkOffset(&self->perchCurves, offsetof(PerchCurve, link));

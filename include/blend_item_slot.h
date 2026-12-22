@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// One clip of a blend (BuildCombinedBlendAnimation) and its weight, in an object that keeps an array of
-// them for its link table to fill.
+// An item of a blend animation: a clip and its weight (BuildCombinedBlendAnimation,
+// SetBlendItemWeights).
 #ifndef BLEND_ITEM_SLOT_H
 #define BLEND_ITEM_SLOT_H
 

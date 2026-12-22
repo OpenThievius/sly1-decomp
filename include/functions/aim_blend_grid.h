@@ -7,29 +7,29 @@
 #include "common.h"
 
 struct AimBlendGrid;
+struct AimGridCell;
 struct AimPlaneNode;
 struct AimSpot;
 struct BufferedStream;
-struct GridCell;
 struct PathCurveObject;
 struct Player;
 struct TransformObject;
 struct Vec4;
 
-void InitAimBlendGrid(AimBlendGrid* obj);
+void InitAimBlendGrid(AimBlendGrid* self);
 void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream);
 void StartAimBlendGrid(AimBlendGrid* self);
-void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Vec4* point);
-void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z);
-void DecodeAimBlendGridIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z);
-void SetAimBlendGridVector(AimBlendGrid* self, f32 x, f32 y, f32 z);
-void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z);
+void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point);
+void ComputeAimGridWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z);
+void DecodeAimGridPointIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z);
+void SetAimBlendGridRestCoord(AimBlendGrid* self, f32 x, f32 y, f32 z);
+void SetAimBlendGridOriginCoord(AimBlendGrid* self, f32 x, f32 y, f32 z);
 void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t);
-void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t);
-u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point);
-void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* out, GridCell** cellOut, f32* distOut);
-void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target);
-void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos);
+void PlaceFramePointInRootFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t);
+AimGridCell* FindAimGridCellAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point);
+void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCell** cellOut, f32* distOut);
+void PoseAimGridAtSpot(Player* self, AimBlendGrid* grid, AimSpot* target);
+void PoseAimGridAtClimbable(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos);
 extern s32 g_aimBlendGridMarkers[];
 extern s32 g_aimBlendGridRangeCounts[];
 extern s32 g_aimBlendGridRangeOffsets[];

@@ -13,7 +13,7 @@ void ClearAimSpotList();
 void InitAimSpot(AimSpot* self);
 void RegisterAimSpot(AimSpot* self);
 void UnregisterAimSpot(AimSpot* self);
-void CopyAimSpotData(AimSpot* self, AimSpot* src);
+void CopyAimSpot(AimSpot* self, AimSpot* src);
 
 #include <transform_object.h>
 

@@ -15,20 +15,19 @@ struct Vec4;
 void InitRaleighBoss(RaleighBoss* self);
 void StartRaleighBoss(RaleighBoss* self);
 PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
-void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride);
+void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip);
 s32 ChooseRaleighBossState(RaleighBoss* self);
 s32 CanRaleighBossSeeTarget(RaleighBoss* self);
 s32 CanRaleighBossAttackTarget(RaleighBoss* self);
 void LeapRaleighBossToPathPoint(RaleighBoss* self);
 void LandRaleighBossLeap(RaleighBoss* self);
-void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag);
+void UpdateRaleighBossGoal(RaleighBoss* self, s32 onEntry);
 void UpdateRaleighBossState(RaleighBoss* self);
-void ShowRaleighBossBar(void);
-s32 TestRaleighBossIgnoresContactExceptPlatforms(RaleighBoss* self, Collider* probe);
+void ShowRaleighBossBar(RaleighBoss* self);
+s32 TestRaleighBossIgnoresContact(RaleighBoss* self, Collider* other);
 
 #include <object_link.h>
 
 extern ObjectLink g_raleighBossLinks[];
-extern const f32 g_platformSearchStartDistance[];
 
 #endif

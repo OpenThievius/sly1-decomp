@@ -1629,7 +1629,7 @@ ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValu
     f32 y;
     f32 z;
     result = StoreScriptArgumentsVa(3, args, kinds, &x, &y, &z);
-    SetAimBlendGridVector(obj, x, y, z);
+    SetAimBlendGridRestCoord(obj, x, y, z);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1643,28 +1643,28 @@ ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, Scr
     f32 y;
     f32 z;
     result = StoreScriptArgumentsVa(3, args, kinds, &x, &y, &z);
-    SetAimBlendGridVectorFlagged(obj, x, y, z);
+    SetAimBlendGridOriginCoord(obj, x, y, z);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* args)
+ScriptValue ClearScriptDartShooterRange(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ResetCollectedItems(obj);
+    ClearDartShooterRange(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
 // The player or a rat that comes into range of the dart shooter.
-ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
+ScriptValue NoteScriptDartShooterObject(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     BaseObject* item;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &item);
-    RecordCollectedItem(obj, item);
+    NoteObjectInDartShooterRange(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2002,13 +2002,13 @@ ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, 
 }
 
 // Gives whether the agent was added to Murray's targets.
-ScriptValue AddScriptMurrayObject(Murray* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptMurrayThreat(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Agent* agent;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &agent);
-    SetScriptValueBool(&result, AddMurrayObject(obj, agent));
+    SetScriptValueBool(&result, AddMurrayThreat(obj, agent));
     return result;
 }
 
@@ -2020,7 +2020,7 @@ ScriptValue SetScriptRoboFalconPath(RoboFalcon* obj, s32 count, ScriptValue* arg
     PathCurveObject* path;
     f32 duration;
     result = StoreScriptArgumentsVa(2, args, kinds, &path, &duration);
-    BuildPathSpeedProfile(obj, path, duration);
+    SetRoboFalconPath(obj, path, duration);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2289,11 +2289,11 @@ ScriptValue RemoveScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, Scrip
     return result;
 }
 
-ScriptValue DecrementScriptMzRubyBossGauge(MzRubyBoss* obj, s32 count, ScriptValue* args)
+ScriptValue SkipScriptMzRubyBossFirstRound(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    DecrementMzRubyBossGauge(obj);
+    SkipMzRubyBossFirstRound(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2377,10 +2377,10 @@ ScriptValue SetScriptPandaKingBossHitAnimations(PandaKingBoss* obj, s32 count, S
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_OBJECT, ARG_OBJECT };
     Animation* hitAnimation;
-    Animation* altHitAnimation;
-    Animation* thirdHitAnimation;
-    result = StoreScriptArgumentsVa(3, args, kinds, &hitAnimation, &altHitAnimation, &thirdHitAnimation);
-    SetPandaKingBossHitAnimations(obj, hitAnimation, altHitAnimation, thirdHitAnimation);
+    Animation* otherSwingHitAnimation;
+    Animation* jumpAttackHitAnimation;
+    result = StoreScriptArgumentsVa(3, args, kinds, &hitAnimation, &otherSwingHitAnimation, &jumpAttackHitAnimation);
+    SetPandaKingBossHitAnimations(obj, hitAnimation, otherSwingHitAnimation, jumpAttackHitAnimation);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3467,7 +3467,7 @@ void RegisterObjectProperties()
     // CLASS_AIM_BLEND_GRID
     PROPERTY_1(ARG_ENUM | ENUM_AIM_BLEND_GRID_UNUSED, LOAD_FIELD(AimBlendGrid, unusedWordProperty));
     PROPERTY_1(ARG_ID, LOAD_FIELD(AimBlendGrid, rootObjectId));
-    PROPERTY_1(ARG_ID, LOAD_FIELD(AimBlendGrid, sampledObjectId));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(AimBlendGrid, aimedObjectId));
     PROPERTY_1(ARG_ENUM | ENUM_ATTACK_KIND, LOAD_FIELD(AimBlendGrid, attackMask));
     LOAD_CALL_PROPERTY(SetScriptAimBlendGridVector, 3);
     LOAD_CALL_PROPERTY(SetScriptAimBlendGridVectorFlagged, 3);
@@ -3475,13 +3475,13 @@ void RegisterObjectProperties()
     // CLASS_RAT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderRadius, 500.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderSpeed, 500.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderFrameStep, 15.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderFrameDistance, 15.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, fleeSpeed, 1000.0f);
-    // Bug: sets the wandering step again, not fleeFrameStep.
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderFrameStep, 15.0f);
+    // Bug: sets the wandering step again, not fleeFrameDistance.
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderFrameDistance, 15.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, neighborRadius, 3000.0f);
     FIELD_PROPERTY(ARG_FLOAT, Rat, idleTimeMin);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, upwardPush, 300.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, hopSpeed, 300.0f);
     PROPERTY_1(ARG_ENUM | ENUM_RAT_STATE, GET_FIELD(Rat, state));
     FIELD_PROPERTY(ARG_INT, Rat, coinDropCount);
     FIELD_PROPERTY(ARG_BOOL, Rat, coinDropSkipsAssist);
@@ -3549,19 +3549,19 @@ void RegisterObjectProperties()
     // CLASS_DART
     PROPERTY_2(ARG_ENUM | ENUM_DART_STATE, GET_FIELD(Dart, state), SET_FUNCTION(SetDartState));
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, flightSpeed, 2500.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, throwEventValue, 20.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, landEventValue, 30.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, fireEffectPercent, 20.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, landEffectPercent, 30.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, fadeOutTime, 1.5f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, delay, 10.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Dart, fadeDelay, 10.0f);
 
     // CLASS_DART_SHOOTER
-    PROPERTY_1(ARG_ID, LOAD_FIELD(DartShooter, templateId));
-    PROPERTY_2(ARG_INT, LOAD_FIELD(DartShooter, objectCount), DEFAULT_INT(5));
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, DartShooter, acquireDelay, 1.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, DartShooter, throwHeight, 20.0f);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddDartShooterItem));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ResetScriptCollectedItems, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, CollectScriptItem, 1);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(DartShooter, templateDartId));
+    PROPERTY_2(ARG_INT, LOAD_FIELD(DartShooter, dartCount), DEFAULT_INT(5));
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, DartShooter, fireDelay, 1.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, DartShooter, fireHeight, 20.0f);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddDartShooterRatId));
+    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptDartShooterRange, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, NoteScriptDartShooterObject, 1);
 
     // CLASS_EXPLOSIVE_SHOT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, ExplosiveShot, initialSpeed, 800.0f);
@@ -3646,31 +3646,31 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.springDamping);
 
     // CLASS_CARMELITA
-    PROPERTY_2(ARG_ID, SET_FUNCTION(FollowObjectById), LOAD_FIELD(Carmelita, followedObjectId));
+    PROPERTY_2(ARG_ID, SET_FUNCTION(PutCarmelitaInPerchZone), LOAD_FIELD(Carmelita, perchZoneId));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCurrentCarmelita, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptCurrentCarmelita, 0);
-    FIELD_PROPERTY(ARG_BOOL, Carmelita, voiceEnabled);
-    FIELD_PROPERTY(ARG_FLOAT, Carmelita, soundFarRange);
-    FIELD_PROPERTY(ARG_FLOAT, Carmelita, soundNearRange);
-    FIELD_PROPERTY(ARG_BOOL, Carmelita, stepHalted);
+    FIELD_PROPERTY(ARG_BOOL, Carmelita, barksEnabled);
+    FIELD_PROPERTY(ARG_FLOAT, Carmelita, barkFarRange);
+    FIELD_PROPERTY(ARG_FLOAT, Carmelita, barkNearRange);
+    FIELD_PROPERTY(ARG_BOOL, Carmelita, turningDisabled);
 
     // CLASS_CARMELITA_PERCH_ZONE
-    PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, anchorId));
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(CarmelitaPerchZone, anchor),
-        SET_FIELD(CarmelitaPerchZone, anchor));
-    PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, tuneObjectId));
-    PROPERTY_2(ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN, GET_FIELD(CarmelitaPerchZone, tuneObject),
-        SET_FIELD(CarmelitaPerchZone, tuneObject));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, perchId));
+    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(CarmelitaPerchZone, perch),
+        SET_FIELD(CarmelitaPerchZone, perch));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, attackPatternId));
+    PROPERTY_2(ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN, GET_FIELD(CarmelitaPerchZone, attackPattern),
+        SET_FIELD(CarmelitaPerchZone, attackPattern));
 
     // CLASS_CARMELITA_ATTACK_PATTERN
     FIELD_PROPERTY(ARG_ENUM | ENUM_ATTACK_PATTERN_PICK_MODE, CarmelitaAttackPattern, pickMode);
-    FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, launchInterval);
+    FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, shotInterval);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, flightTime);
     FIELD_PROPERTY(ARG_ENUM | ENUM_CARMELITA_SHOT_KIND, CarmelitaAttackPattern, shotKind);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, speedChangeFraction);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, endSpeedRatio);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, launchAngle);
-    FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, launchSpeed);
+    FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, riseSpeed);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, dropSpeed);
 
     // CLASS_OBJECT_POOL
@@ -3722,7 +3722,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, launchFrame));
 
     // CLASS_BEE
-    PROPERTY_3(ARG_ENUM | ENUM_BEE_MODE, GET_FIELD(Bee, mode), LOAD_FIELD(Bee, mode), DEFAULT_INT(BEE_MODE_LOOP));
+    PROPERTY_3(ARG_ENUM | ENUM_BEE_MODE, GET_FIELD(Bee, mode), LOAD_FIELD(Bee, mode), DEFAULT_INT(BEE_MODE_BUZZ));
     PROPERTY_3(ARG_ENUM | ENUM_BEE_STATE, GET_FIELD(Bee, startState), LOAD_FIELD(Bee, startState),
         DEFAULT_INT(BEE_STATE_FLY));
     PROPERTY_2(ARG_ENUM | ENUM_BEE_STATE, GET_FIELD(Bee, state), SET_FUNCTION(SetBeeState));
@@ -3730,15 +3730,15 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_PAIR, Bee, targetHeightRange);
     FIELD_PROPERTY(ARG_PAIR, Bee, tangentRadiusRange);
     FIELD_PROPERTY(ARG_PAIR, Bee, tangentHeightRange);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(Bee, swapKind));
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, swapTail, 0.8f);
-    FIELD_PROPERTY(ARG_PAIR, Bee, checkDelay);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, stepInterval, 0.02f);
-    FIELD_PROPERTY(ARG_PAIR, Bee, holdExtraRange);
-    FIELD_PROPERTY(ARG_PAIR, Bee, advanceDelayRange);
-    FIELD_PROPERTY(ARG_PAIR, Bee, wrapDelayRange);
-    FIELD_PROPERTY(ARG_PAIR, Bee, messageIntervalRange);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, triggerDistance, 300.0f);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(Bee, endFrameId));
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, endFrameShare, 0.8f);
+    FIELD_PROPERTY(ARG_PAIR, Bee, landingCheckDelayRange);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, flyFrameInterval, 0.02f);
+    FIELD_PROPERTY(ARG_PAIR, Bee, perchTimeRange);
+    FIELD_PROPERTY(ARG_PAIR, Bee, perchFrameDelayRange);
+    FIELD_PROPERTY(ARG_PAIR, Bee, perchRestDelayRange);
+    FIELD_PROPERTY(ARG_PAIR, Bee, spawnIntervalRange);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Bee, scareDistance, 300.0f);
     FIELD_PROPERTY(ARG_INT, Bee, coinDropCount);
     FIELD_PROPERTY(ARG_BOOL, Bee, coinDropSkipsAssist);
 
@@ -3822,7 +3822,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(MuggshotBoss, walker));
     FIELD_PROPERTY(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, MuggshotBoss, returnObject);
     CALLABLE_PROPERTY(ARG_FUNCTION, AdvanceScriptMuggshotBossPhase, 0);
-    PROPERTY_1(ARG_FLOAT, GET_FUNCTION(GetMuggshotBossLevelFactor));
+    PROPERTY_1(ARG_FLOAT, GET_FUNCTION(GetMuggshotBossAssistFactor));
 
     // CLASS_HOVER_BLASTER
     PROPERTY_2(ARG_ENUM | ENUM_HOVER_BLASTER_STATE, GET_FIELD(HoverBlaster, state),
@@ -3934,10 +3934,10 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointInsideFaceTreeObject, 1);
 
     // CLASS_MURRAY
-    CALLABLE_PROPERTY(ARG_BOOL, AddScriptMurrayObject, 1);
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(Murray, stateTarget),
-        SET_FUNCTION(SetMurrayStateTarget));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(Murray, walkTarget), SET_FUNCTION(SetMurrayTarget));
+    CALLABLE_PROPERTY(ARG_BOOL, AddScriptMurrayThreat, 1);
+    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(Murray, coverSpot),
+        SET_FUNCTION(SetMurrayCoverSpot));
+    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(Murray, walkTarget), SET_FUNCTION(SetMurrayWalkTarget));
 
     // CLASS_POINT_GRAPH_OBJECT
     PROPERTY_1(ARG_VECTOR, GET_FUNCTION(PickRandomPointOnPointGraph));
@@ -4007,11 +4007,11 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptMzRubyBossPendingTimeline, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, EndScriptMzRubyBossTimeline, 0);
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(MzRubyBoss, walker));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(MzRubyBoss, faceObject),
-        SET_FIELD(MzRubyBoss, faceObject));
+    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(MzRubyBoss, standPoint),
+        SET_FIELD(MzRubyBoss, standPoint));
     CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptMzRubyBossSyncedPlayer, 2);
     CALLABLE_PROPERTY(ARG_FUNCTION, RemoveScriptMzRubyBossSyncedPlayer, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, DecrementScriptMzRubyBossGauge, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, SkipScriptMzRubyBossFirstRound, 0);
 
     // CLASS_MZ_RUBY_DODGE_COLLIDER
     PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(MzRubyDodgeCollider, frameAnchor),
