@@ -114,7 +114,7 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/address_check.py [--version eu] [--own]` | builds the game as the Makefile does, with `COMPILE` set to `matching/tools/exact_compile.py`, into `matching/build/game/<version>/`, and checks it against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, no word holds a retail function's address as a plain number, and every function outside `src/asm/` is retail's code unless `matching/config/other_code.tsv` gives the reason (AGENTS.md, "Rules"); prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
 | `make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us` | the game's build with retail's assemblers (the short-loop and volatile-slot rewrites alone), as `address_check.py` runs it |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
-| `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
+| `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/` and the SDK's `ee/lib` archives in a tree of `SLY1_TOOLCHAIN`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |
 | `python3 matching/tools/tables.py [--check]` | the remaining function-pointer tables, with members and installers (requires `matching/asm/us/`) |
 | `python3 -m unittest discover -s matching/tests -t matching/tests` | unit tests for the matching tools (CI) |

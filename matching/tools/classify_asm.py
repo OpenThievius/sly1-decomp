@@ -244,7 +244,7 @@ def sdk_assembly(funcs):
 
     The member's code is compared with retail's word for word, apart from the fields its
     relocations fill in. Only the .S or .c of the source is used: no code, name or header of the
-    archive is taken.
+    archive is taken. Without the archives the tables would lose rows, so that is an error.
     """
     import subprocess
     import tempfile
@@ -261,7 +261,8 @@ def sdk_assembly(funcs):
     for archive in ARCHIVES:
         path = next((t / "ee" / "lib" / archive for t in trees if (t / "ee" / "lib" / archive).exists()), None)
         if path is None:
-            continue
+            raise SystemExit("error: no tree of the toolchain holds ee/lib/%s, which the tables rest on: add the "
+                             "SDK's ee/gcc folder to SLY1_TOOLCHAIN, after the others (docs/TOOLCHAIN.md)" % archive)
         with tempfile.TemporaryDirectory(prefix="sly1-sdk-") as tmp:
             subprocess.run([build.tool("ar"), "x", str(path)], cwd=tmp, check=True)
             for member in sorted(Path(tmp).glob("*.o")):
