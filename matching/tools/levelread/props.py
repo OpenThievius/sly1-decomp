@@ -3,8 +3,8 @@
 
 FillObjectPropertyTable (src/game/object_host_functions.cpp) fills the 1,179 descriptors of
 g_objectPropertyDescriptors at startup; this module parses that function's statements, resolving
-the enum names they use (ARG_*, PROP_*, CLASS_*) from include/property_descriptor.h and
-include/class_id.h. A level names a descriptor by its index in the table (ReadPropertyRecords),
+the enum names they use (ARG_*, PROP_*, CLASS_*, ...) from the headers that file includes and from
+the file itself. A level names a descriptor by its index in the table (ReadPropertyRecords),
 and ApplyPropertyRecord (src/game/pose_source.cpp) reads the value as the descriptor's flags and
 type say. The class registry g_classPropertyLists (src/game/property_registry.cpp) gives each
 class's descriptors, from which ApplyObjectClassDefaults applies the PROP_CLASS_DEFAULT ones.
@@ -23,7 +23,6 @@ CLASS_LIST_COUNT = 148
 _ROOT = paths.ROOT
 _HOST_FUNCTIONS = _ROOT / "src" / "game" / "object_host_functions.cpp"
 _REGISTRY = _ROOT / "src" / "game" / "property_registry.cpp"
-_HEADERS = (_ROOT / "include" / "property_descriptor.h", _ROOT / "include" / "class_id.h")
 
 
 class Descriptor:
@@ -61,6 +60,7 @@ class Descriptor:
 _COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 _ENUM = re.compile(r"\benum\s+\w*\s*\{(.*?)\}", re.S)
 _ENUM_ITEM = re.compile(r"^\s*(\w+)\s*(?:=\s*(.+?))?\s*$", re.S)
+_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 _SAFE_EXPR = re.compile(r"^[\s0-9a-fA-FxX+\-|&()<>~*]*$")
 
 
@@ -90,28 +90,44 @@ def _s32(v):
 _ENUMS = None
 
 
+def _with_includes(path, seen):
+    """The text of `path` and of every header of include/ it includes, each once, included first."""
+    if path in seen or not path.exists():
+        return []
+    seen.add(path)
+    text = path.read_text()
+    out = []
+    for name in _INCLUDE.findall(text):
+        out += _with_includes(_ROOT / "include" / name, seen)
+    return out + [_COMMENT.sub("", text)]
+
+
 def enums():
-    """{name: value} of every enumerator in the headers the descriptors use."""
+    """{name: value} of every enumerator the descriptors' source can see. One whose value takes more
+    than integers and other enumerators (a macro, an offsetof) is left out, with those counted from it."""
     global _ENUMS
     if _ENUMS is None:
         names = {}
-        for path in _HEADERS:
-            text = _COMMENT.sub("", path.read_text())
+        for text in _with_includes(_HOST_FUNCTIONS, set()):
             for body in _ENUM.findall(text):
                 last = -1
                 for item in body.split(","):
-                    if not item.strip():
-                        continue
                     m = _ENUM_ITEM.match(item)
                     if not m:
-                        raise ValueError("%s: enumerator %r" % (path.name, item))
-                    last = _c_int_expr(m.group(2), names) if m.group(2) else last + 1
+                        continue
+                    try:
+                        last = _c_int_expr(m.group(2), names) if m.group(2) else last + 1
+                    except (ValueError, SyntaxError, TypeError):
+                        last = None
+                        continue
                     names[m.group(1)] = last
         _ENUMS = names
     return _ENUMS
 
 
 _FIELDS = ("type", "flags", "getter", "method", "putter", "offset", "target", "intValue", "floatValue")
+# The other names of a union's word.
+_UNION_NAMES = {"argCount": "putter"}
 _ASSIGN = re.compile(r"^((?:p->\w+\s*=\s*)+)(.+)$", re.S)
 _FUNC_OPERAND = re.compile(r"^\((?:sptr|PropertyTarget)\)\s*(\w+)$")
 _OFFSETOF = re.compile(r"^offsetof\(\s*(\w+)\s*,\s*([\w.\[\]]+)\s*\)$")
@@ -176,9 +192,10 @@ def descriptors():
         if cur is None:
             cur = Descriptor(len(out))
         rhs = m.group(2).strip()
-        for field in re.findall(r"p->(\w+)", m.group(1)):
+        for name in re.findall(r"p->(\w+)", m.group(1)):
+            field = _UNION_NAMES.get(name, name)
             if field not in _FIELDS:
-                raise ValueError("FillObjectPropertyTable: field %s in %r" % (field, stmt))
+                raise ValueError("FillObjectPropertyTable: field %s in %r" % (name, stmt))
             value = _operand(field, rhs, names)
             if field in ("intValue", "floatValue"):
                 cur.value = value
