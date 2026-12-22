@@ -462,7 +462,10 @@ def main(argv=None):
             live, n_sets = lreg_flow(part)
     prio = {int(k): int(v) for k, v in (x.split("=") for x in args.prio or [])}
     bad = 0
-    for b, r in replay_function(sched, comb, live, n_sets, prio):
+    replays = replay_function(sched, comb, live, n_sets, prio)
+    if args.alloc and len(replays) != 1:
+        raise SystemExit("--alloc needs a function of one block: %s has %d" % (args.func, len(replays)))
+    for b, r in replays:
         if args.block and b.number not in args.block:
             continue
         if args.check or not (args.order or args.trace):
@@ -478,7 +481,7 @@ def main(argv=None):
     if args.alloc:
         lt = regalloc.function_part((folder / "unit.ii.lreg").read_text(errors="replace"), args.func)
         gt = regalloc.function_part((folder / "unit.ii.greg").read_text(errors="replace"), args.func)
-        (b, r), = replay_function(sched, comb, live, n_sets, prio)
+        (b, r), = replays
         placed, m = allocate_after([u for c, u in r.out], lt, gt)
         for x in args.alloc:
             print("pseudo %d: local %s, final %s" % (x, regalloc.reg_name(placed[x]) if x in placed else "-",
