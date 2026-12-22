@@ -2302,7 +2302,7 @@ ScriptValue AddScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* s
     return DispatchScriptObjectProperty(count, args, scope, SCRIPT_PROPERTY_ADD);
 }
 
-// Script built-in: sets an extra property of an object.
+// Script built-in: sets a custom property of an object.
 ScriptValue SetScriptCustomObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return DispatchScriptObjectProperty(count, args, scope, SCRIPT_PROPERTY_SET_EXTRA);

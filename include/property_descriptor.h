@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which
-// RegisterObjectProperties fills at startup (src/game/object_host_functions.cpp).
-// ApplyPropertyRecord reads a value of the record's type from a stream and stores it in the object
-// at the record's offset, or hands it to the record's setter; ApplyObjectClassDefaults applies the
-// records flagged 0x800 from the four bytes at +8.
+// The descriptors of the properties that scripts read and write and level files load
+// (g_objectPropertyDescriptors, by ObjectProperty) and the lists of them each class has.
 #ifndef PROPERTY_DESCRIPTOR_H
 #define PROPERTY_DESCRIPTOR_H
 
@@ -11,105 +8,100 @@
 
 struct ScriptValue;
 
-// Returns the object that holds a property's field (PropertyDescriptor::target).
-typedef void* (*PropertyTarget)(void* obj, s32 one);
+// Returns the object that holds a property's field; forWrite is set when the caller will change it.
+typedef void* (*PropertyTarget)(void* obj, s32 forWrite);
 
-// A property's type (PropertyDescriptor::type), which is also the kind StoreScriptArguments
-// reads a script argument as (a descriptor's first word serves as its one-entry kind array): it
-// converts or copies by kind and never checks the value's tag. A kind array's 0 past its arguments is padding.
+// The kind of a property's value (PropertyDescriptor::type) and of a script function's argument
+// (StoreScriptArguments).
 enum ScriptArgKind {
-    ARG_BOOL = 0,           // the value's word
-    ARG_FLOAT = 1,          // converted to a float
-    ARG_VECTOR = 2,         // a 16-byte vector (tag 0x16), copied from the payload
-    ARG_VECTOR4 = 3,      // four floats as loaded (ApplyPropertyRecord) [inference: no reader names it]
-    ARG_MATRIX = 4,         // a 3x3 matrix, copied from the payload (loaded as three angles)
-    ARG_INT = 5,            // converted to an int (as are 6..8, 14..17 and 0x14)
-    ARG_ID = 6,             // an object or event id
-    ARG_CLASS_KIND = 7,     // a class kind (IsObjectOfKind)
-    ARG_QUADRATIC = 9,      // three curve coefficients in 16 bytes (tag 0x18), copied from the payload: SetAimYawCurve, SetPositionSpring, BlendQuad fields
-    ARG_PAIR = 10,          // two floats, copied from the payload
-    ARG_TRIPLE = 11,        // three floats, copied from the payload
-    ARG_RAMP_PROFILE = 12,  // a RampProfile's four floats, loaded only (SetPositionRamp, SetRotationRamp, Camera::fieldOfViewRamp); scripts' reads and writes fall to the default case
-    ARG_COLOR = 13,          // no script value; a raw word when loaded
-    ARG_SOUND_ID = 14,      // a sound id
-    ARG_LEVEL = 15,         // a level index (the save-progress queries) [inference]
-    ARG_FUNCTION = 18,      // a script function's result, whatever it gives (the PROP_CALLABLE entries) [inference]
-    ARG_PROPERTY_ID = 0x14, // an extra property's id
-    ARG_ENUM = 0x1000,      // a flag or message word, the value's word; the low bits tell which set [inference]
-    ARG_OBJECT = 0x2000,    // an object pointer, the value's word; the low bits are the object's class id
-    ARG_LIST = -0x7FFFFFFF - 1 // the sign bit: a list of the kind in the other bits, which the getter fills
+    ARG_BOOL = 0,
+    ARG_FLOAT = 1,
+    ARG_VECTOR = 2,         // a Vec4, three floats in a level file
+    ARG_VECTOR4 = 3,        // four floats, loaded only
+    ARG_MATRIX = 4,         // a Mat3, three angles in a level file
+    ARG_INT = 5,
+    ARG_ID = 6,             // an object's or event's id, or another key
+    ARG_CLASS_KIND = 7,     // a ClassId
+    ARG_QUADRATIC = 9,      // the three coefficients of a quadratic curve, 16 bytes
+    ARG_PAIR = 10,          // two floats, mostly a range
+    ARG_TRIPLE = 11,        // three floats
+    ARG_RAMP_PROFILE = 12,  // a RampProfile, loaded only
+    ARG_COLOR = 13,         // an Rgba, loaded only
+    ARG_SOUND_ID = 14,
+    ARG_LEVEL = 15,         // a level's id
+    ARG_FUNCTION = 18,      // a script function that returns nothing
+    ARG_PROPERTY_ID = 0x14, // a custom property's id
+    ARG_ENUM = 0x1000,      // a value or flags of an enumeration, which the low bits name (ScriptEnumKind)
+    ARG_OBJECT = 0x2000,    // a pointer to an object of the class in the low bits, a ClassId
+    ARG_LIST = -0x7FFFFFFF - 1 // the sign bit: a list of values of the kind in the other bits
 };
 
-// PropertyDescriptor::flags: how scripts read the property, how they write it, how a level file's
-// record loads it (ApplyPropertyRecord), and where its field lives.
+// PropertyDescriptor::flags: how scripts read the property (GET), how they write it (SET), how a
+// level file's record loads it (LOAD), and where its field is. Without FIELD or FUNCTION the access
+// goes through the method at an offset in the object's class descriptor.
 enum PropertyFlag {
-    PROP_CALLABLE = 0x1,        // reading gives a host function (tag 0x21, ScriptHostCall) binding method to the object (argCount arguments)
-    PROP_GET_FIELD = 0x2,       // reading loads the field at getter's offset
-    PROP_GET_FUNCTION = 0x4,    // reading calls getter as a function (otherwise a method slot at getter)
-    PROP_SET_FIELD = 0x10,      // writing stores at putter's offset
-    PROP_SET_FUNCTION = 0x20,   // writing calls putter as a function (otherwise a method slot at putter)
-    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name setPosition, setRotation, setSpin and a pickup's setState; WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
-    PROP_LOAD_FIELD = 0x80,     // loading stores at offset
-    PROP_LOAD_FUNCTION = 0x100, // loading calls offset as a function (otherwise a method slot at offset)
-    PROP_LOAD_CALL = 0x400,     // loading reads argCount values and calls setter as a script function
-    PROP_CLASS_DEFAULT = 0x800, // a class default: value applied by ApplyObjectClassDefaults
-    PROP_IN_TARGET = 0x1000     // the field is in the object target gives, not in the object itself
+    PROP_CALLABLE = 0x1,        // reading gives a function the script can call: method on the object
+    PROP_GET_FIELD = 0x2,       // getter is the field's offset
+    PROP_GET_FUNCTION = 0x4,    // getter is a function
+    PROP_SET_FIELD = 0x10,      // putter is the field's offset
+    PROP_SET_FUNCTION = 0x20,   // putter is a function
+    PROP_SET_METHOD = 0x40,     // putter is a method slot's offset
+    PROP_LOAD_FIELD = 0x80,     // offset is the field's
+    PROP_LOAD_FUNCTION = 0x100, // offset is a function
+    PROP_LOAD_CALL = 0x400,     // the record holds argCount values, given to setter as script values
+    PROP_CLASS_DEFAULT = 0x800, // a new object starts with value (ApplyObjectClassDefaults)
+    PROP_IN_TARGET = 0x1000     // the field is in the object that target returns
 };
 
 struct PropertyDescriptor {
-    s32 type;               // the kind of value (ApplyPropertyRecord switches on it)
-    u32 flags;              // 0x800 a class default, read from value (ApplyObjectClassDefaults)
+    s32 type;                   // ScriptArgKind
+    u32 flags;                  // PropertyFlag bits, which say what the words below hold
     union {
-        u8 value[4];        // the default value, read by its bytes
-        s32 intValue;       // as RegisterObjectProperties stores an integer default
-        f32 floatValue;     // and a float default
+        u8 value[4];            // the class default, as a level file's record holds it
+        s32 intValue;
+        f32 floatValue;
     };
     union {
-        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // given the values read
-        sptr getter;        // when read (ReadPropertyValue): the field's offset (flags 2), the
-                            // getter's offset in the object's table, or (flags 4) the getter
+        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args);
+        sptr getter;
     };
-    sptr method;            // the function a callable reference calls (flags 1): ReadPropertyValue
-                            // (ReadPropertyValue) keeps it with argCount and the object; the flag-1
-                            // records RegisterObjectProperties fills hold script functions here
+    sptr method;
     union {
-        s32 argCount;       // how many arguments the method takes (flags 1) or the load reads (PROP_LOAD_CALL)
-        sptr putter;        // when written (WritePropertyValue): the field's offset (flags 0x10),
-                            // the setter's offset in the object's table, or (flags 0x20) the setter
+        s32 argCount;           // the arguments of method or setter
+        sptr putter;
     };
-    sptr offset;            // of the field (or of the method slot) in the target
-    PropertyTarget target;  // the object holding the field, when set
+    sptr offset;
+    PropertyTarget target;
 };
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
 
-// One property of a class in the registry (g_propertyRegistry): its id and its descriptor. The id
-// is the key a script passes (DispatchScriptObjectProperty's second argument, read as an int;
-// [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
-// PROPERTY_CUSTOM_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
-// class's list holds every entry of its parent's and its own, sorted by id (FindPropertyDescriptor
-// binary-searches it); the one exception is LevelExit, whose list has BaseObject's entries and its
-// own but not PlacedObject's. A descriptor serves one id; one id names different descriptors only
-// in classes neither of which descends from the other. A level's records name a descriptor by its
-// index in g_objectPropertyDescriptors instead (ReadPropertyRecords), not by id.
+// One property in a class's list: the id is the key a script passes (GetObjectProperty,
+// UpdateObjectProperty), below PROPERTY_CUSTOM_ID_FIRST; ids from there up are the custom properties
+// scripts give an object. An id is a property's name: classes that are not related can each have a
+// property of the same id. A level file names a descriptor by its index (an ObjectProperty) instead.
 struct PropertyEntry {
     s32 id;
     PropertyDescriptor* prop;       // in g_objectPropertyDescriptors
 };
 
-// A class's properties in the registry: how many, and the list.
+// A class's properties, its parents' among them, sorted by id (FindPropertyDescriptor).
 struct PropertyList {
     s32 count;
     const PropertyEntry* entries;
 };
 
-// The record after the lists: its middle word points at them; nothing reads the record.
-struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
-// The property lists: one per class id (CLASS_* 0 to CLASS_STATE_WALKER_METHODS, class_id.h).
+// One property list per class id (class_id.h), CLASS_STATE_WALKER_METHODS the last.
 #define PROPERTY_LIST_COUNT 148
-// The lists by class id, the record that names them, then each script event's argument kinds (a
-// ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_propertyRegistry.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
-// right after the record, so a part of the same object (an array of its own would be 8-aligned).
-struct PropertyRegistry { PropertyList lists[PROPERTY_LIST_COUNT]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
+#define SCRIPT_EVENT_ARG_KIND_COUNT 50
+
+struct PropertyRegistry {
+    PropertyList lists[PROPERTY_LIST_COUNT];    // by class id
+    s32 reserved;
+    const PropertyList* allLists;               // unused
+    // Each script event's argument kinds (ScriptArgKind), the object that raises it first;
+    // g_scriptEventArgKindOffsets says where each event's start.
+    s32 eventArgKinds[SCRIPT_EVENT_ARG_KIND_COUNT];
+};
 
 #endif

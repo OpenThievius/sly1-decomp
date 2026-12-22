@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// CaptionSpeaker (descriptor g_captionSpeakerClass, 0x340 bytes), a placed object that is
-// a speaker of caption scenes, the talking head a portrait arc shows. A step sequence's
-// STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look it up by id and give it to the left or right
-// portrait arc (SetArcTarget), sending its state walker to its portrait state
-// (SPEAKER_PORTRAIT_STATE); a STEP_LINE whose speaker it is types the line in its color. Its other
-// fields place it in the arc (QueueArcDraw) and in a cutscene's close-up (the target camera's mode
-// 4, UpdateTargetCameraController).
-//
-// Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; all but unusedStateGraph and
-// link are script properties (RegisterObjectProperties).
+// CaptionSpeaker: a speaker of caption scenes, the talking head that a portrait arc shows. A step
+// sequence's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps give it to the left or right portrait arc
+// and send its state walker to its portrait state (SPEAKER_PORTRAIT_STATE); a STEP_LINE of its types
+// the line in its color. The other fields place it in the arc (QueueArcDraw) and in a cutscene's
+// close-up (the target camera's mode 4, UpdateTargetCameraController).
 #ifndef CAPTION_SPEAKER_H
 #define CAPTION_SPEAKER_H
 
@@ -16,34 +11,23 @@
 #include "shapes.h"
 #include "point2.h"
 
-// 0x66: SetCaptionSpeakerStateGraph sets the id: it lets go of the old state walker (DestroyStateWalker), looks
-// the id up among its descendants, attached or not (FindFirstObjectById with 0x101), and walks the
-// state graph it finds (CreateStateWalker).
 struct StateWalker;
 struct CaptionSpeaker : PlacedObject {
-    Rgba color;             // the caption text color; 0x80808080 at set-up (InitCaptionSpeaker); a
-                            //       caption step copies it to the Binocucom screen's text color when the object
-                            //       speaks (StartSequenceStep)
-    f32 arcZoom;            // 0.5 at set-up; the camera zoom a caption arc draws it at (QueueArcDraw)
-    f32 closeUpDistance;    // 400.0 at set-up; the depth a caption arc unprojects its box point at
-                            //       (QueueArcDraw); 4/9 of it is how far the camera stands from
-                            //       it in a caption close-up (UpdateTargetCameraController's mode 4,
-                            //       where it is an arc's target)
-    Point2 arcBox;          // (0.5, 0.5) at set-up; where across (x) and down (y) the arc's box it
-                            //       stands, 0 to 1 (QueueArcDraw); the hacking avatar drives it
-                            //       by the stick
-    Vec4 arcOffset;         // (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
-    Vec4 arcPoint;          // (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
-                            //       frame in a cutscene caption (QueueArcDraw)
-    Vec4 closeUpOffset;     // added to the close-up camera's point (mode 4)
-    f32 closeUpScreenX;     // 0.3 at set-up; where it sits across the close-up's screen
-                            //       (0 left, 1 right: the view turns by twice it less one)
-    f32 closeUpScreenY;     // 0.5 at set-up; and up the screen
+    Rgba color;             // of its caption text; mid gray at set-up
+    f32 arcZoom;            // the camera's zoom for the portrait; 0.5 at set-up
+    f32 closeUpDistance;    // the depth the portrait is drawn at, 400 at set-up; in a close-up the camera
+                            // stands at 4/9 of it
+    Point2 arcBox;          // where the speaker stands in the arc's box, 0 to 1 across and down; (0.5, 0.5) at
+                            // set-up. The hacking avatar moves it by the stick
+    Vec4 arcOffset;         // the arc's light in the camera's frame; (0, 0, 50) at set-up
+    Vec4 arcPoint;          // the arc's light in a cutscene, in its special object's frame; (100, 80, 50) at set-up
+    Vec4 closeUpOffset;     // added to the point the close-up camera looks at
+    f32 closeUpScreenX;     // where the speaker sits across the close-up's screen, 0 left to 1 right; 0.3 at set-up
+    f32 closeUpScreenY;     // and up it; 0.5 at set-up
     f32 closeUpRoll;        // the close-up camera's roll about its forward axis
-    s32 stateGraphId;             // the id of the state graph its state walker walks; -1 at set-up
-    BaseObject* unusedStateGraph; // what FindFirstObjectById returns for stateGraphId; never read (the setter uses its local)
-    StateWalker* link;      // its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
-                            //       sends it to SPEAKER_PORTRAIT_STATE
+    s32 stateGraphId;       // among its descendants (SetCaptionSpeakerStateGraph); -1 at set-up
+    BaseObject* unusedStateGraph; // the state graph found for stateGraphId
+    StateWalker* stateWalker; // its walker on that state graph, or none
 };
 
 typedef char check_CaptionSpeaker[sizeof(CaptionSpeaker) == 0x340 ? 1 : -1];

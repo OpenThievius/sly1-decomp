@@ -104,7 +104,7 @@ ScriptValue GetScriptAnimationMarkerTime(Animation* obj, s32 count, ScriptValue*
 ScriptValue SeekScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptValue* args);
 ScriptValue StopScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptValue* args);
 ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args);
-ScriptValue ReleaseScriptPlayerAttachment(void* obj, s32 count, ScriptValue* args);
+ScriptValue ReleaseScriptPlayerAttachment(void* player, s32 count, ScriptValue* args);
 ScriptValue ClearScriptLiquidVolumeTrackedNodes(LiquidVolume* obj, s32 count, ScriptValue* args);
 ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptSwitchWalkerTarget(Switch* obj, s32 count, ScriptValue* args);
@@ -266,8 +266,9 @@ ScriptValue PlaceScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptVa
 ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args);
 void RegisterObjectProperties();
 
+#include <object_property.h>
 #include <property_descriptor.h>
 
-extern PropertyDescriptor g_objectPropertyDescriptors[1179];
+extern PropertyDescriptor g_objectPropertyDescriptors[OBJECT_PROPERTY_COUNT];
 
 #endif

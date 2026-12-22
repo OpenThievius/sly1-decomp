@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* A 64-bit integer as its two 32-bit halves, as the toolchain runtime's 64-bit multiply
- * (src/sdk/multiply.c) and divisions (include/divide.h) take their operands apart, with the
- * runtime's own integer types: its C, built by cc1, does not include common.h (docs/TOOLCHAIN.md). */
+/* A 64-bit integer as its two 32-bit halves, for the runtime's 64-bit multiply and divide
+ * (src/sdk/multiply.c, include/divide.h), whose C does not include common.h. */
 #ifndef HALVES_H
 #define HALVES_H
 
@@ -9,7 +8,6 @@ typedef unsigned int u32;
 typedef int s32;
 typedef long long s64;
 
-/* The null pointer, as include/common.h defines it. */
 #ifndef NULL
 #define NULL 0
 #endif

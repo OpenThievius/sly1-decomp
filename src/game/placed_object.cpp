@@ -361,7 +361,7 @@ void SetAlarmState(Alarm* self, s32 state)
         break;
     case ALARM_STATE_SOUNDING:
         StopSoundRecord(self->siren, 0);
-        ReleaseSoundLevel(self->soundLevel);
+        ReleaseSoundLevel(self->alertSoundLevel);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
             ReleaseCounterRef(&g_sprintSpeedUpCounter);
@@ -397,7 +397,7 @@ void SetAlarmState(Alarm* self, s32 state)
         if (self->silent == 0) {
             StartSoundEffect(ALARM_SIREN_SOUND, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
-        self->soundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
+        self->alertSoundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
         SwitchAlarmDevicesToAlarm(self);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -6295,7 +6295,7 @@ s32 IsObjectOfKind(BaseObject* object, s32 classId)
     return 0;
 }
 
-// Gives the object a keyed list if it has none and registers it as a root of the mark stacks.
+// Gives the object a list of custom properties if it has none and registers it as a root of the mark stacks.
 void EnsureCustomPropertyList(BaseObject* self)
 {
     if (!self->customProperties) {

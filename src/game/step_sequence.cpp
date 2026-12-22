@@ -422,8 +422,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         } else {
             partner = NULL;
         }
-        if (speaker && speaker->link) {
-            SetStateWalkerTarget(speaker->link, SPEAKER_PORTRAIT_STATE);
+        if (speaker && speaker->stateWalker) {
+            SetStateWalkerTarget(speaker->stateWalker, SPEAKER_PORTRAIT_STATE);
         }
         switch (msg->type) {
         case STEP_LEFT_SPEAKER:

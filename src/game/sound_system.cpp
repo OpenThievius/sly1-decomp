@@ -1462,7 +1462,7 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
     self->stateGraphId = OBJECT_ID_NONE;
 }
 
-// Start of CaptionSpeaker: the placed object's start, then the state walker for linkId, then the
+// Start of CaptionSpeaker: the placed object's start, then the state walker for stateGraphId, then the
 // descriptor's removeFromParent method.
 void StartCaptionSpeaker(CaptionSpeaker* self)
 {
@@ -1475,14 +1475,14 @@ void StartCaptionSpeaker(CaptionSpeaker* self)
 // descendants, attached or not, and creates a walker on the state graph found (none when none is).
 void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id)
 {
-    if (self->link) {
-        DestroyStateWalker(self->link);
-        self->link = NULL;
+    if (self->stateWalker) {
+        DestroyStateWalker(self->stateWalker);
+        self->stateWalker = NULL;
     }
     BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self);
     self->unusedStateGraph = target;
     if (target) {
-        self->link = CreateStateWalker((StateGraph*)target, self, -1, 1);
+        self->stateWalker = CreateStateWalker((StateGraph*)target, self, -1, 1);
     }
     self->stateGraphId = id;
 }

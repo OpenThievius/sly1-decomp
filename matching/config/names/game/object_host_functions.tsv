@@ -147,7 +147,7 @@ func_00106B10	ResetScriptObjectPoolTarget	builtin without arguments: calls Reset
 func_00106BB0	ClearScriptObjectPoolHeading	builtin without arguments: calls ClearObjectPoolHeading, which zeroes the 0x18-byte record at +0x150 that LaunchChosenPoolObject passes to GetObjectPoolHeadingYaw, empty result
 func_00106C50	SetScriptStepSequenceFramedCaptionMode	load-time property call of the step sequence class: calls SetStepSequenceFramedCaptionMode (mode SEQUENCE_MODE_FRAMED_CAPTION) on the object, empty result
 func_00106CF0	SetScriptStepSequenceCutsceneMode	load-time property call of the step sequence class: calls SetStepSequenceCutsceneMode (mode SEQUENCE_MODE_CUTSCENE, an in-engine cutscene) on the object, empty result
-func_00106D90	AddScriptStepSequencePlayedSlot	load-time property call: a level key and a played-flag id (g_getScriptEntrySlotValueArgKinds) to AddStepSequencePlayedSlot, empty result
+func_00106D90	AddScriptStepSequencePlayedSlot	load-time property call: a level key and a played-flag id to AddStepSequencePlayedSlot, empty result
 func_00106E60	TriggerScriptStepSequence	builtin wrapper: no arguments, calls TriggerStepSequence, which triggers the step sequence, empty result
 func_00106F00	ResetScriptStepSequence	builtin wrapper: no arguments, calls ResetStepSequence (back to idle unless waiting or running), empty result
 func_00106FA0	QueueScriptWalkerActivationOnPlayer	builtin without arguments: calls QueueWalkerActivationOnPlayer on the object, empty result
@@ -200,4 +200,4 @@ func_001091A8	SendScriptHackingAvatarRequest	builtin: one int argument forwarded
 func_00109258	AddScriptHackingAvatarPlacePoint	builtin: one argument forwarded to AddHackingAvatarPlacePoint, empty result
 func_00109308	PlaceScriptHackingAvatarItem	builtin: one object argument forwarded to PlaceHackingAvatarItem, which places it at the nearest of the id positions at +0x69C, fades it in (FadeInPlacedObject) and appends it to the list at +0x720, empty result
 func_001093B8	TakeScriptDecoyHit	builtin: two arguments forwarded to TakeDecoyHit, empty result
-func_00109488	RegisterObjectProperties	original assembly: fills the 32-byte records of g_objectPropertyDescriptors (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, SetPlacedObjectScaleXY and others); InitObjectProperties calls it
+func_00109488	RegisterObjectProperties	fills the 32-byte records of g_objectPropertyDescriptors (the table ReadPropertyRecords and ApplyPropertyRecord index) with each property's kinds and its setter, getter or host function (the script host functions of this file, SetPlacedObjectScaleXY and others); InitObjectProperties calls it

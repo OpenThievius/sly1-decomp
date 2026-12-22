@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// SkyDome (descriptor g_skyDomeClass, 0x2E0 bytes), the sky: the levels place exactly one in
-// each outdoor level (39 of 46) and none in the indoor or virtual ones (the Hideout, The Fire Down
-// Below, Down Home Cooking, Burning Rubber, A Daring Rescue, Bentley Comes Through) or the splash
-// screen, whose fixed camera looks at plain scenery. A placed object that each update moves itself
-// to the camera's position (MoveObjectToCamera), keeping its own height unless its one field of its
-// own, followHeight, is set; its start forces its group active, so it is never culled.
-//
-// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
-// field at its offset.
+// SkyDome: the sky, one in every outdoor level. Each update moves it to the camera (MoveObjectToCamera),
+// so that it has no parallax, and its start keeps its group active, so that it is never culled.
 #ifndef SKY_DOME_H
 #define SKY_DOME_H
 
 #include "placed_object.h"
 
 struct SkyDome : PlacedObject {
-    s32 followHeight;       // nonzero takes the camera's height too (MoveObjectToCamera)
+    s32 followHeight;       // set, it takes the camera's height too, not only its place
     u8 reserved[12];
 };
 

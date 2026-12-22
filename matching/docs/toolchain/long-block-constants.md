@@ -12,7 +12,9 @@ are the history of the helper-call forms, kept for what they establish about the
 order type (+0), flags (+4), getter (+0xC), f10 (+0x10), putter (+0x14), offset (+0x18), target
 (+0x1C), then the default value (+8) last, with `p++;` after it. The 29 entries with flags
 0x401, which read and call the same function, set both fields in one assignment,
-`p->getter = p->f10 = (s32)Function;`. Nothing else: no helper, no macro, no merged integer.
+`p->getter = p->f10 = (s32)Function;`. Nothing else: no helper, no merged integer. (f10 is
+`method` in the source. The file now writes the entries with macros, PROPERTY_1 to
+CALLABLE_PROPERTY, which expand to exactly these statements in this order.)
 EXACT on US and PAL (src/game/object_host_functions.cpp).
 
 **Why inline helpers could not match.** A helper's constant arguments are all set at the start

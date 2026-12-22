@@ -259,7 +259,7 @@ void CloneObject(BaseObject* self, BaseObject* src)
     self->desc->copyFrom(self, src);
 }
 
-// Copies another object's data into this one: its keyed list and script scope are duplicated (and
+// Copies another object's data into this one: its custom properties and script scope are duplicated (and
 // registered with the mark stacks), the bytes after the base object header are copied, the id is
 // taken over (moving the object to the id's hash slot) and so is the alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
@@ -502,7 +502,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
 
 // Sends a script event to the object: when its scope has a handler under event (and
 // SuppressScriptEvent allows), converts the argCount values args points to (one pointer per value)
-// into a script list by the event's kinds (g_propertyRegistry.scriptEventArgKinds) and queues RunScriptEventHandler
+// into a script list by the event's kinds (g_propertyRegistry.eventArgKinds, past the object itself) and queues RunScriptEventHandler
 // on the world, which runs it at its next RunQueuedCalls. Does nothing when there is no handler.
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
@@ -515,7 +515,8 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     MarkPoolLiveEnds(&g_markStacks);
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
-            handler = BuildScriptListFromValues(argCount, (s32*)g_propertyRegistry.scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
+            handler = BuildScriptListFromValues(
+                argCount, &g_propertyRegistry.eventArgKinds[g_scriptEventArgKindOffsets[event] + 1], (void**)args);
             list = (s32)handler.p;
         } else {
             list = 0;
@@ -524,7 +525,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     }
 }
 
-// Sets the object's extra property key to a bool value.
+// Sets the object's custom property key to a bool value.
 void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
 {
     ScriptValue value;
@@ -532,7 +533,7 @@ void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to an int value.
+// Sets the object's custom property key to an int value.
 void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
@@ -540,7 +541,7 @@ void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a float value.
+// Sets the object's custom property key to a float value.
 void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 {
     ScriptValue value;
@@ -548,7 +549,7 @@ void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
+// Sets the object's custom property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
 void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
 {
     ScriptValue value;
@@ -558,7 +559,7 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a pair value (a pooled copy of the 8 bytes at src),
+// Sets the object's custom property key to a pair value (a pooled copy of the 8 bytes at src),
 // dropping the old value.
 void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
@@ -569,7 +570,7 @@ void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a word, stored as an int value.
+// Sets the object's custom property key to a word, stored as an int value.
 void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
@@ -577,7 +578,7 @@ void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's extra property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
+// Sets the object's custom property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
 void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
 {
     ScriptValue value;

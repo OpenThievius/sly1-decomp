@@ -1,47 +1,38 @@
 // SPDX-License-Identifier: CC0-1.0
-// ChainLink (descriptor g_chainLinkClass, 0x340 bytes), a placed object that is one
-// link of a chain: each link's first child of the same class is the next link down. The head (a
-// link whose parent is not one) counts the chain when it starts, keeps one step per link
-// (StartChainLink) and moves the links each frame with gravity, drag and a bend limit
-// (SimulateChain): the player's two chains (Player::tailChain, secondChain) are of this class. The
-// levels hang chains under Sly (his tail), under the van (its raccoon tail) and under the fire
-// slugs (their bodies), the three things the developers say run the code of Sly's tail.
-//
-// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
-// field at its offset.
+// ChainLink: one link of a hanging chain; each link's first child of the class is the next one down.
+// The head, the link whose parent is none, counts the chain when it starts, keeps one step per link
+// and moves them all each frame under gravity, drag and a bend limit (SimulateChain). Sly's tail, the
+// raccoon tail of the van and the bodies of the fire slugs are chains.
 #ifndef CHAIN_LINK_H
 #define CHAIN_LINK_H
 
 #include "placed_object.h"
 
-// One link's step of the chain StartChainLink builds (and one more for the tip): where the link is,
-// how it moves, which way it points at rest, its length and its object.
+// The motion of one link of a chain, and one more for the tip.
 struct ChainStep {
-    Vec4 pos;               // the link's world position (its object's worldPos at start)
-    Vec4 vel;               // its velocity (ComputeObjectMotionInFrame; SimulateChain integrates it)
-    Vec4 restOffset;        // the next link's position in this link's frame (the head's tipOffset for
-                            //       the last): SimulateChain turns the link so that it points along its segment
-    f32 length;             // the length of the segment from the link above (its offset's length)
-    PlacedObject* node;     // the link's object
+    Vec4 pos;               // the link's position in the world
+    Vec4 vel;
+    Vec4 restOffset;        // the next link's position in this link's frame (tipOffset for the last): the link
+                            // is turned to point along its segment
+    f32 length;             // of the segment from the link above
+    PlacedObject* node;     // the link
 };
 
 struct ChainLink : PlacedObject {
-    ChainLink* head;        // the chain's head (StartChainLink sets it in every link)
-    s32 stepCount;          // the links of the chain, then one more for the tip (StartChainLink); 0 when dropped
-    ChainStep* steps;       // stepCount records, one per link and the tip
-    s32 resync;             // set when the head is moved (CopyChainLinkFrame) or its fixed link is attached:
-                            //        SimulateChain then takes the steps' positions back from the links
-    f32 bendStiffness;      // SimulateChain turns a bent step back by it times the angle
-    f32 drag;               // SimulateChain takes -drag * h (at most 1) of the velocity off
-    f32 relativeDrag;            // the same for the velocity relative to the step before
+    ChainLink* head;        // the chain's head, in every link
+    s32 stepCount;          // in the head: the links and one for the tip, 0 when the chain is dropped
+    ChainStep* steps;
+    s32 resync;             // set when the chain was moved as a whole: the steps take their positions from the links
+    f32 bendStiffness;      // how strongly a bent step turns back, per radian
+    f32 drag;               // the share of its velocity a step loses per second
+    f32 relativeDrag;       // the same for its velocity relative to the step before
     f32 maxBend;            // the angle a step may bend from the one before
-    s32 iterations;         // the substeps SimulateChain divides the frame into
-    Vec4 gravity;           // added to every free step's velocity each frame
-    s32 headSwings;         // nonzero, the head's own segment swings too (steps from 1; its rest direction is the
-                            //        head's rotation in its parent's frame) and a chain of one link is kept; zero, the
-                            //        first segment follows the head (steps from 2) [inference]
-    Vec4 tipOffset;         // where the last link's segment ends, in its frame (InitChainLink: g_chainLinkDefaultTipOffset, 100 along x)
-    s32 frameStamp;         // the frame count of the last update (SimulateChain)
+    s32 iterations;         // substeps per frame
+    Vec4 gravity;
+    s32 headSwings;         // set, the first segment swings too, from the head's rest direction in its parent;
+                            // clear, it follows the head
+    Vec4 tipOffset;         // where the last link's segment ends, in its frame; 100 along x at set-up
+    s32 frameStamp;         // the frame count of the last update
 };
 
 typedef char check_ChainLink[sizeof(ChainLink) == 0x340 ? 1 : -1];

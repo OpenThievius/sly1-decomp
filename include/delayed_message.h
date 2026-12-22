@@ -9,14 +9,13 @@
 
 struct HoldingMember;   // transform_object.h
 
-// A message held back by SendMessageAfterDelay (a slot of World::delayedMessagePool, queued in
-// World::delayedMessages): the member it goes to, the 0x50-byte message, the time it is due.
-// DispatchDelayedMessages hands the member and the message to HandleSpawnMessage when it is due.
+// Taken from World::delayedMessagePool by SendMessageAfterDelay, queued in World::delayedMessages and
+// given to HandleSpawnMessage when it is due (DispatchDelayedMessages).
 struct DelayedMessage {
-    HoldingMember* receiver; // SendMessageAfterDelay's member
-    SlotMessage body;       // a copy of the spawn message
-    f32 due;
-    ListLink link;          // the link in World::delayedMessages
+    HoldingMember* receiver;
+    SlotMessage body;
+    f32 due;                // the game time to send it at
+    ListLink link;          // in World::delayedMessages
 };
 
 #endif

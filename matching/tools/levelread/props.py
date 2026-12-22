@@ -2,8 +2,8 @@
 """The property descriptors and the level's property records.
 
 RegisterObjectProperties (src/game/object_host_functions.cpp) fills the 1,179 descriptors of
-g_objectPropertyDescriptors at startup; this module parses that function's statements, resolving
-the enum names they use (ARG_*, PROP_*, CLASS_*, ...) from the headers that file includes and from
+g_objectPropertyDescriptors at startup; this module expands the file's own macros in that function
+and parses the statements they give, resolving the enum names they use (ARG_*, PROP_*, CLASS_*, ...) from the headers that file includes and from
 the file itself. A level names a descriptor by its index in the table (ReadPropertyRecords),
 and ApplyPropertyRecord (src/game/pose_source.cpp) reads the value as the descriptor's flags and
 type say. The class registry g_propertyRegistry (src/game/property_registry.cpp) gives each
@@ -85,6 +85,62 @@ def _resolve(name, names, text):
 def _s32(v):
     v &= 0xFFFFFFFF
     return v - 0x100000000 if v & 0x80000000 else v
+
+
+_CONTINUED = re.compile(r"\\\n")
+_DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)(\(([^)]*)\))?(.*)$", re.M)
+_NAME = re.compile(r"[A-Za-z_]\w*")
+
+
+def _macros(text):
+    """{name: (parameters or None, body)} of the macros `text` defines, comments removed from it."""
+    return {m.group(1): (None if m.group(2) is None else [p.strip() for p in m.group(3).split(",") if p.strip()],
+                         m.group(4).strip())
+            for m in _DEFINE.finditer(_CONTINUED.sub(" ", text))}
+
+
+def _call_arguments(text, pos):
+    """The arguments of the macro call whose "(" is at `pos`, and the position after its ")"."""
+    args, depth, start = [], 0, pos + 1
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return args + [text[start:i].strip()], i + 1
+        elif c == "," and depth == 1:
+            args.append(text[start:i].strip())
+            start = i + 1
+    raise ValueError("unbalanced macro call %r" % text[pos:pos + 80])
+
+
+def _expand(text, macros, active=()):
+    """`text` with the macros expanded as the preprocessor does it: arguments first, the result
+    scanned again, a macro not expanded inside its own expansion. No # or ## operator."""
+    out, pos = [], 0
+    while True:
+        m = _NAME.search(text, pos)
+        if not m:
+            return "".join(out) + text[pos:]
+        name, end = m.group(), m.end()
+        out.append(text[pos:m.start()])
+        pos = end
+        if name not in macros or name in active:
+            out.append(name)
+            continue
+        params, body = macros[name]
+        if params is not None:
+            if not text[end:].lstrip().startswith("("):
+                out.append(name)
+                continue
+            args, pos = _call_arguments(text, text.index("(", end))
+            if len(args) != len(params):
+                raise ValueError("%s takes %d arguments: %r" % (name, len(params), args))
+            values = dict(zip(params, [_expand(a, macros, active) for a in args]))
+            body = _NAME.sub(lambda w: values.get(w.group(), w.group()), body)
+        out.append(_expand(body, macros, active + (name,)))
 
 
 _ENUMS = None
@@ -173,7 +229,8 @@ def descriptors():
     if _DESCRIPTORS is not None:
         return _DESCRIPTORS
     names = enums()
-    body = _COMMENT.sub("", _function_body(_HOST_FUNCTIONS.read_text(), "void RegisterObjectProperties()"))
+    text = _COMMENT.sub("", _HOST_FUNCTIONS.read_text())
+    body = _expand(_function_body(text, "void RegisterObjectProperties()"), _macros(text))
     out = []
     cur = None
     for stmt in body.split(";"):
@@ -212,7 +269,7 @@ def descriptors():
 
 
 _CLASS_LISTS = None
-_PROP_ENTRY = re.compile(r"PROP\(\s*(\w+)\s*,\s*(\d+)\s*\)")
+_PROP_ENTRY = re.compile(r"\{\s*(\w+)\s*,\s*&g_objectPropertyDescriptors\[(\w+)\]\s*\}")
 
 
 def class_lists():
@@ -220,21 +277,15 @@ def class_lists():
     global _CLASS_LISTS
     if _CLASS_LISTS is not None:
         return _CLASS_LISTS
+    names = enums()
     text = _COMMENT.sub("", _REGISTRY.read_text())
+    macros = _macros(text)
     arrays = {}
-    for m in re.finditer(r"PropertyEntry\s+(\w+)\[(\d+)\]\s*=\s*\{(.*?)\};", text, re.S):
-        entries = [(int(a, 0), int(b)) for a, b in _PROP_ENTRY.findall(m.group(3))]
-        if len(entries) != int(m.group(2)):
-            raise ValueError("%s: %d entries, declared %s" % (m.group(1), len(entries), m.group(2)))
-        arrays[m.group(1)] = entries
-    start = text.index("g_propertyRegistry = {")
-    table = text[start:text.index("\n}, {", start)]
-    lists = []
-    for count, name in re.findall(r"\{\s*(\d+)\s*,\s*(\w+)\s*\}", table):
-        entries = arrays[name]
-        if len(entries) != int(count):
-            raise ValueError("g_propertyRegistry: %s counted %s, holds %d" % (name, count, len(entries)))
-        lists.append(entries)
+    for m in re.finditer(r"PropertyEntry\s+(\w+)\[\]\s*=\s*\{(.*?)\};", text, re.S):
+        body = _expand(m.group(2), macros)
+        arrays[m.group(1)] = [(int(key, 0), names[index]) for key, index in _PROP_ENTRY.findall(body)]
+    table = text[text.index("PropertyRegistry "):]
+    lists = [arrays[name] for name in re.findall(r"PROPERTY_LIST\((\w+)\)", table)]
     if len(lists) != CLASS_LIST_COUNT:
         raise ValueError("g_propertyRegistry holds %d lists, not %d" % (len(lists), CLASS_LIST_COUNT))
     _CLASS_LISTS = lists

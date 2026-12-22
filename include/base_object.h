@@ -140,7 +140,7 @@ typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_BaseObjectDescriptor[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
 
 // The script events an object raises (TriggerScriptEvent's event): the key of the handler in the object's script scope, called
-// with the object, then the arguments g_propertyRegistry.scriptEventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
+// with the object, then the arguments g_propertyRegistry.eventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
 enum ScriptEvent {
     SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
     SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
@@ -150,7 +150,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
     SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
     SCRIPT_EVENT_TOUCH_END = 7,         // a touch ended
-    SCRIPT_EVENT_AFTER_TOUCH = 8,       // no code raises it (one object argument in g_propertyRegistry.scriptEventArgKinds); SuppressScriptEvent's unreachable duplicate test starts here
+    SCRIPT_EVENT_AFTER_TOUCH = 8,       // never raised
     SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
     SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
     SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)

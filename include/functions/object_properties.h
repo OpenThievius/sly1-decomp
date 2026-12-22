@@ -17,27 +17,27 @@ struct World;
 
 void LoadScriptEntryTable(World* self, BufferedStream* stream);
 ScriptScope* GetScriptEntryScope(s32 index, World* self);
-ScriptValue EvalScriptEntry(s32 index, World* ctx);
-PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key);
+ScriptValue EvalScriptEntry(s32 index, World* world);
+PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 id);
 ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc);
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val);
-ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds, void** dsts);
-ScriptValue BuildScriptListFromValues(s32 count, s32* kinds, sptr* vals);
+s32 ScriptListContainsValue(ScriptValueFilter* filter, void* value);
+ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const s32* kinds, void** dsts);
+ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values);
 ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* val);
 ScriptValue GetObjectProperty(BaseObject* object, s32 id);
-ScriptValue UpdateObjectProperty(BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue AddCustomObjectProperty(BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue SetCustomObjectProperty(BaseObject* object, s32 key, ScriptValue* value);
-ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const void* kinds, ...);
+ScriptValue UpdateObjectProperty(BaseObject* object, s32 id, ScriptValue* value);
+ScriptValue AddCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value);
+ScriptValue SetCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value);
+ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const s32* kinds, ...);
 void StartToSprChain(s32 size, ...);
-void StartFromSprChain(void* first, ...);
+void StartFromSprChain(void* firstDst, ...);
 
 #include <spr_transfer.h>
 
 extern SprTransfer g_sprTransfers[];
 extern s32 g_sprTransferIndex;
-extern DmaTag g_sprChainTagsA[] __attribute__((aligned(64)));
-extern DmaTag g_sprChainTagsB[] __attribute__((aligned(64)));
+extern DmaTag g_sprChainTagsA[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)));
+extern DmaTag g_sprChainTagsB[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)));
 
 #endif
