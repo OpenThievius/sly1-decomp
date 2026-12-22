@@ -31,7 +31,7 @@ also lists the functions a file defines `inline` and other units call (g++ 2.95 
 after the file's static initializer); a syntax-only compile cannot see that standard C++ needs
 their definition in every unit that uses them. config/modern_baseline.tsv records each file's port errors; `--check`
 fails when a file has more than its baseline, so a change cannot add new ones. Needs `clang`
-(or $CLANG); without it, `--check` says so and passes.
+(or $CLANG); without it, `--check` says so and passes, unless $CLANG names one (CI sets it).
 """
 
 import argparse

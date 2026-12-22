@@ -39,7 +39,10 @@ jobs:
       - name: Byte-compile tools and tests
         run: python -m compileall -q tools tests matching/tools matching/tests
 
+      # CLANG set: a runner without Clang fails here instead of skipping the check.
       - name: Parse the source with Clang (syntax check)
+        env:
+          CLANG: clang
         run: python tools/modern_check.py --check
 
   makefile-macos:
