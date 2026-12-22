@@ -1559,7 +1559,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
     }
-    if (g_mapScreenList.current && (g_mapScreenList.current->mode == WARP_PAGE_BROWSING || g_mapScreenList.current->mode == WARP_PAGE_WARPING)) {
+    if (g_warpMenu.current && (g_warpMenu.current->mode == WARP_PAGE_BROWSING || g_warpMenu.current->mode == WARP_PAGE_WARPING)) {
         return;
     }
     ApplyPlacedObjectTransform(self, camera, transform);

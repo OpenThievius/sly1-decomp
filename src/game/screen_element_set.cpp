@@ -88,7 +88,7 @@ FramedCaption g_buttonHintElement;
 SlidingCaption g_slidingCaption;
 LocationCaption g_locationCaption;
 ReplayPromptElement g_replayPromptElement;
-WarpPageList g_mapScreenList;
+WarpMenu g_warpMenu;
 HideoutCaption g_hideoutCaptionText;
 MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
@@ -130,7 +130,7 @@ void InstallScreenElements(void)
     g_slidingCaption.vt = &g_slidingCaptionMethods;
     g_locationCaption.vt = &g_locationCaptionMethods;
     g_replayPromptElement.vt = &g_replayPromptElementMethods;
-    g_mapScreenList.vt = &g_mapScreenListMethods;
+    g_warpMenu.vt = &g_warpMenuMethods;
     g_hideoutCaptionText.vt = &g_hideoutCaptionMethods;
     g_movieSelector.vt = &g_movieSelectorMethods;
     g_pauseMenuElement.vt = &g_pauseMenuElementMethods;

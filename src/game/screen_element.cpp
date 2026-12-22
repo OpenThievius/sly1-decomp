@@ -1740,8 +1740,8 @@ void DrawLocationCaption(LocationCaption* self)
     if (!self->announcing) {
         GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
-        if (g_mapScreenList.open && g_mapScreenList.current
-            && g_mapScreenList.current->mode == WARP_PAGE_BROWSING) {
+        if (g_warpMenu.open && g_warpMenu.current
+            && g_warpMenu.current->mode == WARP_PAGE_BROWSING) {
             barFade = 1.0f;
         }
         Rgba black;

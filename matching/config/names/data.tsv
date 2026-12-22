@@ -56,7 +56,7 @@ D_002176D0	g_polylinePathCurveMethods	table CreatePathCurve stores in a PATH_CUR
 D_00217708	g_splinePathCurveMethods	table CreatePathCurve stores in a PATH_CURVE_KIND_SPLINE curve (SplinePathCurve): its methods evaluate Hermite segments with in and out tangents (SampleSplineAtTime, ReadSpline)
 D_00217740	g_pathCurveObjectClass	class descriptor of PathCurveObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PathCurveObject methods and its parent chain is read from the descriptor)
 D_002177C0	g_pointObjectClass	class descriptor of PointObject (include/point_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_00217840	g_binocucomLabelClass	class descriptor of BinocucomLabel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BinocucomLabel methods and its parent chain is read from the descriptor). Identified as a Binocucom label: DrawBinocucomPointLabels gathers the objects of this class within 4000 and draws each one's text as a framed label at its point
+D_00217840	g_binocucomLabelClass	class descriptor of BinocucomLabel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BinocucomLabel methods and its parent chain is read from the descriptor). Identified as a Binocucom label: DrawBinocucomLabels gathers the objects of this class within 4000 and draws each one's text as a framed label at its point
 D_002178C0	g_transformObjectClass	class descriptor of TransformObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TransformObject methods and its parent chain is read from the descriptor)
 D_00217940	g_arrivalPointClass	class descriptor of ArrivalPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ArrivalPoint methods and its parent chain is read from the descriptor)
 D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LevelExit methods and its parent chain is read from the descriptor)
@@ -284,7 +284,7 @@ D_00220CC0	g_hackingAvatarClass	class descriptor of HackingAvatar (class_descrip
 D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descriptors.cpp defines it; matching/config/us/classes.tsv gives its parent, Collider, and its one own method, QueueModelPartDraws, slot 38: a draw request per visible model part culled against the camera planes) [inference: static level geometry, docs/OBJECTS.md]
 D_00220F50	g_captionSpeakerClass	class descriptor of CaptionSpeaker (include/caption_speaker.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as a caption scene's talking head: StartSequenceStep's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look one up by id and give it to a portrait arc (SetPortraitSpeaker), and a line it speaks takes its color as the caption text color
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
-D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) screen_element_set.cpp stores in g_mapScreenList
+D_002210F0	g_warpMenuMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) screen_element_set.cpp stores in g_warpMenu
 D_00221140	g_souvenirDisplayClass	class descriptor of SouvenirDisplay (include/souvenir_display.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221210	g_hideoutClass	class descriptor of Hideout (include/hideout.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002212E0	g_hideoutCaptionMethods	screen-element table (InitHideoutCaption, UpdateHideoutCaption, HandleHideoutCaptionInput)
@@ -481,9 +481,6 @@ D_002495A0	g_bankLoadCdBusyMessage	"snd_BankLoadByLoc: CD BUSY!" printed by Load
 D_002495C0	g_bankLoadFailureMessages	the failure texts (RPC call failed, load in progress, CD busy) LoadSoundBankAtLocation prints in one string
 D_002497D8	g_iopBufferFullMessage	"BUFFER %d FULL(%d)! Sound stalled..." printed by QueueIopCommand with the buffer index and its first word
 D_00249838	g_iopContinueMessage	"continueing (%d)." printed by QueueIopCommand with the loop counter
-D_00249CE0	g_characterFormat	"%c" format DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with (FormatToString)
-D_00249CE8	g_moveLabel	the text "Move" DrawBinocucomZoomGaugeAndLabels draws in state 1 left of the center, at 320 - g_binocucomStickLabelOffset[0], beside the left stick's glyph (the left stick pans the Binocucom)
-D_00249CF0	g_zoomLabel	the text "Zoom" DrawBinocucomZoomGaugeAndLabels draws in state 1 right of the center, at 320 + g_binocucomStickLabelOffset[0], beside the right stick's glyph (the right stick zooms)
 D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
@@ -597,7 +594,6 @@ D_0024E0A8	g_levelCredits0503	the credits text of the LevelEntry for level 0x050
 D_0024E0C8	g_levelCredits0504	the credits text of the LevelEntry for level 0x0504 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
 D_0024E0F8	g_levelCredits0505	the credits text of the LevelEntry for level 0x0505 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
 D_0024E118	g_levelCredits0506	the credits text of the LevelEntry for level 0x0506 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E808	g_warpMenuHint	text InitWarpMenu gives the screen element: the button hints (Back, Move, Warp)
 D_0024E878	g_charClassTable	257-byte character class table (char_class_table.c)
 D_0024E879	g_charClassFlags	per-character class bits; UppercaseString shifts letters with bit 2, number parsing tests bit 1 and the text formatter tests bit 4
 D_0024E988	g_requestThreadErrorText	the message RunRequestThread prints with PrintToOutputHook for a request of an unknown kind
@@ -688,7 +684,7 @@ D_00260EE0	g_defaultFollowSpeedCurve	the coefficients (-50, 4, 0) ComputeFollowS
 D_00260EF0	g_defaultFollowSpeedLimits	the range (0, 400) ComputeFollowSteering clamps that speed to when its limits argument is null
 D_00260F00	g_outlinePulsePresets	the six 64-byte outline pulses SetOutlinePulsePreset copies over an object's by index (each one's first word is its index); EnsureOutlinePulse starts a new pulse from preset 4
 D_00261080	g_checksumMismatch	its first word is set to 1 by UpdateCodeChecksum when the finished sum is nonzero; nothing else reads it
-D_00261090	g_binocucomStickLabelOffset	x distance from the screen center (320) of the Binocucom's Move and Zoom labels (first word, 75; DrawBinocucomZoomGaugeAndLabels)
+D_00261090	g_binocucomStickHintOffset	x distance from the screen center (320) of the Binocucom's Move and Zoom labels (75; DrawBinocucomZoomGaugeAndStickHints)
 D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEdge gets for g_binocucomTopEdge: the Binocucom's top edge, 8 at the middle and 80 at the screen's sides
 D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
 D_002610C0	g_binocucomReticleParabola	the parabola (-8, -40, 40) InitNotchedEdge gets for g_binocucomReticleEdge: the reticle's brackets, scaled with the zoom
@@ -702,22 +698,22 @@ D_00261100	g_binocucomReticleDarkYellow	dark yellow, the dark end of the reticle
 D_00261108	g_binocucomReticleWhite	white, the light end of the reticle's palette 0 in state 5 (the turret sight)
 D_00261110	g_binocucomReticleLightGray	light gray (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
 D_00261118	g_binocucomGreen	GsColor (0x2F, 0x72, 0x3E, 0x80), a green: the last of the colors ConstructBinocucomStatics builds, after g_binocucomReticleLightGray; no code or data of US or PAL reads it, so the name comes from its value alone
-D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (ReleaseBinocucomMarkers)
+D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (SetBinocucomMarkersOn)
 D_00261128	g_binocucomCompassPoints	the eight compass points N NW W SW S SE E NE the Binocucom's compass prints and measures (indexed by the camera heading divided by pi/4)
-D_00261148	g_binocucomTextFrameStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3
-D_00261168	g_binocucomPointLabelStyle	the frame style (32, 16) each Binocucom label copies before drawing (DrawBinocucomPointLabels)
-D_00261184	g_pointLabelNearestScale	scale 1.0 the label of the Binocucom label nearest the focus point approaches (DrawBinocucomPointLabels)
-D_00261188	g_pointLabelOtherScale	scale 0.5 the other Binocucom labels approach
-D_00261190	g_pointLabelFocusPoint	screen point (0, 0.3) DrawBinocucomPointLabels measures each projected Binocucom label from; the nearest is the main label
-D_002611A0	g_pointLabelAlphaParabola	the parabola (1.5, -1.5) of a Binocucom label's screen distance from the center that gives its label's alpha, limited to 0..1
-D_002611B0	g_pointLabelAlphaRamp	RampProfile a label's alpha approaches its target with
-D_002611BC	g_pointLabelOtherAlpha	0.5 the alpha is multiplied by for the labels other than the main one
-D_002611C0	g_pointLabelScaleRamp	RampProfile a label's scale approaches its target with
-D_002611CC	g_pointLabelWidth	a label's text width at scale 1 (250), also the width its height is measured at
-D_002611D0	g_pointLabelOffsetX	x offset of a label from its projected point at scale 1 (40)
-D_002611D4	g_pointLabelOffsetY	y offset of a label from its projected point at scale 1 (-20, above the point)
-D_002611D8	g_pointLabelLeaderOffsetX	x offset (-15) from the label's box of the leader line's end
-D_002611DC	g_pointLabelLeaderOffsetY	y offset (1) from the label's box of the leader line's end
+D_00261148	g_binocucomTextBoxStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3
+D_00261168	g_binocucomLabelStyle	the frame style (32, 16) each Binocucom label copies before drawing (DrawBinocucomLabels)
+D_00261184	g_binocucomLabelFocusedScale	scale 1.0 the label of the Binocucom label nearest the focus point approaches (DrawBinocucomLabels)
+D_00261188	g_binocucomLabelUnfocusedScale	scale 0.5 the other Binocucom labels approach
+D_00261190	g_binocucomLabelFocusPoint	screen point (0, 0.3) DrawBinocucomLabels measures each projected Binocucom label from; the nearest is the main label
+D_002611A0	g_binocucomLabelAlphaCurve	the parabola (1.5, -1.5) of a Binocucom label's screen distance from the center that gives its label's alpha, limited to 0..1
+D_002611B0	g_binocucomLabelAlphaRamp	RampProfile a label's alpha approaches its target with
+D_002611BC	g_binocucomLabelUnfocusedAlpha	0.5 the alpha is multiplied by for the labels other than the main one
+D_002611C0	g_binocucomLabelScaleRamp	RampProfile a label's scale approaches its target with
+D_002611CC	g_binocucomLabelWidth	a label's text width at scale 1 (250), also the width its height is measured at
+D_002611D0	g_binocucomLabelOffsetX	x offset of a label from its projected point at scale 1 (40)
+D_002611D4	g_binocucomLabelOffsetY	y offset of a label from its projected point at scale 1 (-20, above the point)
+D_002611D8	g_binocucomLabelLeaderOffsetX	x offset (-15) from the label's box of the leader line's end
+D_002611DC	g_binocucomLabelLeaderOffsetY	y offset (1) from the label's box of the leader line's end
 D_002611E0	g_binocucomArrowCornersX	x of the four corners of each of the four arrows (left, right, up, down) DrawBinocucomRewardOverlays draws, around x 320
 D_00261220	g_binocucomArrowCornersY	y of the four corners of each of the four arrows, around y 415.8
 D_00261260	g_binocucomArrowPulseRate	the rate (8) the clock is multiplied by in the cosine the arrows' color pulses with
@@ -914,20 +910,17 @@ D_002626E8	g_sneakCurveList	list RegisterSneakCurve appends class 0x6F objects t
 D_002626F8	g_sneakPointList	list RegisterSneakPoint appends class 0x7F objects to and UnregisterSneakPoint removes them from
 D_00262708	g_barrelList	list RegisterBarrel appends to and UnregisterBarrel removes from
 D_00262718	g_souvenirDisplayLinks	the nine-entry link table StartSouvenirDisplay (slot 16 of class 0x6A) resolves (ResolveObjectLinks): souvenirs 0x51A to 0x522 into SouvenirDisplay::souvenirs
-D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
+D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode panels (0x510 to 0x514, flat panels the start animations move [inference]) and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
-D_00262890	g_hideoutChoiceSounds	the six file keys (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six file key ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetWorldVoiceKey
-D_00262950	g_hideoutEnteredEpisodeSound	the DiscFileKey SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetWorldVoiceKey)
-D_00262970	g_hideoutChoiceSoundGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
-D_00262974	g_hideoutChoiceUnusedFloat1	the float 0.5, the second of six floats (20, 0.5, 2, 0, 0.1, 0) from g_hideoutChoiceSoundGap in selection_menus.cpp's .data, of which SetHideoutChoice and InitHideoutCaption read only the first; no code or data of US or PAL refers to it (no reader)
-D_00262978	g_hideoutChoiceUnusedFloat2	the float 2.0, the third of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
-D_0026297C	g_hideoutChoiceUnusedFloat3	the float 0.0, the fourth of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
-D_00262980	g_hideoutChoiceUnusedFloat4	the float 0.1, the fifth of the six floats from g_hideoutChoiceSoundGap; no code or data of US or PAL refers to it (no reader)
-D_00262984	g_hideoutChoiceUnusedFloat5	the float 0.0, the last of the six floats from g_hideoutChoiceSoundGap, before g_hideoutCaptionFrame; no code or data of US or PAL refers to it (no reader)
-D_00262988	g_hideoutCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
-D_002629A4	g_hideoutCaptionUnusedFloat	the float 0.5 after g_hideoutCaptionFrame (a FrameStyle of 0x1C bytes, all ConstructBoxStyles clears and fills), before g_movieSelectorFrame; no code or data of US or PAL refers to it (no reader)
-D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
-D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
+D_00262890	g_hideoutEpisodeLines	the six file keys (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six file key ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetWorldVoiceKey
+D_00262950	g_hideoutEnteredEpisodeLine	the DiscFileKey SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetWorldVoiceKey)
+D_00262970	g_hideoutEpisodeLineGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
+D_00262974	g_hideoutUnusedLockedScale	0.5 after g_hideoutEpisodeLineGap in selection_menus.cpp's .data; no code or data of US or PAL refers to it. Named as g_warpMenuUnavailableScale, the 0.5 an unavailable warp entry's scale eases to, with the same ramp after it [inference]
+D_00262978	g_hideoutUnusedScaleRamp	RampProfile {2, 0, 0.1, 0} after g_hideoutUnusedLockedScale, the same four words as g_warpPictureRampFromMenu, which eases the warp menu's scale; no code or data of US or PAL refers to it [inference]
+D_00262988	g_hideoutCaptionStyle	the frame style (FrameStyle, '-', padding 2 and 1) InitHideoutCaption stores as its frame
+D_002629A4	g_movieSelectorUnusedLockedScale	0.5 after g_hideoutCaptionStyle, before g_movieSelectorStyle; no code or data of US or PAL refers to it. The same value in the same place as g_hideoutUnusedLockedScale [inference]
+D_002629A8	g_movieSelectorStyle	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
+D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorStyle's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
 D_002629C8	g_currentCarmelita	set by SetCurrentCarmelita, cleared by ClearCurrentCarmelita; CarmelitaPerchZone messages and InitCarmelita use it
 D_002629D0	g_carmelitaLoadLinks	five-entry id table LoadCarmelita (class 0x47 slot 10) loads
 D_00262A10	g_carmelitaStartLinks	the link table StartCarmelita resolves
@@ -1208,12 +1201,12 @@ D_00269BD0	g_lostCharmEffectParams	the SpawnEffectParams passed as the effect pa
 D_00269C10	g_lostCharmSpawnData	the SpawnMotion passed as the spawn block of SpawnEffectsAt (464)
 D_00269C90	g_controllableCount	AddToControllableList appends at this index (limit 16) and bumps it, RemoveFromControllableList lowers it, FindControllableIndex loops to it
 D_00269C98	g_controllables	the 16-entry array of Controllables: AddToControllableList appends, RemoveFromControllableList shifts, GetActiveControllable indexes it, no other file uses it
-D_00269CD8	g_pauseMenuCandidates	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items
-D_00269CF8	g_yesNoItems	item list {0, 1} (labels Yes, No in g_menuChoiceLabels) shared by the confirmation pages (Really Quit?, format the card, ...)
-D_00269D00	g_messagePageItems	item list {2, 0} (Continue, Yes) that the message pages of g_pauseMenuPages (card errors, game saved, congratulations) use as their items
-D_00269D08	g_cardSlotItems	item list {10, 11, 12, 17}: the three card slot labels and Back, the items of the Save, New and Load Game pages of g_pauseMenuPages
-D_00269D18	g_optionsMenuCandidates	the 9 item ids BuildPauseMenuPage walks for page 0x17 (the options page), keeping those whose condition holds
-D_00269D40	g_controlsMenuItems	item list {24, 25, 26, 17}: the three look/aim/fly controls choices and Back, the items of the Controls page
+D_00269CD8	g_pausedPageChoices	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items
+D_00269CF8	g_yesNoPageItems	item list {0, 1} (labels Yes, No in g_menuChoiceLabels) shared by the confirmation pages (Really Quit?, format the card, ...)
+D_00269D00	g_messagePageItems	item list {2} (Continue) that the message pages of g_pauseMenuPages (card errors, game saved, congratulations) use as their items
+D_00269D08	g_saveSlotPageItems	item list {10, 11, 12, 17}: the three card slot labels and Back, the items of the Save, New and Load Game pages of g_pauseMenuPages
+D_00269D18	g_optionsPageChoices	the 9 item ids BuildPauseMenuPage walks for page 0x17 (the options page), keeping those whose condition holds
+D_00269D40	g_controlsPageItems	item list {24, 25, 26, 17}: the three look/aim/fly controls choices and Back, the items of the Controls page
 D_00269D50	g_pauseMenuPages	33-entry table of title, scales, item count and item list that DrawPauseMenu, UpdatePauseMenu and ActivatePauseMenuSelection index by page
 D_0026A068	g_menuChoiceLabels	28 label strings (Yes, No, Continue, Return to Game, ...) that GetMenuChoiceLabel returns by index for the pause menu's items
 D_0026A0D8	g_newGameSlotText	"New Game" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the pages 0x10 and 0x11
@@ -1225,13 +1218,14 @@ D_0026A0F8	g_speakerChoiceTexts	the two texts (Speakers: Stereo, Speakers: Mono)
 D_0026A100	g_lookControlChoiceTexts	the two texts for the binoculars' up direction of choice 24, chosen by bit 0x200 of the save's f19EC
 D_0026A108	g_turretControlChoiceTexts	the two texts for the turrets' up direction of choice 25, chosen by bit 0x400 of the save's f19EC
 D_0026A110	g_jetPackControlChoiceTexts	the two texts for the jet pack's up direction of choice 26, chosen by bit 0x800 of the save's f19EC
-D_0026A118	g_pauseStreamKey	8-word record BuildPauseMenuPage passes to StartStreamVoice when page 20 opens and no stream voice runs
-D_0026A138	g_choiceTextSets	27 records (count, texts), one per item id; BuildPauseMenuPage copies the text of the choice's current state into that item's label buffer in g_menuChoiceLabels
-D_0026A210	g_pauseMenuBoxStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the color of
+D_0026A118	g_autosaveNoticeLine	the DiscFileKey BuildPauseMenuPage passes to StartStreamVoice when the autosave notice (page 20) opens and no voice runs: the notice's voice line; PAL's ChangePauseMenuPage plays loaded key record 6 there
+D_0026A138	g_choiceStateTexts	27 records (count, texts), one per item id; BuildPauseMenuPage copies the text of the choice's current state into that item's label buffer in g_menuChoiceLabels
+D_0026A210	g_pauseMenuStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the color of
 D_0026A22C	g_screenAdjustRateX	5.0: the speed UpdatePauseMenu moves the screen position's x at on the screen-position page (analog difference times it)
-D_0026A230	g_screenAdjustRateY	record {2.0, 0}: UpdatePauseMenu moves the screen position's y at its first element times the analog difference
-D_0026A238	g_pauseMenuItems	the item list (8 entries) of the first page "Paused" in g_pauseMenuPages
-D_0026A258	g_optionsMenuItems	the item list (9 entries) of the page titled "Options" in g_pauseMenuPages
+D_0026A230	g_screenAdjustRateY	2.0: the speed UpdatePauseMenu moves the screen position's y at (g_screenAdjustRateX for x)
+D_0026A238	g_pausedPageItems	the item list (8 entries) of the first page "Paused" in g_pauseMenuPages
+D_0026A258	g_optionsPageItems	the item list (9 entries) of the page titled "Options" in g_pauseMenuPages
+D_0026A280	g_unusedMenuText	512 zero bytes between g_optionsPageItems' 9 words and g_saveSlotLabel0 in US's .data; no code or data refers to them, and PAL has its language page's items there: a text buffer by its size and its place among the label buffers [inference]
 D_0026A480	g_saveSlotLabel0	64-byte label buffer of item 10 (card slot 0), filled by FormatGameSummary or FormatToString in BuildPauseMenuPage and listed in g_menuChoiceLabels
 D_0026A4C0	g_saveSlotLabel1	64-byte label buffer of item 11 (card slot 1)
 D_0026A500	g_saveSlotLabel2	64-byte label buffer of item 12 (card slot 2)
@@ -1387,9 +1381,9 @@ D_0026F138	g_locationCaption	screen element whose table is g_locationCaptionMeth
 D_0026F388	g_locationCaptionMode	a label at g_locationCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
 D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_replayPromptElementMethods) that shows a pulsing "L" glyph while its owner, a played step sequence in SEQUENCE_STATE_REPLAY_OFFERED, may be replayed with L1 (SetStepSequenceState, ControlPlayer); the manual's bottom-left icon of a repeatable Bentley report, which L1 replays [inference: the glyph's look]
 D_0026F800	g_replayPromptSequence	a label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): ControlPlayer sets it to SEQUENCE_STATE_WAITING on L1, HandleStepSequenceSkipButtons on L1 or R1; a pointer defined in assembly data
-D_0026F808	g_mapScreenList	the warp menu (WarpPageList, table g_mapScreenListMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
-D_0026FA64	g_mapScreenListOpen	a label at g_mapScreenList's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the follow camera and UpdateLevelExit test it
-D_0026FA68	g_currentWarpPage	a label at g_mapScreenList's current page (+0x260, WarpPageList::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and group_marker.cpp its slot
+D_0026F808	g_warpMenu	the warp menu (WarpMenu, table g_warpMenuMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
+D_0026FA64	g_mapScreenListOpen	a label at g_warpMenu's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the follow camera and UpdateLevelExit test it
+D_0026FA68	g_currentWarpPage	a label at g_warpMenu's current page (+0x260, WarpMenu::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and group_marker.cpp its slot
 D_0026FA90	g_hideoutCaptionText	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput). Spelled so that the game build compiles SetupHideoutChoices to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
 D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaptionText's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
 D_0026FCF4	g_hideoutCaptionVoicePlaying	a label at g_hideoutCaptionText's voicePlaying (+0x264, HideoutCaption::voicePlaying): SetHideoutChoice stores HasStreamVoice() through it after opening a voice line; HandleHideoutCaptionInput and SetHideoutCaptionOpen read the field
@@ -1848,28 +1842,28 @@ D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count f
 D_00275E10	g_patrolStopLinks	the ObjectLink table StartPatrolStop resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: StartScreenFade starts a fade on it, UpdateScreenFade advances it, DrawScreenFade draws it
 D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; dart, game_progress and player test it for IDLE or FADING_OUT
-D_00275FC0	g_warpMenuUnavailableScale	0.5, the target HandleWarpMenuInput eases WarpPageList::scale to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise); nothing reads that field, DrawWarpMenu included
-D_00275FC8	g_warpHubGateFlags	by page slot (episode), the EpisodeProgress::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
-D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, marks and anchors
+D_00275FC0	g_warpMenuUnavailableScale	0.5, the target HandleWarpMenuInput eases WarpMenu::cursorScale to while the cursor's entry cannot be warped to (IsWarpEntryAvailable is 0; 1.0 otherwise); nothing reads that field, DrawWarpMenu included
+D_00275FC8	g_warpHubGateFlags	by episode, the EpisodeProgress::flags bit (0x2 for episode 1, 0x4 for 2 to 4, none for 0 and 5) IsWarpEntryAvailable requires for WARP_ENTRY_HUB_GATE besides the hub's visit; a key lock sets such a bit when all its keys are found (player.cpp)
+D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves: the page's open and close animations and each entry's animation, picture, highlight and anchors
 D_00276250	g_pendingWarpEntry	SetPendingWarpEntry stores its second argument (the entry whose animation UpdateWarpPage played for a warp), AnnouncePendingWarpEntry indexes the page's entries with it and resets it to -1
-D_00276258	g_warpPointRamp	ramp for the smoothPoint approaching targetPoint
+D_00276258	g_warpMarkerRamp	the ramp UpdateWarpPage eases markerPoint toward markerTarget with
 D_00276268	g_warpRingScaleRamp	the ramp UpdateWarpPage eases each entry's ringScale toward ringScaleTarget with
-D_00276278	g_warpMarkRampFromMenu	the ramp UpdateWarpPage eases the entries' available and cursor marks with when the page was opened from the menu (WARP_OPEN_FROM_MENU); HandleWarpMenuInput eases WarpPageList::scale (which nothing reads) with it too
-D_00276288	g_warpMarkRamp	the same marks' ramp when a fade opened the page (WARP_OPEN_FROM_FADE)
-D_00276298	g_tideOfTerrorWarpCursors	slot 1 of g_warpCursorTables, the warp page of episode 1 (WarpPage::slot is the episode, StartWarpPage; Tide of Terror, MOVIE_TIDE_OF_TERROR)
-D_00276348	g_sunsetSnakeEyesWarpCursors	slot 2 of g_warpCursorTables, the warp page of episode 2 (Sunset Snake Eyes, MOVIE_SUNSET_SNAKE_EYES)
-D_002763F8	g_viciousVoodooWarpCursors	slot 3 of g_warpCursorTables, the warp page of episode 3 (Vicious Voodoo, MOVIE_VICIOUS_VOODOO)
-D_002764A8	g_fireInTheSkyWarpCursors	slot 4 of g_warpCursorTables, the warp page of episode 4 (Fire in the Sky, MOVIE_FIRE_IN_THE_SKY)
-D_00276558	g_coldHeartOfHateWarpCursors	slot 5 of g_warpCursorTables, the warp page of episode 5 (The Cold Heart of Hate, MOVIE_COLD_HEART_OF_HATE)
-D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbor tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
-D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initializer and set as the warp menu's frame (4897)
-D_0027663C	g_warpKeyGlyphScale	0.3, times the entry's ringScale the font scale DrawWarpMenu draws a key level's key glyph ("k" or "l", font 3) at
-D_00276640	g_warpUnusedScale1	the float 0.3 (PAL's at 0x27FDA4) after g_warpKeyGlyphScale (also 0.3) in warp_menu.cpp's .data; no code or data of US or PAL refers to it (no reader)
-D_00276644	g_warpUnusedScale2	the float 0.6 (PAL's at 0x27FDA8) after D_00276640, before g_warpCircleScale; no code or data of US or PAL refers to it (no reader)
-D_00276648	g_warpCircleScale	multiplies the size for the outer colored circle of a warp entry
-D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle
+D_00276278	g_warpPictureRampFromMenu	the ramp UpdateWarpPage eases the opacity of the entries' pictures and highlights with when the page was opened from the menu (WARP_OPEN_FROM_MENU); HandleWarpMenuInput eases WarpMenu::cursorScale (which nothing reads) with it too
+D_00276288	g_warpPictureRampFromFade	the same ramp when a fade opened the page (WARP_OPEN_FROM_FADE)
+D_00276298	g_tideOfTerrorWarpCursors	episode 1 of g_warpCursorTables, the warp page of episode 1 (WarpPage::episode, StartWarpPage; Tide of Terror, MOVIE_TIDE_OF_TERROR)
+D_00276348	g_sunsetSnakeEyesWarpCursors	episode 2 of g_warpCursorTables, the warp page of episode 2 (Sunset Snake Eyes, MOVIE_SUNSET_SNAKE_EYES)
+D_002763F8	g_viciousVoodooWarpCursors	episode 3 of g_warpCursorTables, the warp page of episode 3 (Vicious Voodoo, MOVIE_VICIOUS_VOODOO)
+D_002764A8	g_fireInTheSkyWarpCursors	episode 4 of g_warpCursorTables, the warp page of episode 4 (Fire in the Sky, MOVIE_FIRE_IN_THE_SKY)
+D_00276558	g_coldHeartOfHateWarpCursors	episode 5 of g_warpCursorTables, the warp page of episode 5 (The Cold Heart of Hate, MOVIE_COLD_HEART_OF_HATE)
+D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbor tables MoveWarpCursor picks with the page's episode: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
+D_00276620	g_warpMenuStyle	the frame style (FrameStyle, '=') built by the file's static initializer and set as the warp menu's frame (4897)
+D_0027663C	g_warpKeyIconScale	0.3, times the entry's ringScale the font scale DrawWarpMenu draws a key level's key glyph ("k" or "l", font 3) at
+D_00276640	g_warpUnusedIconScale	the float 0.3 (PAL's at 0x27FDA4) after g_warpKeyIconScale (also 0.3) in warp_menu.cpp's .data; no code or data of US or PAL refers to it (no reader)
+D_00276644	g_warpUnusedHintScale	the float 0.6 (PAL's at 0x27FDA8) after g_warpUnusedIconScale, before g_warpRingRadius; no code or data of US or PAL refers to it (no reader)
+D_00276648	g_warpRingRadius	multiplies the size for the outer colored circle of a warp entry
+D_00276650	g_warpInnerRingRadius	0.75 times g_warpRingRadius; multiplies the size of the inner circle
 D_00276654	g_pendingWarpEntryReversed	SetPendingWarpEntry's third argument: 1 when the pending entry's animation played in reverse (a warp to it), so AnnouncePendingWarpEntry holds it at its start; 0 holds it at its length
-D_00276658	g_warpUnusedText	the string "jojo" in warp_menu.cpp's .data, after g_pendingWarpEntryReversed and before g_buildDateText; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
+D_00276658	g_builderText	the string "jojo" in warp_menu.cpp's .data, after g_pendingWarpEntryReversed and before g_buildDateText; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_00276660	g_buildDateText	the string "08/24/02 22:06" (PAL's "11/21/02 21:05"), a date and time each version holds its own of, after "jojo" in warp_menu.cpp's .data [inference: when the executable was built, PAL's three months after US's]; no code or data of US or PAL reads it
 D_00276670	g_buildStampText	the string "0824.2206" (PAL's "1121.2105"): the date and time of g_buildDateText as MMDD.HHMM, the last datum of warp_menu.cpp's .data; no code or data of US or PAL reads it
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
@@ -2138,8 +2132,8 @@ D_eu_00263624	g_bootSwapWarningClosed	PAL only: a word in render_frame.cpp's .da
 D_eu_002636D8	g_languageIds	PAL only: the game's language ids of the languages offered (0, 1, 3, 4, ...): the language page lists them, SelectLanguage and SelectLanguageFromSystem store the index of the matching one in g_languageIndex
 D_eu_002636EC	g_languageCount	PAL only: how many languages are offered (5): the language page lists that many of g_languageIds, the prompt and the warp menu offer the language choice (Triangle) only when it is 2 or more, and InitMoviePlayback sets up the audio stream of each language's channel (1 to it) besides the common one (0)
 D_eu_00263710	g_languageIndex	PAL only: the index in g_languageIds of the language being played, set by SelectLanguage and SelectLanguageFromSystem and cleared by ResetGameSession; it picks the front-end level's, the hideout's and each level's key, the movie audio channel (it plus 1) and the language page's cursor
-D_eu_0026B308	g_choiceTextIds	PAL only: by pause menu choice, a count and two text ids (MenuChoiceTexts): GetMenuChoiceLabel returns the text of the first, of one of the two by the setting the choice shows, or for a count of 0 the save slot's summary; PAL's version of US's g_choiceTextSets
-D_eu_0026B510	g_languageMenuItems	PAL only: the item list (8 entries) of page 0x21 of g_pauseMenuPages, the language page: PAL's BuildPauseMenuPage (0x1943D8) writes one choice per language on offer, then Back
+D_eu_0026B308	g_choiceTextIds	PAL only: by pause menu choice, a count and two text ids (ChoiceTextIds): GetMenuChoiceLabel returns the text of the first, of one of the two by the setting the choice shows, or for a count of 0 the save slot's summary; PAL's version of US's g_choiceStateTexts
+D_eu_0026B510	g_languagePageItems	PAL only: the item list (8 entries) of page 0x21 of g_pauseMenuPages, the language page: PAL's BuildPauseMenuPage (0x1943D8) writes one choice per language on offer, then Back
 D_eu_0026B530	g_wideSaveSlotLabels	PAL only: a 0x100-character 16-bit buffer per save slot that GetMenuChoiceLabel fills with the slot's summary (FormatGameSummary) and returns; PAL's version of US's g_saveSlotLabel0 to 2
 D_eu_0027ED80	g_textTableEntries	PAL only: the text table, one word per entry allocated by LoadTextTable and filled with the entries' wide strings; GetTextTableEntry returns entry i
 D_eu_0027EDF8	g_emptyVoiceKey	PAL only: the zero file key GetWorldVoiceKey returns for an id of 14 or more

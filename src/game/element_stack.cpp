@@ -143,8 +143,8 @@ void UpdateElementStack(ElementStack* self)
             nextState = self->state;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
         } else if (pad->pressed & PAD_BUTTON_SELECT) {
-            if (g_mapScreenList.current && g_mapScreenList.current->mode == WARP_PAGE_CLOSED) {
-                PushStackElement(self, &g_mapScreenList);
+            if (g_warpMenu.current && g_warpMenu.current->mode == WARP_PAGE_CLOSED) {
+                PushStackElement(self, &g_warpMenu);
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
             }
@@ -333,7 +333,7 @@ s32 AreMenusAndFadeClear(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld)
         || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != PAUSE_MENU_PAGE_PAUSED)
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
+        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
         || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
         || g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
@@ -347,7 +347,7 @@ s32 AreMenusClosed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
         || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         return 0;
     }
     return 1;
@@ -359,7 +359,7 @@ s32 IsPortraitWindowDrawAllowed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
         || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
+        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION
         || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK) {
         return 0;
@@ -372,7 +372,7 @@ s32 AreMenusClosedForPortraits(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
         || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         return 0;
     }
     return 1;

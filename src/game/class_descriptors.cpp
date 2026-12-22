@@ -4229,7 +4229,7 @@ extern const PlacedObjectDescriptor g_warpPageClass = {
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
-extern const ScreenElementMethods g_mapScreenListMethods = {
+extern const ScreenElementMethods g_warpMenuMethods = {
     InitScreenElement, (ElementFn)InitWarpMenu, UpdateScreenElementSlide, (ElementIntFn)SetWarpMenuOpen,
     (ElementPadFn)HandleWarpMenuInput, ResetScreenElement, NULL, NULL,
     SET_SCREEN_ELEMENT_TEXT, (ElementFn)DrawWarpMenu, NULL, GetScreenElementSlideInTime,

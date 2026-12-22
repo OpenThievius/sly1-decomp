@@ -40,7 +40,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 
-// The image groups of the warp pages, one for each page's slot (WarpPage::slot): bits of an image mask
+// The image groups of the warp pages, one for each episode (WarpPage::episode): bits of an image mask
 // with IMAGE_MASK_WARP_PAGE.
 #define WARP_PAGE_IMAGE_GROUP_COUNT 6
 

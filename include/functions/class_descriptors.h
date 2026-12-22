@@ -270,7 +270,7 @@ extern const ControllableDescriptor g_hackingAvatarClass;
 extern const ColliderDescriptor g_modelPartColliderClass;
 extern const PlacedObjectDescriptor g_captionSpeakerClass;
 extern const PlacedObjectDescriptor g_warpPageClass;
-extern const ScreenElementMethods g_mapScreenListMethods;
+extern const ScreenElementMethods g_warpMenuMethods;
 extern const PlacedObjectDescriptor g_souvenirDisplayClass;
 extern const PlacedObjectDescriptor g_hideoutClass;
 extern const ScreenElementMethods g_hideoutCaptionMethods;

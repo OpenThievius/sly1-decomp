@@ -1,24 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// SouvenirDisplay (descriptor g_souvenirDisplayClass, 0x300 bytes), a placed object with
-// nine objects of its own, found through the table g_souvenirDisplayLinks after loading: an
-// episode's souvenirs in the hideout, the objects that appear in front of its map, one for each of
-// its levels done and one for its boss beaten [inference: from that progress test and the hideout's
-// look; the game names none].
-//
-// Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; they are named for
-// what the code does with them; step 6 of the roadmap may rename them.
+// The souvenirs of an episode in the hideout (SouvenirDisplay, class CLASS_SOUVENIR_DISPLAY), a
+// placed object with nine objects of its own: one for each of the episode's levels, shown once the
+// level is done, and the last for its boss.
 #ifndef SOUVENIR_DISPLAY_H
 #define SOUVENIR_DISPLAY_H
 
 #include "placed_object.h"
 #include "game_progress.h"     // EPISODE_LEVEL_COUNT
 
-// 0x6A: in its start method (after loading, StartSouvenirDisplay), the displays 0x515..0x519
-// (episodes 1 to 5) add to the world each of their souvenirs whose progress is done: souvenir i for
-// level i of the episode (its key found, or for a level without a key, visited), the ninth
-// for the boss.
 struct SouvenirDisplay : PlacedObject {
-    BaseObject* souvenirs[EPISODE_LEVEL_COUNT]; // objects 0x51A to 0x522; StartSouvenirDisplay adds the ones whose progress is done to the world (addToParent)
+    BaseObject* souvenirs[EPISODE_LEVEL_COUNT]; // by level index (StartSouvenirDisplay)
 };
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];

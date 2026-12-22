@@ -2817,7 +2817,7 @@ near miss's notes had stopped.
 
 ### The color of a band: const pointers that only lend their `%hi` (func_00131F60)
 
-DrawBinocucomZoomGaugeAndLabels (US, 2026-11-10, `-dj -dG -dL -dS -dg`, jump.c, gcse.c, loop.c of
+DrawBinocucomZoomGaugeAndStickHints (US, 2026-11-10, `-dj -dG -dL -dS -dg`, jump.c, gcse.c, loop.c of
 GCC 2.95.3; near miss at 95.7%). Retail's gauge loop picks a color per band with `bc1t join`,
 `addiu v0, s4, %lo(D_002610D8)` in the delay slot, `addiu v0, s3, %lo(D_002610E0)` on the
 fall-through, and keeps both `%hi`'s (and g_camera's, s5) from the prologue on.

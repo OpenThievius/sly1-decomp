@@ -57,7 +57,7 @@ The records are grouped in tables (US names):
 | `g_logoMovieKey` | 17 × 0x20 | videos | MPEG program streams |
 | `g_soundBankKeys` | 7 × 0x20 | sound banks, loaded by the IOP sound driver | see Sound banks |
 | `g_levelEntries` | 33 × 0x2C | music, by level code | VAG |
-| `g_carmelitaBarkKeys`, `g_hideoutChoiceSounds` (from its second record) | 7, 6 × 0x20 | sounds | VAG |
+| `g_carmelitaBarkKeys`, `g_hideoutEpisodeLines` (from its second record) | 7, 6 × 0x20 | sounds | VAG |
 | `g_memoryCardIconKey` | 1 | a file copied to the memory card | |
 
 PAL has the same scheme in its own tables (see PAL).
@@ -121,7 +121,7 @@ s16 sound bank of the flags picks one of the global banks of `g_soundBankKeys`. 
 classes read records: lists of steps (ReadSequenceSteps) and of events
 (ReadAnimationEvents) name 1,362 VAG sounds and 13 videos (see Events). With them, the records name
 every unlisted sector but 13 empty ones (the 64-sector VAG at 454,000 is named by the
-record `g_pauseStreamKey`, which BuildPauseMenuPage reads).
+record `g_autosaveNoticeLine`, which BuildPauseMenuPage reads).
 
 The loader runs code while it reads (LoadWorld, RunPendingWorldLoad, which makes the world with
 id 3):
@@ -434,7 +434,7 @@ copies' strings make the slots English, French, German, Spanish and Italian.
 Videos (`g_logoMovieKey`), sound banks (`g_soundBankKeys`), the memory-card file and the disc check (sector
 1,427,630) are tables as on US. The music table (`g_levelEntries`, 33 × 0xC) keeps only the level
 code, a float and the credits; the music is named by the level's own record. The sounds the
-US tables name (`g_carmelitaBarkKeys`, `g_hideoutChoiceSounds`, `g_pauseStreamKey`) become indices into 14 voice records each
+US tables name (`g_carmelitaBarkKeys`, `g_hideoutEpisodeLines`, `g_autosaveNoticeLine`) become indices into 14 voice records each
 level holds.
 
 A PAL level is a US level with two more parts and three changed fields, read by PAL's world

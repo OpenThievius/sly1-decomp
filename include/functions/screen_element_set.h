@@ -39,7 +39,7 @@ extern FramedCaption g_buttonHintElement;
 extern SlidingCaption g_slidingCaption;
 extern LocationCaption g_locationCaption;
 extern ReplayPromptElement g_replayPromptElement;
-extern WarpPageList g_mapScreenList;
+extern WarpMenu g_warpMenu;
 extern HideoutCaption g_hideoutCaptionText;
 extern MovieSelector g_movieSelector;
 extern PauseMenu g_pauseMenuElement;

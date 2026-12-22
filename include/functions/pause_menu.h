@@ -17,7 +17,7 @@ struct StateWalker;
 #include <memory_card.h>
 #endif
 
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* color0, const Rgba* color1, const Rgba* color2);
+LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor, const Rgba* stalledColor, const Rgba* longStalledColor);
 void BeginLoadProgress(LoadProgress* progress);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
 void EndLoadProgress(LoadProgress* progress);
@@ -25,7 +25,7 @@ void DrawLoadProgressBar(LoadProgress* progress);
 #ifdef VERSION_EU
 u16* GetMenuChoiceLabel(s32 page, s32 choice);
 #else
-char* GetMenuChoiceLabel(s32 index);
+char* GetMenuChoiceLabel(s32 choice);
 #endif
 #ifdef VERSION_EU
 void FormatGameSummary(GameProgress* self, u16* dst);
@@ -51,12 +51,12 @@ void CancelPauseMenuPage(PauseMenu* self);
 
 #include <key_record.h>
 
-extern s32 g_pauseMenuCandidates[];
-extern s32 g_yesNoItems[];
+extern s32 g_pausedPageChoices[];
+extern s32 g_yesNoPageItems[];
 extern s32 g_messagePageItems[];
-extern s32 g_cardSlotItems[];
-extern s32 g_optionsMenuCandidates[];
-extern s32 g_controlsMenuItems[];
+extern s32 g_saveSlotPageItems[];
+extern s32 g_optionsPageChoices[];
+extern s32 g_controlsPageItems[];
 extern char* g_menuChoiceLabels[];
 extern char* g_newGameSlotText;
 extern char* g_emptySlotText;
@@ -67,14 +67,12 @@ extern char* g_speakerChoiceTexts[];
 extern char* g_lookControlChoiceTexts[];
 extern char* g_turretControlChoiceTexts[];
 extern char* g_jetPackControlChoiceTexts[];
-extern DiscFileKey g_pauseStreamKey;
+extern DiscFileKey g_autosaveNoticeLine;
 extern f32 g_screenAdjustRateX;
-extern s32 g_pauseMenuItems[8];
-#ifdef VERSION_EU
-extern s32 g_optionsMenuItems[10];
-#else
-extern s32 g_optionsMenuItems[138];
-#endif
+extern f32 g_screenAdjustRateY;
+extern s32 g_pausedPageItems[8];
+extern s32 g_optionsPageItems[9];
+extern char g_unusedMenuText[512];
 extern char g_saveSlotLabel0[64];
 extern char g_saveSlotLabel1[64];
 extern char g_saveSlotLabel2[64];
@@ -91,7 +89,7 @@ extern f32 g_screenAdjustSavedX;
 extern f32 g_screenAdjustSavedY;
 
 #ifdef VERSION_EU
-extern s32 g_languageMenuItems[8];
+extern s32 g_languagePageItems[8];
 extern u16 g_wideSaveSlotLabels[MEMORY_CARD_SLOT_COUNT][256];
 #endif
 

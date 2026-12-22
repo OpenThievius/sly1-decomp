@@ -12,29 +12,29 @@ struct GifWriter;
 struct MarkerCandidate;
 struct NotchedEdge;
 struct PadRecord;
-struct Parabola;
+struct PaddedQuadratic;
 struct PlacedObject;
 struct Vec4;
 
-void InitNotchedEdge(NotchedEdge* edge, const Parabola* parabola, f32 notchWidth, f32 notchDepth, s32 steps);
+void InitNotchedEdge(NotchedEdge* edge, const PaddedQuadratic* parabola, f32 notchWidth, f32 notchDepth, s32 steps);
 f32 EvaluateNotchedEdge(const NotchedEdge* edge, s32 step);
 void InitBinocucomScreen(BinocucomScreen* self, s32 index);
 void ClearBinocucomScreen(BinocucomScreen* self);
 void SetupBinocucomScreen(BinocucomScreen* self);
 void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs);
-void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs);
+void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs);
 void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs);
 void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs);
-s32 CompareObjectsFarthestFirst(void** a, void** b);
-void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs);
+s32 CompareObjectsFarthestFirst(const void* first, const void* second);
+void DrawBinocucomLabels(BinocucomScreen* self, GifWriter* gs);
 void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs);
 void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode);
 void SetBinocucomState(BinocucomScreen* self, s32 state);
 s32 CompareMarkerCandidates(MarkerCandidate* a, MarkerCandidate* b);
 s32 CompareClueBottleCandidates(MarkerCandidate* a, MarkerCandidate* b);
-void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius);
-s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points);
-void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow);
+void GetMarkerTargetPosition(PlacedObject* target, Vec4* position, f32* radius);
+s32 GetMarkerEffectPoints(void* source, s32 maxPoints, void* points);
+void SetBinocucomMarkersOn(BinocucomScreen* self, s32 markersOn, s32 removeNow);
 void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad);
 void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad);
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open);
@@ -50,36 +50,34 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
 void StartBinocucomScreen(BinocucomScreen* self);
 void EndBinocucomScreen(BinocucomScreen* self);
 
+#include <placed_object.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 
-extern s32 g_binocucomStickLabelOffset[];
+extern s32 g_binocucomStickHintOffset;
+extern PaddedQuadratic g_binocucomTopEdgeParabola;
+extern PaddedQuadratic g_binocucomBottomEdgeParabola;
+extern PaddedQuadratic g_binocucomReticleParabola;
 extern s32 g_binocucomMarkerRewardMasks[];
 extern const char* g_binocucomCompassPoints[];
-extern f32 g_pointLabelNearestScale;
-extern f32 g_pointLabelOtherScale;
-extern f32 g_pointLabelFocusPoint[];
-extern f32 g_pointLabelAlphaParabola[];
-extern RampProfileHead g_pointLabelAlphaRamp;
-extern f32 g_pointLabelOtherAlpha;
-extern RampProfileHead g_pointLabelScaleRamp;
-extern f32 g_pointLabelWidth;
-extern f32 g_pointLabelOffsetX;
-extern f32 g_pointLabelOffsetY;
-extern f32 g_pointLabelLeaderOffsetX;
-extern f32 g_pointLabelLeaderOffsetY;
+extern f32 g_binocucomLabelFocusedScale;
+extern f32 g_binocucomLabelUnfocusedScale;
+extern Vec4 g_binocucomLabelFocusPoint;
+extern PaddedQuadratic g_binocucomLabelAlphaCurve;
+extern RampProfileHead g_binocucomLabelAlphaRamp;
+extern f32 g_binocucomLabelUnfocusedAlpha;
+extern RampProfileHead g_binocucomLabelScaleRamp;
+extern f32 g_binocucomLabelWidth;
+extern f32 g_binocucomLabelOffsetX;
+extern f32 g_binocucomLabelOffsetY;
+extern f32 g_binocucomLabelLeaderOffsetX;
+extern f32 g_binocucomLabelLeaderOffsetY;
 extern f32 g_binocucomArrowCornersX[BINOCUCOM_ARROW_COUNT][4];
 extern f32 g_binocucomArrowCornersY[BINOCUCOM_ARROW_COUNT][4];
-extern f32 g_binocucomArrowPulseRate[];
+extern f32 g_binocucomArrowPulseRate;
 extern RampProfileHead g_binocucomArrowGlowRamp;
 extern f32 g_binocucomMarkerInterval;
 extern f32 g_binocucomCompassLabelWidth;
-#ifdef VERSION_EU
-extern const char g_characterFormat[4];
-#else
-extern const char g_characterFormat[];
-#endif
-extern const char g_moveLabel[];
-extern const char g_zoomLabel[];
 extern const RampProfileHead g_binocucomAimActiveRamp;
 extern const RampProfileHead g_binocucomAimIdleRamp;
 

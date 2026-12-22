@@ -66,7 +66,7 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_SLIDING_CAPTION = 19,
     SCREEN_ELEMENT_LOCATION_CAPTION = 20,
     SCREEN_ELEMENT_REPLAY_PROMPT = 21,
-    SCREEN_ELEMENT_MAP_SCREEN = 22,
+    SCREEN_ELEMENT_WARP_MENU = 22,
     SCREEN_ELEMENT_HIDEOUT_CAPTION = 23,
     SCREEN_ELEMENT_MOVIE_SELECTOR = 24,
     SCREEN_ELEMENT_PAUSE_MENU = 25,
@@ -124,6 +124,7 @@ struct ElementPlace {
 };
 
 struct ScreenElement;
+struct StateWalker;     // state_walker.h
 
 // A character of an element's text (the setText slot's): PAL's text is 16-bit.
 #ifdef VERSION_EU
@@ -408,25 +409,28 @@ struct PortraitWindow : ScreenElement {
     f32 openness;               // 0 to 1, the share of the lines that show, from the middle out
 };
 
-// A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
-// and the effect (kind 0x12) drawn at it.
+// A marker the Binocucom keeps on an object in view (UpdateBinocucomMarkersOfKind).
 struct BinocucomMarker {
-    Collider* target;           // the clue bottle (ClueBottle : Collectible : Collider) or the StrikeBreakable
-                                //       breakable (StrikeBreakable : Breakable : Collider) the marker
-                                //       shows (UpdateBinocucomMarkersOfKind)
-    Effect* effect;             // its Effect
+    Collider* target;           // the clue bottle or breakable the marker shows
+    Effect* effect;             // the marker's effect on it
 };
 
-// What the Binocucom screen shows (BinocucomScreen::state). States 1 and 2 are the Binocucom's
-// view itself; 3 and 4 use only its text box, for conversations held without it; 5 only its
-// reticle.
+// What the Binocucom screen shows (BinocucomScreen::state). LOOK and CONVERSATION draw the
+// Binocucom's view itself; the captions use only its text box, for conversations held without it,
+// and the turret sight only its reticle.
 enum BinocucomState {
-    BINOCUCOM_STATE_OFF = 0,                // not shown (SetupBinocucomScreen, EndBinocucomScreen without a sequence, a sequence's end)
-    BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom (StartBinocucomScreen without a sequence: the player's Binocucom state pushes it): the whole view, the stick labels, the vault rewards' markers and labels; the aim follows the sticks
-    BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueuePortraitDraw)
-    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ShowSequenceToPlayer): no view, the text box in its frame, the portraits beside it
-    BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
-    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
+    BINOCUCOM_STATE_NONE = -1,              // before SetupBinocucomScreen
+    BINOCUCOM_STATE_OFF = 0,                // not shown
+    BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom: the whole view, the stick hints, the vault rewards'
+                                            // markers and labels; the aim follows the sticks
+    BINOCUCOM_STATE_CONVERSATION = 2,       // a conversation held through the Binocucom (SEQUENCE_MODE_CONVERSATION) over the whole
+                                            // view; the portrait windows turn with the sticks (QueuePortraitDraw)
+    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a conversation shown at once (SEQUENCE_MODE_FRAMED_CAPTION): no view, the text box in
+                                            // its frame, the portraits beside it
+    BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a cutscene's captions (SEQUENCE_MODE_CUTSCENE): no view, two wider and smaller lines
+                                            // lower down, the portraits at their speakers' points in the world
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // the sight of the turret in use (HandleTurretActivation): the reticle alone, held below
+                                            // the center, its colors by what it aims at
 };
 
 // The sides of the view an arrow points off screen toward (BinocucomScreen::arrowWanted).
@@ -444,7 +448,7 @@ enum BinocucomArrow {
 enum ReticlePalette {
     RETICLE_PALETTE_BLUE = 0,       // nothing of note (gray and white on the turret sight)
     RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
-    RETICLE_PALETTE_RED = 2,        // the player or an agent of Murray
+    RETICLE_PALETTE_RED = 2,        // the player or Murray
 };
 
 // The line breaks the Binocucom's text keeps (US, BinocucomScreen::lineBreaks), and the markers it
@@ -452,60 +456,52 @@ enum ReticlePalette {
 #define BINOCUCOM_LINE_BREAK_CAPACITY 16
 #define BINOCUCOM_MARKER_CAPACITY 31
 
-// The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
-// g_elementStack when Sly raises the Binocucom (SetPlayerState, PLAYER_SUBSTATE_BINOCUCOM_LOOK)
-// and when a step sequence shows its text (ShowStepSequenceText, ShowSequenceToPlayer). Its
-// `state` (BinocucomState) says what it draws. The view (states 1 and 2): the screen darkened
-// above and below the two fused eyepieces (the bands SetupBinocucomScreen builds along the top and
-// bottom notched edges), the colored rim along those edges, the reticle, the compass, the zoom
-// gauge and, while Sly looks, the stick labels, the arrows toward off-screen clue bottles and
-// breakables and the Binocucom labels (the episode's blueprints and the Computer Hacking
-// reward). Every state but 0 types the sequence's message text out in the text box at the bottom;
+// The Binocucom's screen element (g_binocucomScreen), pushed on g_elementStack when Sly raises the
+// Binocucom and when a step sequence shows its text (ShowStepSequenceText). Its view: the screen
+// darkened above and below the two fused eyepieces, their colored rim, the reticle, the compass,
+// the zoom gauge and, while Sly looks, the stick hints, the arrows toward off-screen clue bottles
+// and breakables and the Binocucom labels (the episode's blueprints and the Computer Hacking
+// reward). In a conversation it types the sequence's message out in the text box at the bottom;
 // g_leftPortrait and g_rightPortrait are the speakers' portrait windows beside it.
 struct BinocucomScreen : ScreenElement {
-    s32 state;                  // a BinocucomState (SetBinocucomState), -1 before SetupBinocucomScreen
-    f32 stateSince;             // the clock when `state` was set; never read
-    f32 textSince;              // the clock when the text was set (SetBinocucomText; the typing starts here)
+    s32 state;                  // a BinocucomState (SetBinocucomState)
+    f32 stateSince;             // when the state was entered; unused
+    f32 textSince;              // when the text was set: its typing starts here
 #ifndef VERSION_EU
-    // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
-    // directly
+    // PAL keeps the line breaks in the base's `lines`
     s32 lineCount;              // line breaks found in the text
     s32 lineBreaks[BINOCUCOM_LINE_BREAK_CAPACITY]; // the character index of each
     u8 reserved[64];
 #endif
-    f32 charsPerSecond;     // the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
-    Rgba textColor;         // the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
+    f32 charsPerSecond;         // the typing speed, or the message's length over its voice line's time (StartSequenceStep)
+    Rgba textColor;             // the speaker's color
 #ifdef VERSION_EU
-    u8 buttonGlyph;         // PAL 0x584: read unsigned
+    u8 buttonGlyph;             // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #else
-    char buttonGlyph;       // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
+    char buttonGlyph;           // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #endif
-    PlacedObject* subject;      // the object a line names as its subject (SetBinocucomSubject), which the target camera
-                                //        looks at (its label g_binocucomScreen.subject, UpdateTargetCameraController)
-    f32 targetZoom;             // 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent;
-                                //        its label g_binocucomScreen.targetZoom, which the look-at camera eases toward)
-    f32 aimX;                   // the reticle's offset from the screen's center, eased toward the sticks (HandleBinocucomPad)
+    PlacedObject* subject;      // the object a line is about, which the target camera looks at (UpdateTargetCameraController)
+    f32 targetZoom;             // 0 to 1, the zoom a step waits for the camera to reach
+    f32 aimX;                   // the reticle's offset from its resting place, eased toward the sticks (HandleBinocucomPad)
     f32 aimY;
-    f32 colorPhase;             // the angle the rim's and reticle's color wave has turned, faster with the right stick (DrawBinocucomReticle)
-    Font* compassFont;          // a copy of the font at 0.7 by 0.8, for the compass (SetupBinocucomScreen)
-    f32 compassScroll;          // 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
-    s32 lensMaskQwc;            // the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
-    u8* lensMaskPacket;         // where the packet's copy in front memory starts (DetachPacketBufferCopy,
-                                //        SetupBinocucomScreen); DrawBinocucomScreen sends it
-    s32 reticlePalette;         // its ReticlePalette, the reticle's color pair (AimTurret, by what the sight aims at); while it is RETICLE_PALETTE_YELLOW the target camera does not zoom out (its label g_binocucomScreen.reticlePalette, UpdateTargetCameraController)
-    StepSequence* sequence;     // the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
-                                //        (its label g_binocucomScreen.sequence)
-    s32 markersOn;              // 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
+    f32 colorPhase;             // the angle the rim's and reticle's color wave has turned, faster with the right stick
+    Font* compassFont;          // a smaller copy of the font, for the compass
+    f32 compassScroll;          // 0 to 1, how far the compass's ticks have scrolled with the aim
+    s32 lensMaskQwc;            // the GS packet of the darkened bands around the eyepieces and its length in quadwords,
+    u8* lensMaskPacket;         // built once (SetupBinocucomScreen) and sent every frame (DrawBinocucomScreen)
+    s32 reticlePalette;         // a ReticlePalette (AimTurret)
+    StepSequence* sequence;     // the sequence whose text it shows, NULL while Sly only looks
+    s32 markersOn;              // 1 while the blueprints' markers are kept (UpdateBinocucomMarkers)
     s32 savedMarkersOn;         // markersOn when the screen was last closed (SetBinocucomScreenOpen)
-    s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
-    f32 arrowGlow[BINOCUCOM_ARROW_COUNT]; // each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
-    f32 lastMarkerTime;         // the clock when the last marker started (0 once they end)
+    s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
+    f32 arrowGlow[BINOCUCOM_ARROW_COUNT]; // each side's arrow brightness, ramped toward arrowWanted
+    f32 lastMarkerTime;         // when the last marker started (0 once they end)
     s32 markerCount;            // the markers below
-    BinocucomMarker markers[BINOCUCOM_MARKER_CAPACITY]; // `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
+    BinocucomMarker markers[BINOCUCOM_MARKER_CAPACITY];
 #ifdef VERSION_EU
-    u8 tail[12];     // PAL 0x6DC: unused to the object's end
+    u8 unused[12];
 #else
-    u8 tail[8];     // unused to the object's end
+    u8 unused[8];
 #endif
 };
 
@@ -515,47 +511,41 @@ typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x6E8 ? 1 : -1];
 typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 #endif
 
-// The pause menu (g_pauseMenuElementMethods, g_pauseMenuElement): a box of pages (PauseMenuPage,
-// pause_menu_page.h). Three layers each ask for a page, the highest one asking shows its page
-// (SetPauseMenuLayerPage); it grows from its center as it slides in and out.
+// The pause menu (g_pauseMenuElement): a box of pages (PauseMenuPage, pause_menu_page.h). Three
+// layers each ask for a page, and the highest one asking shows its page (SetPauseMenuLayerPage); the
+// box grows from its center as it slides in and out.
 struct PauseMenu : ScreenElement {
-    s32 page;                   // the screen on view, -1 for none (InitPauseMenu starts it at -1)
-    s32 cursor;                 // the highlighted row of that screen
-    s32 want[PAUSE_MENU_LAYER_COUNT]; // the page each layer (PauseMenuLayer, pause_menu_page.h) asks for, -1 for none
-    s32 queued;                 // 1 while a screen waits for the slide out to finish
-    s32 queuedPage;             // that screen
-    s32 savePage;               // the page whose choice started a save (PAUSE_MENU_PAGE_CONFIRM_QUIT, which leaves
-                                // the game once saved, or PAUSE_MENU_PAGE_SAVE_GAME); PAUSE_MENU_PAGE_NONE for the autosave
-                                // (StartMemoryCardSave). The autosave notice saves for it (ActivatePauseMenuSelection)
-    s32 walker;                 // the state walker a script passed with the page (ShowPauseMenuPageWith): the race's
-                                //        "Try again?" sends it to its answer's key and clears it (ActivatePauseMenuSelection)
-    f32 fade;                   // 0 to 1, the alpha of the menu and of the counter captions over it (DrawCounterCaption);
-                                //        on the main page it eases toward 1 - the right stick's push (DrawPauseMenu)
-    s32 sound;                  // the sound handle HasStreamVoice gave, 0 for none
+    s32 page;                   // the page on view (a PauseMenuPage)
+    s32 cursor;                 // the highlighted item of that page
+    s32 layerPages[PAUSE_MENU_LAYER_COUNT]; // the page each PauseMenuLayer asks for
+    s32 queued;                 // 1 while a page waits for the slide out to finish
+    s32 queuedPage;             // that page
+    s32 savePage;               // the page whose choice started a save (CONFIRM_QUIT, which leaves the game once saved, or
+                                // SAVE_GAME), PAUSE_MENU_PAGE_NONE for the autosave
+    StateWalker* walker;        // the state walker a script passed with the page (ShowPauseMenuPageWith), which the race's
+                                // "Try again?" sends to its answer's key
+    f32 fade;                   // 0 to 1, the alpha of the menu and of the counter captions over it; on the main page it
+                                // eases toward 1 - the right stick's push
+    s32 voicePlaying;           // 1 while the page's voice line plays
 };
 
-// The map screen's list (g_mapScreenListMethods, g_mapScreenList): it holds the objects of kind 0x67 by slot,
-// the episode index (EPISODE_COUNT, game_progress.h).
-struct WarpPageList : ScreenElement {
-    WarpPage* current;          // the object it shows
-    WarpPage* nodes[EPISODE_COUNT]; // the warp pages, by their slot (StartWarpPage enters them)
-    f32 scale;                  // eased toward `scaleTarget` (HandleWarpMenuInput), set to 1 on open
-                                //        (SetWarpMenuOpen); nothing reads it, DrawWarpMenu included
-    f32 scaleTarget;            // 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
+// The warp menu (g_warpMenu): the map screen, which shows one warp page (warp_page.h) at a time.
+struct WarpMenu : ScreenElement {
+    WarpPage* current;          // the page on view, NULL for none
+    WarpPage* pages[EPISODE_COUNT]; // the level's warp pages by episode (StartWarpPage enters them)
+    f32 cursorScale;            // eased toward cursorScaleTarget; unused
+    f32 cursorScaleTarget;      // 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
 };
 
-// g_hideoutCaptionMethods (g_hideoutCaptionText): the hideout's caption, which runs its episode choice from the pad.
+// The hideout's caption (g_hideoutCaptionText), which runs the hideout's episode choice from the pad.
 struct HideoutCaption : ScreenElement {
-    Hideout* hideout;           // the hideout whose choice it runs; StartHideout stores itself here
-                                // through the label g_hideoutCaptionText.hideout
-    s32 voicePlaying;           // HasStreamVoice() after a voice line opens (SetHideoutChoice, through the
-                                // label g_hideoutCaptionText.voicePlaying), 0 once it ends or the caption closes
-    f32 lastLineTime;           // the clock when the last episode line opened; -g_hideoutChoiceSoundGap at
-                                // the start, so the first test passes
+    Hideout* hideout;           // the hideout whose choice it runs (StartHideout), NULL outside the hideout
+    s32 voicePlaying;           // 1 while an episode's voice line plays
+    f32 lastLineTime;           // when the last episode line started; -g_hideoutEpisodeLineGap at first, so that a line
+                                // may play at once
 };
 
-// Bentley's movie selector in the hideout (g_movieSelector, table g_movieSelectorMethods): a 4x4
-// grid of the sixteen movies (movie.h).
+// Bentley's movie selector in the hideout (g_movieSelector): a 4x4 grid of the sixteen movies (movie.h).
 struct MovieSelector : ScreenElement {
     s32 cursor;                 // the movie under the cursor; opening puts it on the last unlocked one
 };

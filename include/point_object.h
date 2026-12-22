@@ -55,7 +55,7 @@ struct SpirePoint : PointObject {
 };
 
 // CLASS_BINOCUCOM_LABEL: a text the Binocucom shows at a point, with Bentley's Computer Hacking reward
-// (DrawBinocucomPointLabels). The label nearest the focus is larger and more opaque.
+// (DrawBinocucomLabels). The label nearest the focus is larger and more opaque.
 struct BinocucomLabel : PointObject {
     u8* text;               // the label's text; underscores are drawn as spaces
     f32 labelAlpha;         // ramped toward the alpha it should have; unused, as that one is drawn

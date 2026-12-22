@@ -31,23 +31,22 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad);
 void SetMovieSelectorOpen(MovieSelector* self, s32 open);
 void DrawMovieSelector(MovieSelector* self);
 
+#include <game_progress.h>
 #include <key_record.h>
 #include <object_link.h>
+#include <ramp_profile.h>
 
-extern SouvenirDisplayLinks g_souvenirDisplayLinks;
+extern ObjectLink g_souvenirDisplayLinks[EPISODE_LEVEL_COUNT];
 extern ObjectLink g_hideoutLinks[18];
 #ifdef VERSION_EU
-extern s32 g_hideoutChoiceSounds[];
+extern s32 g_hideoutEpisodeLines[];
 #else
-extern DiscFileKey g_hideoutChoiceSounds[];
+extern DiscFileKey g_hideoutEpisodeLines[];
 #endif
-extern DiscFileKey g_hideoutEnteredEpisodeSound;
-extern f32 g_hideoutChoiceSoundGap;
-extern f32 g_hideoutChoiceUnusedFloat1;
-extern f32 g_hideoutChoiceUnusedFloat2;
-extern f32 g_hideoutChoiceUnusedFloat3;
-extern f32 g_hideoutChoiceUnusedFloat4;
-extern f32 g_hideoutChoiceUnusedFloat5;
-extern f32 g_hideoutCaptionUnusedFloat;
+extern DiscFileKey g_hideoutEnteredEpisodeLine;
+extern f32 g_hideoutEpisodeLineGap;
+extern f32 g_hideoutUnusedLockedScale;
+extern RampProfile g_hideoutUnusedScaleRamp;
+extern f32 g_movieSelectorUnusedLockedScale;
 
 #endif

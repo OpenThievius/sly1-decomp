@@ -1651,7 +1651,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     RunQueuedCalls(self);
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (!g_mapScreenList.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
+    if (!g_warpMenu.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
         // Keeps 512 KiB in reserve for as long as the level is loaded; nothing uses them.
         AllocateZeroedFrontMemory(0x80000);
     }

@@ -270,8 +270,8 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
 
-    if (g_mapScreenList.current) {
-        void* maskUpload = g_warpPageImageUploads[g_mapScreenList.current->slot];
+    if (g_warpMenu.current) {
+        void* maskUpload = g_warpPageImageUploads[g_warpMenu.current->episode];
         if (maskUpload) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
             writer->cur += 0x10;

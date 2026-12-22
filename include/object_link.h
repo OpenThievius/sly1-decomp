@@ -27,7 +27,4 @@ enum ObjectLinkFlag {
 
 typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 
-// One entry per level of the episode, then a zero word.
-struct SouvenirDisplayLinks { ObjectLink links[EPISODE_LEVEL_COUNT]; s32 end; };
-
 #endif

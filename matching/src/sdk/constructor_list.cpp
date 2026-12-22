@@ -18,10 +18,10 @@ extern "C" void ConstructCameraStaticColorAtStartup();
 extern "C" void ConstructPortraitStaticColorAtStartup();
 extern "C" void ResetPacketWriters();
 extern "C" void ConstructDefaultOutlineColorAtStartup();
-extern "C" void ConstructBoxStylesAtStartup();
-extern "C" void ConstructMenuBoxStyleAtStartup();
+extern "C" void ConstructSelectionMenuStaticsAtStartup();
+extern "C" void ConstructPauseMenuStaticsAtStartup();
 extern "C" void ConstructSprintCaptionStyleAtStartup();
-extern "C" void ConstructWarpTextStyleGlobalsAtStartup();
+extern "C" void ConstructWarpMenuStaticsAtStartup();
 extern "C" void ConstructLogoColorsAtStartup();
 extern "C" void ConstructMovieRingSinkAtStartup();
 extern "C" void ConstructControllableDefaultsAtStartup();
@@ -32,10 +32,10 @@ extern "C" void DestroyValuePoolsAtExit();
 
 void* g_constructorList[26] = {
     (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructBinocucomStaticsAtStartup,
-    (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultOutlineColorAtStartup, (void*)ConstructBoxStylesAtStartup,
-    (void*)ConstructLogoColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructControllableDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
+    (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultOutlineColorAtStartup, (void*)ConstructSelectionMenuStaticsAtStartup,
+    (void*)ConstructLogoColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructControllableDefaultsAtStartup, (void*)ConstructPauseMenuStaticsAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructSprintCaptionStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,
-    (void*)ConstructPortraitStaticColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
+    (void*)ConstructPortraitStaticColorAtStartup, (void*)ConstructWarpMenuStaticsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
     (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, NULL,
     (void*)6
 };

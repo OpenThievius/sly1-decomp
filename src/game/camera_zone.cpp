@@ -516,7 +516,7 @@ static inline f32 DriftSpeedForLead(const Vec4* lead, f32 scale)
 void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt)
 {
     // The player turns the camera in real time, whatever the game's speed, but for the map screen's
-    f32 step = (g_mapScreenList.open != 0) ? g_gameClock.dt : g_gameClock.step;
+    f32 step = (g_warpMenu.open != 0) ? g_gameClock.dt : g_gameClock.step;
     Camera* cam = self->owner;
     CameraZone* zone = self->zone;
     Player* target = (Player*)cam->controllers[0].target;

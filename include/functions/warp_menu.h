@@ -9,8 +9,8 @@
 struct Camera;
 struct PadRecord;
 struct ScaledTransform;
+struct WarpMenu;
 struct WarpPage;
-struct WarpPageList;
 
 s32 GetCurrentWarpEntry(void);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLevel);
@@ -21,45 +21,47 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry);
 void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed);
 void AnnouncePendingWarpEntry(WarpPage* self);
 void UpdateWarpPage(WarpPage* self, f32 dt);
-void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, ScaledTransform* xf);
+void ApplyWarpPageTransform(WarpPage* self, Camera* view, ScaledTransform* parent);
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);
-void SetWarpPageMode(WarpPage* self, u32 next);
+void SetWarpPageMode(WarpPage* self, s32 next);
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
 void BeginWarpPageClose(WarpPage* self);
 void MoveWarpCursor(WarpPage* self, s32 direction);
-void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out);
+void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32* out);
 void SetWarpPageSelectedEntry(WarpPage* self, s32 entry);
-void InitWarpMenu(WarpPageList* self);
-void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad);
-void SetWarpMenuOpen(WarpPageList* self, s32 open);
-void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* c1, const u32* c2, s32 flags);
-void DrawWarpMenu(WarpPageList* self);
+void InitWarpMenu(WarpMenu* self);
+void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad);
+void SetWarpMenuOpen(WarpMenu* self, s32 open);
+void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, const u32* centerColor, const u32* rimColor, s32 flags);
+void DrawWarpMenu(WarpMenu* self);
 
+#include <game_progress.h>
 #include <object_link.h>
 #include <ramp_profile.h>
+#include <warp_page.h>
 
 extern f32 g_warpMenuUnavailableScale;
 extern s32 g_warpHubGateFlags[];
 extern ObjectLink g_warpPageLinks[];
 extern s32 g_pendingWarpEntry;
-extern RampProfile g_warpPointRamp;
+extern RampProfile g_warpMarkerRamp;
 extern RampProfile g_warpRingScaleRamp;
-extern RampProfile g_warpMarkRampFromMenu;
-extern RampProfile g_warpMarkRamp;
-extern s32 g_tideOfTerrorWarpCursors[][4];
-extern s32 g_sunsetSnakeEyesWarpCursors[][4];
-extern s32 g_viciousVoodooWarpCursors[][4];
-extern s32 g_fireInTheSkyWarpCursors[][4];
-extern s32 g_coldHeartOfHateWarpCursors[][4];
-extern f32 g_warpKeyGlyphScale;
-extern f32 g_warpUnusedScale1;
-extern f32 g_warpUnusedScale2;
-extern f32 g_warpCircleScale;
-extern f32 g_warpInnerCircleScale;
+extern RampProfile g_warpPictureRampFromMenu;
+extern RampProfile g_warpPictureRampFromFade;
+extern WarpCursorMoves g_tideOfTerrorWarpCursors[];
+extern WarpCursorMoves g_sunsetSnakeEyesWarpCursors[];
+extern WarpCursorMoves g_viciousVoodooWarpCursors[];
+extern WarpCursorMoves g_fireInTheSkyWarpCursors[];
+extern WarpCursorMoves g_coldHeartOfHateWarpCursors[];
+extern WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT];
+extern f32 g_warpKeyIconScale;
+extern f32 g_warpUnusedIconScale;
+extern f32 g_warpUnusedHintScale;
+extern f32 g_warpRingRadius;
+extern f32 g_warpInnerRingRadius;
 extern s32 g_pendingWarpEntryReversed;
-extern char g_warpUnusedText[];
+extern char g_builderText[];
 extern char g_buildDateText[16];
 extern char g_buildStampText[12];
-extern const char g_warpMenuHint[];
 
 #endif

@@ -1,5 +1,5 @@
 us	eu	evidence
-D_00249CE0	0024C520	g_characterFormat: the "%c" PAL's DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with, as US's
+D_00249CE0	0024C520	g_characterFormat: the "%c" PAL's DrawBinocucomZoomGaugeAndStickHints prints the stick glyphs 0x28 and 0x29 with, as US's
 D_00262258	00263564	g_glyphUOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's u as US's does; PAL puts its wide escape keys between it and g_fontEscapeKeys
 D_0026225C	00263568	g_glyphVOffset: -8, which PAL's font draw (func_0015CF70) adds to the glyph's v as US's does
 D_002542D8	00255538	the address g_memoryCard.slots[choice - 10] folds to: PAL's g_memoryCard.slots (0x265CD0, paired) less ten slots of 0x1A5C, as US's; PAL's pause menu indexes it by choice id as US's
@@ -16,12 +16,12 @@ D_00586AC0	005A4240	g_sharedBuffers.movie.uploadPacket: PAL's InitMoviePlayback 
 D_005A2D40	005C04C0	g_sharedBuffers.movie.drawPacket: PAL's InitMoviePlayback stores it as the player's drawPacket, 0x120 before the movie's CRC table as in US
 D_002483B8	0024AFF8	g_scrambledPassword: the same eight bytes "@KFWHJGL" that PAL's ShowPasswordMessage copies and XORs with 0x23, as US's
 D_00247AD0	00249050	g_hideoutLevelKey: PAL's front-end level keys (g_frontEndLevelKey, paired at 0x248FB0) are five 32-byte keys, one per language, and the hideout's five follow them; PAL's BeginLevelExit, pause menu and FadeOutToGoalMovie take the language's from there where US reads g_hideoutLevelKey
-D_0027663C	0027FDA0	g_warpKeyGlyphScale: 0.3, which PAL's warp map draw (func_001F20A8) multiplies by the entry's size for the label's font scale, as US's
-D_00276648	0027FDAC	g_warpCircleScale: 24.0, the outer circle's scale in PAL's warp map draw; in both versions it lies 12 bytes after g_warpKeyGlyphScale (US 0x27663C and 0x276648, PAL 0x27FDA0 and 0x27FDAC). What PAL lacks is before them: US's g_warpTextStyle (0x276620, 0x1C bytes) between g_warpCursorTables and g_warpKeyGlyphScale, which PAL does not define, so PAL's g_warpCursorTables (0x27FD88, 0x18 bytes in both) runs straight into g_warpKeyGlyphScale
-D_00276650	0027FDB0	g_warpInnerCircleScale: the inner circle's scale in PAL's warp map draw, which PAL's static initializer of warp_menu.cpp sets to 0.75 times g_warpCircleScale
+D_0027663C	0027FDA0	g_warpKeyIconScale: 0.3, which PAL's warp map draw (func_001F20A8) multiplies by the entry's size for the label's font scale, as US's
+D_00276648	0027FDAC	g_warpRingRadius: 24.0, the outer circle's scale in PAL's warp map draw; in both versions it lies 12 bytes after g_warpKeyIconScale (US 0x27663C and 0x276648, PAL 0x27FDA0 and 0x27FDAC). What PAL lacks is before them: US's g_warpMenuStyle (0x276620, 0x1C bytes) between g_warpCursorTables and g_warpKeyIconScale, which PAL does not define, so PAL's g_warpCursorTables (0x27FD88, 0x18 bytes in both) runs straight into g_warpKeyIconScale
+D_00276650	0027FDB0	g_warpInnerRingRadius: the inner circle's scale in PAL's warp map draw, which PAL's static initializer of warp_menu.cpp sets to 0.75 times g_warpRingRadius
 D_002482D8	0024AFD8	g_carmelitaBarkKeys: PAL's StartCarmelitaBark (0x16DFB4) indexes it with a random roll (RandomIntInRange(0, 6), times 4) and passes the id to GetWorldVoiceKey, where US's (0x16D978) indexes 32-byte KeyRecords; it follows PAL's 0xAC-byte level table, which moved it
 D_002497D8	0024C060	g_iopBufferFullMessage: PAL's QueueIopCommand (0x11DD00) prints it as US's does; g_bankLoadFailureMessages before it grew in PAL
 D_00249838	0024C0C0	g_iopContinueMessage: PAL's QueueIopCommand (0x11DD68) prints it with the wait count as US's does
 D_0024A2D0	0024CB00	start of game_progress.cpp's .rodata: PAL has no level names (g_levelDefinitions holds text ids), so the section starts with g_systemLanguageCodes; its jump tables at +0x20/+0x40/+0x60 and g_gifPacketMethods at +0x78 are the paired 0x24CB20/40/60/78
 D_0024DB20	0024EEE0	the switch jump table of power_up.cpp's func_001D2BB8: PAL's own definition (0x1D38A0) loads it at 0x1D392C (jtbl_0024EEE0); the translation places it at 0x24EE70, inside D_0024DAA0 (0x24EE60, 124 bytes)
-D_00262890	00263BC0	g_hideoutChoiceSounds: PAL's SetHideoutChoice (0x16B9D0) indexes it by choice, 4 bytes a row, and passes the id to GetWorldVoiceKey; PAL drops US's 0xC0 bytes of records and g_hideoutEnteredEpisodeSound, so it is 0x18 bytes
+D_00262890	00263BC0	g_hideoutEpisodeLines: PAL's SetHideoutChoice (0x16B9D0) indexes it by choice, 4 bytes a row, and passes the id to GetWorldVoiceKey; PAL drops US's 0xC0 bytes of records and g_hideoutEnteredEpisodeLine, so it is 0x18 bytes

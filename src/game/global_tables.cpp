@@ -862,7 +862,7 @@ ScreenElement* const g_screenElements[] = {
     &g_slidingCaption,
     &g_locationCaption,
     &g_replayPromptElement,
-    &g_mapScreenList,
+    &g_warpMenu,
     &g_hideoutCaptionText,
     &g_movieSelector,
     &g_pauseMenuElement,

@@ -15,7 +15,7 @@ Addresses are US's. A range "from A to B" is the function starts the cut could t
 ## The range 0x1E88D0 to 0x1F2758
 
 The range has one static initializer, warp_menu.cpp's at its end (its `_GLOBAL_$I$`,
-ConstructWarpTextStyleGlobalsAtStartup, proves that end; portrait_arc.cpp's ends the file before
+ConstructWarpMenuStaticsAtStartup, proves that end; portrait_arc.cpp's ends the file before
 the range). Retail shows no padding or other file edge inside it, so it could have been one file.
 It is cut by role, and every cut inside it is a choice:
 

@@ -983,7 +983,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         }
         return;
     case LEVEL_EXIT_STATE_ANNOUNCING:
-        if (g_mapScreenList.open == 0) {
+        if (g_warpMenu.open == 0) {
             // The pause menu and the Binocucom's texts are in the caption's place.
             if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
                 || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION

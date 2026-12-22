@@ -939,7 +939,7 @@ when D0's and E0's `lo_sum` are left by the first pass and moved by the second
 
 ### Named constants that lose their registers: five loads reload forms again in the loop (func_00131F60)
 
-Matched on 2026-11-12 (w38-f6). The gauge loop of DrawBinocucomZoomGaugeAndLabels loads 1/9, 1/15, 55,
+Matched on 2026-11-12 (w38-f6). The gauge loop of DrawBinocucomZoomGaugeAndStickHints loads 1/9, 1/15, 55,
 0.5 and 372.8 inside the loop (`lui at; mtc1`) and keeps 1.0, 9, 60, 320, 1728, 16, 0.4545 and
 1936 in $f27, $f31, $f30, $f26, $f25, $f23, $f29 and $f28. The near miss read the five loads as
 the loop's own: two scratch floats set more than once (`d` = 1/15, then a product, then 372.8;

@@ -180,8 +180,7 @@ where US has `SetTitlePromptElementMode`.
 
 A global PAL holds differently (another value, a string id where US has a pointer, a table with
 other rows) is written the way a function is: its whole definition under `#ifdef VERSION_EU` with
-US's under `#else` (`g_binocucomCompassPoints`, PAL's string ids; `g_characterFormat`, four bytes in
-PAL), or one per-version name for the value that differs (`g_binocucomBottomEdgeParabola`'s
+US's under `#else` (`g_binocucomCompassPoints`, PAL's string ids), or one per-version name for the value that differs (`g_binocucomBottomEdgeParabola`'s
 `LENS_BOTTOM_Y`). Its type is the US definition's and its initial values are what PAL's bytes show,
 as a US global's are what retail's show: PAL's string ids are `(const char*)0x47`, a word PAL fills
 where US has a zero is written there, and where PAL's table has one more row than US's the extra
@@ -221,7 +220,7 @@ credits the padding after it at that size. What US has and PAL lacks (a string, 
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
 shared file, with a comment saying what PAL has instead: `SetTitlePromptElementMode` and three
 other screen element functions, the level names, the pause menu's label tables,
-`g_hideoutEnteredEpisodeSound`. Every function PAL lacks (no row of `matching/layout/eu/map.tsv` pairs it)
+`g_hideoutEnteredEpisodeLine`. Every function PAL lacks (no row of `matching/layout/eu/map.tsv` pairs it)
 is written so (rule 5 above), its declaration kept outside where PAL's code still calls by its US
 name the function that takes its place (ReadTextCharAnyWidth for ReadTextChar, which
 `matching/layout/eu/names.tsv` gives the US name's PAL address); `matching/tools/version_check.py --check`

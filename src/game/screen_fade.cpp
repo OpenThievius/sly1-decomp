@@ -168,8 +168,8 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     if (self->mode == mode) {
         return;
     }
-    if (self->mode == SCREEN_FADE_MODE_LOADING && g_mapScreenList.current) {
-        SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSED);
+    if (self->mode == SCREEN_FADE_MODE_LOADING && g_warpMenu.current) {
+        SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSED);
     }
     switch (mode) {
     case SCREEN_FADE_MODE_IDLE:
@@ -197,9 +197,9 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             s32 levelId = GetLevelIdByKey(self->active.key);
             s32 episode = levelId >> 8;
             s32 level = levelId & 0xFF;
-            if (g_mapScreenList.current && levelId != -1) {
+            if (g_warpMenu.current && levelId != -1) {
                 s32 cursor = episode != EPISODE_PROLOGUE ? level : WARP_ENTRY_HIDEOUT;
-                SetWarpCursor(g_mapScreenList.current, cursor, WARP_OPEN_FROM_FADE);
+                SetWarpCursor(g_warpMenu.current, cursor, WARP_OPEN_FROM_FADE);
                 ShowLetterbox(g_currentWorld);
             } else {
                 self->style = SCREEN_FADE_STYLE_QUICK;
@@ -225,11 +225,11 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
             if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != -1) {
-                g_mapScreenList.current = g_mapScreenList.nodes[g_previousEpisodeIndex];
+                g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
             }
-            if (g_mapScreenList.current) {
-                g_mapScreenList.current->openKind = WARP_OPEN_FROM_FADE;
-                SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSING);
+            if (g_warpMenu.current) {
+                g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
+                SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
             } else {
                 self->style = SCREEN_FADE_STYLE_CUT;
             }
