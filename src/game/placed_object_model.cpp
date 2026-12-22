@@ -3,11 +3,11 @@
 // strips and outlines, their bones, and drawing a part of one.
 #include "common.h"
 #include "oscillator.h"
-#include "cursor_animator.h"
+#include "material.h"
 #include "render_frame.h"
 #include "game_clock.h"
 #include "light.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "placed_object.h"
 #include "model_build.h"
 #include "model_part.h"
@@ -16,7 +16,7 @@
 #include "packet_writer.h"
 #include "ee_registers.h"
 #include "screen_element.h"
-#include "cursor_animator.h"
+#include "material.h"
 #include "shapes.h"
 #include "word_copy.h"
 #include "object_finder.h"
@@ -26,12 +26,12 @@
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/packet_writer.h"
-#include "functions/range_record.h"
+#include "functions/texture_projector.h"
 #include "functions/texture_upload.h"
 #include "functions/vif_writer.h"
 #include "vif_unpack.h"
 #include "functions/heap.h"
-#include "functions/anim_record.h"
+#include "functions/material.h"
 #include "functions/buffered_stream.h"
 #include "placed_model_parts.h"
 #include "model_part_request.h"
@@ -82,7 +82,7 @@ s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 #define MODEL_PACKET_SCRATCH_QWORDS 1024
 #define BONE_MATRIX_QWORDS 4
 
-// An outline's packet in a batch buffer (quadword addresses, src/vu/alternate.vsm): its header, the GS
+// An outline's packet in a batch buffer (quadword addresses, src/vu/particle_outline.vsm): its header, the GS
 // state, the morph weight's index, the two buffers the edge program writes an edge's two lines to by
 // turns, and the vertices.
 #define OUTLINE_VU_HEADER_ADDR 0x16
@@ -414,7 +414,7 @@ static inline void WriteZeroStrow(VifWriter* writer)
 }
 
 // Builds the packet of an outline, the ink line drawn along the part's silhouette
-// (src/vu/alternate.vsm). The microprogram draws each edge between a face toward the camera and one away
+// (src/vu/particle_outline.vsm). The microprogram draws each edge between a face toward the camera and one away
 // twice: blended and antialiased where it is in front, then depth only. An edge is four vertex indexes:
 // its two ends and the far corners of its two faces.
 void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* outline, s32 vertexCount, Vec3* positions, s32 edgeCount,

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game's constant tables: the keys of its files on the disc (key_record.h), the sounds, the classes, the
+// The game's constant tables: the keys of its files on the disc (disc_file_key.h), the sounds, the classes, the
 // levels, the screen elements and the commentaries, with a few shared vectors and matrices.
 #include "common.h"
-#include "level_info.h"
+#include "level_definition.h"
 #include "disc_read_mode.h"
-#include "key_record.h"
+#include "disc_file_key.h"
 #include "screen_element.h"
 #include "level_entry.h"
 #include "sound_entry.h"

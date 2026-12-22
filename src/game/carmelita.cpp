@@ -2,7 +2,7 @@
 // Inspector Carmelita Fox (Carmelita), chasing Sly from perch to perch, with the attack patterns
 // (CarmelitaAttackPattern) and the zones (CarmelitaPerchZone) that direct her.
 #include "common.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
 #include "explosive.h"
@@ -32,7 +32,7 @@
 #include "functions/state_walker.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/world.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/carmelita.h"
@@ -42,8 +42,8 @@
 #include "functions/player.h"
 #include "functions/switch.h"
 #include "math_constants.h"
-#include "level_ids.h"
-#include "attachment.h"
+#include "level_data_ids.h"
+#include "pose_source.h"
 #include "state_walker.h"
 
 #define CARMELITA_BARK_COUNT 7

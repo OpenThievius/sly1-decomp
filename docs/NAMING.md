@@ -25,7 +25,7 @@ holds a number keeps it with the reason `kept: the number is a size or standard`
 
 | File | What it is |
 | --- | --- |
-| `matching/config/names/` | the tables: one row per named symbol, with its address name, its readable name, and the evidence for the name. A function's row is in the table of the source file that holds it (`matching/config/names/game/value.tsv` for `src/game/value.cpp`), a global's in `matching/config/names/data.tsv` |
+| `matching/config/names/` | the tables: one row per named symbol, with its address name, its readable name, and the evidence for the name. A function's row is in the table of the source file that holds it (`matching/config/names/game/script_value.tsv` for `src/game/script_value.cpp`), a global's in `matching/config/names/data.tsv` |
 | `matching/include/names.h` | generated from the tables by `python3 matching/tools/names.py header`: one `#define` from each readable name to its address name, force-included by the matching build so that it compiles against the original's addresses |
 | `matching/tools/names.py` | `header` writes `names.h`, moves each row to its table and sorts each table; `check` checks the rules, each row's table, and that `names.h` agrees with the tables; `apply` writes the readable names in declarations and definitions |
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A garbage-collected pool of fixed-size entries, the script machine's memory for its cells,
-// scopes, bindings, closures and bound methods (value.cpp defines the five pools, value_pools.cpp
+// scopes, bindings, closures and bound methods (script_value.cpp defines the five pools, script_memory.cpp
 // the functions). Each entry is a header, which links it into the pool's free or live list and
 // holds its mark, followed by its payload.
 #ifndef ENTRY_POOL_H
@@ -8,7 +8,7 @@
 
 #include "common.h"
 #include "placement.h"
-#include "functions/value_pools.h"
+#include "functions/script_memory.h"
 #include "functions/memory_set.h"
 
 // Called on an entry's payload when the sweep frees the entry.

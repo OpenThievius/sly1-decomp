@@ -3,7 +3,7 @@
 // to find, and the reward a vault gives: the Police File, an episode's blueprints or a page of the
 // Thievius Raccoonus.
 #include "common.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "world.h"
 #include "switch.h"
 #include "step_sequence.h"
@@ -23,7 +23,7 @@
 #include "functions/power_up.h"
 #include "functions/step_sequence.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/effect_spawner.h"
@@ -31,7 +31,7 @@
 #include "functions/world.h"
 #include "power_up.h"
 #include "player_state.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "state_walker.h"
 
 // VAULT_REWARD_ALL as the mask a reward is tested against.

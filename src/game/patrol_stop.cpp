@@ -3,11 +3,11 @@
 // wait for each other.
 #include "common.h"
 #include "base_object.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "game_clock.h"
 #include "patrol_stop.h"
 #include "guard_squad.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "object_message.h"
 #include "object_link.h"
 #include "object_finder.h"

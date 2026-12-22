@@ -123,7 +123,7 @@ The two functions before it in the file (2026-11-10):
 ### jump.c's copy of a loop test has a life of 2: three constants, two moved (func_00192DD0)
 
 Measured with `-dL` dumps (2026-11-10, the controllable's segment walk,
-src/game/switched_collider.cpp). Retail's outer loop over the segments holds 1.0 (the walk's guard) and
+src/game/controllable.cpp). Retail's outer loop over the segments holds 1.0 (the walk's guard) and
 0.0001 (the length test) in f24 and f23, in that order in the preheader, and loads 5.0 in the
 else arm before the divide.
 
@@ -1210,7 +1210,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   func_001CC120 and func_001DDE90 at 16 already (T = 80), fourteen more by 20, and every one
   of them by 30 (func_00138C00 only there). Those functions hold retail's decisions of a
   threshold of 79 to 93 the same way the three above hold 94.
-- **Both kinds sit in one file.** src/game/path_follower.cpp has func_001D66A8 (matches up to
+- **Both kinds sit in one file.** src/game/vehicle.cpp has func_001D66A8 (matches up to
   N = 28), func_001D7778 (up to 16 to 19) and func_001D9AC8 (up to 24 or 25) around
   func_001D9488 (30 or 31 only), all four methods of the vehicle's family;
   src/game/placed_object.cpp has func_00127B20 (up to 20 or 21) and func_0012CD78 (up to 24 or
@@ -1221,7 +1221,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   once from the options (init_reg_sets_1) and only falls afterwards, by one for each file-scope
   register variable that names a register not yet fixed (globalize_reg). Nothing raises it
   inside a compilation. So two thresholds in one file mean either two translation units built
-  with different options (path_follower.cpp "could be several", its header says), or one unit
+  with different options (vehicle.cpp "could be several", its header says), or one unit
   whose threshold falls partway down at file-scope register declarations. The second is ruled
   out for this compiler (the next section): only the first remains, and it is not proved.
   Not the cause: whether the function uses VU0 or the FPU (func_001D9488 uses neither,
@@ -1270,18 +1270,18 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00177990 | player.cpp | **15**-31 |
 | func_00178678 | player.cpp | 9-20 |
 | func_0017D5D8 | player_air.cpp | 10-19 |
-| func_00180108 | colored_triangle_set.cpp | 8-25 |
+| func_00180108 | raccoon_logo.cpp | 8-25 |
 | func_001821B0 | aim_reticle.cpp | 11-31 |
 | func_00188B48 | matrix.cpp | 10-31 |
-| func_00192DD0 | switched_collider.cpp | **15**-17 |
+| func_00192DD0 | controllable.cpp | **15**-17 |
 | func_001971B8 | swamp_skiff.cpp | 11-22 |
 | func_0019CF68 | aim_blend_grid.cpp | 14-31 |
 | func_001A15D8 | effect.cpp | 13-**15** |
 | func_001AF108 | security_device.cpp | 8-22 |
-| func_001B2140 | range_record.cpp | 9-31 |
+| func_001B2140 | texture_projector.cpp | 9-31 |
 | func_001B55C0 | state_walker.cpp | 8-20 |
 | func_001BC978 | collider.cpp | 9-17 |
-| func_001C57C8 | turning_collider.cpp | 8-17 |
+| func_001C57C8 | character.cpp | 8-17 |
 | func_001C9AF8 | agent.cpp | 10-31 |
 | func_001CC120 | guard_squad.cpp | 9-**15** |
 | func_001CC490 | player_swing.cpp | 9-19 |
@@ -1289,10 +1289,10 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001CFFD0 | player_target.cpp | 12-31 |
 | func_001D5678 | player_hurt.cpp | 14-31 |
 | func_001D66A8 | player_contact.cpp | 9-28 |
-| func_001D7778 | path_follower.cpp | 9-19 |
-| func_001D8E40 | path_follower.cpp | 12-31 |
-| func_001D9488* | path_follower.cpp | 30-31 |
-| func_001D9AC8 | path_follower.cpp | 9-24 |
+| func_001D7778 | vehicle.cpp | 9-19 |
+| func_001D8E40 | vehicle.cpp | 12-31 |
+| func_001D9488* | vehicle.cpp | 30-31 |
+| func_001D9AC8 | vehicle.cpp | 9-24 |
 | func_001DDE90 | hover_blaster.cpp | 9-**15** |
 | func_001DF520 | hover_blaster.cpp | 10-31 |
 | func_001F2840 | oscillator.cpp | 9-24 |
@@ -1323,7 +1323,7 @@ other 32 do not change.
   files.** Taking the proved file edges (matching/layout/us/files.tsv) as free cuts, every file but two
   has a common N: particle_system.cpp (23-30, with func_0013AD80's plain form) and every
   other file at 15. placed_object.cpp needs one cut between func_0012CD78 (at most 25) and
-  func_00130C58 (29 or more); path_follower.cpp needs two, one between func_001D7778 (at most
+  func_00130C58 (29 or more); vehicle.cpp needs two, one between func_001D7778 (at most
   19) and func_001D9488 (30-31) and one between func_001D9488 and func_001D9AC8 (at most 24).
   func_001D8E40 (12-31) and the insensitive functions between can go either way. So the units
   would take two values of N, 15 everywhere and 30 for three short stretches (30 is the only
@@ -1339,7 +1339,7 @@ other 32 do not change.
     shows a boundary either: no padding gap, no vtable, no `_GLOBAL_$I$`. func_00130C58 is
     called by func_00130C20 just before it and by func_0015B7B8 (bee.cpp), so it is
     not file-local, and func_00130C20 would go with it.
-  - path_follower.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
+  - vehicle.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
     data of the file; it is called by func_001D9338 before it and by func_001D9C98 after it
     (class 0x19's method at +0x54, a class whose method at +0x80 is func_001D7778, on the other
     side of the first cut). For every cut between func_001D7778 and func_001D9AC8 the best
@@ -1381,7 +1381,7 @@ other 32 do not change.
     the limit named at the top of the loop" above) goes from 17 lines at 15 to 6 at every N
     from 20 to 31; what is left is the round-robin of the spilled `%hi` reloads (v0, v1 against
     v1, a0). The matched form is EXACT at 13-18 only. The strongest candidate.
-  - func_001C57C8 (turning_collider.cpp): two versions (907d7889, 9981717e) go from 86 lines to
+  - func_001C57C8 (character.cpp): two versions (907d7889, 9981717e) go from 86 lines to
     31 at N = 23-24 only, and back to 86 at 25. Weak.
   - func_0017D5D8 (player_air.cpp): ce5e76ad goes from 304 lines to 270 at 20-22. Weak.
   The other 27 (and func_00177990, which has no history) show nothing. This does not show
@@ -1390,7 +1390,7 @@ other 32 do not change.
   depends on N, and func_0013AD80's plain form needs 23-30, so the row costs nothing that is
   matched; its two other near misses do not support it (func_0013A618 is worse at 29-30 than
   at 15, func_0013A940 the same). placed_object.cpp could take a vf30 unit for func_00130C58
-  alone (with func_00130C20, or from any function after func_0012CD78), and path_follower.cpp one
+  alone (with func_00130C20, or from any function after func_0012CD78), and vehicle.cpp one
   for func_001D9488 between two vf15 units; neither has a data edge to show it, and
   func_00130C58 also has an EXACT form at the file's own threshold (the two loop notes of the
   section "The 3's second set"), which the rules do not allow but which shows the threshold is
@@ -1404,8 +1404,8 @@ proving a file") shows these edges, and none excludes them. The new units build 
 `-mvu0-use-vf0-vf30`, as particle_system.cpp; every other unit keeps the default. Each was
 built whole and the full builds print `MATCH` on US and PAL.
 
-- **path_follower.cpp in three.** path_follower.cpp (0x1D62E0 to 0x1D8E40, vf15),
-  path_follower_helpers.cpp (0x1D8E40 to 0x1D9AC8, vf30) and world.cpp (0x1D9AC8 to 0x1DDCE0,
+- **vehicle.cpp in three.** vehicle.cpp (0x1D62E0 to 0x1D8E40, vf15),
+  vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, vf30) and world.cpp (0x1D9AC8 to 0x1DDCE0,
   vf15). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
   give no edge: func_001D9488 calls func_001D9338 before it, and it, func_001D8E40 and
   func_001D9678 are called only by UpdateVehicle (func_001D9C98, class 0x19's method at
@@ -1414,7 +1414,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   after D_00275524: an object on 16, or a new file's `.data`), so its `.data` starts on 16;
   0x275518, the place with the fewest crossings, would need D_00275524 to be a 12-byte object
   that no reader shows. Of the places on 16, 0x275500 (the middle unit from func_001D8E40, whose
-  three range pairs start there) leaves three globals defined in path_follower.cpp and read only
+  three range pairs start there) leaves three globals defined in vehicle.cpp and read only
   across (D_00275240 by func_001D8E40; D_002751D4 and D_002751DC, 60 and 0.75, by
   func_001D9D78 and func_001DAF08 in world.cpp), and D_002751D8 read on both sides;
   0x275530 (from func_001D92F0) leaves four (D_00275518 and D_00275524, read only by

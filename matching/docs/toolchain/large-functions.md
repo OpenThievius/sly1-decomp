@@ -511,7 +511,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
 - **Spot it:** a record cleared by a memset call and filled with constants in one block, whose
   stores come out in two groups with the second group's constants loaded late: a brace
   initializer with a union member at the first offset of the second group.
-- **func_001930B8, the file-scope records (matched the same day).** switched_collider.cpp's
+- **func_001930B8, the file-scope records (matched the same day).** controllable.cpp's
   static initializer is the compiler's own, made from `static SpawnMotion D_00604700 = { ... };` and
   `SpawnMotion D_00269C10 = { ... };` (matching/layout/us/generated.tsv names it and its `_GLOBAL_$I$`). A
   vector member copied from a global (`*(Quad16*)&g_unitZVector`) is not safe to store straight

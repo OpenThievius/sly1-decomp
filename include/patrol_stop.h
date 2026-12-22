@@ -7,7 +7,7 @@
 
 #include "object_link.h"
 #include "placed_object.h"
-#include "walker_target_entry.h"
+#include "walker_target.h"
 
 struct GuardSquad;      // guard_squad.h
 struct PatrolStopGroup;

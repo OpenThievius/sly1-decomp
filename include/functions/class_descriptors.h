@@ -8,21 +8,21 @@
 
 
 #include <anim_curve.h>
-#include <attachment.h>
 #include <base_object.h>
+#include <breakable.h>
 #include <camera_controller.h>
 #include <collectible.h>
 #include <collider.h>
-#include <cursor_animator.h>
+#include <controllable.h>
 #include <effect.h>
 #include <explosive.h>
-#include <masked_collider.h>
+#include <material.h>
 #include <path_curve.h>
 #include <pickup.h>
 #include <placed_object.h>
+#include <pose_source.h>
 #include <screen_element.h>
 #include <security_device.h>
-#include <switched_collider.h>
 
 extern const CameraControllerVt g_cameraControllerBaseMethods;
 extern const CameraControllerVt g_idleCameraControllerMethods;

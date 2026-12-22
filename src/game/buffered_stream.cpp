@@ -3,7 +3,7 @@
 // and the level's collision data from it.
 #include "common.h"
 #include "buffered_stream.h"
-#include "key_id.h"
+#include "disc_file_range.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "shapes.h"
@@ -11,7 +11,7 @@
 #include "mesh_collision.h"
 #include "scalar_math.h"
 #include "plane_node.h"
-#include "key_record.h"
+#include "disc_file_key.h"
 #include "disc_sync.h"
 #include "functions/buffered_stream.h"
 #include "functions/disc_access.h"

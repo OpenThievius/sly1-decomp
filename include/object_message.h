@@ -9,7 +9,7 @@
 
 struct SpawnFrame;      // effect_spawner.h
 struct Collider;        // collider.h
-struct AnimationPlayer; // attachment.h
+struct AnimationPlayer; // pose_source.h
 struct PatrolStop;      // patrol_stop.h
 
 // The notice about two objects, or an object and a value, by its kind:

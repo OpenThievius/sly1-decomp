@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The robo-falcon that flies a path and dives at Sly (RoboFalcon, masked_collider.h).
+// The robo-falcon that flies a path and dives at Sly (RoboFalcon, breakable.h).
 #include "common.h"
 #include "hit_kind.h"
 #include "vu0.h"
 #include "list_iter.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "path_curve_object.h"
-#include "masked_collider.h"
+#include "breakable.h"
 #include "object_link.h"
 #include "game_progress.h"
 #include "fpu.h"
@@ -23,13 +23,13 @@
 #include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/switch.h"
 #include "functions/pose_source.h"
 #include "functions/game_progress.h"
 #include "scalar_math.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "state_walker.h"
 
 ObjectLink g_roboFalconLinks[] = {

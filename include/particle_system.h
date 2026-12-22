@@ -8,7 +8,7 @@
 #include "velocity_step.h"
 struct EffectSpawner;   // effect_spawner.h
 
-struct Material;      // cursor_animator.h
+struct Material;      // material.h
 
 // A write to a GS register in a GIF packet.
 struct __attribute__((aligned(16))) TextureRegWrite {

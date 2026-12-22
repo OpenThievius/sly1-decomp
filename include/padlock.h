@@ -8,7 +8,7 @@
 
 struct Padlock : PlacedObject {
     StateGraph* stateGraph;
-    StateWalker* walker;    // its keys are the KEY_LOCK_ ones of level_ids.h
+    StateWalker* walker;    // its keys are the KEY_LOCK_ ones of level_data_ids.h
     PlacedObject* keyTarget; // where the key scene's key flies to
 };
 

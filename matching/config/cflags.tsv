@@ -13,7 +13,7 @@ src/sdk/constructor_list.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/game/disc_access.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/display.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/game_progress.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/game/group_marker.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
+src/game/draw_requests.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/heap.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/iop_commands.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/memory_card.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
@@ -24,6 +24,6 @@ src/game/placed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/sound_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/text_format.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/texture_upload.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/game/turning_collider.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/game/value_pools.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
+src/game/character.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
+src/game/script_memory.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/world_update.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The dart (Dart) that the dart shooters (DartShooter, masked_collider.h) of A Cunning Disguise and
+// The dart (Dart) that the dart shooters (DartShooter, breakable.h) of A Cunning Disguise and
 // A Daring Rescue fire at Sly or at a rat. It flies straight, knocks Sly back, sticks in a barrel
 // (Sly's too, while he hides in it), and fades after a while. The world keeps a queue of free darts
 // (World::darts) that its shooters share.
@@ -8,9 +8,9 @@
 
 #include "collider.h"
 
-struct DartShooter;     // masked_collider.h
+struct DartShooter;     // breakable.h
 struct TriggeredEffect;    // transform_object.h
-struct AnimationPlayer; // attachment.h
+struct AnimationPlayer; // pose_source.h
 struct BufferedStream;
 
 // Dart::state (SetDartState).

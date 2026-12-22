@@ -16,7 +16,7 @@ from .stream import Stream
 
 CLASS_WORLD = 0x6C
 
-# value.cpp: ReadScriptList
+# script_value.cpp: ReadScriptList
 SCRIPT_STREAM_END = 0xFF
 SCRIPT_STREAM_HAS_NEXT = 0x80
 SCRIPT_STREAM_TAG_MASK = 0x7F
@@ -39,7 +39,7 @@ _SCRIPT_PAYLOAD_WORDS = {
     SCRIPT_TAG_QUADRATIC: 3, SCRIPT_TAG_FLOAT_PAIR: 2, SCRIPT_TAG_FLOAT_TRIPLE: 3,
 }
 
-# anim_record.cpp
+# material.cpp
 PALETTE_STREAM_SIZE = 12
 IMAGE_STREAM_SIZE = 0x14
 MATERIAL_STREAM_SIZE = 0x14

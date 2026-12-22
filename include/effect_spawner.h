@@ -22,7 +22,7 @@ struct SpawnFrame {
 
 struct BufferedStream;
 struct Collider;        // collider.h
-struct EffectSystem;     // effect_owner.h
+struct EffectSystem;     // effect_system.h
 struct ParticleSystem;  // particle_system.h
 
 // A range a random value is taken from.

@@ -8,7 +8,7 @@
 compiler	2.95.3
 default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/particle_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/game/path_follower_helpers.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/vehicle_effects.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/sdk/divide.c	-O2 -G0	2.9-ee-991111-01
@@ -68,9 +68,9 @@ src/sdk/sort.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/random.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/substring.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/tlb.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_3.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_2.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_1.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/tlb_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/launch_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/alarm_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/request_thread.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/formatted_output.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
@@ -112,7 +112,7 @@ src/asm/strncpy.c	-O2 -G0	2.9-ee-991111-01
 src/game/disc_access.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/display.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/game_progress.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/group_marker.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/draw_requests.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/heap.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/iop_commands.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/memory_card.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
@@ -123,6 +123,6 @@ src/game/render_frame.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/sound_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/text_format.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/texture_upload.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/turning_collider.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/value_pools.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/character.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/script_memory.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/world_update.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space

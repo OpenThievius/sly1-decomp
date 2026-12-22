@@ -27,7 +27,7 @@
 #include "pal_text_lines.h"
 #endif
 struct AimSpot;         // transform_object.h
-struct Material;        // cursor_animator.h
+struct Material;        // material.h
 struct CaptionSpeaker;  // caption_speaker.h
 struct Collider;        // collider.h
 struct Effect;          // effect.h
@@ -586,7 +586,7 @@ struct AimReticle : ScreenElement {
 // "And Introducing Carmelita Montoya Fox") and the caption of the place and time that ends it
 // ("Paris, France, 4:20 am"): lines the scene's animation posts one by one (ANIM_EVENT_SHOW_CREDITS,
 // ANIM_EVENT_POST_CREDIT_LINE), stacked downward, each a caption that fades in and out on the
-// animation's clock (item_column.cpp).
+// animation's clock (opening_credits.cpp).
 struct OpeningCredits : ScreenElement {
     s32 lineCount;              // how many of lineCaptions are in use
     FramedCaption lineCaptions[OPENING_CREDITS_LINE_COUNT];

@@ -2,7 +2,7 @@
 // The flag table, which keeps what a level remembers across a lost life, and Bentley's signal repeaters,
 // the checkpoints that save it (SignalRepeater).
 #include "common.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "world_load_request.h"
 #include "screen_element.h"
 #include "list_iter.h"
@@ -29,14 +29,14 @@
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/screen_fade.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/effect_spawner.h"
 #include "functions/memory_set.h"
 #include "functions/object_list.h"
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "object_link.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 
 // FlagTable::point where there is none.
 #define FLAG_TABLE_NO_POINT F32_MAX

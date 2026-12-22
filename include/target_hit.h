@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // TargetHit: something the player may jump at, an object or a point on the ground, and where the
-// jump lands (target_arc.cpp). ChooseBestTargetCandidate picks the best of a list of them.
+// jump lands (player_leap.cpp). ChooseBestTargetCandidate picks the best of a list of them.
 #ifndef TARGET_HIT_H
 #define TARGET_HIT_H
 

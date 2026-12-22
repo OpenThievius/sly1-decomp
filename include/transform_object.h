@@ -6,7 +6,7 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "shapes.h"
-#include "walker_target_entry.h"
+#include "walker_target.h"
 struct Animation;
 struct TriggeredEffectGroup;
 struct FaceTreePlane;  // collider.h
@@ -69,7 +69,7 @@ struct TriggeredEffectGroup : TriggeredEffect {
     u8 reserved[12];
 };
 
-struct EffectSystem;    // effect_owner.h
+struct EffectSystem;    // effect_system.h
 struct ParticleSystem;  // particle_system.h
 struct SpawnSettings;   // effect_spawner.h
 

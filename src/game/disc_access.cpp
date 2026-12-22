@@ -3,12 +3,12 @@
 // (a CRC-32 of one sector, after the tray has been opened), the disc paths of the few files the
 // game opens by name (the IOP image and modules, LoadIopModules) and the sector reads that retry
 // until the drive takes them. Every other read is by sector: a disc file key names the data
-// (key_record.h), and the buffered stream reads it through
+// (disc_file_key.h), and the buffered stream reads it through
 // StartDiscReadUntilAccepted or StartLowLevelDiscReadUntilAccepted.
 #include "common.h"
 #include "crc32.h"
 #include "pause_menu_page.h"
-#include "key_id.h"
+#include "disc_file_range.h"
 #include "libc.h"
 #include "screen_element.h"
 #include "disc_sync.h"

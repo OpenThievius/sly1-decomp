@@ -12,7 +12,7 @@
 #include "value_range.h"
 #include "shapes.h"
 struct Camera;          // camera.h
-struct Controllable; // switched_collider.h
+struct Controllable; // controllable.h
 struct FaceTreePlane;   // collider.h
 
 // CameraZone::state.

@@ -31,8 +31,8 @@ GUARD_BAND_Y = 18.1
 .include "group_finish.vsm"
 .endmicro
 
-.micro vu1_alternate, 0
-.include "alternate.vsm"
+.micro vu1_particle_outline, 0
+.include "particle_outline.vsm"
 .endmicro
 
 ; The VU1 entries the EE starts with MSCAL or MSCALF. VU0's entries are
@@ -84,6 +84,6 @@ g_meshMicroprogramEnd:
 .align 16
 
 g_particleOutlineMicroprogram:
-.mpg vu1_alternate
+.mpg vu1_particle_outline
 g_particleOutlineMicroprogramEnd:
 .align 16

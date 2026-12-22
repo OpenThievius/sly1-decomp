@@ -3,7 +3,7 @@
 // caption that runs it from the pad, Bentley's movie selector, and the souvenirs each episode's
 // levels leave in the hideout.
 #include "common.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "element_stack.h"
 #include "font.h"
 #include "font_frame.h"
@@ -11,8 +11,8 @@
 #include "game_clock.h"
 #include "game_progress.h"
 #include "hideout.h"
-#include "key_record.h"
-#include "level_ids.h"
+#include "disc_file_key.h"
+#include "level_data_ids.h"
 #include "menu_text.h"
 #include "movie.h"
 #include "object_link.h"

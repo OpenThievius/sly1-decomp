@@ -37,7 +37,7 @@ void* BuildMaskedImagesVifPacket(u32 mask);
 void SetupTextureRenderTarget(ImageRecord* image, GifWriter* writer);
 
 #include <bump_allocator.h>
-#include <cursor_animator.h>
+#include <material.h>
 
 extern MeshQueueEntry g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 extern s32 g_meshQueueCount;

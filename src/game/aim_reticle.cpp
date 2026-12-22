@@ -4,7 +4,7 @@
 // here.
 #include "common.h"
 #include "pad_record.h"
-#include "cursor_animator.h"
+#include "material.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "screen_element.h"

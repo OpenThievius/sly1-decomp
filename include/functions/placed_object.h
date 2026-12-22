@@ -345,8 +345,8 @@ void GetObjectClassId(BaseObject* self, s32* out);
 
 #include <placed_object.h>
 #include <ramp_profile.h>
-#include <range_record.h>
 #include <shapes.h>
+#include <texture_projector.h>
 #include <value_range.h>
 
 extern TextureProjector g_defaultProjector;

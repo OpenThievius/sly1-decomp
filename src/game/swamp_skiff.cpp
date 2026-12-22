@@ -10,7 +10,7 @@
 #include "game_clock.h"
 #include "object_event.h"
 #include "attack_kind.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/agent.h"
@@ -34,8 +34,8 @@
 #include "functions/script_machine.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
-#include "functions/turning_collider.h"
+#include "functions/controllable.h"
+#include "functions/character.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
@@ -48,7 +48,7 @@
 #include "point_object.h"
 #include "effect_spawner.h"
 #include "object_link.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "shapes.h"
 #include "camera.h"
 #include "game_progress.h"
@@ -74,7 +74,7 @@
 #include "math_constants.h"
 #include "object_message.h"
 #include "libm.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 
 // The buttons that fire the flamethrower.
 #define SWAMP_SKIFF_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)

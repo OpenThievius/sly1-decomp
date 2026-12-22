@@ -11,7 +11,7 @@
 #include "vu0.h"
 #include "ramp_profile.h"
 #include "placed_object.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "game_clock.h"
 #include "mul_rotation.h"
 #include "value_range.h"

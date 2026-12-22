@@ -15,7 +15,7 @@ Addresses are US's. A range "from A to B" is the function starts the cut could t
 ## The range 0x1E88D0 to 0x1F2758
 
 The range has one static initializer, warp_menu.cpp's at its end (its `_GLOBAL_$I$`,
-ConstructWarpMenuStaticsAtStartup, proves that end; portrait_arc.cpp's ends the file before
+ConstructWarpMenuStaticsAtStartup, proves that end; portrait_window.cpp's ends the file before
 the range). Retail shows no padding or other file edge inside it, so it could have been one file.
 It is cut by role, and every cut inside it is a choice:
 
@@ -48,7 +48,7 @@ It is cut by role, and every cut inside it is a choice:
   DeliverAgentAttackHits' g_agentHitMaxSpeed) is read before 0x1CB328, the squad's first
   (g_guardSearchTimeRange) from 0x1CBEE8: the cut could lie from 0x1CB328 to 0x1CBEE8. It is at
   0x1CB5B8, CreateGuardSquad, where class 0x08's methods end and class 0x89's begin.
-- **src/game/agent_registration.cpp, src/game/item_column.cpp, src/game/symmetric_solve.cpp**
+- **src/game/chicken_hunt_agent.cpp, src/game/opening_credits.cpp, src/game/symmetric_solve.cpp**
   (with camera_controller.cpp and chicken_hunt.cpp). chicken_hunt.cpp's .rodata provably starts
   a file: UpdateChickenFleeGoal's FLT_MAX lies on 16 at 0x249EF0, after 12 zero bytes that follow
   UpdateTargetCameraController's last jump table (camera_controller.cpp's .rodata, 0x249EA0 to
@@ -59,7 +59,7 @@ It is cut by role, and every cut inside it is a choice:
   by role: camera_controller.cpp ends at 0x14ABD0, where the opening credits begin (its start could
   lie from 0x14A7B8 to 0x14ABD0); the opening credits' end and the symmetric solve's start could lie
   from 0x14AF38 to 0x14B0C0; the symmetric solve's end, at 0x14B550, could lie up to 0x14B6A8.
-  agent_registration.cpp (0x14B550 to 0x14B6A8) could as well open chicken_hunt.cpp.
+  chicken_hunt_agent.cpp (0x14B550 to 0x14B6A8) could as well open chicken_hunt.cpp.
 - **src/game/aim_blend_grid.cpp, src/game/rat.cpp, src/game/rail.cpp, src/game/vault.cpp,
   src/game/collectible.cpp.** Both ends of each of the rail, the rat and the vault are by role
   (2026-12-13). collectible.cpp starts at swamp_skiff.cpp's end (its .data at 0x26A908); its .data
@@ -74,10 +74,10 @@ It is cut by role, and every cut inside it is a choice:
   (LoadRat, the first reader of the rat's .data); the 8 zero bytes before the rat's first jump
   table are there either way. The rat's end could lie from 0x19C3D0 (after SetRatState, the last
   reader of its .rodata) to 0x19C728 (StartAimBlendGrid, the first reader of the grid's .data);
-  the cut is where the grid's methods begin. The grid ends where group_marker.cpp starts
+  the cut is where the grid's methods begin. The grid ends where draw_requests.cpp starts
   (0x19D410, its .data at 0x26ABF0).
 - **src/game/aim_reticle.cpp, src/game/turret_van.cpp, src/game/perch_curve.cpp,
-  src/game/robo_falcon.cpp.** perch_curve.cpp's start is proved: colored_triangle_set.cpp ends
+  src/game/robo_falcon.cpp.** perch_curve.cpp's start is proved: raccoon_logo.cpp ends
   with its `_GLOBAL_$I$` at 0x180E90. Its end is by role: none of its functions, nor InitTurretVan
   after them, reads .rodata or .data, and StartTurretVan is the first reader of turret_van.cpp's,
   so the cut could lie at 0x180EE8, 0x180F20, 0x180F68 or 0x180F98; it is at 0x180F68. The
@@ -110,7 +110,7 @@ It is cut by role, and every cut inside it is a choice:
   could be any function start in that range; it is at 0x1E2420, after CreateRenderThread (the
   last reader of g_threadIds), where the camera zones begin. camera_zone.cpp's
   static initializer ends it; turret.cpp starts there.
-- **src/game/chest_hunt.cpp, src/game/effect.cpp.** effect.cpp starts at group_marker.cpp's end;
+- **src/game/chest_hunt.cpp, src/game/effect.cpp.** effect.cpp starts at draw_requests.cpp's end;
   chest_hunt.cpp ends at object_pool.cpp's start. The cut between them at 0x1A3AE0 follows the
   change of role only, from the effects to the submarine (class 0x15) and the unrelated families
   of chest_hunt.cpp. The effects' last .rodata (FLT_MAX at 0x24C9BC) and .data
@@ -118,7 +118,7 @@ It is cut by role, and every cut inside it is a choice:
   g_submarineLoadLinks) from 0x1A3B20 on, with no padding at either: the cut could lie from
   0x1A3598 to 0x1A3B20, or the two could be one file. chest_hunt.cpp's families could themselves
   be several files.
-- **src/game/climbable.cpp, src/game/switched_collider.cpp, src/game/point_graph.cpp,
+- **src/game/climbable.cpp, src/game/controllable.cpp, src/game/point_graph.cpp,
   src/game/murray.cpp, src/game/model_part_collider.cpp.** model_part_collider.cpp starts
   at movie_player.cpp's `_GLOBAL_$I$`. From there to the controllable the .rodata and .data
   run on with no padding and no static initializer, so the cuts are by role:
@@ -134,7 +134,7 @@ It is cut by role, and every cut inside it is a choice:
   - point graph to climbables: cut by role, it can lie only at 0x191EC0 with each unit's data its
     own: InitClimbableList there is the first reader of g_climbableList (0x269BA8, a record
     on 8), and g_screenOwner (0x269BA4) before it cannot start a unit that holds the record.
-  - climbables to controllable: switched_collider.cpp's .data provably starts at 0x269BC0
+  - climbables to controllable: controllable.cpp's .data provably starts at 0x269BC0
     (g_climbableList, 0xC bytes, ends at 0x269BB4, where g_cameraFocusHeightRamp, aligned to 8, would lie at
     0x269BB8 in one file; retail puts it on 16). g_climbableList is read last by UnregisterClimbable
     at 0x191FA0, so any function start from 0x191FD8 to 0x192380 (CaptureControllablePose,
@@ -152,12 +152,12 @@ It is cut by role, and every cut inside it is a choice:
   would begin the next .rodata with that FLT_MAX, off 16, so classes 0x66 and 0x81 stay with the
   sound system. object_properties.cpp's two families could be two files.
 - **src/game/cone_guard.cpp, src/game/display.cpp, src/game/texture_upload.cpp,
-  src/game/target_lists.cpp.** cone_guard.cpp starts at placed_object_model.cpp's proved end (its
+  src/game/sneak_targets.cpp.** cone_guard.cpp starts at placed_object_model.cpp's proved end (its
   static initializer); its four methods read no .rodata or .data, so the cut to the display could
   lie from 0x167F10 to 0x168130. The display's .data and .bss are read by its functions only, in
   their order; the cut to the texture upload could lie from 0x168B68 to 0x168D00, the one to the
   target lists from 0x169B18 to 0x169C58 (none of the three reads another's data).
-  target_lists.cpp ends at selection_menus.cpp's start.
+  sneak_targets.cpp ends at selection_menus.cpp's start.
 - **src/game/curve_segment.cpp, src/game/placed_object.cpp.** placed_object.cpp's start is an
   edge retail proves. No boundary signal shows its end; the cut was decided on 2026-11-12 by
   loop.c's threshold: curve_segment.cpp builds at -mvu0-use-vf0-vf30 with a threshold of 94,
@@ -180,9 +180,9 @@ It is cut by role, and every cut inside it is a choice:
   ends with a vtable at 0x24A710, so the FLT_MAX after it starts placed_object_model.cpp's; the
   file could be several between its two edges.
 - **src/game/element_stack.cpp.** See the range 0x1E88D0 to 0x1F2758.
-- **src/game/explosive_hat.cpp, src/game/output_buffer.cpp, src/game/path_follower.cpp,
-  src/game/player_contact.cpp, src/game/path_follower_helpers.cpp, src/game/world.cpp.** No file
-  edge shows from player_contact.cpp's start (0x1D62E0) to path_follower_helpers.cpp (0x1D8E40):
+- **src/game/explosive_hat.cpp, src/game/output_buffer.cpp, src/game/vehicle.cpp,
+  src/game/player_contact.cpp, src/game/vehicle_effects.cpp, src/game/world.cpp.** No file
+  edge shows from player_contact.cpp's start (0x1D62E0) to vehicle_effects.cpp (0x1D8E40):
   the .rodata and .data run on with no padding and no static initializer. The player's last data
   (g_swimSurfaceRamp) is read by ApplyPlayerLiquidContact, which ends at 0x1D6CB0, the hat's
   first (g_explosiveHatSpinRate) by StepExplosiveHat at 0x1D6DD8: the cut could lie at 0x1D6CB0,
@@ -191,7 +191,7 @@ It is cut by role, and every cut inside it is a choice:
   0x1D73A8; the buffer's one datum, the "%s" at 0x24DC90, comes before the vehicle's
   .rodata (0x24DC94), so the output buffer could belong to either neighbor; it is cut by role
   (0x1D7100 to 0x1D73A8), after the linker remnant func_001D70E8. The cut before
-  path_follower_helpers.cpp follows that file's own flags (loop.c's threshold), which no boundary
+  vehicle_effects.cpp follows that file's own flags (loop.c's threshold), which no boundary
   signal shows; the cut after it is a choice too, and world.cpp's end is proved.
 - **src/game/flashlight_guard.cpp, src/game/state_walker.cpp.** No file edge shows between them:
   their .data runs on with no padding, neither has a static initializer, and the guard has no
@@ -208,7 +208,7 @@ It is cut by role, and every cut inside it is a choice:
   file (they stay in warp_menu.cpp). Its place in the code is a choice too: any point from
   0x1F59C4 to 0x1F6900 links the same; it is at 0x1F6900.
 - **src/game/dart.cpp, src/game/step_sequence.cpp, src/game/assist_controller.cpp,
-  src/game/object_list.cpp, src/game/packet_writer.cpp, src/game/texture_render_object.cpp.**
+  src/game/object_list.cpp, src/game/packet_writer.cpp, src/game/shadow_caster.cpp.**
   From dart.cpp's start to 0x1533A8 was one file until 2026-12-10; it is six, cut by
   role. No signal shows a boundary inside: no static initializer, and no gap in .rodata or .data
   that one file would not leave too. Each part's .rodata and .data are read only by its own
@@ -246,7 +246,7 @@ It is cut by role, and every cut inside it is a choice:
   0x1D4348, 0x1D4848 and 0x1D48E8 all printed `MATCH`. It is at 0x1D4848. The rings cannot be a
   file of their own from 0x1D5650: such a unit's .data is on 8 and would start at 0x275070,
   leaving g_hullAngleStep in the file before, and that build differed.
-- **src/game/raleigh_boss.cpp.** Its start is portrait_arc.cpp's `_GLOBAL_$I$`; its end, see the
+- **src/game/raleigh_boss.cpp.** Its start is portrait_window.cpp's `_GLOBAL_$I$`; its end, see the
   range 0x1E88D0 to 0x1F2758.
 - **src/game/script_builtins.cpp, src/game/script_machine.cpp.** script_machine.cpp's .rodata
   provably starts a file: EvalScriptAssert's "Splice assert: " lies on 16 at 0x249200 after 12
@@ -257,15 +257,15 @@ It is cut by role, and every cut inside it is a choice:
   built-in, and the quadword helpers. The .data cut is a choice too: g_scriptCollector (0x259F38),
   which script_machine.cpp's static initializer constructs, is that file's;
   g_scriptMathFunctions and g_scriptBuiltins stay with the built-ins.
-- **src/game/target_arc.cpp.** Its .rodata provably starts a file: ChooseTargetArcTime's FLT_MAX
+- **src/game/player_leap.cpp.** Its .rodata provably starts a file: ChooseTargetArcTime's FLT_MAX
   lies on 16 at 0x24AFA0, 12 zero bytes after GetPlayerSequencePermissions's jump table (0x24AF50 to
   0x24AF94). In the code its start could lie from after GetPlayerSequencePermissions (0x177EE0) to
   ChooseTargetArcTime (0x178678): the functions between read neither file's .rodata, and the .data
   allows every start in that range. It is at ComputeTargetArc (0x1782C0), after the linker
   remnant func_001782A8 that ends player.cpp: the functions before it are class 0x07's methods
   and the player's activation queue, those from it on all compute, time, score or choose a leap.
-- **src/game/turret.cpp, src/game/portrait_arc.cpp.** turret.cpp starts where camera_zone.cpp's
-  static initializer ends it; portrait_arc.cpp's `_GLOBAL_$I$` ends it. The cut between them is
+- **src/game/turret.cpp, src/game/portrait_window.cpp.** turret.cpp starts where camera_zone.cpp's
+  static initializer ends it; portrait_window.cpp's `_GLOBAL_$I$` ends it. The cut between them is
   by role (2026-12-10): it could lie from 0x1E55D0 (after StartTurret) to 0x1E6188
   (CreatePortraitLight); it is at 0x1E5E70.
 - **src/sdk/iop_reset.cpp** (0x1F9AD8 to 0x1F9EE8), **src/sdk/mpeg_decoder.cpp**,

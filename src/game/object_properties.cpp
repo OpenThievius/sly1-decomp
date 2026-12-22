@@ -13,12 +13,12 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/value_pools.h"
+#include "functions/script_memory.h"
 #include "functions/buffered_stream.h"
 #include "dma_channel.h"
 #include "script_list.h"
 #include "ee_registers.h"
-#include "mark_stacks.h"
+#include "script_collector.h"
 #include "varargs.h"
 
 // Property ids from this one up are not in the registry: they are the custom properties that scripts
@@ -46,7 +46,7 @@ typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // of the kind
 #include "functions/object_properties.h"
 #include "functions/packet_writer.h"
 #include "functions/property_registry.h"
-#include "functions/value.h"
+#include "functions/script_value.h"
 #include "functions/world.h"
 
 // Transfer `index`: its tags, read uncached, and its half of the scratchpad.

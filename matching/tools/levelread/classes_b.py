@@ -60,7 +60,7 @@ def load_conveyor_belt(s, obj, ctx):
     obj.fields["scrollPerSpeedV"] = s.f32()
 
 
-# LoadBarrel (target_lists.cpp)
+# LoadBarrel (sneak_targets.cpp)
 @loader("LoadBarrel")
 def load_barrel(s, obj, ctx):
     common.load_collider(s, obj, ctx)

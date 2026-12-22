@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The values of the script language (src/game/value.cpp) and the records they point to. A script is
+// The values of the script language (src/game/script_value.cpp) and the records they point to. A script is
 // a program in a small Lisp, stored in the level as the lists its evaluator walks
 // (script_machine.cpp): code and data are the same values.
 //
 // A value is a tag and one word. Numbers, bools and symbols are held in the word. Vectors,
 // matrices, quadratics, pairs and triples are floats in a reference-counted payload
-// (value_pools.cpp), which copies of the value share: the copy constructor and the assignment add a
+// (script_memory.cpp), which copies of the value share: the copy constructor and the assignment add a
 // reference and the destructor drops one. Lists, closures and bound methods are entries of the
 // garbage-collected pools.
 #ifndef SCRIPT_VALUE_H

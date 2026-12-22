@@ -35,7 +35,7 @@ Each block is followed by zeros (VIF NOPs) up to the next quadword. The names ar
   PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareParticleOutlineGroup
   for marker rows 5, 9, 14 and 15) and EndVifFramePacket call AddDmaRefTagIfChanged(writer,
   start, end): when `start` differs from the last block sent, it adds a DMA `ref` tag of
-  `(end - start + 15) >> 4` quadwords at `start`. Both blocks load at VU1 address 0: the alternate
+  `(end - start + 15) >> 4` quadwords at `start`. Both blocks load at VU1 address 0: the particle outline
   block overwrites the group program, and the next group block restores it.
 - **Starting a program.** VU1 programs start from MSCAL or MSCALF codes in the VIF1 stream, written
   by WriteVifMscal and WriteVifMscalf (`address / 8 | 0x14000000` or `0x15000000`) and by
@@ -55,7 +55,7 @@ Each block is followed by zeros (VIF NOPs) up to the next quadword. The names ar
 - The VU0 `vcallms` immediates 0x10, 0x60 and 0x168, which are in the C (include/vu0.h's helpers,
   used by StepParticlesVu0 and CollectLightsForSphere): VU0's entries must stay at those
   addresses.
-- The group block and the alternate block are each a whole program image for VU1 address 0 and
+- The group block and the particle outline block are each a whole program image for VU1 address 0 and
   above, and each entry belongs to one of them (the tables below). A draw sends the block its
   entries need before them.
 - The VU1 startup program leaves vf1 = (1, 1, 1, 1), and the group program reads vf1 without
@@ -244,5 +244,5 @@ guard-band constant (`GUARD_BAND_Y`, 18.1 or 15.8, which the clipper loads with
 `loi GUARD_BAND_Y`) and the exports, and includes the programs: each part file holds only pairs,
 labels and constants, its image starting at address 0 (`vu0.vsm` in `vu0_main`,
 `vu1_startup.vsm` in `vu1_init`, `group_main.vsm` then `group_finish.vsm` in `vu1_group`,
-`alternate.vsm` in `vu1_alternate`). All files share one namespace of labels; the entries are
+`particle_outline.vsm` in `vu1_particle_outline`). All files share one namespace of labels; the entries are
 labeled by the names the EE's code uses for them.

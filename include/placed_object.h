@@ -13,21 +13,21 @@ struct ModelPartState;  // model_part.h
 struct ModelPart;       // model_part.h
 
 struct PlacedObject;
-struct PoseSource;          // an attachment (attachment.h): a record of the world's pool at World::poseSourcePool
-struct MaterialAnimator;      // a model part's texture animator (cursor_animator.h)
-struct LinkRecord;          // the 0xC0-byte record at linkRecord (attachment.h)
-struct TargetAimPoseSource;       // the aim attachment at targetAimSource (attachment.h)
-struct VelocityAimPoseSource; // the own-value attachment at velocityAimSource (attachment.h)
-struct LinkedPoseSource; // the value-pointer attachment at morphPresetSource (attachment.h)
-struct TextureProjector;         // range_record.h
-struct SoundParams;         // sound_record.h
+struct PoseSource;          // an attachment (pose_source.h): a record of the world's pool at World::poseSourcePool
+struct MaterialAnimator;      // a model part's texture animator (material.h)
+struct LinkRecord;          // the 0xC0-byte record at linkRecord (pose_source.h)
+struct TargetAimPoseSource;       // the aim attachment at targetAimSource (pose_source.h)
+struct VelocityAimPoseSource; // the own-value attachment at velocityAimSource (pose_source.h)
+struct LinkedPoseSource; // the value-pointer attachment at morphPresetSource (pose_source.h)
+struct TextureProjector;         // texture_projector.h
+struct SoundParams;         // sound_params.h
 struct Animation;           // animation.h
 struct ObjectEvent;         // object_event.h
 struct OscillatedPart;      // model_part.h
 struct ModelBone;           // placed_model_parts.h
 struct RampProfile;         // ramp_profile.h
 struct FaceTreeNode;        // collider.h
-struct FadedTransform;     // scaled_transform.h
+struct FadedTransform;     // faded_transform.h
 struct Camera;              // camera.h
 struct ParentFrame;         // model_build.h
 

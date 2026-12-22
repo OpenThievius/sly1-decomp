@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Comparing the keys of files of the disc (key_record.h).
+// Comparing the keys of files of the disc (disc_file_key.h).
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H
 
 #include "common.h"
-#include "key_record.h"
+#include "disc_file_key.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif

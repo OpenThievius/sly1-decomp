@@ -3,7 +3,7 @@
 // aim spot or the climbable he reaches for.
 #include "common.h"
 #include "game_clock.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "mesh_collision.h"
 #include "path_curve_object.h"
 #include "placed_object.h"

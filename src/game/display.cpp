@@ -5,7 +5,7 @@
 #include "system.h"
 #include "packet_writer.h"
 #include "shapes.h"
-#include "functions/group_marker.h"
+#include "functions/draw_requests.h"
 #include "functions/system_calls.h"
 #include "functions/text_format.h"
 #include "functions/texture_upload.h"

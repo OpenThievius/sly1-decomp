@@ -9,14 +9,14 @@
 #include "object_link.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "camera.h"
 #include "functions/base_object.h"
 #include "functions/game_progress.h"
 #include "functions/object_pool.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/world.h"
 #include "functions/agent.h"
@@ -26,8 +26,8 @@
 #include "functions/pad_input.h"
 #include "object_event.h"
 #include "agent_state.h"
-#include "attachment.h"
-#include "level_ids.h"
+#include "pose_source.h"
+#include "level_data_ids.h"
 
 ObjectLink g_murrayStartLinks[] = {
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, collector.trailSources[0]) },

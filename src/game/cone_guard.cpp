@@ -16,7 +16,7 @@
 #include "gathered_objects.h"
 #include "patrol_stop.h"
 #include "agent_state.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "math_constants.h"
 #include "libm.h"
 

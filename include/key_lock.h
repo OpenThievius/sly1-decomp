@@ -7,7 +7,7 @@
 #define KEY_LOCK_H
 
 #include "placed_object.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 
 struct Padlock;             // padlock.h
 

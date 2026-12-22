@@ -12,7 +12,7 @@
 #define PICKUP_H
 
 #include "placed_object.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "value_range.h"
 
 struct StateGraph;      // state_graph.h

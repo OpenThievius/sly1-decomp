@@ -8,7 +8,7 @@
 // takes the whole form and the scope it is evaluated in. Only the bool false is false for or, and,
 // cond, case and while.
 #include "common.h"
-#include "mark_stacks.h"
+#include "script_collector.h"
 #include "world.h"
 #include "script_value.h"
 #include "script_builtin.h"
@@ -17,11 +17,11 @@
 #include "functions/heap.h"
 #include "functions/object_properties.h"
 #include "functions/text_format.h"
-#include "functions/value_pools.h"
+#include "functions/script_memory.h"
 #include "functions/script_builtins.h"
 #include "functions/memory_set.h"
 #include "functions/script_machine.h"
-#include "functions/value.h"
+#include "functions/script_value.h"
 #include "functions/world.h"
 
 // The most arguments a call may have, a rest list counting as one.

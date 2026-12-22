@@ -8,7 +8,7 @@
 #define SWITCH_H
 
 #include "collider.h"
-#include "walker_target_entry.h"
+#include "walker_target.h"
 struct Animation;
 struct BufferedStream;
 struct HookSpot;

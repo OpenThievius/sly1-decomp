@@ -9,7 +9,7 @@
 // Bug: nothing notices when the front and the back meet.
 // Also the copy routines, and the allocation hooks the libraries call.
 #include "common.h"
-#include "key_id.h"
+#include "disc_file_range.h"
 #include "recursive_lock.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"

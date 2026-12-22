@@ -10,7 +10,7 @@
 #define ANIM_CURVE_H
 
 #include "placed_object.h"
-#include "attachment.h"
+#include "pose_source.h"
 
 struct BufferedStream;     // the level data a curve is read from
 struct Animation;

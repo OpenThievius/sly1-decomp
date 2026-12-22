@@ -20,7 +20,7 @@ void HandleVaultNotification(Vault* self, s32 kind, Trigger* zone);
 void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId);
 void OpenVault(Vault* self);
 
-#include <switched_collider.h>
+#include <controllable.h>
 
 extern s32 g_vaultRewardTable[VAULT_REWARD_COUNT];
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The bee (bee.h).
 #include "common.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
 #include "attack_kind.h"
@@ -27,7 +27,7 @@
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/sound_system.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
@@ -36,9 +36,9 @@
 #include "functions/global_tables.h"
 #include "object_event.h"
 #include "object_message.h"
-#include "scaled_transform.h"
+#include "faded_transform.h"
 #include "math_constants.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "scalar_math.h"
 
 // Its buzz, and the sound it makes when struck (RAT_SOUND_CAUGHT).

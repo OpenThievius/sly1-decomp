@@ -12,17 +12,17 @@
 #include "packet_writer.h"
 #include "particle_chunk.h"
 #include "camera.h"
-#include "cursor_animator.h"
-#include "texture_table.h"
+#include "material.h"
+#include "texture_set.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "spr_transfer.h"
-#include "functions/anim_record.h"
+#include "functions/material.h"
 #include "functions/base_object.h"
 #include "functions/curve_segment.h"
 #include "functions/effect_spawner.h"
-#include "functions/group_marker.h"
-#include "group_marker.h"
+#include "functions/draw_requests.h"
+#include "draw_requests.h"
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
 #include "functions/placed_object.h"
@@ -76,7 +76,7 @@ struct ParticleDrawParams {
     f32 timeStep;           // the seconds a stretched particle's velocity is drawn over
 };
 
-// The particle microprograms' VU memory (quadword addresses, src/vu/alternate.vsm).
+// The particle microprograms' VU memory (quadword addresses, src/vu/particle_outline.vsm).
 enum ParticleVuAddress {
     PARTICLE_VU_LAYOUT = 0x00,          // the particles' start, the output's start, the count
     PARTICLE_VU_OPACITY_CURVE = 0x01,   // the four quadratics of a particle's age
@@ -549,7 +549,7 @@ struct ParticlePlacement {
 };
 
 // The deferred draw of a particle system: one packet a chunk, drawn once at each placement. A particle's sprite
-// is made from its slot by its sprite kind's microprogram (src/vu/alternate.vsm).
+// is made from its slot by its sprite kind's microprogram (src/vu/particle_outline.vsm).
 void DrawParticleSystem(DeferredRequest* request)
 {
     ParticlePlacement inWorld;

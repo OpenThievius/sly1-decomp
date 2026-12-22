@@ -3,7 +3,7 @@
 #include "common.h"
 #include "vu0.h"
 #include "collider.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "fpu.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"

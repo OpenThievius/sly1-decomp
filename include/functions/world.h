@@ -30,7 +30,7 @@ struct Vehicle;
 struct World;
 
 #ifdef VERSION_EU
-#include <key_record.h>
+#include <disc_file_key.h>
 struct DiscFileKey;
 #endif
 

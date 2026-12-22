@@ -8,7 +8,7 @@
 #include "draw_forwarding_object.h"
 #include "vu0.h"
 #include "placed_object.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "fpu.h"
 #include "draw_forwarding_collider.h"
 #include "functions/aim_spot.h"

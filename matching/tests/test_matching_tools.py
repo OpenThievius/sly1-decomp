@@ -1169,10 +1169,10 @@ class RodataGlobalTest(unittest.TestCase):
 
 class WholeFileTest(unittest.TestCase):
     def test_an_address_in_a_whole_file_belongs_to_it(self):
-        rows = {"src/game/value.cpp": {"text": 0x11AE78, "end": 0x11C128, "rodata": 0x2492F0,
+        rows = {"src/game/script_value.cpp": {"text": 0x11AE78, "end": 0x11C128, "rodata": 0x2492F0,
                                        "data": 0x25C250, "bss": None, "except": None}}
         with mock.patch.object(layout_tables, "whole_files", return_value=rows):
-            self.assertEqual(todo.source_of(0x11C0A8), "src/game/value.cpp")
+            self.assertEqual(todo.source_of(0x11C0A8), "src/game/script_value.cpp")
 
 
 class MapFixesTest(unittest.TestCase):

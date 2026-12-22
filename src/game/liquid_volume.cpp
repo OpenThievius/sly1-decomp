@@ -3,7 +3,7 @@
 #include "common.h"
 #include "hit_kind.h"
 #include "list_walk.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "liquid_volume.h"
 #include "object_message.h"
 #include "oscillator.h"

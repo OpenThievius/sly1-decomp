@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The effects: short-lived things that each show an object, moved, sized and faded by curves over their
-// life, or a beam. An effect system (EffectSystem, effect_owner.h) keeps, moves, updates and draws them.
+// life, or a beam. An effect system (EffectSystem, effect_system.h) keeps, moves, updates and draws them.
 // What an effect does is up to its kind, whose methods CreateEffect gives it.
 // They are made one at a time by the code that needs them, or in numbers from an effect spawner's
 // settings (SpawnEffects, effect_spawner.h). Particles are a system of their own (particle_system.h).

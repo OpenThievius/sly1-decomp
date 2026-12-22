@@ -101,7 +101,7 @@ static SavedContext s_savedContext;
 // handler or returns, it runs the restore (it falls through the zeros, nops, before it).
 //
 // Offset 0x40, the restore: the handler of system call 0x54 (InstallTlbPatch installs
-// ResumeFromSavedContext + 0x40, src/sdk/patch_installer_3.cpp), so it must stay exactly at
+// ResumeFromSavedContext + 0x40, src/sdk/tlb_patch.cpp), so it must stay exactly at
 // that offset. Running in kernel mode, it
 //   1. clears Status's IE, EXL and KSU: interrupts off and kernel mode while it restores. This
 //      comes first, as the hardware requires: an exception taken later would overwrite EPC

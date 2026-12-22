@@ -31,8 +31,8 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad);
 void SetMovieSelectorOpen(MovieSelector* self, s32 open);
 void DrawMovieSelector(MovieSelector* self);
 
+#include <disc_file_key.h>
 #include <game_progress.h>
-#include <key_record.h>
 #include <object_link.h>
 #include <ramp_profile.h>
 

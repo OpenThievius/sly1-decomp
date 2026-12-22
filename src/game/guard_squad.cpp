@@ -8,7 +8,7 @@
 #include "agent_state.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "guard_squad.h"
 #include "alarm.h"
 #include "patrol_stop.h"

@@ -22,7 +22,7 @@ A C file (`.c`) goes through the release's `cc1`, a C++ file through its `cc1plu
 | Flags | Files |
 |---|---|
 | `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15` | the game's code (the `default` row) |
-| `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30` | four game files: particle_system.cpp, path_follower_helpers.cpp, curve_segment.cpp, font.cpp |
+| `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30` | four game files: particle_system.cpp, vehicle_effects.cpp, curve_segment.cpp, font.cpp |
 | `-O2 -G0 -fno-exceptions` or `-O2 -G0` | the libraries, by file |
 | `-O2 -G0 -fexceptions` | src/sdk/throw.c |
 

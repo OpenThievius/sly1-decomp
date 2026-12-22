@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The dart (Dart, dart.h) and the dart shooter that fires it (DartShooter, masked_collider.h).
+// The dart (Dart, dart.h) and the dart shooter that fires it (DartShooter, breakable.h).
 #include "barrel.h"
 #include "common.h"
 #include "game_clock.h"
@@ -9,12 +9,12 @@
 #include "effect_spawner.h"
 #include "class_id.h"
 #include "object_event.h"
-#include "masked_collider.h"
+#include "breakable.h"
 #include "object_link.h"
 #include "list_iter.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "world.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/effect_spawner.h"
@@ -27,7 +27,7 @@
 #include "functions/player.h"
 #include "functions/state_walker.h"
 #include "functions/switch.h"
-#include "functions/target_lists.h"
+#include "functions/sneak_targets.h"
 #include "functions/world.h"
 #include "functions/dart.h"
 #include "functions/game_clock.h"
@@ -38,7 +38,7 @@
 #include "sound_effect.h"
 #include "scalar_math.h"
 #include "object_finder.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "state_walker.h"
 
 #define DART_SOUND_LAND 0x33            // a dart strikes something

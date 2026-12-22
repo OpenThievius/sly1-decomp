@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Alarm: idle, sounding or disabled. It has three lists of objects: its alarm boxes (AlarmBox,
-// masked_collider.h), which disable it for good once all are broken; its security devices
+// breakable.h), which disable it for good once all are broken; its security devices
 // (SecurityDevice, security_device.h), any of which sets it sounding when tripped and all of which it
 // switches to alarm mode while it sounds; and guards, whose squad sounds it while alerted and
 // disables it once empty (SetGuardSquadAlarmStates). While sounding it plays its siren and the alert
@@ -9,7 +9,7 @@
 #define ALARM_H
 
 #include "collider.h"
-#include "walker_target_entry.h"
+#include "walker_target.h"
 struct ScriptListBuilder; // script_list.h
 struct StateGraph;      // state_graph.h
 

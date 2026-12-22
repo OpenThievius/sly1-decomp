@@ -5,7 +5,7 @@
 #include "list_iter.h"
 #include "aim_blend_grid.h"
 #include "anim_curve.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "collider.h"
 #include "class_id.h"
 #include "functions/heap.h"

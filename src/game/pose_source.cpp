@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The objects of a level as they are created and read (CreateObject, LoadChildObjects, ApplyPropertyRecord),
-// the curves of animations (anim_curve.h) and the pose sources (attachment.h), whose kinds here are the
+// the curves of animations (anim_curve.h) and the pose sources (pose_source.h), whose kinds here are the
 // owner's rest pose, a stored one, a linked one, an offset to the next source, an aim along the velocity and
 // an animation's track. The aim at a target and the sum of layers are the player's (player_aim.cpp).
 #include "common.h"
@@ -16,7 +16,7 @@
 #include "collider.h"
 #include "world.h"
 #include "animation.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "anim_curve.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -39,8 +39,8 @@
 #include "functions/property_registry.h"
 #include "functions/sort.h"
 #include "functions/state_walker.h"
-#include "functions/value.h"
-#include "functions/value_pools.h"
+#include "functions/script_value.h"
+#include "functions/script_memory.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
 

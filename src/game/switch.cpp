@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The breakables (masked_collider.h) with their debris and the land mine, the queries of a mesh's
+// The breakables (breakable.h) with their debris and the land mine, the queries of a mesh's
 // BSP tree, and the triggers with the two colliders built on them, the switch (switch.h) and the
 // trigger volume (trigger_volume.h).
 #include "common.h"
@@ -11,9 +11,9 @@
 #include "effect_spawner.h"
 #include "switch.h"
 #include "trigger_volume.h"
-#include "masked_collider.h"
-#include "sound_record.h"
-#include "switched_collider.h"
+#include "breakable.h"
+#include "sound_params.h"
+#include "controllable.h"
 #include "object_message.h"
 #include "object_event.h"
 #include "attack_kind.h"
@@ -38,7 +38,7 @@
 #include "functions/assist_controller.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/switch.h"
 #include "functions/object_properties.h"
 #include "functions/world.h"
@@ -56,7 +56,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "object_finder.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "state_walker.h"
 
 #define BREAKABLE_HIT_PAD_PATTERN 9         // the pad rumble a strike by Sly starts

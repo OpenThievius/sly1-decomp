@@ -11,7 +11,7 @@
 #include "value_range.h"
 
 struct Animation;       // animation.h
-struct AnimationPlayer; // attachment.h
+struct AnimationPlayer; // pose_source.h
 struct ObjectPool;      // object_pool.h
 struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h

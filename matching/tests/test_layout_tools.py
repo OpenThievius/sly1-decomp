@@ -247,7 +247,7 @@ class WholeFileTest(unittest.TestCase):
             path = Path(d) / "files.tsv"
             path.write_text(
                 "file\ttext\tend\trodata\tdata\tbss\nsrc/game/value.cpp\t0011AE78\t0011C128\t002492F0\t0025C250\t-\n")
-            row = layout_tables.read_whole_files(path)["src/game/value.cpp"]
+            row = layout_tables.read_whole_files(path)["src/game/script_value.cpp"]
         self.assertEqual((row["text"], row["end"], row["rodata"]), (0x11AE78, 0x11C128, 0x2492F0))
         self.assertIsNone(row["bss"])
 

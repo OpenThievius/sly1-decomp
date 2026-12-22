@@ -17,7 +17,7 @@
 #include "game_progress.h"
 #include "gs_color.h"
 #include "gs_registers.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "math_constants.h"

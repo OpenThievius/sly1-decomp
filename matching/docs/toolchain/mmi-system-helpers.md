@@ -44,7 +44,7 @@ shared helpers.
 - **A constant set again before each call is an inline function's.** Retail sets the 1e-4
   tolerance of AreFloatsNearlyEqual (lui, ori, mtc1 $f14) again before each of a vector's three
   tests; the constant written at each call is shared by CSE in a saved FPR. An inline function
-  that passes it (range_record.cpp's IsNearlyEqual) gives retail's code: each inlined body is a
+  that passes it (texture_projector.cpp's IsNearlyEqual) gives retail's code: each inlined body is a
   block of its own to CSE.
 - **Tails merged by cross-jumping.** Code that two arms share after the registers are allocated
   is merged by jump.c's cross-jumping, leaving in each arm only what differs: MatrixToAxisAngle's

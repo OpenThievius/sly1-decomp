@@ -13,7 +13,7 @@ turns it back, so the objects are byte for byte the same, and the tools find a s
 name (matching/tools/symbols.py).
 
 A function's row is in the table of the source file that holds it (matching/layout/us/files.tsv):
-src/game/value.cpp's in matching/config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
+src/game/script_value.cpp's in matching/config/names/game/script_value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
 in the table of the file that defines it (a shared file, under VERSION_EU, or a whole file only PAL
 links, src/eu/only/). A global's
 row is in matching/config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
@@ -120,12 +120,12 @@ def table_for(symbol, files, own=None):
     i = bisect.bisect_right([f[0] for f in files], addr) - 1
     if i < 0 or addr >= files[i][1]:
         return _relative(OTHER_TABLE)
-    return source_table(files[i][2])                    # src/game/value.cpp
+    return source_table(files[i][2])                    # src/game/script_value.cpp
 
 
 def source_table(source):
     """The table of a source file, in matching/config/names/ as the file is in src/
-    (src/game/value.cpp -> matching/config/names/game/value.tsv; src/eu/only/sdk/x.c ->
+    (src/game/script_value.cpp -> matching/config/names/game/script_value.tsv; src/eu/only/sdk/x.c ->
     matching/config/names/eu/only/sdk/x.tsv)."""
     source = Path(_relative(source))
     return _relative(TABLES / source.parent.relative_to("src") / (source.stem + ".tsv"))

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The modes and entry kinds of the boss fights with Mz. Ruby and Clockwerk. The stages their state
-// walkers go through are in level_ids.h.
+// walkers go through are in level_data_ids.h.
 #ifndef BOSS_STAGE_H
 #define BOSS_STAGE_H
-#include "level_ids.h"
+#include "level_data_ids.h"
 
 // The notes Mz. Ruby casts, each named for the button that answers it.
 enum MzRubyNote {

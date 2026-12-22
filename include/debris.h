@@ -7,7 +7,7 @@
 
 #include "collider.h"
 
-struct Breakable;       // masked_collider.h
+struct Breakable;       // breakable.h
 
 enum DebrisState {
     DEBRIS_STATE_HELD = 0,      // not released yet

@@ -49,7 +49,7 @@ void SetPauseMenuPage(PauseMenu* self, s32 page);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
-#include <key_record.h>
+#include <disc_file_key.h>
 
 extern s32 g_pausedPageChoices[];
 extern s32 g_yesNoPageItems[];

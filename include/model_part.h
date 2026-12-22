@@ -9,7 +9,7 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-struct Material;          // cursor_animator.h
+struct Material;          // material.h
 struct StripUnpackHeader;   // placed_model_parts.h
 struct OutlineUnpackHeader; // placed_model_parts.h
 struct StripOscillation;    // model_build.h

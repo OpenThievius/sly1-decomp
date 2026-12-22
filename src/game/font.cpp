@@ -15,7 +15,7 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/game_progress.h"
-#include "functions/anim_record.h"
+#include "functions/material.h"
 #include "functions/font.h"
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"

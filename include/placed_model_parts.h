@@ -7,7 +7,7 @@
 #include "common.h"
 #include "placed_object.h"
 #include "shapes.h"
-#include "cursor_animator.h"
+#include "material.h"
 #include "model_part.h"
 #include "functions/memory_set.h"
 
@@ -57,7 +57,7 @@ struct StripUnpackHeader {
 };
 typedef char check_StripUnpackHeader[sizeof(StripUnpackHeader) == 0x18 ? 1 : -1];
 
-// The same for an outline (OUTLINE_VU_HEADER_ADDR, alternate.vsm; ModelOutline::unpack).
+// The same for an outline (OUTLINE_VU_HEADER_ADDR, particle_outline.vsm; ModelOutline::unpack).
 struct OutlineUnpackHeader {
     u16 vertices;           // a quadword a vertex
     u16 verticesEnd;

@@ -1,5 +1,5 @@
 symbol	name	evidence
-D_00000000	g_plainParticleProgram	VU1 micro-memory address of the plain particle program (src/vu/alternate.vsm): DrawParticleSystem gives it to WriteVifMscal for sprite kind 0 (ParticleSystem::spriteKind)
+D_00000000	g_plainParticleProgram	VU1 micro-memory address of the plain particle program (src/vu/particle_outline.vsm): DrawParticleSystem gives it to WriteVifMscal for sprite kind 0 (ParticleSystem::spriteKind)
 D_00000010	g_litBatchFinishProgram	WriteVifMscalf address that ends BuildLitVertexPacket (2170)
 D_000000F0	g_litBatchLightLayersProgram	VU1 microprogram address the second buffer of the lit-vertex finish (the function after g_litBatchFinishProgram, with its stcycl 1,4 unpacks at lo+2 and hi) ends with WriteVifMscal; inferred role from the calling function
 D_00000288	g_startLightingProgram	VU1 microprogram address BuildLitVertexPacket gives WriteVifMscal first (2112)
@@ -11,11 +11,11 @@ D_00000BF0	g_directionalLightProgram	VU1 microprogram entry RebuildLightPacket w
 D_00000D30	g_pointLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a point light's packet (kind 1, after the reciprocal fit and position); DrawModelPart and BuildLitVertexPacket reference that packet
 D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlinePrologueMscal's prologue and g_outlineEdgeProgram)
 D_00000EF0	g_spotLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a spot light's packet (kinds 2 and 3, after the ramps and view); DrawModelPart and BuildLitVertexPacket reference that packet
-D_00000FA0	g_outlineTransformProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's first batch (batch index 0): the outline's prologue, which multiplies the part's transform by the camera into TOP+14..17 (alternate.vsm)
-D_00000FD8	g_outlineHeaderCopyProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's second batch (batch index 1): the outline's prologue that copies the header and combined transform from the other VU1 buffer (alternate.vsm)
+D_00000FA0	g_outlineTransformProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's first batch (batch index 0): the outline's prologue, which multiplies the part's transform by the camera into TOP+14..17 (particle_outline.vsm)
+D_00000FD8	g_outlineHeaderCopyProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's second batch (batch index 1): the outline's prologue that copies the header and combined transform from the other VU1 buffer (particle_outline.vsm)
 D_00001210	g_finishLightingProgram	second WriteVifMscal address of BuildLitVertexPacket (2142)
-D_00001298	g_outlineMorphProgram	BuildOutlinePacket starts it once per morph weight, after unpacking the weight's index and the outline vertices' deltas (the weighted mesh vertex minus the outline's): adds delta times weight to each outline vertex (alternate.vsm)
-D_00001368	g_outlineEdgeProgram	BuildOutlinePacket starts it after the prologue: skins and projects the outline's vertices, then for each edge record (a, b, c, d) whose far corners a and d lie on the same side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways: a silhouette edge) kicks the edge b-c as two GS lines from the GIF tags at TOP+27 and +35 (alternate.vsm)
+D_00001298	g_outlineMorphProgram	BuildOutlinePacket starts it once per morph weight, after unpacking the weight's index and the outline vertices' deltas (the weighted mesh vertex minus the outline's): adds delta times weight to each outline vertex (particle_outline.vsm)
+D_00001368	g_outlineEdgeProgram	BuildOutlinePacket starts it after the prologue: skins and projects the outline's vertices, then for each edge record (a, b, c, d) whose far corners a and d lie on the same side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways: a silhouette edge) kicks the edge b-c as two GS lines from the GIF tags at TOP+27 and +35 (particle_outline.vsm)
 D_000018C0	g_batchTransformProgram	WriteVifMscal address FlushVertexBatch uses (2189)
 D_000018F8	g_batchHeaderCopyProgram	WriteStripPrologueMscal gives WriteVifMscal this address for a strip that is its part's second batch (batch index 1; the first takes g_batchTransformProgram): it copies the header and combined transform from the other VU1 buffer into this one (group_main.vsm)
 D_00001A50	g_unlitBatchProjectProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscal (2042); inferred role from the calling function
@@ -89,7 +89,7 @@ D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateT
 D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement, DrawLetterboxElement)
 D_002185B0	g_beatGlyphElementMethods	screen-element table (InitBeatGlyphElement, DrawBeatGlyphElement), used by two elements; g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement
 D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
-D_00218650	g_raccoonLogoClass	class descriptor of RaccoonLogo (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors); the lists draw a raccoon's head, Sly's calling card
+D_00218650	g_raccoonLogoClass	class descriptor of RaccoonLogo (include/raccoon_logo.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors); the lists draw a raccoon's head, Sly's calling card
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
 D_00218720	g_openingCreditsMethods	screen-element table of the opening credits (InitOpeningCredits, SetupOpeningCredits, UpdateOpeningCredits, DrawOpeningCredits, SetOpeningCreditsClock) that InstallScreenElements stores in g_openingCredits
 D_00218770	g_liquidVolumeClass	class descriptor of LiquidVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LiquidVolume methods and its parent chain is read from the descriptor)
@@ -237,14 +237,14 @@ D_0021DF10	g_explosiveShotClass	class descriptor of ExplosiveShot (class_descrip
 D_0021E048	g_straightShotClass	class descriptor of StraightShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StraightShot methods and its parent chain is read from the descriptor). No gravity (InitStraightShot); it steers toward the velocity it keeps (+0x700) with at most the acceleration at +0x6F4 (StepStraightShot)
 D_0021E180	g_homingShotClass	class descriptor of HomingShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HomingShot methods and its parent chain is read from the descriptor). Named from behavior: until a set arrival time it follows a Hermite curve to its anchor object's position a moment ahead (MoveHomingShot), then coasts. Same layout as 0x3D (SteeredShot); for this class +0x6F0 is an arrival delay in seconds
 D_0021E2B8	g_objectPoolClass	class descriptor of ObjectPool (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectPool methods and its parent chain is read from the descriptor)
-D_0021E358	g_frameRunAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 1, the table of FrameRunAnimator (include/cursor_animator.h)
-D_0021E378	g_framePingPongAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 2, the table of FramePingPongAnimator (include/cursor_animator.h)
-D_0021E398	g_randomJumpAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 3, the table of RandomJumpAnimator (include/cursor_animator.h)
-D_0021E3B8	g_angleFrameAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 4, the table of AngleFrameAnimator (include/cursor_animator.h)
-D_0021E3D8	g_scrollAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 6, the table of ScrollAnimator (include/cursor_animator.h)
-D_0021E3F8	g_circleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 7, the table of CircleAnimator (include/cursor_animator.h)
-D_0021E418	g_eyeAnimatorMethods	method table GetAnimatorMethods returns for animator type 8, that of EyeAnimator (include/cursor_animator.h)
-D_0021E438	g_crossfadeAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
+D_0021E358	g_frameRunAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 1, the table of FrameRunAnimator (include/material.h)
+D_0021E378	g_framePingPongAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 2, the table of FramePingPongAnimator (include/material.h)
+D_0021E398	g_randomJumpAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 3, the table of RandomJumpAnimator (include/material.h)
+D_0021E3B8	g_angleFrameAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 4, the table of AngleFrameAnimator (include/material.h)
+D_0021E3D8	g_scrollAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 6, the table of ScrollAnimator (include/material.h)
+D_0021E3F8	g_circleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 7, the table of CircleAnimator (include/material.h)
+D_0021E418	g_eyeAnimatorMethods	method table GetAnimatorMethods returns for animator type 8, that of EyeAnimator (include/material.h)
+D_0021E438	g_crossfadeAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 5, the table of CrossfadeAnimator (include/material.h)
 D_0021E458	g_conveyorBeltClass	class descriptor of ConveyorBelt (include/conveyor_belt.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the conveyor belt: ResolveConveyorBeltContact gives its touching point a velocity along the cross product of its Y axis and the contact normal at its speed (100 by default), and ApplyConveyorBeltScroll scrolls its texture at -speed times scrollPerSpeedU and scrollPerSpeedV, as the game's conveyor belts and moving rugs carry Sly
 D_0021E588	g_shadowCasterClass	class descriptor of ShadowCaster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ShadowCaster methods and its parent chain is read from the descriptor)
 D_0021E658	g_patrolStopClass	class descriptor of PatrolStop (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PatrolStop methods and its parent chain is read from the descriptor)
@@ -856,7 +856,7 @@ D_00262240	g_beeFadeInCurve	quadratic curve (0, 2, 0) DrawBee evaluates at the s
 D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': FindFontByKeyChar maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
-D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadStreamU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages
+D_00262260	g_fontCount	number of font records: set by LoadFonts (material.cpp) from ReadStreamU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages
 D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts; UploadAllFontImages loops over it
 D_00262268	g_fonts	five font pointers by id, filled by LoadFont and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from GetFontById(0) and read by screen_element.cpp as the default font
@@ -1038,7 +1038,7 @@ D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PL
 D_002639C0	g_targetArcEndOffset	(0, 0, 75): ComputeTargetArc adds it to the target point for the arc's end, except for the classes below
 D_002639D0	g_hookArcEndOffset	(0, 0, -225): ComputeTargetArc's end offset for a target of class 0x76 (HookSpot): the arc ends below the hook
 D_002639E0	g_climbableArcBackOffset	-75: for a target of class 0x70 (Climbable) ComputeTargetArc's end offset is the path frame's x axis (ComputeClimbFrameAt) times it
-D_002639E8	g_targetArcDurations	nine candidate durations ChooseTargetArcTime (target_arc.cpp) tries in turn, keeping the one with the lowest score
+D_002639E8	g_targetArcDurations	nine candidate durations ChooseTargetArcTime (player_leap.cpp) tries in turn, keeping the one with the lowest score
 D_00263A10	g_landingFootingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_landingSearchMargin	(200, 200, 200): ScoreTargetCandidate widens the box it gathers colliders in by it on every side
 D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each guard's distance from the landing point less its outerRadius, clamps to g_landingCrowdCostRange and keeps the largest as the cost
@@ -1191,7 +1191,7 @@ D_00269B60	g_murrayStartLinks	the two ObjectLink entries StartMurray passes to R
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
 D_00269BA8	g_climbableList	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
-D_00269BC0	g_cameraFocusHeightRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
+D_00269BC0	g_cameraFocusHeightRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (controllable.cpp 196)
 D_00269BCC	g_activeControllableIndex	the active index into g_controllables (-1 for none): set by ActivateControllableByIndex, read by GetActiveControllable, no other file uses it
 D_00269BD0	g_lostCharmEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
 D_00269C10	g_lostCharmSpawnData	the SpawnMotion passed as the spawn block of SpawnEffectsAt (464)
@@ -1379,7 +1379,7 @@ D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_repl
 D_0026F800	g_replayPromptSequence	a label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): ControlPlayer sets it to SEQUENCE_STATE_WAITING on L1, HandleStepSequenceSkipButtons on L1 or R1; a pointer defined in assembly data
 D_0026F808	g_warpMenu	the warp menu (WarpMenu, table g_warpMenuMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
 D_0026FA64	g_mapScreenListOpen	a label at g_warpMenu's open word (+0x25C, ScreenElement::open, 1 while the menu screen is open); the follow camera and UpdateLevelExit test it
-D_0026FA68	g_currentWarpPage	a label at g_warpMenu's current page (+0x260, WarpMenu::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and group_marker.cpp its slot
+D_0026FA68	g_currentWarpPage	a label at g_warpMenu's current page (+0x260, WarpMenu::current): SetScreenFadeMode moves its mode and cursor, the pause menu shows View Map only when it is set, player.cpp tests its mode (BROWSING or WARPING) and draw_requests.cpp its slot
 D_0026FA90	g_hideoutCaptionText	screen element whose table is g_hideoutCaptionMethods; SetupHideoutChoices pushes it on the element stack and it runs the hideout's choice from the pad (HandleHideoutCaptionInput). Spelled so that the game build compiles SetupHideoutChoices to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
 D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaptionText's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
 D_0026FCF4	g_hideoutCaptionVoicePlaying	a label at g_hideoutCaptionText's voicePlaying (+0x264, HideoutCaption::voicePlaying): SetHideoutChoice stores HasStreamVoice() through it after opening a voice line; HandleHideoutCaptionInput and SetHideoutCaptionOpen read the field
@@ -1510,7 +1510,7 @@ D_00274AA8	g_hackingAvatarTurnRamp	RampProfile TurnColliderTowardRotation and Ap
 D_00274AB4	g_hackingAvatarPushSpeed	speed of the velocity (unit direction from one collider to the other) given to the pushed object
 D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed PlaceHackingAvatarItem gives an item
 D_00274AC0	g_hackingAvatarItemSpinRange	range (-1..1) of the random spin PlaceHackingAvatarItem gives an item
-D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsCharacterGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in turning_collider.cpp)
+D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsCharacterGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in character.cpp)
 D_00274AD8	g_characterLinks	the six-entry ObjectLink table StartCharacter passes to ResolveObjectLinks
 D_00274B20	g_characterPushFactor	InitCharacter stores it in buoyancyFactor
 D_00274B30	g_characterHeadingWeightCurve	InitCharacter copies it into headingWeightCurve
@@ -1521,7 +1521,7 @@ D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound 
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
 D_00274B68	g_characterShapeRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
 D_00274B74	g_characterContactFriction	ComputeCharacterContactMaterial sets friction to it (bounce 0) when slot 0x168 says so
-D_00274B78	g_characterUnusedFactor	the float 2.0 in turning_collider.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
+D_00274B78	g_characterUnusedFactor	the float 2.0 in character.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
 D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
 D_00274B80	g_characterTurnRampDefaults	ScaleCharacterRamp resets turnGain and two more values from these three words
 D_00274B90	g_attackPoseDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
@@ -2009,7 +2009,7 @@ D_002BE468	g_gsFinishWaiting	flag SendGsPacketAndWait sets before waiting; Handl
 D_002BE46C	g_vblankWaiting	flag WaitForVblank sets before waiting on the vblank semaphore; HandleVblankStart clears it and posts the semaphore
 D_002BE470	g_displayFlipBusy	set to 1 by FlipDisplayFrame and ResetDisplayBuffers while they change the display state; HandleVblankStart skips its mode 1 and 2 work while it is set
 D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and drawing register packet
-D_002BE478	g_overflowCommand	the command AddPlayerCommand returns when the queue's 0x80 commands are all used (entry_queue.cpp 729-735)
+D_002BE478	g_overflowCommand	the command AddPlayerCommand returns when the queue's 0x80 commands are all used (player_command_queue.cpp 729-735)
 D_002BE540	g_cardDirectoryListing	0x480-byte buffer ListMemoryCardDirectory zeroes and ReadCardDirectory fills, then converts entry by entry
 D_002BE9C0	g_cardDirectoryPath	buffer ListMemoryCardDirectory copies its path argument into (or reads it from when none is given)
 D_002BEA10	g_backgroundJobStack	0x4000-byte stack StartBackgroundJob gives the thread it makes
@@ -2024,11 +2024,11 @@ D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopB
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDisplayThreadStack	CreateMovieDisplayThread passes it as the stack (size 0x1000) of the thread it creates.
 D_002C3B00	g_sharedBuffers	the 0x340C00 bytes three phases take in turn: RunPendingWorldLoad streams the level through all of it; InitRenderFrames splits it into the two frames' 0x80000-byte GS packets, 0x100000-byte VIF packets and 0x10600-byte light captures, and QueueDeferredRequest fills the 1024 0x80-byte requests after them, which end it; PlayMovie and InitMoviePlayback lay the movie's stream buffer, data ring, decoder work area (0x152F68 bytes, running over the VIF packets), video ring, picture, packets and CRC table over it
-D_00604700	g_defaultPickupCollector	what GetActivePickupCollector returns when there is no active switched collider (switched_collider.cpp 379)
+D_00604700	g_defaultPickupCollector	what GetActivePickupCollector returns when there is no active switched collider (controllable.cpp 379)
 D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
 D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 0 after g_colorCleared was set by the background group, ClearFrameOnce sends g_depthClearPacket after a flush; SubmitDeferredRequests clears it each frame
 D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs WriteCameraMatricesPacket on the camera and cleared by PreparePortraitGroup, so the camera goes up once between clears
-D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the projection packet only while it is 0 and sets it to 1 (group_marker.cpp 210)
+D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the projection packet only while it is 0 and sets it to 1 (draw_requests.cpp 210)
 D_00604790	g_soundBankHandles	bank handle per bank index, set by EnsureSoundBankLoaded; cleared by InitSoundSystem
 D_006047B0	g_soundBankLoaded	per-bank flag EnsureSoundBankLoaded sets after loading, tested by IsSoundEntryLooping
 D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) EnsureSoundBankLoaded fills for every entry of a loaded bank; IsSoundEntryLooping returns it

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effect systems (EffectSystem, effect_owner.h) and the effects they run, kind by kind (effect.h).
+// The effect systems (EffectSystem, effect_system.h) and the effects they run, kind by kind (effect.h).
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "list_iter.h"
-#include "effect_owner.h"
+#include "effect_system.h"
 #include "effect_spawner.h"
 #include "trigger_volume.h"
 #include "world.h"
 #include "camera.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "effect.h"
-#include "scaled_transform.h"
+#include "faded_transform.h"
 #include "collider.h"
 #include "shapes.h"
 #include "object_message.h"

@@ -7,7 +7,7 @@
 // finishing exit before the timer runs out. The time left is the score: the caption shows the best one
 // so far, and a page of the pause menu tells the outcome.
 #include "common.h"
-#include "key_record.h"
+#include "disc_file_key.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
 #include "world.h"

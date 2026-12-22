@@ -6,7 +6,7 @@
     LoadPlacedObject      src/game/placed_object.cpp       load_placed_object
     LoadFollowRecord      src/game/placed_object.cpp       read_follow_record
     ReadPlacedObjectModel src/game/placed_object_model.cpp read_placed_object_model
-    ReadAnimator          src/game/anim_record.cpp         read_animator
+    ReadAnimator          src/game/material.cpp         read_animator
     LoadCollider          src/game/collider.cpp            load_collider
     ReadCollisionMesh    src/game/buffered_stream.cpp     read_mesh
     ReadFaceTree          src/game/buffered_stream.cpp     read_face_tree
@@ -37,7 +37,7 @@ F32_MAX = struct.unpack("<f", struct.pack("<I", 0x7F7FFFFF))[0]  # FADE_DISTANCE
 DEFAULT_FADE_FAR = struct.unpack("<f", struct.pack("<f", 1.0e10))[0]
 DEFAULT_FADE_NEAR = 2000.0
 
-# LinkRecord flags (include/attachment.h)
+# LinkRecord flags (include/pose_source.h)
 LINK_INNER_ROTATION = 0x1
 LINK_OUTER_ROTATION = 0x2
 LINK_FOLLOWS_FRAME = 0xC
@@ -60,7 +60,7 @@ MODEL_PART_HAS_RADIUS_SCALE = 0x200
 
 OSC_PART_MODE_NONE = -1          # include/oscillator.h
 
-# ReadAnimator (include/cursor_animator.h, src/game/anim_record.cpp)
+# ReadAnimator (include/material.h, src/game/material.cpp)
 ANIMATOR_NONE = 0
 ANIMATOR_LAST = 8                # ANIMATOR_EYE: GetAnimatorMethods knows types 1-8
 ANIMATOR_PARAMS_STREAM_SIZE = 0x1C

@@ -1094,7 +1094,7 @@ def vutext_address(name):
     addr = int(m.group(1), 16)
     start, end = vutext_range()
     return start <= addr < end or addr in {a for image, entries in vu.ENTRY_IMAGES.items()
-                                             if image in ("vu1_group", "vu1_alternate") for a in entries}
+                                             if image in ("vu1_group", "vu1_particle_outline") for a in entries}
 
 
 EXCEPT_ASSET = "assets/%(key)s/gcc_except_table.bin.o(.data);"

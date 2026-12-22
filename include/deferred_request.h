@@ -4,7 +4,7 @@
 #define DEFERRED_REQUEST_H
 
 #include "shapes.h"
-#include "scaled_transform.h"
+#include "faded_transform.h"
 
 struct ShadowCaster;
 struct Player;

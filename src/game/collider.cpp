@@ -9,7 +9,7 @@
 #include "oscillator.h"
 #include "game_clock.h"
 #include "script_value.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "list_iter.h"
 #include "collider.h"
 #include "world.h"

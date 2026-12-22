@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The memory that loading a level, drawing the game and playing a movie take in turn (g_sharedBuffers,
-// group_marker.cpp): no two of them run at once.
+// draw_requests.cpp): no two of them run at once.
 #ifndef SHARED_BUFFERS_H
 #define SHARED_BUFFERS_H
 

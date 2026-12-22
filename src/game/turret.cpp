@@ -3,7 +3,7 @@
 // Temporary Truce). It is aimed through the binocucom.
 #include "common.h"
 #include "class_id.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "screen_element.h"
 #include "object_message.h"
 #include "camera.h"
@@ -14,7 +14,7 @@
 #include "pad_record.h"
 #include "object_finder.h"
 #include "object_link.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -26,7 +26,7 @@
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/binocucom.h"
 #include "functions/element_stack.h"
 #include "functions/world.h"
@@ -39,7 +39,7 @@
 #include "functions/turret.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 
 #define TURRET_HIGHLIGHT_CAPACITY 16
 

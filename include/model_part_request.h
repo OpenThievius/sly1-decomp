@@ -5,7 +5,7 @@
 
 #include "common.h"
 #include "shapes.h"
-#include "scaled_transform.h"
+#include "faded_transform.h"
 #include "placed_object.h"
 
 struct PlacedObjectModel;      // placed_model_parts.h

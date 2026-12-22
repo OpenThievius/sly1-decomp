@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player on a climbable (PLAYER_STATE_CLIMB), the pipes, ropes and poles he takes hold of with the cane.
 #include "common.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "animation.h"
 #include "pad_record.h"
 #include "player_state.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "placed_object.h"

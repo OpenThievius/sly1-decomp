@@ -2,7 +2,7 @@
 """Where the levels come from: your disc image (matching/baserom/), the level table
 g_levelDefinitions in its executable, and the unpacked levels, kept in matching/build/levels/<version>/.
 
-A US LevelDefinition (include/level_info.h, 0x2C bytes) starts with the level's key record, whose words
+A US LevelDefinition (include/level_definition.h, 0x2C bytes) starts with the level's key record, whose words
 give the packed level's start sector and size (stream.decode_key_record); then the level id
 ((episode << 8) | level), a pointer to its name and its LevelFlag bits. A PAL LevelDefinition (0xAC
 bytes) holds a key record per language (PAL_LANGUAGE_COUNT, by PalLanguageId: each language has

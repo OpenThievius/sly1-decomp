@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The labels of the VU section: the two VU1 programs, one for meshes (group_main.vsm, group_finish.vsm) and one for
-// particles and outlines (alternate.vsm), their entry points, and the DMA chains that upload them (section.vsm).
+// particles and outlines (particle_outline.vsm), their entry points, and the DMA chains that upload them (section.vsm).
 #ifndef VU_PROGRAMS_H
 #define VU_PROGRAMS_H
 
 #include "common.h"
 
-// alternate.vsm
+// particle_outline.vsm
 extern u8 g_outlineEdgeProgram[];
 extern u8 g_outlineEndProgram[];
 extern u8 g_outlineHeaderCopyProgram[];

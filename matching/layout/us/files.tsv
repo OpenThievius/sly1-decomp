@@ -1,7 +1,7 @@
 file	text	end	rodata	data	bss	except
-src/game/value.cpp	0011AE78	0011C128	002492F0	0025C250	-	-
+src/game/script_value.cpp	0011AE78	0011C128	002492F0	0025C250	-	-
 src/game/turret.cpp	001E5378	001E5E70	-	00275B28	-	-
-src/game/portrait_arc.cpp	001E5E70	001E88D0	-	00275B50	-	-
+src/game/portrait_window.cpp	001E5E70	001E88D0	-	00275B50	-	-
 src/game/text_format.cpp	001E08F8	001E2420	0024E1C0	00275940	-	-
 src/game/camera_zone.cpp	001E2420	001E5378	0024E5F0	00275970	-	-
 src/game/game_progress.cpp	0015F678	00162890	0024A2D0	002623C0	-	-
@@ -34,7 +34,7 @@ src/sdk/allocate.cpp	001FD8A8	001FD920	0024F0B0	00278000	-	0027B200
 src/sdk/exception.cpp	001FE8F0	001FF048	0024F0C0	00278640	-	0027B238
 src/game/hacking_avatar.cpp	001C3390	001C4458	0024D560	002749B0	-	-
 src/game/player_aim.cpp	001C5F18	001C6F48	0024D5A0	00274B90	-	-
-src/game/value_pools.cpp	0011C128	0011CBB8	-	0025C2F0	-	-
+src/game/script_memory.cpp	0011C128	0011CBB8	-	0025C2F0	-	-
 src/game/iop_commands.cpp	0011CBB8	0011E560	00249428	0025C340	-	-
 src/game/selection_menus.cpp	0016AA18	0016C470	0024A7A0	00262718	-	-
 src/game/raleigh_boss.cpp	001E88D0	001E9088	0024E600	00275B60	-	-
@@ -56,7 +56,7 @@ src/game/step_sequence.cpp	001504E0	00151A58	0024A020	00261D08	-	-
 src/game/assist_controller.cpp	00151A58	00152438	-	00261D40	-	-
 src/game/object_list.cpp	00152438	00152810	-	-	-	-
 src/game/packet_writer.cpp	00152810	00152E28	0024A0E0	00261F14	-	-
-src/game/texture_render_object.cpp	00152E28	001533A8	-	-	-	-
+src/game/shadow_caster.cpp	00152E28	001533A8	-	-	-	-
 src/game/active_set_solver.cpp	001533A8	001549C8	0024A100	00261F30	-	-
 src/game/effect_spawner.cpp	001549C8	0015AAE0	0024A120	00261F70	0027C010	-
 src/game/bee.cpp	0015AAE0	0015C178	0024A190	00262180	-	-
@@ -70,7 +70,7 @@ src/game/model_part_collider.cpp	0018F988	0018FEF8	0024B5E0	00269B50	-	-
 src/game/murray.cpp	0018FEF8	001907E0	0024B610	00269B60	-	-
 src/game/point_graph.cpp	001907E0	00191EC0	0024B64C	00269B78	-	-
 src/game/climbable.cpp	00191EC0	001921A8	0024B650	00269BA8	-	-
-src/game/switched_collider.cpp	001921A8	00193210	-	00269BC0	00604700	-
+src/game/controllable.cpp	001921A8	00193210	-	00269BC0	00604700	-
 src/game/perch_curve.cpp	00180EB0	00180F68	-	-	-	-
 src/game/turret_van.cpp	00180F68	00181ED0	0024B164	002640B0	-	-
 src/game/aim_reticle.cpp	00181ED0	00182470	0024B16C	00264198	-	-
@@ -78,7 +78,7 @@ src/game/robo_falcon.cpp	00182470	00182C18	-	00264230	-	-
 src/game/cone_guard.cpp	00167D68	00168130	-	-	-	-
 src/game/display.cpp	00168130	00168D00	-	00262480	002BE460	-
 src/game/texture_upload.cpp	00168D00	00169C58	-	002626D0	-	-
-src/game/target_lists.cpp	00169C58	0016AA18	0024A794	002626E8	-	-
+src/game/sneak_targets.cpp	00169C58	0016AA18	0024A794	002626E8	-	-
 src/game/game_clock.cpp	00142ED0	00143140	-	00261850	0027C000	-
 src/game/collider_span.cpp	001419E8	00142ED0	00249E44	-	-	-
 src/game/signal_repeater.cpp	00140D90	001419E8	00249E3C	00261410	-	-
@@ -91,9 +91,9 @@ src/game/world_contacts.cpp	001385A0	00138FF0	-	-	-	-
 src/game/blend_animation.cpp	00138FF0	00139B70	-	-	-	-
 src/game/particle_system.cpp	00139B70	0013B4C0	00249D64	00261314	-	-
 src/game/camera_controller.cpp	00149398	0014ABD0	00249EA0	00261BF0	-	-
-src/game/item_column.cpp	0014ABD0	0014B0C0	-	-	-	-
+src/game/opening_credits.cpp	0014ABD0	0014B0C0	-	-	-	-
 src/game/symmetric_solve.cpp	0014B0C0	0014B550	-	-	-	-
-src/game/agent_registration.cpp	0014B550	0014B6A8	-	-	0027C008	-
+src/game/chicken_hunt_agent.cpp	0014B550	0014B6A8	-	-	0027C008	-
 src/game/chicken_hunt.cpp	0014B6A8	0014D0A8	00249EF0	00261C90	0027C00C	-
 src/game/pose_source.cpp	0011E560	001233C0	00249870	00260E60	-	-
 src/game/placed_object.cpp	001233C0	00130168	002499F0	00260E70	-	-
@@ -102,8 +102,8 @@ src/game/hover_blaster.cpp	001DDCE0	001DFD48	0024DCA8	00275730	-	-
 src/game/player_contact.cpp	001D62E0	001D6CB0	-	00275140	-	-
 src/game/explosive_hat.cpp	001D6CB0	001D7100	-	00275188	-	-
 src/game/output_buffer.cpp	001D7100	001D73A8	0024DC90	-	-	-
-src/game/path_follower.cpp	001D73A8	001D8E40	0024DC94	002751D0	-	-
-src/game/path_follower_helpers.cpp	001D8E40	001D9AC8	-	00275500	-	-
+src/game/vehicle.cpp	001D73A8	001D8E40	0024DC94	002751D0	-	-
+src/game/vehicle_effects.cpp	001D8E40	001D9AC8	-	00275500	-	-
 src/game/world.cpp	001D9AC8	001DDCE0	0024DC98	00275600	-	-
 src/game/collider.cpp	001B7968	001BE1E8	0024D280	002746C0	-	-
 src/game/sound_system.cpp	001BE1E8	001C1190	0024D2A8	00274720	-	-
@@ -111,7 +111,7 @@ src/game/object_properties.cpp	001C1190	001C29E8	0024D3C0	002748F0	-	-
 src/game/object_pool.cpp	001A7FE8	001A98F8	0024CBC4	-	-	-
 src/game/panda_king_boss.cpp	001A98F8	001A9C68	-	-	-	-
 src/game/screen_element_set.cpp	001A9C68	001AA268	-	0026C3E0	-	-
-src/game/group_marker.cpp	0019D410	0019E040	-	0026ABF0	-	-
+src/game/draw_requests.cpp	0019D410	0019E040	-	0026ABF0	-	-
 src/game/collectible.cpp	00198980	0019A148	-	0026A910	-	-
 src/game/vault.cpp	0019A148	0019AF00	0024C870	0026A9E0	-	-
 src/game/rail.cpp	0019AF00	0019B038	0024C8C4	-	-	-
@@ -132,9 +132,9 @@ src/sdk/random.cpp	001F66F8	001F6738	-	-	-	-
 src/sdk/string_compare.cpp	001F6738	001F6880	-	-	-	-
 src/sdk/substring.cpp	001F6880	001F6900	-	-	-	-
 src/sdk/tlb.cpp	001FA9B0	001FAC00	0024EC30	00277D70	-	-
-src/sdk/patch_installer_3.cpp	001FA890	001FA9B0	-	002779C0	-	-
-src/sdk/patch_installer_2.cpp	001F9EE8	001FA068	-	002771F0	-	-
-src/sdk/patch_installer_1.cpp	001F6EE0	001F7020	-	00276980	-	-
+src/sdk/tlb_patch.cpp	001FA890	001FA9B0	-	002779C0	-	-
+src/sdk/launch_patch.cpp	001F9EE8	001FA068	-	002771F0	-	-
+src/sdk/alarm_patch.cpp	001F6EE0	001F7020	-	00276980	-	-
 src/sdk/request_thread.cpp	001F7020	001F7270	0024E988	00277128	00625770	-
 src/sdk/formatted_output.cpp	001F7270	001F7BE8	0024E9B0	0027712C	00625F80	-
 src/sdk/abort.c	002014D0	002014F0	-	-	-	-
@@ -150,7 +150,7 @@ src/sdk/global_constructors.cpp	001FAC00	001FAE38	-	-	0062A540	-
 src/sdk/char_class_table.c	001F6900	001F6900	0024E878	-	-	-
 src/sdk/library_state.c	001F6900	001F6900	0024E980	00276680	-	-
 src/sdk/system_calls.cpp	001F6900	001F6EE0	-	00276970	-	-
-src/game/colored_triangle_set.cpp	0017FE00	00180EB0	-	00264098	-	-
+src/game/raccoon_logo.cpp	0017FE00	00180EB0	-	00264098	-	-
 src/game/main_loop.cpp	00184D78	00185C18	0024B1E8	00264260	-	-
 src/game/path_curve.cpp	0014D0A8	0014EE40	00249FBC	-	-	-
 src/game/base_object.cpp	00182C18	00184D78	0024B170	-	-	-
@@ -162,9 +162,9 @@ src/game/collider_contact.cpp	00185C18	001884C0	0024B258	00264840	-	-
 src/game/matrix.cpp	001884C0	0018A388	0024B260	-	-	-
 src/game/pad_input.cpp	0016E0B8	0016F608	0024A848	00262A30	-	-
 src/game/carmelita.cpp	0016CE00	0016E0B8	0024A7F0	002629C8	-	-
-src/game/entry_queue.cpp	0017B998	0017D248	0024B000	00263E34	002BE478	-
+src/game/player_command_queue.cpp	0017B998	0017D248	0024B000	00263E34	002BE478	-
 src/game/player.cpp	0016F608	001782C0	0024A860	00262E10	-	-
-src/game/target_arc.cpp	001782C0	001793C0	0024AFA0	002639C0	-	-
+src/game/player_leap.cpp	001782C0	001793C0	0024AFA0	002639C0	-	-
 src/sdk/abstract_call.c	001FBDF8	001FBE00	-	-	-	-
 src/libm/arctangent.c	00204F68	00205210	0024F890	-	-	-
 src/libm/cosine.c	00205210	002052F8	0024F8E4	-	-	-
@@ -218,11 +218,11 @@ src/sdk/iop_module_loader.cpp	001F9690	001F9AD8	0024EB80	002771CC	00628C00	-
 src/sdk/iop_reset.cpp	001F9AD8	001F9EE8	0024EB90	002771D8	00628E40	-
 src/game/security_device.cpp	001AECB0	001B1AC8	0024CFC0	002744B8	-	-
 src/game/trail_ribbon.cpp	001C29E8	001C3390	-	00274998	-	-
-src/game/turning_collider.cpp	001C4458	001C5F18	0024D588	00274AD0	-	-
+src/game/character.cpp	001C4458	001C5F18	0024D588	00274AD0	-	-
 src/game/agent.cpp	001C6F48	001CB5B8	0024D650	00274C20	-	-
 src/game/guard_squad.cpp	001CB5B8	001CC410	0024DA94	00274D08	-	-
-src/game/range_record.cpp	001B1AC8	001B2988	0024D164	002744F0	-	-
-src/game/anim_record.cpp	001B2988	001B5588	0024D170	002744F8	-	-
+src/game/texture_projector.cpp	001B1AC8	001B2988	0024D164	002744F0	-	-
+src/game/material.cpp	001B2988	001B5588	0024D170	002744F8	-	-
 src/game/state_walker.cpp	001B5588	001B6EC8	0024D268	00274548	-	-
 src/game/flashlight_guard.cpp	001B6EC8	001B7968	-	00274620	-	-
 src/game/player_climb.cpp	001D14F0	001D29C8	-	00274F00	-	-

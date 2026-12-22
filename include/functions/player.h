@@ -84,11 +84,11 @@ void QueuePlayerKeyLock(Player* self, KeyLock* lock);
 void QueuePlayerTreasureKey(Player* self, Pickup* treasureKey);
 void QueuePlayerPickup(Player* self, Pickup* pickup);
 
+#include <controllable.h>
 #include <object_link.h>
 #include <placed_object.h>
 #include <ramp_profile.h>
 #include <shapes.h>
-#include <switched_collider.h>
 
 extern Player* g_player;
 extern f32 g_airSteerSpeed;

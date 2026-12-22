@@ -5,7 +5,7 @@
 #define LEVEL_ENTRY_H
 
 #include "common.h"
-#include "key_record.h"
+#include "disc_file_key.h"
 
 struct LevelEntry {
     s32 levelId;            // LEVEL_ID

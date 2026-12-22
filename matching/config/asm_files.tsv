@@ -12,9 +12,9 @@ src/asm/memory_copy.c	src/sdk/memory_copy.cpp
 src/asm/memory_move.c	src/sdk/memory_move.cpp
 src/asm/memory_set.c	src/sdk/memory_set.cpp
 src/asm/mpeg_motion_compensation.c	src/sdk/mpeg_motion_compensation.cpp
-src/asm/patch_installer_1.s	src/sdk/patch_installer_1.cpp
-src/asm/patch_installer_2.s	src/sdk/patch_installer_2.cpp
-src/asm/patch_installer_3.s	src/sdk/patch_installer_3.cpp
+src/asm/alarm_patch.s	src/sdk/alarm_patch.cpp
+src/asm/launch_patch.s	src/sdk/launch_patch.cpp
+src/asm/tlb_patch.s	src/sdk/tlb_patch.cpp
 src/asm/string_compare.c	src/sdk/string_compare.cpp
 src/asm/strncpy.c	src/sdk/strncpy.c
 src/asm/system_calls.s	src/sdk/system_calls.cpp

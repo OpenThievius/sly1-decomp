@@ -1,8 +1,8 @@
 # Where the matching build puts each assembly marker back into src/ (matching/tools/markers.py).
 file	anchor	occurrence	next	block	rest
 src/eu/only/sdk/system_configuration.c	}	9	const u8 g_daysPerMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };	\nLINKER_REMNANT(func_eu_0020A870);\n\n	\n
-src/game/anim_record.cpp	}	56	void ConvertRgbToHsv(Vec4* rgb, Vec4* hsv)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
-src/game/anim_record.cpp	}	69	Material* FindMaterial(s32 key)	\nLINKER_REMNANT(func_001B4670);\n\n	\n
+src/game/material.cpp	}	56	void ConvertRgbToHsv(Vec4* rgb, Vec4* hsv)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
+src/game/material.cpp	}	69	Material* FindMaterial(s32 key)	\nLINKER_REMNANT(func_001B4670);\n\n	\n
 src/game/base_object.cpp	}	32	BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)	\nLINKER_REMNANT(func_00183050);\n\n	\n
 src/game/binocucom.cpp	}	92	void GetMarkerTargetPosition(PlacedObject* target, Vec4* position, f32* radius)	\nLINKER_REMNANT(func_00135E20);\n\n	\n
 src/game/binocucom.cpp	}	93	s32 GetMarkerEffectPoints(void* source, s32 maxPoints, void* points)	\nLINKER_REMNANT(func_00135E40);\n\n	\n
@@ -102,16 +102,16 @@ src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u1
 src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_REMNANT(func_001B5E98);\n\n	\n
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
 src/game/switch.cpp	}	123	FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
-src/game/switched_collider.cpp	}	43	void SetControllableEnabled(Controllable* self, s32 enabled)	\nLINKER_REMNANT(func_00192988);\n\n	\n
+src/game/controllable.cpp	}	43	void SetControllableEnabled(Controllable* self, s32 enabled)	\nLINKER_REMNANT(func_00192988);\n\n	\n
 src/game/text_format.cpp	}	111	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
 src/game/text_format.cpp	}	112	extern "C" s32 GetStringLength(const char* s)	\nLINKER_REMNANT(func_001E20F8);\n\n	\n
 src/game/text_format.cpp	}	119	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
 src/game/text_format.cpp	}	141	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
 src/game/text_format.cpp	}	146	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
 src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n
-src/game/value_pools.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
-src/game/value_pools.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
-src/game/value_pools.cpp	}	31	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
+src/game/script_memory.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
+src/game/script_memory.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
+src/game/script_memory.cpp	}	31	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
 src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* self, s32 slot)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	137		\n// The style above (g_warpMenuStyle) and g_warpInnerRingRadius are built by the static initializer GCC writes\n// here (ConstructWarpMenuStatics), and its _GLOBAL_$I$ (ConstructWarpMenuStaticsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
@@ -153,12 +153,12 @@ src/sdk/pad.c	}	36	s32 GetPadActuatorInfo(s32 port, s32 slot, s32 index, s32 kin
 src/sdk/pad.c	}	43	s32 GetPadModeInfo(s32 port, s32 slot, s32 kind, s32 index)	\nLINKER_REMNANT(func_002047F0);\n\n	\n
 src/sdk/pad.c	}	77	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
 src/sdk/pad.c	}	86	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
-src/sdk/patch_installer_1.cpp	extern "C" u32 FindHandlerForAlarmPatch(s32 number);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
-src/sdk/patch_installer_1.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
-src/sdk/patch_installer_2.cpp	extern "C" u32 FindHandlerForLaunchPatch(s32 number);	1	s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
-src/sdk/patch_installer_2.cpp	}	2	s32 IsLaunchPatchNeeded(void)	\nASM_FUNC(func_001F9F40);\n\n	\n
-src/sdk/patch_installer_3.cpp	extern "C" void ResumeFromSavedContext(void);	1	s32 CopyWordsForTlbPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001FA890);\n\n	\n
-src/sdk/patch_installer_3.cpp	}	2	u32 g_tlbPatchCode[] = {	\nASM_FUNC(func_001FA8D8);\n\nASM_FUNC(func_001FA8E8);\n\n	\n
+src/sdk/alarm_patch.cpp	extern "C" u32 FindHandlerForAlarmPatch(s32 number);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
+src/sdk/alarm_patch.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
+src/sdk/launch_patch.cpp	extern "C" u32 FindHandlerForLaunchPatch(s32 number);	1	s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
+src/sdk/launch_patch.cpp	}	2	s32 IsLaunchPatchNeeded(void)	\nASM_FUNC(func_001F9F40);\n\n	\n
+src/sdk/tlb_patch.cpp	extern "C" void ResumeFromSavedContext(void);	1	s32 CopyWordsForTlbPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001FA890);\n\n	\n
+src/sdk/tlb_patch.cpp	}	2	u32 g_tlbPatchCode[] = {	\nASM_FUNC(func_001FA8D8);\n\nASM_FUNC(func_001FA8E8);\n\n	\n
 src/sdk/remote_call.cpp	}	43		\nLINKER_REMNANT(func_001F84C0);\n	
 src/sdk/request_thread.cpp	}	10		\nLINKER_REMNANT(func_001F7268);\n	
 src/sdk/signal.c	}	4	s32 RaiseSignalFor(LibraryState* state, s32 signal)	\nLINKER_REMNANT(func_00201570);\n\n	\n

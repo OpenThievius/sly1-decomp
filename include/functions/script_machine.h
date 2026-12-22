@@ -53,7 +53,7 @@ void SetScriptSweepStart(ScriptCollector* self);
 void MarkReachableScriptValues(ScriptCollector* self);
 void CollectScriptGarbage(ScriptCollector* self);
 
-#include <mark_stacks.h>
+#include <script_collector.h>
 
 extern ScriptCollector g_scriptCollector;
 

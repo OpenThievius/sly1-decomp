@@ -110,7 +110,7 @@ change:
   at the top of the body and returns it.
 - **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
   `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
-  `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_arc.cpp.
+  `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_window.cpp.
 - **Functions defined `inline` in one file and called from others**: the text layout's five
   setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, written out by src/game/binocucom.cpp under
   `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement

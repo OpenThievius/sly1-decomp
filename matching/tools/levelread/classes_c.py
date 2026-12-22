@@ -190,7 +190,7 @@ def load_entry_table(s, obj, ctx):
 
 @loader("LoadPathCurveObject")
 def load_path_curve_object(s, obj, ctx):
-    """LoadPathCurveObject (src/game/range_record.cpp)."""
+    """LoadPathCurveObject (src/game/texture_projector.cpp)."""
     kind = s.u8()
     obj.fields["curveKind"] = kind
     obj.fields["curvePoints"] = read_path_curve(s, kind)
@@ -358,7 +358,7 @@ def load_aim_blend_grid(s, obj, ctx):
 
 @loader("LoadRaccoonLogo")
 def load_colored_triangles(s, obj, ctx):
-    """LoadRaccoonLogo (src/game/colored_triangle_set.cpp)."""
+    """LoadRaccoonLogo (src/game/raccoon_logo.cpp)."""
     props.read_property_records(s, obj, ctx)
     n = s.u16()
     for _ in range(n):

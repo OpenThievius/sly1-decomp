@@ -161,7 +161,7 @@ class Stream:
 
 def decode_key_record(raw):
     """(start sector, size in bytes) of a 32-byte key record, or None when the size is 0: word 0 ^
-    word 5 is the sector, word 1 ^ word 7 the size (include/key_record.h, docs/DISC.md)."""
+    word 5 is the sector, word 1 ^ word 7 the size (include/disc_file_key.h, docs/DISC.md)."""
     w = struct.unpack_from("<8I", raw)
     size = w[1] ^ w[7]
     if size == 0:

@@ -12,7 +12,7 @@
 #include "game_progress.h"
 #include "hit_kind.h"
 #include "level_exit.h"
-#include "level_ids.h"
+#include "level_data_ids.h"
 #include "libm.h"
 #include "list_iter.h"
 #include "list_walk.h"
@@ -30,7 +30,7 @@
 #include "screen_element.h"
 #include "screen_fade.h"
 #include "shapes.h"
-#include "switched_collider.h"
+#include "controllable.h"
 #include "target_hit.h"
 #include "transform_object.h"
 #include "value_range.h"
@@ -63,8 +63,8 @@
 #include "functions/screen_element_set.h"
 #include "functions/screen_fade.h"
 #include "functions/switch.h"
-#include "functions/switched_collider.h"
-#include "functions/target_arc.h"
+#include "functions/controllable.h"
+#include "functions/player_leap.h"
 #include "functions/world.h"
 
 // The most objects of a class looked at in a level (GatherObjectsOfClass).

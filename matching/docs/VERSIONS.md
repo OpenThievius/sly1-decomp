@@ -52,7 +52,7 @@ the difference:
    written. PAL's own types, which view no US type (`PalTextReader`, `PalTextLines`,
    `PalMovieAudioHeader`), are named so.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
-   (`PORTRAIT_SCAN_LINE_COUNT`, `PORTRAIT_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
+   (`PORTRAIT_SCAN_LINE_COUNT`, `PORTRAIT_RADIUS` in portrait_window.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
    `SCREEN_CENTER_Y`, `GS_FIELD_TOP`, `GS_LINES_PER_UNIT`, `GS_FIELD_HEIGHT`,
    `SCREEN_TO_PROJECTION_Y`). A constant moves into a header only where every function that reads it
@@ -210,8 +210,8 @@ after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the t
 
 Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its
 `#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit
-text and a line record, 0x310 bytes more; `include/level_info.h`, `include/level_entry.h`,
-`include/identity_key.h`: PAL's five keys per level, one per language; `include/key_record.h`:
+text and a line record, 0x310 bytes more; `include/level_definition.h`, `include/level_entry.h`,
+`include/identity_key.h`: PAL's five keys per level, one per language; `include/disc_file_key.h`:
 PAL's choice sounds are file key numbers). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
 at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against

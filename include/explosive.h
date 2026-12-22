@@ -10,7 +10,7 @@
 #include "value_range.h"
 struct Camera;          // camera.h
 
-struct AnimationPlayer; // attachment.h
+struct AnimationPlayer; // pose_source.h
 struct TriggeredEffect;    // transform_object.h
 struct BufferedStream;
 

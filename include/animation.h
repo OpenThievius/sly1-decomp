@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Animations (CLASS_ANIMATION) and the blends of them the game makes (CLASS_BLEND_ANIMATION): tracks that
 // move objects by curves (anim_curve.h), and events run on the way. An animation player (AnimationPlayer,
-// attachment.h) plays one, giving each object a pose source for its track.
+// pose_source.h) plays one, giving each object a pose source for its track.
 #ifndef ANIMATION_H
 #define ANIMATION_H
 
@@ -11,7 +11,7 @@
 
 struct BufferedStream;
 struct FadeRequest;     // screen_fade.h
-struct DiscFileKey;       // key_record.h
+struct DiscFileKey;       // disc_file_key.h
 
 // The level data gives times in ticks.
 #define ANIMATION_SECONDS_PER_TICK (1.0f / 60.0f)

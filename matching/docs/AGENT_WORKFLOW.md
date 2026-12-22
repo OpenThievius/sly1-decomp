@@ -281,13 +281,13 @@ Measured on this compiler; add to this list when you learn something.
     files' `.bss`. Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0, 0x14B608 and
     0x14B6A8 all printed `MATCH`. The cut is at 0x14B6A8 (chicken_hunt.cpp), where the second
     file's data provably begins; the functions before it could belong to either file or a third.
-    They are now three files cut by role only (item_column.cpp, symmetric_solve.cpp,
-    agent_registration.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.
+    They are now three files cut by role only (opening_credits.cpp, symmetric_solve.cpp,
+    chicken_hunt_agent.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.
   - A cut no signal shows, made because one unit at one set of flags cannot build its
     functions, is a choice too, decided by the maintainer: on 2026-11-12, on loop.c's threshold
     (matching/docs/toolchain/loops.md, "A threshold of 94" and "The splits on the threshold"),
-    path_follower_helpers.cpp (0x1D8E40 to 0x1D9AC8, `-mvu0-use-vf0-vf30`) was cut out of path_follower.cpp
-    for func_001D9488, leaving path_follower.cpp (to 0x1D8E40) and world.cpp (from 0x1D9AC8),
+    vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, `-mvu0-use-vf0-vf30`) was cut out of vehicle.cpp
+    for func_001D9488, leaving vehicle.cpp (to 0x1D8E40) and world.cpp (from 0x1D9AC8),
     and curve_segment.cpp (0x130168 to 0x130F48, the same flags) out of placed_object.cpp for
     func_00130C58, where the role changes inside the range the data allows.
     Its edges are where each data section separates with the fewest globals defined in one unit

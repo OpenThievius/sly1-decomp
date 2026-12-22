@@ -7,7 +7,7 @@
 #include "shapes.h"
 #include "point2.h"
 
-struct Material;      // cursor_animator.h
+struct Material;      // material.h
 struct Light;
 
 struct BatchVertex {

@@ -44,7 +44,7 @@ SECTION_REGIONS = (
     (0x3E50, "vif", "g_particleOutlineMicroprogram", 0x5538, "vu1"),
 )
 IMAGE_NAMES = {"g_vu0ProgramChain": "vu0_main", "g_vu1ProgramChain": "vu1_init",
-               "g_meshMicroprogram": "vu1_group", "g_particleOutlineMicroprogram": "vu1_alternate"}
+               "g_meshMicroprogram": "vu1_group", "g_particleOutlineMicroprogram": "vu1_particle_outline"}
 
 
 def read_section(version="us"):
@@ -1812,7 +1812,7 @@ def dma_chain_vif(data, offset):
 # The EE's names for the section's parts (docs/VU_MICROCODE.md), and the block of each VU1 image.
 SECTION_NAMES = ("g_vu0ProgramChain", "g_vu1ProgramChain", "g_meshMicroprogram",
                  "g_meshMicroprogramEnd", "g_particleOutlineMicroprogram", "g_particleOutlineMicroprogramEnd")
-BLOCKS = {"vu1_group": "g_meshMicroprogram", "vu1_alternate": "g_particleOutlineMicroprogram"}
+BLOCKS = {"vu1_group": "g_meshMicroprogram", "vu1_particle_outline": "g_particleOutlineMicroprogram"}
 
 
 class Programs:
@@ -2147,7 +2147,7 @@ def scenario_particles(prog, mode, flags=0, points=None):
     """DrawParticleSystem for one record of points (three by default) in particle
     mode `mode`; `flags`: the draw parameters' first word (bit 0: the colors blended along the
     curve); `points`: per point its slot's quadwords 2 and 3 (from 0x36, 0x37)."""
-    vu, vif = prog.vu(1, "vu1_alternate")
+    vu, vif = prog.vu(1, "vu1_particle_outline")
     P = VifPacket(prog.entry)
     constants_packet(P)
     points = points or [((0.5, 0.1, 0.0, 0.0), (float(k), 0.0, 5.0, 9.0)) for k in range(3)]
@@ -2175,7 +2175,7 @@ def scenario_particles(prog, mode, flags=0, points=None):
 
 def scenario_outline(prog, mode=0, weights=1):
     """A model part's header, then BuildOutlinePacket (an outline) with `weights` morph weights."""
-    vu, vif = prog.vu(1, "vu1_alternate")
+    vu, vif = prog.vu(1, "vu1_particle_outline")
     P = VifPacket(prog.entry)
     constants_packet(P)
     n = len(QUAD)
