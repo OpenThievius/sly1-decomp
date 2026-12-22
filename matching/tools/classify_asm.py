@@ -248,6 +248,7 @@ def sdk_assembly(funcs):
     """
     import subprocess
     import tempfile
+    import build
     import check
     import elf
     import toolchain
@@ -262,7 +263,7 @@ def sdk_assembly(funcs):
         if path is None:
             continue
         with tempfile.TemporaryDirectory(prefix="sly1-sdk-") as tmp:
-            subprocess.run(["mips-linux-gnu-ar", "x", str(path)], cwd=tmp, check=True)
+            subprocess.run([build.tool("ar"), "x", str(path)], cwd=tmp, check=True)
             for member in sorted(Path(tmp).glob("*.o")):
                 obj = elf.Elf(member.read_bytes())
                 debug = next((obj.contents(s) for s in obj.sections if s["name"] == ".mdebug"), b"")

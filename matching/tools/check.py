@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
 import asm_func  # noqa: E402
+import build  # noqa: E402
 import mcompile as cc  # noqa: E402
 import elf  # noqa: E402
 import layout_tables  # noqa: E402
@@ -550,7 +551,7 @@ def disassemble(data, addr):
     with tempfile.NamedTemporaryFile(suffix=".bin") as f:
         f.write(data)
         f.flush()
-        out = subprocess.run(["mips-linux-gnu-objdump", "-D", "-z", "-b", "binary", "-m", "mips:5900", "-EL",
+        out = subprocess.run([build.tool("objdump"), "-D", "-z", "-b", "binary", "-m", "mips:5900", "-EL",
                               "--adjust-vma=0x%X" % addr, f.name], capture_output=True, text=True).stdout
     lines = []
     for line in out.splitlines():

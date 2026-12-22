@@ -38,7 +38,6 @@ import argparse
 import collections
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +45,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "tools")]
 import paths  # noqa: E402
+import build  # noqa: E402
 import symbols  # noqa: E402
 import versions  # noqa: E402
 
@@ -223,13 +223,6 @@ def kinds(a, b):
     return out
 
 
-def nm():
-    tool = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + "nm")
-    if not tool:
-        sys.exit("GNU nm for mips not found (MIPS_PREFIX, default mips-linux-gnu-)")
-    return tool
-
-
 def source_of(obj, base):
     """The source of an object of build/<version>/src/, or None when it no longer exists."""
     stem = Path(obj).relative_to(base).with_suffix("")
@@ -265,7 +258,7 @@ def objects(version, tmp):
 def spellings(version="us"):
     """{function: {params tuple or None (C linkage): {(source file, defined)}}}."""
     out = collections.defaultdict(lambda: collections.defaultdict(set))
-    tool = nm()
+    tool = build.tool("nm")
     with tempfile.TemporaryDirectory(prefix="sly1-params-") as tmp:
         _read(out, tool, objects(version, tmp))
     return out
