@@ -2230,7 +2230,7 @@ variable set before the guards is needed. The notes below are kept as they were 
   on it queues the store for two cycles while the dot (an asm, its link cost free) issues at
   once: retail's order, with no other change. Where retail stores a vmove's copy after an asm
   that reads it, the copy is the compiler's, not Vu0::Copy.
-- **The same tail in func_0014D280.** InterpolatePathCurvePoint's tangent is the same
+- **The same tail in func_0014D280.** InterpolatePolyline's tangent is the same
   three statements (`Vec d = Sub(Vec::Of(points[i + 1]), Vec::Of(points[i])); *(Vu0::Vec*)tan
   = d; *(Vu0::Vec*)tan = NormalizeOr(d, Vec::Of(g_unitXVector));`) and matched on the first
   compile; the near miss with Vu0::Copy and a file-local NormalizeOfCopy had stopped at 94.5%
@@ -2314,7 +2314,7 @@ the first loop's registers and the tail's layout):
   last jump_optimize, the only one with JUMP_CROSS_JUMP, then reorg. Code written once after
   an if/else's join is scheduled with the epilogue's restores; code written in each branch is
   scheduled inside the branch, and only then are identical branch tails merged.
-- **An asm mtc1 at the join loses to the restores.** MeasureSplinePathDistance returns a
+- **An asm mtc1 at the join loses to the restores.** MeasurePathCurveDistanceToPoint returns a
   squared distance from either branch. Written `r = Dot(...)` in each branch and one
   `return ToFloatFromGpr(r)` after them, the compiler's qmfc2 and the asm mtc1 sat in the
   join block with `lq ra` and `lq s0`: the asm costs 1 (unit none), so its priority was 4 to
@@ -2607,7 +2607,7 @@ operands (`0.5f >? limit * 0.1f`) does not help (fold puts the constant second).
 
 ### A named quotient before `>?` reorders a whole block's FPRs (func_001CE590)
 
-ScorePlayerTargetPlacement's no-solution branch computes `tt = (-dz / g) >? 0.0f` and a
+ScorePlayerLanding's no-solution branch computes `tt = (-dz / g) >? 0.0f` and a
 height from it. Written that way the division sets `tt` itself (the MAX_EXPR's target, as in
 func_0012C9E8), and `tt`, read again in another block (`*outTime = tt`), is a global pseudo:
 the negation `-dz` is then a lone block-local quantity of two references, which local-alloc

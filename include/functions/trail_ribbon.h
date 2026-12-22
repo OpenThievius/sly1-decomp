@@ -12,13 +12,13 @@ struct TrailRing;
 struct Vec4;
 
 void ResetTrailRing(TrailRing* self);
-void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale, f32 dt);
+void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 spinRate, f32 dt);
 void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject);
 void DrawTrailRibbon(DeferredRequest* self);
 
 #include <point2.h>
 
-extern Point2 g_trailEdgeTexCoord;
-extern Point2 g_trailZeroTexCoord[2];
+extern Point2 g_trailOuterTexCoord;
+extern Point2 g_trailInnerTexCoord[2];
 
 #endif

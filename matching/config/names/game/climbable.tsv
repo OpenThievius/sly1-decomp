@@ -1,9 +1,9 @@
 symbol	name	evidence
-func_00191EC0	SetClimbableListLinkOffset	gives the list g_climbables its link offset 0x38 with SetListLinkOffset
-func_00191EE8	ClearClimbableList	zeroes the head and tail of the list g_climbables with ClearList
+func_00191EC0	InitClimbableList	gives the list g_climbableList its link offset 0x38 with SetListLinkOffset
+func_00191EE8	ClearClimbableList	zeroes the head and tail of the list g_climbableList with ClearList
 func_00191F08	InitClimbable	class 0x70 slot 0: InitObject, then copies the quad at g_unitXVector, sets f50 = 8, f54 = 9, f58 = -1, f5C and steerGuideId = -1
-func_00191F68	RegisterClimbable	class 0x70 slot 6: RegisterObject, then appends the object to the list g_climbables
-func_00191FA0	UnregisterClimbable	class 0x70 slot 7: UnregisterObject, then removes it from the list g_climbables
+func_00191F68	RegisterClimbable	class 0x70 slot 6: RegisterObject, then appends the object to the list g_climbableList
+func_00191FA0	UnregisterClimbable	class 0x70 slot 7: UnregisterObject, then removes it from the list g_climbableList
 func_00191FD8	StartClimbable	class 0x70 at table offset 0x50: StartObject, then when steerGuideId is not -1 stores in steerGuide what FindFirstObjectById finds for it
 func_00192020	CopyClimbable	class 0x70 slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
 func_00192068	LoadPointObject	reads the point (three floats via ReadStreamVector3) from the level stream into pos, then runs the base load ReadPropertyRecords; PointObject slot 10

@@ -463,7 +463,7 @@ void SetBeeState(Bee* self, s32 state)
             curves[i][2] = endPos[i];
             curves[i][3] = endVel[i];
         }
-        FindEarliestTimeWithinCurveLimits(3, curves[0], BEE_ARC_LIMIT, curves[1], BEE_ARC_LIMIT, curves[2], BEE_ARC_LIMIT, &duration);
+        FindShortestHermiteDuration(3, curves[0], BEE_ARC_LIMIT, curves[1], BEE_ARC_LIMIT, curves[2], BEE_ARC_LIMIT, &duration);
         duration = (f32)((s32)(duration * BEE_TICKS_PER_SECOND) + 1) * BEE_TICK;
         self->stateEnd += duration;
         // Leaving a perch: jump up, and look for the next landing place later

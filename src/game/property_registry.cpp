@@ -1393,7 +1393,7 @@ extern const PropertyEntry g_cameraProperties[] = {
 extern const PropertyEntry g_pathCurveObjectProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES,
 };
-extern const PropertyEntry g_targetCurveProperties[] = {
+extern const PropertyEntry g_sneakCurveProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES,
     PROPERTY(0xFF, PROPERTY_SNEAK_CURVE_IS_UNSAFE_PLACE),
     PROPERTY(0x1EE, PROPERTY_SNEAK_CURVE_MAX_HEIGHT_ABOVE),
@@ -1584,7 +1584,7 @@ extern const PropertyEntry g_levelExitProperties[] = {
 extern const PropertyEntry g_pointObjectProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, POINT_OBJECT_PROPERTIES,
 };
-extern const PropertyEntry g_targetPointProperties[] = {
+extern const PropertyEntry g_sneakPointProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, POINT_OBJECT_PROPERTIES,
     PROPERTY(0xFF, PROPERTY_SNEAK_POINT_IS_UNSAFE_PLACE),
     PROPERTY(0x1EE, PROPERTY_SNEAK_POINT_MAX_HEIGHT_ABOVE),
@@ -1898,7 +1898,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_worldProperties),
         PROPERTY_LIST(g_cameraProperties),
         PROPERTY_LIST(g_pathCurveObjectProperties),
-        PROPERTY_LIST(g_targetCurveProperties),
+        PROPERTY_LIST(g_sneakCurveProperties),
         PROPERTY_LIST(g_climbableProperties),
         PROPERTY_LIST(g_railProperties),
         PROPERTY_LIST(g_perchCurveProperties),
@@ -1914,7 +1914,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_ratHoleProperties),
         PROPERTY_LIST(g_levelExitProperties),
         PROPERTY_LIST(g_pointObjectProperties),
-        PROPERTY_LIST(g_targetPointProperties),
+        PROPERTY_LIST(g_sneakPointProperties),
         PROPERTY_LIST(g_leapTargetPointProperties),
         PROPERTY_LIST(g_spirePointProperties),
         PROPERTY_LIST(g_binocucomLabelProperties),

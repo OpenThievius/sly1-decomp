@@ -10,8 +10,8 @@ struct BufferedStream;
 struct LeapTargetPoint;
 struct RaccoonLogo;
 
-void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src);
-void StartPointObject(LeapTargetPoint* self);
+void CopyLeapTargetPoint(LeapTargetPoint* self, LeapTargetPoint* src);
+void StartLeapTargetPoint(LeapTargetPoint* self);
 void InitRaccoonLogo(RaccoonLogo* self);
 void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader);
 void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);

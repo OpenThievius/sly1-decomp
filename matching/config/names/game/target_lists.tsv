@@ -1,28 +1,28 @@
 symbol	name	evidence
-func_00169C58	SetObjectListLinkOffsets	gives the three lists g_targetCurveList, g_targetPointList and g_barrelList their link offsets 0x38, 0x50 and 0x558 with SetListLinkOffset
-func_00169CA0	ClearObjectLists	zeroes the head and tail of the three lists g_targetCurveList, g_targetPointList and g_barrelList with ClearList
-func_00169CD8	InitTargetCurve	class 0x6F slot 0: InitObject, then targetId = -1, f4C = 1, f50 = 3 and the largest float (the class carries an object id it resolves later)
-func_00169D20	RegisterTargetCurve	class 0x6F slot 6: RegisterObject, then appends the object to the list g_targetCurveList
-func_00169D58	UnregisterTargetCurve	class 0x6F slot 7: UnregisterObject, then removes it from the list g_targetCurveList
-func_00169D90	PostLoadTargetCurve	class 0x6F at table offset 0x4C: when targetId is not -1 finds that object with FindNearestObjectById, stores it in target and clears its 0x398 word
-func_00169DD8	CopyTargetCurve	class 0x6F slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
-func_00169E20	PlaceOnTargetCurve	samples the target curve's track (+0x34, through its slot 1) at a length and converts the point and direction to world space through the curve's owner (+0x18, TransformPointBetweenFrames, TransformDirectionBetweenFrames), with the heading from ArctangentOfRatio; CopyTargetCurve's neighbor FindTargetCurveLengthNearCollider and ComputeTargetArc call it
-func_00169FC0	FindTargetCurveLengthNearCollider	projects the active switched collider's position onto the target curve's track through its slot 10, keeps the result 30 inside the track's ends unless it wraps, places the target there (PlaceOnTargetCurve) and returns it (ControlPlayerInContext calls it)
-func_0016A100	InitTargetPoint	class 0x7F slot 0: InitObject, then targetId = -1, f68 = 1 and f70 = the largest float
-func_0016A140	RegisterTargetPoint	class 0x7F slot 6: RegisterObject, then appends the object to the list g_targetPointList
-func_0016A178	UnregisterTargetPoint	class 0x7F slot 7: UnregisterObject, then removes it from the list g_targetPointList
-func_0016A1B0	PostLoadTargetPoint	class 0x7F at table offset 0x4C: when targetId is not -1 finds that object with FindNearestObjectById, stores it in target and clears its 0x398 word
-func_0016A1F8	CopyTargetPoint	class 0x7F slot 9: saves the keep word, calls CopyObjectData and restores it
-func_0016A240	PlaceOnTargetPoint	the target point's (class 0x7F) counterpart of PlaceOnTargetCurve: turns a length into an angle around the point over its radius (+0x5C), places a point on the circle 20 (kind 0) or 70 (kind 1) wider (ComputePolarOffset, ConvertPositionToWorld) and writes the heading, turned by pi for kind 1
-func_0016A320	PlaceTargetPointNearCollider	takes the angle of the active switched collider around the target point (ArctangentOfRatio), times the radius +0x5C, and places at that length with PlaceOnTargetPoint; the target point's FindTargetCurveLengthNearCollider
+func_00169C58	InitTargetLists	gives the three lists g_sneakCurveList, g_sneakPointList and g_barrelList their link offsets with SetListLinkOffset
+func_00169CA0	ClearTargetLists	zeroes the head and tail of the three lists g_sneakCurveList, g_sneakPointList and g_barrelList with ClearList
+func_00169CD8	InitSneakCurve	class 0x6F slot 0: InitObject, then no camera zone (-1), sneakUsesCameraZone 1, both ends open and no height limit
+func_00169D20	RegisterSneakCurve	class 0x6F slot 6: RegisterObject, then appends the object to the list g_sneakCurveList
+func_00169D58	UnregisterSneakCurve	class 0x6F slot 7: UnregisterObject, then removes it from the list g_sneakCurveList
+func_00169D90	PostLoadSneakCurve	class 0x6F's post-load method: finds the camera zone named by cameraZoneId (FindNearestObjectById), stores it in cameraZone and forces it off; SetPlayerState makes it the player's forced camera zone when he sneaks along the curve
+func_00169DD8	CopySneakCurve	class 0x6F slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
+func_00169E20	PlaceOnSneakCurve	samples the sneak curve's track (+0x34, through its slot 1) at a length and converts the point and direction to world space through the curve's owner (+0x18, TransformPointBetweenFrames, TransformDirectionBetweenFrames), with the heading from ArctangentOfRatio; CopySneakCurve's neighbor FindNearestPlaceOnSneakCurve and ComputeTargetArc call it
+func_00169FC0	FindNearestPlaceOnSneakCurve	projects the player's position onto the curve with the up axis left out (findNearestPoint with ANCHOR_OFF_AXIS), keeps the length 30 inside an open curve's ends, and gives the place and heading there (PlaceOnSneakCurve); ControlPlayerInContext calls it
+func_0016A100	InitSneakPoint	class 0x7F slot 0: InitObject, then targetId = -1, f68 = 1 and f70 = the largest float
+func_0016A140	RegisterSneakPoint	class 0x7F slot 6: RegisterObject, then appends the object to the list g_sneakPointList
+func_0016A178	UnregisterSneakPoint	class 0x7F slot 7: UnregisterObject, then removes it from the list g_sneakPointList
+func_0016A1B0	PostLoadSneakPoint	class 0x7F's post-load method: finds the camera zone named by cameraZoneId, stores it in cameraZone and forces it off; SetPlayerState makes it the player's forced camera zone when he sneaks round the point
+func_0016A1F8	CopySneakPoint	class 0x7F slot 9: saves the keep word, calls CopyObjectData and restores it
+func_0016A240	PlaceOnSneakPoint	the sneak point's (class 0x7F) counterpart of PlaceOnSneakCurve: turns a length into an angle around the point over its radius (+0x5C), places a point on the circle 20 (kind 0) or 70 (kind 1) wider (ComputePolarOffset, ConvertPositionToWorld) and writes the heading, turned by pi for kind 1
+func_0016A320	FindNearestPlaceOnSneakPoint	takes the angle of the player around the sneak point (ArctangentOfRatio), times the radius +0x5C, and places at that length with PlaceOnSneakPoint; the sneak point's FindNearestPlaceOnSneakCurve
 func_0016A3A8	InitBarrel	class 0x3A slot 0: InitCollider, calls SetScaledRotationSpring, SetScaledSpinSpring and SetScaledPositionRamp with 3.0 and SetScaledRotationRamp with 2.0, and sets maxHeightAbove (+0x568) to 300.0
 func_0016A420	LoadBarrel	class 0x3A at table offset 0x38 (LoadAgent in class 8): LoadCollider, then allocates a 0xC0-byte block if the object has none, sets bit 0 of a flag byte in it and copies 48 bytes of constants from g_identityMatrix
-func_0016A490	AddToBarrelList	Slot 6: runs the base step, then appends the object to the list at g_barrelList with AppendToList.
-func_0016A4C8	RemoveFromBarrelList	Slot 7: runs the base step, then removes the object from the list at g_barrelList with RemoveFromList.
-func_0016A500	CopyKeepingListLink	Slot 9: saves the list link at +0x558, runs the base copy, and writes the link back.
+func_0016A490	RegisterBarrel	Slot 6: runs the base step, then appends the object to the list at g_barrelList with AppendToList.
+func_0016A4C8	UnregisterBarrel	Slot 7: runs the base step, then removes the object from the list at g_barrelList with RemoveFromList.
+func_0016A500	CopyBarrel	class 0x3A slot 9: saves the list link, runs CopyCollider and writes the link back
 func_0016A548	TestBarrelIgnoresContact	class 0x3A at table offset 0xF0 (TestAgentIgnoresContact in class 8): returns 1 for the pair (g_player's object, its held object at +0x23B0), else TestCollidersIgnoreContact
 func_0016A580	StepBarrel	class 0x3A at table offset 0x80 (StepAgent in class 8): StepCollider, then, while f550 is 0, computes a matrix from the sub-object at +0xD0 and passes it to SteerColliderTowardRotation
-func_0016A5F0	SetBarrelHeldByPlayer	sets whether the player holds a barrel (class 0x3A; SetPlayerState passes Player::heldObject, 1 on entering the barrel context mode and 0 on leaving it), its +0x550 that StepBarrel (its slot 28) tests: letting go reparents it to nothing and sends script event 3; taking it reparents it to g_player, anchors it and sends script event 2; stamps the game time at +0x554
+func_0016A5F0	SetBarrelOccupied	sets whether the player is in a barrel (class 0x3A; SetPlayerState passes Player::barrel, 1 on entering the barrel context mode and 0 on leaving it), its +0x550 that StepBarrel (its slot 28) tests: letting go reparents it to nothing and sends script event 3; taking it reparents it to g_player, anchors it and sends script event 2; stamps the game time at +0x554
 func_0016A758	CountDartsInBarrel	counts the objects of kind 0x46 in a list at +0x34 whose state +0x550 is 3 or 4 (UpdateThrownDart calls it)
 func_0016A820	FindEarliestDartInBarrel	walks the child list at +0x34 for kind 0x46 (Dart) objects in state 4 and returns the one with the smallest stateTime; SelectEarliestDart calls it for each listed part to pick the earliest and put it in state 5
-func_0016A910	FindRingPointTowardCollider	original assembly: the point at the target point's radius (+0x560) plus 70 from its position in the direction of the active switched collider, and the heading back towards the target point (ArctangentOfRatio plus pi, WrapAngle); ControlPlayerInContext calls it
+func_0016A910	FindNearestPlaceAroundBarrel	the point at the barrel's ringRadius plus 70 from its position in the direction of the player, and the heading back towards the barrel (ArctangentOfRatio plus pi); ControlPlayerInContext calls it while the player sneaks round a barrel

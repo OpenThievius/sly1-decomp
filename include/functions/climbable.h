@@ -14,7 +14,7 @@ struct PlacedObject;
 struct PointObject;
 struct Vec4;
 
-void SetClimbableListLinkOffset();
+void InitClimbableList();
 void ClearClimbableList(void);
 void InitClimbable(Climbable* self);
 void RegisterClimbable(Climbable* self);
@@ -28,8 +28,8 @@ void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);
 void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream);
 void ResetBinocucomLabelToHalf(BinocucomLabel* self);
 
-#include <globals.h>
+#include <base_object.h>
 
-extern ClimbableList g_climbables;
+extern ObjectList g_climbableList;
 
 #endif

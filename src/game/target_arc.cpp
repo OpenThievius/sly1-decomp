@@ -98,11 +98,11 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
             Mat3 frame;
             ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset));
-        } else if (IsObjectOfKind(target->obj, CLASS_TARGET_CURVE)) {
-            PlaceOnTargetCurve((TargetCurve*)target->obj, &endPos, NULL, target->curveDistance);
+        } else if (IsObjectOfKind(target->obj, CLASS_SNEAK_CURVE)) {
+            PlaceOnSneakCurve((SneakCurve*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
-        } else if (IsObjectOfKind(target->obj, CLASS_TARGET_POINT)) {
-            PlaceOnTargetPoint((TargetPoint*)target->obj, &endPos, NULL, target->curveDistance);
+        } else if (IsObjectOfKind(target->obj, CLASS_SNEAK_POINT)) {
+            PlaceOnSneakPoint((SneakPoint*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(target->obj, CLASS_PATH_CURVE_OBJECT)) {
             PathCurve* curve = ((PathCurveObject*)target->obj)->curve;
@@ -152,9 +152,9 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
         target = &chosen;
     }
     ComputeTargetArc(self, target, time, &launchVelocity, &endPos, &endVelocity);
-    self->selfPoseSource->endTime = g_gameClock.time + time;
-    self->selfPoseSource->pos = endPos;
-    self->selfPoseSource->velocity = endVelocity;
+    self->landingPoseSource->endTime = g_gameClock.time + time;
+    self->landingPoseSource->pos = endPos;
+    self->landingPoseSource->velocity = endVelocity;
     self->descriptor()->setVelocity(self, &launchVelocity);
     self->tossTarget = *target;
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_TOSSED_TO_SAFETY);
@@ -393,22 +393,22 @@ void RecordPlayerSafePlace(Player* self)
             break;
         }
         case PLAYER_CONTEXT_MODE_SNEAK: {
-            TargetCurve* curve = self->targetCurve;
+            SneakCurve* curve = self->sneakCurve;
             if (curve) {
                 if (curve->isUnsafePlace != 0) {
                     return;
                 }
                 key = curve;
-                along = self->targetCurvePos;
+                along = self->sneakCurvePos;
             } else {
-                TargetPoint* point = self->targetPoint;
+                SneakPoint* point = self->sneakPoint;
                 if (point->isUnsafePlace != 0) {
                     return;
                 }
                 key = point;
                 ConvertPositionToWorld(point, &pointPos);
                 Vu0::Q(saved.pos) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pointPos));
-                along = ArctangentOfRatio(saved.pos.y, saved.pos.x) * self->targetPoint->circleRadius;
+                along = ArctangentOfRatio(saved.pos.y, saved.pos.x) * self->sneakPoint->circleRadius;
             }
             break;
         }
@@ -444,7 +444,7 @@ void RecordPlayerSafePlace(Player* self)
         if (object->isUnsafePlace != 0) {
             return;
         }
-        along = self->pathPos;
+        along = self->climbPos;
         key = object;
         break;
     }

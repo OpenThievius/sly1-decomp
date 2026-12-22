@@ -126,7 +126,7 @@ struct HookSpot : AimSpot {
     f32 unusedProperty;     // a level and script property no code reads
     s32 grabSound;
     s32 releaseSound;
-    f32 linkOffset;         // how far from the hook the cane holds on, which shortens the swing by as much
+    f32 tipOvershoot;         // how far from the hook the cane holds on, which shortens the swing by as much
     f32 maxHeightAbove;     // how far above him it can be for him to reach it
     s32 isUnsafePlace;      // never one of the player's safe places (RecordPlayerSafePlace)
     u8 reserved[4];

@@ -91,7 +91,7 @@ It is cut by role, and every cut inside it is a choice:
   (ConstructBinocucomStaticsAtStartup) ends it, and its .rodata starts a file on 16 at 0x249CA0
   (the compass's first string, aligned to 8, would follow curve_segment.cpp's FLT_MAX at
   0x249C98 in one file). Its start in the code could be any function start from 0x130F48 (after
-  FindEarliestTimeWithinCurveLimits, the FLT_MAX's reader) to 0x131198 (SetupBinocucomScreen, the
+  FindShortestHermiteDuration, the FLT_MAX's reader) to 0x131198 (SetupBinocucomScreen, the
   first reader of its .data); it is at InitNotchedEdge, whose notched edges only the Binocucom
   draws. No signal shows a cut inside it.
 - **src/game/buffered_stream.cpp, src/game/world_contacts.cpp, src/game/blend_animation.cpp,
@@ -129,14 +129,14 @@ It is cut by role, and every cut inside it is a choice:
   - murray.cpp to point graph: Murray's last data is read by 0x1903F0 (its jump
     table at 0x24B610 by UpdateMurrayState), the point graph's first from 0x191570 (its
     literal at 0x24B64C by SnapPointToPointGraph; g_turnAngleSearchOrder by FitStepToPointGraph
-    at 0x191AC8): from 0x1903F0 to 0x191570; it is at 0x1907E0, GetNeighborFace, where class
+    at 0x191AC8): from 0x1903F0 to 0x191570; it is at 0x1907E0, GetChildNode, where class
     0x0E's methods end.
   - point graph to climbables: cut by role, it can lie only at 0x191EC0 with each unit's data its
-    own: SetClimbableListLinkOffset there is the first reader of g_climbables (0x269BA8, a record
+    own: InitClimbableList there is the first reader of g_climbableList (0x269BA8, a record
     on 8), and g_screenOwner (0x269BA4) before it cannot start a unit that holds the record.
   - climbables to controllable: switched_collider.cpp's .data provably starts at 0x269BC0
-    (g_climbables, 0xC bytes, ends at 0x269BB4, where g_cameraFocusHeightRamp, aligned to 8, would lie at
-    0x269BB8 in one file; retail puts it on 16). g_climbables is read last by UnregisterClimbable
+    (g_climbableList, 0xC bytes, ends at 0x269BB4, where g_cameraFocusHeightRamp, aligned to 8, would lie at
+    0x269BB8 in one file; retail puts it on 16). g_climbableList is read last by UnregisterClimbable
     at 0x191FA0, so any function start from 0x191FD8 to 0x192380 (CaptureControllablePose,
     the first reader of 0x269BC0) can begin the next file; it is at 0x1921A8.
 - **src/game/collider.cpp, src/game/sound_system.cpp, src/game/object_properties.cpp.**
@@ -161,11 +161,11 @@ It is cut by role, and every cut inside it is a choice:
 - **src/game/curve_segment.cpp, src/game/placed_object.cpp.** placed_object.cpp's start is an
   edge retail proves. No boundary signal shows its end; the cut was decided on 2026-11-12 by
   loop.c's threshold: curve_segment.cpp builds at -mvu0-use-vf0-vf30 with a threshold of 94,
-  placed_object.cpp at the default (79). FindEarliestTimeWithinCurveLimits comes within 6 lines
+  placed_object.cpp at the default (79). FindShortestHermiteDuration comes within 6 lines
   of retail only at N = 29 to 31 (179 lines at the default), while SampleAnimationFrameChain
   matches only up to N = 25 and AccumulateFrameChain up to 21
   (matching/docs/toolchain/loops.md, "The threshold by function"). By the data the cut could lie
-  from 0x12E5D0 to 0x130C58 (.rodata from FindEarliestTimeWithinCurveLimits's FLT_MAX at
+  from 0x12E5D0 to 0x130C58 (.rodata from FindShortestHermiteDuration's FLT_MAX at
   0x249C90, on 16 after RunSeekAnimationEvents's jump table; no .data or .bss), and N allows any
   start after SampleAnimationFrameChain; it is at 0x130168, where the curves begin.
   placed_object.cpp could still be several files.

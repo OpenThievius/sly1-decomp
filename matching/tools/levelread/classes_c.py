@@ -27,8 +27,8 @@ def read_transform(s, obj):
 
 
 def read_path_curve(s, kind):
-    """CreatePathCurve (src/game/path_curve.cpp) and its read method: ReadPathCurve for kind 0,
-    ReadSplinePathCurve for kind 1. Any other kind gives retail a null curve it then calls through,
+    """CreatePathCurve (src/game/path_curve.cpp) and its read method: ReadPolyline for kind 0,
+    ReadSpline for kind 1. Any other kind gives retail a null curve it then calls through,
     so it cannot occur in a level that loads. Returns the point count."""
     if kind not in (0, 1):
         raise NotImplementedError("CreatePathCurve: kind %d" % kind)

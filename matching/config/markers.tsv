@@ -83,7 +83,7 @@ src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChann
 src/game/pad_input.cpp	}	60	void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
 src/game/pad_input.cpp	}	84	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
 src/game/pad_input.cpp	}	99	void ShowPasswordMessage(s32 arg)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
-src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 time)	\nLINKER_REMNANT(func_0014DB70);\n\n	\n
+src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistanceToSegment(void* context, f32 time)	\nLINKER_REMNANT(func_0014DB70);\n\n	\n
 src/game/path_curve.cpp	}	53	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	25		\nLINKER_REMNANT(func_001EFCE0);\n	
 src/game/pause_menu.cpp	}	253		\n// The style above is built by the file's static initializer (ConstructMenuBoxStyle), and its\n// startup entry (ConstructMenuBoxStyleAtStartup) follows the 16 bytes left of two layout setters\n// this file wrote out after it.\nLINKER_REMNANT_AFTER_INIT(func_001963A8);\n	

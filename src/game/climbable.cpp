@@ -6,7 +6,6 @@
 #include "transform_object.h"
 #include "path_curve_object.h"
 #include "point_object.h"
-#include "globals.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
@@ -19,18 +18,18 @@
 #include "math_constants.h"
 #include "sound_effect_id.h"
 
-ClimbableList g_climbables = { NULL };
+ObjectList g_climbableList = { NULL };
 
 // Sets the list's link offset: the list's nodes are linked through Climbable::link.
-void SetClimbableListLinkOffset()
+void InitClimbableList()
 {
-    SetListLinkOffset(&g_climbables.list, offsetof(Climbable, link));
+    SetListLinkOffset(&g_climbableList, offsetof(Climbable, link));
 }
 
 // Empties the global list of climbables.
 void ClearClimbableList(void)
 {
-    ClearList(&g_climbables.list);
+    ClearList(&g_climbableList);
 }
 
 // Initializes a climbable: the unit x vector in sideAxis, its grab and release sounds, the
@@ -50,14 +49,14 @@ void InitClimbable(Climbable* self)
 void RegisterClimbable(Climbable* self)
 {
     RegisterObject(self);
-    AppendToList(&g_climbables.list, self);
+    AppendToList(&g_climbableList, self);
 }
 
 // Unregisters the object and removes it from the list of climbables.
 void UnregisterClimbable(Climbable* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&g_climbables.list, self);
+    RemoveFromList(&g_climbableList, self);
 }
 
 // Starts the object and, if it names a steering guide, finds the nearest object with that id

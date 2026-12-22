@@ -105,7 +105,7 @@ address	size	align	before
 00274398	8	16	src/game/screen_element.cpp .data
 002744F4	4	8	src/game/anim_record.cpp .data
 00274994	4	8	src/game/trail_ribbon.cpp .data
-00274B8C	4	8	src/game/player_aim.cpp .data
+00274B8C	4	16	src/game/player_aim.cpp .data
 00274C18	8	16	src/game/agent.cpp .data
 00274DFC	4	16	src/game/player_target.cpp .data
 00274EFC	4	8	src/game/player_climb.cpp .data

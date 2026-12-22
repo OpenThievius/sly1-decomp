@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_0017FE00	CopyPointObject	slot 0x34 of class 0x80: runs CopyObjectData, keeping its own kept bits
-func_0017FE48	StartPointObject	slot 0x50 of class 0x80: runs StartObject and, when its target id is set, finds the object of kind 0x104 with that id (FindFirstObjectById): the collider whose partMode the leap to the point sets to 3
+func_0017FE00	CopyLeapTargetPoint	slot 0x34 of class 0x80: runs CopyObjectData, keeping its own kept bits
+func_0017FE48	StartLeapTargetPoint	slot 0x50 of class 0x80: runs StartObject and, when its target id is set, finds the object of kind 0x104 with that id (FindFirstObjectById): the collider whose partMode the leap to the point sets to 3
 func_0017FE90	InitRaccoonLogo	slot 0 of class 0x8E: runs the base init InitObject and stores itself in the global g_raccoonLogo; the lists draw a raccoon's head, Sly's calling card
 func_0017FEC0	LoadRaccoonLogo	reads the point list, two corner pairs and five lists of index triples from the stream, giving each list a color from FindMaterial; slot 10; the lists draw a raccoon's head, Sly's calling card
 func_00180108	DrawRaccoonLogo	for each of four groups, emits a GIF color entry (alpha scaled by d) and the projected XYZF of every triangle's three vertices; the lists draw a raccoon's head, Sly's calling card

@@ -52,8 +52,8 @@ D_00217410	g_classRoot	the ClassHead every class descriptor's parent chain ends 
 D_00217418	g_objectClass	class descriptor of Object (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Object methods and its parent chain is read from the descriptor)
 D_00217498	g_placedObjectClass	class descriptor of PlacedObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlacedObject methods and its parent chain is read from the descriptor)
 D_00217568	g_colliderClass	class descriptor of Collider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Collider methods and its parent chain is read from the descriptor)
-D_002176D0	g_polylinePathCurveMethods	table CreatePathCurve stores in a PATH_CURVE_KIND_POLYLINE curve: its methods interpolate straight between the points (SamplePathCurveAtTime, InterpolatePathCurvePoint)
-D_00217708	g_splinePathCurveMethods	table CreatePathCurve stores in a PATH_CURVE_KIND_SPLINE curve (SplinePathCurve): its methods evaluate Hermite segments with in and out tangents (SampleSplinePathAtTime, ReadSplinePathCurve)
+D_002176D0	g_polylinePathCurveMethods	table CreatePathCurve stores in a PATH_CURVE_KIND_POLYLINE curve: its methods interpolate straight between the points (SamplePolylineAtTime, InterpolatePolyline)
+D_00217708	g_splinePathCurveMethods	table CreatePathCurve stores in a PATH_CURVE_KIND_SPLINE curve (SplinePathCurve): its methods evaluate Hermite segments with in and out tangents (SampleSplineAtTime, ReadSpline)
 D_00217740	g_pathCurveObjectClass	class descriptor of PathCurveObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PathCurveObject methods and its parent chain is read from the descriptor)
 D_002177C0	g_pointObjectClass	class descriptor of PointObject (include/point_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00217840	g_binocucomLabelClass	class descriptor of BinocucomLabel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BinocucomLabel methods and its parent chain is read from the descriptor). Identified as a Binocucom label: DrawBinocucomPointLabels gathers the objects of this class within 4000 and draws each one's text as a framed label at its point
@@ -174,9 +174,9 @@ D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors
 D_0021A3F0	g_portraitWindowMethods	screen-element method table of the two portrait windows, g_leftPortrait and g_rightPortrait (InitPortraitWindow, CreatePortraitLight, UpdatePortraitWindow, DrawPortraitWindow, QueuePortraitDraw)
 D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
-D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
-D_0021A5E0	g_targetPointClass	class descriptor of TargetPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetPoint methods and its parent chain is read from the descriptor)
-D_0021A660	g_barrelClass	class descriptor of Barrel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Barrel methods and its parent chain is read from the descriptor). Identified as the barrel Sly leaps into: ControlPlayerInAir makes an object of this class (on g_barrelList) the leap's target for PLAYER_CONTEXT_MODE_BARREL, and entering and leaving that mode take and drop it (SetBarrelHeldByPlayer); thrown darts stick in it [inference: the word barrel comes from the mode's name and its sounds]
+D_0021A560	g_sneakCurveClass	class descriptor of SneakCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SneakCurve methods and its parent chain is read from the descriptor)
+D_0021A5E0	g_sneakPointClass	class descriptor of SneakPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SneakPoint methods and its parent chain is read from the descriptor)
+D_0021A660	g_barrelClass	class descriptor of Barrel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Barrel methods and its parent chain is read from the descriptor). Identified as the barrel Sly leaps into: ControlPlayerInAir makes an object of this class (on g_barrelList) the leap's target for PLAYER_CONTEXT_MODE_BARREL, and entering and leaving that mode take and drop it (SetBarrelOccupied); thrown darts stick in it [inference: the word barrel comes from the mode's name and its sounds]
 D_0021A790	g_targetAimPoseSourceMethods	pose-source table of InitAim, SwitchAimByTargetDistance (update) and GetAimRotation, which turn the owner toward a target
 D_0021A7B8	g_aimBlendGridClass	class descriptor of AimBlendGrid (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AimBlendGrid methods and its parent chain is read from the descriptor)
 D_0021A838	g_characterClass	class descriptor of Character (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Character methods and its parent chain is read from the descriptor)
@@ -404,7 +404,7 @@ D_00241EA0	g_codeChecksumProperties	the 127 (property id, descriptor) pairs of c
 D_00242298	g_worldProperties	the 81 (property id, descriptor) pairs of class g_worldClass in g_propertyRegistry[108]; ObjectProperties indexes that registry by the object's class id
 D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_cameraClass in g_propertyRegistry[109]; ObjectProperties indexes that registry by the object's class id
 D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of class g_pathCurveObjectClass in g_propertyRegistry[110]; ObjectProperties indexes that registry by the object's class id
-D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_propertyRegistry[111]; ObjectProperties indexes that registry by the object's class id
+D_00242700	g_sneakCurveProperties	the 28 (property id, descriptor) pairs of class g_sneakCurveClass in g_propertyRegistry[111]; ObjectProperties indexes that registry by the object's class id
 D_002427E0	g_climbableProperties	the 30 (property id, descriptor) pairs of class g_climbableClass in g_propertyRegistry[112]; ObjectProperties indexes that registry by the object's class id
 D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_propertyRegistry[0x71]; ObjectProperties indexes that registry by the object's class id
 D_002429B0	g_perchCurveProperties	the 21 (property id, descriptor) pairs of class g_perchCurveClass in g_propertyRegistry[114]; ObjectProperties indexes that registry by the object's class id
@@ -420,7 +420,7 @@ D_00243418	g_zoneShapeProperties	the 26 (property id, descriptor) pairs of class
 D_002434E8	g_ratHoleProperties	the 26 (property id, descriptor) pairs of class g_ratHoleClass in g_propertyRegistry[0x7C]; ObjectProperties indexes that registry by the object's class id
 D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_propertyRegistry[125]; ObjectProperties indexes that registry by the object's class id
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_propertyRegistry[126]; ObjectProperties indexes that registry by the object's class id
-D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_propertyRegistry[127]; ObjectProperties indexes that registry by the object's class id
+D_00243780	g_sneakPointProperties	the 30 (property id, descriptor) pairs of class g_sneakPointClass in g_propertyRegistry[127]; ObjectProperties indexes that registry by the object's class id
 D_00243870	g_leapTargetPointProperties	the 25 (property id, descriptor) pairs of class g_leapTargetPointClass in g_propertyRegistry[0x80]; ObjectProperties indexes that registry by the object's class id
 D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of class g_spirePointClass in g_propertyRegistry[129]; ObjectProperties indexes that registry by the object's class id
 D_00243A00	g_binocucomLabelProperties	the 23 (property id, descriptor) pairs of class g_binocucomLabelClass in g_propertyRegistry[130]; ObjectProperties indexes that registry by the object's class id
@@ -912,9 +912,9 @@ D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: 
 D_002626CC	g_displayFieldMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
 D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueTexCoordOffset append to g_meshQueueEntries; zeroed by InitMeshQueue
 D_002626D8	g_levelImageAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadGraphics
-D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
-D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
-D_00262708	g_barrelList	list AddToBarrelList appends to and RemoveFromBarrelList removes from
+D_002626E8	g_sneakCurveList	list RegisterSneakCurve appends class 0x6F objects to and UnregisterSneakCurve removes them from
+D_002626F8	g_sneakPointList	list RegisterSneakPoint appends class 0x7F objects to and UnregisterSneakPoint removes them from
+D_00262708	g_barrelList	list RegisterBarrel appends to and UnregisterBarrel removes from
 D_00262718	g_souvenirDisplayLinks	the nine-entry link table StartSouvenirDisplay (slot 16 of class 0x6A) resolves (ResolveObjectLinks): souvenirs 0x51A to 0x522 into SouvenirDisplay::souvenirs
 D_00262788	g_hideoutLinks	the 0x12-entry link table StartHideout (slot 16 of class 0x69) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode objects 0x510 to 0x514 and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
@@ -968,7 +968,7 @@ D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where 
 D_00262E18	g_highJumpAirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_HIGH
 D_00262E1C	g_ledgeJumpAirSteerScale	0.6: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_FROM_LEDGE (a jump from a ledge hang)
 D_00262E20	g_circleMoveSoundVolume	the volume (0.7) of SOUND_EFFECT_CIRCLE_MOVE (0x94) in SetPlayerState and ControlPlayer: a Circle move (sneak, invisibility) starting unseen
-D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFECT_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerTargetByCost with no target) or invisibility under alert
+D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFECT_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerLeapTarget with no target) or invisibility under alert
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)
@@ -1016,7 +1016,7 @@ D_00263830	g_railSlideAttackBodyAngles	(0, -0.6, 0.5): its Euler angles in that 
 D_00263840	g_railWalkAttackBodyPivot	(0, 0, -100): the point PosePlayerBody turns g_railWalkAttackBodyOffset about (about the y axis): pivot + rotate(offset - pivot)
 D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of leftFootOffset over rightFootOffset, g_railWalkFootSpan)
 D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerBody tilts his body by the feet's height difference over it
-D_00263858	g_railLeanRamp	the ramp ApproachValueClampingVelocity eases pathLean with, the lean into a sliding rail's turn (PosePlayerBody)
+D_00263858	g_railLeanRamp	the ramp ApproachValueClampingVelocity eases railLean with, the lean into a sliding rail's turn (PosePlayerBody)
 D_00263870	g_bodySwayFootCurve	(0, 0.5, 0): PosePlayerBody evaluates it at each foot attachment's z and keeps bodyOffset's z at or below the results
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
@@ -1092,7 +1092,7 @@ D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets 
 D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling FadeOutToGoalMovie(LEVEL_FLAG_KEY), when the time since the defeat passes g_clockwerkHeadEndingDelay
 D_00263E34	g_commandHookGoalDrop	-200: StartNextPlayerCommand aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
 D_00263E38	g_commandGoalReachDistance	completion test of a player command for the case that compares the player's distance to a node anchor with it (IsPlayerCommandDone, PLAYER_COMMAND_WALK_TO_NODE)
-D_00263E3C	g_commandCurveReachTolerance	completion test of a player command for PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: |Player::pathPos - PlayerCommandQueue::targetPathPos| below it (IsPlayerCommandDone)
+D_00263E3C	g_commandCurveReachTolerance	completion test of a player command for PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: |Player::climbPos - PlayerCommandQueue::targetPathPos| below it (IsPlayerCommandDone)
 D_00263E40	g_commandFallLeapDelay	0.2: seconds in PLAYER_SUBSTATE_FALL before the command queue lets the player pick a target
 D_00263E44	g_commandDoubleJumpLeapDelay	0.5: seconds in PLAYER_SUBSTATE_DOUBLE_JUMP before the command queue lets the player pick a target
 D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to JUMP_RISE once g_gameTime - subStateStartTime exceeds it (to FALL sooner when falling)
@@ -1109,16 +1109,16 @@ D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift 
 D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - velocity.z) * it (StepPlayerInAir)
 D_00263E80	g_holdJumpRiseSpeed	700: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_HOLD (off a swing or a climb)
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
-D_00263E88	g_jumpKind3RiseSpeed	900: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_3
+D_00263E88	g_highJumpRiseSpeed	900: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_HIGH
 D_00263E8C	g_ledgeJumpRiseSpeed	800: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_LEDGE (off a ledge hang)
 D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
-D_00263EB0	g_doubleJumpLeapDelay	{0.4}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]
-D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_air.cpp 467)
+D_00263EB0	g_doubleJumpLeapDelay	{0.4, 0, 0}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]
+D_00263EC0	g_ledgeProbeSegments	22 points (11 pairs) IsLedgeUsable transforms by the probe matrix two at a time (player_air.cpp 467)
 D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
-D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_coinSearchRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
-D_0026402C	g_coinSearchRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_air.cpp)
+D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_diveLandingCoinRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
+D_0026402C	g_diveLandingCoinRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_air.cpp)
 D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
 D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
 D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]
@@ -1129,7 +1129,7 @@ D_00264050	g_leapLaunchRiseCurve	(682, 0.5, 0): ComputeLeapLaunchVelocity's quad
 D_00264060	g_leapLaunchRiseRange	{-FLT_MAX, 682}: the clamp of g_leapLaunchRiseCurve in ComputeLeapLaunchVelocity
 D_00264070	g_doubleJumpRiseCurve	(682, 1, 0): ComputeDoubleJumpVelocity's quadratic of the velocity's z, clamped to g_doubleJumpRiseRange and never below the current z: the double jump adds 682 to a falling speed, or rises at 682
 D_00264080	g_doubleJumpRiseRange	{-FLT_MAX, 682}: the clamp of g_doubleJumpRiseCurve in ComputeDoubleJumpVelocity
-D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
+D_00264088	g_leapTargetPointList	the list head RegisterLeapTargetPoint and UnregisterLeapTargetPoint append to and unlink from for the 0x80 class (ClearLeapTargetPointList empties it)
 D_00264098	g_logoGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawRaccoonLogo gives the groups of kinds 3 and 4
 D_002640A0	g_logoBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawRaccoonLogo gives the other groups
 D_002640A4	g_raccoonLogo	the single object InitRaccoonLogo (class 0x8E) stores itself in; DrawScreenFade passes it to DrawRaccoonLogoWipe with its opacity and the teardown code clears it; the lists draw a raccoon's head, Sly's calling card
@@ -1200,7 +1200,7 @@ D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point gr
 D_00269B60	g_murrayStartLinks	the two ObjectLink entries StartMurray passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into PickupCollector::trailSources (+0x59C, +0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
-D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
+D_00269BA8	g_climbableList	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
 D_00269BC0	g_cameraFocusHeightRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeControllableIndex	the active index into g_controllables (-1 for none): set by ActivateControllableByIndex, read by GetActiveControllable, no other file uses it
 D_00269BD0	g_lostCharmEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
@@ -1502,8 +1502,8 @@ D_002748E8	g_worldSoundHandle	the PlayingSound slot StartWorldSoundEntries passe
 D_002748EC	g_soundLevelBelowZero	1 while the sound level being stepped toward the wanted one is negative: UpdateSoundEmitters stores the sign bit of the stepped level, ClearSoundLevels, ReleaseSoundLevel and a rising positive level clear it, and PlaySoundWithWanderingPitch plays sound 0x77 only while it is set
 D_002748F0	g_sprTransfers	two SprTransfer records (the scratchpad transfer buffers); g_sprTransferIndex picks the current one: StartToSprChain uses the other for the send, StartFromSprChain the current one
 D_00274990	g_sprTransferIndex	0 or 1: which g_sprTransfers record is the current one (StartToSprChain and StartFromSprChain index with it and 1 - it)
-D_00274998	g_trailEdgeTexCoord	the texture coordinate (0, 1.0) DrawTrailRibbon gives each point's first edge
-D_002749A0	g_trailZeroTexCoord	the zero texture coordinate DrawTrailRibbon gives each point's second edge
+D_00274998	g_trailOuterTexCoord	the texture coordinate (0, 1.0) DrawTrailRibbon gives each point's first edge
+D_002749A0	g_trailInnerTexCoord	the zero texture coordinate DrawTrailRibbon gives each point's second edge
 D_002749B0	g_hackingAvatarLinks	the 12 ObjectLink entries StartHackingAvatar passes to ResolveObjectLinks
 D_00274A40	g_hackingCodeTotal	the s32 13 (Bentley Comes Through's 13 security codes [inference]) g_hackingCodeCaption counts the collected objects out of (its limit, set by StartHackingAvatar)
 D_00274A44	g_hackingAvatarHitRadius	UpdateHackingAvatarRadius blends the radius from baseRadius to it by the hit animation phase; the hit velocity step uses (it - baseRadius)/anim length
@@ -1533,11 +1533,11 @@ D_00274B74	g_characterContactFriction	ComputeCharacterContactMaterial sets frict
 D_00274B78	g_characterUnusedFactor	the float 2.0 in turning_collider.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
 D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
 D_00274B80	g_characterTurnRampDefaults	ScaleCharacterRamp resets turnGain and two more values from these three words
-D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
+D_00274B90	g_attackPoseDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
 D_00274B94	g_forehandDuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
 D_00274B98	g_backhandDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
 D_00274BA0	g_caneModeStanceCounterpart	each cane attack's counterpart in the other stance (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1): SetPlayerCaneMode continues the animation when the new mode is the old one's counterpart; the float after it, 0.15, is read by nothing
-D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's hit distance when the root of its parent has flag 8
+D_00274BD4	g_characterAimBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's hit distance when the root of its parent has flag 8
 D_00274BD8	g_aimBlendOverride	-1.0: AimPlayerCaneAttackAhead uses it as the blend weight t instead of the computed one when it is not negative
 D_00274BE0	g_caneAttackAimOffset	(175, 0, 0): the point in the player's frame AimPlayerCaneAttackAhead looks for an aim spot of ATTACK_KIND_CANE from (FindNearestAimSpotAhead), ahead of Sly where the cane strikes
 D_00274BF0	g_diveAimOffset	(250, 0, 125): the point in the player's frame AimPlayerDiveAhead looks for an ATTACK_KIND_DIVE aim spot from (FindNearestAimSpotAhead)
@@ -1571,50 +1571,50 @@ D_00274D18	g_guardLoseTargetDelayRange	random range (seconds) after the squad's 
 D_00274D20	g_guardSquadSearchSpacing	700: arc length per member; AssignGuardSquadSearchSpots takes the ring radius as members * it / 2 pi
 D_00274D28	g_guardSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
 D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each search ring radius (AssignGuardSquadSearchSpots); a second pair of zeros has no reader
-D_00274D40	g_linkAlongDrag	-0.25: SwingPlayerOnHook damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
-D_00274D44	g_linkSwingAcrossDrag	-2.5: the same damping of the turning across the hook's y axis while pushing (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY)
-D_00274D48	g_linkRestAcrossDrag	-1.0: that damping in the other swing sub-states
-D_00274D4C	g_linkKickDuration	0.25: how long after a push sub-state starts SwingPlayerOnHook kicks the swing about the hook's y axis
-D_00274D50	g_linkKickAcceleration	{5, 0, 0, 0}: the first element times dt is the kick's turning rate, negated for PLAYER_SUBSTATE_SWING_PUSH_TOWARD and again when Player::linkReversed
-D_00274D60	g_linkKickCurve	the quadratic (0.5, -0.01, 0) SwingPlayerOnHook evaluates at an estimate of the swing's time to its top, limited to g_unitRange, that scales the kick
-D_00274D70	g_linkLengthRamp	the ramp profile (1000, 0, 0.25, 5000) SwingPlayerOnHook passes to ApproachValueClampingVelocity to ease the swing's length toward g_linkLengthMax less the hook's linkOffset
-D_00274D80	g_linkLengthMin	75.0: the shortest swing length SwingPlayerOnHook scales the turning rate by (rate times the old length over the new, the new at least this)
-D_00274D84	g_linkLengthMax	230.0: the length the swing eases to (less HookSpot::linkOffset), and the longest old length in that scaling
-D_00274D88	g_linkTurnRamp	the ramp profile (15, 0, 0.1) TurnPlayerTowardHook passes to TurnColliderTowardRotation to turn the swinging player toward the hook
-D_00274D94	g_linkTowardHoldTime	1.4: ControlPlayerOnHook leaves PLAYER_SUBSTATE_SWING_PUSH_TOWARD for PLAYER_SUBSTATE_SWING once the push toward has been held this long
-D_00274D98	g_linkAwayHoldTime	1.4: the same for PLAYER_SUBSTATE_SWING_PUSH_AWAY
-D_00274D9C	g_linkIdleDelay	0.25: ControlPlayerOnHook leaves a push sub-state for PLAYER_SUBSTATE_SWING once the stick has pushed neither way this long (Player::linkPushTime)
-D_00274DA0	g_linkAlignedAngle	0.1: ControlPlayerOnHook goes from PLAYER_SUBSTATE_SWING to _HANG_STILL only while the swing's angle from straight under the hook is below this
-D_00274DA4	g_linkMisalignedAngle	0.4: ControlPlayerOnHook leaves PLAYER_SUBSTATE_SWING_HANG_STILL for _SWING only when the swing's angle exceeds this
-D_00274DA8	g_linkSlowSpeed	80.0: the speed below which ControlPlayerOnHook lets a swing under the hook settle into PLAYER_SUBSTATE_SWING_HANG_STILL
-D_00274DAC	g_linkFastSpeed	120.0: the speed above which ControlPlayerOnHook takes PLAYER_SUBSTATE_SWING_HANG_STILL back to _SWING
-D_00274DB0	g_linkWeightRamp	the ramp profile (1, 0, 0.1, 0) ControlPlayerOnHook eases Player::linkMoveRamp (pushing or not) with
-D_00274DC0	g_linkBlendRamp	the ramp profile (4, 0, 0.1) ControlPlayerOnHook eases Player::linkTowardRamp (toward or away) with
-D_00274DCC	g_linkAngleScale	1.7: ControlPlayerOnHook divides the swing's angle by it and clamps to -1..1 for the place in the swing clip
-D_00274DD0	g_linkAngleRateLimit	3.0: the largest speed (ClampToMagnitude) ControlPlayerOnHook gives the swing clip to reach that place
-D_00274DD4	g_linkPoseTiltA	3.5: the angle about x ComputeHookArmPose turns the arm's rotation by after pointing it at the hook
-D_00274DD8	g_linkPoseTiltB	-1.7: the angle about x of the cane's rotation in ComputeHookArmPose
-D_00274DE0	g_linkPoseOffsetRamp	the ramp profile (3000, 1000, 0.15) UpdateHookArmPose eases Player::linkPoseOffset to zero with
-D_00274DF0	g_linkPoseRotationRamp	the ramp profile (30, 10, 0.15) UpdateHookArmPose eases Player::linkArmRotation and linkCaneRotation to the identity with
-D_00274E00	g_nearbyTargetRange	150.0: ChooseNearbyPlayerTarget's starting best distance with no target given, so a target curve, target point or part is taken (holding Circle on the ground) only within this distance of its line or ring
-D_00274E04	g_railEdgeInset	50.0: how far from each end of a rail the player is kept: the bounds of ChoosePlayerTargetByCost's search along a rail, the walk's end ramps of PlaceOnRail and ControlPlayerInContext, and PinPlayerToSpireOrRail's end contact
-D_00274E08	g_caneReach	250.0: the cane's reach at a hook or a climbable: ChooseNearbyPlayerTarget takes one only within it, and ScorePlayerLeapToPoint's cost is the distance less it (a fall ending within it costs nothing more)
-D_00274E0C	g_grabTargetMaxDistance	1000.0: ChoosePlayerTargetByCost skips a hook (by squared distance) or a climbable (by distance to its nearest point) farther than this from the player
-D_00274E10	g_sneakTargetCostWeight	1.25: ChoosePlayerTargetByCost multiplies the cost of a leap to a target point or a target curve (the sneak targets) by it before the limit test
-D_00274E14	g_leapGapCostWeight	2.0: ScorePlayerLeapToPoint's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time
+D_00274D40	g_swingDrag	-0.25: SwingPlayerOnHook damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
+D_00274D44	g_swingSidewaysDragPushing	-2.5: the same damping of the turning across the hook's y axis while pushing (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY)
+D_00274D48	g_swingSidewaysDrag	-1.0: that damping in the other swing sub-states
+D_00274D4C	g_swingPushDuration	0.25: how long after a push sub-state starts SwingPlayerOnHook kicks the swing about the hook's y axis
+D_00274D50	g_swingPushAcceleration	{5, 0, 0, 0}: the first element times dt is the kick's turning rate, negated for PLAYER_SUBSTATE_SWING_PUSH_TOWARD and again when Player::swingReversed
+D_00274D60	g_swingPushByPeakHeightCurve	the quadratic (0.5, -0.01, 0) SwingPlayerOnHook evaluates at (g z + v^2 / 2) / g, the height above the hook the swing would rise to from the player's place below it and his speed, limited to g_unitRange, that scales the push: full at 50 below the hook, none at 50 above
+D_00274D70	g_swingLengthRamp	the ramp profile (1000, 0, 0.25, 5000) SwingPlayerOnHook passes to ApproachValueClampingVelocity to ease the swing's length toward g_swingLengthMax less the hook's linkOffset
+D_00274D80	g_swingLengthMin	75.0: the shortest swing length SwingPlayerOnHook scales the turning rate by (rate times the old length over the new, the new at least this)
+D_00274D84	g_swingLengthMax	230.0: the length the swing eases to (less HookSpot::linkOffset), and the longest old length in that scaling
+D_00274D88	g_swingTurnRamp	the ramp profile (15, 0, 0.1) TurnPlayerTowardHook passes to TurnColliderTowardRotation to turn the swinging player toward the hook
+D_00274D94	g_swingTowardPushMaxTime	1.4: ControlPlayerOnHook leaves PLAYER_SUBSTATE_SWING_PUSH_TOWARD for PLAYER_SUBSTATE_SWING once the push toward has been held this long
+D_00274D98	g_swingAwayPushMaxTime	1.4: the same for PLAYER_SUBSTATE_SWING_PUSH_AWAY
+D_00274D9C	g_swingPushReleaseDelay	0.25: ControlPlayerOnHook leaves a push sub-state for PLAYER_SUBSTATE_SWING once the stick has pushed neither way this long (Player::swingPushTime)
+D_00274DA0	g_swingStillAngle	0.1: ControlPlayerOnHook goes from PLAYER_SUBSTATE_SWING to _HANG_STILL only while the swing's angle from straight under the hook is below this
+D_00274DA4	g_swingResumeAngle	0.4: ControlPlayerOnHook leaves PLAYER_SUBSTATE_SWING_HANG_STILL for _SWING only when the swing's angle exceeds this
+D_00274DA8	g_swingStillSpeed	80.0: the speed below which ControlPlayerOnHook lets a swing under the hook settle into PLAYER_SUBSTATE_SWING_HANG_STILL
+D_00274DAC	g_swingResumeSpeed	120.0: the speed above which ControlPlayerOnHook takes PLAYER_SUBSTATE_SWING_HANG_STILL back to _SWING
+D_00274DB0	g_swingPushWeightRamp	the ramp profile (1, 0, 0.1, 0) ControlPlayerOnHook eases Player::swingPushWeight (pushing or not) with
+D_00274DC0	g_swingTowardWeightRamp	the ramp profile (4, 0, 0.1) ControlPlayerOnHook eases Player::swingTowardWeight (toward or away) with
+D_00274DCC	g_swingClipAngleRange	1.7: ControlPlayerOnHook divides the swing's angle by it and clamps to -1..1 for the place in the swing clip
+D_00274DD0	g_swingClipSpeedLimit	3.0: the largest speed (ClampToMagnitude) ControlPlayerOnHook gives the swing clip to reach that place
+D_00274DD4	g_swingArmRoll	3.5: the angle about x ComputeHookArmPose turns the arm's rotation by after pointing it at the hook
+D_00274DD8	g_swingCaneRoll	-1.7: the angle about x of the cane's rotation in ComputeHookArmPose
+D_00274DE0	g_swingArmOffsetRamp	the ramp profile (3000, 1000, 0.15) UpdateHookArmPose eases Player::swingArmOffset to zero with
+D_00274DF0	g_swingArmRotationRamp	the ramp profile (30, 10, 0.15) UpdateHookArmPose eases Player::swingArmRotation and swingCaneRotation to the identity with
+D_00274E00	g_nearbyTargetRange	150.0: ChooseNearbyPlayerTarget's starting best distance with no target given, so a sneak curve, sneak point or barrel is taken (holding Circle on the ground) only within this distance of its line or ring
+D_00274E04	g_railEdgeInset	50.0: how far from each end of a rail the player is kept: the bounds of ChoosePlayerLeapTarget's search along a rail, the walk's end ramps of PlaceOnRail and ControlPlayerInContext, and PinPlayerToSpireOrRail's end contact
+D_00274E08	g_caneReach	250.0: the cane's reach at a hook or a climbable: ChooseNearbyPlayerTarget takes one only within it, and ScorePlayerGrabLeap's cost is the distance less it (a fall ending within it costs nothing more)
+D_00274E0C	g_grabTargetMaxDistance	1000.0: ChoosePlayerLeapTarget skips a hook (by squared distance) or a climbable (by distance to its nearest point) farther than this from the player
+D_00274E10	g_sneakTargetCostWeight	1.25: ChoosePlayerLeapTarget multiplies the cost of a leap to a sneak point or a sneak curve (the sneak targets) by it before the limit test
+D_00274E14	g_leapGapCostWeight	2.0: ScorePlayerGrabLeap's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time
 D_00274E18	g_vaultUseDistance	250.0: how near Sly must be to the vault's use object for ChooseNearbyPlayerTarget to make the vault his target
-D_00274E1C	g_railLandingRampTime	0.2: the ramp time of the end ramps PlaceOnRail limits a landing's walk along the rail with (ChoosePlayerTargetByCost's rail scoring)
-D_00274E20	g_targetMaxCost	2500.0: ChoosePlayerTargetByCost drops a candidate (other than the one to keep) whose cost reaches it, before the bias and the repeat penalty are added
-D_00274E24	g_spireTargetBias	-250.0: AddRepeatTargetPenalty's bias for a spire in ChoosePlayerTargetByCost, the only negative one: a spire wins over other kinds of target of equal cost
-D_00274E28	g_railTargetBias	0: AddRepeatTargetPenalty's bias for a rail in ChoosePlayerTargetByCost
-D_00274E2C	g_hookTargetBias	0: AddRepeatTargetPenalty's bias for a hook (class 0x76, PLAYER_SUBSTATE_LEAP_TO_HOOK) in ChoosePlayerTargetByCost
-D_00274E30	g_climbableTargetBias	1250.0: AddRepeatTargetPenalty's bias for a climbable (class 0x70, PLAYER_SUBSTATE_LEAP_TO_CLIMB, scored by ScoreClimbableAt) in ChoosePlayerTargetByCost
-D_00274E34	g_curveTargetBias	500.0: AddRepeatTargetPenalty's bias for a target curve (ScoreTargetCurveAt) in ChoosePlayerTargetByCost
-D_00274E38	g_pointTargetBias	500.0: AddRepeatTargetPenalty's bias for a target point (ScoreTargetPointAt) in ChoosePlayerTargetByCost
+D_00274E1C	g_railLandingRampTime	0.2: the ramp time of the end ramps PlaceOnRail limits a landing's walk along the rail with (ChoosePlayerLeapTarget's rail scoring)
+D_00274E20	g_leapTargetMaxCost	2500.0: ChoosePlayerLeapTarget drops a candidate (other than the one to keep) whose cost reaches it, before the bias and the repeat penalty are added
+D_00274E24	g_spireTargetBias	-250.0: AddRepeatTargetPenalty's bias for a spire in ChoosePlayerLeapTarget, the only negative one: a spire wins over other kinds of target of equal cost
+D_00274E28	g_railTargetBias	0: AddRepeatTargetPenalty's bias for a rail in ChoosePlayerLeapTarget
+D_00274E2C	g_hookTargetBias	0: AddRepeatTargetPenalty's bias for a hook (class 0x76, PLAYER_SUBSTATE_LEAP_TO_HOOK) in ChoosePlayerLeapTarget
+D_00274E30	g_climbableTargetBias	1250.0: AddRepeatTargetPenalty's bias for a climbable (class 0x70, PLAYER_SUBSTATE_LEAP_TO_CLIMB, scored by ScoreClimbableAt) in ChoosePlayerLeapTarget
+D_00274E34	g_sneakCurveTargetBias	500.0: AddRepeatTargetPenalty's bias for a sneak curve (ScoreSneakCurveAt) in ChoosePlayerLeapTarget
+D_00274E38	g_sneakPointTargetBias	500.0: AddRepeatTargetPenalty's bias for a sneak point (ScoreSneakPointAt) in ChoosePlayerLeapTarget
 D_00274E3C	g_repeatTargetPenalty	1000.0: AddRepeatTargetPenalty adds it when the candidate is Player::penalizedTarget
-D_00274E40	g_pointSearchStep	100.0: FindLocalMinimum's first step round a target point's circle for ScoreTargetPointAt in ChoosePlayerTargetByCost
-D_00274E44	g_curveSearchStep	100.0: FindLocalMinimum's first step along a target curve for ScoreTargetCurveAt in ChoosePlayerTargetByCost
-D_00274E48	g_sneakApproachRampTime	0.3: the ramp time ControlPlayerInContext eases a sneaking player onto his place on the target with, and the end ramps of an open target curve
+D_00274E40	g_sneakPointSearchStep	100.0: FindLocalMinimum's first step round a sneak point's circle for ScoreSneakPointAt in ChoosePlayerLeapTarget
+D_00274E44	g_sneakCurveSearchStep	100.0: FindLocalMinimum's first step along a sneak curve for ScoreSneakCurveAt in ChoosePlayerLeapTarget
+D_00274E48	g_sneakApproachRampTime	0.3: the ramp time ControlPlayerInContext eases a sneaking player onto his place on the target with, and the end ramps of an open sneak curve
 D_00274E4C	g_sneakMoveSpeed	25.0: ControlPlayerInContext picks PLAYER_SUBSTATE_CONTEXT_SNEAK when the sneak's drive is faster than this, and a push at an open curve end only past it
 D_00274E50	g_sneakStickGain	1.5: ControlPlayerInContext scales the cosine between the stick and the sneak's sideways direction with it before the clamp to -1..1
 D_00274E54	g_contextEnterTurnLimit	0.25: ControlPlayerInContext keeps PLAYER_SUBSTATE_CONTEXT_ENTER while the player's facing is farther than this (radians) from the sneak's heading
@@ -1622,16 +1622,16 @@ D_00274E58	g_invisibleMoveStickScale	0.5: ControlPlayerInContext scales the stic
 D_00274E5C	g_railEdgeRampTime	0.2: the ramp time of the end ramps ControlPlayerInContext limits a walk along a rail with
 D_00274E60	g_playerCameraZoneSettings	the 0x90-byte FollowCameraSettings ResetPlayerCameraZone copies into the player's own camera zone (Player::ownCameraZone, +0x2F0): ranges at the float maximum and unit scales
 D_00274EF0	g_railSlideSpeedRamp	the RampProfile {2500, 0, 1} StepPlayerInContext limits the push along a slick rail with, toward Rail::slideSpeedLimit either way
-D_00274F00	g_pathFinishMargin	35.0: how far from the climbable's end (its start when Player::pathFlipped) the climbing player's place is held: SetPlayerState's clamp on grabbing and ControlPlayerClimbing's stop ramp
-D_00274F04	g_pathStartMargin	100.0: the same margin at the climbable's start (its end when flipped)
-D_00274F08	g_steepSlopeThreshold	0.5: a climbable is steep where its direction's z is beyond it: SetPlayerState flips the climb where the path runs down that steeply, and ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) where the flip no longer fits it
-D_00274F0C	g_pathFlipDirectionLimit	0.3: ControlPlayerClimbing turns a climbing player round when he moves against his facing (Player::pathSpeedEased past g_pathTurnThreshold) unless the path's z is beyond this the other way
-D_00274F10	g_climbUnusedFloat	the float 10.0 in player_climb.cpp's .data, between g_pathFlipDirectionLimit and g_pathProbeDistance; no code or data of US or PAL refers to it (no reader)
-D_00274F14	g_pathProbeDistance	50.0: how far ahead and behind the player's place the climbable is sampled for its direction (ComputeClimbFrameAt, ControlPlayerClimbing, SetPlayerState), and how far from the ends of the guide curve the stick is read against
-D_00274F18	g_pathSpeedEaseRate	1.0: times dt gives the share ControlPlayerClimbing moves Player::pathSpeedEased toward the climb's speed each frame
-D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) when Player::pathSpeedEased passes it against his facing
-D_00274F20	g_pathPlaceStep	{10, 0}: the step between the lengths ComputeClimbFrameAt probes for a direction not reversed from the start's, (i + 1) times it ahead or i times it behind
-D_00274F28	g_pathVelocityRamp	the RampProfile {1500, 0, 0.5} ControlPlayerClimbing eases Player::pathPoseOffset to zero with
+D_00274F00	g_climbFinishMargin	35.0: how far from the climbable's end (its start when Player::climbReversed) the climbing player's place is held: SetPlayerState's clamp on grabbing and ControlPlayerClimbing's stop ramp
+D_00274F04	g_climbStartMargin	100.0: the same margin at the climbable's start (its end when flipped)
+D_00274F08	g_climbSteepSlope	0.5: a climbable is steep where its direction's z is beyond it: SetPlayerState flips the climb where the path runs down that steeply, and ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) where the flip no longer fits it
+D_00274F0C	g_climbTurnSlopeLimit	0.3: ControlPlayerClimbing turns a climbing player round when he moves against his facing (Player::climbSpeedEased past g_climbTurnThreshold) unless the path's z is beyond this the other way
+D_00274F10	g_climbUnusedFloat	the float 10.0 in player_climb.cpp's .data, between g_climbTurnSlopeLimit and g_climbProbeDistance; no code or data of US or PAL refers to it (no reader)
+D_00274F14	g_climbProbeDistance	50.0: how far ahead and behind the player's place the climbable is sampled for its direction (ComputeClimbFrameAt, ControlPlayerClimbing, SetPlayerState), and how far from the ends of the guide curve the stick is read against
+D_00274F18	g_climbSpeedEaseRate	1.0: times dt gives the share ControlPlayerClimbing moves Player::climbSpeedEased toward the climb's speed each frame
+D_00274F1C	g_climbTurnThreshold	0.4: ControlPlayerClimbing turns the player round (PLAYER_SUBSTATE_CLIMB_TURN) when Player::climbSpeedEased passes it against his facing
+D_00274F20	g_climbFrameProbeStep	10: the step between the lengths ComputeClimbFrameAt probes for a direction not reversed from the start's, (i + 1) times it ahead or i times it behind
+D_00274F28	g_climbPoseOffsetRamp	the RampProfile {1500, 0, 0.5} ControlPlayerClimbing eases Player::climbPoseOffset to zero with
 D_00274F38	g_powerUpRewards	the vault rewards each power-up needs, any of them (Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun), and an eighth word of 0 that no power-up reads: UpdatePowerUps and FindNextUsablePowerUp test them against GetUsableVaultRewards
 D_00274F58	g_powerUpLabels	the seven labels SelectPowerUp shows under Triangle ("Dive" ... "Stun")
 D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): SelectPowerUp sets it, UpdatePowerUps steps and runs it

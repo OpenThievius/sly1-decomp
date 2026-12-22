@@ -106,7 +106,7 @@ address	size	align	before
 0026BD38	8	16	src/game/collectible.cpp .data
 0027DC44	4	8	src/game/anim_record.cpp .data
 0027E0E4	4	8	src/game/trail_ribbon.cpp .data
-0027E2DC	4	8	src/game/player_aim.cpp .data
+0027E2DC	4	16	src/game/player_aim.cpp .data
 0027E368	8	16	src/game/agent.cpp .data
 0027E54C	4	16	src/game/player_target.cpp .data
 0027E64C	4	8	src/game/player_climb.cpp .data

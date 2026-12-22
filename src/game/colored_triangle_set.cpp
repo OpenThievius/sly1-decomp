@@ -57,19 +57,19 @@ BuiltLogoColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
 RaccoonLogo* g_raccoonLogo;
 
 // The leap target point's copy method. The copy keeps its own list link.
-void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src)
+void CopyLeapTargetPoint(LeapTargetPoint* self, LeapTargetPoint* src)
 {
     PointObjectLink savedLink = self->link;
     CopyObjectData(self, src);
     self->link = savedLink;
 }
 
-// The leap target point's start method: looks up its target.
-void StartPointObject(LeapTargetPoint* self)
+// Starts the leap target point and finds the collider a leap to it passes through, if it has one.
+void StartLeapTargetPoint(LeapTargetPoint* self)
 {
     StartObject(self);
-    if (self->targetId != OBJECT_ID_NONE) {
-        self->target = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->targetId, self);
+    if (self->passThroughColliderId != OBJECT_ID_NONE) {
+        self->passThroughCollider = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->passThroughColliderId, self);
     }
 }
 

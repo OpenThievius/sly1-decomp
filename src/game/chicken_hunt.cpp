@@ -103,7 +103,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 if (self->pathGraph) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
-                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.faces, &self->worldPos, &probe, 8, spans);
+                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.planes, &self->worldPos, &probe, 8, spans);
                     // How far the probe runs clear: all of it with no span; one span covering it
                     // all leaves the fraction as it was; else where the first span starts (or
                     // ends, when it starts at the chicken)

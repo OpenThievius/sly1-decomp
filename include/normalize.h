@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// A vector made unit length, or a fallback when it is shorter than 0.0001: as a value, or in
-// place with its length given back as a float or as a quadword.
+// Vectors made unit length, or a fallback in place of one shorter than 0.0001.
 #ifndef NORMALIZE_H
 #define NORMALIZE_H
 
 #include "common.h"
 #include "vu0.h"
 
+// v made unit length, or fallback.
 inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);
@@ -19,7 +19,7 @@ inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
     return r;
 }
 
-// v made unit length in place, or fallback when shorter than 0.0001; returns its length.
+// Makes v unit length in place, or fallback; returns its length.
 inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 {
     u128 len = Vu0::Length(Vu0::Q(v));
@@ -31,7 +31,7 @@ inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
     return Vu0::ToFloatFromGpr(len);
 }
 
-// The same, giving the length as a quadword.
+// The same with the length in the x of a vector.
 inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
 {
     u128 len = Vu0::Length(Vu0::Q(v));

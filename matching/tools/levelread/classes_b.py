@@ -159,7 +159,7 @@ def load_carmelita_records(s, obj, ctx):
 
 
 def read_path_curve(s, kind):
-    """CreatePathCurve(kind) then its read method: ReadPathCurve (kind 0) or ReadSplinePathCurve
+    """CreatePathCurve(kind) then its read method: ReadPolyline (kind 0) or ReadSpline
     (kind 1) (path_curve.cpp); another kind makes no curve and reads nothing. Gives the point count."""
     if kind not in (PATH_CURVE_KIND_POLYLINE, PATH_CURVE_KIND_SPLINE):
         return None

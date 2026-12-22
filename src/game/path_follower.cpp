@@ -494,7 +494,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.lo));
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.hi));
-    FindPathCurveNearestTime(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL, &self->racingLineTime, NULL, self->racingLineTime);
+    FindPathCurvePointNearestSegment(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL, &self->racingLineTime, NULL, self->racingLineTime);
     f32 lineOffset = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
     f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, &g_lateralOffsetRamp, NULL);
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);

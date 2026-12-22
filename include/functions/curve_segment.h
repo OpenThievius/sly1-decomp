@@ -9,12 +9,12 @@
 struct Mat3;
 struct Vec4;
 
-void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, s32 unused);
-void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue, f32 endSlope, f32* outValue, f32* outVel, f32* outAccel);
-void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* pos, Vec4* vel, Vec4* acc);
-void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin, s32 unused);
-void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count, Vec4* out, f32 start, f32 end);
-f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, f32 duration, f32 end);
-void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...);
+void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, f32* outAccel);
+void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue, f32 endSlope, f32* outValue, f32* outSlope, f32* outAccel);
+void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* outPos, Vec4* outVel, Vec4* outAccel);
+void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin, Vec4* outSpinAccel);
+void SampleHermiteSegment(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count, Vec4* out, f32 start, f32 end);
+f32 MeasureHermiteSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, f32 duration, f32 end);
+void FindShortestHermiteDuration(s32 segmentCount, ...);
 
 #endif

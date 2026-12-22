@@ -173,7 +173,7 @@ enum ScriptEnumKind {
     ENUM_OUTLINE_PULSE_PRESET = 0x40,               // the index of a color preset
     ENUM_BREAK_RADIUS_KIND = 0x42,         // BreakRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
-    ENUM_CURVE_OPEN_ENDS = 0x44,            // TargetCurve::openEnds
+    ENUM_CURVE_OPEN_ENDS = 0x44,            // SneakCurve::openEnds
     ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::turnAxisOverride
     ENUM_POOL_AIM_MODE = 0x46,              // ObjectPoolAimMode
     ENUM_STEP_SEQUENCE_STATE = 0x47,        // StepSequence::state
@@ -185,7 +185,7 @@ enum ScriptEnumKind {
     ENUM_HOVER_BLASTER_STATE = 0x4F,        // HoverBlasterState
     ENUM_TURRET_VAN_MODE = 0x50,            // TurretVan::turretMode
     ENUM_CAMERA_TARGET_MODE = 0x51,         // the modes on the camera's target controller stack
-    ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and PathMoveMode, the way along a path
+    ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and ClimbDrive, the way along a path
     ENUM_VEHICLE_MODE = 0x57,         // Vehicle::mode
     ENUM_VEHICLE_KIND = 0x58,         // Vehicle::kind
     ENUM_TRIGGER_MODE = 0x5B,                  // TriggerMode
@@ -2941,7 +2941,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, unusedProperty);
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, grabSound);
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, releaseSound);
-    FIELD_PROPERTY(ARG_FLOAT, HookSpot, linkOffset);
+    FIELD_PROPERTY(ARG_FLOAT, HookSpot, tipOvershoot);
     FIELD_PROPERTY(ARG_BOOL, HookSpot, isUnsafePlace);
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, maxHeightAbove);
 
@@ -3317,23 +3317,23 @@ void RegisterObjectProperties()
     PROPERTY_3(ARG_FLOAT, GET_FIELD(ConveyorBelt, speed), SET_FUNCTION(SetConveyorBeltSpeed),
         LOAD_FUNCTION(SetConveyorBeltSpeed));
 
-    // CLASS_TARGET_POINT
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, TargetPoint, circleRadius, 50.0f);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SNEAK_MODE, TargetPoint, sneakMode, PLAYER_CONTEXT_MODE_SNEAK);
-    FIELD_PROPERTY(ARG_BOOL, TargetPoint, sneakUsesCameraZone);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(TargetPoint, targetId));
-    FIELD_PROPERTY(ARG_BOOL, TargetPoint, revealsPlayer);
-    FIELD_PROPERTY(ARG_FLOAT, TargetPoint, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, TargetPoint, isUnsafePlace);
+    // CLASS_SNEAK_POINT
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SneakPoint, circleRadius, 50.0f);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SNEAK_MODE, SneakPoint, sneakMode, PLAYER_CONTEXT_MODE_SNEAK);
+    FIELD_PROPERTY(ARG_BOOL, SneakPoint, sneakUsesCameraZone);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(SneakPoint, cameraZoneId));
+    FIELD_PROPERTY(ARG_BOOL, SneakPoint, revealsPlayer);
+    FIELD_PROPERTY(ARG_FLOAT, SneakPoint, maxHeightAbove);
+    FIELD_PROPERTY(ARG_BOOL, SneakPoint, isUnsafePlace);
 
-    // CLASS_TARGET_CURVE
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SNEAK_MODE, TargetCurve, sneakMode, PLAYER_CONTEXT_MODE_SNEAK);
-    FIELD_PROPERTY(ARG_BOOL, TargetCurve, sneakUsesCameraZone);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(TargetCurve, targetId));
-    FIELD_PROPERTY(ARG_ENUM | ENUM_CURVE_OPEN_ENDS, TargetCurve, openEnds);
-    FIELD_PROPERTY(ARG_BOOL, TargetCurve, revealsPlayer);
-    FIELD_PROPERTY(ARG_FLOAT, TargetCurve, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, TargetCurve, isUnsafePlace);
+    // CLASS_SNEAK_CURVE
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SNEAK_MODE, SneakCurve, sneakMode, PLAYER_CONTEXT_MODE_SNEAK);
+    FIELD_PROPERTY(ARG_BOOL, SneakCurve, sneakUsesCameraZone);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(SneakCurve, cameraZoneId));
+    FIELD_PROPERTY(ARG_ENUM | ENUM_CURVE_OPEN_ENDS, SneakCurve, openEnds);
+    FIELD_PROPERTY(ARG_BOOL, SneakCurve, revealsPlayer);
+    FIELD_PROPERTY(ARG_FLOAT, SneakCurve, maxHeightAbove);
+    FIELD_PROPERTY(ARG_BOOL, SneakCurve, isUnsafePlace);
 
     // CLASS_BARREL
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Barrel, ringRadius, 50.0f);
@@ -3450,8 +3450,8 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, DropScriptPlayerFromHold, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, IgnoreScriptPlayerArgument, 1);
     FIELD_PROPERTY(ARG_BOOL, Player, trailEnabled);
-    PROPERTY_2(ARG_ENUM | ENUM_PATH_DIRECTION, GET_FIELD(Player, padSelectMode),
-        SET_FUNCTION(SetPlayerPadSelectMode));
+    PROPERTY_2(ARG_ENUM | ENUM_PATH_DIRECTION, GET_FIELD(Player, climbDrive),
+        SET_FUNCTION(SetPlayerClimbDrive));
     CALLABLE_PROPERTY(ARG_FUNCTION, GrabScriptPlayerClimbable, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptPlayerScripted, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptStunActive, 1);
@@ -3584,7 +3584,7 @@ void RegisterObjectProperties()
 
     // CLASS_LEAP_TARGET_POINT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, LeapTargetPoint, radius, 100.0f);
-    PROPERTY_2(ARG_ID, LOAD_FIELD(LeapTargetPoint, targetId), DEFAULT_INT(-1));
+    PROPERTY_2(ARG_ID, LOAD_FIELD(LeapTargetPoint, passThroughColliderId), DEFAULT_INT(-1));
 
     // CLASS_PATROL_STOP
     FIELD_PROPERTY(ARG_FLOAT, PatrolStop, stateDuration);

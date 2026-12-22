@@ -11,42 +11,42 @@ struct BufferedStream;
 struct Collider;
 struct Dart;
 struct PlacedObject;
-struct TargetCurve;
-struct TargetPoint;
+struct SneakCurve;
+struct SneakPoint;
 struct Vec4;
 
-void SetObjectListLinkOffsets();
-void ClearObjectLists();
-void InitTargetCurve(TargetCurve* self);
-void RegisterTargetCurve(TargetCurve* self);
-void UnregisterTargetCurve(TargetCurve* self);
-void PostLoadTargetCurve(TargetCurve* self);
-void CopyTargetCurve(TargetCurve* self, TargetCurve* src);
-void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length);
-void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* posOut, void* angleOut);
-void InitTargetPoint(TargetPoint* self);
-void RegisterTargetPoint(TargetPoint* self);
-void UnregisterTargetPoint(TargetPoint* self);
-void PostLoadTargetPoint(TargetPoint* self);
-void CopyTargetPoint(TargetPoint* self, TargetPoint* src);
-void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLength);
-void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut);
+void InitTargetLists();
+void ClearTargetLists();
+void InitSneakCurve(SneakCurve* self);
+void RegisterSneakCurve(SneakCurve* self);
+void UnregisterSneakCurve(SneakCurve* self);
+void PostLoadSneakCurve(SneakCurve* self);
+void CopySneakCurve(SneakCurve* self, SneakCurve* src);
+void PlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f32 length);
+void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos, f32* outHeading);
+void InitSneakPoint(SneakPoint* self);
+void RegisterSneakPoint(SneakPoint* self);
+void UnregisterSneakPoint(SneakPoint* self);
+void PostLoadSneakPoint(SneakPoint* self);
+void CopySneakPoint(SneakPoint* self, SneakPoint* src);
+void PlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f32 arcLength);
+void FindNearestPlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading);
 void InitBarrel(Barrel* self);
 void LoadBarrel(Barrel* self, BufferedStream* stream);
-void AddToBarrelList(Barrel* self);
-void RemoveFromBarrelList(Barrel* self);
-void CopyKeepingListLink(Barrel* self, Barrel* src);
+void RegisterBarrel(Barrel* self);
+void UnregisterBarrel(Barrel* self);
+void CopyBarrel(Barrel* self, Barrel* src);
 s32 TestBarrelIgnoresContact(Collider* self, Collider* other);
 void StepBarrel(Barrel* self, f32 dt);
-void SetBarrelHeldByPlayer(Barrel* self, s32 held);
+void SetBarrelOccupied(Barrel* self, s32 occupied);
 s32 CountDartsInBarrel(PlacedObject* self);
 Dart* FindEarliestDartInBarrel(PlacedObject* self);
-void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut);
+void FindNearestPlaceAroundBarrel(Barrel* self, Vec4* outPos, f32* outHeading);
 
 #include <base_object.h>
 
-extern ObjectList g_targetCurveList;
-extern ObjectList g_targetPointList;
+extern ObjectList g_sneakCurveList;
+extern ObjectList g_sneakPointList;
 extern ObjectList g_barrelList;
 
 #endif

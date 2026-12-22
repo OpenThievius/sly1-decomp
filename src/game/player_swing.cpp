@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
+// The player swinging on a hook (PLAYER_STATE_SWING): the pendulum, the stick's pushes and the pose that keeps
+// the cane on the hook; then the contacts that hold him to a spire or a rail.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -37,63 +39,62 @@
 #include "libm.h"
 #include "normalize.h"
 
-#define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
-#define LINK_STICK_TOWARD_ANGLE DEGREES_TO_RADIANS(60.0f)   // either side of the heading: a push toward
-#define LINK_STICK_AWAY_ANGLE DEGREES_TO_RADIANS(120.0f)    // beyond it: a push away
+// How far the cane's tip must leave a hook or climbable let go of before it can be caught again.
+#define RELEASED_GRAB_DISTANCE 50.0f
+#define SWING_STICK_DEAD_ZONE 0.3f          // Player::stickLevel above which the stick counts
+#define SWING_STICK_TOWARD_ANGLE DEGREES_TO_RADIANS(60.0f)   // either side of the heading: a push toward
+#define SWING_STICK_AWAY_ANGLE DEGREES_TO_RADIANS(120.0f)    // beyond it: a push away
 
-// The file's globals: the link's tuning constants.
-float g_linkAlongDrag = -0.25f;
-float g_linkSwingAcrossDrag = -2.5f;
-float g_linkRestAcrossDrag = -1.0f;
-float g_linkKickDuration = 0.25f;
-float g_linkKickAcceleration[] = {5.0f, 0.0f, 0.0f, 0.0f};
-float g_linkKickCurve[] = {0.5f, -0.01f, 0.0f, 0.0f};
-RampProfile g_linkLengthRamp = { 1000.0f, 0.0f, 0.25f, 5000.0f };
-float g_linkLengthMin = 75.0f;
-float g_linkLengthMax = 230.0f;
-float g_linkTurnRamp[] = {15.0f, 0.0f, 0.1f};
-float g_linkTowardHoldTime = 1.4f;
-float g_linkAwayHoldTime = 1.4f;
-float g_linkIdleDelay = 0.25f;
-float g_linkAlignedAngle = 0.1f;
-float g_linkMisalignedAngle = 0.4f;
-float g_linkSlowSpeed = 80.0f;
-float g_linkFastSpeed = 120.0f;
-RampProfile g_linkWeightRamp = { 1.0f, 0.0f, 0.1f, 0.0f };
-RampProfileHead g_linkBlendRamp = { 4.0f, 0.0f, 0.1f };
-float g_linkAngleScale = 1.7f;
-float g_linkAngleRateLimit = 3.0f;
-float g_linkPoseTiltA = 3.5f;
-float g_linkPoseTiltB = -1.7f;
-RampProfileHead g_linkPoseOffsetRamp = { 3000.0f, 1000.0f, 0.15f };
-RampProfileHead g_linkPoseRotationRamp = { 30.0f, 10.0f, 0.15f };
+// The swing: its drag along and across the hook's way, the pushes, and the length from the hook to Sly.
+f32 g_swingDrag = -0.25f;
+f32 g_swingSidewaysDragPushing = -2.5f;
+f32 g_swingSidewaysDrag = -1.0f;
+f32 g_swingPushDuration = 0.25f;
+f32 g_swingPushAcceleration[] = { 5.0f, 0.0f, 0.0f };
+f32 g_swingPushByPeakHeightCurve[] = { 0.5f, -0.01f, 0.0f };
+RampProfile g_swingLengthRamp = { 1000.0f, 0.0f, 0.25f, 5000.0f };
+f32 g_swingLengthMin = 75.0f;
+f32 g_swingLengthMax = 230.0f;
+f32 g_swingTurnRamp[] = { 15.0f, 0.0f, 0.1f };
+f32 g_swingTowardPushMaxTime = 1.4f;
+f32 g_swingAwayPushMaxTime = 1.4f;
+f32 g_swingPushReleaseDelay = 0.25f;
+f32 g_swingStillAngle = 0.1f;
+f32 g_swingResumeAngle = 0.4f;
+f32 g_swingStillSpeed = 80.0f;
+f32 g_swingResumeSpeed = 120.0f;
+RampProfile g_swingPushWeightRamp = { 1.0f, 0.0f, 0.1f, 0.0f };
+RampProfileHead g_swingTowardWeightRamp = { 4.0f, 0.0f, 0.1f };
+f32 g_swingClipAngleRange = 1.7f;
+f32 g_swingClipSpeedLimit = 3.0f;
+f32 g_swingArmRoll = 3.5f;
+f32 g_swingCaneRoll = -1.7f;
+RampProfileHead g_swingArmOffsetRamp = { 3000.0f, 1000.0f, 0.15f };
+RampProfileHead g_swingArmRotationRamp = { 30.0f, 10.0f, 0.15f };
 
-// Builds a combined blend animation of three entries from the record (the last weight starting at
-// 1) and gives it in *out if requested.
-void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimation** out)
+// Builds the blend of the swing's clips (SwingClip), all idle to begin with.
+void CreateSwingBlend(Collider* owner, BlendItemSlot* clips, BlendAnimation** out)
 {
     BlendAnimation* blend;
-    record[0].weight = 0.0f;
-    record[1].weight = 0.0f;
-    record[2].weight = 1.0f;
-    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, record, 0, NULL, NULL, &blend);
-    SetBlendItemWeights(blend, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, record);
+    clips[SWING_CLIP_TOWARD].weight = 0.0f;
+    clips[SWING_CLIP_AWAY].weight = 0.0f;
+    clips[SWING_CLIP_IDLE].weight = 1.0f;
+    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), PLAYER_SWING_CLIP_COUNT, clips, 0, NULL, NULL, &blend);
+    SetBlendItemWeights(blend, sizeof(BlendItemSlot), PLAYER_SWING_CLIP_COUNT, clips);
     if (out) {
         *out = blend;
     }
 }
 
-// The right-hand side of the link's system, read as components by index.
-struct __attribute__((aligned(16))) LinkVector {
+// A vector read by component.
+struct __attribute__((aligned(16))) VectorComponents {
     f32 v[4];
 };
 
-// Works out the impulse at point (the hook) that gives the player and the body the hook hangs from
-// the relative acceleration target: for each axis it measures how the point's velocity on each
-// changes per unit impulse (mass, inverse inertia; the anchor body's impulse the other way), then
-// factors and solves the 3 by 3 system. Each body's velocity and spin change go to out, in its
-// parent's frame.
-void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const LinkVector* target, ImpulseRow* out)
+// Shares the swing's acceleration at the hook (point) between the player and the body the hook hangs from:
+// works out how the relative velocity there answers a unit impulse along each axis, solves for the impulse
+// that gives target, and writes each body's linear and angular acceleration to out, in its parent's frame.
+void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const VectorComponents* target, ImpulseRow* out)
 {
     PlacedObject* bodies[2];
     Vec4 points[2];
@@ -110,7 +111,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     f32 impulse[3];
     s32 bodyIndex;
     s32 axisIndex;
-    s32 flipped = 1;    // the object whose impulse is turned the other way
+    s32 opposite = 1;   // the body that takes the impulse the other way
 
     bodies[0] = playerBody;
     bodies[1] = anchorBody;
@@ -120,7 +121,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
         for (bodyIndex = 0; bodyIndex < 2; bodyIndex++) {
             Collider* body = (Collider*)bodies[bodyIndex];
             axis = g_identityMatrix.r[axisIndex];
-            if (bodyIndex == flipped) {
+            if (bodyIndex == opposite) {
                 Vu0::Q(axis) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
             }
             Vu0::Vec pointPos = Vu0::Vec::Of(points[bodyIndex]);
@@ -169,9 +170,8 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     }
 }
 
-// Places the player swinging on the hook he is bound to: the anchor's frame and motion, the swing's
-// turning about the anchor eased and damped (kicked by a push), its length kept, and the
-// acceleration that gives it, handed to the link's system when there is one.
+// Steps the swing: a pendulum about the hook, with drag, the push of the stick and a length that eases to
+// the arm's and cane's reach. Leaves the acceleration that follows it in swingResponses.
 void SwingPlayerOnHook(Player* self)
 {
     Vec4 anchorPos;
@@ -184,9 +184,8 @@ void SwingPlayerOnHook(Player* self)
     Vec4 along;
     Vec4 swingNormal;
     Vec4 swingRate;
-    HookSpot* anchor = self->swingHook;
-    // The swing now: the player's way from the anchor, his speed across it, and gravity's turn.
-    GetObjectWorldPosition(anchor, &anchorPos);
+    // The swing as turning rates about the hook: his own motion's, and what gravity adds in a second.
+    GetObjectWorldPosition(self->swingHook, &anchorPos);
     GetObjectWorldRotation(self->swingHook, &anchorRot);
     ComputeObjectMotionInFrame(self->swingHook->parent, NULL, &anchorPos, &anchorMotion, NULL, NULL, NULL);
     Vu0::Q(offset) = Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(anchorPos));
@@ -198,19 +197,19 @@ void SwingPlayerOnHook(Player* self)
     Vu0::Set(swingRate, Vu0::MulX(swingAxis, Vu0::Vec::Scalar(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(across))) / dist)).q);
     Vu0::Vec gravity = Vu0::Vec::Of(self->gravity);
     Vu0::Vec gravityAcross = Vu0::Sub(gravity, Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Dot(gravity, Vu0::Vec::Of(dir))));
-    Vec4 result;    // gravity across the rope; at the end, the acceleration handed on
+    Vec4 result;    // gravity across the way to him, then the acceleration to give him
     Vu0::Set(result, gravityAcross.q);
     Vu0::Vec gravityAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), gravityAcross), Vu0::Vec::Of(g_unitYVector));
     Vec4 gravityNormal;
     Vu0::Set(gravityNormal, gravityAxis.q);
     Vec4 gravityRate;
     Vu0::Set(gravityRate, Vu0::MulX(gravityAxis, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(result))) / dist)).q);
-    // Damp the turning (less across the hook while pushing), and kick it at the start of a push.
+    // Drag, then a kick at the start of a push.
     f32 acrossDrag;
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-        acrossDrag = g_linkSwingAcrossDrag;
+        acrossDrag = g_swingSidewaysDragPushing;
     } else {
-        acrossDrag = g_linkRestAcrossDrag;
+        acrossDrag = g_swingSidewaysDrag;
     }
     Vec4 turnRate;
     Vec4 turnAlong;
@@ -218,28 +217,29 @@ void SwingPlayerOnHook(Player* self)
     Vu0::Q(turnRate) = Vu0::MulAddX(Vu0::Q(swingRate), Vu0::Q(gravityRate), Vu0::ScalarAt(ClockDt(&g_gameClock)));
     SplitVectorAlongAxis(&turnRate, &anchorRot.r[1], &turnAlong, &turnAcross);
     f32 dt = ClockDt(&g_gameClock);
-    Vu0::Q(turnRate) = Vu0::MulXSum(Vu0::Q(turnAlong), Vu0::Scalar(g_linkAlongDrag * dt + 1.0f), Vu0::Q(turnAcross), Vu0::Scalar(acrossDrag * dt + 1.0f));
+    Vu0::Q(turnRate) = Vu0::MulXSum(Vu0::Q(turnAlong), Vu0::Scalar(g_swingDrag * dt + 1.0f), Vu0::Q(turnAcross), Vu0::Scalar(acrossDrag * dt + 1.0f));
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-        if (ClockTime(&g_gameClock) - self->subStateStartTime < g_linkKickDuration) {
-            f32 push = dt * g_linkKickAcceleration[0];
+        if (ClockTime(&g_gameClock) - self->subStateStartTime < g_swingPushDuration) {
+            f32 push = dt * g_swingPushAcceleration[0];
             if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
                 push = -push;
             }
-            if (self->linkReversed != 0) {
+            if (self->swingReversed != 0) {
                 push = -push;
             }
             f32 acrossSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(across)));
             f32 fallAccel = -self->gravity.z;
-            f32 kickTime = (fallAccel * offset.z + acrossSpeed * (acrossSpeed * 0.5f)) / fallAccel;
-            push *= g_unitRange.Limit(g_linkKickCurve[0] + kickTime * (g_linkKickCurve[1] + kickTime * g_linkKickCurve[2]));
+            // How high above the hook the swing would rise from here: the push fades near the top.
+            f32 peakHeight = (fallAccel * offset.z + acrossSpeed * (acrossSpeed * 0.5f)) / fallAccel;
+            push *= g_unitRange.Limit(EvaluateQuadratic(g_swingPushByPeakHeightCurve, peakHeight));
             Vu0::Q(turnRate) = Vu0::MulAddX(Vu0::Q(turnRate), Vu0::Q(anchorRot.r[1]), Vu0::Scalar(push));
         }
     }
-    // Keep the rope's length, easing it toward the hook's reach.
+    // Ease the length, and keep the speed as it changes: a shorter swing turns faster.
     f32 lengthRate;
-    f32 length = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->swingHook->linkOffset, ClockDt(&g_gameClock), &g_linkLengthRamp, &lengthRate);
-    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar(MinF(g_linkLengthMax, dist) / MaxF(g_linkLengthMin, length)));
-    // The anchor's velocity, with its springs' pull when it hangs from a link system.
+    f32 length = ApproachValueClampingVelocity(dist, speed, g_swingLengthMax - self->swingHook->tipOvershoot, ClockDt(&g_gameClock), &g_swingLengthRamp, &lengthRate);
+    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar(MinF(g_swingLengthMax, dist) / MaxF(g_swingLengthMin, length)));
+    // The hook's velocity next step, with the pull of the springs its body hangs from.
     Vec4 anchorVel;
     Vec4 springLinear;
     Vec4 springAngular;
@@ -270,11 +270,10 @@ void SwingPlayerOnHook(Player* self)
     } else {
         anchorVel = anchorMotion;
     }
-    // The next point on the swing, and the acceleration that takes the player there.
+    // Turn on by the mean of the old and new rates; the acceleration takes him to the velocity he has there.
     Vec4 nextPos;
     Vec4 nextVel;
     Mat3 stepRot;
-    // The half step's turn
     Vu0::Q(springLinear) = Vu0::MulX(Vu0::Add(Vu0::Q(swingRate), Vu0::Q(turnRate)), Vu0::Scalar(ClockDt(&g_gameClock) * 0.5f));
     BuildRotationFromVector(&springLinear, &stepRot);
     u128 nextDir = Vu0::Rotate(stepRot, Vu0::Q(dir));
@@ -283,15 +282,14 @@ void SwingPlayerOnHook(Player* self)
     Vu0::Set(result, Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity)));
     Vu0::Q(springAngular) = nextDir;
     if (self->hookAttachment) {
-        SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (ImpulseRow*)&self->linkAcceleration);
+        SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const VectorComponents*)&result, self->swingResponses);
     } else {
-        self->linkAcceleration = result;
+        self->swingResponses[0].linear = result;
     }
 }
 
-// Turns the player toward its bound object: adds the collider force, builds the rotation from the z
-// axis to the direction of the object and spins it by the player's heading, and turns the collider
-// toward it with the link turn ramp.
+// Applies the swing's acceleration to the player and turns him so that he hangs from the hook, facing his
+// heading.
 void TurnPlayerTowardHook(Player* self)
 {
     Vec4 anchorPos;
@@ -299,26 +297,24 @@ void TurnPlayerTowardHook(Player* self)
     Mat3 lean;
     Mat3 heading;
     Mat3 target;
-    AddColliderForce(self, &self->linkAcceleration);
+    AddColliderForce(self, &self->swingResponses[0].linear);
     GetObjectWorldPosition(self->swingHook, &anchorPos);
     Vu0::Q(toAnchor) = Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos));
     BuildShortestArcRotation(&g_unitZVector, &toAnchor, &lean);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &heading);
     MulRotation(&target, lean, heading);
-    TurnColliderTowardRotation(self, g_gameClock.dt, &target, g_linkTurnRamp);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &target, g_swingTurnRamp);
 }
 
-// Passes the reaction of the hook's swing (Player::linkForce and linkTorque, from
-// SolveHookSwingImpulse) on to the body the hook hangs from.
+// Applies the swing's pull to the body the hook hangs from.
 void ApplySwingToHookBody(Player* self)
 {
-    AddColliderForce(self->hookAttachment->target, &self->linkForce);
-    AddColliderTorque(self->hookAttachment->target, &self->linkTorque);
+    AddColliderForce(self->hookAttachment->target, &self->swingResponses[1].linear);
+    AddColliderTorque(self->hookAttachment->target, &self->swingResponses[1].angular);
 }
 
-// Per-frame control of the player swinging on a hook: takes the hook's heading (reversed when
-// linkReversed), compares the camera-relative stick with it to see whether he pushes toward or away
-// from it, picks the swing sub-state, swings him (SwingPlayerOnHook) and seeks the swing clip.
+// The player's control while he swings: the stick within 60 degrees of his heading pushes the swing one
+// way, beyond 120 the other.
 void ControlPlayerOnHook(Player* self, PadRecord* pad)
 {
     Vec4 anchorPos;
@@ -329,43 +325,41 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     s32 toward = 0;
     s32 away = 0;
     GetHookHeading(self, &self->heading);
-    if (self->linkReversed != 0) {
+    if (self->swingReversed != 0) {
         self->heading = WrapAngle(self->heading + PI);
     }
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
-    // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
-    if (self->stickLevel > LINK_STICK_DEAD_ZONE) {
+    if (self->stickLevel > SWING_STICK_DEAD_ZONE) {
         f32 stickAngle = fabsf(stickOffset);
-        if (stickAngle < LINK_STICK_TOWARD_ANGLE) {
+        if (stickAngle < SWING_STICK_TOWARD_ANGLE) {
             toward = 1;
-            self->linkPushTime = g_gameTime;
-        } else if (stickAngle > LINK_STICK_AWAY_ANGLE) {
+            self->swingPushTime = g_gameTime;
+        } else if (stickAngle > SWING_STICK_AWAY_ANGLE) {
             away = 1;
-            self->linkPushTime = g_gameTime;
+            self->swingPushTime = g_gameTime;
         }
     } else {
-        self->linkReturnState = -1;
+        self->swingSpentPush = -1;
     }
     GetObjectWorldPosition(self->swingHook, &anchorPos);
     Vu0::Set(toAnchor, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos)), Vu0::Q(g_unitZVector)));
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingRot);
     Vu0::Q(localDir) = Vu0::RotateTransposed(headingRot, Vu0::Q(toAnchor));
     f32 swingAngle = WrapAngle(ArctangentOfRatio(localDir.z, localDir.x) - HALF_PI);
-    // The swing sub-state: pushing toward or away, swinging, and hanging still once aligned under
-    // the hook and slow; holding a push long enough lets it swing, and the push it came from is
-    // not taken again until the stick is let go.
+    // A push ends when the stick is let go, or once it has been held for a whole swing; the same way is not
+    // pushed again (swingSpentPush) until the stick is let go. Below the hook and slow, he hangs still.
     s32 subState = self->subState;
     switch (subState) {
     case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
         if (away) {
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
         } else if (toward) {
-            if (g_linkTowardHoldTime < g_gameTime - self->subStateStartTime) {
-                self->linkReturnState = subState;
+            if (g_swingTowardPushMaxTime < g_gameTime - self->subStateStartTime) {
+                self->swingSpentPush = subState;
                 subState = PLAYER_SUBSTATE_SWING;
             }
-        } else if (g_linkIdleDelay < g_gameTime - self->linkPushTime) {
+        } else if (g_swingPushReleaseDelay < g_gameTime - self->swingPushTime) {
             subState = PLAYER_SUBSTATE_SWING;
         }
         break;
@@ -373,37 +367,37 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         if (toward) {
             subState = PLAYER_SUBSTATE_SWING_PUSH_TOWARD;
         } else if (away) {
-            if (g_linkAwayHoldTime < g_gameTime - self->subStateStartTime) {
-                self->linkReturnState = subState;
+            if (g_swingAwayPushMaxTime < g_gameTime - self->subStateStartTime) {
+                self->swingSpentPush = subState;
                 subState = PLAYER_SUBSTATE_SWING;
             }
-        } else if (g_linkIdleDelay < g_gameTime - self->linkPushTime) {
+        } else if (g_swingPushReleaseDelay < g_gameTime - self->swingPushTime) {
             subState = PLAYER_SUBSTATE_SWING;
         }
         break;
     case PLAYER_SUBSTATE_SWING:
-        if (toward && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
-            self->linkReturnState = -1;
+        if (toward && self->swingSpentPush != PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
+            self->swingSpentPush = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_TOWARD;
-        } else if (away && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-            self->linkReturnState = -1;
+        } else if (away && self->swingSpentPush != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
+            self->swingSpentPush = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
-        } else if (fabsf(swingAngle) < g_linkAlignedAngle) {
-            s32 slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < g_linkSlowSpeed;
+        } else if (fabsf(swingAngle) < g_swingStillAngle) {
+            s32 slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < g_swingStillSpeed;
             if (slow) {
                 subState = PLAYER_SUBSTATE_SWING_HANG_STILL;
             }
         }
         break;
     case PLAYER_SUBSTATE_SWING_HANG_STILL:
-        if (toward && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
-            self->linkReturnState = -1;
+        if (toward && self->swingSpentPush != PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
+            self->swingSpentPush = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_TOWARD;
-        } else if (away && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-            self->linkReturnState = -1;
+        } else if (away && self->swingSpentPush != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
+            self->swingSpentPush = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
-        } else if (fabsf(swingAngle) > g_linkMisalignedAngle) {
-            s32 fast = g_linkFastSpeed < Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
+        } else if (fabsf(swingAngle) > g_swingResumeAngle) {
+            s32 fast = g_swingResumeSpeed < Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
             if (fast) {
                 subState = PLAYER_SUBSTATE_SWING;
             }
@@ -415,12 +409,12 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     if (self->hookAttachment) {
         ResetRootRestFrames(self->hookAttachment->target);
     }
-    // Blend the push and idle animations, and play the swing animation at the swing's angle.
-    f32 moveTarget;
-    f32 towardTarget;
+    // Blend the push and idle clips, and move the clip to the swing's angle.
     if (self->subState == PLAYER_SUBSTATE_SWING_HANG_STILL) {
         return;
     }
+    f32 moveTarget;
+    f32 towardTarget;
     switch (self->subState) {
     case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
         moveTarget = towardTarget = 1.0f;
@@ -431,24 +425,20 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         break;
     case PLAYER_SUBSTATE_SWING:
         moveTarget = 0.0f;
-        towardTarget = (self->linkTowardRamp > 0.5f) ? 1.0f : 0.0f;
+        towardTarget = (self->swingTowardWeight > 0.5f) ? 1.0f : 0.0f;
         break;
     }
-    self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, moveTarget, g_gameClock.dt, &g_linkWeightRamp.ramp, NULL);
-    f32 towardWeight = ApproachValueWithRamp(self->linkTowardRamp, towardTarget, g_gameClock.dt, &g_linkBlendRamp, NULL);
-    self->linkTowardRamp = towardWeight;
-    f32 moveWeight = self->linkMoveRamp;
-    self->linkBlendItems[0].weight = moveWeight * towardWeight;
-    self->linkBlendItems[1].weight = moveWeight * (1.0f - towardWeight);
-    self->linkBlendItems[2].weight = 1.0f - moveWeight;
-    SetBlendItemWeights(self->linkBlend, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, self->linkBlendItems);
-    f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
-    self->stateAnimPlayer->speed = ClampToMagnitude((self->linkBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_linkAngleRateLimit);
+    self->swingPushWeight = ApproachValueWithRamp(self->swingPushWeight, moveTarget, g_gameClock.dt, &g_swingPushWeightRamp.ramp, NULL);
+    self->swingTowardWeight = ApproachValueWithRamp(self->swingTowardWeight, towardTarget, g_gameClock.dt, &g_swingTowardWeightRamp, NULL);
+    self->swingClips[SWING_CLIP_TOWARD].weight = self->swingPushWeight * self->swingTowardWeight;
+    self->swingClips[SWING_CLIP_AWAY].weight = self->swingPushWeight * (1.0f - self->swingTowardWeight);
+    self->swingClips[SWING_CLIP_IDLE].weight = 1.0f - self->swingPushWeight;
+    SetBlendItemWeights(self->swingBlend, sizeof(BlendItemSlot), PLAYER_SWING_CLIP_COUNT, self->swingClips);
+    f32 swingPhase = ClampBetween(swingAngle / g_swingClipAngleRange, -1.0f, 1.0f);
+    self->stateAnimPlayer->speed = ClampToMagnitude((self->swingBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_swingClipSpeedLimit);
 }
 
-// Forgets the hook just let go once the cane's tip is more than 50 from it, so that it can be
-// caught again; with no hook remembered, forgets the climbable just let go once its point nearest
-// the cane's tip lies more than 50 from the origin of its frame (no distance to the tip is taken).
+// Lets the hook or climbable just let go of be caught again once the cane has left it.
 void ForgetReleasedGrabTargets(Player* self)
 {
     Vec4 hookPos;
@@ -456,49 +446,41 @@ void ForgetReleasedGrabTargets(Player* self)
     HookSpot* hook = self->releasedHook;
     if (hook) {
         TransformPointBetweenFrames(hook->parent, NULL, &hook->pos, &hookPos);
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->caneTip->worldPos), Vu0::Q(hookPos)))) > 50.0f) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->caneTip->worldPos), Vu0::Q(hookPos)))) > RELEASED_GRAB_DISTANCE) {
             self->releasedHook = NULL;
             self->stateBits = 0;
         }
     } else if (self->releasedClimbable) {
         TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &hookPos);
         PathCurve* curve = self->releasedClimbable->curve;
-        void (*findNearest)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
-        if (findNearest) {
-            findNearest(curve, self->releasedClimbablePos, &hookPos, NULL, &nearest, NULL, NULL, &self->releasedClimbablePos);
+        if (curve->vt->findNearestNearLength) {
+            curve->vt->findNearestNearLength(curve, &hookPos, self->releasedClimbablePos, NULL, &nearest, NULL, NULL, &self->releasedClimbablePos);
         }
-        // The squared distance against 50 squared
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > 2500.0f) {
+        // Bug: measures how far the point is from the climbable's origin, not from the cane's tip.
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > RELEASED_GRAB_DISTANCE * RELEASED_GRAB_DISTANCE) {
             self->releasedClimbable = NULL;
         }
     }
 }
 
-// Holds or lets go of the collider's contact with the collider owning node (the first of node and
-// its parents of a collider class), while that one is attached: forced on when hold is set,
-// unforced otherwise.
+// Forces the contact between the collider and the one that carries node, or stops forcing it.
 void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
 {
     BaseObject* owner = node;
-    while (owner) {
-        if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            break;
-        }
+    while (owner && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         owner = owner->parent;
     }
     if (owner && IsObjectAttached(owner)) {
         SetContactPairFlags(self->world, self->contacts,
-                            ((Collider*)((PlacedObject*)owner)->root)->contacts,
-                            hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
+                            ((Collider*)((Collider*)owner)->root)->contacts,
+                            hold ? CONTACT_PAIR_FORCED : 0, hold ? 0 : CONTACT_PAIR_FORCED);
     }
     self->stateBits = 0;
 }
 
-// Adds the player's contacts with the collider owning node, along the axes of a frame whose x is
-// axis (the world's axes without one), at offset: an axis whose PLAYER_CONTACT_HOLD_* bit is set
-// gets a two-sided contact; one whose PLAYER_CONTACT_FLOOR_* bit is set gets a one-sided contact when
-// the player is at or below origin along it. They join the contact row of that collider's root (or
-// the player's extra contacts). When node is no longer attached the player falls instead.
+// Holds the player to the collider that carries node: a contact at offset for each axis that
+// PlayerContactAxes flags ask for, against the plane through origin. The axes are the world's, or a frame
+// with x along axis. The player falls when node is no longer attached.
 void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset)
 {
     Vec4 fromOrigin;
@@ -514,13 +496,13 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     while (owner && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         owner = owner->parent;
     }
-    // The list the contacts join: the row of the owner's root body, else the extra contacts
+    // The contacts join the row of the owner's root, or the player's extra contacts.
     BodyContact** last;
     BodyContact** head;
     if (owner) {
         ContactRow* row = self->contacts->head;
-        void* root = ((PlacedObject*)owner)->root;
-        while (row && (void*)row->other != root) {
+        PlacedObject* root = ((Collider*)owner)->root;
+        while (row && row->other != root) {
             row = row->next;
         }
         head = &row->head;
@@ -534,8 +516,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     } else {
         frame = g_identityMatrix;
     }
-    // Where the player stands from origin, in the frame
-    Vu0::Q(fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*offset), Vu0::Q(self->pathPoseOffset)), Vu0::Q(*origin));
+    Vu0::Q(fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*offset), Vu0::Q(self->climbPoseOffset)), Vu0::Q(*origin));
     Vu0::Q(fromOrigin) = Vu0::RotateTransposed(frame, Vu0::Q(fromOrigin));
     if (holdX != 0 || ((flags & PLAYER_CONTACT_FLOOR_X) != 0 && fromOrigin.x < 0.0001f)) {
         CreatePooledContact(self, (Collider*)owner, offset, &frame.r[0], fromOrigin.x, holdX != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, NULL, NULL, head);
@@ -543,15 +524,14 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     if (holdY != 0 || ((flags & PLAYER_CONTACT_FLOOR_Y) != 0 && fromOrigin.y < 0.0001f)) {
         CreatePooledContact(self, (Collider*)owner, offset, &frame.r[1], fromOrigin.y, holdY != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, NULL, NULL, head);
     }
-    // A one-sided contact along z is the player's ground contact (probeVertex)
+    // A floor along z is the player's ground, which the probe vertex marks.
     if (holdZ != 0 || ((flags & PLAYER_CONTACT_FLOOR_Z) != 0 && fromOrigin.z < 0.0001f)) {
         CreatePooledContact(self, (Collider*)owner, offset, &frame.r[2], fromOrigin.z, holdZ != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, holdZ != 0 ? NULL : self->probeVertex, NULL, head);
     }
     *last = *head;
 }
 
-// Gives the heading, as an angle in the x/y plane, of the bound hook's first axis in the world
-// frame: the way the swing faces.
+// The heading of the hook the player hangs from: that of its x axis.
 void GetHookHeading(Player* self, f32* heading)
 {
     Vec4 axis;
@@ -560,10 +540,8 @@ void GetHookHeading(Player* self, f32* heading)
     *heading = ArctangentOfRatio(axis.y, axis.x);
 }
 
-// Works out where the cane arm must be so the cane's tip reaches the hook while swinging, all in
-// the player's frame: the arm's rotation turns x toward the hook from the part the arm hangs from,
-// tilted by g_linkPoseTiltA; the cane's is a tilt of g_linkPoseTiltB; the arm's position puts the
-// cane tip on the hook's point pushed linkOffset further along that line.
+// The pose that keeps the cane's tip on the hook, in the player's frame: the arm points from where it hangs
+// to the hook, and is moved so that the tip reaches tipOvershoot past it.
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
 {
     Vec4 hookPoint;
@@ -571,20 +549,20 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Vec4 gap;
     Mat3 arc;
     Mat3 tilt;
-    Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
-    HookSpot* source = self->swingHook;
+    Vec4 lastPoint;
+    HookSpot* hook = self->swingHook;
     PlacedObject* held = self->rightHand->linkRecord->upperSegment;
-    TransformPointBetweenFrames(source->parent, self, &source->pos, &hookPoint);
+    TransformPointBetweenFrames(hook->parent, self, &hook->pos, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);
     u128 hookAt = Vu0::Q(hookPoint);
-    u128 reach = Vu0::FromFloatAt(self->swingHook->linkOffset);
+    u128 reach = Vu0::FromFloatAt(self->swingHook->tipOvershoot);
     Vu0::Q(lastPoint) = reach;
     Vu0::Q(hookPoint) = Vu0::MulAddX(hookAt, Vu0::NormalizeOr(Vu0::Q(gap), Vu0::Q(g_zeroVector)), reach);
-    BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltA, &tilt);
+    BuildAxisAngleMatrix(&g_unitXVector, g_swingArmRoll, &tilt);
     MulRotation(armRot, arc, tilt);
-    BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltB, caneRot);
+    BuildAxisAngleMatrix(&g_unitXVector, g_swingCaneRoll, caneRot);
     u128 turned = Vu0::Rotate(*caneRot, Vu0::Q(self->caneTip->pos));
     u128 caneTipInArm = Vu0::Add(Vu0::Q(self->cane->pos), turned);
     u128 tipFromArm = Vu0::Rotate(*armRot, caneTipInArm);
@@ -594,8 +572,8 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Vu0::Q(*armPos) = Vu0::Add(Vu0::Q(arm->pos), Vu0::Sub(Vu0::Q(hookPoint), tipPos));
 }
 
-// obj's rotation = a times b.
-static inline void MulRotationInto(StoredPoseSource* obj, const Mat3& a, const Mat3& b)
+// Sets a pose's rotation to a times b.
+static inline void SetPoseRotation(StoredPoseSource* pose, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
     Vec4 x;
@@ -607,30 +585,27 @@ static inline void MulRotationInto(StoredPoseSource* obj, const Mat3& a, const M
     r.r[1] = y;
     Vu0::Q(z) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
     r.r[2] = z;
-    obj->rot = r;
+    pose->rot = r;
 }
 
-// Per-frame update of the player's link attachments: eases their offset and two rotations back
-// toward zero and identity, applies them on top of the pose from ComputeHookArmPose, and applies
-// both attachments.
+// Poses the arm and the cane on the hook, easing out the difference from the pose he caught it in.
 void UpdateHookArmPose(Player* self)
 {
     Vec4 armPos;
     Mat3 armRot;
     Mat3 caneRot;
     ComputeHookArmPose(self, &armPos, &armRot, &caneRot);
-    Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_linkPoseOffsetRamp, NULL);
-    ApproachRotationWithRamp(&self->linkArmRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
-    ApproachRotationWithRamp(&self->linkCaneRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
-    Vu0::Q(self->hookHandPose->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
-    MulRotationInto(self->hookHandPose, self->linkArmRotation, armRot);
-    MulRotationInto(self->hookCanePose, self->linkCaneRotation, caneRot);
+    Vu0::Q(self->swingArmOffset) = ApproachPointWithRamp(Vu0::Q(self->swingArmOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_swingArmOffsetRamp, NULL);
+    ApproachRotationWithRamp(&self->swingArmRotation, &g_identityMatrix, &g_swingArmRotationRamp, g_gameClock.dt, &self->swingArmRotation, NULL);
+    ApproachRotationWithRamp(&self->swingCaneRotation, &g_identityMatrix, &g_swingArmRotationRamp, g_gameClock.dt, &self->swingCaneRotation, NULL);
+    Vu0::Q(self->hookHandPose->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->swingArmOffset));
+    SetPoseRotation(self->hookHandPose, self->swingArmRotation, armRot);
+    SetPoseRotation(self->hookCanePose, self->swingCaneRotation, caneRot);
     ApplyPoseSource(self->hookHandPose, 1);
     ApplyPoseSource(self->hookCanePose, 1);
 }
 
-// Gives the player's rotation (and spin) at time: while swinging (PLAYER_STATE_SWING) as a plain
-// placed object's, else as a turning collider's.
+// The player's rotation at a time, which the swing leaves to his own motion.
 void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
 {
     if (self->state == PLAYER_STATE_SWING) {

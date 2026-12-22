@@ -934,7 +934,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
         if (pick == 0) {
             break;
         }
-        SnapPointToOwnerGraph(self->pathGraph, &self->worldPos, &step);
+        SnapPointToPointGraphObject(self->pathGraph, &self->worldPos, &step);
         SetAgentGoalPoint(self, &step);
         break;
     default:

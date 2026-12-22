@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x50-byte transform BuildPlacedObjectTransform makes (UnregisterTargetPoint's callers scale
+// The 0x50-byte transform BuildPlacedObjectTransform makes (UnregisterSneakPoint's callers scale
 // it before ApplyPlacedObjectTransform and DrawCollider draw with it): a 4x4 matrix, then the two
 // fades a part is drawn with (outerFade, innerFade), alpha factors that the distance fades
 // (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply (the outer one

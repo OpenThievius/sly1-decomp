@@ -446,7 +446,7 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
     if (curve->vt->findNearestNearLength) {
-        curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
+        curve->vt->findNearestNearLength(curve, &local, *curvePos, NULL, &onCurve, NULL, NULL, curvePos);
     }
     TransformPointBetweenFrames(path->parent, self, &onCurve, &targetPoint);
     FindNearestAcceptedPointOnSegment(grid, &targetPoint, &aimPoint, &cell, &dist);

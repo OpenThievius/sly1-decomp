@@ -177,7 +177,7 @@ typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
 typedef void (*PathFill)(PathCurve* self);
 typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir,
     f32* outTime, f32* outLength);
-typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos,
+typedef void (*PathNearestFrom)(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor, Vec4* outPos,
     Vec4* outDir, f32* outTime, f32* outLength);
 
 #include "functions/pause_menu.h"
@@ -284,24 +284,24 @@ extern const ColliderDescriptor g_colliderClass = {
 };
 extern const PathCurveVt g_pathCurveMethods = {
     NULL, NULL, NULL, NULL,
-    NULL, (PathArcAt)GetBaseCurveLengthAtTime, (PathArcAt)GetBaseCurveTimeAtLength, GetPathCurveEndTime,
+    NULL, GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength, GetPathCurveEndTime,
     GetPathCurveEndLength, NULL, NULL, NULL,
     NULL, NULL,
 };
 extern const PathCurveVt g_polylinePathCurveMethods = {
-    ReadPathCurve, SamplePathCurveAtTime, SamplePathCurveAtLength, DrawPathCurveSegment,
-    TransformPathCurvePoints, GetPathCurveLengthAtTime, GetPathCurveTimeAtLength, GetPathCurveEndTime,
-    GetPathCurveEndLength, FillPathCurveLengths, FindPathCurveNearestPoint, ProjectOntoPathCurveNearTime,
-    ProjectOntoPathCurveNearLength, NULL,
+    ReadPolyline, SamplePolylineAtTime, SamplePolylineAtLength, DrawPolylineSegment,
+    TransformPolylinePoints, GetPolylineLengthAtTime, GetPolylineTimeAtLength, GetPathCurveEndTime,
+    GetPathCurveEndLength, FillPolylineLengths, FindPolylineNearestPoint, FindPolylineNearestPointNearTime,
+    FindPolylineNearestPointNearLength, NULL,
 };
 extern const PathCurveVt g_splinePathCurveMethods = {
-    (PathLoad)ReadSplinePathCurve, (PathSample)SampleSplinePathAtTime,
-    (PathSample)SampleSplinePathAtLength, (PathDraw)DrawSplinePathSegment,
-    (PathTransform)TransformSplinePathPoints, (PathArcAt)GetSplineLengthAtTime,
+    (PathLoad)ReadSpline, (PathSample)SampleSplineAtTime,
+    (PathSample)SampleSplineAtLength, (PathDraw)DrawSplineSegment,
+    (PathTransform)TransformSplinePoints, (PathArcAt)GetSplineLengthAtTime,
     (PathArcAt)GetSplineTimeAtLength, GetPathCurveEndTime,
-    GetPathCurveEndLength, (PathFill)FillSplinePathLengths,
-    (PathNearest)FindSplinePathNearestPoint, (PathNearestFrom)FindSplinePathNearestTime,
-    (PathNearestFrom)ProjectOntoSplinePathNearLength, NULL,
+    GetPathCurveEndLength, (PathFill)FillSplineLengths,
+    (PathNearest)FindSplineNearestPoint, (PathNearestFrom)FindSplineNearestPointNearTime,
+    (PathNearestFrom)FindSplineNearestPointNearLength, NULL,
 };
 extern const BaseObjectDescriptor g_pathCurveObjectClass = {
     { &g_objectClass.head, CLASS_PATH_CURVE_OBJECT }, 0, sizeof(PathCurveObject),
@@ -1481,22 +1481,22 @@ extern const PlacedObjectDescriptor g_stepSequenceClass = {
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActivePoseSources,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
-extern const BaseObjectDescriptor g_targetCurveClass = {
-    { &g_pathCurveObjectClass.head, CLASS_TARGET_CURVE }, 0, sizeof(TargetCurve),
-    (ObjectFn)InitTargetCurve, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
-    AttachObject, DetachObject, (ObjectFn)RegisterTargetCurve, (ObjectFn)UnregisterTargetCurve,
-    CloneObject, (ObjectPairFn)CopyTargetCurve, (ObjectLoadFn)LoadPathCurveObject, NULL,
-    NULL, NULL, SendObjectNotification, (ObjectFn)PostLoadTargetCurve,
+extern const BaseObjectDescriptor g_sneakCurveClass = {
+    { &g_pathCurveObjectClass.head, CLASS_SNEAK_CURVE }, 0, sizeof(SneakCurve),
+    (ObjectFn)InitSneakCurve, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
+    AttachObject, DetachObject, (ObjectFn)RegisterSneakCurve, (ObjectFn)UnregisterSneakCurve,
+    CloneObject, (ObjectPairFn)CopySneakCurve, (ObjectLoadFn)LoadPathCurveObject, NULL,
+    NULL, NULL, SendObjectNotification, (ObjectFn)PostLoadSneakCurve,
     StartObject, NULL, NULL, NULL,
     NULL, (ObjectPairFn)ReparentPathCurveObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const BaseObjectDescriptor g_targetPointClass = {
-    { &g_pointObjectClass.head, CLASS_TARGET_POINT }, 0, sizeof(TargetPoint),
-    (ObjectFn)InitTargetPoint, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
-    AttachObject, DetachObject, (ObjectFn)RegisterTargetPoint, (ObjectFn)UnregisterTargetPoint,
-    CloneObject, (ObjectPairFn)CopyTargetPoint, (ObjectLoadFn)LoadPointObject, NULL,
-    NULL, NULL, SendObjectNotification, (ObjectFn)PostLoadTargetPoint,
+extern const BaseObjectDescriptor g_sneakPointClass = {
+    { &g_pointObjectClass.head, CLASS_SNEAK_POINT }, 0, sizeof(SneakPoint),
+    (ObjectFn)InitSneakPoint, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
+    AttachObject, DetachObject, (ObjectFn)RegisterSneakPoint, (ObjectFn)UnregisterSneakPoint,
+    CloneObject, (ObjectPairFn)CopySneakPoint, (ObjectLoadFn)LoadPointObject, NULL,
+    NULL, NULL, SendObjectNotification, (ObjectFn)PostLoadSneakPoint,
     StartObject, NULL, NULL, NULL,
     NULL, (ObjectPairFn)ReparentPointObject, (ObjectPairFn)ConvertPointObjectPosition, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
@@ -1505,8 +1505,8 @@ extern const ColliderDescriptor g_barrelClass = {
     { &g_colliderClass.head, CLASS_BARREL }, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, sizeof(Barrel),
     (ObjectFn)InitBarrel, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject,
-    (ObjectFn)AddToBarrelList, (ObjectFn)RemoveFromBarrelList,
-    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyKeepingListLink, (ObjectLoadFn)LoadBarrel, NULL,
+    (ObjectFn)RegisterBarrel, (ObjectFn)UnregisterBarrel,
+    (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyBarrel, (ObjectLoadFn)LoadBarrel, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     (ObjectNotificationFn)SendColliderNotification, (ObjectFn)PostLoadPlacedObject,
     (ObjectFn)StartPlacedObject, (ObjectUpdateFn)UpdateCollider,
@@ -1946,10 +1946,10 @@ extern const CharacterDescriptor g_playerClass = {
 extern const BaseObjectDescriptor g_leapTargetPointClass = {
     { &g_pointObjectClass.head, CLASS_LEAP_TARGET_POINT }, 0, sizeof(LeapTargetPoint),
     InitObject, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
-    AttachObject, DetachObject, (ObjectFn)RegisterPointObject, (ObjectFn)UnregisterPointObject,
-    CloneObject, (ObjectPairFn)CopyPointObject, (ObjectLoadFn)LoadPointObject, NULL,
+    AttachObject, DetachObject, (ObjectFn)RegisterLeapTargetPoint, (ObjectFn)UnregisterLeapTargetPoint,
+    CloneObject, (ObjectPairFn)CopyLeapTargetPoint, (ObjectLoadFn)LoadPointObject, NULL,
     NULL, NULL, SendObjectNotification, NULL,
-    (ObjectFn)StartPointObject, NULL, NULL, NULL,
+    (ObjectFn)StartLeapTargetPoint, NULL, NULL, NULL,
     NULL, (ObjectPairFn)ReparentPointObject, (ObjectPairFn)ConvertPointObjectPosition, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };

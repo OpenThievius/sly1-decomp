@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The feature of a collision mesh a contact or a hit touches: a vertex (an element of
-// CollisionMesh::verts), an edge or a face. Which one it is follows from the contact's or hit's
-// kind (ContactKind, collider.h): CollectMeshHits stores a face for kind 6, an edge for 5 and a
-// vertex for 4, and the readers pick the arm by the kind (AddContactVertexBlendVelocity,
-// ComputeLedgeOffsetForContact).
+// The part of a collision mesh that a contact or hit touches; its kind (ContactKind) says which it is.
 #ifndef MESH_FEATURE_H
 #define MESH_FEATURE_H
 
@@ -17,7 +13,7 @@ union MeshFeature {
     Vec4* vertex;
     MeshEdge* edge;
     MeshFace* face;
-    void* any;          // the feature whatever its kind: CreatePooledContact takes it so from its builders
+    void* any;          // whatever its kind
 };
 
 #endif

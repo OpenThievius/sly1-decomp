@@ -1,46 +1,47 @@
 // SPDX-License-Identifier: CC0-1.0
-// PointGraphObject (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of BaseObject:
-// a graph of points, links and faces read from the level stream (LoadPointGraph).
-//
-// Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
-// what the code does with them; step 6 of the roadmap may rename them.
+// PointGraphObject, a walkable area of a level: points joined by links, the triangles between them, and
+// a plane tree that finds the triangle under a place. Agents (Agent::pathGraph) path over it, and the
+// swamp's piranhas and the chickens stay on it.
 #ifndef POINT_GRAPH_OBJECT_H
 #define POINT_GRAPH_OBJECT_H
 
 #include "base_object.h"
 #include "placed_object.h"
 #include "plane_node.h"
-struct PointGraphObject;
 
 struct GraphPoint;
 
-// A link (12 bytes, PointGraph::links): its two points and the ground-plane distance between
-// them (MeasurePointGraphEdges), the cost SearchPointGraph adds for crossing it.
-struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
+// A link between two points; length is their distance on the ground plane, the cost of crossing it.
+struct GraphLink {
+    GraphPoint* a;
+    GraphPoint* b;
+    f32 length;
+};
 
-// A point (32 bytes): its position (ReadStreamVector3) and the links that meet there. LoadPointGraph
-// leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
-struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; };
+// A point and the links that meet there. links has room for one more, which a search adds to reach a
+// goal inside a triangle.
+struct GraphPoint {
+    Vec4 pos;
+    s32 linkCount;
+    GraphLink** links;
+};
 
-// A triangle (12 bytes, PointGraph::tris): its three corners (PickRandomPointOnPointGraph).
-struct GraphTri { GraphPoint* corner[3]; };
+struct GraphTri {
+    GraphPoint* corner[3];
+};
 
-// The graph: the points, the links (12-byte records, two kinds), and the faces: the nodes of the
-// plane tree over its triangles (LoadPointGraph reads each one's plane, then its two sides, each
-// another face, a GraphTri tagged with bit 0, or 0).
 struct PointGraph {
     s32 pointCount;
     GraphPoint* points;
     s32 linkCount;
-    s32 outerLinkCount;     // the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
-    u8* links;
+    s32 outerLinkCount;     // the first links, the area's outline: a place off the graph is snapped to them
+    GraphLink* links;
     s32 triCount;
     GraphTri* tris;
-    s32 faceCount;
-    PlaneNode* faces;
+    s32 planeCount;
+    PlaneNode* planes;      // the plane tree over the triangles, its root first
 };
 
-// 0x8A: the graph, right after the root's fields.
 struct PointGraphObject : BaseObject {
     PointGraph graph;
 };

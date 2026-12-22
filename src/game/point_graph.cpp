@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The point graph (PointGraphObject), a plane tree over a walkable mesh's triangles with its point
-// searches, paths, snapping and random points, and the screen owner with its two setters.
+// Point graphs (PointGraphObject), the walkable areas agents path over, and which part of the game has
+// the screen.
 #include "common.h"
 #include "point_graph_object.h"
 #include "collider.h"
@@ -19,117 +19,112 @@
 #include "kernel_calls.h"
 #include "scalar_math.h"
 
+// The turns (radians) FitStepToPointGraph tries, nearest straight ahead first.
 f32 g_turnAngleSearchOrder[] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
 
-// The tag of a plane-tree child that is a triangle (a GraphTri's address with this bit set).
+// Set in a plane-tree child that is a triangle.
 #define PLANE_CHILD_TRIANGLE 0x1
-// ColliderSpan::spanKind of the spans CollectSegmentSpansInPlaneTree writes: a part of the segment
-// inside the graph's area (collider_span.cpp's SpanKind names the collider tests' kinds).
+// ColliderSpan::spanKind of a part of a segment on the graph.
 #define SPAN_KIND_GRAPH_AREA 3
 
-// An untagged plane-tree child (low bit clear) is another node: gives it; a tagged child gives 0.
-u32 GetNeighborFace(u32 child)
+// The node a plane-tree child is, or null for a triangle.
+PlaneNode* GetChildNode(sptr child)
 {
-    return (child & PLANE_CHILD_TRIANGLE) ? 0 : child;
+    return (child & PLANE_CHILD_TRIANGLE) ? NULL : (PlaneNode*)child;
 }
 
-// A tagged plane-tree child (low bit set) is a triangle: gives it with the tag cleared; an untagged
-// child gives 0.
-s32 GetNeighborTriangle(s32 child)
+// The triangle a plane-tree child is, or null for a node.
+GraphTri* GetChildTriangle(sptr child)
 {
-    if (child & PLANE_CHILD_TRIANGLE) return child & ~PLANE_CHILD_TRIANGLE;
-    return 0;
+    if (child & PLANE_CHILD_TRIANGLE) {
+        return (GraphTri*)(child & ~PLANE_CHILD_TRIANGLE);
+    }
+    return NULL;
 }
 
-// A node of the binary tree over the point graph's triangles: a plane (normal and offset) and
-// the two sides. A side with its low bit set is a triangle (GetNeighborTriangle), otherwise
-// another node.
-
-// Walks a plane tree from node with point p: on the side p lies (more than 1e-4 above the node's
-// plane or not), a tagged child gives its triangle (GetNeighborTriangle) and an untagged one is
-// descended into; 0 when the walk ends without a triangle.
-s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
+// The triangle of the plane tree that a point lies in, or null.
+GraphTri* FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
     while (node) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (height > 1e-4f) {
-            s32 triangle = GetNeighborTriangle(node->above);
-            if (triangle != 0) {
+            GraphTri* triangle = GetChildTriangle(node->above);
+            if (triangle) {
                 return triangle;
             }
             node = (PlaneNode*)node->above;
         } else {
-            s32 triangle = GetNeighborTriangle(node->below);
-            if (triangle != 0) {
+            GraphTri* triangle = GetChildTriangle(node->below);
+            if (triangle) {
                 return triangle;
             }
             node = (PlaneNode*)node->below;
         }
     }
-    return 0;
+    return NULL;
 }
 
-// Finds the graph triangle that contains point p by walking the plane tree from node: each plane
-// sends the walk above or below (both when the point is within 1.0 of the plane) and a neighboring
-// triangle is returned as soon as one is found; 0 when none.
-s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
+// The same, taking a point within 1 of a plane as on both sides of it.
+GraphTri* FindPointGraphTriangleNear(PlaneNode* node, Vec4* point)
 {
     while (node) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (!(height < -1.0f)) {
-            s32 triangle;
+            GraphTri* triangle;
             // Clearly above: only the above side.
             if (height > 1.0f) {
-                triangle = GetNeighborTriangle(node->above);
-                if (triangle != 0) {
+                triangle = GetChildTriangle(node->above);
+                if (triangle) {
                     return triangle;
                 }
                 node = (PlaneNode*)node->above;
                 continue;
             }
             // Near the plane: search the above side whole first.
-            triangle = GetNeighborTriangle(node->above);
-            if (triangle != 0) {
+            triangle = GetChildTriangle(node->above);
+            if (triangle) {
                 return triangle;
             }
-            triangle = FindPointGraphTriangleWithin((PlaneNode*)node->above, point);
-            if (triangle != 0) {
+            triangle = FindPointGraphTriangleNear((PlaneNode*)node->above, point);
+            if (triangle) {
                 return triangle;
             }
         }
         // Below or near the plane: go on down the below side.
-        s32 triangle = GetNeighborTriangle(node->below);
-        if (triangle != 0) {
+        GraphTri* triangle = GetChildTriangle(node->below);
+        if (triangle) {
             return triangle;
         }
         node = (PlaneNode*)node->below;
     }
-    return 0;
+    return NULL;
 }
 
-// Where a point lies against a plane, by its height above it (ClassifyAgainstUnitRange): within 1
-// counts as on the plane.
+// Where a point lies against a plane; within 1 of it counts as on it.
 enum PlaneSide {
     PLANE_SIDE_ABOVE = 0,
     PLANE_SIDE_BELOW = 1,
     PLANE_SIDE_ON = 2,
 };
 
-// PLANE_SIDE_ABOVE for a height above 1, PLANE_SIDE_BELOW for below -1, PLANE_SIDE_ON within [-1, 1].
-s32 ClassifyAgainstUnitRange(f32 height)
+// The PlaneSide of a height above a plane.
+s32 ClassifyPlaneSide(f32 height)
 {
-    if (height > 1.0f) return PLANE_SIDE_ABOVE;
-    if (height < -1.0f) return PLANE_SIDE_BELOW;
+    if (height > 1.0f) {
+        return PLANE_SIDE_ABOVE;
+    }
+    if (height < -1.0f) {
+        return PLANE_SIDE_BELOW;
+    }
     return PLANE_SIDE_ON;
 }
 
-// An entry of the tree walk of CollectSegmentSpansInPlaneTree: a node still to test (0 once a side ends), the
-// node whose triangle the part reached (0 when it left the tree) and where along the segment the
-// part starts. A part that reached a triangle becomes a span.
+// A part of the segment CollectSegmentSpansInPlaneTree walks with: the node it still has to go down (null
+// once it has ended), whether it ended on a triangle (the node over it, or null) and where it starts.
 struct SegmentWalkEntry {
     PlaneNode* node;
-    s32 leaf;
+    PlaneNode* inside;
     f32 t;
 };
 
@@ -139,9 +134,8 @@ static inline u128 SegmentPointAt(const Vec4& a, const Vec4& b, f32 t)
     return Vu0::MulXSum(Vu0::Q(a), Vu0::Scalar(1.0f - t), Vu0::Q(b), Vu0::Scalar(t));
 }
 
-// Walks a plane tree along the segment a to b and collects, up to max, the spans (entry and exit)
-// of the segment inside the tree's solid leaves into spans; returns how many. A 32-entry stack
-// holds the far sides still to visit.
+// The parts of the segment from a to b that lie on the graph's triangles, joined where they touch: up to
+// max of them into spans, and their count.
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans)
 {
     SegmentWalkEntry cur;
@@ -151,16 +145,15 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
     ColliderSpan* last = NULL;
     SegmentWalkEntry* top = stack;
     cur.node = root;
-    cur.leaf = 0;
+    cur.inside = NULL;
     cur.t = 0.0f;
     top->node = NULL;
-    top->leaf = 0;
+    top->inside = NULL;
     top->t = 1.0f;
     for (;;) {
-        // A side ended: a part that reached a triangle becomes a span (joined to the last one when
-        // they touch); then take the next far side from the stack.
+        // The part has ended: on a triangle it becomes a span. Then take the next one off the stack.
         while (!cur.node) {
-            if (cur.leaf != 0) {
+            if (cur.inside) {
                 if (last && cur.t == last->time[1]) {
                     Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[1] = top->t;
@@ -185,25 +178,25 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         // Where both ends lie against this node's plane (within 1 counts as on it).
         f32 heightA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
         f32 heightB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
-        s32 sideA = ClassifyAgainstUnitRange(heightA);
-        s32 sideB = ClassifyAgainstUnitRange(heightB);
+        s32 sideA = ClassifyPlaneSide(heightA);
+        s32 sideB = ClassifyPlaneSide(heightB);
         // Wholly below (or touching): the below side.
         if ((sideA == PLANE_SIDE_BELOW && sideB != PLANE_SIDE_ABOVE) || (sideB == PLANE_SIDE_BELOW && sideA != PLANE_SIDE_ABOVE)) {
-            cur.leaf = (s32)cur.node;
-            cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
+            cur.inside = cur.node;
+            cur.node = GetChildNode(cur.node->below);
         } else if ((sideA == PLANE_SIDE_ABOVE && sideB != PLANE_SIDE_BELOW) || (sideB == PLANE_SIDE_ABOVE && sideA != PLANE_SIDE_BELOW)) {
             // Wholly above: the above side, a triangle or a node.
-            if (GetNeighborTriangle(cur.node->above) != 0) {
-                cur.leaf = (s32)cur.node;
+            if (GetChildTriangle(cur.node->above)) {
+                cur.inside = cur.node;
                 cur.node = NULL;
             } else {
                 cur.node = (PlaneNode*)cur.node->above;
-                cur.leaf = 0;
+                cur.inside = NULL;
             }
         } else if (sideA == PLANE_SIDE_ON && sideB == PLANE_SIDE_ON) {
             // Along the plane: the below side.
-            cur.leaf = (s32)cur.node;
-            cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
+            cur.inside = cur.node;
+            cur.node = GetChildNode(cur.node->below);
         } else {
             // Crossing it: split at the crossing, the far part onto the stack.
             f32 cut = heightA / (heightA - heightB);
@@ -213,34 +206,33 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                 top++;
                 top->t = cut;
                 if (heightAtPart <= 0.0f) {
-                    if (GetNeighborTriangle(cur.node->above) != 0) {
-                        top->leaf = (s32)cur.node;
+                    if (GetChildTriangle(cur.node->above)) {
+                        top->inside = cur.node;
                         top->node = NULL;
                     } else {
                         top->node = (PlaneNode*)cur.node->above;
-                        top->leaf = 0;
+                        top->inside = NULL;
                     }
                 } else {
-                    top->leaf = (s32)cur.node;
-                    top->node = (PlaneNode*)GetNeighborFace(cur.node->below);
+                    top->inside = cur.node;
+                    top->node = GetChildNode(cur.node->below);
                 }
             }
             if (heightAtPart < 0.0f || (heightAtPart == 0.0f && heightAtPartEnd <= 0.0f)) {
-                cur.leaf = (s32)cur.node;
-                cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
-            } else if (GetNeighborTriangle(cur.node->above) != 0) {
-                cur.leaf = (s32)cur.node;
+                cur.inside = cur.node;
+                cur.node = GetChildNode(cur.node->below);
+            } else if (GetChildTriangle(cur.node->above)) {
+                cur.inside = cur.node;
                 cur.node = NULL;
             } else {
                 cur.node = (PlaneNode*)cur.node->above;
-                cur.leaf = 0;
+                cur.inside = NULL;
             }
         }
     }
 }
 
-// A straight path between the two points is free (0) only when it crosses the plane tree as one span running
-// the whole segment (times 0 to 1); any other result blocks it (1).
+// Whether the straight way between two points leaves the graph.
 s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to)
 {
     ColliderSpan spans[2];
@@ -258,25 +250,23 @@ s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to)
     return 1;
 }
 
-// The index of a point in the graph's point array.
-s32 GetPointGraphItemIndex(PointGraph* graph, GraphPoint* point)
+// A point's index in its graph.
+s32 GetGraphPointIndex(PointGraph* graph, GraphPoint* point)
 {
     return point - graph->points;
 }
 
-// An entry of the search's open list, allocated from the back of memory: the point reached, its
-// cost plus straight distance to the goal (the sort key), the cost so far, the entry it was
-// reached from, the points on the way (the path's length) and the next entry of the list.
+// An entry of the search's open list.
 struct SearchNode {
     GraphPoint* point;
-    f32 score;
-    f32 cost;
-    SearchNode* parent;
-    s32 depth;
+    f32 score;              // the cost and the straight distance left, which the list is sorted by
+    f32 cost;               // the length of the way here
+    SearchNode* parent;     // where it was reached from
+    s32 depth;              // the points on the way here
     SearchNode* next;
 };
 
-// Whether a point's seen flag was set, setting it.
+// Sets a flag; returns whether it was set already.
 static inline s32 TestAndMarkSeen(s32* seenFlag)
 {
     if (*seenFlag == 0) {
@@ -286,21 +276,22 @@ static inline s32 TestAndMarkSeen(s32* seenFlag)
     return 1;
 }
 
-// Whether p was already reached by the search (marking it reached); the goal is never marked.
+// Whether the search has reached a point before, marking it reached. The goal never counts as reached.
 static inline s32 WasSearched(PointGraph* graph, s32* seen, GraphPoint* point, GraphPoint* goal)
 {
-    if (point == goal) return 0;
-    return TestAndMarkSeen(&seen[GetPointGraphItemIndex(graph, point)]);
+    if (point == goal) {
+        return 0;
+    }
+    return TestAndMarkSeen(&seen[GetGraphPointIndex(graph, point)]);
 }
 
-// The shortest path through the point graph from one point to another (A*: the open list kept
-// sorted by cost plus straight distance), written back to front into outPath; maxPath, the room in
-// outPath, is not checked. Its scratch memory comes from the back of memory and is given back.
+// The shortest path between two points over the links (A*, the open list kept sorted by score). Writes the
+// points to outPath and their count, 0 for no path. The room maxPath gives is not checked.
 void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32 maxPath, s32* outCount, GraphPoint** outPath)
 {
     SearchNode start;
     PushBackMemoryMark();
-    s32* seen = (s32*)AllocateZeroedBackMemory(graph->pointCount << 2);
+    s32* seen = (s32*)AllocateZeroedBackMemory(graph->pointCount * sizeof(s32));
     SearchNode* open = NULL;
     SearchNode* cur = &start;
     outPath[0] = from;
@@ -311,26 +302,26 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     u128 toGoal = Vu0::Sub(Vu0::Q(from->pos), Vu0::Q(goal->pos));
     start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
     if (from != goal) {
-        // Expand the cheapest open node: queue each neighbor not reached yet, sorted by score,
-        // until the goal comes off the list.
         do {
             GraphPoint* here = cur->point;
             for (s32 i = 0; i < here->linkCount; i++) {
                 GraphLink* link = here->links[i];
                 GraphPoint* other = link->a;
-                if (other == here) other = link->b;
-                if (WasSearched(graph, seen, other, goal)) continue;
+                if (other == here) {
+                    other = link->b;
+                }
+                if (WasSearched(graph, seen, other, goal)) {
+                    continue;
+                }
                 SearchNode* node = (SearchNode*)AllocateBackMemory(sizeof(SearchNode));
                 node->point = other;
                 f32 cost = cur->cost + link->length;
                 node->cost = cost;
-                // The straight distance is measured from the point being expanded, not from the
-                // neighbor.
+                // Bug: the distance left is measured from the point being expanded, not from other.
                 u128 hereToGoal = Vu0::Sub(Vu0::Q(here->pos), Vu0::Q(goal->pos));
                 node->parent = cur;
                 node->score = cost + Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(hereToGoal, hereToGoal)));
                 node->depth = cur->depth + 1;
-                // Insert it after every entry that scores no worse.
                 SearchNode** prevNext = &open;
                 SearchNode* after = open;
                 while (after && !(node->score < after->score)) {
@@ -341,7 +332,9 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 *prevNext = node;
             }
             cur = open;
-            if (!cur) break;
+            if (!cur) {
+                break;
+            }
             open = cur->next;
         } while (cur->point != goal);
     }
@@ -358,13 +351,10 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     PopBackMemoryMark();
 }
 
-// Shortens a path of points in place: keeps the first and last points and each point after
-// which the straight shortcut from the last kept point is blocked (IsPointPathShortcutBlocked),
-// repeating while it still shortens. *pathLength is the count.
+// Leaves out of a path, in place, the points that a straight way over the graph can pass by, until none is
+// left to drop.
 void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 {
-    Vec4* keptPoint;
-
     Vec4** lastKept = path;
     Vec4** candidate = path + 1;
     Vec4** next = path + 2;
@@ -377,19 +367,17 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
     // Keep a point only when the last kept point cannot see past it to the next one.
     while (next < end) {
         if (IsPointPathShortcutBlocked(tree, *lastKept, *next)) {
-            keptPoint = *candidate;
+            Vec4* point = *candidate;
             lastKept = candidate;
             candidate = next;
             next++;
-            kept[count] = keptPoint;
-            count++;
+            kept[count++] = point;
         } else {
             candidate = next;
             next++;
         }
     }
-    kept[count] = path[length - 1];
-    count++;
+    kept[count++] = path[length - 1];
     // Shortened: try again on the shorter path.
     if (count < length && count >= 3) {
         SimplifyPointPath(tree, &count, kept);
@@ -399,36 +387,31 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
     PopBackMemoryMark();
 }
 
-// The size of a link record of PointGraph::links (sizeof(GraphLink)): its two ends and its length.
-#define GRAPH_LINK_SIZE 12
-
 // The most points a search's path holds.
 #define PATH_SEARCH_MAX 128
 
-// A path from start to goal over the point graph, at most maxOut points written to out; its
-// count is returned. Each end is placed in its triangle (snapped onto the graph when outside
-// it); a shared triangle is the straight path. Otherwise the start becomes a temporary point
-// linked to its triangle's corners, the goal one its triangle's corners link to (their counts
-// raised for the search and lowered after), and the search's path is simplified.
+// Finds a path over the graph from start to goal and writes up to maxOut points of it to out; returns their
+// count. An end off the graph is snapped to it. The search runs over the points and links, with each end
+// joined to the corners of its triangle.
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out)
 {
     // Place each end in a triangle, snapping it onto the graph first when it is off it.
     Vec4 startOnGraph;
     Vec4 goalOnGraph;
-    PlaneNode* tree = graph->faces;
-    GraphPoint** startTri = (GraphPoint**)FindPointGraphTriangle(tree, start);
+    PlaneNode* tree = graph->planes;
+    GraphTri* startTri = FindPointGraphTriangle(tree, start);
     if (startTri) {
         startOnGraph = *start;
     } else {
         SnapPointToPointGraph(graph, start, &startOnGraph);
-        startTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &startOnGraph);
+        startTri = FindPointGraphTriangleNear(tree, &startOnGraph);
     }
-    GraphPoint** goalTri = (GraphPoint**)FindPointGraphTriangle(tree, goal);
+    GraphTri* goalTri = FindPointGraphTriangle(tree, goal);
     if (goalTri) {
         goalOnGraph = *goal;
     } else {
         SnapPointToPointGraph(graph, goal, &goalOnGraph);
-        goalTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &goalOnGraph);
+        goalTri = FindPointGraphTriangleNear(tree, &goalOnGraph);
     }
     if (startTri == goalTri) {
         out[0] = startOnGraph;
@@ -450,7 +433,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     for (s32 i = 0; i < 3; i++) {
         GraphLink* link = &startLinks[i];
         link->a = startPoint;
-        GraphPoint* corner = startTri[i];
+        GraphPoint* corner = startTri->corner[i];
         link->b = corner;
         u128 offset = Vu0::Sub(Vu0::Q(startPoint->pos), Vu0::Q(corner->pos));
         Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(offset, offset)));
@@ -462,7 +445,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     s32 c;
     for (c = 0; c < 3; c++) {
         GraphLink* link = &goalLinks[c];
-        GraphPoint* corner = goalTri[c];
+        GraphPoint* corner = goalTri->corner[c];
         link->a = corner;
         link->b = &goalNode;
         u128 offset = Vu0::Sub(Vu0::Q(corner->pos), Vu0::Q(goalNode.pos));
@@ -471,7 +454,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     }
     SearchPointGraph(graph, &startNode, &goalNode, PATH_SEARCH_MAX, &count, path);
     if (count >= 3) {
-        SimplifyPointPath(graph->faces, &count, (Vec4**)path);
+        SimplifyPointPath(graph->planes, &count, (Vec4**)path);
     }
     s32 written = MinInt(maxOut, count);
     for (s32 i = 0; i < written; i++) {
@@ -479,17 +462,16 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     }
     // Unlink the goal from its corners again.
     for (c = 0; c < 3; c++) {
-        goalTri[c]->linkCount--;
+        goalTri->corner[c]->linkCount--;
     }
     PopBackMemoryMark();
     return written;
 }
 
-// p, when it is outside every face, moved to the nearest point of the nearest link (each link
-// taken at p's height); otherwise p itself.
+// Moves p, when it is off the graph, to the nearest point of the outline; out takes p itself otherwise.
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 {
-    if (FindPointGraphTriangleWithin(self->faces, p) != 0) {
+    if (FindPointGraphTriangleNear(self->planes, p)) {
         *out = *p;
         return;
     }
@@ -498,7 +480,7 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
     f32 bestT = -1.0f;
     GraphLink* nearest = NULL;
     for (s32 i = 0; i < self->outerLinkCount; i++) {
-        GraphLink* link = (GraphLink*)(self->links + i * GRAPH_LINK_SIZE);
+        GraphLink* link = &self->links[i];
         Vec4 a = link->a->pos;
         Vec4 b = link->b->pos;
         f32 t;
@@ -512,135 +494,111 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
             best = d;
         }
     }
-    Vec4* b = &nearest->b->pos;
-    Vec4* a = &nearest->a->pos;
-    Vu0::Vec s = Vu0::Vec::Scalar(1.0f - bestT);
-    Vu0::Vec pa = Vu0::Vec::Of(*a);
-    Vu0::Vec t = Vu0::Vec::Scalar(bestT);
-    Vu0::Vec pb = Vu0::Vec::Of(*b);
-    Vu0::Q(*out) = Vu0::MulXSum(pa, s, pb, t).q;
+    const Vec4& b = nearest->b->pos;
+    const Vec4& a = nearest->a->pos;
+    Vu0::Vec weightA = Vu0::Vec::Scalar(1.0f - bestT);
+    Vu0::Vec posA = Vu0::Vec::Of(a);
+    Vu0::Vec weightB = Vu0::Vec::Scalar(bestT);
+    Vu0::Vec posB = Vu0::Vec::Of(b);
+    Vu0::Q(*out) = Vu0::MulXSum(posA, weightA, posB, weightB).q;
 }
 
-// Reads a point graph from the stream: the object properties, then the counts and arrays of its
-// points (0x20 bytes each), links (12 bytes), triangles (12 bytes) and their plane tree.
+// Reads the graph from the level stream.
 void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
 {
     PointGraph* graph = &self->graph;
-    s32 j;
     LoadObjectProperties(self, stream);
-    s32 i = 0;
-    self->graph.pointCount = ReadStreamU16(stream);
-    graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount * sizeof(GraphPoint));
+    graph->pointCount = ReadStreamU16(stream);
+    graph->points = (GraphPoint*)AllocateZeroedFrontMemory(graph->pointCount * sizeof(GraphPoint));
     graph->outerLinkCount = ReadStreamU16(stream);
     graph->linkCount = ReadStreamU16(stream) + graph->outerLinkCount;
-    graph->links = (u8*)AllocateZeroedFrontMemory(graph->linkCount * GRAPH_LINK_SIZE);
+    graph->links = (GraphLink*)AllocateZeroedFrontMemory(graph->linkCount * sizeof(GraphLink));
     graph->triCount = ReadStreamU16(stream);
     graph->tris = (GraphTri*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
-    // Each point: its position and its links, with room for one more (the goal link
-    // FindPointGraphPath adds to a triangle's corners for one search).
-    if (self->graph.pointCount > 0) {
-        do {
-            GraphPoint* point = &graph->points[i];
-            s32 nextPoint = i + 1;
-            j = 0;
-            ReadStreamVector3(stream, &point->pos);
-            point->linkCount = ReadStreamU8(stream);
-            point->links = (GraphLink**)AllocateFrontMemory((point->linkCount + 1) * sizeof(GraphLink*));
-            if (point->linkCount > 0) {
-                do {
-                    point->links[j] = (GraphLink*)(graph->links + ReadStreamU16(stream) * GRAPH_LINK_SIZE);
-                    j++;
-                } while (j < point->linkCount);
-            }
-            i = nextPoint;
-        } while (i < graph->pointCount);
+    // Room for one more link: FindPointGraphPath joins the goal to its corners.
+    for (s32 i = 0; i < graph->pointCount; i++) {
+        GraphPoint* point = &graph->points[i];
+        ReadStreamVector3(stream, &point->pos);
+        point->linkCount = ReadStreamU8(stream);
+        point->links = (GraphLink**)AllocateFrontMemory((point->linkCount + 1) * sizeof(GraphLink*));
+        for (s32 j = 0; j < point->linkCount; j++) {
+            point->links[j] = &graph->links[ReadStreamU16(stream)];
+        }
     }
-    // Each link's two points and each triangle's three, as indices.
     s32 e;
+    s32 j;
     for (e = 0; e < graph->linkCount; e++) {
-        GraphPoint** end = (GraphPoint**)(graph->links + e * GRAPH_LINK_SIZE);
+        GraphPoint** end = &graph->links[e].a;
         for (j = 0; j < 2; j++) {
-            *end = &graph->points[ReadStreamU16(stream)];
-            end++;
+            *end++ = &graph->points[ReadStreamU16(stream)];
         }
     }
     for (e = 0; e < graph->triCount; e++) {
         GraphPoint** corner = graph->tris[e].corner;
         for (j = 0; j < 3; j++) {
-            *corner = &graph->points[ReadStreamU16(stream)];
-            corner++;
+            *corner++ = &graph->points[ReadStreamU16(stream)];
         }
     }
-    // The plane tree: each face's plane and its two sides, below then above (-1 none, another
-    // face, or a triangle as -2 - index, tagged with the low bit).
-    graph->faceCount = ReadStreamU16(stream);
-    graph->faces = (PlaneNode*)AllocateZeroedFrontMemory(graph->faceCount * sizeof(PlaneNode));
-    for (s32 e = 0; e < graph->faceCount; e++) {
-        PlaneNode* face = &graph->faces[e];
-        ReadStreamVector3(stream, face);
-        face->offset = ReadStreamFloat(stream);
+    // The planes, each with its two children: -1 for none, a node's index, or -2 less a triangle's index.
+    graph->planeCount = ReadStreamU16(stream);
+    graph->planes = (PlaneNode*)AllocateZeroedFrontMemory(graph->planeCount * sizeof(PlaneNode));
+    for (s32 e = 0; e < graph->planeCount; e++) {
+        PlaneNode* plane = &graph->planes[e];
+        ReadStreamVector3(stream, &plane->normal);
+        plane->offset = ReadStreamFloat(stream);
         s32 side = ReadStreamS16(stream);
         if (side == -1) {
-            face->below = 0;
+            plane->below = 0;
         } else if (side >= 0) {
-            face->below = (sptr)(graph->faces + side);
+            plane->below = (sptr)(graph->planes + side);
         } else {
-            side += 2;
-            side = -side;
-            face->below = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
+            side = -(side + 2);
+            plane->below = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
         side = ReadStreamS16(stream);
         if (side == -1) {
-            face->above = 0;
+            plane->above = 0;
         } else if (side >= 0) {
-            face->above = (sptr)(graph->faces + side);
+            plane->above = (sptr)(graph->planes + side);
         } else {
-            side += 2;
-            side = -side;
-            face->above = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
+            side = -(side + 2);
+            plane->above = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
     }
-    MeasurePointGraphEdges(graph);
+    MeasurePointGraphLinks(graph);
 }
 
-// Stores each link's length: the distance in the plane (x and y) between its two points.
-void MeasurePointGraphEdges(PointGraph* graph)
+// Works out each link's length on the ground plane.
+void MeasurePointGraphLinks(PointGraph* graph)
 {
     for (s32 i = 0; i < graph->linkCount; i++) {
-        GraphLink* link = (GraphLink*)(graph->links + i * GRAPH_LINK_SIZE);
+        GraphLink* link = &graph->links[i];
         u128 d = Vu0::Sub(Vu0::Q(link->a->pos), Vu0::Q(link->b->pos));
         Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(d, d)));
     }
 }
 
-// Finds a path through the owner's point graph from start to goal, writing up to maxOut points to
-// out.
-s32 FindOwnerGraphPath(PointGraphObject* self, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out)
+// The same functions on an object's graph.
+s32 FindPointGraphObjectPath(PointGraphObject* self, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out)
 {
     return FindPointGraphPath(&self->graph, start, goal, maxOut, out);
 }
 
-// Snaps the point to the owner's point graph.
-void SnapPointToOwnerGraph(PointGraphObject* self, Vec4* p, Vec4* out)
+void SnapPointToPointGraphObject(PointGraphObject* self, Vec4* p, Vec4* out)
 {
     SnapPointToPointGraph(&self->graph, p, out);
 }
 
-// Collects the spans of the segment from-to that lie in the owner graph's plane tree (up to max).
-s32 TestOwnerGraphSpan(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
+s32 CollectPointGraphObjectSpans(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    return CollectSegmentSpansInPlaneTree(self->graph.faces, from, to, max, out);
+    return CollectSegmentSpansInPlaneTree(self->graph.planes, from, to, max, out);
 }
 
-// A matrix copied whole.
 static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(Mat3)); }
 
-// A step fitted to the graph: the step turned about Z by each of eleven angles in turn (none,
-// then half a radian more to either side each time) and scaled, the span from the position to
-// its end tested against the graph, and the furthest point reached kept (a whole step ends the
-// search). The step becomes the way to that point, divided by the scale.
-// The scale is made a vector where the turned matrix is scaled and again for the division after
-// the loop (Vu0::ScalarGprMove and Vu0::ScalarGprMoveSlot).
+// Fits a step from pos to the graph: tries the step turned by each angle of g_turnAngleSearchOrder, scaled
+// by scale, and keeps the one that stays on the graph farthest. The step becomes the way to where it leaves
+// the graph, over the scale.
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step)
 {
     Mat3 turn;
@@ -662,17 +620,18 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Vu0::Q(scaleVector) = k.q;
         CopyMatrix(&scaled, &rows);
         Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
-        if (TestOwnerGraphSpan(self, pos, &end, 1, &span) && best < span.time[1]) {
+        if (CollectPointGraphObjectSpans(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
             reached = span.q[1];
-            if (best >= 1.0f) break;
+            if (best >= 1.0f) {
+                break;
+            }
         }
     }
     Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarGprMoveSlot(scale));
 }
 
-// Twice a graph triangle's area seen from above: the z of the cross product of its two edges
-// from the first corner, which go through edge1 and edge2.
+// Twice a triangle's area seen from above, with its two edges from the first corner.
 static inline f32 DoubleTriangleArea(GraphTri* tri, Vec4& edge1, Vec4& edge2)
 {
     Vu0::Q(edge1) = Vu0::Sub(Vu0::Vec::Of(tri->corner[1]->pos), Vu0::Vec::Of(tri->corner[0]->pos)).q;
@@ -680,7 +639,7 @@ static inline f32 DoubleTriangleArea(GraphTri* tri, Vec4& edge1, Vec4& edge2)
     return edge1.x * edge2.y - edge1.y * edge2.x;
 }
 
-// A random point on the graph's triangles: one picked by its area, then a point inside it.
+// A random point on the graph, evenly spread over its triangles.
 void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
 {
     Vec4 edge1;
@@ -688,45 +647,45 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     GraphTri* tri;
     f32 total = 0.0f;
     s32 i;
-    // Pick a triangle with odds by its area (twice the area: the cross product's z).
+    // A triangle, by its share of the area.
     for (i = 0; i < self->graph.triCount; i++) {
-        tri = self->graph.tris + i;
+        tri = &self->graph.tris[i];
         total += DoubleTriangleArea(tri, edge1, edge2);
     }
     f32 pick = RandomFloatInRange(0.0f, total);
     for (i = 0; i < self->graph.triCount; i++) {
-        tri = self->graph.tris + i;
+        tri = &self->graph.tris[i];
         pick -= DoubleTriangleArea(tri, edge1, edge2);
         if (pick < 0.0f) {
             break;
         }
     }
-    // A uniform point inside it: fold the square's far half back over the triangle.
+    // A point in it: a pair of weights past the triangle's far edge is folded back.
     f32 u = RandomFloatInRange(0.0f, 1.0f);
     f32 v = RandomFloatInRange(0.0f, 1.0f);
     if (u + v > 1.0f) {
         u = 1.0f - u;
         v = 1.0f - v;
     }
-    Vu0::Vec su = Vu0::Vec::Scalar(u);
-    Vu0::Vec a = Vu0::Vec::Of(tri->corner[0]->pos);
-    Vu0::Vec sv = Vu0::Vec::Scalar(v);
-    Vu0::Vec b = Vu0::Vec::Of(tri->corner[1]->pos);
-    Vu0::Vec sw = Vu0::Vec::Scalar(1.0f - u - v);
-    Vu0::Vec c = Vu0::Vec::Of(tri->corner[2]->pos);
-    Vu0::Q(*out) = Vu0::MulXSum3(a, su, b, sv, c, sw).q;
+    Vu0::Vec weight0 = Vu0::Vec::Scalar(u);
+    Vu0::Vec corner0 = Vu0::Vec::Of(tri->corner[0]->pos);
+    Vu0::Vec weight1 = Vu0::Vec::Scalar(v);
+    Vu0::Vec corner1 = Vu0::Vec::Of(tri->corner[1]->pos);
+    Vu0::Vec weight2 = Vu0::Vec::Scalar(1.0f - u - v);
+    Vu0::Vec corner2 = Vu0::Vec::Of(tri->corner[2]->pos);
+    Vu0::Q(*out) = Vu0::MulXSum3(corner0, weight0, corner1, weight1, corner2, weight2).q;
 }
 
-// Sets the screen's owner and flushes the data cache when it changes.
-void SetScreenOwner(s32 value)
+// Hands the screen over to another part of the game, once the data cache is written back.
+void SetScreenOwner(s32 owner)
 {
-    if (g_screenOwner != value) {
+    if (g_screenOwner != owner) {
         SyncCache(0);
-        g_screenOwner = value;
+        g_screenOwner = owner;
     }
 }
 
-// Sets the screen's owner to none.
+// Gives the screen up.
 void ClearScreenOwner(s32 owner)
 {
     g_screenOwner = 0;

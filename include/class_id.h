@@ -115,7 +115,7 @@ enum ClassId {
     CLASS_WORLD = 0x6C,
     CLASS_CAMERA = 0x6D,
     CLASS_PATH_CURVE_OBJECT = 0x6E,
-    CLASS_TARGET_CURVE = 0x6F,                  // a ledge or wall Sly sneaks along
+    CLASS_SNEAK_CURVE = 0x6F,                  // a ledge or wall Sly sneaks along
     CLASS_CLIMBABLE = 0x70,                     // a pipe, rope or pole Sly climbs
     CLASS_RAIL = 0x71,
     CLASS_PERCH_CURVE = 0x72,                   // a curve bees land on
@@ -131,7 +131,7 @@ enum ClassId {
     CLASS_RAT_HOLE = 0x7C,                      // the hole a rat hides in
     CLASS_LEVEL_EXIT = 0x7D,
     CLASS_POINT_OBJECT = 0x7E,
-    CLASS_TARGET_POINT = 0x7F,                  // a column Sly sneaks around
+    CLASS_SNEAK_POINT = 0x7F,                  // a column Sly sneaks around
     CLASS_LEAP_TARGET_POINT = 0x80,             // a point Sly leaps to from the air
     CLASS_SPIRE_POINT = 0x81,                   // a spire tip Sly lands on
     CLASS_BINOCUCOM_LABEL = 0x82,               // a text the Binocucom shows at its place

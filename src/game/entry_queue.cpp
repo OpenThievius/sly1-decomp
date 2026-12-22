@@ -197,7 +197,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         if (!node) {
             break;
         }
-        if (IsObjectOfKind(node, CLASS_TARGET_POINT) || IsObjectOfKind(node, CLASS_TARGET_CURVE)
+        if (IsObjectOfKind(node, CLASS_SNEAK_POINT) || IsObjectOfKind(node, CLASS_SNEAK_CURVE)
             || IsObjectOfKind(node, CLASS_BARREL) || IsObjectOfKind(node, CLASS_CLIMBABLE)
             || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
@@ -393,7 +393,7 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
     }
     // Along the climb curve: the player is near the goal.
     case PLAYER_COMMAND_FOLLOW_CLIMB_CURVE:
-        done = fabsf(player->pathPos - self->climbGoalLength) < g_commandCurveReachTolerance;
+        done = fabsf(player->climbPos - self->climbGoalLength) < g_commandCurveReachTolerance;
         break;
     // An animation: it has stopped (and is let go).
     case PLAYER_COMMAND_PLAY_ANIMATION: {
@@ -502,9 +502,9 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
                 && g_commandFallLeapDelay < g_gameTime - player->subStateStartTime)
                 || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_commandDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
                 if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
-                    || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
+                    || IsObjectOfKind(node, CLASS_SNEAK_CURVE) || IsObjectOfKind(node, CLASS_SNEAK_POINT)
                     || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
-                    SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
+                    SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerLeapTarget(player, node));
                 }
             }
         }
@@ -569,10 +569,10 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     case PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: {
         PathCurve* curve = player->climbable->curve;
         if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, player->pathPos + g_pathProbeDistance, &pos, NULL);
+            curve->vt->sampleAtLength(curve, player->climbPos + g_climbProbeDistance, &pos, NULL);
             curve = player->climbable->curve;
             if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, NULL);
+                curve->vt->sampleAtLength(curve, player->climbPos - g_climbProbeDistance, &dir, NULL);
             }
         }
         TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
@@ -590,17 +590,17 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
         if (curve->wrap != 0) {
             f32 backward;
             f32 forward;
-            if (self->climbGoalLength < player->pathPos) {
-                backward = player->pathPos - self->climbGoalLength;
-                forward = curve->vt->endLength(curve) + self->climbGoalLength - player->pathPos;
+            if (self->climbGoalLength < player->climbPos) {
+                backward = player->climbPos - self->climbGoalLength;
+                forward = curve->vt->endLength(curve) + self->climbGoalLength - player->climbPos;
             } else {
-                forward = self->climbGoalLength - player->pathPos;
-                backward = curve->vt->endLength(curve) + player->pathPos - self->climbGoalLength;
+                forward = self->climbGoalLength - player->climbPos;
+                backward = curve->vt->endLength(curve) + player->climbPos - self->climbGoalLength;
             }
             if (backward < forward) {
                 turnBack = 1;
             }
-        } else if (self->climbGoalLength < player->pathPos) {
+        } else if (self->climbGoalLength < player->climbPos) {
             turnBack = 1;
         }
         if (turnBack) {

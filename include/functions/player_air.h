@@ -18,11 +18,11 @@ struct Vec4;
 
 void StepPlayerInAir(Player* self);
 void ControlPlayerInAir(Player* self, PadRecord* pad);
-s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec4* offset);
-s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Vec4* src);
+s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, Vec4* outNormal);
+s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src);
 s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset);
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos);
-s32 ChoosePlayerNextState(Player* self);
+s32 ChoosePlayerGroundState(Player* self);
 void SendDiveLandingEvents(Player* self);
 s32 IsPlayerStuckInAir(Player* self);
 void UpdatePlayerInAir(Player* self);
@@ -30,13 +30,14 @@ s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* ta
 void ComputePlayerJumpVelocity(Player* self, Vec4* velocity);
 void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity);
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity);
-void SetPointObjectListLinkOffset(void);
-void ClearPointObjectList(void);
-void RegisterPointObject(LeapTargetPoint* self);
-void UnregisterPointObject(LeapTargetPoint* self);
+void InitLeapTargetPointList(void);
+void ClearLeapTargetPointList(void);
+void RegisterLeapTargetPoint(LeapTargetPoint* self);
+void UnregisterLeapTargetPoint(LeapTargetPoint* self);
 
 #include <base_object.h>
 #include <placed_object.h>
+#include <value_range.h>
 
 extern f32 g_jumpSubStateDuration;
 extern f32 g_airFaceVelocitySpeed;
@@ -52,26 +53,26 @@ extern f32 g_airFallSpeedLimit;
 extern f32 g_airFallLimitGain;
 extern f32 g_holdJumpRiseSpeed;
 extern f32 g_jumpApexHeight;
-extern f32 g_jumpKind3RiseSpeed;
+extern f32 g_highJumpRiseSpeed;
 extern f32 g_ledgeJumpRiseSpeed;
 extern f32 g_launchedVelocityGain[];
 extern f32 g_diveCollectionVelocityGain[];
 extern f32 g_doubleJumpLeapDelay[];
-extern Vec4 g_probeSegmentEndpoints[];
+extern Vec4 g_ledgeProbeSegments[];
 extern f32 g_ledgeClearanceBack;
 extern f32 g_ledgeClearanceHeight;
 extern f32 g_diveLandingRadius;
-extern f32 g_coinSearchRadius;
+extern f32 g_diveLandingCoinRadius;
 extern f32 g_diveLandingPushSpeed;
 extern f32 g_diveLandingStrengthPerMass;
-extern f32 g_diveLandingHeightBand[];
+extern ValueRange g_diveLandingHeightBand;
 extern f32 g_jumpAttackLandDelay;
 extern f32 g_diveLandingDelay;
-extern f32 g_leapMaxVelocityChange[];
+extern f32 g_leapMaxVelocityChange;
 extern f32 g_leapLaunchRiseCurve[];
 extern f32 g_leapLaunchRiseRange[];
 extern f32 g_doubleJumpRiseCurve[];
 extern f32 g_doubleJumpRiseRange[];
-extern ObjectList g_pointObjects;
+extern ObjectList g_leapTargetPointList;
 
 #endif

@@ -182,7 +182,7 @@ s5/s4) mean those two never were pseudos:
   loop.c moves ours out: after CSE the asm's output is the variable itself, set once with an
   invariant source, so it is moved whatever its lifetime; retail's set was not invariant to
   loop.c (a partial or second set). And retail loads the scale into vf4 right after
-  TestOwnerGraphSpan, before the branch (so not reorg's: vf4 is live into the exit), and after
+  CollectPointGraphObjectSpans, before the branch (so not reorg's: vf4 is live into the exit), and after
   the loop stores vf4 to rot's freed slot and divides by it: a value set in the loop after the
   last call and live only to the exit. A separate copy written there is moved out with the
   scale; a union of a float and a u128 stays in memory (swc1, lq), not a register.
@@ -269,7 +269,7 @@ dumps:
 ### The threshold falls as loop.c moves: which invariant wins a saved register (func_001CF158)
 
 Read from loop.c (move_movables) and global.c with `-dL -dG` dumps (2026-11-08,
-ChoosePlayerTargetByCost's curve loop, matching/nonmatching/func_001CF158.cpp):
+ChoosePlayerLeapTarget's curve loop, matching/nonmatching/func_001CF158.cpp):
 
 - **Each move costs 3.** move_movables lowers `threshold` by 3 after every invariant it moves,
   in the loop's order, so an invariant late in a big loop faces a smaller limit: the curve loop
@@ -294,7 +294,7 @@ ChoosePlayerTargetByCost's curve loop, matching/nonmatching/func_001CF158.cpp):
 
 ### Solved: the weight and the limit named at the top of the loop (func_001CF158)
 
-ChoosePlayerTargetByCost matched on 2026-11-09 (src/game/player_target.cpp). The count was
+ChoosePlayerLeapTarget matched on 2026-11-09 (src/game/player_target.cpp). The count was
 never the lever; the lifetime was:
 
 - **A movable's lifetime is in luids, not insns.** `threshold * savings * lifetime` uses the

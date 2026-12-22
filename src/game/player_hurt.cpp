@@ -168,22 +168,22 @@ void UpdatePlayerHurt(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
-        if (self->selfPoseSource->endTime < g_gameClock.time) {
+        if (self->landingPoseSource->endTime < g_gameClock.time) {
             RunPlayerHurtCallback(self);
-        } else if (self->tossTarget.obj && self->selfPoseSource->endTime < g_gameClock.time + 0.25f &&
+        } else if (self->tossTarget.obj && self->landingPoseSource->endTime < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT) || IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->tossTarget.obj, CLASS_RAIL) || IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT) ||
-                    IsObjectOfKind(self->tossTarget.obj, CLASS_TARGET_CURVE) || IsObjectOfKind(self->tossTarget.obj, CLASS_TARGET_POINT))) {
+                    IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_CURVE) || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_POINT))) {
             if (self->hurtCallback) {
                 RunPlayerHurtCallback(self);
             } else {
                 BaseObject* target = self->tossTarget.obj;
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-                SetPlayerState(self, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(self, target));
+                SetPlayerState(self, PLAYER_STATE_AIR, ChoosePlayerLeapTarget(self, target));
             }
         } else {
             // Keep the arc's end on the target as it moves.
-            ComputeTargetArc(self, &self->tossTarget, self->selfPoseSource->endTime - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
+            ComputeTargetArc(self, &self->tossTarget, self->landingPoseSource->endTime - g_gameClock.time, NULL, &self->landingPoseSource->pos, NULL);
         }
         break;
     }
@@ -237,7 +237,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
         HitRequest* argument = hit;
-        TriggerScriptEvent(self->heldObject, SCRIPT_EVENT_HIT, 1, &argument);
+        TriggerScriptEvent(self->barrel, SCRIPT_EVENT_HIT, 1, &argument);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
@@ -343,13 +343,13 @@ void ContinueAfterPlayerKnockback(Player* self)
 {
     if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->tossTarget.obj &&
         (IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE) || IsObjectOfKind(self->tossTarget.obj, CLASS_RAIL) ||
-         IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_TARGET_CURVE) ||
-         IsObjectOfKind(self->tossTarget.obj, CLASS_TARGET_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT))) {
+         IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_CURVE) ||
+         IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
             FinishControllableHit(self);
             BaseObject* target = self->tossTarget.obj;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            SetPlayerState(self, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(self, target));
+            SetPlayerState(self, PLAYER_STATE_AIR, ChoosePlayerLeapTarget(self, target));
         } else {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }

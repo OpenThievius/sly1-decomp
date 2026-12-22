@@ -2,9 +2,9 @@
 // Uploads of images and palettes to GS memory, the queue of packets that change with an animation's
 // frame, and rendering into a texture.
 #include "common.h"
-#include "globals.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
+#include "font.h"
 #include "cursor_animator.h"
 #include "bump_allocator.h"
 #include "font.h"

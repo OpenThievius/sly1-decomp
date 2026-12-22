@@ -20,22 +20,22 @@ struct PathCurveObject : BaseObject {
     PathCurve* curve;
 };
 
-// TargetCurve::openEnds: the ends the player may go on past. The stick leaves the curve there.
-enum TargetCurveOpenEnds {
-    TARGET_CURVE_OPEN_START = 0x1,
-    TARGET_CURVE_OPEN_END = 0x2,
-    TARGET_CURVE_BOTH_ENDS_OPEN = 0x3,
+// SneakCurve::openEnds: the ends the player may go on past. The stick leaves the curve there.
+enum SneakCurveOpenEnds {
+    SNEAK_CURVE_OPEN_START = 0x1,
+    SNEAK_CURVE_OPEN_END = 0x2,
+    SNEAK_CURVE_BOTH_ENDS_OPEN = 0x3,
 };
 
 // A wall or ledge the player sneaks along with his back to it.
-struct TargetCurve : PathCurveObject {
-    PathCurveObjectLink link; // in g_targetCurveList
+struct SneakCurve : PathCurveObject {
+    PathCurveObjectLink link; // in g_sneakCurveList
     s32 sneakMode;          // PLAYER_CONTEXT_MODE_SNEAK or _SNEAK_REVERSED: his side and facing
-    s32 targetId;           // the camera zone's id, -1 for none
-    CameraZone* target;     // the camera zone of the curve, forced off after loading
-    s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to target, or to a zone of
+    s32 cameraZoneId;       // OBJECT_ID_NONE for none
+    CameraZone* cameraZone; // off until the player sneaks here
+    s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to cameraZone, or to a zone of
                             // the player's own that follows the curve
-    s32 openEnds;           // TargetCurveOpenEnds, both at set-up
+    s32 openEnds;           // SneakCurveOpenEnds, both at set-up
     s32 revealsPlayer;      // set, the player is not hidden from agents while he sneaks along it
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
     s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
@@ -50,7 +50,7 @@ enum ClimbFlip {
 
 // A pipe, rope or pole that the player takes hold of with the cane and climbs.
 struct Climbable : PathCurveObject {
-    PathCurveObjectLink link; // in g_climbables
+    PathCurveObjectLink link; // in g_climbableList
     Vec4 sideAxis;          // the player's side at the start of the curve, x at set-up; the curve's direction is his
                             // up and the cross product of the two his front
     s32 grabSound;          // played as the player takes hold
@@ -80,7 +80,7 @@ struct PerchCurve : PathCurveObject {
 };
 
 typedef char check_PathCurveObject[sizeof(PathCurveObject) == 0x38 ? 1 : -1];
-typedef char check_TargetCurve[sizeof(TargetCurve) == 0x60 ? 1 : -1];
+typedef char check_SneakCurve[sizeof(SneakCurve) == 0x60 ? 1 : -1];
 typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];

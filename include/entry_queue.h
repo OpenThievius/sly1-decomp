@@ -72,7 +72,7 @@ struct PlayerCommandQueue : BaseObject {
     CameraZone* forcedCameraZone;   // the camera zone it forces on (SetCommandQueueCameraZone)
     s32 attachedCameraZone;         // the queue put that zone into the tree and takes it out again
     f32 railGoalTime;               // PLAYER_COMMAND_WALK_TO_NODE: the place on the rail nearest the node
-    f32 climbGoalLength;            // PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: the curve length nearest the node (Player::pathPos)
+    f32 climbGoalLength;            // PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: the curve length nearest the node (Player::climbPos)
     s32 takesPad;                   // while bound it takes the pad from the player and the camera; set at init
 };
 

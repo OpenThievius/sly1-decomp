@@ -471,7 +471,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
     TransformPointBetweenFrames(NULL, zone, &blended, &localPoint);
     if (zone->curve) {
         if (zone->curve->vt->findNearestNearLength) {
-            zone->curve->vt->findNearestNearLength(zone->curve, zone->railPosition, &localPoint, NULL, NULL, NULL, NULL, &zone->railPosition);
+            zone->curve->vt->findNearestNearLength(zone->curve, &localPoint, zone->railPosition, NULL, NULL, NULL, NULL, &zone->railPosition);
         }
     } else {
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(zone->railCenter));

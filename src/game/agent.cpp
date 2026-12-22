@@ -744,7 +744,7 @@ void SetAgentGoalPoint(Agent* self, Vec4* point)
     self->goalPoint = *point;
     snapped = self->goalPoint;
     if (self->pathGraph) {
-        SnapPointToOwnerGraph(self->pathGraph, &snapped, &snapped);
+        SnapPointToPointGraphObject(self->pathGraph, &snapped, &snapped);
     }
     if (self->pathValid != 0) {
         u128 offset = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(snapped));
@@ -815,7 +815,7 @@ void BuildAgentPath(Agent* self)
         }
         Vec4 snappedEnd;
         if (self->pathGraph) {
-            SnapPointToOwnerGraph(self->pathGraph, &leapEnd, &snappedEnd);
+            SnapPointToPointGraphObject(self->pathGraph, &leapEnd, &snappedEnd);
         } else {
             snappedEnd = leapEnd;
         }
@@ -826,7 +826,7 @@ void BuildAgentPath(Agent* self)
             leapLength = MinF(longer, goalDistance);
             f32 fraction = leapLength / goalDistance;
             Vu0::Q(landing) = Vu0::MulXSum(Vu0::Q(self->snappedGoal), Vu0::Scalar(fraction), Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - fraction));
-            SnapPointToOwnerGraph(self->pathGraph, &landing, &landing);
+            SnapPointToPointGraphObject(self->pathGraph, &landing, &landing);
         }
         // The floor there, as high as the agent then stands
         PushBackMemoryMark();
@@ -850,7 +850,7 @@ void BuildAgentPath(Agent* self)
     } else {
         self->pathCount = 0;
         if (self->pathGraph) {
-            self->pathCount = FindOwnerGraphPath(self->pathGraph, &self->worldPos, &self->snappedGoal,
+            self->pathCount = FindPointGraphObjectPath(self->pathGraph, &self->worldPos, &self->snappedGoal,
                                                  ARRAY_COUNT(self->pathPoints), self->pathPoints);
         }
         if (self->pathCount == 0) {
@@ -2204,10 +2204,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK:
-        if (player->targetCurve && player->targetCurve->revealsPlayer != 0) {
+        if (player->sneakCurve && player->sneakCurve->revealsPlayer != 0) {
             return 0;
         }
-        if (player->targetPoint && player->targetPoint->revealsPlayer != 0) {
+        if (player->sneakPoint && player->sneakPoint->revealsPlayer != 0) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(toPlayerCopy, Vu0::Q(player->worldRot.r[0]))) > 0.0f) {
@@ -2215,10 +2215,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-        if (player->targetCurve && player->targetCurve->revealsPlayer != 0) {
+        if (player->sneakCurve && player->sneakCurve->revealsPlayer != 0) {
             return 0;
         }
-        if (player->targetPoint && player->targetPoint->revealsPlayer != 0) {
+        if (player->sneakPoint && player->sneakPoint->revealsPlayer != 0) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(toPlayer, Vu0::Q(player->worldRot.r[0]))) < 0.0f) {

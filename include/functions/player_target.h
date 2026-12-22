@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct Collider;
 struct FootProbe;
 struct PadRecord;
 struct PlacedObject;
@@ -16,17 +17,17 @@ struct StoredPoseSource;
 struct Vec4;
 
 s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode);
-void ScorePlayerTargetPlacement(Player* self, Vec4* point, PlacedObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t);
-f32 ScoreRailAt(void* context, f32 t);
-f32 ScoreTargetPointAt(void* context, f32 t);
-f32 ScoreTargetCurveAt(void* context, f32 t);
-void ScorePlayerLeapToPoint(Player* self, PlacedObject* frame, f32 t, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
-f32 ScoreLeapTimeToPoint(void* context, f32 t);
-f32 ScoreClimbableAt(void* context, f32 t);
-s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
+void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4* targetPos, Vec4* targetStep, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
+void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 time);
+f32 ScoreRailAt(void* context, f32 time);
+f32 ScoreSneakPointAt(void* context, f32 place);
+f32 ScoreSneakCurveAt(void* context, f32 length);
+void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
+f32 ScoreGrabLeapTime(void* context, f32 time);
+f32 ScoreClimbableAt(void* context, f32 length);
+s32 IsLeapArcBlocked(f32 duration, Collider* self, s32 (*filter)(void*, Collider*), void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
-s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
+s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep);
 void ControlPlayerInContext(Player* self, PadRecord* pad);
 void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footPart);
 void UpdatePlayerContextAnimation(Player* self);
@@ -39,30 +40,30 @@ s32 HasNoAlertedGuardSquad(Player* self);
 #include <camera_zone.h>
 #include <ramp_profile.h>
 
-extern float g_nearbyTargetRange;
-extern float g_railEdgeInset;
-extern float g_caneReach;
-extern float g_grabTargetMaxDistance;
-extern float g_sneakTargetCostWeight;
-extern float g_leapGapCostWeight;
-extern float g_vaultUseDistance;
-extern float g_railLandingRampTime;
-extern float g_targetMaxCost;
-extern float g_spireTargetBias;
+extern f32 g_nearbyTargetRange;
+extern f32 g_railEdgeInset;
+extern f32 g_caneReach;
+extern f32 g_grabTargetMaxDistance;
+extern f32 g_sneakTargetCostWeight;
+extern f32 g_leapGapCostWeight;
+extern f32 g_vaultUseDistance;
+extern f32 g_railLandingRampTime;
+extern f32 g_leapTargetMaxCost;
+extern f32 g_spireTargetBias;
 extern f32 g_railTargetBias;
 extern f32 g_hookTargetBias;
-extern float g_climbableTargetBias;
-extern float g_curveTargetBias;
-extern float g_pointTargetBias;
+extern f32 g_climbableTargetBias;
+extern f32 g_sneakCurveTargetBias;
+extern f32 g_sneakPointTargetBias;
 extern f32 g_repeatTargetPenalty;
-extern float g_pointSearchStep;
-extern float g_curveSearchStep;
-extern float g_sneakApproachRampTime;
-extern float g_sneakMoveSpeed;
-extern float g_sneakStickGain;
-extern float g_contextEnterTurnLimit;
-extern float g_invisibleMoveStickScale;
-extern float g_railEdgeRampTime;
+extern f32 g_sneakPointSearchStep;
+extern f32 g_sneakCurveSearchStep;
+extern f32 g_sneakApproachRampTime;
+extern f32 g_sneakMoveSpeed;
+extern f32 g_sneakStickGain;
+extern f32 g_contextEnterTurnLimit;
+extern f32 g_invisibleMoveStickScale;
+extern f32 g_railEdgeRampTime;
 extern FollowCameraSettings g_playerCameraZoneSettings;
 extern RampProfileHead g_railSlideSpeedRamp;
 

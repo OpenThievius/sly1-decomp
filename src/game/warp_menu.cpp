@@ -7,7 +7,6 @@
 #include "list_iter.h"
 #include "list_walk.h"
 #include "warp_page.h"
-#include "globals.h"
 #include "camera.h"
 #include "object_link.h"
 #include "game_clock.h"

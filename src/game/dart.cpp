@@ -129,7 +129,7 @@ void UpdateDart(Dart* self, f32 dt)
         break;
     case DART_STATE_LANDED:
         if (self->delay < g_gameClock.time - self->stateTime) {
-            if (!g_player || self->parent != g_player->heldObject)
+            if (!g_player || self->parent != g_player->barrel)
                 SetDartState(self, DART_STATE_FADING);
         }
         break;
@@ -194,7 +194,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading
             // the earliest object it holds, then this one rests on it, playing its landing clip.
             PlaySoundEffect(DART_SOUND_CAUGHT);
-            if (g_player && g_player->heldObject == touched) {
+            if (g_player && g_player->barrel == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
             }
             if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->maxDarts) {

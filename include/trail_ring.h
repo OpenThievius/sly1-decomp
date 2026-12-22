@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The ring of points a trail ribbon keeps (trail_ribbon.cpp): the player's cane trail is one,
-// Player::trail (switched_collider.h).
+// The trail an object leaves behind it: a ribbon between two edges that fades with age
+// (trail_ribbon.cpp). The swoosh of the player's cane is one (Player::trail).
 #ifndef TRAIL_RING_H
 #define TRAIL_RING_H
 
@@ -12,35 +12,34 @@ struct Material;
 // The points a trail's ring holds (a power of two: the index wraps by masking).
 #define TRAIL_RING_SIZE 64
 
-// A point of the ring: the time it was added, its alpha, and the ribbon's two edges, firstEdge and
-// secondEdge, the points AddTrailPoint stores and DrawTrailRibbon draws.
-struct TrailPoint { f32 time; f32 alpha; Vec4 firstEdge; Vec4 secondEdge; };
+struct TrailPoint {
+    f32 time;               // the clock when it was added
+    f32 alpha;
+    Vec4 outerEdge;
+    Vec4 innerEdge;
+};
 
-// The ring of up to 0x40 points a trail keeps: the placed object it follows (its boundRadius is
-// read), the oldest live one (oldest), the next free (next; ResetTrailRing empties it), and the
-// curves of a new point's alpha over the trail's speed and of a point's alpha over its age.
-// StartPlayer copies each curve as 16 bytes (sq): the polynomial and the 4 bytes after it, so
-// each is a QuadraticCurve together with the whole vector it is set as.
+// Each alpha curve shares its storage with a whole vector, which it is set as.
 struct TrailRing {
-    PlacedObject* target;   // the object the trail follows (the player's cane)
-    Material* batchMode;  // the batch mode SetVertexBatchMaterial takes (the player's is FindMaterial(0x15A))
-    s32 oldest;
-    s32 next;
-    f32 edgeAlphaScale;     // the alpha of a point's second edge, as a share of the first's (0.5 for the player)
-    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's up
-    s32 edgeCount;          // the edges in use (1 or 2)
-    Vec4 edgeOffsets[2];   // the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
+    PlacedObject* target;   // the object that leaves the trail (the cane)
+    Material* batchMode;  // the record the ribbon's vertex batch is drawn with
+    s32 oldest;             // the oldest point
+    s32 next;               // the next free one; the trail is empty when they are equal
+    f32 edgeAlphaScale;     // the inner edge's alpha, as a share of the outer's
+    f32 edgeSpread;         // when above 0, pushes the edges apart along the camera's up
+    s32 edgeCount;          // 2, or 1 for a ribbon made of edgeSpread alone
+    Vec4 edgeOffsets[2];    // the outer and inner edge in the target's frame (just past the cane's tip, and its origin)
     union {
-        QuadraticCurve speedAlpha; // a new point's alpha over the trail's speed (AddTrailPoint)
-        Vec4 speedAlphaCurve;      // the same as StartPlayer sets it (g_caneTrailSpeedAlphaCurve)
+        QuadraticCurve speedAlpha;  // a new point's alpha over the trail's speed
+        Vec4 speedAlphaCurve;
     };
     union {
-        QuadraticCurve ageAlpha;   // a point's alpha over its age (DrawTrailRibbon)
-        Vec4 ageAlphaCurve;        // the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
+        QuadraticCurve ageAlpha;    // a point's fade over its age
+        Vec4 ageAlphaCurve;
     };
-    TrailPoint elems[TRAIL_RING_SIZE];
-    Vec4 lastPos;          // the position of the last update (AddTrailPoint)
-    Mat3 lastRot;          // and its rotation
+    TrailPoint points[TRAIL_RING_SIZE];
+    Vec4 lastPos;           // the target's position at the last AddTrailPoint
+    Mat3 lastRot;           // and its rotation
 };
 typedef char check_TrailRing[sizeof(TrailRing) == 0xCA0 ? 1 : -1];
 

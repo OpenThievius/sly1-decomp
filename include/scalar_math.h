@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Small scalar helpers the game's files share: the lesser and greater of two values, a value
-// clamped to a range, a linear blend and a quadratic.
+// Small scalar helpers.
 #ifndef SCALAR_MATH_H
 #define SCALAR_MATH_H
 
@@ -9,8 +8,6 @@
 inline s32 MinInt(s32 a, s32 b) { return a < b ? a : b; }
 inline s32 MaxInt(s32 a, s32 b) { return a >? b; }
 
-// The lesser and the greater of two floats (g++'s <? and >?), and the same with the operands the
-// other way round.
 inline f32 MinF(f32 a, f32 b) { return a <? b; }
 inline f32 MaxF(f32 a, f32 b) { return a >? b; }
 inline f32 Lesser(f32 a, f32 b) { return b <? a; }
@@ -26,7 +23,7 @@ inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// The blend of a and b a fraction t of the way from a to b.
+// The value a fraction t of the way from a to b.
 inline f32 Lerp(f32 t, f32 a, f32 b)
 {
     return (1.0f - t) * a + t * b;

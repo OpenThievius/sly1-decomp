@@ -529,8 +529,8 @@ void EvaluateBezierScalarCurve(BezierScalarCurve* self, PlacedObject* owner, f32
         }
         return;
     }
-    SolveBezierSegment(segmentLength, segmentTime, speed, start->value, start->outHandleTime, start->outHandleValue,
-                       start[1].value, start[1].inHandleTime, start[1].inHandleValue, outValue, outRate, 0);
+    EvaluateBezierSegment(segmentLength, segmentTime, speed, start->value, start->outHandleTime, start->outHandleValue,
+                       start[1].value, start[1].inHandleTime, start[1].inHandleValue, outValue, outRate, NULL);
 }
 
 void GetBezierScalarCurveTimes(BezierScalarCurve* self, s32* outCount, f32** outTimes)
@@ -1744,7 +1744,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
         } else {
             Mat3 nextRot;
             Vec4 nextSpin;
-            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->angularVelocity, &sourceRot, &sourceSpin, &nextRot, &nextSpin, 0);
+            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->angularVelocity, &sourceRot, &sourceSpin, &nextRot, &nextSpin, NULL);
             owner->rot = nextRot;
             owner->angularVelocity = nextSpin;
             if (hasTwist) {

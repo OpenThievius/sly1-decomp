@@ -19,8 +19,8 @@ func_0011EFB0	GetNoScalarCurveTimes	sets the count to 0 and the times pointer to
 func_0011EFC8	ReadHermiteScalarCurve	slot 1 of g_hermiteScalarCurveMethods: reads a count and keys (time in 1/60 s, value, two tangent types, the slopes into and out of the key) from the stream into 0x18-byte keys; EvaluateHermiteScalarCurve evaluates them as Hermite segments (EvaluateHermiteSegment)
 func_0011F0C8	EvaluateHermiteScalarCurve	finds the segment and returns its first key's constant value when the key's out tangent type is 5, else interpolates with EvaluateHermiteSegment from the two values and slopes
 func_0011F180	GetHermiteScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
-func_0011F210	ReadBezierScalarCurve	slot 1 of g_bezierScalarCurveMethods: reads a count and keys from the stream, turning the two handle offsets into handle values below and above the key's value, which EvaluateBezierScalarCurve passes to SolveBezierSegment
-func_0011F320	EvaluateBezierScalarCurve	finds the segment and returns the constant value for out tangent type 5, else interpolates with SolveBezierSegment from the values and handles
+func_0011F210	ReadBezierScalarCurve	slot 1 of g_bezierScalarCurveMethods: reads a count and keys from the stream, turning the two handle offsets into handle values below and above the key's value, which EvaluateBezierScalarCurve passes to EvaluateBezierSegment
+func_0011F320	EvaluateBezierScalarCurve	finds the segment and returns the constant value for out tangent type 5, else interpolates with EvaluateBezierSegment from the values and handles
 func_0011F3E8	GetBezierScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
 func_0011F478	EvaluateLinearScalarCurve	finds the segment and returns the linear blend of the two keys' values with its slope (zero for a segment shorter than 0.0001)
 func_0011F568	ReadLinearScalarCurve	reads count and (time, value) keys of 8 bytes from the stream, scaling the times by 1/60

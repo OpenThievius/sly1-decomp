@@ -657,7 +657,7 @@ void LocateVehicleOnPath(Vehicle* self)
         Vec4 side;
         PathCurve* curve = self->path->curve;
         if (curve->vt->findNearestNearTime) {
-            curve->vt->findNearestNearTime(curve, self->pathTime, &self->pos, NULL, &nearest, &tangent,
+            curve->vt->findNearestNearTime(curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
                                            &self->pathTime, NULL);
         }
         u128 crossed = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
@@ -945,9 +945,9 @@ void ResetWorldSubsystems(World* world)
         UpdatePadRouting();
         ClearCameraTrackedObjects(g_camera);
         ClearAimSpotList();
-        ClearPointObjectList();
+        ClearLeapTargetPointList();
         ClearClimbableList();
-        ClearObjectLists();
+        ClearTargetLists();
         StopAllSoundsAndWait();
         ResetGraphics();
         ShutDownScriptValuePools();
@@ -1743,7 +1743,7 @@ void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTan
 {
     CurveFrame frame;
 
-    SampleCurvePoints(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, frame.points,
+    SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, frame.points,
                       0.0f, duration);
     for (u32 i = 1; i < PROJECTED_CURVE_SAMPLES; i++) {
         frame.color = *color;

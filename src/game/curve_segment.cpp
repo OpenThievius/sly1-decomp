@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The curve segment helpers (a Bezier segment solved for its parameter, Hermite segments of
-// values and of vectors, two rotations blended with their spins, points sampled along a segment
-// and its length, the earliest time within a set of curve limits). Built with its own flags
-// (config/cflags.tsv).
+// Curve segments: Bezier segments of a value, Hermite segments of values, vectors and rotations, the
+// points and length of a Hermite segment, and the shortest duration that keeps one within an acceleration.
 #include "common.h"
 #include "vu0.h"
 #include "mul_rotation.h"
@@ -14,40 +12,46 @@
 #include "math_constants.h"
 #include "varargs.h"
 
-// The points MeasureCurveSegmentLength samples along a segment.
+// The points MeasureHermiteSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
 
-// Evaluates one cubic Bezier key segment of a value curve at a time into a segment of the given
-// length (the handles' times are offsets from the segment's start). First it inverts the time
-// polynomial by 16 bisection steps to find the curve parameter, then writes the value to outValue
-// and the slope (value derivative times scale over the time derivative) to outSlope; either may
-// be null. The scalar curves' evaluation calls it for their Bezier keys.
-void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, s32 unused)
+// The cubic c[0] u^3 + c[1] u^2 + c[2] u + c[3].
+static inline f32 EvaluateCubic(const f32* c, f32 u)
+{
+    return u * (u * (u * c[0] + c[1]) + c[2]) + c[3];
+}
+
+// The quadratic c[0] u^2 + c[1] u + c[2].
+static inline f32 EvaluateParabola(const f32* c, f32 u)
+{
+    return u * (u * c[0] + c[1]) + c[2];
+}
+
+// Evaluates a cubic Bezier segment of a value curve, time into a segment of the given duration. The start
+// handle's time is an offset from the segment's start, the end handle's an offset back from its end.
+// Writes the value and the slope (scaled by rateScale), each when given; no acceleration is worked out.
+void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startHandleTime, f32 startHandleValue,
+                           f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, f32* outAccel)
 {
     f32 coeff[4];
     f32 param;
-    // The curve parameter for the time: the ends are taken as they are; otherwise bisect the
-    // cubic of the time handles.
+    // The curve parameter at the time: the ends are known, between them the time cubic is bisected.
     if (time < 0.0001f) {
         param = 0.0f;
-    } else if (segmentLength - time < 0.0001f) {
+    } else if (duration - time < 0.0001f) {
         param = 1.0f;
     } else {
-        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 endTimeTangent = (duration - endHandleTime) * 3.0f;
         f32 startTimeTangent = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
+        coeff[0] = startTimeTangent - endTimeTangent + duration;
+        coeff[1] = endTimeTangent - startTimeTangent - startTimeTangent;
         coeff[2] = startTimeTangent;
         coeff[3] = -time;
-        f32 leading = startTimeTangent - endTimeTangent;
-        f32 quadratic = endTimeTangent - startTimeTangent;
-        quadratic -= startTimeTangent;
-        leading += segmentLength;
-        coeff[1] = quadratic;
-        coeff[0] = leading;
         for (s32 step = 0; step < 16; step++) {
-            f32 mid = lo + 1.0f / (f32)(1 << (step + 1));
-            f32 residual = mid * (mid * (mid * coeff[0] + coeff[1]) + coeff[2]) + coeff[3];
+            f32 mid = lo + 1.0f / (1 << (step + 1));
+            f32 residual = EvaluateCubic(coeff, mid);
             if (residual < 0.0f) {
                 lo = mid;
             } else if (residual > 0.0f) {
@@ -58,7 +62,6 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         }
         param = (lo + hi) * 0.5f;
     }
-    // The value: the cubic of the value handles at the parameter.
     if (outValue) {
         f32 startHandleTerm = startHandleValue * 3.0f;
         f32 endHandleTerm = endHandleValue * 3.0f;
@@ -66,35 +69,31 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         coeff[0] = startHandleTerm - startValue - endHandleTerm + endValue;
         coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandleTerm;
         coeff[2] = startValue * -3.0f + startHandleTerm;
-        *outValue = param * (param * (param * coeff[0] + coeff[1]) + coeff[2]) + startValue;
+        *outValue = EvaluateCubic(coeff, param);
     }
-    // The slope: the value's derivative over the param's, scaled.
+    // The slope is the value's derivative over the time's.
     if (outSlope) {
         coeff[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
         coeff[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
         coeff[2] = startValue * -3.0f + startHandleValue * 3.0f;
-        f32 valueRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
-        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 valueRate = EvaluateParabola(coeff, param);
+        f32 endTimeTangent = (duration - endHandleTime) * 3.0f;
         f32 startTimeTangent = startHandleTime * 3.0f;
         coeff[2] = startTimeTangent;
-        coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + segmentLength * 3.0f;
-        coeff[1] = startTimeTangent * -4.0f + (2.0f * endTimeTangent);
-        f32 timeRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
-        *outSlope = valueRate * scale / timeRate;
+        coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + duration * 3.0f;
+        coeff[1] = startTimeTangent * -4.0f + endTimeTangent * 2.0f;
+        f32 timeRate = EvaluateParabola(coeff, param);
+        *outSlope = valueRate * rateScale / timeRate;
     }
 }
 
-// Evaluates one cubic Hermite segment of a scalar curve at a time into a segment of the given
-// duration, from startValue (slope startSlope) to endValue (slope endSlope). Writes the value to
-// outValue, the first derivative (times rateScale) to outVel and the second derivative (times
-// rateScale squared) to outAccel; each may be null. u is the standard Hermite parameter (time over
-// duration) and v = 1 - u; the products below are the Hermite basis' terms in them.
-void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue, f32 endSlope, f32* outValue, f32* outVel, f32* outAccel)
+// Evaluates a cubic Hermite segment of a value curve, time into a segment of the given duration. Writes the
+// value, the slope (scaled by rateScale) and the acceleration (by rateScale squared), each when given.
+void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue, f32 endSlope, f32* outValue, f32* outSlope, f32* outAccel)
 {
     f32 u = time / duration;
     f32 v = 1.0f - u;
     f32 span = endValue - startValue;
-    // The value: the Hermite basis weights of the two values and the two slopes.
     if (outValue) {
         f32 uv = u * v;
         f32 vv = v * v;
@@ -107,58 +106,52 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
         f32 endWeight = uuu + uuv * 3.0f;
         *outValue = startWeight * startValue + uvv * duration * startSlope - uuv * duration * endSlope + endWeight * endValue;
     }
-    // The rate of change, and below the second derivative, from the basis' derivatives.
-    if (outVel) {
-        f32 spanTerm = (u * (6.0f * v)) / duration * span;
-        f32 startTerm = (1.0f - (u * (4.0f - 3.0f * u))) * startSlope;
-        f32 endSlopeFactor = 3.0f * u + -2.0f;
-        f32 endTerm = (u * endSlopeFactor) * endSlope;
-        *outVel = ((spanTerm + startTerm) + endTerm) * rateScale;
+    if (outSlope) {
+        f32 spanTerm = u * (6.0f * v) / duration * span;
+        f32 startTerm = (1.0f - u * (4.0f - 3.0f * u)) * startSlope;
+        f32 endTerm = u * (-2.0f + 3.0f * u) * endSlope;
+        *outSlope = (spanTerm + startTerm + endTerm) * rateScale;
     }
     if (outAccel) {
-        f32 durationSquared = duration * duration;
         f32 rateScaleSquared = rateScale * rateScale;
-        f32 spanTerm = (6.0f - 12.0f * u) / durationSquared * span;
+        f32 spanTerm = (6.0f - 12.0f * u) / (duration * duration) * span;
         f32 startTerm = (6.0f * u - 4.0f) / duration * startSlope;
         f32 endTerm = (6.0f * u - 2.0f) / duration * endSlope;
-        *outAccel = ((spanTerm + startTerm) + endTerm) * rateScaleSquared;
+        *outAccel = (spanTerm + startTerm + endTerm) * rateScaleSquared;
     }
 }
 
-// The cubic Hermite segment from p0 (tangent m0) to p1 (tangent m1) over duration, at time: the
-// point into pos, the velocity (scaled by rateScale) into vel and the acceleration (by rateScale
-// squared) into acc, each when given. u and w = 1 - u are the Hermite parameter and its
-// complement, as in EvaluateHermiteSegment.
-void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* pos, Vec4* vel, Vec4* acc)
+// The same for a segment of points, from p0 (tangent m0) to p1 (tangent m1).
+void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* outPos, Vec4* outVel, Vec4* outAccel)
 {
     Vec4 chord;
     f32 u = time / duration;
-    f32 w = 1.0f - u;
-    if (pos) {
-        f32 uw = u * w;
+    f32 v = 1.0f - u;
+    if (outPos) {
+        f32 uv = u * v;
         f32 uu = u * u;
-        f32 ww = w * w;
-        f32 uww = uw * w;
-        f32 uuw = uu * w;
-        f32 www = ww * w;
-        Vu0::Q(*pos) = Vu0::MulXSum4(Vu0::Q(*p0), Vu0::Scalar(www + uww * 3.0f), Vu0::Q(*m0), Vu0::Scalar(uww * duration),
-                                     Vu0::Q(*m1), Vu0::Scalar(-uuw * duration), Vu0::Q(*p1), Vu0::Scalar(uu * u + uuw * 3.0f));
+        f32 vv = v * v;
+        f32 uvv = uv * v;
+        f32 uuv = uu * v;
+        f32 vvv = vv * v;
+        Vu0::Q(*outPos) = Vu0::MulXSum4(Vu0::Q(*p0), Vu0::Scalar(vvv + uvv * 3.0f), Vu0::Q(*m0), Vu0::Scalar(uvv * duration),
+                                     Vu0::Q(*m1), Vu0::Scalar(-uuv * duration), Vu0::Q(*p1), Vu0::Scalar(uu * u + uuv * 3.0f));
     }
-    if (vel) {
+    if (outVel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
-        Vu0::Q(*vel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)),
-                               Vu0::Q(*m1), Vu0::Scalar(u * (u * 3.0f + -2.0f)));
-        Vu0::Q(*vel) = Vu0::MulX(Vu0::Q(*vel), Vu0::Scalar(rateScale));
+        Vu0::Q(*outVel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)),
+                               Vu0::Q(*m1), Vu0::Scalar(u * (-2.0f + u * 3.0f)));
+        Vu0::Q(*outVel) = Vu0::MulX(Vu0::Q(*outVel), Vu0::Scalar(rateScale));
     }
-    if (acc) {
+    if (outAccel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
-        Vu0::Q(*acc) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f),
+        Vu0::Q(*outAccel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f),
                                Vu0::Q(*m1), Vu0::Scalar(u * 6.0f - 2.0f));
-        Vu0::Q(*acc) = Vu0::MulX(Vu0::Q(*acc), Vu0::Scalar(rateScale * rateScale / duration));
+        Vu0::Q(*outAccel) = Vu0::MulX(Vu0::Q(*outAccel), Vu0::Scalar(rateScale * rateScale / duration));
     }
 }
 
-// axis made unit length where it is, or fallback when shorter than 0.0001: its length.
+// Makes axis unit length in place, or fallback when it is shorter than 0.0001; returns its length.
 static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 {
     u128 length = Vu0::Length(Vu0::Q(axis));
@@ -170,24 +163,14 @@ static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
     return Vu0::ToFloatFromGpr(length);
 }
 
-// Blends from rotation `from` to rotation `to` over duration seconds, at time, with angular
-// velocities fromSpin and toSpin at the ends (a cubic Hermite blend of orientation). Writes the
-// interpolated rotation to outRotation and its angular velocity (scaled by rateScale) to outSpin;
-// either may be null. Used for the player's path moves and for a pose source's timed blend
-// (ApplyPoseSourceRotation, POSE_SOURCE_MODE_TIMED_BLEND: duration is the time left to the blend's
-// end and time the frame step, so each frame takes the first step of a new segment).
-// With u = time / duration and v = 1 - u, the Hermite basis weights of the end tangents are
-// u v^2 and -u^2 v (times duration), which turn each end about its own spin axis.
-void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin,
-                            s32 unused)
+// Blends from rotation `from` to rotation `to`, with the angular velocities fromSpin and toSpin at the ends,
+// time into a blend of the given duration: the rotation, and its angular velocity scaled by rateScale, each
+// when given; no angular acceleration is worked out. Each end is turned about its own spin axis by its
+// tangent's Hermite weight, and then the turn left between the two is taken by the end's weight.
+void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin, Vec4* outSpinAccel)
 {
     f32 u = time / duration;
     f32 v = 1.0f - u;
-    // The rotation: each end turned along its own spin, then the turn between the two blended in
-    // by the basis. A cubic Hermite's end weight is 3u^2 - 2u^3 = 3 u^2 v + u^3; the game's factor is
-    // (3 - duration) u^2 v + u^3, the duration in seconds where the 3 stands. It is still 0 at
-    // u = 0 and 1 at u = 1, so the blend begins at `from` and ends at `to`; in between it is the
-    // Hermite curve only for a duration of 0, and for a duration over 3 s it first turns back.
     if (outRotation) {
         Vec4 axis;
         Mat3 fromTurned;
@@ -209,10 +192,11 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, &axis);
+        // Bug: the end's weight is 3 u^2 v + u^3; the duration has no place in it. The blend still starts at
+        // `from` and ends at `to`.
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
         MulRotation(outRotation, turn, fromTurned);
     }
-    // The spin: the basis' derivatives over the turn from a to b and the two end spins.
     if (outSpin) {
         Mat3 between;
         Vec4 axis;
@@ -221,17 +205,15 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         MatrixToAxisAngle(&between, &angle, &axis);
         f32 betweenWeight = angle * u * (6.0f - u * 6.0f) / duration;
         f32 fromSpinWeight = 1.0f - u * (4.0f - u * 3.0f);
-        f32 toSpinWeight = u * (u * 3.0f + -2.0f);
+        f32 toSpinWeight = u * (-2.0f + u * 3.0f);
         Vu0::Q(*outSpin) = Vu0::MulXSum3(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(betweenWeight), Vu0::Vec::Of(*fromSpin), Vu0::Vec::Scalar(fromSpinWeight),
                                       Vu0::Vec::Of(*toSpin), Vu0::Vec::Scalar(toSpinWeight)).q;
         Vu0::Q(*outSpin) = Vu0::MulX(Vu0::Vec::Of(*outSpin), Vu0::Vec::Scalar(rateScale)).q;
     }
 }
 
-// Samples a Hermite vector segment (points p0 and p1 with tangents m0 and m1, length duration) at count
-// evenly spaced times from start to end inclusive, writing the positions to out. Used to build the
-// 20-point polyline of a path curve segment.
-void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
+// The points of a Hermite segment at count evenly spaced times, from start to end inclusive.
+void SampleHermiteSegment(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
                        Vec4* out, f32 start, f32 end)
 {
     f32 step = (end - start) / (f32)(count - 1);
@@ -242,51 +224,47 @@ void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4*
     }
 }
 
-// The length of one Hermite segment (points p0 and p1 with tangents m0 and m1) from its start to
-// time end, by summing the lengths of 20 sampled chords (CURVE_LENGTH_SAMPLES).
-f32 MeasureCurveSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, f32 duration, f32 end)
+// The length of a Hermite segment from its start to time end, along CURVE_LENGTH_SAMPLES points of it.
+f32 MeasureHermiteSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, f32 duration, f32 end)
 {
     Vec4 points[CURVE_LENGTH_SAMPLES];
-    SampleCurvePoints(duration, p0, m0, p1, m1, CURVE_LENGTH_SAMPLES, points, 0.0f, end);
-    return AccumulateSegmentLengths(CURVE_LENGTH_SAMPLES, points, NULL);
+    SampleHermiteSegment(duration, p0, m0, p1, m1, CURVE_LENGTH_SAMPLES, points, 0.0f, end);
+    return MeasurePolylineLength(CURVE_LENGTH_SAMPLES, points, NULL);
 }
 
-// The search's start, a statement macro: how many window ends there are, and the cursor before
-// the first.
-#define BEGIN_WINDOW_SCAN(count, cursor, end, base) do { (count) = (end) - (base); (cursor) = -1; } while (0)
+// The most Hermite segments FindShortestHermiteDuration takes, and the forbidden windows they give:
+// two accelerations a segment, each against both signs of the limit.
+#define MAX_TIMED_SEGMENTS 5
+#define FORBIDDEN_WINDOWS_PER_SEGMENT 4
 
-// The earliest time from 0 on outside every window the given curves spend beyond their limits:
-// for each (coefficients, scale) pair of the variable arguments, the roots of four quadratics in
-// the coefficients, kept as ordered windows; then the smallest of 0 and the windows' ends that no
-// window covers, stored through the last argument. SetBeeState calls it.
-void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
+// The shortest duration that keeps the acceleration at both ends of every Hermite segment given within
+// its limit. The variable arguments are a (segment, limit) pair per segment, the segment as four floats
+// (start value, start slope, end value, end slope), and last the f32* the duration goes to.
+// The acceleration at the start is (6 (p1 - p0) / T - 4 m0 - 2 m1) / T, and at the end its mirror image;
+// setting either to +limit or -limit gives a quadratic in T whose two roots bound a forbidden window of T.
+void FindShortestHermiteDuration(s32 segmentCount, ...)
 {
-    f32 windows[40];
+    f32 windows[MAX_TIMED_SEGMENTS * FORBIDDEN_WINDOWS_PER_SEGMENT * 2];
     f32* windowEnd = windows;
-    char* args = VA_START(curveCount);
-    s32 j;
+    char* args = VA_START(segmentCount);
     s32 count;
-    s32 cursor;
 
-    // Each curve's four limit quadratics (two slopes, each against +scale and -scale); each pair
-    // of roots is a window outside the limits, kept in order. The arguments are read as va_arg
-    // does, 8 bytes each.
-    for (s32 i = 0; i < curveCount; i++) {
-        f32* coeff = VA_ARG_WORD(args, f32*);
-        f32 scale = ConvertDoubleToFloat(VA_ARG_WORD(args, double));
-        for (j = 0; j < 4; j++) {
-            switch (j) {
+    for (s32 i = 0; i < segmentCount; i++) {
+        f32* segment = VA_ARG_WORD(args, f32*);
+        f32 limit = ConvertDoubleToFloat(VA_ARG_WORD(args, double));
+        for (s32 test = 0; test < FORBIDDEN_WINDOWS_PER_SEGMENT; test++) {
+            switch (test) {
             case 0:
-                count = SolveQuadratic(scale, coeff[1] * 4.0f + coeff[3] * 2.0f, coeff[0] * 6.0f - coeff[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(limit, segment[1] * 4.0f + segment[3] * 2.0f, segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
                 break;
             case 1:
-                count = SolveQuadratic(-scale, coeff[1] * 4.0f + coeff[3] * 2.0f, coeff[0] * 6.0f - coeff[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(-limit, segment[1] * 4.0f + segment[3] * 2.0f, segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
                 break;
             case 2:
-                count = SolveQuadratic(scale, coeff[1] * -2.0f - coeff[3] * 4.0f, coeff[0] * -6.0f + coeff[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(limit, segment[1] * -2.0f - segment[3] * 4.0f, segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
                 break;
             case 3:
-                count = SolveQuadratic(-scale, coeff[1] * -2.0f - coeff[3] * 4.0f, coeff[0] * -6.0f + coeff[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(-limit, segment[1] * -2.0f - segment[3] * 4.0f, segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
                 break;
             }
             if (count == 2) {
@@ -300,21 +278,19 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
             }
         }
     }
-    BEGIN_WINDOW_SCAN(count, cursor, windowEnd, windows);
-    // The smallest candidate, 0 or a window's end, that no window covers.
-    f32 earliest = F32_MAX;
-next:
-    if (cursor < count) {
+    count = windowEnd - windows;
+    // The candidates are 0 and each window's end; the smallest one inside no other window wins.
+    f32 shortest = F32_MAX;
+    for (s32 cursor = -1; cursor < count; cursor += 2) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];
-        cursor += 2;
-        if (!(earliest < candidate)) {
-            for (s32 window = 0; window < count; window += 2) {
-                if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
-                    goto next;
-            }
-            earliest = candidate;
+        if (shortest < candidate)
+            continue;
+        for (s32 window = 0; window < count; window += 2) {
+            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
+                goto next;
         }
-        goto next;
+        shortest = candidate;
+    next:;
     }
-    *VA_ARG_WORD(args, f32*) = earliest;
+    *VA_ARG_WORD(args, f32*) = shortest;
 }
