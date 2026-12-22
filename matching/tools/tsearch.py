@@ -528,7 +528,6 @@ class Unit:
         return Stmt("block", i, close + 1, items=items)
 
     def find_semi(self, i, limit):
-        depth = 0
         while i < limit:
             tx = self.toks[i].text
             if tx in ("(", "[", "{"):
@@ -1984,7 +1983,6 @@ def t_walks(ctx):
             if t[k].kind == "id" and t[k + 1].text == "[" and t[k + 2].text == i and t[k + 3].text == "]" and \
                     not (k > 0 and t[k - 1].text in (".", "->")):
                 hits.setdefault(t[k].text, []).append(k)
-        uses_i = [k for k in _uses(u, i, body.s, body.e)]
         for arr, at in hits.items():
             ety = _element_type(u, arr)
             if ety is None:

@@ -22,7 +22,7 @@ identifies the release by that file's SHA-1, and saves it in
 | `eu` | `matching/baserom/eu/SCES_509.17` | `f23240fc4a3efd463a5b3617b9250da4d5fe842c` |
 
 Checksums of the full disc images live in
-[config/versions.json](../../config/versions.json).
+[matching/config/versions.json](../config/versions.json).
 
 Other discs:
 

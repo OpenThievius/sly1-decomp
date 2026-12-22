@@ -814,7 +814,6 @@ class LocalModel:
             occ[h] = occ.get(h, 0) | (((1 << (z - a)) - 1) << a)
 
         n = 0
-        livemask_at = []
         elig = lambda r: r >= FIRST_PSEUDO and self.eligible(r) and self.p[r].block == b
 
         def new_qty(r, birth):

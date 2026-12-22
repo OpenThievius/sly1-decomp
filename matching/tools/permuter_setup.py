@@ -518,7 +518,6 @@ def class_body(item_texts, name):
 def static_returns(body, prefix, out):
     """{prefix + name: {return types}} for the static functions at body's own level and,
     as prefix + Nested__, in a nested struct's."""
-    depth, i, level = 0, 0, []
     for m in STATIC_FN.finditer(body):
         before = body[:m.start()]
         if before.count("{") - before.count("}") != 0:

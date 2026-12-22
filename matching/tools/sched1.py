@@ -476,7 +476,6 @@ def main(argv=None):
                 print("insn %d: priority %d, ready at %s, issued at cycle %s, position %d of %d" % (
                     u, r.prio[u], ev.get("ready", 0), ev.get("issued"), pos, len(r.out)))
     if args.alloc:
-        import globalalloc as ga
         lt = regalloc.function_part((folder / "unit.ii.lreg").read_text(errors="replace"), args.func)
         gt = regalloc.function_part((folder / "unit.ii.greg").read_text(errors="replace"), args.func)
         (b, r), = replay_function(sched, comb, live, n_sets, prio)

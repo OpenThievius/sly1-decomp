@@ -346,9 +346,6 @@ def check(key, limit, show_own=False):
     rewritten_cache = {}
     differs = {}    # name: start, of the functions compiled to other code than retail's
 
-    def r_size_match(m, size):
-        return any(retail_funcs.get(r) == size for r in m) and not any(r in hand_written for r in m)
-
     # The data the build's objects define, by its symbols: the words between them are the
     # alignment of the next, which differs where the build's addresses do.
     data_at = sorted((s["value"], s["value"] + s["size"]) for s in ours.elf.symbols

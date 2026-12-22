@@ -85,9 +85,8 @@ def functions_from_asm(key):
                 continue
             m = INSN.match(line)
             if m and current is not None:
-                vram, word, mnemonic, operands = int(m.group(1), 16), m.group(2), m.group(3), m.group(4)
                 if current[1] is None:
-                    current[1] = vram
+                    current[1] = int(m.group(1), 16)
                 words.append(masked_word(m))               # opcode kept on a call, relocated fields masked
         close()
     out = [f for f in out if f[1] is not None]

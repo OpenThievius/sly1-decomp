@@ -201,10 +201,10 @@ def included_sections(asm):
     asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1\n\t.section .text', asm)
     if n != len(INCLUDED_FUNC.findall(asm)):
         raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
-                           "keep tools/compile.py in step with matching/include/asm_func.h")
+                           "keep matching/tools/mcompile.py in step with matching/include/asm_func.h")
     asm, d = INCLUDED_DATA.subn(r'.section .data.\2,"aw",@progbits\1', asm)
     if d != len(INCLUDED_LABEL.findall(asm)) - len(INCLUDED_RODATA.findall(asm)):
-        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
+        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form matching/tools/mcompile.py does "
                            "not match: keep it in step with matching/include/asm_func.h")
     return asm
 

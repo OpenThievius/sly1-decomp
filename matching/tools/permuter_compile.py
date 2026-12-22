@@ -124,9 +124,9 @@ def only_definition(text, func):
 
 def drop_other_code(obj_path):
     """Drop what the object holds besides FUNC's .text: included assembly functions (each in its own
-    section, tools/compile.py included_sections) and the constructor list the compiler writes for a
-    unit with a static initializer, whose code is left out with the other functions
-    (tools/compile.py keep)."""
+    section, matching/tools/mcompile.py included_sections) and the constructor list the compiler
+    writes for a unit with a static initializer, whose code is left out with the other functions
+    (mcompile.py keep)."""
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())
     other = [s["name"] for s in obj.sections if s["name"].startswith((".text.", ".rel.text."))]
@@ -144,7 +144,6 @@ def drop_other_code(obj_path):
 def plain_names(obj_path):
     """Rename each C++ mangled symbol to its plain name (func_X__FPv -> func_X), as retail's target.o
     has them: otherwise the permuter counts every label and call as a difference and never reaches 0."""
-    import check
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())
     uses = {}
