@@ -11,11 +11,8 @@ before the assembler:
 - the linker remnants a file writes after its static initializer, moved before its _GLOBAL_$I$;
 - -fdata-sections for a file that is not yet a whole file (each global found and placed at its
   address), and each included assembly function in a section of its own;
-- Sony's libraries other than the graphics library assembled by the June-2000 ee-as that built
-  them (tools/compile.py; where it is missing, volatile_slots.fill makes its moves), which filled
-  a call's delay slot with the volatile store before it; and
-  matching/tools/short_loops.py for every file, where the assembler pads a short loop that needs
-  no padding, as the assemblers that built retail never did.
+- what the assemblers that built retail did and the toolchain's do not, where they differ
+  (matching/tools/exact_compile.py's correct).
 
 Every name of tools/compile.py is available here too, so `import mcompile as cc` stands in for it.
 """
@@ -30,9 +27,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from compile import *  # noqa: E402,F401,F403
 from compile import ROOT, CompileError, compile_file as _compile_file  # noqa: E402
 import compile as _driver  # noqa: E402
+import exact_compile  # noqa: E402
 import versions  # noqa: E402
-import volatile_slots  # noqa: E402
-import short_loops  # noqa: E402
 
 LAYOUT_FLAGS = ["-fdata-sections"]
 NAMES = ROOT / "matching" / "include" / "names.h"
@@ -316,11 +312,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
-        if volatile_slots.needed(unit):
-            asm = volatile_slots.fill(asm)
-        if short_loops.miscounts(unit):
-            loops = short_loops.oracle(asm)
-            asm = short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
+        asm = exact_compile.correct(asm, unit)
         if marked != asm and INSN_MARK.search(marked):
             asm = restore_marks(asm, marked)
         return asm

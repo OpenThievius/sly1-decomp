@@ -79,11 +79,13 @@ matching/tools/c_layout.py):
 
 ## The assembler's corrections
 
-The matching compile (matching/tools/mcompile.py) corrects for two differences between the
-toolchain's assembler and the ones that built retail:
+The matching compile (matching/tools/mcompile.py, through `correct` of
+matching/tools/exact_compile.py) corrects for two differences there may be between the toolchain's
+assemblers and the ones that built retail. Each correction depends on the assembler a file goes
+through, which a probe tests, and with assemblers that work as retail's did neither is made:
 
-- **matching/tools/short_loops.py**, on every compiled file whose assembler miscounts. The
-  toolchain's assembler miscounts a loop's length where its internal list of code fragments
+- **matching/tools/short_loops.py**, on every compiled file whose assembler miscounts. The SDK's
+  as.exe miscounts a loop's length where its internal list of code fragments
   breaks (roughly every 4 KB of code) and then pads loops that need no padding. The tool
   assembles each loop by itself, writes the nops it gets there into the text, and points the
   branch at a forward alias of its label so that the assembler adds none of its own. An

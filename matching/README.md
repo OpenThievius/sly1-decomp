@@ -68,15 +68,15 @@ it names no address of retail. This build compiles the same files through
   `matching/config/cflags.tsv` gives those files retail's flags.
 - **Retail's assemblers.** Retail's code went through assemblers that never padded a short loop
   that needs no padding and, in Sony's libraries, moved a volatile store into the delay slot of
-  the call after it. `mcompile.py` rewrites the assembler's input for the first where the
-  assembler miscounts short loops (`matching/tools/short_loops.py`), and assembles those
-  libraries with Sony's June-2000 assembler where it is here, else rewrites their text the same
-  way (`matching/tools/volatile_slots.py`).
+  the call after it. Where a probe shows that the toolchain's assembler does otherwise,
+  `mcompile.py` rewrites its input: for the first with `matching/tools/short_loops.py`, for the
+  second, where the toolchain lacks Sony's June-2000 assembler, with
+  `matching/tools/volatile_slots.py`. With retail's assemblers it rewrites nothing.
   It also gives what the compiler makes for a file retail's names
   (`matching/layout/us/generated.tsv`, `statics.tsv`), and places each global of a file that is
   not yet whole at its own address (`-fdata-sections`).
-  `matching/tools/exact_compile.py` is `tools/compile.py` with those two assembler changes alone:
-  the game's own build, with retail's code.
+  `matching/tools/exact_compile.py` is `tools/compile.py` with those two assembler changes alone,
+  under the same conditions: the game's own build, with retail's code.
 
 ## Progress
 
