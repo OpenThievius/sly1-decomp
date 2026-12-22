@@ -30,6 +30,7 @@
 #include "souvenir_display.h"
 #include "state_walker.h"
 #include "step_sequence.h"
+#include "object_finder.h"
 #include "functions/effect_spawner.h"
 #include "functions/element_stack.h"
 #include "functions/font.h"
@@ -59,7 +60,7 @@
 // The hideout's choices: 0 is Bentley's movie selector, 1 to 5 the five episodes.
 #define CHOICE_MOVIES 0
 #define CHOICE_LAST_EPISODE EPISODE_LAST
-#define CHOICE_NONE -1                  // choice after loading, before the first is set
+#define CHOICE_NONE (-1)                // choice after loading, before the first is set
 #define CHOICE_KEY_BROWSE 0             // keyIndex: the camera is at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
 // The souvenir displays SOUVENIR_DISPLAY_FIRST_EPISODE_ID on stand for episodes 1 to 5.
@@ -107,7 +108,8 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, EPISODE_LEVEL_COUNT, g_souvenirDisplayLinks);
 
-    if (self->id >= SOUVENIR_DISPLAY_FIRST_EPISODE_ID && self->id < SOUVENIR_DISPLAY_FIRST_EPISODE_ID + SOUVENIR_DISPLAY_EPISODE_COUNT) {
+    if (self->id >= SOUVENIR_DISPLAY_FIRST_EPISODE_ID
+        && self->id < SOUVENIR_DISPLAY_FIRST_EPISODE_ID + SOUVENIR_DISPLAY_EPISODE_COUNT) {
         s32 episode = self->id - (SOUVENIR_DISPLAY_FIRST_EPISODE_ID - 1);
         s32 episodeKey = LEVEL_ID(episode, 0);
 
@@ -146,16 +148,17 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
 void SetupHideoutChoices(Hideout* self)
 {
     if (self->camera.graph) {
-        self->camera.walker = CreateStateWalker(self->camera.graph, NULL, -1, 0);
+        self->camera.walker = CreateStateWalker(self->camera.graph, NULL, STATE_WALKER_KEY_NONE, 0);
     }
     if (self->bentley.graph) {
-        self->bentley.walker = CreateStateWalker(self->bentley.graph, NULL, -1, 0);
+        self->bentley.walker = CreateStateWalker(self->bentley.graph, NULL, STATE_WALKER_KEY_NONE, 0);
     }
     if (self->murrayPlace.graph) {
-        self->murrayPlace.walker = CreateStateWalker(self->murrayPlace.graph, NULL, -1, 0);
+        self->murrayPlace.walker = CreateStateWalker(self->murrayPlace.graph, NULL, STATE_WALKER_KEY_NONE, 0);
     }
     if (self->murray.graph) {
-        self->murray.walker = CreateStateWalker(self->murray.graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+        self->murray.walker = CreateStateWalker(self->murray.graph, NULL, STATE_WALKER_KEY_NONE,
+                                                ANIMATION_PLAYER_FOLLOW_CURVES);
     }
     // An episode is open once it has been entered or the boss of the one before it is beaten.
     self->lastChoice = CHOICE_LAST_EPISODE;
@@ -215,7 +218,8 @@ void SetupHideoutChoices(Hideout* self)
     s32 startChoice;
     if (self->pendingSequence) {
         startChoice = CHOICE_MOVIES;
-    } else if (g_previousEpisodeIndex != -1 && (g_saveData->episodes[g_previousEpisodeIndex].flags & EPISODE_FLAG_VISITED)) {
+    } else if (g_previousEpisodeIndex != EPISODE_NONE
+               && (g_saveData->episodes[g_previousEpisodeIndex].flags & EPISODE_FLAG_VISITED)) {
         startChoice = g_previousEpisodeIndex;
     } else {
         s32 last = self->lastChoice;
@@ -242,7 +246,7 @@ void SetupHideoutChoices(Hideout* self)
         choice = CHOICE_MOVIES;
     } else {
         s32 previousEpisode = g_previousEpisodeIndex;
-        if (previousEpisode != -1 && (g_saveData->episodes[previousEpisode].flags & EPISODE_FLAG_VISITED)) {
+        if (previousEpisode != EPISODE_NONE && (g_saveData->episodes[previousEpisode].flags & EPISODE_FLAG_VISITED)) {
             choice = previousEpisode;
         } else {
             s32 last = self->lastChoice;
@@ -259,7 +263,8 @@ void SetupHideoutChoices(Hideout* self)
     if (self->murrayPlace.walker || self->murray.walker) {
         choice = self->lastChoice;
         if (choice == CHOICE_LAST_EPISODE
-            && ((g_saveData->episodes[EPISODE_LAST - 1].flags & EPISODE_FLAG_BOSS_BEATEN) || (g_saveData->episodes[EPISODE_LAST].flags & EPISODE_FLAG_VISITED))) {
+            && ((g_saveData->episodes[EPISODE_LAST - 1].flags & EPISODE_FLAG_BOSS_BEATEN)
+                || (g_saveData->episodes[EPISODE_LAST].flags & EPISODE_FLAG_VISITED))) {
             self->murrayChoice = CHOICE_MOVIES;
         } else {
             self->murrayChoice = choice;
@@ -366,7 +371,7 @@ void MoveHideoutChoice(Hideout* self, PadRecord* pad)
     SetHideoutChoice(self, choice, CHOICE_KEY_BROWSE);
 }
 
-// Whether a level's key names a world on the disc: words 1 and 7 differ.
+// Whether a level's key names a world on the disc: its size is not 0.
 static inline s32 HasWorld(const DiscFileKey* key)
 {
     return key && key->maskedSize != key->sizeMask;
@@ -393,7 +398,7 @@ void ConfirmHideoutChoice(Hideout* self)
             if (!animation || !HasAnimationScreenFade(animation)) {
                 const DiscFileKey* introLevel = GetLevelFileKey(LEVEL_ID(self->choice, LEVEL_INDEX_INTRO));
                 if (HasWorld(introLevel)) {
-                    StartLevelFade(introLevel, -1, SCREEN_FADE_STYLE_SLOW);
+                    StartLevelFade(introLevel, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
                 } else {
                     popCaption = 0;
                 }
@@ -778,16 +783,15 @@ void DrawMovieSelector(MovieSelector* self)
         title = GetMovieTitle(self->cursor);
     }
     PalTextReader reader(title, self->font, 0);
-    TextBoxLayout* textLayout = &layout;
-    DrawWrappedAlignedText(&reader, textLayout, NULL, &g_gsPacketWriter);
+    DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
 #else
     const char* title = "???";
     if (IsMovieUnlocked(self->cursor)) {
         title = GetMovieTitle(self->cursor);
     }
-    TextBoxLayout* textLayout = &layout;
-    DrawFontString(self->font, title, textLayout, NULL, &g_gsPacketWriter);
+    DrawFontString(self->font, title, &layout, NULL, &g_gsPacketWriter);
 #endif
+    TextBoxLayout* textLayout = &layout;
     // The grid starts under the title. Each letter is centered on its cell.
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
@@ -881,7 +885,8 @@ DiscFileKey g_hideoutEpisodeLines[] = {
     { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
 // The one-time line of an episode already entered (PAL's is HIDEOUT_CHOICE_LINE_VOICE_KEY).
-DiscFileKey g_hideoutEnteredEpisodeLine = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
+DiscFileKey g_hideoutEnteredEpisodeLine = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2,
+                                           0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 #endif
 // The least time between two episode lines, in seconds.
 f32 g_hideoutEpisodeLineGap = 20.0f;

@@ -19,4 +19,19 @@ struct DiscFileKey {
 
 typedef char check_DiscFileKey[sizeof(DiscFileKey) == 0x20 ? 1 : -1];
 
+// Whether two keys name the same file: they are one key, or both exist and hold the same id.
+inline s32 IsSameDiscFile(const DiscFileKey* a, const DiscFileKey* b)
+{
+    if (a == b) {
+        return 1;
+    }
+    if (!a) {
+        return 0;
+    }
+    if (!b) {
+        return 0;
+    }
+    return ((a->maskedId ^ a->idMask) ^ (b->maskedId ^ b->idMask)) == 0;
+}
+
 #endif

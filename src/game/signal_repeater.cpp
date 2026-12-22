@@ -290,7 +290,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
 }
 
 // A hit from Sly activates it.
-s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev)
+s32 HandleSignalRepeaterObjectEvent(SignalRepeater* self, ObjectEvent* ev)
 {
     Controllable* player = GetActiveControllable();
     if (ev->source == player) {

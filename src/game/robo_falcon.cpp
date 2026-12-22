@@ -41,12 +41,8 @@ f32 g_roboFalconNearEndTime = 2.5f;
 f32 g_roboFalconHitRange = 300.0f;
 RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// The level where its hit burns Sly: A Temporary Truce.
-#define ROBO_FALCON_BURN_LEVEL LEVEL_ID(5, 5)
-// The keys of its distance curve: how many it has room for, one for each node of its path, and their
-// kind.
+// How many keys its distance curve has room for, one for each node of its path.
 #define ROBO_FALCON_KEY_CAPACITY 128
-#define SCALAR_KEY_TANGENT_SMOOTH 4
 
 void InitRoboFalcon(RoboFalcon* self)
 {
@@ -64,9 +60,8 @@ void StartRoboFalcon(RoboFalcon* self)
     StartBreakable(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_roboFalconLinks), g_roboFalconLinks);
     self->walker = CreateStateWalker(self->stateGraph, self, ROBO_FALCON_KEY_START, 0);
-    HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_HERMITE);
-    self->distanceCurve = curve;
-    curve->count = 0;
+    self->distanceCurve = (HermiteScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_HERMITE);
+    self->distanceCurve->count = 0;
     self->distanceCurve->keys = (HermiteScalarKey*)AllocateFrontMemory(ROBO_FALCON_KEY_CAPACITY * sizeof(HermiteScalarKey));
 }
 
@@ -83,9 +78,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         if (IsObjectOfKind(target, CLASS_TURRET)) {
             target = ((Turret*)target)->covered;
         }
-        f32 time = self->travelTime + dt * self->timeScale;
-        time = ClampBetween(time, 0.0f, self->travelDuration);
-        self->travelTime = time;
+        self->travelTime = ClampBetween(self->travelTime + dt * self->timeScale, 0.0f, self->travelDuration);
         GetStateWalkerTargetKey(self->walker, &key);
         if (key == STATE_WALKER_KEY_NONE) {
             GetStateWalkerCurrentKey(self->walker, &key);
@@ -98,7 +91,11 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
             done = 1;
         }
         if (done) {
-            InitHitRequest(&hit, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            InitHitRequest(&hit,
+                           LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_TEMPORARY_TRUCE
+                               ? HIT_KIND_BURN
+                               : HIT_KIND_KNOCKBACK,
+                           self);
             target->descriptor()->applyHit(target, &hit);
             TriggerEffect(self->impactEffect);
             self->desc->removeFromParent(self);
@@ -123,7 +120,8 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
         Mat3 basis;
         f32 distance;
         f32 speed;
-        self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0, &distance, &speed);
+        self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0,
+                                          &distance, &speed);
         PathCurve* curve = self->path->curve;
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, distance, &pos, &dir);
@@ -148,11 +146,8 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
         }
         child = (PlacedObject*)children.Next();
     }
-    if (skipRecompute == 0) {
-        void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-        if (recomputeFrame) {
-            recomputeFrame(self);
-        }
+    if (skipRecompute == 0 && self->desc->recomputeFrame) {
+        self->desc->recomputeFrame(self);
     }
 }
 

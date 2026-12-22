@@ -22,7 +22,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced);
 void UpdateDecoy(Decoy* self, f32 dt);
 void StepDecoy(Decoy* self, f32 dt);
 void CollectDecoyContacts(Decoy* self);
-s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev);
+s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev);
 void ComputeDecoyWorldFrame(Decoy* self);
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
 

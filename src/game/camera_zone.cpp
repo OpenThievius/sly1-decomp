@@ -7,6 +7,7 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "screen_fade.h"
+#include "screen_owner.h"
 #include "player_state.h"
 #include "camera_zone.h"
 #include "collider.h"
@@ -68,9 +69,6 @@
 
 // The points of the target the follow camera looks for (g_followCameraProbeOffsets).
 #define FOLLOW_CAMERA_PROBE_COUNT 5
-
-// The screen owner (SetScreenOwner) while a world loads.
-#define WORLD_LOAD_SCREEN_OWNER 2
 
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
@@ -1085,7 +1083,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     DiscFileKey requested;
     LoadProgress progress;
     Rgba green, gray, yellow, red;
-    SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
+    SetScreenOwner(SCREEN_OWNER_WORLD_LOAD);
     if (self->key) {
         ClearDiscFileRange(&file);
         requested = *self->key;
@@ -1149,7 +1147,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
 end:
     ResetVolumeChannelFactors();
     SetVolumeChannelFactor(VOLUME_ROW_LEVEL_MUSIC, VOLUME_CHANNEL_MUSIC, g_currentWorld->musicVolume);
-    ClearScreenOwner(WORLD_LOAD_SCREEN_OWNER);
+    ClearScreenOwner(SCREEN_OWNER_WORLD_LOAD);
     self->state = 0;
 }
 

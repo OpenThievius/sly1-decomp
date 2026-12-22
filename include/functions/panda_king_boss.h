@@ -16,7 +16,7 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry);
 void UpdatePandaKingBossState(PandaKingBoss* self);
 void EnterPandaKingBossState(PandaKingBoss* self, s32 previousState, Animation* clip);
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt);
-void ShowPandaKingBossBar(PandaKingBoss* self);
+void ShowPandaKingBossGauge(PandaKingBoss* self);
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event);
 void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* otherSwing, Animation* jumpAttack);
 

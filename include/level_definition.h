@@ -4,7 +4,7 @@
 #ifndef LEVEL_DEFINITION_H
 #define LEVEL_DEFINITION_H
 
-#include "identity_key.h"
+#include "disc_file_key.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
@@ -19,7 +19,7 @@ struct LevelDefinition {
     s32 id;                 // LevelId
     const char* name;
 #endif
-    s32 goals;              // LevelFlag bits: what there is to do in the level
+    s32 goalFlags;          // LevelFlag bits: what there is to do in the level
 };
 
 #ifdef VERSION_EU

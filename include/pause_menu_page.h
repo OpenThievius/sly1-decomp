@@ -27,7 +27,8 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_CONFIRM_ERASE = 18,         // "Do you want to erase this game?"
     PAUSE_MENU_PAGE_ERASING = 19,               // "Erasing..."
     PAUSE_MENU_PAGE_AUTOSAVE_NOTICE = 20,       // "When the following icon appears, your progress is being saved ..."
-    PAUSE_MENU_PAGE_CARD_REMOVED = 21,          // "The Memory Card (PS2) ... was removed. Auto-save has been disabled ..."
+    PAUSE_MENU_PAGE_CARD_REMOVED = 21,          // "The Memory Card (PS2) ... was removed. Auto-save has been
+                                                // disabled ..."
     PAUSE_MENU_PAGE_DISC_REMOVED = 22,          // "The disc was removed ..."
     PAUSE_MENU_PAGE_OPTIONS = 23,               // "Options"
     PAUSE_MENU_PAGE_SCREEN_POSITION = 24,       // "Cancel / Move / Accept": moves the picture
@@ -38,10 +39,12 @@ enum PauseMenuPage {
     PAUSE_MENU_PAGE_SPRINT_NEW_BEST = 29,       // "CONGRATULATIONS! You beat your best Master Thief Sprint time! ..."
     PAUSE_MENU_PAGE_SPRINT_NOT_BEST = 30,       // "You didn't beat your best Master Thief Sprint time ..."
     PAUSE_MENU_PAGE_CONTROLS = 31,              // "Controls"
-    PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE = 32, // "Please insert a Memory Card (PS2) ... that contains a Sly Cooper Save File"
+    PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE = 32, // "Please insert a Memory Card (PS2) ... that contains a Sly
+                                                // Cooper Save File"
 #ifdef VERSION_EU
     PAUSE_MENU_PAGE_LANGUAGE = 33,              // "Language..."
-    PAUSE_MENU_PAGE_BOOT_SWAP_WARNING = 34,     // "Sly Raccoon has been compromised. ... an unauthorized boot-swap disk."
+    PAUSE_MENU_PAGE_BOOT_SWAP_WARNING = 34,     // "Sly Raccoon has been compromised. ... an unauthorized
+                                                // boot-swap disk."
 #endif
 };
 

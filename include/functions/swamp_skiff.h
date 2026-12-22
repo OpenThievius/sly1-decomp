@@ -43,13 +43,13 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
 void StartPiranha(Piranha* self);
 void StepPiranha(Piranha* self, f32 dt);
 s32 ChoosePiranhaState(Piranha* self);
-void UpdatePiranhaGoal(Piranha* self, s32 pick);
+void UpdatePiranhaGoal(Piranha* self, s32 onEntry);
 void LeavePiranhaState(Piranha* self, s32 nextState);
 void EnterPiranhaState(Piranha* self, s32 oldState, Animation* clip);
 void UpdatePiranhaState(Piranha* self);
 void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* notice);
 void UpdatePiranha(Piranha* self, f32 dt);
-u32 CanPiranhaAttackTarget(void);
+s32 CanPiranhaAttackTarget(Piranha* self);
 s32 CanPiranhaSeeTarget(Piranha* self);
 void StartTikiTorch(TikiTorch* self);
 

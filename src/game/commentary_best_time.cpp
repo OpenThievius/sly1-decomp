@@ -41,7 +41,7 @@
 #include "functions/render_frame.h"
 #include "functions/screen_element_set.h"
 
-#define LEVEL_ENTRY_COUNT 33
+#define LEVEL_BONUS_COUNT 33
 #define CAPTION_FRAME_FONT FONT_ID_COUNTER
 #define SOUND_SPRINT_START 0x6D
 // How long the caption offers the commentary, and shows the credits as it plays, in seconds.
@@ -56,7 +56,7 @@
 #define LETTERBOX_CAPTION_LIFT 66.40001f
 #endif
 
-// The level being played, as g_levelEntries and IsSprintUnlocked name it.
+// The level being played, as g_levelBonuses and IsSprintUnlocked name it.
 static inline s32 CurrentLevelKey()
 {
     return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -104,10 +104,10 @@ char g_bestTimeText[64] = { 0 };
 u16 g_emptyText[4] = { 0 };
 #endif
 
-const LevelEntry* FindLevelEntry(s32 levelKey)
+const LevelBonus* FindLevelBonus(s32 levelKey)
 {
-    const LevelEntry* entry = g_levelEntries;
-    const LevelEntry* end = g_levelEntries + LEVEL_ENTRY_COUNT;
+    const LevelBonus* entry = g_levelBonuses;
+    const LevelBonus* end = g_levelBonuses + LEVEL_BONUS_COUNT;
     do {
         if (levelKey != entry->levelId) {
             entry++;
@@ -132,7 +132,7 @@ static inline s32 HasCommentaryVoice(const DiscFileKey* record)
 void InitSprintCaption(SprintCaption* self)
 {
     SetupScreenElementText(self);
-    const LevelEntry* entry = FindLevelEntry(CurrentLevelKey());
+    const LevelBonus* entry = FindLevelBonus(CurrentLevelKey());
     if (entry) {
         if (entry->sprintDuration != 0.0f) {
             g_currentWorld->sprintDuration = entry->sprintDuration;

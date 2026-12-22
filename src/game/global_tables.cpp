@@ -881,7 +881,7 @@ ScreenElement* const g_screenElements[] = {
 };
 
 #ifdef VERSION_EU
-extern const LevelEntry g_levelEntries[] = {
+extern const LevelBonus g_levelBonuses[] = {
     { LEVEL_A_STEALTHY_APPROACH, 77.0f, g_levelCredits0100 },
     { LEVEL_HIGH_CLASS_HEIST, 60.0f, g_levelCredits0102 },
     { LEVEL_INTO_THE_MACHINE, 139.0f, g_levelCredits0103 },
@@ -917,7 +917,7 @@ extern const LevelEntry g_levelEntries[] = {
     { LEVEL_SINKING_PERIL, 0.0f, g_levelCredits0506 },
 };
 #else
-extern const LevelEntry g_levelEntries[] = {
+extern const LevelBonus g_levelBonuses[] = {
     { LEVEL_A_STEALTHY_APPROACH, 77.0f, { 0xB4D572D8, 0xF825BBFB, 0xD81D7156, 0x397F5178, 0x728793AF, 0xB4DDCF33, 0xD81D73EC, 0xF8032CCB }, g_levelCredits0100 },
     { LEVEL_HIGH_CLASS_HEIST, 60.0f, { 0x2D97B868, 0x3B2491E4, 0x149B5E84, 0xED6063AB, 0xEC614227, 0x2D9472EA, 0x149B5C3C, 0x3B063804 }, g_levelCredits0102 },
     { LEVEL_INTO_THE_MACHINE, 139.0f, { 0x7EA0F65C, 0xD2337F06, 0xBE2AFC49, 0x12C36311, 0x7C279683, 0x7EA42098, 0xBE2AFEF0, 0xD22162E6 }, g_levelCredits0103 },

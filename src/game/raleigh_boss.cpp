@@ -24,6 +24,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "object_finder.h"
 
 ObjectLink g_raleighBossLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, 0x2D5, offsetof(RaleighBoss, stateGraph) },
@@ -121,7 +122,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
                     }
                     break;
                 }
-                StateWalker* walker = FindObjectStateWalker(platform, -1);
+                StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
                 if (walker) {
                     SetStateWalkerTarget(walker, platformState);
                 }
@@ -170,7 +171,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
             SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
-            StateWalker* walker = FindObjectStateWalker(self->platforms[i], -1);
+            StateWalker* walker = FindObjectStateWalker(self->platforms[i], OBJECT_ID_NONE);
             if (walker) {
                 SetStateWalkerTarget(walker, RALEIGH_PLATFORM_RAISED);
             }
@@ -242,10 +243,9 @@ void LandRaleighBossLeap(RaleighBoss* self)
     if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, NULL)) {
         PlacedObject* platform = FindNearestRaleighPlatform(self, &self->worldPos);
         if (platform != self->lastPlatform) {
-            s32 bounces = MaxInt(0, self->bouncesLeft - 1);
-            self->bouncesLeft = bounces;
-            if (bounces > 0) {
-                StateWalker* walker = FindObjectStateWalker(platform, -1);
+            self->bouncesLeft = MaxInt(0, self->bouncesLeft - 1);
+            if (self->bouncesLeft > 0) {
+                StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
                 if (walker) {
                     SetStateWalkerTarget(walker, RALEIGH_PLATFORM_SINKING);
                 }
@@ -291,7 +291,7 @@ void UpdateRaleighBossState(RaleighBoss* self)
     }
 }
 
-void ShowRaleighBossBar(RaleighBoss* self)
+void ShowRaleighBossGauge(RaleighBoss* self)
 {
     if (AreMenusAndFadeClear()) {
         g_bossGauge.vt->show(&g_bossGauge);

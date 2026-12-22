@@ -36,7 +36,7 @@ void PlaceJetpackAtAnchor(Jetpack* self);
 void InitClockwerkBoss(ClockwerkBoss* self);
 void StartClockwerkBoss(ClockwerkBoss* self);
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt);
-void ShowClockwerkBossBar(ClockwerkBoss* self);
+void ShowClockwerkBossGauge(ClockwerkBoss* self);
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event);
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled);
@@ -45,7 +45,7 @@ void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 void InitClockwerkHead(ClockwerkHead* self);
 void StartClockwerkHead(ClockwerkHead* self);
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt);
-void ShowClockwerkHeadBar(ClockwerkHead* self);
+void ShowClockwerkHeadGauge(ClockwerkHead* self);
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event);
 void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 

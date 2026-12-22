@@ -142,7 +142,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectFn chooseActivePoseSources; /* pick the attachments that give the position, orientation and values (ChooseActivePoseSources) */ \
     PlacedObjectFn updateLinkConstraint; /* before drawing (UpdateLinkConstraint, SimulateChain) */ \
     PlacedObjectEventFn handleEvent; /* take an event, or refuse it (HasObjectEventFlags) */ \
-    PlacedObjectFn showScreenElements; /* show or hide the object's screen elements (ShowRaleighBossBar), for the world's active follower; may be 0 */
+    PlacedObjectFn showScreenElements; /* show or hide the object's screen elements (ShowRaleighBossGauge), for the world's active follower; may be 0 */
 
 // The descriptor of PlacedObject and of the placed classes with no slots of their own. The slot after
 // the placed object's is 0 there; colliders and pickups each have a method in it.

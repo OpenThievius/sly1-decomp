@@ -29,7 +29,7 @@ void ResolveSignalRepeaterIds(SignalRepeater* self);
 void StartSignalRepeater(SignalRepeater* self);
 void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src);
 void UpdateSignalRepeater(SignalRepeater* self, f32 dt);
-s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev);
+s32 HandleSignalRepeaterObjectEvent(SignalRepeater* self, ObjectEvent* ev);
 void ActivateSignalRepeater(SignalRepeater* self);
 void AddSignalRepeaterTriggerId(SignalRepeater* self, s32 id);
 void AddSignalRepeaterAnimationId(SignalRepeater* self, s32 id);

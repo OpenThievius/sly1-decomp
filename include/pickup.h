@@ -17,18 +17,8 @@
 
 struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h
+struct PointObject;     // point_object.h
 struct Pickup;
-
-// The message a pickup sends its listeners (receiveMessage), as large as a SlotMessage: the
-// PickupState it enters, or PICKUP_MESSAGE_COUNTED with the units counted while it is pulled.
-#define PICKUP_MESSAGE_COUNTED 0x81
-struct PickupListenerMessage {
-    s32 state;
-    Pickup* sender;
-    u8 reserved[56];
-    s32 units;
-    u8 reservedEnd[12];
-};
 
 // The states of a pickup (Pickup::state), set through its class's setState method.
 enum PickupState {
@@ -76,8 +66,8 @@ struct Pickup : PlacedObject {
     Vec4 motionVel;
     Vec4 motionAccel;
     f32 glintChance;        // the chance of a glint each time its face turns past the camera
-    PlacedObject* glintAnchorAway; // where the glint sits when its face points along the view
-    PlacedObject* glintAnchorToward; // and when it points at the camera
+    PointObject* glintAnchorAway; // where the glint sits when its face points along the view
+    PointObject* glintAnchorToward; // and when it points at the camera
     s32 glintSide;          // the side of the view its face pointed to last frame
     f32 lastGlintTime;
     s32 notPooled;          // set, it never joins the drop pool
@@ -95,8 +85,8 @@ struct Pickup : PlacedObject {
     s32 orbitSettled;       // an orbiting charm has come to rest beside Sly
     PickupLink link;        // World::pickups
     s32 collectedFlagIndex; // the flag-table bit an extra life sets when it is collected
-    BaseObject* collectListener; // told when it is collected
-    BaseObject* countListener; // told the units counted while it is pulled
+    BaseObject* collectedEffect; // the effect spawner triggered when it is collected
+    BaseObject* countEffect; // the one triggered while it is pulled, for each unit counted
     f32 countRate;          // units a second; 30 at set-up
     f32 countAccum;         // the part of a unit not told yet
 

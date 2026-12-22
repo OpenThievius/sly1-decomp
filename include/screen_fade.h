@@ -6,7 +6,7 @@
 #define SCREEN_FADE_H
 
 #include "common.h"
-#include "identity_key.h"
+#include "disc_file_key.h"
 
 // The flags of a level load.
 enum WorldLoadFlag {
@@ -43,7 +43,7 @@ enum FadeRequestKind {
 struct FadeRequest {
     s32 kind;                   // a FadeRequestKind
     const DiscFileKey* key;     // the level, NULL for the one being played
-    s32 arrivalPointId;              // where the player arrives (FindArrivalPoint), -1 for the level's start
+    s32 arrivalPointId;         // where the player arrives (FindArrivalPoint), -1 for the level's start
     s32 arrivalScopeId;         // the object the arrival point is looked for under, -1 for none
     s32 flags;                  // WorldLoadFlag bits
 };

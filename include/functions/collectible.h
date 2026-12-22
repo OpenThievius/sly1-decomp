@@ -73,7 +73,7 @@ extern ObjectLink g_keyLockLoadLinks[];
 extern ObjectLink g_clueBottleLinks[];
 extern ValueRange g_clueBottleSpinRange;
 extern ValueRange g_clueBottleBobJitterRange;
-extern f32 g_clueBottleReachRadius;
+extern f32 g_clueBottleMagnetRadius;
 extern CollectFlightParams g_clueBottleEffectParams;
 
 #endif

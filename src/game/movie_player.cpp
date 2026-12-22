@@ -9,6 +9,7 @@
 #include "game_clock.h"
 #include "gs_display.h"
 #include "screen_fade.h"
+#include "screen_owner.h"
 #include "movie.h"
 #include "vu0.h"
 #include "explosive.h"
@@ -17,7 +18,7 @@
 #include "object_link.h"
 #include "stream_reader.h"
 #include "disc_file_range.h"
-#include "identity_key.h"
+#include "disc_file_key.h"
 #include "pad_record.h"
 #include "game_progress.h"
 #include "world.h"
@@ -84,8 +85,6 @@ enum MovieThreadStep {
 // The buttons that skip a movie watched before.
 #define MOVIE_SKIP_BUTTONS (PAD_BUTTON_L2 | PAD_BUTTON_R2 | PAD_BUTTON_L1 | PAD_BUTTON_R1 \
                             | PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
-// The screen owner a playing movie holds (SetScreenOwner).
-#define MOVIE_SCREEN_OWNER 4
 // The demultiplexer's stream kinds a movie has (g_streamIds, mpeg_demultiplexer.cpp): one video
 // stream, 640x480 at 29.97 pictures a second, and one audio stream. PAL's story movies (all but
 // MOVIE_TOKYO_POLICE_FILE, MOVIE_MAKING_OF, MOVIE_COMMERCIALS_AND_OUTTAKES and MOVIE_CREDITS) have
@@ -1242,7 +1241,7 @@ void PlayQueuedMovies(MoviePlayer* self)
 // a sound instead.
 void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
 {
-    SetScreenOwner(MOVIE_SCREEN_OWNER);
+    SetScreenOwner(SCREEN_OWNER_MOVIE);
     self->movieIndex = FindMovieIndex(key);
     StreamReader reader(g_sharedBuffers.movie.streamBuffer);
     DiscFileRange location;
@@ -1294,7 +1293,7 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
     } else {
         StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
-    ClearScreenOwner(MOVIE_SCREEN_OWNER);
+    ClearScreenOwner(SCREEN_OWNER_MOVIE);
 }
 
 // Prepares the player to play from a stream reader: the video ring (uncached, for the IPU's DMA), the

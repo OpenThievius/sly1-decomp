@@ -92,16 +92,12 @@ struct MenuPage {
     f32 itemScale;
     s32 vertical;           // the items stand in a column, not in a row
     s32 count;
-    s32* items;             // PauseMenuChoice values
+    s32* items;             // PauseMenuChoice values, up to count or a PAUSE_MENU_CHOICE_NONE
 };
 
 #ifdef VERSION_EU
-#define MENU_PAGE_NO_TITLE -1
-#else
-#define MENU_PAGE_NO_TITLE NULL
-#endif
+#define MENU_PAGE_NO_TITLE (-1)
 
-#ifdef VERSION_EU
 // The text ids of a choice (g_choiceTextIds): one, two for a choice that shows a setting, or none
 // for a save slot, whose label is its summary.
 struct ChoiceTextIds {
@@ -109,6 +105,8 @@ struct ChoiceTextIds {
     s32 texts[2];
 };
 #else
+#define MENU_PAGE_NO_TITLE NULL
+
 // The texts of a choice that shows a setting, one per state (g_choiceStateTexts).
 struct ChoiceStateTexts {
     s32 count;              // 0 for a choice with a fixed label
@@ -118,6 +116,7 @@ struct ChoiceStateTexts {
 
 // The pause menu's choices: the items of its pages, and the indices of the choices' labels.
 enum PauseMenuChoice {
+    PAUSE_MENU_CHOICE_NONE = -1,
     PAUSE_MENU_CHOICE_YES = 0,
     PAUSE_MENU_CHOICE_NO = 1,
     PAUSE_MENU_CHOICE_CONTINUE = 2,
@@ -142,7 +141,7 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_EXIT_LEVEL = 21,
     PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT = 22,
     PAUSE_MENU_CHOICE_CONTROLS = 23,
-    PAUSE_MENU_CHOICE_LOOK_CONTROL = 24,    // the binoc-u-com's up/down
+    PAUSE_MENU_CHOICE_LOOK_CONTROL = 24,    // the Binocucom's up/down
     PAUSE_MENU_CHOICE_TURRET_CONTROL = 25,
     PAUSE_MENU_CHOICE_JET_PACK_CONTROL = 26,
     PAUSE_MENU_CHOICE_COUNT
@@ -165,6 +164,7 @@ enum PauseMenuChoice {
 #define SCREEN_ADJUST_MAX_Y 90.0f
 #endif
 
+// Blends each channel from a to b by t, rounded.
 static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 {
     Rgba r;
@@ -210,7 +210,8 @@ s32 g_optionsPageChoices[] = {
     PAUSE_MENU_CHOICE_BACK
 };
 s32 g_controlsPageItems[] = {
-    PAUSE_MENU_CHOICE_LOOK_CONTROL, PAUSE_MENU_CHOICE_TURRET_CONTROL, PAUSE_MENU_CHOICE_JET_PACK_CONTROL, PAUSE_MENU_CHOICE_BACK
+    PAUSE_MENU_CHOICE_LOOK_CONTROL, PAUSE_MENU_CHOICE_TURRET_CONTROL, PAUSE_MENU_CHOICE_JET_PACK_CONTROL,
+    PAUSE_MENU_CHOICE_BACK
 };
 #ifdef VERSION_EU
 MenuPage g_pauseMenuPages[] = {
@@ -420,7 +421,8 @@ char* g_lookControlChoiceTexts[] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc
 char* g_turretControlChoiceTexts[] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
 char* g_jetPackControlChoiceTexts[] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
 // The voice line of the autosave notice.
-DiscFileKey g_autosaveNoticeLine = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
+DiscFileKey g_autosaveNoticeLine = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9,
+                                    0xDB146685, 0x4A39BF71 };
 // By PauseMenuChoice.
 ChoiceStateTexts g_choiceStateTexts[PAUSE_MENU_CHOICE_COUNT] = {
     { 0, NULL },
@@ -489,7 +491,8 @@ f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
 
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor, const Rgba* stalledColor, const Rgba* longStalledColor)
+LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor,
+                               const Rgba* stalledColor, const Rgba* longStalledColor)
 {
     self->barColor = *barColor;
     self->restColor = *restColor;
@@ -553,7 +556,8 @@ void DrawLoadProgressBar(LoadProgress* progress)
     UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
     BeginDmaTag(&writer);
     WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
-                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
+                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
+                             LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     Rgba restColor;
     if (progress->stalls <= 0) {
         restColor = progress->restColor;
@@ -778,10 +782,8 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
                 s32 levelKey = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
-                show = 0;
-                if (levelKey == LEVEL_PIRANHA_LAKE || levelKey == LEVEL_DOWN_HOME_COOKING || levelKey == LEVEL_BURNING_RUBBER) {
-                    show = 1;
-                }
+                show = levelKey == LEVEL_PIRANHA_LAKE || levelKey == LEVEL_DOWN_HOME_COOKING
+                    || levelKey == LEVEL_BURNING_RUBBER;
                 break;
             }
             // Leaving goes to the episode's hub, or to the hideout from the hub itself, from the last
@@ -909,7 +911,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     } else {
         height += (f32)self->font->height * self->font->sy;
     }
-    for (s32 i = 0; i < menu->count && menu->items[i] != -1; i++) {
+    for (s32 i = 0; i < menu->count && menu->items[i] != PAUSE_MENU_CHOICE_NONE; i++) {
 #ifdef VERSION_EU
         ChoiceTextIds* states = &g_choiceTextIds[menu->items[i]];
 #else
@@ -1011,7 +1013,9 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 // during a step sequence or when it is not playing; closing eases it back from the main page.
 void SetPauseMenuOpen(PauseMenu* self, s32 open)
 {
-    if (self->open == open) return;
+    if (self->open == open) {
+        return;
+    }
     if (open != 0) {
         if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
             PauseLevelMusic();
@@ -1064,8 +1068,10 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
         if (restart != 0) {
             ReloadLevelWithFade(0, fadeStyle);
         } else {
-            BaseObject* manager = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CLASS_CHEST_HUNT_MANAGER, NULL);
-            SetChestHuntState((ChestHuntManager*)manager, CHEST_HUNT_STATE_DONE);
+            ChestHuntManager* manager = (ChestHuntManager*)FindFirstObjectOfClass(g_currentWorld,
+                                                                                  OBJECT_SEARCH_WORLD,
+                                                                                  CLASS_CHEST_HUNT_MANAGER, NULL);
+            SetChestHuntState(manager, CHEST_HUNT_STATE_DONE);
         }
         return;
     }
@@ -1211,7 +1217,8 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
-        g_screenAdjustX = ClampBetween(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
+        g_screenAdjustX = ClampBetween(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X,
+                                       SCREEN_ADJUST_MAX_X);
         f32 newY = ClampBetween(g_screenAdjustY + moveY * g_screenAdjustRateY, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
         DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
@@ -1237,7 +1244,8 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
             return;
         }
         s32 choice = menu->items[self->cursor];
-        if (choice >= PAUSE_MENU_CHOICE_SAVE_SLOT_0 && choice < PAUSE_MENU_CHOICE_SAVE_SLOT_0 + ARRAY_COUNT(g_memoryCard.slots)) {
+        if (choice >= PAUSE_MENU_CHOICE_SAVE_SLOT_0
+            && choice < PAUSE_MENU_CHOICE_SAVE_SLOT_0 + ARRAY_COUNT(g_memoryCard.slots)) {
             CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
             if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
                 if (slot->data.totalTime != 0.0f) {
@@ -1305,7 +1313,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         break;
     case PAUSE_MENU_PAGE_FORMATTING:
         if (!IsBackgroundJobRunning(&g_backgroundJob)) {
-            if (g_backgroundJob.result == 0) {
+            if (g_backgroundJob.result == MEMORY_CARD_OK) {
                 StartBackgroundJob(&g_backgroundJob, CreateMemoryCardSaveFiles, &g_memoryCard);
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             } else {
@@ -1315,7 +1323,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         break;
     case PAUSE_MENU_PAGE_CREATING_SAVE_FILE:
         if (!IsBackgroundJobRunning(&g_backgroundJob)) {
-            if (g_backgroundJob.result == 0) {
+            if (g_backgroundJob.result == MEMORY_CARD_OK) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATE_FAILED);
@@ -1324,7 +1332,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         break;
     case PAUSE_MENU_PAGE_SAVING:
         if (!IsBackgroundJobRunning(&g_backgroundJob)) {
-            if (g_backgroundJob.result == 0) {
+            if (g_backgroundJob.result == MEMORY_CARD_OK) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 if (self->savePage == PAUSE_MENU_PAGE_CONFIRM_QUIT) {
                     StartPauseMenuExitFade();
@@ -1338,7 +1346,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     case PAUSE_MENU_PAGE_ERASING:
         if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             g_memoryCard.pickedSlot = NULL;
-            if (g_backgroundJob.result == 0) {
+            if (g_backgroundJob.result == MEMORY_CARD_OK) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
@@ -1354,7 +1362,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
 void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
 {
     s32 newPage = page;
-    self->layerPages[layer] = newPage;
+    self->layerPages[layer] = page;
     for (u32 i = 0; i < PAUSE_MENU_LAYER_COUNT; i++) {
         if (self->layerPages[i] != PAUSE_MENU_PAGE_NONE) {
             newPage = self->layerPages[i];
@@ -1396,7 +1404,9 @@ void SetPauseMenuMode(PauseMenu* self, s32 mode)
 {
     s32 nextMode = mode;
 
-    if (self->mode == mode) return;
+    if (self->mode == mode) {
+        return;
+    }
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN && self->page == PAUSE_MENU_PAGE_PAUSED) {
         BuildPauseMenuPage(self);
     }
@@ -1594,7 +1604,9 @@ void SetPauseMenuPage(PauseMenu* self, s32 page)
 {
     if (self->page != page) {
         self->page = page;
-        if (page != PAUSE_MENU_PAGE_NONE) BuildPauseMenuPage(self);
+        if (page != PAUSE_MENU_PAGE_NONE) {
+            BuildPauseMenuPage(self);
+        }
     }
 }
 
@@ -1655,9 +1667,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
 #ifdef VERSION_EU
-            StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
 #else
-            StartLevelFade(&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
 #endif
             return;
         case PAUSE_MENU_CHOICE_QUIT:

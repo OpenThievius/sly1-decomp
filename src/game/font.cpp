@@ -95,7 +95,7 @@ void ClearDefaultFont(void)
 // Whether the world has the font of an id; there is none for -1.
 s32 IsFontLoaded(s32 id)
 {
-    if (id == -1 || !g_fonts[id]) {
+    if (id == FONT_ID_NONE || !g_fonts[id]) {
         return 0;
     }
     return 1;
@@ -104,7 +104,7 @@ s32 IsFontLoaded(s32 id)
 // The font of an id, the default font if the world has none for it; NULL for -1.
 Font* GetFontById(s32 id)
 {
-    if (id == -1) {
+    if (id == FONT_ID_NONE) {
         return NULL;
     }
     Font* font = g_fonts[id];
@@ -370,8 +370,7 @@ void PushFontScale(Font* font, f32 scaleX, f32 scaleY)
 // Goes back to the last scale pushed.
 void PopFontScale(Font* font)
 {
-    font->depth--;
-    FontScale* saved = &font->stack[font->depth];
+    FontScale* saved = &font->stack[--font->depth];
     font->sx = saved->x;
     font->sy = saved->y;
 }
@@ -529,8 +528,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                   f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer)
 {
-    color = FontColorToGs(color);
-    AddGifRgbaqRegListEntry(writer, color, 0.0f);
+    AddGifRgbaqRegListEntry(writer, FontColorToGs(color), 0.0f);
     AddGifUvRegListEntry(writer, (s32)(u0 * GS_SUBPIXELS), (s32)(v0 * GS_SUBPIXELS));
     AddGifXyzfRegListEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), self->drawZ, 0);
     AddGifUvRegListEntry(writer, (s32)(u1 * GS_SUBPIXELS), (s32)(v1 * GS_SUBPIXELS));

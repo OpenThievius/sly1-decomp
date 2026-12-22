@@ -94,8 +94,8 @@ enum ScreenElementMode {
 
 // The screen edge an element slides in from (ElementPlace::slideEdge).
 enum ScreenEdge {
-    SCREEN_EDGE_NONE = -1,      // no slide: the letterbox, the Binocucom, the menus and the others that draw their own
-                                // entrance by the blend
+    SCREEN_EDGE_NONE = -1,      // no slide: the letterbox, the Binocucom, the menus and the others that draw
+                                // their own entrance by the blend
     SCREEN_EDGE_LEFT = 0,
     SCREEN_EDGE_RIGHT = 1,
     SCREEN_EDGE_TOP = 2,
@@ -138,15 +138,21 @@ typedef char ElementChar;
 struct ScreenElementMethods {
     void (*init)(ScreenElement* self, s32 index);                  // InitScreenElement
     void (*setUp)(ScreenElement* self);                            // SetupScreenElementText in the base
-    void (*updateSlide)(ScreenElement* self);                      // each frame: slide, count, step (UpdateScreenElementSlide)
-    void (*setTopOfStack)(ScreenElement* self, s32 top);           // it became the top of the element stack (1) or is no longer (0)
-    void (*handlePad)(ScreenElement* self, PadRecord* pad);        // the pad, while the top of the stack (UpdateElementStack)
+    void (*updateSlide)(ScreenElement* self);                      // each frame: slide, count, step
+                                                                   // (UpdateScreenElementSlide)
+    void (*setTopOfStack)(ScreenElement* self, s32 top);           // it became the top of the element stack
+                                                                   // (1) or is no longer (0)
+    void (*handlePad)(ScreenElement* self, PadRecord* pad);        // the pad, while the top of the stack
+                                                                   // (UpdateElementStack)
     void (*reset)(ScreenElement* self);                            // hide at once (ResetScreenElement)
-    void (*pushed)(ScreenElement* self);                           // it was pushed on the element stack (PushStackElement)
+    void (*pushed)(ScreenElement* self);                           // it was pushed on the element stack
+                                                                   // (PushStackElement)
     void (*popped)(ScreenElement* self);                           // it was popped off it (PopStackElement)
-    void (*setText)(ScreenElement* self, const ElementChar* text); // SetScreenElementText (PAL: SetScreenElementWideText)
+    void (*setText)(ScreenElement* self, const ElementChar* text); // SetScreenElementText (PAL:
+                                                                   // SetScreenElementWideText)
     void (*draw)(ScreenElement* self);                             // DrawScreenElementText
-    void (*queueDraw)(ScreenElement* self);                        // queue its draw while shown (QueueEachScreenElementDraw)
+    void (*queueDraw)(ScreenElement* self);                        // queue its draw while shown
+                                                                   // (QueueEachScreenElementDraw)
     f32 (*slideInTime)(ScreenElement* self);                       // seconds to slide in
     f32 (*holdTime)(ScreenElement* self);                          // seconds to stay, 0 for always
     f32 (*slideOutTime)(ScreenElement* self);                      // seconds to slide out
@@ -154,7 +160,8 @@ struct ScreenElementMethods {
     void (*hide)(ScreenElement* self);                             // HideScreenElement
     void (*setMode)(ScreenElement* self, s32 mode);                // SetScreenElementMode
     void (*setClock)(ScreenElement* self, f32* clock);             // use another clock (SetScreenElementClock)
-    s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other); // both on screen together (AreScreenElementsTogether)
+    s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other); // both on screen together
+                                                                      // (AreScreenElementsTogether)
     void (*reserved)(ScreenElement* self);                         // unused, 0 in every table
 };
 
@@ -185,7 +192,7 @@ struct ScreenElement {
 #endif
     Rgba color;                 // the text's color, its alpha 0 to 255
     f32 scale;                  // the text's size
-    FrameStyle* frame;          // the frame drawn behind the text, or 0
+    FrameStyle* frame;          // the frame drawn behind the text, NULL for none
     s32 index;                  // its ScreenElementIndex
     ElementPlace* place;        // its record of g_elementPlaces
     f32 x;                      // where it is now
@@ -311,12 +318,12 @@ struct LocationCaption : ScreenElement {
 // Bentley's icon with a pulsing L1 button beside it, at the bottom left: his last briefing can be
 // heard again (g_replayPromptElement).
 struct ReplayPromptElement : ScreenElement {
-    StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or 0
+    StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or NULL
 };
 
 // The title screen's logo, or the game's name as text without it (g_titleElement).
 struct TitleElement : ScreenElement {
-    Material* logo;             // the logo's picture, or 0
+    Material* logo;             // the logo's picture, or NULL
 };
 
 // The title screen's prompt (g_titlePromptElement): "Press START button for New Game" or "... to
@@ -393,7 +400,7 @@ struct PortraitWindow : ScreenElement {
     f32 speakingSince;          // the game clock when speaking was set
     s32 phase;                  // a PortraitPhase
     f32 phaseSince;             // the game clock when phase was set; unused
-    CaptionSpeaker* speaker;    // the speaker it is to show, or 0
+    CaptionSpeaker* speaker;    // the speaker it is to show, or NULL
     CaptionSpeaker* shownSpeaker; // the one it shows until it has closed
     PlacedObject* speakerBody;  // the speaker's own body in the level, hidden while a cutscene caption draws
                                 // the talking head in its place
@@ -421,16 +428,20 @@ struct BinocucomMarker {
 enum BinocucomState {
     BINOCUCOM_STATE_NONE = -1,              // before SetupBinocucomScreen
     BINOCUCOM_STATE_OFF = 0,                // not shown
-    BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom: the whole view, the stick hints, the vault rewards'
-                                            // markers and labels; the aim follows the sticks
-    BINOCUCOM_STATE_CONVERSATION = 2,       // a conversation held through the Binocucom (SEQUENCE_MODE_CONVERSATION) over the whole
-                                            // view; the portrait windows turn with the sticks (QueuePortraitDraw)
-    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a conversation shown at once (SEQUENCE_MODE_FRAMED_CAPTION): no view, the text box in
-                                            // its frame, the portraits beside it
-    BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a cutscene's captions (SEQUENCE_MODE_CUTSCENE): no view, two wider and smaller lines
-                                            // lower down, the portraits at their speakers' points in the world
-    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // the sight of the turret in use (HandleTurretActivation): the reticle alone, held below
-                                            // the center, its colors by what it aims at
+    BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom: the whole view, the stick
+                                            // hints, the vault rewards' markers and labels; the aim follows
+                                            // the sticks
+    BINOCUCOM_STATE_CONVERSATION = 2,       // a conversation held through the Binocucom
+                                            // (SEQUENCE_MODE_CONVERSATION) over the whole view; the portrait
+                                            // windows turn with the sticks (QueuePortraitDraw)
+    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a conversation shown at once (SEQUENCE_MODE_FRAMED_CAPTION): no
+                                            // view, the text box in its frame, the portraits beside it
+    BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a cutscene's captions (SEQUENCE_MODE_CUTSCENE): no view, two
+                                            // wider and smaller lines lower down, the portraits at their
+                                            // speakers' points in the world
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // the sight of the turret in use (HandleTurretActivation): the
+                                            // reticle alone, held below the center, its colors by what it
+                                            // aims at
 };
 
 // The sides of the view an arrow points off screen toward (BinocucomScreen::arrowWanted).
@@ -473,27 +484,33 @@ struct BinocucomScreen : ScreenElement {
     s32 lineBreaks[BINOCUCOM_LINE_BREAK_CAPACITY]; // the character index of each
     u8 reserved[64];
 #endif
-    f32 charsPerSecond;         // the typing speed, or the message's length over its voice line's time (StartSequenceStep)
+    f32 charsPerSecond;         // the typing speed, or the message's length over its voice line's time
+                                // (StartSequenceStep)
     Rgba textColor;             // the speaker's color
 #ifdef VERSION_EU
     u8 buttonGlyph;             // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #else
     char buttonGlyph;           // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #endif
-    PlacedObject* subject;      // the object a line is about, which the target camera looks at (UpdateTargetCameraController)
+    PlacedObject* subject;      // the object a line is about, which the target camera looks at
+                                // (UpdateTargetCameraController)
     f32 targetZoom;             // 0 to 1, the zoom a step waits for the camera to reach
-    f32 aimX;                   // the reticle's offset from its resting place, eased toward the sticks (HandleBinocucomPad)
+    f32 aimX;                   // the reticle's offset from its resting place, eased toward the sticks
+                                // (HandleBinocucomPad)
     f32 aimY;
-    f32 colorPhase;             // the angle the rim's and reticle's color wave has turned, faster with the right stick
+    f32 colorPhase;             // the angle the rim's and reticle's color wave has turned, faster with the
+                                // right stick
     Font* compassFont;          // a smaller copy of the font, for the compass
     f32 compassScroll;          // 0 to 1, how far the compass's ticks have scrolled with the aim
-    s32 lensMaskQwc;            // the GS packet of the darkened bands around the eyepieces and its length in quadwords,
+    s32 lensMaskQwc;            // the GS packet of the darkened bands around the eyepieces and its length in
+                                // quadwords,
     u8* lensMaskPacket;         // built once (SetupBinocucomScreen) and sent every frame (DrawBinocucomScreen)
     s32 reticlePalette;         // a ReticlePalette (AimTurret)
     StepSequence* sequence;     // the sequence whose text it shows, NULL while Sly only looks
     s32 markersOn;              // 1 while the blueprints' markers are kept (UpdateBinocucomMarkers)
     s32 savedMarkersOn;         // markersOn when the screen was last closed (SetBinocucomScreenOpen)
-    s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
+    s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side a wanted object lies off screen
+                                            // (UpdateBinocucomMarkersOfKind)
     f32 arrowGlow[BINOCUCOM_ARROW_COUNT]; // each side's arrow brightness, ramped toward arrowWanted
     f32 lastMarkerTime;         // when the last marker started (0 once they end)
     s32 markerCount;            // the markers below
@@ -520,12 +537,12 @@ struct PauseMenu : ScreenElement {
     s32 layerPages[PAUSE_MENU_LAYER_COUNT]; // the page each PauseMenuLayer asks for
     s32 queued;                 // 1 while a page waits for the slide out to finish
     s32 queuedPage;             // that page
-    s32 savePage;               // the page whose choice started a save (CONFIRM_QUIT, which leaves the game once saved, or
-                                // SAVE_GAME), PAUSE_MENU_PAGE_NONE for the autosave
-    StateWalker* walker;        // the state walker a script passed with the page (ShowPauseMenuPageWith), which the race's
-                                // "Try again?" sends to its answer's key
-    f32 fade;                   // 0 to 1, the alpha of the menu and of the counter captions over it; on the main page it
-                                // eases toward 1 - the right stick's push
+    s32 savePage;               // the page whose choice started a save (CONFIRM_QUIT, which leaves the game
+                                // once saved, or SAVE_GAME), PAUSE_MENU_PAGE_NONE for the autosave
+    StateWalker* walker;        // the state walker a script passed with the page (ShowPauseMenuPageWith),
+                                // which the race's "Try again?" sends to its answer's key
+    f32 fade;                   // 0 to 1, the alpha of the menu and of the counter captions over it; on the
+                                // main page it eases toward 1 - the right stick's push
     s32 voicePlaying;           // 1 while the page's voice line plays
 };
 
@@ -541,8 +558,8 @@ struct WarpMenu : ScreenElement {
 struct HideoutCaption : ScreenElement {
     Hideout* hideout;           // the hideout whose choice it runs (StartHideout), NULL outside the hideout
     s32 voicePlaying;           // 1 while an episode's voice line plays
-    f32 lastLineTime;           // when the last episode line started; -g_hideoutEpisodeLineGap at first, so that a line
-                                // may play at once
+    f32 lastLineTime;           // when the last episode line started; -g_hideoutEpisodeLineGap at first, so
+                                // that a line may play at once
 };
 
 // Bentley's movie selector in the hideout (g_movieSelector): a 4x4 grid of the sixteen movies (movie.h).
@@ -553,28 +570,34 @@ struct MovieSelector : ScreenElement {
 // The states of g_sprintCaption (SprintCaption::state), the Master Thief Sprint's caption.
 enum SprintCaptionState {
     SPRINT_CAPTION_STATE_OFF = 0,
-    SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes IsSprintUnlocked: the sprint can be started [inference]
-    SPRINT_CAPTION_STATE_RUNNING = 2,       // the sprint's hourglass was collected (SetSprintHourglassState): the timer counts down
-    SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped or a finishing exit was reached (StartLevelExitFinish): the result page opens
-    SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // the level was left another way while the state was 2 or more (StartLevelExitFinish)
+    SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes IsSprintUnlocked:
+                                            // the sprint can be started
+    SPRINT_CAPTION_STATE_RUNNING = 2,       // the sprint's hourglass was collected (SetSprintHourglassState):
+                                            // the timer counts down
+    SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped or a finishing exit was reached
+                                            // (StartLevelExitFinish): the result page opens
+    SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // the level was left another way while the state was 2 or more
+                                            // (StartLevelExitFinish)
 };
 
-// g_sprintCaptionMethods (g_sprintCaption): the caption above the timer: the bonus commentary's
+// The caption above the timer (g_sprintCaption): the bonus commentary's
 // prompt and credits as a level starts, and during the Master Thief Sprint its start message or
 // the best time (commentary_best_time.cpp).
 struct SprintCaption : ScreenElement {
     s32 state;                  // a SprintCaptionState (SetSprintCaptionState)
-    f32 stateSince;             // the clock when `state` was set; never read
+    f32 stateSince;             // the clock when `state` was set; unused
     s32 active;                 // state != 0
-    s32 commentaryPrompt;       // 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary (UpdateSprintCaption)
-    SprintHourglass* hourglass; // the sprint's hourglass pickup once it starts (StartSprintHourglass); cleared by InitSprintCaption; never read
+    s32 commentaryPrompt;       // 1 while "Press L for Bonus Commentary" is up: L1 then starts the commentary
+                                // (UpdateSprintCaption)
+    SprintHourglass* hourglass; // the sprint's hourglass pickup once it starts (StartSprintHourglass);
+                                // cleared by InitSprintCaption; unused
 };
 
 // The aim reticle (g_aimReticle): the spinning sprite the turret van and Sly's jetpack aim with.
 struct AimReticle : ScreenElement {
     Vec4 aimRate;               // the speed of aim's x and y, eased to the stick (SteerTurretVanReticle)
     Vec4 aim;                   // the point aimed at: x and y on the screen, -1 to 1, and its depth
-    AimSpot* target;            // the spot under the reticle, or 0 (SteerTurretVanReticle)
+    AimSpot* target;            // the spot under the reticle, or NULL (SteerTurretVanReticle)
     Material* icon;             // the sprite (RETICLE_ICON)
     f32 alphaScale;             // 0 to 1, eased as the menus and fades come and go (DrawAimReticle)
 };

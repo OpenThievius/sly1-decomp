@@ -43,8 +43,10 @@ struct Hideout : PlacedObject {
     u8 reserved[4];
     StepSequence* pendingSequence; // the sequence to play first (HandleHideoutCaptionInput)
     u8 sequenceReserved[4];
-    BaseObject* episodePanels[HIDEOUT_EPISODE_COUNT]; // the panel of each episode 1 to 5, in the world once it has been entered
-    Animation* episodeStartAnimations[HIDEOUT_CHOICE_COUNT]; // by choice (none for the movies), played when the episode starts
+    BaseObject* episodePanels[HIDEOUT_EPISODE_COUNT]; // the panel of each episode 1 to 5, in the world once
+                                                      // it has been entered
+    Animation* episodeStartAnimations[HIDEOUT_CHOICE_COUNT]; // by choice (none for the movies), played when
+                                                             // the episode starts
     StepSequence* sequences[HIDEOUT_SEQUENCE_COUNT]; // by HideoutSequence
 };
 

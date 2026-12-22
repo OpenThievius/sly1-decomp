@@ -76,7 +76,7 @@ void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
     }
 }
 
-void ShowPandaKingBossBar(PandaKingBoss* self)
+void ShowPandaKingBossGauge(PandaKingBoss* self)
 {
     if (AreMenusAndFadeClear()) {
         g_bossGauge.vt->show(&g_bossGauge);
@@ -101,7 +101,8 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
         }
         Animation* hitAnimation;
         if ((event->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
+            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND
+                || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                 hitAnimation = self->hitAnimation;
             } else {
                 hitAnimation = self->otherSwingHitAnimation;

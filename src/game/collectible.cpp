@@ -56,6 +56,7 @@
 #include "functions/world_update.h"
 #include "math_constants.h"
 #include "level_data_ids.h"
+#include "state_walker.h"
 
 // The end of a clue bottle's keyframe objects (its bob): 32 ids from CLUE_BOTTLE_KEYFRAME_FIRST.
 #define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
@@ -71,7 +72,7 @@ ObjectLink g_keyLockLoadLinks[] = { { 0, 0x22C, offsetof(KeyLock, stateGraph) } 
 ObjectLink g_clueBottleLinks[] = { { 0, 0x339, offsetof(ClueBottle, flyingModel) } };
 ValueRange g_clueBottleSpinRange = { 0.8f, 1.2f };
 ValueRange g_clueBottleBobJitterRange = { 0.9f, 1.1f };
-f32 g_clueBottleReachRadius = 300.0f;
+f32 g_clueBottleMagnetRadius = 300.0f;
 CollectFlightParams g_clueBottleEffectParams = {
     { 0.85f, 0.75f, 100.0f, 0.0f },
     { 1.0f, -3.0f, 0.0f, 0.0f },
@@ -147,13 +148,13 @@ void UpdateCollectible(Collectible* self, f32 dt)
     if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
-    PickupCollector* data = &active->collector;
-    if (data->pickupReachActive == 0 || !data->pickupReachObject) {
+    PickupCollector* collector = &active->collector;
+    if (collector->pickupReachActive == 0 || !collector->pickupReachObject) {
         return;
     }
     if (touched == 0) {
-        f32 reach = data->pickupReachRadius + self->reachBonus;
-        u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
+        f32 reach = collector->pickupReachRadius + self->reachBonus;
+        u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
         bool outOfReach = reach * reach <= Vu0::ToFpuFloat(Vu0::Dot(gap, gap));
         if (outOfReach) {
             return;
@@ -161,11 +162,12 @@ void UpdateCollectible(Collectible* self, f32 dt)
     }
     // Its velocity: the reach object's, the push along the ground away from it, and the lift.
     self->desc->reparent(self, NULL);
-    Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
+    Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
     velocity.z = 0.0f;
-    u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
+    u128 reacherVelocity = Vu0::Q(collector->pickupReachObject->velocity);
     u128 pushSpeed = Vu0::LoadScalar(g_collectiblePushSpeed);
-    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_collectibleLiftSpeed));
+    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)),
+                                     pushSpeed, Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_collectibleLiftSpeed));
     self->descriptor()->setVelocity(self, &velocity);
     self->descriptor()->collect(self);
 }
@@ -198,7 +200,7 @@ void PlayCollectEffect(Collectible* self)
 s32 GetCollectibleActivationState(Collectible* self)
 {
     if (IsObjectAttached(self)) {
-        return (self->activated != 0) ? COLLECTIBLE_ACTIVE : COLLECTIBLE_INACTIVE;
+        return self->activated ? COLLECTIBLE_ACTIVE : COLLECTIBLE_INACTIVE;
     }
     return COLLECTIBLE_DETACHED;
 }
@@ -221,7 +223,7 @@ void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* mes
             }
         }
         Player* player = g_player;
-        if (player && (void*)message == player->stateAnimPlayer) {
+        if (player && (AnimationPlayer*)message == player->stateAnimPlayer) {
             player->desc->removeListener(player, self);
             self->playerAnimationEnded = 1;
         }
@@ -241,9 +243,11 @@ s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 // object, or a part of it, for the next update.
 void HandleCollectibleContact(Collectible* self, BodyContact* contact, s32 end)
 {
-    PickupCollector* data = GetActivePickupCollector();
-    if (!data->pickupReachObject) return;
-    if (IsObjectDescendantOf(contact->end[1 - end].part, data->pickupReachObject)) {
+    PickupCollector* collector = GetActivePickupCollector();
+    if (!collector->pickupReachObject) {
+        return;
+    }
+    if (IsObjectDescendantOf(contact->end[1 - end].part, collector->pickupReachObject)) {
         self->reachTouched = 1;
     }
 }
@@ -301,25 +305,24 @@ void LoadKeyLock(KeyLock* self, BufferedStream* stream)
 void StartKeyLock(KeyLock* self)
 {
     StartPlacedObject(self);
-    self->padlockCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self, KEY_LOCK_MAX_PADLOCKS, self->padlocks);
+    self->padlockCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self,
+                                              KEY_LOCK_MAX_PADLOCKS, self->padlocks);
     Padlock* padlock;
     for (s32 i = 0; i < self->padlockIdCount; i++) {
         padlock = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->padlockIds[i], self);
         if (padlock) {
-            u32 count = self->padlockCount;
-            if (count < KEY_LOCK_MAX_PADLOCKS) {
-                self->padlocks[count] = padlock;
-                self->padlockCount = count + 1;
+            if ((u32)self->padlockCount < KEY_LOCK_MAX_PADLOCKS) {
+                self->padlocks[self->padlockCount++] = padlock;
             }
         }
     }
     s32 startKey = (g_currentEpisode->flags & self->episodeFlag) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
     for (s32 i = 0; i < self->padlockCount; i++) {
         padlock = self->padlocks[i];
-        padlock->walker = CreateStateWalker(padlock->stateGraph, padlock, -1, 0);
+        padlock->walker = CreateStateWalker(padlock->stateGraph, padlock, STATE_WALKER_KEY_NONE, 0);
         SetStateWalkerTarget(padlock->walker, startKey);
     }
-    self->walker = CreateStateWalker(self->stateGraph, self, -1, 0);
+    self->walker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
     SetStateWalkerTarget(self->walker, startKey);
 }
 
@@ -332,10 +335,8 @@ void SetKeyLockNumber(KeyLock* self, u32 number)
 // Adds the id of a padlock outside the key lock.
 void AddKeyLockPadlockId(KeyLock* self, s32 id)
 {
-    u32 count = self->padlockIdCount;
-    if (count < KEY_LOCK_MAX_PADLOCKS) {
-        self->padlockIds[count] = id;
-        self->padlockIdCount = count + 1;
+    if ((u32)self->padlockIdCount < KEY_LOCK_MAX_PADLOCKS) {
+        self->padlockIds[self->padlockIdCount++] = id;
     }
 }
 
@@ -360,16 +361,15 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     LoadCollectible(self, stream);
     s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
     ResolveObjectLinks(self, ARRAY_COUNT(g_clueBottleLinks), g_clueBottleLinks);
-    self->keyframes = (TransformObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(TransformObject*));
+    self->keyframes = (TransformObject**)AllocateFrontMemory(
+        (CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(TransformObject*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
         TransformObject* keyframe = (TransformObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
         if (!keyframe) {
             break;
         }
-        s32 count = self->keyframeCount;
         id++;
-        self->keyframes[count] = keyframe;
-        self->keyframeCount = count + 1;
+        self->keyframes[self->keyframeCount++] = keyframe;
         StartAndDetachObject(keyframe);
     }
 }
@@ -428,23 +428,23 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
-    PickupCollector* data = GetActivePickupCollector();
-    if (data->pickupReachActive == 0) {
+    PickupCollector* collector = GetActivePickupCollector();
+    if (collector->pickupReachActive == 0) {
         return;
     }
-    PlacedObject* target = data->pickupReachObject;
+    PlacedObject* target = collector->pickupReachObject;
     if (!target) {
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
-    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
+    if (g_clueBottleMagnetRadius * g_clueBottleMagnetRadius < Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
         return;
     }
     // The bottle's motion relative to the reacher, along the direction away from it.
     ComputeObjectMotionInFrame(target, NULL, &target->worldPos, &targetMotion, NULL, NULL, NULL);
     ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &bottleMotion, NULL, NULL, NULL);
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
-    u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
+    u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
     u128 awayDir = Vu0::NormalizeOr(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
         self->descriptor()->collect(self);
@@ -470,7 +470,8 @@ void RecordClueBottleFound(ClueBottle* self)
             sequenceId = SEQUENCE_FIRST_BOTTLE;
             onceFlag = GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED;
         }
-    } else if ((g_saveData->optionFlags & GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED) == 0 && found >= g_currentWorld->clueBottleCount) {
+    } else if ((g_saveData->optionFlags & GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED) == 0
+               && found >= g_currentWorld->clueBottleCount) {
         sequenceId = SEQUENCE_LAST_BOTTLE;
         onceFlag = GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED;
     }
@@ -600,7 +601,8 @@ void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* 
 void CollectAllClueBottles(s32 arg)
 {
     ClueBottle* bottles[256];
-    for (s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles) - 1; i >= 0; i--) {
+    for (s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+                                      CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles) - 1; i >= 0; i--) {
         MarkClueBottleFound(bottles[i]);
         if (bottles[i]->parent && IsObjectOfKind(bottles[i]->parent, CLASS_BREAKABLE)) {
             BaseObject* holder = bottles[i]->parent;
@@ -655,5 +657,7 @@ void UnlockAllLevels(s32 arg)
     for (s32 i = 0; i < EPISODE_COUNT; i++) {
         UnlockEpisode(i);
     }
-    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
+    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) {
+        ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
+    }
 }

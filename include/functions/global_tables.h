@@ -52,7 +52,7 @@ extern const DiscFileKey g_memoryCardIconKey;
 extern const DiscFileKey g_logoMovieKey;
 extern const DiscFileKey g_movieKeys[];
 extern ScreenElement* const g_screenElements[];
-extern const LevelEntry g_levelEntries[];
+extern const LevelBonus g_levelBonuses[];
 extern const Vec4 g_unitXVector;
 extern const Vec4 g_unitYVector;
 extern const Vec4 g_unitZVector;

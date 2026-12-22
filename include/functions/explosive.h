@@ -25,7 +25,7 @@ void UpdateExplosive(Explosive* self, f32 dt);
 void RecordExplosiveAimSpotHits(Explosive* self);
 void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
 void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end);
-s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev);
+s32 HandleExplosiveObjectEvent(Explosive* self, ObjectEvent* ev);
 void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction);
 void StartExplosiveCountdown(Explosive* self, f32 delay);
 void ApplyExplosiveKnockback(Explosive* self, Collider* other);

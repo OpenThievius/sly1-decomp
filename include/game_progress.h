@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-// The goals a level has (LevelDefinition::goals), and what has been done in it (LevelProgress::flags).
+// The goals a level has (LevelDefinition::goalFlags), and what has been done in it (LevelProgress::flags).
 enum LevelFlag {
     LEVEL_FLAG_VISITED = 0x1,   // never a goal
     LEVEL_FLAG_KEY = 0x2,       // the treasure key
@@ -61,6 +61,7 @@ enum VaultReward {
 };
 
 enum Episode {
+    EPISODE_NONE = -1,
     EPISODE_PROLOGUE = 0,               // Paris and the hideout
     EPISODE_TIDE_OF_TERROR = 1,
     EPISODE_SUNSET_SNAKE_EYES = 2,
@@ -196,7 +197,7 @@ struct GameProgress {
     s32 vaultRewards;       // VaultReward bits
     u32 unlockedMovies;     // MOVIE_BIT of each movie the hideout's movie selector offers
     s32 watchedMovies;      // MOVIE_BIT of each movie played to its end, which may be skipped
-    s32 lastPowerUp;        // the power-up selected last, or -1
+    s32 lastPowerUp;        // the PowerUp selected last
 };
 
 // A count of things under way.

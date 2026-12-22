@@ -22,7 +22,7 @@ func_00160148	GetLevelName	the name ("A Stealthy Approach", ...) of the level wi
 func_00160180	GetLevelFileKey	returns FindLevelDefinition of the id (ResumeAtSavedLevel and three others call it)
 func_001601A0	GetLevelIdByKey	the level id of the entry FindLevelDefinitionByKey finds for a world key, or -1
 func_001601D8	GetLevelGoals	the LevelFlag bits a level has (LevelDefinition::flags: key, vault, sprint), or 0 when there is no such level
-func_00160208	CountEpisodeGoals	over the levels of an episode (id >> 8), counts those that have a key, a vault and a sprint (LevelDefinition::goals 2, 4, 8) into its three out pointers
+func_00160208	CountEpisodeGoals	over the levels of an episode (id >> 8), counts those that have a key, a vault and a sprint (LevelDefinition::goalFlags 2, 4, 8) into its three out pointers
 func_001602A0	ComputeCompletedGoals	the LevelFlag bits (key, vault, sprint) that every level having them has done; the key bit also needs the five bosses beaten (EPISODE_FLAG_BOSS_BEATEN)
 func_00160340	UnlockEpisodeMovie	unlocks episode 1 to 5's movie (MOVIE_TIDE_OF_TERROR, SUNSET_SNAKE_EYES, VICIOUS_VOODOO, FIRE_IN_THE_SKY, COLD_HEART_OF_HATE, the episodes' names) in GameProgress::unlockedMovies; ConfirmHideoutChoice calls it when the hideout's episode choice is confirmed for an episode not yet entered
 func_001603E8	MarkBossBeaten	sets EPISODE_FLAG_BOSS_BEATEN (0x20) of an episode and its progress bits (0x19F4, and 0x10000 of 0x19F0 for episode 3), and for episode 5 UnlockGoalRewards(2); the fourth boss calls it (panda_king_boss.cpp)

@@ -108,7 +108,8 @@ void LoadBreakable(Breakable* self, BufferedStream* stream)
         FindOrGroupTriggeredEffects((TriggeredEffect**)&self->breakEffect, self);
         return;
     }
-    BaseObject* effect = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, self->breakEffectId, self);
+    BaseObject* effect = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                             self->breakEffectId, self);
     self->breakEffect = effect;
     if (effect) {
         StartAndDetachObject(effect);
@@ -144,18 +145,27 @@ void TakeBreakableContents(Breakable* self)
     Breakable* child;
     s32 i;
     BreakableContent* content;
-    if (TestFlagTableBit(&g_flagTable, self->flagIndex)) self->breakPending = 1;
+    if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
+        self->breakPending = 1;
+    }
     BeginListWalk(&frame, &self->children);
     for (child = NextInList<Breakable>(&frame); child; child = NextInList<Breakable>(&frame)) {
         if (self->breakPending) {
-            if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) continue;
+            if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) {
+                continue;
+            }
             GetClueBottleFound((ClueBottle*)child, &found);
-            if (found) continue;
+            if (found) {
+                continue;
+            }
         }
-        if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
-        if (IsObjectOfKind(child, CLASS_EFFECT_BURST)) continue;
-        if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
-        if (IsObjectOfKind(child, CLASS_DEBRIS)) ((Debris*)child)->holder = self;
+        if (IsObjectOfKind(child, CLASS_AIM_SPOT) || IsObjectOfKind(child, CLASS_EFFECT_BURST)
+            || IsObjectOfKind(child, CLASS_OBJECT_GROUP)) {
+            continue;
+        }
+        if (IsObjectOfKind(child, CLASS_DEBRIS)) {
+            ((Debris*)child)->holder = self;
+        }
         for (i = 0; i < self->contentCount; i++) {
             content = &self->contents[i];
             if (MatchesObjectId(child, content->id)) {
@@ -198,7 +208,7 @@ void UpdateBreakable(Breakable* self, f32 dt)
 // An attack on a breakable, by an object that can break it or whose class always counts. A knock
 // pushes it. A strike counts one hit, with a rumble when Sly deals it by hand, and the last one
 // needed breaks it open. Gives 0 when it takes no notice of the attack.
-s32 HandleBreakableEvent(Breakable* self, ObjectEvent* ev)
+s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev)
 {
     Vec4 push;
     Vec4 impulseScale;
@@ -357,9 +367,11 @@ void BreakOpen(Breakable* self)
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropSkipsAssist);
             SoundParams* sound = self->breakSound;
             if (sound) {
-                StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange,
+                                 sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
             } else {
-                StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_OUTER_RANGE, SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_OUTER_RANGE,
+                                 SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
         if (self->staysWhenBroken == 0) {
@@ -424,7 +436,9 @@ static inline void SetBreakerFlag(Breakable* self, s32 flag, s32 enabled)
         self->breakers = (self->breakers | flag) & ~BREAKER_NOTHING;
     } else {
         self->breakers &= ~flag;
-        if (self->breakers == 0) self->breakers = BREAKER_NOTHING;
+        if (self->breakers == 0) {
+            self->breakers = BREAKER_NOTHING;
+        }
     }
 }
 
@@ -537,11 +551,17 @@ void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* msg)
 // COLLIDER_FLAG_TREE_LOCKED and, unless it or its breakable says otherwise, other debris.
 s32 TestDebrisIgnoresContact(Debris* self, Collider* other)
 {
-    if (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
-    if (self->ignoresDebris != 0) return 1;
+    if (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) {
+        return 0;
+    }
+    if (self->ignoresDebris != 0) {
+        return 1;
+    }
     Breakable* holder = self->holder;
     if (!holder || holder->debrisIgnoresDebris == 0) {
-        if (IsObjectOfKind(other, CLASS_DEBRIS)) return 0;
+        if (IsObjectOfKind(other, CLASS_DEBRIS)) {
+            return 0;
+        }
     }
     return 1;
 }
@@ -598,7 +618,9 @@ void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact,
 void HandleLandMineContact(LandMine* self, BodyContact* contact, s32 end)
 {
     HandleContactBreakableContact(self, contact, end);
-    if (self->broken != 0) return;
+    if (self->broken != 0) {
+        return;
+    }
     BaseObject* other = contact->end[1 - end].body;
     if (IsObjectOfKind(other, CLASS_CONTROLLABLE) && CanObjectBreak(self, other)) {
         self->victim = (Controllable*)other;
@@ -917,10 +939,9 @@ void LoadTrigger(Trigger* self, Collider* collider)
     self->owner = collider;
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&it))) {
-        if (child->desc->flags & CLASS_FLAG_ANIMATION && !IsObjectInIdList(&self->sides[TRIGGER_SIDE_OFF].ids, child)) {
-            if (!IsObjectInIdList(&self->sides[TRIGGER_SIDE_ON].ids, child)) {
-                AddTriggerClip(&self->sides[TRIGGER_SIDE_ON], child);
-            }
+        if (child->desc->flags & CLASS_FLAG_ANIMATION && !IsObjectInIdList(&self->sides[TRIGGER_SIDE_OFF].ids, child)
+            && !IsObjectInIdList(&self->sides[TRIGGER_SIDE_ON].ids, child)) {
+            AddTriggerClip(&self->sides[TRIGGER_SIDE_ON], child);
         }
     }
     g_activeListFrames = it.prev;
@@ -964,14 +985,8 @@ void SetTriggerMode(Trigger* self, s32 mode)
     if (mode == old) {
         return;
     }
-    s32 turnsOn = 0;
-    if (old == TRIGGER_MODE_OFF) {
-        turnsOn = (mode == TRIGGER_MODE_ON);
-    }
-    s32 turnsOff = 0;
-    if (old != TRIGGER_MODE_UNSET && mode == TRIGGER_MODE_OFF) {
-        turnsOff = 1;
-    }
+    s32 turnsOn = old == TRIGGER_MODE_OFF && mode == TRIGGER_MODE_ON;
+    s32 turnsOff = old != TRIGGER_MODE_UNSET && mode == TRIGGER_MODE_OFF;
     self->mode = mode;
     self->modeSince = g_gameClock.time;
     ResetRootRestFrames(self->owner);
@@ -1023,7 +1038,9 @@ void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, void* c
     PlacedObject* found;
     for (s32 i = 0; i < count; i++) {
         WalkerTarget* target = &targets[i];
-        if (GatherObjectsWithId(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, target->id, context, 1, &found) != 1) {
+        if (GatherObjectsWithId(self,
+                                OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
+                                target->id, context, 1, &found) != 1) {
             return;
         }
         StateWalker* walker = FindObjectStateWalker(found, target->graphId);
@@ -1056,12 +1073,8 @@ void RunTriggerSide(Trigger* self, s32 side, s32 seekToEnd, s32 restored)
             target = NULL;
         }
         if (seekToEnd != 0 && clip->endMode == ANIM_END_HOLD) {
-            f32 speed = self->clipSpeed;
-            seek = ANIM_SEEK_ABSOLUTE;
-            if (speed >= 0.0f) {
-                seek = ANIM_SEEK_FROM_END;
-            }
-            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
+            seek = self->clipSpeed >= 0.0f ? ANIM_SEEK_FROM_END : ANIM_SEEK_ABSOLUTE;
+            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, self->clipSpeed);
         } else if (self->reversed != 0) {
             f32 speed = self->clipSpeed;
             seek = ANIM_SEEK_ABSOLUTE;
@@ -1073,7 +1086,8 @@ void RunTriggerSide(Trigger* self, s32 side, s32 seekToEnd, s32 restored)
             FindOrCreateSeekedAnimationPlayer(clip, target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
         }
     }
-    SendWalkersToTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner, side == TRIGGER_SIDE_ON);
+    SendWalkersToTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner,
+                         side == TRIGGER_SIDE_ON);
     if (self->sequenceId != OBJECT_ID_NONE && restored == 0) {
         StepSequence* sequence = (StepSequence*)FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
         switch (side) {
@@ -1094,7 +1108,8 @@ void TurnTriggerOn(Trigger* self, s32 seekToEnd, s32 restored)
         TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     if (self->silent == 0 && restored == 0) {
-        StartSoundEffect(TRIGGER_ON_SOUND, NULL, self->owner, NULL, SOUND_DEFAULT_OUTER_RANGE, SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(TRIGGER_ON_SOUND, NULL, self->owner, NULL, SOUND_DEFAULT_OUTER_RANGE,
+                         SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     RunTriggerSide(self, TRIGGER_SIDE_ON, seekToEnd, restored);
     if (self->staysOn == 0) {
@@ -1191,7 +1206,8 @@ void StartSwitch(Switch* self)
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             TransformPointBetweenFrames(self, self->parent, &((TransformObject*)child)->pos, &work);
             AddSwitchSlidePoint(self, child, &work);
-        } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(child, CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(child, CLASS_AIM_SPOT)) {
+        } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(child, CLASS_TRANSFORM_OBJECT)
+                   && !IsObjectOfKind(child, CLASS_AIM_SPOT)) {
             Mat3 rotation;
             TransformRotationBetweenFrames(self, self->parent, &((TransformObject*)child)->rot, &rotation);
             AddSwitchLeverRotation(self, child, &rotation);
@@ -1333,13 +1349,13 @@ s32 PassesSwitchFilters(Switch* self, BaseObject* object)
 }
 
 // x: the distance FindNearestSwitchSlidePoint starts from, farther than any point.
-extern const Vec4 g_storedPointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
+extern const Vec4 g_slidePointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
 // The index of a slider's point nearest its position, with the distance through distance when given;
 // 0 when it has no points.
 s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
 {
-    f32 best = g_storedPointStartDistance.x;
+    f32 best = g_slidePointStartDistance.x;
     s32 nearest;
     if (self->slidePointCount == 0) {
         return 0;
@@ -1395,7 +1411,8 @@ void StepSwitch(Switch* self, f32 dt)
             if (self->trigger.mode != TRIGGER_MODE_RESETTING) {
                 target += self->targetIndex;
             }
-            SteerColliderTowardPosition(self, target, self->positionSpring->gains, &g_zeroVector, self->velocitySpring->gains, dt);
+            SteerColliderTowardPosition(self, target, self->positionSpring->gains, &g_zeroVector,
+                                        self->velocitySpring->gains, dt);
         }
         break;
     case SWITCH_KIND_LEVER:
@@ -1404,7 +1421,8 @@ void StepSwitch(Switch* self, f32 dt)
             if (self->trigger.mode != TRIGGER_MODE_RESETTING) {
                 target += self->targetIndex;
             }
-            SteerColliderTowardRotation(self, target, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
+            SteerColliderTowardRotation(self, target, self->rotationSpring->gains, &g_zeroVector,
+                                        self->spinSpring->gains, dt);
         }
         break;
     }
@@ -1455,12 +1473,14 @@ void RebuildSwitchLimitContacts(Switch* self)
     }
     f32 gap = firstAlong - firstLimit;
     if (gap < -SWITCH_WALL_SLACK) {
-        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], gap, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
+        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], gap,
+                                                   CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
         contact->bounce = 0.0f;
     } else {
         gap = secondAlong - secondLimit;
         if (gap < -SWITCH_WALL_SLACK) {
-            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], gap, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
+            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], gap,
+                                                       CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
             contact->bounce = 0.0f;
         }
     }
@@ -1491,10 +1511,14 @@ void UpdateSwitch(Switch* self, f32 dt)
         s32 nextMode = TRIGGER_MODE_UNSET;
         switch (self->kind) {
         case SWITCH_KIND_SLIDER:
-            if (!FindNearestSwitchSlidePoint(self, NULL)) nextMode = TRIGGER_MODE_ON;
+            if (!FindNearestSwitchSlidePoint(self, NULL)) {
+                nextMode = TRIGGER_MODE_ON;
+            }
             break;
         case SWITCH_KIND_LEVER:
-            if (!FindNearestSwitchLeverRotation(self, NULL)) nextMode = TRIGGER_MODE_ON;
+            if (!FindNearestSwitchLeverRotation(self, NULL)) {
+                nextMode = TRIGGER_MODE_ON;
+            }
             break;
         case SWITCH_KIND_PRESSURE_PLATE:
         case SWITCH_KIND_HOOK:
@@ -1504,7 +1528,9 @@ void UpdateSwitch(Switch* self, f32 dt)
             nextMode = TRIGGER_MODE_OFF;
             break;
         }
-        if (nextMode != TRIGGER_MODE_UNSET) SetSwitchMode(self, nextMode);
+        if (nextMode != TRIGGER_MODE_UNSET) {
+            SetSwitchMode(self, nextMode);
+        }
         break;
     }
     case TRIGGER_MODE_OFF:
@@ -1518,7 +1544,7 @@ void UpdateSwitch(Switch* self, f32 dt)
             Player* player = g_player;
             nextMode = TRIGGER_MODE_OFF;
             if (player && player->state == PLAYER_STATE_SWING) {
-                nextMode = player->swingHook == self->hook;
+                nextMode = player->swingHook == self->hook ? TRIGGER_MODE_ON : TRIGGER_MODE_OFF;
             }
             break;
         }
@@ -1553,8 +1579,11 @@ void UpdateSwitch(Switch* self, f32 dt)
                 close = nearness[1] < SWITCH_ANGLE_NEAR;
             }
             if (close) {
-                if (index == 0 && mode == TRIGGER_MODE_ON) nextMode = TRIGGER_MODE_OFF;
-                else if (index == 1 && mode == TRIGGER_MODE_OFF) nextMode = TRIGGER_MODE_ON;
+                if (index == 0 && mode == TRIGGER_MODE_ON) {
+                    nextMode = TRIGGER_MODE_OFF;
+                } else if (index == 1 && mode == TRIGGER_MODE_OFF) {
+                    nextMode = TRIGGER_MODE_ON;
+                }
             }
             if (self->targetIndex != index) {
                 ResetRootRestFrames(self);
@@ -1571,10 +1600,11 @@ void UpdateSwitch(Switch* self, f32 dt)
 }
 
 // An attack on a switch: turns a struck switch on.
-s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev)
+s32 HandleSwitchObjectEvent(Switch* self, ObjectEvent* ev)
 {
     s32 handled = HandleColliderObjectEvent(self, ev);
-    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->kind == SWITCH_KIND_STRUCK && self->trigger.mode == TRIGGER_MODE_OFF) {
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->kind == SWITCH_KIND_STRUCK
+        && self->trigger.mode == TRIGGER_MODE_OFF) {
         SetSwitchMode(self, TRIGGER_MODE_ON);
     }
     return handled;
@@ -1712,7 +1742,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
             TriggerScriptEvent(self, SCRIPT_EVENT_INSIDE_CHANGED, 0, NULL);
         }
     }
-    SetTriggerVolumeMode(self, anyInside);
+    SetTriggerVolumeMode(self, anyInside ? TRIGGER_MODE_ON : TRIGGER_MODE_OFF);
 }
 
 // Lists the objects inside a trigger volume for a script; 0 when the list takes no more.

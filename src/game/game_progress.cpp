@@ -23,7 +23,6 @@
 #include "memory_card.h"
 #include "screen_fade.h"
 #include "level_definition.h"
-#include "identity_key.h"
 #include "vertex_batch.h"
 #include "shapes.h"
 #include "word_copy.h"
@@ -72,6 +71,7 @@
 #include "vu_programs.h"
 #include "level_data_ids.h"
 #include "unaligned_word.h"
+#include "power_up.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
@@ -128,7 +128,7 @@ s32 g_languageCount = PAL_LANGUAGE_COUNT;
 GameProgress* g_saveData = &g_saveDataBlock;
 EpisodeProgress* g_currentEpisode = g_saveDataBlock.episodes;
 LevelProgress* g_currentLevel = g_saveDataBlock.episodes[0].levels;
-s32 g_previousEpisodeIndex = -1;
+s32 g_previousEpisodeIndex = EPISODE_NONE;
 char g_missingLevelName[] = "<none>";
 Counter g_sprintSpeedUpCounter = { { 0 }, 0 };
 #ifdef VERSION_EU
@@ -209,7 +209,8 @@ void MergeObjectClusters(World* world, PlacedObject* self, PlacedObject* other)
 {
     ListFrame frame;
     if (self != other) {
-        for (PlacedObject* member = (PlacedObject*)other->cluster.head; member; member = (PlacedObject*)member->clusterLink.next) {
+        for (PlacedObject* member = (PlacedObject*)other->cluster.head; member;
+             member = (PlacedObject*)member->clusterLink.next) {
             member->clusterOwner = self;
         }
         SpliceListToEnd(&self->cluster, &other->cluster);
@@ -240,7 +241,9 @@ void MergeActivationGroup(World* self, ObjectSet* group)
 {
     s32 i;
     for (i = 0; i < group->count; i++) {
-        if (IsObjectAttached(group->objects[i])) break;
+        if (IsObjectAttached(group->objects[i])) {
+            break;
+        }
     }
     s32 first = i;
     for (; i < group->count; i++) {
@@ -268,11 +271,12 @@ void RegisterActivationGroup(World* world, ObjectSet* group)
 void RemoveFromPointerArray(s32* count, void** entries, void* value)
 {
     s32 i = *count;
-    for (;;) {
+    do {
         i--;
-        if (i < 0) return;
-        if (*(i + entries) == value) break;
-    }
+        if (i < 0) {
+            return;
+        }
+    } while (entries[i] != value);
     // Bug: moves down the first entries, not those after the one removed.
     MoveMemory(entries, entries + 1, (*count - i) * sizeof(void*) - sizeof(void*));
     (*count)--;
@@ -358,7 +362,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
         SoundParams* sound = self->soundParams;
         if (sound) {
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->farRange, sound->nearRange, sound->baseVolume, sound->pitch, sound->dopplerScale, &sound->interval, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->farRange, sound->nearRange,
+                             sound->baseVolume, sound->pitch, sound->dopplerScale, &sound->interval, NULL);
         }
     }
 }
@@ -388,7 +393,8 @@ void SetColliderFrozen(Collider* self, s32 frozen)
 // is forced off.
 void UpdateGroupsNearCamera(World* world)
 {
-    for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root; root = (PlacedObject*)root->rootListLink.next) {
+    for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root;
+         root = (PlacedObject*)root->rootListLink.next) {
         if (root->clusterOwner != root) {
             continue;
         }
@@ -570,10 +576,7 @@ u16* GetLevelName(s32 id)
 char* GetLevelName(s32 id)
 {
     const LevelDefinition* level = FindLevelDefinition(id);
-    if (level == NULL) {
-        return g_missingLevelName;
-    }
-    return (char*)level->name;
+    return level ? (char*)level->name : g_missingLevelName;
 }
 #endif
 
@@ -610,7 +613,7 @@ s32 GetLevelIdByKey(const DiscFileKey* worldKey)
 u32 GetLevelGoals(s32 id)
 {
     const LevelDefinition* level = FindLevelDefinition(id);
-    return level ? level->goals : 0;
+    return level ? level->goalFlags : 0;
 }
 
 // Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
@@ -621,9 +624,15 @@ void CountEpisodeGoals(s32 episode, s32* keys, s32* vaults, s32* sprints)
     const LevelDefinition* end = g_levelDefinitions + LEVEL_COUNT;
     do {
         if (LEVEL_EPISODE(level->id) == episode) {
-            if (level->goals & LEVEL_FLAG_KEY) (*keys)++;
-            if (level->goals & LEVEL_FLAG_VAULT) (*vaults)++;
-            if (level->goals & LEVEL_FLAG_SPRINT) (*sprints)++;
+            if (level->goalFlags & LEVEL_FLAG_KEY) {
+                (*keys)++;
+            }
+            if (level->goalFlags & LEVEL_FLAG_VAULT) {
+                (*vaults)++;
+            }
+            if (level->goalFlags & LEVEL_FLAG_SPRINT) {
+                (*sprints)++;
+            }
         }
         level++;
     } while (level < end);
@@ -638,12 +647,13 @@ s32 ComputeCompletedGoals(void)
     const LevelDefinition* end = g_levelDefinitions + LEVEL_COUNT;
     do {
         LevelProgress* progress = GetLevelProgress(level->id);
-        goals &= ~level->goals | progress->flags;
+        goals &= ~level->goalFlags | progress->flags;
         level++;
     } while (level < end);
     for (s32 i = EPISODE_TIDE_OF_TERROR; i <= EPISODE_LAST; i++) {
-        s32 beaten = g_saveData->episodes[i].flags & EPISODE_FLAG_BOSS_BEATEN;
-        goals = beaten ? goals : goals & ~LEVEL_FLAG_KEY;
+        if (!(g_saveData->episodes[i].flags & EPISODE_FLAG_BOSS_BEATEN)) {
+            goals &= ~LEVEL_FLAG_KEY;
+        }
     }
     return goals;
 }
@@ -691,7 +701,8 @@ void UnlockGoalRewards(s32 goal)
 {
     switch (goal) {
     case LEVEL_FLAG_KEY:
-        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TOKYO_POLICE_FILE) | MOVIE_BIT(MOVIE_TEN_SECONDS) | MOVIE_BIT(MOVIE_CREDITS);
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TOKYO_POLICE_FILE) | MOVIE_BIT(MOVIE_TEN_SECONDS)
+            | MOVIE_BIT(MOVIE_CREDITS);
         g_saveData->watchedMovies |= MOVIE_BIT(MOVIE_TOKYO_POLICE_FILE);
         break;
     case LEVEL_FLAG_VAULT:
@@ -720,9 +731,9 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_SPRINT: break;
     }
 #ifdef VERSION_EU
-    StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
 #else
-    StartLevelFade(&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
 #endif
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
@@ -741,7 +752,7 @@ void ResetGameProgress(GameProgress* self)
     self->size = sizeof(GameProgress);
     self->levelIndex = LEVEL_INDEX(LEVEL_PARIS_FRANCE);
     self->lives = SLY_STARTING_LIVES;
-    self->lastPowerUp = -1;
+    self->lastPowerUp = POWER_UP_NONE;
     ApplyVibrationSetting(self);
 }
 
@@ -778,10 +789,9 @@ void EnterLevel(const DiscFileKey* worldKey, s32 flags)
     } else {
         ResetFlagTable(&g_flagTable);
     }
-    GameProgress* save = g_saveData;
-    g_previousEpisodeIndex = save->episodeIndex;
-    save->episodeIndex = episodeIndex;
-    save->levelIndex = levelIndex;
+    g_previousEpisodeIndex = g_saveData->episodeIndex;
+    g_saveData->episodeIndex = episodeIndex;
+    g_saveData->levelIndex = levelIndex;
     g_currentEpisode->flags |= EPISODE_FLAG_VISITED;
     g_currentLevel->flags |= LEVEL_FLAG_VISITED;
 }
@@ -814,7 +824,7 @@ void ResetGameSession(void)
     ClearCounter(&g_sprintSpeedUpCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
-    g_previousEpisodeIndex = -1;
+    g_previousEpisodeIndex = EPISODE_NONE;
     ResetLivesAndCharms();
 }
 
@@ -831,9 +841,9 @@ void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
 #ifdef VERSION_EU
-    StartLevelFade(&g_frontEndLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(&g_frontEndLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_QUICK);
 #else
-    StartLevelFade(&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(&g_frontEndLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_QUICK);
 #endif
 }
 
@@ -850,16 +860,19 @@ void ResumeAtSavedLevel(void)
 #endif
     }
     ClearCounter(&g_sprintSpeedUpCounter);
-    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !IsSameDiscFile(key, &g_worldLoadRequest.current)) {
-        StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f
+        || !IsSameDiscFile(key, &g_worldLoadRequest.current)) {
+        StartLevelFade(key, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
             ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
             ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
-            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
+            Animation* animation = (Animation*)FindFirstObjectById(
+                g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
             if (animation) {
                 ListWalk walk(&animation->players);
-                for (AnimationPlayer* player = (AnimationPlayer*)walk.Next(); player; player = (AnimationPlayer*)walk.Next()) {
+                for (AnimationPlayer* player = (AnimationPlayer*)walk.Next(); player;
+                     player = (AnimationPlayer*)walk.Next()) {
                     StopAnimationPlayer(player);
                 }
             }
@@ -888,19 +901,27 @@ s32 ComputeCompletionPercent(GameProgress* progress)
             total++;
             done += reached->flags & LEVEL_FLAG_VISITED;
             for (s32 goal = LEVEL_FLAG_KEY; goal & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT); goal <<= 1) {
-                if (level->goals & goal) {
+                if (level->goalFlags & goal) {
                     total++;
-                    if (reached->flags & goal) done++;
+                    if (reached->flags & goal) {
+                        done++;
+                    }
                 }
             }
         }
     }
     for (s32 i = 0; i < BOSS_COUNT; i++) {
         total++;
-        if ((&progress->episodes[EPISODE_TIDE_OF_TERROR])[i].flags & EPISODE_FLAG_BOSS_BEATEN) done++;
+        if ((&progress->episodes[EPISODE_TIDE_OF_TERROR])[i].flags & EPISODE_FLAG_BOSS_BEATEN) {
+            done++;
+        }
     }
-    if (done == 0) return 0;
-    if (done == total) return 100;
+    if (done == 0) {
+        return 0;
+    }
+    if (done == total) {
+        return 100;
+    }
     return ClampInt(done * 100 / total, 1, 99);
 }
 
@@ -987,9 +1008,8 @@ void LoseLife(void)
         FadeRequest reload;
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         reload.key = &g_worldLoadRequest.current;
-        WorldLoadRequest* request = &g_worldLoadRequest;
-        reload.arrivalPointId = request->arrivalPointId;
-        reload.arrivalScopeId = request->arrivalScopeId;
+        reload.arrivalPointId = g_worldLoadRequest.arrivalPointId;
+        reload.arrivalScopeId = g_worldLoadRequest.arrivalScopeId;
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {
@@ -1057,9 +1077,13 @@ s32 CollectVertexEdges(CollisionMesh* mesh, MeshTree* tree, s32 vertex, s32 maxO
             if (vertex == edge->v[0] || vertex == edge->v[1]) {
                 s32 j;
                 for (j = 0; j < found; j++) {
-                    if (edge == out[j]) break;
+                    if (edge == out[j]) {
+                        break;
+                    }
                 }
-                if (j >= found && found < maxOut) out[found++] = edge;
+                if (j >= found && found < maxOut) {
+                    out[found++] = edge;
+                }
             }
         }
     }
@@ -1126,7 +1150,8 @@ void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 register
     self->Close(0);
 
     u64* tagStart = (u64*)self->cur;
-    u64 tag = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
+    u64 tag = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount
+        | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
     self->cur = (u8*)(tagStart + 2);
     tagStart[1] = registers;
     tagStart[0] = tag;
@@ -1327,7 +1352,8 @@ void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
         batch->lightingMode = LIGHTING_MODE_UNLIT;
         batch->staticLightCount = 0;
     } else {
-        batch->brightestTone = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(batch->lights),
+        batch->brightestTone = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC,
+                                                      ARRAY_COUNT(batch->lights),
                                                        &batch->staticLightCount, &batch->lightCount, batch->lights);
         batch->lightingMode = LIGHTING_MODE_GROUPED;
     }
@@ -1457,7 +1483,8 @@ void BuildLitVertexPacket(VertexBatch* batch)
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // The normals go four vertices at a time, as the rows of a matrix with x, y and z columns.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset, NULL, &normals);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset,
+                     NULL, &normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_startLightingProgram);

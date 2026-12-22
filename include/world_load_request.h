@@ -5,7 +5,7 @@
 #define WORLD_LOAD_REQUEST_H
 
 #include "common.h"
-#include "identity_key.h"
+#include "disc_file_key.h"
 
 struct WorldLoadRequest {
     s32 state;              // 1 while a load is queued

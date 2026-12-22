@@ -46,7 +46,8 @@ struct Collectible : Collider {
     s32 animationIdCount;
     s32 animationIds[COLLECTIBLE_ANIMATION_ID_CAPACITY]; // collect animations outside it, by object id
     s32 animationCount;
-    Animation* animations[COLLECTIBLE_ANIMATION_CAPACITY]; // its collect animations: its children of an animation class and those of animationIds
+    Animation* animations[COLLECTIBLE_ANIMATION_CAPACITY]; // its collect animations: its children of an
+                                                           // animation class and those of animationIds
     TriggeredEffect* collectEffect; // the effect spawner, or group of them, played when it is collected
     s32 animationEnded[COLLECTIBLE_ANIMATION_CAPACITY]; // unused: which collect animations have ended
     s32 playerAnimationEnded; // unused: the player's state animation has ended

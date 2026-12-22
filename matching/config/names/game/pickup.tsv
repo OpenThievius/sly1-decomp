@@ -13,9 +13,9 @@ func_00146518	MovePickup	the per-state motion of a pickup: drag at rest, gravity
 func_00146D10	IsPickupBounceSurface	the filter BouncePickupOffSurfaces gives GatherCollidersInBox: refuses objects of kinds 5, 0x27, 0x3B, 0x40 and 0x2E (clue bottles)
 func_00146DB0	BouncePickupOffSurfaces	pushes a moving pickup clear of the colliders it overlaps and splits its velocity along the push (bounce and slide retention)
 func_001471B0	CollectPickupNearPlayer	collects the pickup (PICKUP_STATE_COLLECTED) while it is collectible and the active collider's reach is on: within the reach radius of PickupCollector::pickupReachObject, or for a coin with VAULT_REWARD_COIN_MAGNET usable (GetUsableVaultRewards; the Coin Magnet page) within 300 and not moving away faster than 50, or when the reach object's mesh touches it within touchRadius
-func_001473E0	HandlePickupEvent	slot 45 of class 0x55: an event with OBJECT_EVENT_FLAG_STRIKE (which InitPickup gives the jump attack, dive, cane and projectiles) collects the pickup while it is collectible; returns 1
+func_001473E0	HandlePickupObjectEvent	slot 45 of class 0x55: an event with OBJECT_EVENT_FLAG_STRIKE (which InitPickup gives the jump attack, dive, cane and projectiles) collects the pickup while it is collectible; returns 1
 func_00147428	UpdatePickup	slot 17 of class 0x55: per state, moves the pickup, bounces it, collects it near Sly, ends a fall, gives an awarded lucky charm on arrival, and turns its glint
-func_001478F0	ApplyPickupScale	the draw transform of a pickup: an awarded charm is drawn scaled by the grow curve while orbiting and the arrive curve while arriving (states 4 and 5), then ApplyPlacedObjectTransform
+func_001478F0	ApplyPickupTransform	the draw transform of a pickup: an awarded charm is drawn scaled by the grow curve while orbiting and the arrive curve while arriving (states 4 and 5), then ApplyPlacedObjectTransform
 func_00147AB0	SetPickupState	slot 47 (0xCC) of class 0x55: leaves the old state and enters a PickupState: its walker key, motion, list membership, hiding and the free pool
 func_00147E40	InitCoinPickup	slot 0 of class 0x58 (a coin): InitPickup, its movement numbers and a dropped-coin life of 8 to 10 seconds
 func_00147ED0	FinishCoinVanish	puts the coin in PICKUP_STATE_GONE; HandleCoinPickupNotification queues it once the vanish animation (key 0x263) ends
@@ -24,7 +24,7 @@ func_00147FB0	UpdateCoinPickup	slot 17 of class 0x58: UpdatePickup, and a droppe
 func_00148038	AwardLuckyCharm	the coin counter's done callback CollectCoin sets for the 100th coin: launches a free class 0x56 object (a lucky charm pickup) from the screen point g_awardedCharmScreenPoint toward Sly, or with none free adds the charm at once, at most GetMaxLuckyCharms
 func_00148178	AddLife	adds one to g_saveData->lives, at most 99; the coin counter's done callback CollectCoin sets when the 100th coin buys a life
 func_001481A0	CollectCoin	the end callback of the effect a class 0x58 pickup starts (g_coinCollectEffectParams), or called at once when no effect is free: adds one to g_saveData->coins (0x19E8), the count the coin caption (screen element 6) shows, and at 100 sets it to 0 and gives a lucky charm (AwardLuckyCharm) while luckyCharms is below GetMaxLuckyCharms's 2, else a life (AddLife) while lives are below 99, else keeps it at 99
-func_00148298	SetCoinPickupState	slot 47 of class 0x58: at rest draws a life for a dropped coin; collected, starts the collect effect that ends in CollectCoin (or calls it), shows the coin counter, plays sound 0x78, tells its listener and goes to PICKUP_STATE_GONE
+func_00148298	SetCoinPickupState	slot 47 of class 0x58: at rest draws a life for a dropped coin; collected, starts the collect effect that ends in CollectCoin (or calls it), shows the coin counter, plays sound 0x78, triggers its collect effect (Pickup::collectedEffect) and goes to PICKUP_STATE_GONE
 func_00148400	InitLuckyCharmPickup	slot 0 of class 0x56 (a lucky charm pickup): InitPickup and its movement numbers
 func_00148470	SetLuckyCharmPickupState	slot 47 of class 0x56: collected, plays sound 0x74, sends script event 2 and orbits Sly (PICKUP_STATE_ORBITING) until it reaches him
 func_00148510	InitTreasureKey	slot 0 of class 0x59 (a treasure key): InitPickup and its movement numbers; starts gone when the level's key is already found (LEVEL_FLAG_KEY)
@@ -34,7 +34,7 @@ func_00148718	StartSprintHourglass	slot 16 of class 0x5A: StartPickup and stores
 func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GONE; HandleSprintHourglassNotification queues it
 func_00148770	HandleSprintHourglassNotification	slot 0x44 of class 0x5A: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishSprintHourglassVanish
 func_00148828	UpdateSprintHourglass	slot 17 of class 0x5A: UpdatePickup, and at rest it starts vanishing once the game clock passes the world's hourglassVanishTime
-func_00148888	SetSprintHourglassState	slot 47 of class 0x5A: collected, starts the Master Thief Sprint (SetSprintCaptionState, SPRINT_CAPTION_STATE_RUNNING) and tells its listener
+func_00148888	SetSprintHourglassState	slot 47 of class 0x5A: collected, starts the Master Thief Sprint (SetSprintCaptionState, SPRINT_CAPTION_STATE_RUNNING) and triggers its collect effect (Pickup::collectedEffect)
 func_00148910	CompareFloatsDescending	returns 1 when the first float is below the second, else -1
 func_00148938	GatherFreePickups	fills an array with up to n pickups of a class from the drop pool (Pickup::pooled) of the world's pickup list, gone ones first, then the farthest from the active collider or the camera; AwardLuckyCharm and ScatterPickups call it
 func_00148AC0	ScatterPickups	takes n free pickups of a class (GatherFreePickups) and throws them out around a point at random angles, radii and heights: coins and extra lives from breakables and guards
@@ -44,6 +44,6 @@ func_00148E18	FinishExtraLifeVanish	puts the extra life in PICKUP_STATE_GONE; Ha
 func_00148E40	HandleExtraLifePickupNotification	slot 0x44 of class 0x57: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishExtraLifeVanish
 func_00148EF8	UpdateExtraLifePickup	slot 17 of class 0x57: UpdatePickup, and a dropped life at rest counts its life down to PICKUP_STATE_VANISHING
 func_00148F80	CollectExtraLife	the end callback of a class 0x57 object's effect (g_extraLifeCollectEffectParams), or called at once when no effect is free (SetExtraLifePickupState): shows g_livesCaption and adds one to g_saveData->lives, at most 99
-func_00148FF0	SetExtraLifePickupState	slot 47 of class 0x57: collected, starts the collect effect that ends in CollectExtraLife (or calls it), shows the lives counter, marks it collected in the flag table, plays sound 0x69 and tells its listener
+func_00148FF0	SetExtraLifePickupState	slot 47 of class 0x57: collected, starts the collect effect that ends in CollectExtraLife (or calls it), shows the lives counter, marks it collected in the flag table, plays sound 0x69 and triggers its collect effect (Pickup::collectedEffect)
 func_00149168	InitNitroPickup	slot 0 of class 0x5B (a nitro of the Cooper Van races [inference]): InitPickup, not collectible on foot
 func_00149190	UpdateNitroPickup	slot 17 of class 0x5B: a race vehicle (class 0x19) that hits it takes it, and the player's vehicle counts one nitro, at most 99 [inference: Square spends one with a boost sound]

@@ -46,6 +46,7 @@
 #include "light.h"
 #include "value_range.h"
 #include "screen_fade.h"
+#include "screen_owner.h"
 #include "movie_player.h"
 #include "word_copy.h"
 #include "list_iter.h"
@@ -87,9 +88,6 @@ enum {
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
 #define STARTUP_UNSHOWN_COUNT 3     // the first initializers, before the progress bar can be drawn
-
-// What startup holds the screen as (SetScreenOwner).
-#define SCREEN_OWNER_STARTUP 1
 
 // A point light as VU0 takes it: its position negated, and its range in w.
 struct LightVector {

@@ -82,7 +82,7 @@ void HideSlidingCaption(SlidingCaption* self);
 void DrawSlidingCaption(SlidingCaption* self);
 void InitLocationCaption(LocationCaption* self);
 void SetLocationCaptionText(LocationCaption* self, const ElementChar* text);
-void FormatLevelGoalIcons(char* text, const LevelProgress* record, u32 levelHas);
+void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals);
 void SetElementTextToLevelId(ScreenElement* self, s32 levelId);
 void SetElementTextToLevel(ScreenElement* self, s32 episode, s32 level);
 void SetEpisodeSummaryText(ScreenElement* self, s32 episode);

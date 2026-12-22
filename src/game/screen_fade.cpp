@@ -26,6 +26,8 @@
 #include "screen_to_gs.h"
 #include "scalar_math.h"
 #include "unaligned_word.h"
+#include "object_finder.h"
+#include "game_progress.h"
 
 ScreenFade g_screenFade = { 0 };
 
@@ -57,9 +59,8 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
                 mode = SCREEN_FADE_MODE_LOADING;
                 SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 0.0f);
             } else {
-                f32 progress = ClampBetween(elapsed / duration, 0.0f, 1.0f);
-                self->opacity = progress;
-                SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - progress);
+                self->opacity = ClampBetween(elapsed / duration, 0.0f, 1.0f);
+                SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - self->opacity);
             }
         }
         break;
@@ -195,9 +196,9 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP: {
             s32 levelId = GetLevelIdByKey(self->active.key);
-            s32 episode = levelId >> 8;
-            s32 level = levelId & 0xFF;
-            if (g_warpMenu.current && levelId != -1) {
+            s32 episode = LEVEL_EPISODE(levelId);
+            s32 level = LEVEL_INDEX(levelId);
+            if (g_warpMenu.current && levelId != LEVEL_NONE) {
                 s32 cursor = episode != EPISODE_PROLOGUE ? level : WARP_ENTRY_HIDEOUT;
                 SetWarpCursor(g_warpMenu.current, cursor, WARP_OPEN_FROM_FADE);
                 ShowLetterbox(g_currentWorld);
@@ -224,7 +225,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
-            if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != -1) {
+            if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
                 g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
             }
             if (g_warpMenu.current) {

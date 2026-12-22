@@ -67,6 +67,7 @@
 #include "game_progress.h"
 #include "scalar_math.h"
 #include "state_walker.h"
+#include "screen_element.h"
 
 // The entry AppendMzRubyTimelineEntry gives its callers to fill in once a timeline is full.
 MzRubyTimelineEntry g_mzRubyDroppedTimelineEntry;
@@ -173,7 +174,8 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active)
 void KnockBackFromMissedNote(PlacedObject* dodgeCollider, Player* player)
 {
     Vec4 push;
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(dodgeCollider->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed), Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::LoadScalar(g_mzRubyKnockbackLift));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(dodgeCollider->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed),
+                                Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::LoadScalar(g_mzRubyKnockbackLift));
     player->descriptor()->setVelocity(player, &push);
     player->heading = WrapAngle(ArctangentOfRatio(push.y, push.x) + PI);
     TurnColliderTowardHeading(player);
@@ -245,7 +247,8 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
         f32 window = self->timingWindowBeats;
         if (self->pressedNote == expected->note && fabsf(expected->beat - self->pressBeat) < window * 0.5f) {
             SetStateWalkerTarget(self->walker, g_mzRubyDodgeStates[self->pressedNote]);
-            StartSoundEffect(g_mzRubyDodgeSounds[self->pressedNote], NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(g_mzRubyDodgeSounds[self->pressedNote], NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, 0.0f,
+                             0.0f, NULL, NULL);
         } else {
             if (!(beatNow - expected->beat > window * 0.5f)) {
                 return;
@@ -258,7 +261,8 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.onPlayerHit = (void (*)(void*, Player*))KnockBackFromMissedNote;
                 g_player->descriptor()->applyHit(g_player, &hit);
-                MzRubyBoss* ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
+                MzRubyBoss* ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD,
+                                                                       CLASS_MZ_RUBY_BOSS, NULL);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
                 SetMusicParam(MUSIC_PARAM_SONG_STOPPED, 1);
@@ -271,9 +275,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                 Player* player = g_player;
                 self->charmSpent = 1;
                 player->pulseActive = 1;
-                f32 now = g_gameClock.time;
-                player->pulseFadeStart = now;
-                player->pulseStartTime = now;
+                player->pulseStartTime = player->pulseFadeStart = g_gameClock.time;
                 MzRubyTimeline* timeline = self->boss->timeline;
                 player->pulseFadeDuration = 2.0f;
                 if (timeline) {
@@ -288,7 +290,10 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                     if (i < timeline->entryCount) {
                         MzRubyTimelineEntry* end = &timeline->entries[i];
                         MzRubyBoss* owner = self->boss;
-                        g_player->pulseFadeDuration = ((f32)end->bar * MZ_RUBY_BEATS_PER_BAR + end->beat - ((f32)owner->bar * MZ_RUBY_BEATS_PER_BAR + owner->barPosition)) * owner->beatLength;
+                        g_player->pulseFadeDuration =
+                            ((f32)end->bar * MZ_RUBY_BEATS_PER_BAR + end->beat
+                             - ((f32)owner->bar * MZ_RUBY_BEATS_PER_BAR + owner->barPosition))
+                            * owner->beatLength;
                     }
                 }
             }
@@ -410,9 +415,8 @@ void StartMzRubyBoss(MzRubyBoss* self)
     StartAgent(self);
     SetWorldHudOwner(self->world, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyBossStartLinks), g_mzRubyBossStartLinks);
-    StateWalker* walker = CreateStateWalker(self->walkerGraph, NULL, STATE_WALKER_KEY_NONE, 0);
-    self->walker = walker;
-    AddStateWalkerListener(walker, self);
+    self->walker = CreateStateWalker(self->walkerGraph, NULL, STATE_WALKER_KEY_NONE, 0);
+    AddStateWalkerListener(self->walker, self);
     self->ringAnchorCount = ARRAY_COUNT(g_mzRubyBossRingAnchors);
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
     for (s32 i = 0; i < self->ringAnchorCount; i++) {
@@ -488,7 +492,8 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         f32 level = self->objectFade->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, self->objectFade->level, &params.rows[2].shape);
-        DrawAngleSortedRing(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount, self->ringAnchors, &params, request);
+        DrawAngleSortedRing(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
+                            self->ringAnchors, &params, request);
     }
 }
 
@@ -497,26 +502,27 @@ s32 g_mzRubyPendingMusicSection = MZ_RUBY_SECTION_INTRO;
 s32 g_mzRubyMusicParams[4] = { MUSIC_PARAM_PLAYING_SECTION, MUSIC_PARAM_SONG_STOPPED }; // unused
 
 // Burning, she stays solid inside the ring of fire.
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, FadedTransform* xf)
+void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform own;
-    FadedTransform* applied = xf;
+    FadedTransform* applied = transform;
     if (self->state == AGENT_STATE_HURT) {
-        BuildPlacedObjectTransform(self, xf, &own);
+        BuildPlacedObjectTransform(self, transform, &own);
         own.innerFade = 0.0f;
         applied = &own;
     }
-    ApplyPlacedObjectTransform(self, cam, applied);
+    ApplyPlacedObjectTransform(self, camera, applied);
 }
 
-void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, FadedTransform* xf)
+void DrawMzRubyBoss(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 {
-    DrawAgent(self, cam, xf);
+    DrawAgent(self, camera, transform);
     if (self->state == AGENT_STATE_HURT) {
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = DRAW_GROUP_TRANSLUCENT;
-        request.depth = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->forward)));
+        request.depth = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)),
+                                                 Vu0::Q(camera->forward)));
         request.mzRuby = self;
         request.callback = DrawMzRubyBossBurnRing;
         QueueDeferredRequest(&request);
@@ -645,7 +651,8 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, MzRubyTimelineEntry* entry)
 {
     s32 note = entry->value;
     MzRubyExpectedPress expected;
-    Animation* clip = note == MZ_RUBY_NOTE_TRIANGLE ? self->noteClips[MZ_RUBY_NOTE_TRIANGLE] : self->noteClips[MZ_RUBY_NOTE_SQUARE];
+    Animation* clip = note == MZ_RUBY_NOTE_TRIANGLE ? self->noteClips[MZ_RUBY_NOTE_TRIANGLE]
+                                                    : self->noteClips[MZ_RUBY_NOTE_SQUARE];
     clip = self->noteClips[note];
     self->castNote = note;
     self->castClip = clip;
@@ -672,7 +679,8 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
             ChooseObjectPoolItem(pool);
             ObjectPoolLaunch* launch = &pool->launch;
             f32 halfBeat = self->beatLength * 0.5f;
-            f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time + self->dodgeCollider->timingWindowBeats * halfBeat;
+            f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time
+                + self->dodgeCollider->timingWindowBeats * halfBeat;
             SteeredShot* note = (SteeredShot*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
@@ -855,23 +863,23 @@ void ShowMzRubyBossGauge(MzRubyBoss* self)
 }
 
 // She goes to the place the level's script gives her.
-void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
+void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 onEntry)
 {
-    Vec4 goal;
     switch (self->state) {
     case AGENT_STATE_CHASE:
-    case AGENT_STATE_FACE_TARGET: {
-        BaseObject* standPoint = self->standPoint;
-        if (standPoint) {
-            GetObjectWorldPosition(standPoint, &goal);
+    case AGENT_STATE_FACE_TARGET:
+        if (self->standPoint) {
+            Vec4 goal;
+            GetObjectWorldPosition(self->standPoint, &goal);
             SetAgentGoalPoint(self, &goal);
         } else {
             SetAgentGoalPoint(self, &self->worldPos);
         }
-        return;
+        break;
+    default:
+        UpdateAgentGoal(self, onEntry);
+        break;
     }
-    }
-    UpdateAgentGoal(self, flag);
 }
 
 // Turns her: to Sly as she casts, her back and tail to him for a slam, and otherwise the way her place
@@ -973,11 +981,6 @@ void RemoveMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* player)
     }
 }
 
-// The modes the timeline sets on the call and response glyphs.
-enum {
-    MZ_RUBY_GLYPH_HIDDEN = 0,
-    MZ_RUBY_GLYPH_SHOWN = 2,
-};
 #define MZ_RUBY_TIMELINE_CAPACITY 192
 
 void InitMzRubyTimeline(MzRubyTimeline* self)
@@ -1041,23 +1044,23 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, MzRubyTimelineEntry* entry)
     }
     case MZ_RUBY_TIMELINE_RESPONSE_START:
         self->boss->dodgeCollider->judging = 1;
-        g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, MZ_RUBY_GLYPH_SHOWN);
+        g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, SCREEN_ELEMENT_MODE_SHOWN);
         ResetPadStepRepeat(&g_padRecord);
         StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, NULL, NULL);
         break;
     case MZ_RUBY_TIMELINE_RESPONSE_END:
         self->boss->dodgeCollider->judging = 0;
         self->boss->dodgeCollider->charmSpent = 0;
-        g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, MZ_RUBY_GLYPH_HIDDEN);
+        g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, SCREEN_ELEMENT_MODE_HIDDEN);
         break;
     case MZ_RUBY_TIMELINE_CALL_START:
         self->boss->callShown = 1;
-        g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, MZ_RUBY_GLYPH_SHOWN);
+        g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, SCREEN_ELEMENT_MODE_SHOWN);
         StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, NULL, NULL);
         break;
     case MZ_RUBY_TIMELINE_CALL_END:
         self->boss->callShown = 0;
-        g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, MZ_RUBY_GLYPH_HIDDEN);
+        g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, SCREEN_ELEMENT_MODE_HIDDEN);
         break;
     }
 }
@@ -1067,8 +1070,7 @@ MzRubyTimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 kind, s
     if (self->entryCount >= MZ_RUBY_TIMELINE_CAPACITY) {
         return &g_mzRubyDroppedTimelineEntry;
     }
-    MzRubyTimelineEntry* entry = &self->entries[self->entryCount];
-    self->entryCount++;
+    MzRubyTimelineEntry* entry = &self->entries[self->entryCount++];
     FillMemory(entry, 0, sizeof(MzRubyTimelineEntry));
     entry->kind = kind;
     entry->bar = bar;

@@ -9,7 +9,7 @@
 #include "game_progress.h"
 #include "gs_color.h"
 #include "gs_registers.h"
-#include "layout_builder.h"
+#include "menu_text.h"
 #include "level_data_ids.h"
 #include "list_iter.h"
 #include "list_walk.h"
@@ -26,6 +26,7 @@
 #include "unaligned_word.h"
 #include "vu0.h"
 #include "warp_page.h"
+#include "screen_element.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/raccoon_logo.h"
@@ -49,18 +50,20 @@
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 
-// The camera zoom the warp page is built at (ApplyWarpPageTransform).
+// The field of view the warp page is built at (ApplyWarpPageTransform).
 #ifdef VERSION_EU
-#define WARP_PAGE_ZOOM 0.975f
+#define WARP_PAGE_FIELD_OF_VIEW 0.975f
 #else
-#define WARP_PAGE_ZOOM 1.0f
+#define WARP_PAGE_FIELD_OF_VIEW 1.0f
 #endif
 
 // What WarpMenu::cursorScale eases to over an entry that cannot be warped to (1 over one that can).
 f32 g_warpMenuUnavailableScale = 0.5f;
 // By episode, the flag (EpisodeProgress::flags) that the key lock on the hub's gate sets once it is
 // open; the last episode has no hub.
-s32 g_warpHubGateFlags[] = { 0, 2, 4, 4, 4, 0 };
+s32 g_warpHubGateFlags[] = {
+    0, EPISODE_FLAG_KEY_LOCK(0), EPISODE_FLAG_KEY_LOCK(1), EPISODE_FLAG_KEY_LOCK(1), EPISODE_FLAG_KEY_LOCK(1), 0
+};
 // The page's open and close animations, and each entry's animation, picture, highlight and anchors.
 ObjectLink g_warpPageLinks[] = {
     { OBJECT_LINK_OPTIONAL, 0x1CB, offsetof(WarpPage, openAnimation) },
@@ -116,7 +119,7 @@ ObjectLink g_warpPageLinks[] = {
     { OBJECT_LINK_OPTIONAL, 0x1F5, offsetof(WarpPage, entries[8].ringAnchor) },
     { OBJECT_LINK_OPTIONAL, 0x1F7, offsetof(WarpPage, entries[10].ringAnchor) },
 };
-s32 g_pendingWarpEntry = -1;
+s32 g_pendingWarpEntry = WARP_ENTRY_NONE;
 RampProfile g_warpMarkerRamp = { 600.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_warpRingScaleRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_warpPictureRampFromMenu = { 2.0f, 0.0f, 0.1f, 0.0f };
@@ -259,8 +262,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
         }
         if (entry == WARP_ENTRY_HUB_GATE) {
             if (exists && g_saveData->episodes[pageEpisode].levels[WARP_ENTRY_HUB].flags & LEVEL_FLAG_VISITED) {
-                s32 episodeFlags = g_saveData->episodes[pageEpisode].flags;
-                available = (episodeFlags & g_warpHubGateFlags[pageEpisode]) != 0;
+                available = (g_saveData->episodes[pageEpisode].flags & g_warpHubGateFlags[pageEpisode]) != 0;
             }
         } else {
             level = GetWarpEntryLevel(entry);
@@ -327,7 +329,7 @@ void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    if (g_saveData->episodeIndex) {
+    if (g_saveData->episodeIndex != EPISODE_PROLOGUE) {
         WarpMenu* menu = &g_warpMenu;
         STORE_POINTER(&menu->current, self);
     }
@@ -402,7 +404,9 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         return;
     }
     // The letterbox (for a shorter time in the hideout) and the level's title caption.
-    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
+    SetScreenElementHoldTime(
+        &g_letterboxElement,
+        LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, SCREEN_ELEMENT_MODE_SHOWN);
     g_locationCaption.pending = 0;
     g_locationCaption.vt->setMode(&g_locationCaption, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -424,7 +428,9 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         for (s32 i = 0; i < self->closeAnimation->startEventCount; i++) {
             AnimEvent* event = &self->closeAnimation->startEvents[i];
             if (event->kind == ANIM_EVENT_HIDE_OBJECT) {
-                BaseObject* object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self);
+                BaseObject* object = FindFirstObjectById(self->world,
+                                                         OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
+                                                         event->firstArg.i, self);
                 if (object) {
                     object->desc->addToParent(object);
                 }
@@ -467,7 +473,8 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             self->entries[WARP_ENTRY_HUB_GATE].highlightOpacity = self->entries[WARP_ENTRY_HUB].highlightOpacity;
             self->lastCursor = self->cursor;
         }
-        Vu0::Q(self->markerPoint) = ApproachPointWithRamp(Vu0::Q(self->markerPoint), Vu0::Q(self->markerTarget), g_gameClock.step,
+        Vu0::Q(self->markerPoint) = ApproachPointWithRamp(Vu0::Q(self->markerPoint),
+                                                          Vu0::Q(self->markerTarget), g_gameClock.step,
                                                           &g_warpMarkerRamp.ramp, NULL);
         break;
     case WARP_PAGE_WARPING:
@@ -506,7 +513,8 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     if (self->mode != WARP_PAGE_CLOSED) {
         for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
             WarpEntry* entry = &self->entries[i];
-            entry->ringScale = ApproachValueWithRamp(entry->ringScale, entry->ringScaleTarget, g_gameClock.step, &g_warpRingScaleRamp.ramp, NULL);
+            entry->ringScale = ApproachValueWithRamp(entry->ringScale, entry->ringScaleTarget,
+                                                     g_gameClock.step, &g_warpRingScaleRamp.ramp, NULL);
             entry->spinAngle = WrapAngle(entry->spinAngle + entry->spinSpeed * g_gameClock.step);
             PlacedObject* picture = entry->picture;
             PlacedObject* highlight = entry->highlight;
@@ -515,27 +523,28 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                     self->openKind == WARP_OPEN_FROM_MENU ? &g_warpPictureRampFromMenu.ramp : &g_warpPictureRampFromFade.ramp, NULL);
             }
             if (highlight) {
-                highlight->objectFade->level = ApproachValueWithRamp(highlight->objectFade->level, entry->highlightOpacity, dt,
+                highlight->objectFade->level = ApproachValueWithRamp(highlight->objectFade->level,
+                                                                     entry->highlightOpacity, dt,
                     self->openKind == WARP_OPEN_FROM_MENU ? &g_warpPictureRampFromMenu.ramp : &g_warpPictureRampFromFade.ramp, NULL);
             }
         }
     }
 }
 
-// The warp page's transform method: the page is built and drawn at WARP_PAGE_ZOOM whatever the
+// The warp page's transform method: the page is built and drawn at WARP_PAGE_FIELD_OF_VIEW whatever the
 // camera's zoom, which is then put back.
 void ApplyWarpPageTransform(WarpPage* self, Camera* view, FadedTransform* parent)
 {
     FadedTransform transform;
     Camera* camera = g_camera;
-    f32 savedZoom = camera->fieldOfView;
-    f32 savedZoomGoal = camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(camera, WARP_PAGE_ZOOM);
+    f32 savedFieldOfView = camera->fieldOfView;
+    f32 savedFieldOfViewGoal = camera->fieldOfViewGoal;
+    SnapCameraFieldOfView(camera, WARP_PAGE_FIELD_OF_VIEW);
     BuildPlacedObjectTransform(self, parent, &transform);
     BuildMatrixFromRotationAndTranslation(&view->position, &view->rotationMatrix, &transform.matrix);
     ApplyPlacedObjectTransform(self, view, &transform);
-    SnapCameraFieldOfView(g_camera, savedZoom);
-    g_camera->fieldOfViewGoal = savedZoomGoal;
+    SnapCameraFieldOfView(g_camera, savedFieldOfView);
+    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
 }
 
 // The warp page's notification handler: the end of an animation (msg, its player) moves the page
@@ -584,7 +593,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             g_locationCaption.vt->hide(&g_locationCaption);
         }
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
-            self->entries[n].ringScaleTarget = 0;
+            self->entries[n].ringScaleTarget = 0.0f;
         }
         break;
     // Leaving CLOSED: show the page, its pictures and highlights without a fade.
@@ -597,8 +606,8 @@ void SetWarpPageMode(WarpPage* self, s32 next)
                 s32 highlighted = self->openKind == WARP_OPEN_FROM_FADE ? GetCurrentWarpEntry() : self->cursor;
                 entry->highlightOpacity = n == highlighted ? 1.0f : 0.0f;
             } else {
-                entry->highlightOpacity = 0;
-                entry->pictureOpacity = 0;
+                entry->highlightOpacity = 0.0f;
+                entry->pictureOpacity = 0.0f;
             }
         }
         self->entries[WARP_ENTRY_HUB_GATE].highlightOpacity = self->entries[WARP_ENTRY_HUB].highlightOpacity;
@@ -609,13 +618,13 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             if (picture) {
                 picture->desc->addToParent(picture);
                 EnsureObjectFade(picture);
-                picture->objectFade->rate = 0;
+                picture->objectFade->rate = 0.0f;
                 picture->objectFade->level = entry->pictureOpacity;
             }
             if (highlight) {
                 highlight->desc->addToParent(highlight);
                 EnsureObjectFade(highlight);
-                highlight->objectFade->rate = 0;
+                highlight->objectFade->rate = 0.0f;
                 highlight->objectFade->level = entry->highlightOpacity;
             }
         }
@@ -644,12 +653,14 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_locationCaption, 0.0f);
             g_locationCaption.vt->show(&g_locationCaption);
-            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f,
+                             0.0f, NULL, NULL);
             for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
                 s32 reachable = IsWarpEntryReachable(self, i);
                 entry->reachable = reachable;
-                entry->greenRings = reachable && ((i >= WARP_ENTRY_FIRST_KEY_LEVEL && i < WARP_ENTRY_BOSS) || i == WARP_ENTRY_INTRO);
+                entry->greenRings = reachable
+                    && ((i >= WARP_ENTRY_FIRST_KEY_LEVEL && i < WARP_ENTRY_BOSS) || i == WARP_ENTRY_INTRO);
                 entry->ringScale = entry->ringScaleTarget = 0.0f;
             }
         }
@@ -667,7 +678,8 @@ void SetWarpPageMode(WarpPage* self, s32 next)
         if (self->warpChosen == 0) {
             g_locationCaption.vt->hide(&g_locationCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
-                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f,
+                                 0.0f, 0.0f, NULL, NULL);
             }
         }
         AnnouncePendingWarpEntry(self);
@@ -800,10 +812,9 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     } else {
         self->markerTarget = g_zeroVector;
     }
-    self->entries[entry].ringScaleTarget = 0;
-    s32 previous = self->selected;
-    if (previous != WARP_ENTRY_NONE) {
-        self->entries[previous].ringScaleTarget = 1.0f;
+    self->entries[entry].ringScaleTarget = 0.0f;
+    if (self->selected != WARP_ENTRY_NONE) {
+        self->entries[self->selected].ringScaleTarget = 1.0f;
     }
     self->selected = entry;
 }
@@ -835,7 +846,8 @@ void InitWarpMenu(WarpMenu* self)
 // only closes the map on the player's own.
 void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
 {
-    s32 place[2];   // the cursor entry's episode and level
+    s32 episode;
+    s32 level;
 
     if (!self->current) {
         return;
@@ -852,11 +864,13 @@ void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
     }
+    // The menu fully shown and the page browsing (SCREEN_ELEMENT_MODE_SHOWN and WARP_PAGE_BROWSING are
+    // the same number).
     if (self->mode != self->current->mode) {
         return;
     }
 
-    s32 available = IsWarpEntryAvailable(self->current, self->current->cursor, &place[0], &place[1]);
+    s32 available = IsWarpEntryAvailable(self->current, self->current->cursor, &episode, &level);
     s32 stepX = GetPadHorizontalStep(pad);
     s32 stepY = GetPadVerticalStep(pad);
     pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
@@ -874,10 +888,10 @@ void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {
-                const DiscFileKey* levelKey = GetLevelFileKey(LEVEL_ID(place[0], place[1]));
+                const DiscFileKey* levelKey = GetLevelFileKey(LEVEL_ID(episode, level));
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
-                StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
+                StartLevelFade(levelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
             } else {
                 PlaySoundEffect(SOUND_EFFECT_MENU_REFUSE);
             }
@@ -891,7 +905,8 @@ void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
     } else {
         self->cursorScaleTarget = g_warpMenuUnavailableScale;
     }
-    self->cursorScale = ApproachValueWithRamp(self->cursorScale, self->cursorScaleTarget, g_gameClock.step, &g_warpPictureRampFromMenu.ramp, NULL);
+    self->cursorScale = ApproachValueWithRamp(self->cursorScale, self->cursorScaleTarget, g_gameClock.step,
+                                              &g_warpPictureRampFromMenu.ramp, NULL);
 }
 
 // Opens or closes the warp menu as it becomes the top of the element stack or stops being so.
@@ -949,17 +964,23 @@ enum CircleFlag {
 
 // Draws a filled circle as a triangle fan from `angle` on, shaded from a color at the center to one
 // on the rim; flags are CircleFlag bits.
-void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, const u32* centerColor, const u32* rimColor, s32 flags)
+void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, const u32* centerColor,
+                       const u32* rimColor, s32 flags)
 {
     Rgba clearColor;
     f32 rim[2];
     f32 step = TWO_PI / (f32)segments;
     // Color only, whatever the depth: the alpha test never passes but still writes the frame.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, (flags & CIRCLE_ADDITIVE) ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST) : GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1,
+                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1,
+                        (flags & CIRCLE_ADDITIVE)
+                            ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST)
+                            : GS_ALPHA_NORMAL);
     // The fan: the center, then the rim's points, the last of which closes it.
-    BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
+    BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2,
+                GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *centerColor);
     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(centerX), ScreenToGs::Y(centerY), 0, 0);
     clearColor.word = 0;
@@ -988,12 +1009,12 @@ void DrawWarpMenu(WarpMenu* self)
     if (!self->current) {
         return;
     }
-    // Drawn at a camera zoom of 1, about as the page itself is (WARP_PAGE_ZOOM).
+    // Drawn at a field of view of 1, about as the page itself is (WARP_PAGE_FIELD_OF_VIEW).
     Camera* camera = g_camera;
-    f32 savedZoom = camera->fieldOfView;
-    f32 savedZoomGoal = camera->fieldOfViewGoal;
+    f32 savedFieldOfView = camera->fieldOfView;
+    f32 savedFieldOfViewGoal = camera->fieldOfViewGoal;
     SnapCameraFieldOfView(camera, 1.0f);
-    // The marker: a dark spinning shadow under the pulsing triangle set.
+    // The marker: a dark spinning shadow under Sly's pulsing raccoon logo.
     if (g_raccoonLogo) {
         Vec4 point;
         f32 center[2];
@@ -1015,7 +1036,8 @@ void DrawWarpMenu(WarpMenu* self)
         shadowRimColor.g = 0;
         shadowRimColor.b = 0;
         shadowRimColor.a = 0;
-        DrawColoredCircle(center[0], center[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &shadowColor.word, &shadowRimColor.word, CIRCLE_CLEAR_ALTERNATE_RIM);
+        DrawColoredCircle(center[0], center[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &shadowColor.word,
+                          &shadowRimColor.word, CIRCLE_CLEAR_ALTERNATE_RIM);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
         DrawRaccoonLogo(g_raccoonLogo, center[0], center[1], pulse * 0.2f + 1.0f, fade);
     }
@@ -1047,10 +1069,12 @@ void DrawWarpMenu(WarpMenu* self)
         }
         Rgba colorA = centerColor;
         Rgba colorB = rimColor;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpRingRadius, entry->spinAngle, 14, &colorA.word, &colorB.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpRingRadius, entry->spinAngle, 14, &colorA.word,
+                          &colorB.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         colorB = centerColor;
         colorA = rimColor;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerRingRadius, -entry->spinAngle, 10, &colorB.word, &colorA.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerRingRadius, -entry->spinAngle, 10, &colorB.word,
+                          &colorA.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 episode = self->current->episode;
             if (GetLevelGoals(LEVEL_ID(episode, i)) & LEVEL_FLAG_KEY) {
@@ -1063,16 +1087,13 @@ void DrawWarpMenu(WarpMenu* self)
                 f32 y = pos[1];
                 colorB = self->color;
                 colorB.a = 0xFF;
-#ifdef VERSION_EU
-                LayoutBuilder layout(x, y, 0.0f, 0.0f, colorB.word, NULL, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
-#else
-                LayoutBuilder layout(x, y, 0.0f, 0.0f, colorB.word, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
-#endif
-                DrawFontString(font, (levelFlags & LEVEL_FLAG_KEY) ? KEY_FOUND_GLYPH : KEY_MISSING_GLYPH, &layout, NULL, &g_gsPacketWriter);
+                MenuLayout layout(x, y, 0.0f, 0.0f, colorB.word, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
+                DrawFontString(font, (levelFlags & LEVEL_FLAG_KEY) ? KEY_FOUND_GLYPH : KEY_MISSING_GLYPH,
+                               &layout, NULL, &g_gsPacketWriter);
                 PopFontScale(font);
             }
         }
     }
-    SnapCameraFieldOfView(g_camera, savedZoom);
-    g_camera->fieldOfViewGoal = savedZoomGoal;
+    SnapCameraFieldOfView(g_camera, savedFieldOfView);
+    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
 }

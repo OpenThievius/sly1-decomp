@@ -38,7 +38,7 @@ void CopyBreakable(Breakable* self, Breakable* other);
 void StartBreakable(Breakable* self);
 void TakeBreakableContents(Breakable* self);
 void UpdateBreakable(Breakable* self, f32 dt);
-s32 HandleBreakableEvent(Breakable* self, ObjectEvent* ev);
+s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev);
 void BreakOpen(Breakable* self);
 void SetBreakableBroken(Breakable* self, s32 broken);
 void AddIgnoredBreakableContent(Breakable* self, s32 id);
@@ -95,7 +95,7 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle);
 void StepSwitch(Switch* self, f32 dt);
 void RebuildSwitchLimitContacts(Switch* self);
 void UpdateSwitch(Switch* self, f32 dt);
-s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev);
+s32 HandleSwitchObjectEvent(Switch* self, ObjectEvent* ev);
 void InitTriggerVolume(TriggerVolume* self);
 void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream);
 void StartTriggerVolume(TriggerVolume* self);
@@ -126,6 +126,6 @@ extern MeshFace g_planeTreeAboveBounds;
 extern FaceTreeNode g_planeTreeEmptyBelow;
 extern FaceTreeNode g_planeTreeEmptyAbove;
 extern s32 g_discSectorCheckState;
-extern const Vec4 g_storedPointStartDistance;
+extern const Vec4 g_slidePointStartDistance;
 
 #endif

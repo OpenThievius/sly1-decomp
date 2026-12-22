@@ -37,15 +37,13 @@
 #include "gs_registers.h"
 #include "ee_registers.h"
 #include "screen_to_gs.h"
+#include "screen_owner.h"
 #include "gs_display.h"
 #include "gs_double_buffer.h"
 #include "shared_buffers.h"
 #include "kernel_calls.h"
 #include "link_symbols.h"
 #include "vu_programs.h"
-
-// The screen owner (SetScreenOwner) while the game draws.
-#define SCREEN_OWNER_RENDER_FRAMES 3
 
 typedef u64 UQuadword128 __attribute__((mode(TI)));
 

@@ -23,7 +23,7 @@ void LeapRaleighBossToPathPoint(RaleighBoss* self);
 void LandRaleighBossLeap(RaleighBoss* self);
 void UpdateRaleighBossGoal(RaleighBoss* self, s32 onEntry);
 void UpdateRaleighBossState(RaleighBoss* self);
-void ShowRaleighBossBar(RaleighBoss* self);
+void ShowRaleighBossGauge(RaleighBoss* self);
 s32 TestRaleighBossIgnoresContact(RaleighBoss* self, Collider* other);
 
 #include <object_link.h>

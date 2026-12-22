@@ -272,7 +272,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
 }
 
 // A strike sets it off.
-s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
+s32 HandleExplosiveObjectEvent(Explosive* self, ObjectEvent* ev)
 {
     s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {

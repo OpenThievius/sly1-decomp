@@ -471,7 +471,7 @@
 #define g_logoMovieKey                             D_00248490
 #define g_movieKeys                                D_002484B0
 #define g_screenElements                           D_002486B0
-#define g_levelEntries                             D_00248748
+#define g_levelBonuses                             D_00248748
 #define g_unitXVector                              D_00248D00
 #define g_unitYVector                              D_00248D10
 #define g_unitZVector                              D_00248D20
@@ -493,7 +493,7 @@
 #define g_binocucomAimIdleRamp                     D_00249D10
 #define g_baseReaderMethods                        D_00249D80
 #define g_memoryReaderMethods                      D_00249D98
-#define g_storedPointStartDistance                 D_00249DD0
+#define g_slidePointStartDistance                  D_00249DD0
 #define g_unusedSpanLimit                          D_00249E48
 #define g_defaultChickenHuntTuning                 D_00249F00
 #define g_packetWriterVtable                       D_0024A0E0
@@ -1286,7 +1286,7 @@
 #define g_clueBottleLinks                          D_0026A948
 #define g_clueBottleSpinRange                      D_0026A958
 #define g_clueBottleBobJitterRange                 D_0026A960
-#define g_clueBottleReachRadius                    D_0026A968
+#define g_clueBottleMagnetRadius                   D_0026A968
 #define g_clueBottleEffectParams                   D_0026A970
 #define g_vaultRewardTable                         D_0026A9E0
 #define g_vaultLinks                               D_0026AA50
@@ -3186,7 +3186,7 @@
 #define RecordExplosiveAimSpotHits                 func_0013B828
 #define AddExplosiveAimSpotContact                 func_0013B9D8
 #define HandleExplosiveContact                     func_0013BA70
-#define HandleExplosiveEvent                       func_0013BBA0
+#define HandleExplosiveObjectEvent                 func_0013BBA0
 #define RecordExplosiveHit                         func_0013BC80
 #define StartExplosiveCountdown                    func_0013BE00
 #define ApplyExplosiveKnockback                    func_0013BE18
@@ -3206,7 +3206,7 @@
 #define StartBreakable                             func_0013CE40
 #define TakeBreakableContents                      func_0013CE80
 #define UpdateBreakable                            func_0013D068
-#define HandleBreakableEvent                       func_0013D0B0
+#define HandleBreakableObjectEvent                 func_0013D0B0
 #define BreakOpen                                  func_0013D278
 #define SetBreakableBroken                         func_0013D820
 #define AddIgnoredBreakableContent                 func_0013D868
@@ -3263,7 +3263,7 @@
 #define StepSwitch                                 func_0013FA10
 #define RebuildSwitchLimitContacts                 func_0013FAE8
 #define UpdateSwitch                               func_0013FD20
-#define HandleSwitchEvent                          func_00140028
+#define HandleSwitchObjectEvent                    func_00140028
 #define InitTriggerVolume                          func_001400A8
 #define LoadTriggerVolume                          func_00140100
 #define StartTriggerVolume                         func_00140140
@@ -3311,7 +3311,7 @@
 #define StartSignalRepeater                        func_00141438
 #define CopySignalRepeater                         func_001415D0
 #define UpdateSignalRepeater                       func_00141690
-#define HandleSignalRepeaterEvent                  func_001417F0
+#define HandleSignalRepeaterObjectEvent            func_001417F0
 #define ActivateSignalRepeater                     func_00141870
 #define AddSignalRepeaterTriggerId                 func_001419A0
 #define AddSignalRepeaterAnimationId               func_001419C0
@@ -3422,9 +3422,9 @@
 #define IsPickupBounceSurface                      func_00146D10
 #define BouncePickupOffSurfaces                    func_00146DB0
 #define CollectPickupNearPlayer                    func_001471B0
-#define HandlePickupEvent                          func_001473E0
+#define HandlePickupObjectEvent                    func_001473E0
 #define UpdatePickup                               func_00147428
-#define ApplyPickupScale                           func_001478F0
+#define ApplyPickupTransform                       func_001478F0
 #define SetPickupState                             func_00147AB0
 #define InitCoinPickup                             func_00147E40
 #define FinishCoinVanish                           func_00147ED0
@@ -4153,7 +4153,7 @@
 #define InitClockwerkBoss                          func_0017ADD0
 #define StartClockwerkBoss                         func_0017AE00
 #define UpdateClockwerkBoss                        func_0017AF38
-#define ShowClockwerkBossBar                       func_0017B308
+#define ShowClockwerkBossGauge                     func_0017B308
 #define HandleClockwerkBossObjectEvent             func_0017B3A8
 #define SetClockwerkBossMode                       func_0017B410
 #define SetClockwerkBossLookEnabled                func_0017B510
@@ -4162,7 +4162,7 @@
 #define InitClockwerkHead                          func_0017B5D0
 #define StartClockwerkHead                         func_0017B610
 #define UpdateClockwerkHead                        func_0017B648
-#define ShowClockwerkHeadBar                       func_0017B710
+#define ShowClockwerkHeadGauge                     func_0017B710
 #define HandleClockwerkHeadObjectEvent             func_0017B7A8
 #define SetClockwerkHeadState                      func_0017B8C0
 #define InitPlayerCommandQueue                     func_0017B998
@@ -4400,7 +4400,7 @@
 #define ChooseMuggshotBossState                    func_0018ABF0
 #define AdvanceMuggshotBossPhase                   func_0018AC58
 #define UpdateMuggshotBoss                         func_0018ACD0
-#define ShowMuggshotBossBar                        func_0018ACF0
+#define ShowMuggshotBossGauge                      func_0018ACF0
 #define UpdateMuggshotBossGoal                     func_0018AD88
 #define UpdateMuggshotBossState                    func_0018AE38
 #define LeaveMuggshotBossState                     func_0018B2E8
@@ -4977,7 +4977,7 @@
 #define UpdatePandaKingBossState                   func_001A99B8
 #define EnterPandaKingBossState                    func_001A99F8
 #define UpdatePandaKingBoss                        func_001A9A40
-#define ShowPandaKingBossBar                       func_001A9A98
+#define ShowPandaKingBossGauge                     func_001A9A98
 #define HandlePandaKingBossObjectEvent             func_001A9AE8
 #define SetPandaKingBossHitAnimations              func_001A9C58
 #define InstallScreenElements                      func_001A9C68
@@ -5650,7 +5650,7 @@
 #define UpdateDecoy                                func_001D3398
 #define StepDecoy                                  func_001D3470
 #define CollectDecoyContacts                       func_001D34E0
-#define HandleDecoyEvent                           func_001D3500
+#define HandleDecoyObjectEvent                     func_001D3500
 #define ComputeDecoyWorldFrame                     func_001D35A8
 #define HandleDecoyNotification                    func_001D3678
 #define CreateGaitBlend                            func_001D36F0
@@ -5837,7 +5837,7 @@
 #define RegisterAimSpot                            func_001DFDC8
 #define UnregisterAimSpot                          func_001DFE00
 #define CopyAimSpot                                func_001DFE38
-#define FindLevelEntry                             func_001DFE80
+#define FindLevelBonus                             func_001DFE80
 #define InitSprintCaption                          func_001DFEB8
 #define UpdateSprintCaption                        func_001E00B0
 #define SetSprintCaptionState                      func_001E02C8
@@ -5951,7 +5951,7 @@
 #define LandRaleighBossLeap                        func_001E8E48
 #define UpdateRaleighBossGoal                      func_001E8EF8
 #define UpdateRaleighBossState                     func_001E8FA8
-#define ShowRaleighBossBar                         func_001E8FE8
+#define ShowRaleighBossGauge                       func_001E8FE8
 #define TestRaleighBossIgnoresContact              func_001E9038
 #define InitGlobalElementStack                     func_001E9088
 #define InitElementStack                           func_001E90A8

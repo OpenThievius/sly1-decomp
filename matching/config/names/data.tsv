@@ -463,7 +463,7 @@ D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the n
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (IsSameDiscFile) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
 D_002484B0	g_movieKeys	16 file keys of 32 bytes, one per Movie; FindMovieIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
-D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by their first word
+D_00248748	g_levelBonuses	the 33 LevelBonus records FindLevelBonus searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildCharacterHeadingMatrix) and copied into direction fields
@@ -485,7 +485,7 @@ D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
 D_00249D98	g_memoryReaderMethods	the vtable of MemoryReader (include/memory_reader.h), stored in the reader FillRingBufferFromMemory builds; entry 1 is ReadMemoryReader
-D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
+D_00249DD0	g_slidePointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
 D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindFirstColliderOnSegment loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
 D_00249F00	g_defaultChickenHuntTuning	the ChickenHuntTuning InitChickenHuntManager copies into both tunings: at most 8 to 6 chickens out, a chicken every 0.3-0.6 to 0.8-1.3 s, roosters past 30% of the goal
 D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
@@ -559,37 +559,37 @@ D_0024C9D0	g_defaultChestHuntTuning	the ChestHuntTuning (chest, crab and bonus c
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
-D_0024DCB0	g_levelCredits0100	the credits text of the LevelEntry for level 0x0100 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DCC8	g_levelCredits0102	the credits text of the LevelEntry for level 0x0102 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry; level 0x0206 shares the same text)
-D_0024DCE8	g_levelCredits0103	the credits text of the LevelEntry for level 0x0103 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DD38	g_levelCredits0104	the credits text of the LevelEntry for level 0x0104 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DD60	g_levelCredits0105	the credits text of the LevelEntry for level 0x0105 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DD80	g_levelCredits0106	the credits text of the LevelEntry for level 0x0106 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry; level 0x0203 shares the same text)
-D_0024DDA0	g_levelCredits0107	the credits text of the LevelEntry for level 0x0107 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DDC8	g_levelCredits0200	the credits text of the LevelEntry for level 0x0200 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DDF0	g_levelCredits0202	the credits text of the LevelEntry for level 0x0202 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DE10	g_levelCredits0204	the credits text of the LevelEntry for level 0x0204 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DE38	g_levelCredits0205	the credits text of the LevelEntry for level 0x0205 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DE50	g_levelCredits0207	the credits text of the LevelEntry for level 0x0207 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DE70	g_levelCredits0300	the credits text of the LevelEntry for level 0x0300 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DE98	g_levelCredits0302	the credits text of the LevelEntry for level 0x0302 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DEC0	g_levelCredits0303	the credits text of the LevelEntry for level 0x0303 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DEF0	g_levelCredits0304	the credits text of the LevelEntry for level 0x0304 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DF10	g_levelCredits0305	the credits text of the LevelEntry for level 0x0305 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DF50	g_levelCredits0306	the credits text of the LevelEntry for level 0x0306 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DF78	g_levelCredits0307	the credits text of the LevelEntry for level 0x0307 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DFA0	g_levelCredits0400	the credits text of the LevelEntry for level 0x0400 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DFB8	g_levelCredits0402	the credits text of the LevelEntry for level 0x0402 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DFD8	g_levelCredits0403	the credits text of the LevelEntry for level 0x0403 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024DFF0	g_levelCredits0404	the credits text of the LevelEntry for level 0x0404 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E018	g_levelCredits0405	the credits text of the LevelEntry for level 0x0405 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E038	g_levelCredits0406	the credits text of the LevelEntry for level 0x0406 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E060	g_levelCredits0407	the credits text of the LevelEntry for level 0x0407 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E088	g_levelCredits0502	the credits text of the LevelEntry for level 0x0502 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E0A8	g_levelCredits0503	the credits text of the LevelEntry for level 0x0503 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E0C8	g_levelCredits0504	the credits text of the LevelEntry for level 0x0504 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E0F8	g_levelCredits0505	the credits text of the LevelEntry for level 0x0505 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
-D_0024E118	g_levelCredits0506	the credits text of the LevelEntry for level 0x0506 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
+D_0024DCB0	g_levelCredits0100	the credits text of the LevelBonus for level 0x0100 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DCC8	g_levelCredits0102	the credits text of the LevelBonus for level 0x0102 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0206 shares the same text)
+D_0024DCE8	g_levelCredits0103	the credits text of the LevelBonus for level 0x0103 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD38	g_levelCredits0104	the credits text of the LevelBonus for level 0x0104 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD60	g_levelCredits0105	the credits text of the LevelBonus for level 0x0105 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DD80	g_levelCredits0106	the credits text of the LevelBonus for level 0x0106 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0203 shares the same text)
+D_0024DDA0	g_levelCredits0107	the credits text of the LevelBonus for level 0x0107 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DDC8	g_levelCredits0200	the credits text of the LevelBonus for level 0x0200 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DDF0	g_levelCredits0202	the credits text of the LevelBonus for level 0x0202 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE10	g_levelCredits0204	the credits text of the LevelBonus for level 0x0204 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE38	g_levelCredits0205	the credits text of the LevelBonus for level 0x0205 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE50	g_levelCredits0207	the credits text of the LevelBonus for level 0x0207 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE70	g_levelCredits0300	the credits text of the LevelBonus for level 0x0300 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DE98	g_levelCredits0302	the credits text of the LevelBonus for level 0x0302 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DEC0	g_levelCredits0303	the credits text of the LevelBonus for level 0x0303 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DEF0	g_levelCredits0304	the credits text of the LevelBonus for level 0x0304 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF10	g_levelCredits0305	the credits text of the LevelBonus for level 0x0305 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF50	g_levelCredits0306	the credits text of the LevelBonus for level 0x0306 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DF78	g_levelCredits0307	the credits text of the LevelBonus for level 0x0307 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFA0	g_levelCredits0400	the credits text of the LevelBonus for level 0x0400 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFB8	g_levelCredits0402	the credits text of the LevelBonus for level 0x0402 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFD8	g_levelCredits0403	the credits text of the LevelBonus for level 0x0403 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024DFF0	g_levelCredits0404	the credits text of the LevelBonus for level 0x0404 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E018	g_levelCredits0405	the credits text of the LevelBonus for level 0x0405 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E038	g_levelCredits0406	the credits text of the LevelBonus for level 0x0406 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E060	g_levelCredits0407	the credits text of the LevelBonus for level 0x0407 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E088	g_levelCredits0502	the credits text of the LevelBonus for level 0x0502 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0A8	g_levelCredits0503	the credits text of the LevelBonus for level 0x0503 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0C8	g_levelCredits0504	the credits text of the LevelBonus for level 0x0504 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E0F8	g_levelCredits0505	the credits text of the LevelBonus for level 0x0505 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
+D_0024E118	g_levelCredits0506	the credits text of the LevelBonus for level 0x0506 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
 D_0024E878	g_charClassTable	257-byte character class table (char_class_table.c)
 D_0024E879	g_charClassFlags	per-character class bits; UppercaseString shifts letters with bit 2, number parsing tests bit 1 and the text formatter tests bit 4
 D_0024E988	g_requestThreadErrorText	the message RunRequestThread prints with PrintToOutputHook for a request of an unknown kind
@@ -774,8 +774,8 @@ D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0):
 D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through ResolveObjectLinks
 D_002619DC	g_pickupDragRate	-5.0: MovePickup multiplies the velocity by (this * dt + 1) in states 0 and 6
 D_002619E0	g_pickupAimZScale	0.25: MovePickup (state 4) and SetPickupState scale the z of the direction to the lead by it before building the basis
-D_002619E4	g_pickupGrowTime	1.0: ApplyPickupScale divides the time since stateSince by it for the scale curve of state 4
-D_002619E8	g_pickupArriveTime	0.25: the time state 5 takes to reach its target (MovePickup), the time scale of the state-5 curve in ApplyPickupScale, and the wait before the spare-count branch of UpdatePickup
+D_002619E4	g_pickupGrowTime	1.0: ApplyPickupTransform divides the time since stateSince by it for the scale curve of state 4
+D_002619E8	g_pickupArriveTime	0.25: the time state 5 takes to reach its target (MovePickup), the time scale of the state-5 curve in ApplyPickupTransform, and the wait before the spare-count branch of UpdatePickup
 D_002619EC	g_pickupFallTimeout	5.0: UpdatePickup moves a notifier in state 3 on to state 2 once more than this many seconds have passed since stateSince
 D_002619F0	g_pickupFallAcceleration	vector (0, 0, -2250, 0) SetPickupState stores in v310, the acceleration MovePickup adds to the velocity v300, when entering state 3
 D_00261A00	g_pickupOrbitTarget	vector (angle slot, 75, 85) the target of the cylindrical position MovePickup approaches in state 4 (the angle slot is replaced by the lead's heading, the others are radius and height)
@@ -785,8 +785,8 @@ D_00261A50	g_pickupCollectRadius	300.0: CollectPickupNearPlayer compares the squ
 D_00261A54	g_pickupGlintInterval	1.0: UpdatePickup requires more than this many seconds since f330 before a random facing change fires
 D_00261A60	g_pickupFacingDirection	vector (1, 1, 0, 0) UpdatePickup transforms to world space and dots with the camera's f90 row to see whether the notifier faces away
 D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the active object's rotation, adds to its velocity and passes to the descriptor's setVelocity (slot 32) before entering state 3
-D_00261A80	g_pickupGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupScale evaluates at the clamped time fraction in state 4 for the drawn scale
-D_00261A90	g_pickupArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyPickupScale evaluates at the clamped time fraction in state 5 for the drawn scale
+D_00261A80	g_pickupGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupTransform evaluates at the clamped time fraction in state 4 for the drawn scale
+D_00261A90	g_pickupArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyPickupTransform evaluates at the clamped time fraction in state 5 for the drawn scale
 D_00261AA0	g_awardedCharmStartVelocity	vector (0, 800, 1200, 0) SetPickupState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
 D_00261AB0	g_awardedCharmScreenPoint	screen point (-0.6, 0.85) at depth 300 AwardLuckyCharm unprojects (UnprojectCameraPoint) to place the charm pickup it launches
 D_00261AC0	g_awardedCharmVelocity	velocity (5, -500, 0, 0) AwardLuckyCharm gives the charm pickup it launches (+0x300)
@@ -1278,7 +1278,7 @@ D_0026A938	g_keyLockLoadLinks	one ObjectLink {0, 0x22C, 0x2D4} LoadKeyLock resol
 D_0026A948	g_clueBottleLinks	the ObjectLink table LoadClueBottle installs
 D_0026A958	g_clueBottleSpinRange	range (0.8, 1.2) StartClueBottle draws the magnitude of f5B4 from it (the sign is then chosen at random)
 D_0026A960	g_clueBottleBobJitterRange	range (0.9, 1.1) StartClueBottle draws a factor from it and multiplies f5A8 by it
-D_0026A968	g_clueBottleReachRadius	300.0: UpdateClueBottle ignores the active collider's target farther than this
+D_0026A968	g_clueBottleMagnetRadius	300.0: UpdateClueBottle ignores the active collider's target farther than this
 D_0026A970	g_clueBottleEffectParams	effect parameter record CollectClueBottle gives the effect it creates as params
 D_0026A9E0	g_vaultRewardTable	the 28 vault rewards (VaultReward bits) in the order of the vault's reward sequences (Vault::rewardSequences); StartVault finds its reward's index in it
 D_0026AA50	g_vaultLinks	the 26 links StartVault resolves: its state graph, the point Sly works it from, the three dial wheels and the sequences of 21 rewards

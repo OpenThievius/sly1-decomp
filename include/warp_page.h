@@ -54,8 +54,8 @@ enum WarpPageMode {
 // WarpPage::openKind: who opened the page. Each value is also the mode the page enters once its
 // open animation ends (HandleWarpPageNotification passes openKind to SetWarpPageMode).
 enum WarpPageOpenKind {
-    WARP_OPEN_FROM_MENU = 2,    // the player, from Select or the pause menu (SetWarpMenuOpen): then BROWSING
-    WARP_OPEN_FROM_FADE = 3,    // a map-style screen fade, to show the warp (SetScreenFadeMode): then WARPING
+    WARP_OPEN_FROM_MENU = WARP_PAGE_BROWSING,   // the player, from Select or the pause menu (SetWarpMenuOpen)
+    WARP_OPEN_FROM_FADE = WARP_PAGE_WARPING,    // a map-style screen fade, to show the warp (SetScreenFadeMode)
 };
 
 // One of the page's eleven entries.
@@ -65,7 +65,8 @@ struct WarpEntry {
     // and held at one end while the page opens or closes for a fade.
     Animation* animation;
     PlacedObject* picture;  // the level's picture on the map
-    f32 pictureOpacity;     // what the picture fades to: 1 while the entry is available (IsWarpEntryAvailable), else 0
+    f32 pictureOpacity;     // what the picture fades to: 1 while the entry is available
+                            // (IsWarpEntryAvailable), else 0
     PlacedObject* highlight; // the picture's highlighted copy, over it
     f32 highlightOpacity;   // what it fades to: 1 while the cursor (or the level being played) is on the entry
     BaseObject* ringAnchor; // the point the entry's rings and the marker stand at
@@ -73,7 +74,8 @@ struct WarpEntry {
     s32 reachable;          // whether the cursor may stop here (IsWarpEntryReachable)
     s32 greenRings;         // green rings (an episode's intro and key levels) rather than gray
     f32 ringScale;          // the size of the entry's rings (and key icon), eased to ringScaleTarget
-    f32 ringScaleTarget;    // 1 while browsing, 0 for the selected entry (the marker stands there) and outside browsing
+    f32 ringScaleTarget;    // 1 while browsing, 0 for the selected entry (the marker stands there) and
+                            // outside browsing
     f32 spinAngle;          // the rings' angle, 0 to 2 pi at random at first
     f32 spinSpeed;          // radians a second, 0.5 to 0.7 at random
 };

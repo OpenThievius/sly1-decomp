@@ -19,7 +19,7 @@
 #include "packet_writer.h"
 #include "screen_fade.h"
 #include "text_box_layout.h"
-#include "layout_builder.h"
+#include "menu_text.h"
 #include "font_frame.h"
 #include "texture_set.h"
 #include "material.h"
@@ -177,8 +177,8 @@ static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
     return x < lo ? lo : (hi < x ? hi : x);
 }
 
-// Each channel of out a rounded blend from a to b by t.
-static inline void LerpRgba4(Rgba* out, Rgba* a, Rgba* b, f32 t)
+// Blends each channel from a to b by t, rounded.
+static inline void LerpColor(Rgba* out, Rgba* a, Rgba* b, f32 t)
 {
     Rgba r;
     r.r = RoundedLerp(a->r, b->r, t);
@@ -599,7 +599,7 @@ void PlaceScreenElement(ScreenElement* self)
     PlaceAnchoredScreenElements(self);
 }
 
-// Places every element that is anchored to the one that moved again.
+// Places again every element that is anchored to the one that moved.
 void PlaceAnchoredScreenElements(ScreenElement* moved)
 {
     ElementPlace* place = g_elementPlaces;
@@ -1245,7 +1245,7 @@ void DrawBossGauge(BossGauge* self)
         white.g = 0xC0;
         white.b = 0xC0;
         white.a = 0xFF;
-        LerpRgba4(&barColor, &red, &white, flash);
+        LerpColor(&barColor, &red, &white, flash);
         WriteColoredSpritePacket(barColor.r, barColor.g, barColor.b, barColor.a, layout.x, layout.y,
                                  layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     }
@@ -1430,16 +1430,10 @@ void DrawSlidingCaption(SlidingCaption* self)
     f32 rest = 1.0f - progress;
     // The frame starts with the first letter and stretches from the hidden place
     if (self->frame) {
-        s32 gray = (s32)TEXT_COLOR_NO_TINT;
-#ifdef VERSION_EU
-        LayoutBuilder layout(shownX * progress + hiddenX * rest, self->y,
-                             shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w, self->h, gray,
-                             NULL, TEXT_ALIGN_START, TEXT_ALIGN_START);
-#else
-        LayoutBuilder layout(shownX * progress + hiddenX * rest, self->y,
-                             shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w, self->h, gray,
-                             TEXT_ALIGN_START, TEXT_ALIGN_START);
-#endif
+        s32 gray = TEXT_COLOR_NO_TINT;
+        MenuLayout layout(shownX * progress + hiddenX * rest, self->y,
+                          shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w, self->h, gray,
+                          TEXT_ALIGN_START, TEXT_ALIGN_START);
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
     }
     // Each letter slides in a step after the one before it
@@ -1496,32 +1490,32 @@ void SetLocationCaptionText(LocationCaption* self, const ElementChar* text)
 }
 
 // Writes the icons of the goals a level has (LevelFlag bits: treasure key, vault, Master Thief Sprint),
-// in color when the record has the goal done and as an outline otherwise. The best time left of a
+// in color when it is done and as an outline otherwise. The best time left of a
 // beaten sprint follows its hourglass, as tenths below a second, else as minutes:seconds.
-void FormatLevelGoalIcons(char* text, const LevelProgress* record, u32 levelHas)
+void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals)
 {
-    u32 done = record->flags;
+    u32 done = progress->flags;
     *text = 0;
-    if (levelHas & LEVEL_FLAG_KEY) {
+    if (goals & LEVEL_FLAG_KEY) {
         text += FormatToString(text, "&3%s&.", (done & LEVEL_FLAG_KEY) ? "k" : "l");
     }
-    if (levelHas & LEVEL_FLAG_VAULT) {
-        if (levelHas & LEVEL_FLAG_KEY) {
+    if (goals & LEVEL_FLAG_VAULT) {
+        if (goals & LEVEL_FLAG_KEY) {
             *text++ = ' ';
         }
         text += FormatToString(text, "&3%s&.", (done & LEVEL_FLAG_VAULT) ? "v" : "w");
     }
-    if (levelHas & LEVEL_FLAG_SPRINT) {
-        if (levelHas & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)) {
+    if (goals & LEVEL_FLAG_SPRINT) {
+        if (goals & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)) {
             *text++ = ' ';
         }
         text += FormatToString(text, "&1%s", (done & LEVEL_FLAG_SPRINT) ? "h" : "i");
         if (done & LEVEL_FLAG_SPRINT) {
-            f32 bestTime = record->sprintBestTimeLeft;
-            if (bestTime < 1.0f) {
-                FormatToString(text, "^10~b2a83d0.%d~.^.", (s32)(bestTime * 10.0f));
+            f32 timeLeft = progress->sprintBestTimeLeft;
+            if (timeLeft < 1.0f) {
+                FormatToString(text, "^10~b2a83d0.%d~.^.", (s32)(timeLeft * 10.0f));
             } else {
-                s32 seconds = (s32)bestTime;
+                s32 seconds = (s32)timeLeft;
                 s32 minutes = seconds / 60;
                 seconds %= 60;
                 FormatToString(text, "^10~b2a83d%d:%02d~.^.", minutes, seconds);
@@ -1534,11 +1528,11 @@ void FormatLevelGoalIcons(char* text, const LevelProgress* record, u32 levelHas)
 // Sets the element's text to a level's name and goals by the level's id, "<unknown>" for -1.
 void SetElementTextToLevelId(ScreenElement* self, s32 levelId)
 {
-    if (levelId != -1) {
+    if (levelId != LEVEL_NONE) {
 #ifdef VERSION_EU
-        SetElementWideTextToLevel(self, levelId >> 8, (u8)levelId);
+        SetElementWideTextToLevel(self, LEVEL_EPISODE(levelId), LEVEL_INDEX(levelId));
 #else
-        SetElementTextToLevel(self, levelId >> 8, (u8)levelId);
+        SetElementTextToLevel(self, LEVEL_EPISODE(levelId), LEVEL_INDEX(levelId));
 #endif
     } else {
 #ifdef VERSION_EU
@@ -1792,9 +1786,9 @@ void UpdateReplayPromptElement(ReplayPromptElement* self)
 // Draws Bentley's icon and, pulsing over it, the L1 button that replays his briefing.
 void DrawReplayPromptElement(ReplayPromptElement* self)
 {
-    LayoutBuilder layout;
-    s32 gray = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
+    LayoutBuilder layout;
+    s32 gray = TEXT_COLOR_NO_TINT;
     f32 pulse = Cosine(WrapAngle(g_gameClock.elapsed * 8.0f)) * 0.5f + 0.5f;
     Font* font = GetFontById(FONT_ID_BUTTON_ICONS);
     f32 glyphScale = pulse * 0.1f + 0.5f;
@@ -1924,7 +1918,6 @@ void DrawTitleElement(TitleElement* self)
         TextureSet* textures = self->logo->textureSets;
         ImageRecord* image = textures->images[0];
         u64 tex0 = GetTextureTex0(textures, 0, 0);
-        AlignedRgba color;
         BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV, 10,
                     GIF_REGS10(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD,
                                GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2));
@@ -1933,6 +1926,7 @@ void DrawTitleElement(TitleElement* self)
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX0_1, tex0);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX1_1, TITLE_LOGO_TEX1);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_CLAMP_1, TITLE_LOGO_CLAMP);
+        AlignedRgba color;
         color.word = 0x80808080;    // untinted, opaque
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         // The picture is stored upside down
@@ -2075,11 +2069,8 @@ void RebuildTitlePromptWideText(TitlePromptElement* self)
 void UpdateTitlePromptElement(TitlePromptElement* self)
 {
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
-        s32 offersResume = 0;
         s32 controllerConnected = g_padConnectionMode == PAD_MODE_READY;
-        if (g_memoryCard.newestSlot && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
-            offersResume = 1;
-        }
+        s32 offersResume = g_memoryCard.newestSlot && g_memoryCard.newestSlot->data.totalTime != 0.0f;
         if (!controllerConnected != !self->controllerConnected || !offersResume != !self->offersResume) {
             self->controllerConnected = controllerConnected;
             self->offersResume = offersResume;
@@ -2273,13 +2264,8 @@ void DrawSavingIconElement(SavingIconElement* self)
             self->vt->hide(self);
         }
     }
-#ifdef VERSION_EU
-    LayoutBuilder layout(self->x, self->y + dropY, self->w, self->h, self->color.word, NULL,
-                         TEXT_ALIGN_START, TEXT_ALIGN_START);
-#else
-    LayoutBuilder layout(self->x, self->y + dropY, self->w, self->h, self->color.word, TEXT_ALIGN_START,
-                         TEXT_ALIGN_START);
-#endif
+    MenuLayout layout(self->x, self->y + dropY, self->w, self->h, self->color.word, TEXT_ALIGN_START,
+                      TEXT_ALIGN_START);
     char text[32];
     FormatToString(text, "%c&1^07~b2a83d%d%%&.", GetSavingIconGlyph(), ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
@@ -2297,9 +2283,8 @@ const char* g_savingIconGlyphs = "ab";     // Sly's mask, its eyes blue and gold
 // The saving icon's glyph to show now: the next one every fifth of a second.
 GlyphChar GetSavingIconGlyph(void)
 {
-    s32 step = (s32)(g_gameClock.elapsed * 5.0f);
-    u32 glyphCount = GetStringLength(g_savingIconGlyphs);
-    return g_savingIconGlyphs[(u32)step % glyphCount];
+    u32 step = (s32)(g_gameClock.elapsed * 5.0f);
+    return g_savingIconGlyphs[step % (u32)GetStringLength(g_savingIconGlyphs)];
 }
 
 // The file's static initializer: builds the captions' frame styles, on the construction pass at the

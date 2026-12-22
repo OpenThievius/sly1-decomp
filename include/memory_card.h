@@ -25,6 +25,34 @@ enum MemoryCardDisplayMode {
     MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog
 };
 
+// What the memory card's functions give, and the background job (BackgroundJob::result).
+enum MemoryCardResult {
+    MEMORY_CARD_OK = 0,
+    MEMORY_CARD_NO_SPACE = 1,
+    MEMORY_CARD_FORMAT_FAILED = 4,
+    MEMORY_CARD_SHORT_WRITE = 7,            // fewer bytes written than asked
+    MEMORY_CARD_SHORT_READ = 8,             // fewer bytes read than asked
+    MEMORY_CARD_CHANGED_FORMATTED = 9,      // another card, formatted
+    MEMORY_CARD_CHANGED_UNFORMATTED = 10,   // another card, unformatted
+    MEMORY_CARD_NO_CARD = 11,
+    MEMORY_CARD_UNFORMATTED = 12,
+    MEMORY_CARD_BAD_PATH = 13,
+    MEMORY_CARD_NOT_FOUND = 14,
+    MEMORY_CARD_NOT_A_SAVE = 20,            // a directory, a hidden file or a PS1 save
+    MEMORY_CARD_ALREADY_EXISTS = 24,
+    MEMORY_CARD_BAD_CHECKSUM = 27,
+    MEMORY_CARD_BAD_SAVE = 28,              // a slot file of the wrong size or format
+    MEMORY_CARD_PENDING = 29,               // the call runs: SyncMemoryCardResult waits for it
+    MEMORY_CARD_IMMEDIATE = 30,             // the call gave a result at once
+    MEMORY_CARD_ERROR = 31,
+    MEMORY_CARD_SYNC_RUNNING = 32,          // the call, or the background job, still runs
+    MEMORY_CARD_SYNC_DONE = 33,             // the call has ended
+    MEMORY_CARD_SYNC_NO_REQUEST = 34,       // no call was made, or no job was started
+    MEMORY_CARD_TOO_MANY_ENTRIES = 37,
+    MEMORY_CARD_KEY_NOT_OPENED = 39,        // the disc file to copy could not be opened
+    MEMORY_CARD_NO_SLOT = 44                // no save slot is in use, or none is picked
+};
+
 // A file of the card, as its directory describes it.
 struct CardFileInfo {
     char name[68];

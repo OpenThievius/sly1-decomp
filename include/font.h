@@ -11,6 +11,7 @@ struct Font;
 
 // The fonts by id. A text changes font with '&' and the font's key (g_fontEscapeKeys).
 enum FontId {
+    FONT_ID_NONE = -1,
     FONT_ID_DEFAULT = 0,        // the text's font ("&0")
     FONT_ID_BUTTON_ICONS = 1,   // the controller's buttons and sticks, and the saving icon ("&2")
     FONT_ID_COUNTER = 2,        // the counters' digits and icons, and the frames' boxes ("&1")

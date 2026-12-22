@@ -18,10 +18,11 @@
 #include "math_constants.h"
 #include "kernel_calls.h"
 #include "scalar_math.h"
+#include "screen_owner.h"
 
 // The turns (radians) FitStepToPointGraph tries, nearest straight ahead first.
 f32 g_turnAngleSearchOrder[] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
-s32 g_screenOwner = 0;
+s32 g_screenOwner = SCREEN_OWNER_NONE;
 
 // Set in a plane-tree child that is a triangle.
 #define PLANE_CHILD_TRIANGLE 0x1
@@ -674,7 +675,7 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     Vu0::Q(*out) = Vu0::MulXSum3(corner0, weight0, corner1, weight1, corner2, weight2).q;
 }
 
-// Hands the screen over to another part of the game, once the data cache is written back.
+// Hands the screen over to another part of the game (ScreenOwner), once the data cache is written back.
 void SetScreenOwner(s32 owner)
 {
     if (g_screenOwner != owner) {
@@ -686,5 +687,5 @@ void SetScreenOwner(s32 owner)
 // Gives the screen up.
 void ClearScreenOwner(s32 owner)
 {
-    g_screenOwner = 0;
+    g_screenOwner = SCREEN_OWNER_NONE;
 }
