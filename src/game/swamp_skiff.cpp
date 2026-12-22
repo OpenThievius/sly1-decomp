@@ -290,7 +290,7 @@ void StartObjectGroup(ObjectGroup* self)
 // its node lists; it also becomes the global swamp skiff.
 void InitSwampSkiff(SwampSkiff* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     self->lastGroundTime = -10.0f;
     self->groundNormal = g_unitZVector;
     self->timeLimit = 120.0f;
@@ -425,7 +425,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     s32 colliderCount;
     Collider** colliders;
 
-    UpdateSwitchedCollider(self, dt);
+    UpdateControllable(self, dt);
     if (FindColliderFloorContact(self, 0, NULL)) {
         self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffFloorTopSpeed;
@@ -549,7 +549,7 @@ void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason)
 // Activation of the swamp skiff: the switched collider's.
 void HandleSwampSkiffActivation(SwampSkiff* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, active);
+    HandleControllableActivation(self, active);
 }
 
 // Pad control of the swamp skiff: the stick sets the heading (camera-relative) and the push. A fire
@@ -699,7 +699,7 @@ void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha)
 }
 
 // Fills the contact's bounce and friction with fixed values; the collider itself is not read.
-void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out)
+void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* out)
 {
     out->bounce = g_swampSkiffContactBounce;
     out->friction = g_swampSkiffContactFriction;
@@ -719,7 +719,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     Vec4 normal;
     Vec4 gains;
     // The depth and normal of the contact, the normal moved with a moving surface
-    f32 depth = MeasureLiquidImmersion(liquid, (TurningCollider*)self, &point, &normal);
+    f32 depth = MeasureLiquidImmersion(liquid, (Character*)self, &point, &normal);
     if (liquid->model.links) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
@@ -780,7 +780,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         SpawnSurfaceContactEffects(self, liquid, &flowVelocity, dt, &point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
-        StopSoundRecord(self->playingSound, 0);
+        StopSoundRecord(self->splashSound, 0);
     }
 }
 
@@ -792,7 +792,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
 {
     s32 stageKey;
-    HandleSwitchedColliderNotification(self, kind, rec);
+    HandleControllableNotification(self, kind, rec);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
         self->liquid = NULL;
@@ -843,10 +843,10 @@ void StartPiranha(Piranha* self)
 // of the attached objects; otherwise it steps as a plain agent.
 void StepPiranha(Piranha* self, f32 dt)
 {
-    if (self->liquid && self->arrivalTime <= g_gameClock.time) {
+    if (self->liquid && self->leapLandTime <= g_gameClock.time) {
         Vec4 accel;
         Vec4 targetVel;
-        ApplyTurningColliderDrive(self);
+        ApplyCharacterDrive(self);
         // Swim: accelerate toward the heading velocity, harder the less it has to turn
         Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(targetVel), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
@@ -876,7 +876,7 @@ s32 ChoosePiranhaState(Piranha* self)
 
     switch (self->state) {
     case AGENT_STATE_IDLE:
-        if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM) {
+        if (GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
             next = AGENT_STATE_RETURN;
             break;
         }
@@ -907,7 +907,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
     switch (self->state) {
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET: {
-        SwitchedCollider* skiff = GetActiveSwitchedCollider();
+        Controllable* skiff = GetActiveControllable();
         Vu0::Q(step) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(skiff->worldPos));
         step.z = 0.0f;
         Vu0::Q(fleeDistance) = Vu0::FromFloat(800.0f);
@@ -948,7 +948,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
 void LeavePiranhaState(Piranha* self, s32 mode)
 {
     if (self->state == PIRANHA_STATE_AT_SPAWN_NODE) {
-        void* skiff = GetActiveSwitchedCollider();
+        void* skiff = GetActiveControllable();
         ReleasePiranhaSpawnNode((SwampSkiff*)skiff, self);
         Vec4 velocity = self->velocity;
         velocity.z = 0;
@@ -984,7 +984,7 @@ void UpdatePiranhaState(Piranha* self)
         range[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedRange[i];
     }
     u128 pos = Vu0::Q(self->worldPos);
-    SwitchedCollider* skiff = GetActiveSwitchedCollider();
+    Controllable* skiff = GetActiveControllable();
     u128 offset = Vu0::Sub(pos, Vu0::Q(skiff->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
     f32 speed = ClampBetween(curve[0] + dist * (curve[1] + dist * curve[2]), range[0], range[1]);
@@ -1011,7 +1011,7 @@ void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* req)
 // scheduled, schedules one. Then the base agent's update.
 void UpdatePiranha(Piranha* self, f32 dt)
 {
-    SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
+    SwampSkiff* skiff = (SwampSkiff*)GetActiveControllable();
 
     if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) && skiff->runOverZone
         && IsObjectAttached(skiff->runOverZone)
@@ -1042,7 +1042,7 @@ u32 CanPiranhaAttackTarget(void) { return 0; }
 // lose-sight distance.
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
-    SwitchedCollider* skiff = GetActiveSwitchedCollider();
+    Controllable* skiff = GetActiveControllable();
     if (!skiff || !IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF)) {
         return 0;
     }

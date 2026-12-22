@@ -56,7 +56,7 @@
 
 // Most lives Sly can have.
 #define PICKUP_MAX_LIVES 99
-// Most nitros the player's race vehicle holds (PathFollower::nitros).
+// Most nitros the player's race vehicle holds (Vehicle::nitros).
 #define PICKUP_MAX_NITROS 99
 // The coins that make a lucky charm or an extra life (CollectCoin); the count stops one short
 // while neither can be given.
@@ -309,7 +309,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Mat3 facing;
         Mat3 tilt;
         Mat3 roll;
-        SwitchedColliderData* lead = GetActiveSwitchedColliderData();
+        PickupCollector* lead = GetActivePickupCollector();
         orbitTarget = g_pickupOrbitTarget;
         PlacedObject* reachObject = lead->pickupReachObject;
         // Behind the object's heading: 5 pi, half a turn plus two whole turns
@@ -354,7 +354,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Vec4 axis;
         Mat3 targetRot;
         Mat3 turn;
-        SwitchedColliderData* lead = GetActiveSwitchedColliderData();
+        PickupCollector* lead = GetActivePickupCollector();
         f32 timeLeft = self->stateSince + g_pickupArriveTime - g_gameTime;
         ComputeObjectFrameAtTime(lead->charmDisplays[1], NULL, timeLeft, &targetPos, &targetRot, NULL, NULL);
         MultiplyTransposedByMatrix3x3(&self->rot, &targetRot, &turn);
@@ -443,7 +443,7 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) || IsObjectOfKind(self->root, CLASS_DEBRIS) ||
+    if (IsObjectOfKind(self->root, CLASS_CONTROLLABLE) || IsObjectOfKind(self->root, CLASS_DEBRIS) ||
         IsObjectOfKind(self->root, CLASS_EXPLOSIVE) || IsObjectOfKind(self->root, CLASS_BEE) ||
         IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE)) {
         return 0;
@@ -532,7 +532,7 @@ void CollectPickupNearPlayer(Pickup* self)
     Vec4 reachVelocity;
     Vec4 ownVelocity;
     if (self->collectible != 0) {
-        SwitchedColliderData* data = GetActiveSwitchedColliderData();
+        PickupCollector* data = GetActivePickupCollector();
         if (data->pickupReachActive != 0 && data->pickupReachObject) {
             Vec4* pos = &self->worldPos;
             f32 radius = g_pickupTouchRadius;
@@ -657,7 +657,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         break;
     // An awarded charm: falls when the reach ends, arrives once settled
     case PICKUP_STATE_ORBITING:
-        if (GetActiveSwitchedColliderData()->pickupReachActive == 0) {
+        if (GetActivePickupCollector()->pickupReachActive == 0) {
             self->descriptor()->setState(self, PICKUP_STATE_FALLING);
         } else if (self->orbitSettled != 0) {
             self->descriptor()->setState(self, PICKUP_STATE_ARRIVING);
@@ -665,7 +665,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         break;
     // Counted once it has arrived if Sly has room for it, else pushed off to fall
     case PICKUP_STATE_ARRIVING: {
-        SwitchedColliderData* active = GetActiveSwitchedColliderData();
+        PickupCollector* active = GetActivePickupCollector();
         if (active->pickupReachActive == 0 || g_saveData->luckyCharms >= GetMaxLuckyCharms()) {
             PlacedObject* reachObject = active->pickupReachObject;
             Vec4 pushVelocity;
@@ -738,7 +738,7 @@ void SetPickupState(Pickup* self, s32 state)
     if (self->state == state) {
         return;
     }
-    SwitchedColliderData* active = GetActiveSwitchedColliderData();
+    PickupCollector* active = GetActivePickupCollector();
     // Outside rest and vanishing, the pickup moves in the world's frame
     if (state != PICKUP_STATE_IDLE && state != PICKUP_STATE_VANISHING) {
         self->desc->reparent(self, NULL);
@@ -1084,7 +1084,7 @@ void InitTreasureKey(TreasureKey* self)
 
 // The treasure key's state setter: collected, it records the level's key and counts it in the
 // episode (once; not when the running code checksum failed, g_memoryChecksumFailed, which PAL does
-// not test), shows the key counter, tells the player (its startEffect method), sends script event
+// not test), shows the key counter, tells the player (its startKeyScene method), sends script event
 // 2, resets the assist level and extra-life meter and saves the game.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
@@ -1109,9 +1109,9 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
 #endif
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
-        SwitchedCollider* player = GetActiveSwitchedCollider();
+        Controllable* player = GetActiveControllable();
         if (player) {
-            player->descriptor()->startEffect(player, 0, self);
+            player->descriptor()->startKeyScene(player, 0, self);
         }
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
         state = PICKUP_STATE_GONE;
@@ -1211,7 +1211,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
         return 0;
     }
     PushBackMemoryMark();
-    SwitchedCollider* viewer = GetActiveSwitchedCollider();
+    Controllable* viewer = GetActiveControllable();
     Vec4* src;
     if (viewer) {
         src = &viewer->worldPos;
@@ -1407,9 +1407,9 @@ void InitNitroPickup(NitroPickup* self)
     self->collectible = 0;
 }
 
-// A race vehicle (PathFollower) whose mesh touches the nitro takes it: the nitro is thrown along
+// A race vehicle (Vehicle) whose mesh touches the nitro takes it: the nitro is thrown along
 // the vehicle's velocity (never downward), tells its listener, plays sound 0x2C and is gone, and
-// the player's vehicle counts one more nitro (PathFollower::nitros, at most 99) [inference: the
+// the player's vehicle counts one more nitro (Vehicle::nitros, at most 99) [inference: the
 // Cooper Van races' nitros; Square spends one, world.cpp].
 void UpdateNitroPickup(NitroPickup* self, f32 dt)
 {
@@ -1422,9 +1422,9 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     UpdatePickup(self, dt);
     Vu0::Q(probe) = Vu0::Add(Vec::Of(self->worldPos), Vec::Of(g_nitroProbeOffset)).q;
     // Each race vehicle near the nitro whose mesh touches it takes it
-    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, ARRAY_COUNT(found), found);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE, NULL, ARRAY_COUNT(found), found);
     for (s32 i = 0; i < n; i++) {
-        PathFollower* vehicle = (PathFollower*)found[i];
+        Vehicle* vehicle = (Vehicle*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));
         if (Vu0::ToFloat(Vu0::Dot(offset, offset)) > 250000.0f) {
             continue;
@@ -1433,7 +1433,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             continue;
         }
         // The player's vehicle counts one more
-        if (vehicle == GetActiveSwitchedCollider()) {
+        if (vehicle == GetActiveControllable()) {
             s32 nitros = vehicle->nitros + 1;
             s32 capped = PICKUP_MAX_NITROS;
             if (nitros < PICKUP_MAX_NITROS) {

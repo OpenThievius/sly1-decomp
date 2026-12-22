@@ -11,24 +11,24 @@ struct Collider;
 struct FlashlightGuard;
 
 void InitFlashlightGuard(FlashlightGuard* self);
-void ResolveFlashlightGuardObjects(FlashlightGuard* self);
-void SetFlashlightGuardLookId(FlashlightGuard* self, s32 state, s32 id);
-void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 id);
+void ResolveFlashlightGuardLinks(FlashlightGuard* self);
+void SetFlashlightGuardLookTargetId(FlashlightGuard* self, s32 state, s32 id);
+void AddFlashlightGuardSeeThroughId(FlashlightGuard* self, s32 id);
 void StartFlashlightGuard(FlashlightGuard* self);
-s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent);
+s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider);
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self);
 void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt);
-void AimFlashlightBeam(FlashlightGuard *self);
-void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg);
+void AimFlashlightBeam(FlashlightGuard* self);
+void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animation* clip);
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self);
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self);
-void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req);
+void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* msg);
 void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen);
 
 #include <placed_object.h>
 
-extern f32 g_flashlightSightPointsAlerted[];
-extern f32 g_flashlightSightPointsCalm[];
+extern Vec4 g_flashlightSightPointsAlerted[];
+extern Vec4 g_flashlightSightPointsCalm[];
 extern Vec4 g_defaultLookPoint[];
 
 #endif

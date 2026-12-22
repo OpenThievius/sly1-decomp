@@ -23,7 +23,7 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
 void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end);
 s32 IsHackingAvatarImmuneToHit(HackingAvatar* self);
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request);
-s32 HasHackingAvatarAcceptedRequest(HackingAvatar* self);
+s32 GetHackingAvatarHitPhase(HackingAvatar* self);
 void FinishHackingAvatar(HackingAvatar* self);
 void PushRequesterAwayFromSender(void* context, void* receiver);
 void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);

@@ -87,9 +87,9 @@ void StepMemoryChecksum(void)
 void UpdateWorldDeltaLists(World* self, f32 dt)
 {
     StepMemoryChecksum();
-    SwitchedCollider* controlled = GetActiveSwitchedCollider();
+    Controllable* controlled = GetActiveControllable();
     if (controlled) {
-        const SwitchedColliderDescriptor* desc = controlled->descriptor();
+        const ControllableDescriptor* desc = controlled->descriptor();
         if (desc->control) {
             PadRecord* pad;
             if (g_padRouting & PAD_ROUTING_PLAYER)

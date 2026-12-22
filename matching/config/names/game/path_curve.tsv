@@ -15,7 +15,7 @@ func_0014DA98	MeasureSplinePathDistance	original assembly: the function FindSpli
 func_0014DB40	GetPathCurveEndTime	table slot 7: returns the last entry of the times array
 func_0014DB58	GetPathCurveEndLength	table slot 8: returns the last entry of the arc-length array
 func_0014DB78	MeasurePathCurveDistance	samples the curve at the time through its slot 1, then measures that point against the context's two points with MeasurePointToSegment and returns the second result; FindPathCurveNearestTime minimizes it
-func_0014DBD0	FindPathCurveNearestTime	minimizes MeasurePathCurveDistance over the curve's times from a start time (FindLocalMinimum, a tenth of the first segment as step, unbounded when it wraps), samples the curve there through slot 1 and returns the time and its length (slot 5); AdvancePathFollowerAlongPath calls it
+func_0014DBD0	FindPathCurveNearestTime	minimizes MeasurePathCurveDistance over the curve's times from a start time (FindLocalMinimum, a tenth of the first segment as step, unbounded when it wraps), samples the curve there through slot 1 and returns the time and its length (slot 5); ChooseVehicleSideOffset calls it
 func_0014DD00	GetPathCurveSearchStep	returns a tenth of the first time interval (times[1]-times[0]); FindPathCurveNearestTime passes it as the step of its parameter search
 func_0014DD28	ReadPathCurve	table slot 0: reads wrap, count, then a time and a 16-byte point per key from the stream into freshly allocated arrays, then calls table slot 9
 func_0014DE08	SamplePathCurveAtTime	slot 1 of the path curve table g_polylinePathCurveMethods: interpolates its points (InterpolatePathCurvePoint) by its times

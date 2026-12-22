@@ -29,8 +29,8 @@ s32 CanMurrayAttackTarget(void);
 s32 AddMurrayObject(Murray* self, Agent* item);
 void SetMurrayStateTarget(Murray* self, BaseObject* value);
 void SetMurrayTarget(Murray* self, BaseObject* value);
-void StartMurrayEffect(Murray* self, s32 flag, PlacedObject* extra);
-s32 GetMurrayStateKind(Murray* self);
+void StartMurrayKeyScene(Murray* self, s32 flag, PlacedObject* extra);
+s32 GetMurrayHitPhase(Murray* self);
 void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req);
 
 #include <object_link.h>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A guard's patrol stop (include/patrol_stop.h) and the groups that update them. PAL's
-// link table runs 16 zero bytes longer (PATROL_STOP_LINKS_WORDS).
+// The patrol stop, a place on a guard's patrol where it does something, and the groups of stops whose guards
+// wait for each other.
 #include "common.h"
 #include "base_object.h"
 #include "switched_collider.h"
@@ -10,6 +10,7 @@
 #include "attachment.h"
 #include "object_message.h"
 #include "object_link.h"
+#include "object_finder.h"
 #include "functions/heap.h"
 #include "functions/switch.h"
 #include "functions/placed_object.h"
@@ -19,60 +20,47 @@
 #include "functions/global_tables.h"
 #include "functions/memory_move.h"
 
-// Moves n bytes of the item list down over a removed item.
-static inline void MovePatrolStops(PatrolStop** dst, PatrolStop** src, s32 n)
-{
-    MoveMemory(dst, src, n);
-}
+PatrolStopLinks g_patrolStopLinks = {
+    { { OBJECT_LINK_UNREAD, 0x2EB, offsetof(PatrolStop, animation) } }
+};
 
-// The links StartPatrolStop resolves, one entry; the rest of the label, up to g_screenFade (the
-// next file's data), is zero words, 16 bytes more in PAL.
-#ifdef VERSION_EU
-#define PATROL_STOP_LINKS_WORDS 96
-#else
-#define PATROL_STOP_LINKS_WORDS 92
-#endif
-s32 g_patrolStopLinks[PATROL_STOP_LINKS_WORDS] = { OBJECT_LINK_UNREAD, 0x2EB, offsetof(PatrolStop, animation) };
-
-// The patrol stop's init method: base init, and its state and groupId set to -1.
 void InitPatrolStop(PatrolStop* self)
 {
     InitPlacedObject(self);
-    self->state = -1;
-    self->groupId = -1;
+    self->state = PATROL_STOP_NONE;
+    self->groupId = OBJECT_ID_NONE;
 }
 
-// The patrol stop's start method: starts the placed object, resolves its link, turns it PATROL_STOP_OFF and
-// takes itself out of its parent's list.
 void StartPatrolStop(PatrolStop* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_patrolStopLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_patrolStopLinks.links), g_patrolStopLinks.links);
     SetPatrolStopState(self, PATROL_STOP_OFF);
     self->desc->removeFromParent(self);
 }
 
-// Adds or updates a keyed entry in the object's table of 4 (a script built-in calls it).
+// Adds a state walker that the stop sends to a state when it comes on (isOn) or goes off.
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
 {
     return UpsertKeyedEntry(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, key, state);
 }
 
-// Update slot of the patrol stop: does nothing.
-void UpdatePatrolStop(PatrolStop* self, f32 dt) {}
+void UpdatePatrolStop(PatrolStop* self, f32 dt)
+{
+}
 
-// Sets the state of a patrol stop when it changes: entering or leaving ON turns its walker
-// targets on or off, and the change is stamped with the game time and sent to the object as a
-// STATE_CHANGED notification with the old and new state.
+// Changes the stop's state, moves its walker targets and tells those who listen to it.
 void SetPatrolStopState(PatrolStop* self, s32 state)
 {
     if (self->state != state) {
         if (state != PATROL_STOP_OFF) {
-            if (state == PATROL_STOP_ON)
+            if (state == PATROL_STOP_ON) {
                 SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
+            }
         } else {
-            if (self->state == PATROL_STOP_ON)
+            if (self->state == PATROL_STOP_ON) {
                 SetGatheredWalkerTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
+            }
         }
         ObjectNotice change;
         change.oldState = self->state;
@@ -84,8 +72,6 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
     }
 }
 
-// The patrol stop's notification handler: base handling, then a player of its animation reaching
-// its end (OBJECT_NOTIFY_ANIMATION_ENDED, whose message is the player) switches it OFF.
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -94,7 +80,6 @@ void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
     }
 }
 
-// Allocates a zeroed patrol stop group and installs its method table.
 PatrolStopGroup* CreatePatrolStopGroup(void)
 {
     PatrolStopGroup* group = (PatrolStopGroup*)AllocateZeroedFrontMemory(sizeof(PatrolStopGroup));
@@ -102,67 +87,75 @@ PatrolStopGroup* CreatePatrolStopGroup(void)
     return group;
 }
 
-// Appends an object to the group's list while it holds fewer than its 8.
-void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* value)
+void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* stop)
 {
     u32 count = self->count;
     if (count < PATROL_STOP_GROUP_CAPACITY) {
-        self->items[count] = value;
+        self->stops[count] = stop;
         self->count = count + 1;
     }
 }
 
-// Removes value from the list by moving the following items down one place and lowering the count;
-// does nothing when it is not in the list.
-void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value)
+static inline void MovePatrolStops(PatrolStop** dst, PatrolStop** src, s32 size)
+{
+    MoveMemory(dst, src, size);
+}
+
+void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* stop)
 {
     s32 i;
     for (i = 0; i < self->count; i++) {
-        if (self->items[i] == value) break;
+        if (self->stops[i] == stop) {
+            break;
+        }
     }
     if (i < self->count) {
-        MovePatrolStops(&self->items[i], &self->items[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
+        MovePatrolStops(&self->stops[i], &self->stops[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
         self->count--;
     }
 }
 
-// Queued by QueuePatrolStopGroupUpdate (each frame a guard spends in AGENT_STATE_PATROL_ACTION). When the
-// group is its squad's waiting group (GuardSquad::waitingStopGroupId) it does nothing until every
-// stop is READY, then turns them all ON together and clears the waiting group (whether guards ever
-// share such a group is not shown: only one-guard squads group their stops); otherwise each ON
-// stop without an animation that has been on longer than its duration goes back OFF.
-void UpdatePatrolStopGroup(PatrolStopGroup* group)
+// Starts the stops of a group a squad waits for once a guard has reached every one of them. Of other groups,
+// ends the stops that have lasted their time; those with an animation end with that.
+void UpdatePatrolStopGroup(PatrolStopGroup* self)
 {
-    group->scheduled = 0;
-    if (group->owner && group->owner->waitingStopGroupId != -1 && group->items[0]->groupId == group->owner->waitingStopGroupId) {
+    self->updateQueued = 0;
+    if (self->owner && self->owner->waitingStopGroupId != OBJECT_ID_NONE
+        && self->stops[0]->groupId == self->owner->waitingStopGroupId) {
         s32 i;
-        for (i = 0; i < group->count; i++) {
-            if (group->items[i]->state != PATROL_STOP_READY) break;
-        }
-        if (i >= group->count) {
-            for (i = 0; i < group->count; i++) {
-                SetPatrolStopState(group->items[i], PATROL_STOP_ON);
+        for (i = 0; i < self->count; i++) {
+            if (self->stops[i]->state != PATROL_STOP_READY) {
+                break;
             }
-            group->owner->waitingStopGroupId = -1;
+        }
+        if (i >= self->count) {
+            for (i = 0; i < self->count; i++) {
+                SetPatrolStopState(self->stops[i], PATROL_STOP_ON);
+            }
+            self->owner->waitingStopGroupId = OBJECT_ID_NONE;
         }
         return;
     }
-    for (s32 i = 0; i < group->count; i++) {
-        PatrolStop* item = group->items[i];
-        if (item->state != PATROL_STOP_ON) continue;
-        if (item->animation) continue;
-        f32 timeOn = g_gameClock.time - item->stateTime;
-        if (item->stateDuration < timeOn) {
-            SetPatrolStopState(item, PATROL_STOP_OFF);
+    for (s32 i = 0; i < self->count; i++) {
+        PatrolStop* stop = self->stops[i];
+        if (stop->state != PATROL_STOP_ON) {
+            continue;
+        }
+        if (stop->animation) {
+            continue;
+        }
+        f32 timeOn = g_gameClock.time - stop->stateTime;
+        if (stop->stateDuration < timeOn) {
+            SetPatrolStopState(stop, PATROL_STOP_OFF);
         }
     }
 }
 
-// Once per group, queues UpdatePatrolStopGroup on the current world.
+// Has the group updated once this frame, however many of its guards ask.
 void QueuePatrolStopGroupUpdate(PatrolStopGroup* self)
 {
-    if (self->scheduled == 0) {
-        self->scheduled = 1;
+    if (self->updateQueued == 0) {
+        self->updateQueued = 1;
         AppendQueuedCall(g_currentWorld, (void*)UpdatePatrolStopGroup, self, -1, 0);
     }
 }

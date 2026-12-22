@@ -1,17 +1,17 @@
 symbol	name	evidence
-func_00180F68	InitTurretVan	slot 0 of class 0x1A: base init InitPathFollower, then sets the time stamp at 0xBF4 to -10; the class is the Cooper Van's roof turret in A Hazardous Path [inference: a path follower (the race vehicles' class) Sly rides on a path, aiming a reticle under the Turrets invert option and firing with Square]
-func_00180F98	StartTurretVan	slot 16 of class 0x1A: resolves its links, creates the walker (CreateStateWalker) and sets mode 1
-func_00181078	ControlTurretVan	slot 0x134 of class 0x1A, the control slot ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its state walkers (SetStateWalkerTarget, TeleportStateWalker) and steers the walker's frame and the camera (SteerTurretVanReticle, BuildAxisAngleMatrix)
+func_00180F68	InitTurretVan	slot 0 of class 0x1A: base init InitVehicle, then sets the time stamp at 0xBF4 to -10; the class is the Cooper Van's roof turret in A Hazardous Path [inference: a vehicle (the race vehicles' class) Sly rides on a path, aiming a reticle under the Turrets invert option and firing with Square]
+func_00180F98	StartTurretVan	slot 16 of class 0x1A: resolves its links, creates its state walker (CreateStateWalker) and sets mode 1
+func_00181078	ControlTurretVan	slot 0x134 of class 0x1A, the control slot ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its state walkers (SetStateWalkerTarget, TeleportStateWalker) and turns the turret mount, the gun and Sly's body toward the reticle (SteerTurretVanReticle, BuildAxisAngleMatrix)
 func_00181448	UpdateTurretVan	slot 17 of class 0x1A: after the base update walks the contact list at 0xC04, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on the object at 0xBCC
 func_00181658	RecomputeTurretVan	original assembly: slot 0x58 of class 0x1A
-func_00181780	HandleTurretVanActivation	slot 0x130 of class 0x1A, the slot HandleSwitchedColliderActivation fills for 0x05: runs HandlePathFollowerActivation, then updates g_spinningSpriteElement through its slots by the activation
+func_00181780	HandleTurretVanActivation	slot 0x130 of class 0x1A, the slot HandleControllableActivation fills for 0x05: runs HandleVehicleActivation, then updates g_spinningSpriteElement through its slots by the activation
 func_00181818	ApplyTurretVanTint	slot 36 of class 0x1A: blends the base color with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to SetObjectTreeOutlineColor and runs ApplyPlacedObjectTransform
-func_00181A58	CaptureTurretVanTarget	slot 0x124 of class 0x1A: runs CapturePathFollowerPose and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
+func_00181A58	CaptureTurretVanTarget	slot 0x124 of class 0x1A: runs CaptureVehiclePose and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
 func_00181A98	IsTurretVanImmuneToHit	slot 0x13C of class 0x1A (as IsJetpackImmuneToHit for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and IsPadSelectFlagHeld does not hold for the world
-func_00181AE0	HasTurretVanAcceptedHit	slot 0x144 of class 0x1A: whether +0xBF0 is set
-func_00181AF0	FinishTurretVanHit	slot 0x150 of class 0x1A: runs FinishSwitchedCollider, then SetTurretVanMode with 1
+func_00181AE0	GetTurretVanHitPhase	slot 0x144 of class 0x1A: whether +0xBF0 is set
+func_00181AF0	FinishTurretVanHit	slot 0x150 of class 0x1A: runs FinishControllableHit, then SetTurretVanMode with 1
 func_00181B20	ThrowPlayerFromTurretVan	the callback ApplyHitToTurretVan gives the player: places it from g_turretVanThrowPoint through g_turretVanThrowApexHeight (ComputeColliderJumpVelocity), turns it to face the other way and sets state 4/0x2B (SetPlayerState)
 func_00181BC8	ApplyHitToTurretVan	slot 0x140 of class 0x1A: unless its slot 79 refuses, sets +0xBF0 when HasLuckyCharm holds; without one and with a player, takes the player over (state 2/2, mode 3, ThrowPlayerFromTurretVan as its callback), else mode 2; then sends itself message 0x17
-func_00181D28	HandleTurretVanNotification	slot 13 of class 0x1A: on message 0x13 from the walker target's source sets the flag at 0xC00 for 0x15E and clears it for 0x15F, then the base handler
+func_00181D28	HandleTurretVanNotification	slot 13 of class 0x1A: on message 0x13 from its state walker's player sets the flag at 0xC00 for 0x15E and clears it for 0x15F, then the base handler
 func_00181D88	ExtractTurretVanContacts	slot 63 (collectContacts) of class 0x1A: ExtractContactsByPartMode on its sub-record at 0xC04
 func_00181DA8	SetTurretVanMode	changes the mode word at 0xBB0 and drives its walker with SetStateWalkerTarget (0x35E, 0x35F) or TeleportStateWalker (0x361, 0x362)

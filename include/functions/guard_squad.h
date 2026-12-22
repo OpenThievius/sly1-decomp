@@ -26,14 +26,17 @@ s32 ChooseGuardSquadState(GuardSquad* self);
 s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self);
 s32 AreGuardSquadMembersDoneSearching(GuardSquad* self);
 void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm);
-void SetGuardSquadAlarmStates(GuardSquad* self, s32 mode);
+void SetGuardSquadAlarmStates(GuardSquad* self, s32 message);
 void SetGuardSquadState(GuardSquad* self, s32 newState);
 void AssignGuardSquadSearchSpots(GuardSquad* self);
-extern f32 g_guardSearchTimeRange[];
-extern f32 g_guardAlertReactDelayRange[];
-extern f32 g_guardLoseTargetDelayRange[];
-extern float g_guardSquadSearchSpacing[];
-extern float g_guardSquadSearchAngleJitter[];
-extern f32 g_guardSquadSearchRadiusScale[];
+
+#include <value_range.h>
+
+extern ValueRange g_guardSearchTimeRange;
+extern ValueRange g_guardAlertReactDelayRange;
+extern ValueRange g_guardLoseTargetDelayRange;
+extern f32 g_guardSquadSearchSpacing[];
+extern ValueRange g_guardSquadSearchAngleJitter;
+extern ValueRange g_guardSquadSearchRadiusScale[];
 
 #endif

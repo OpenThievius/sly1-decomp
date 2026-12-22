@@ -826,7 +826,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     note.object = self;
     note.before = self->worldPos;
     // A camera-followed collider (flag 45) that jumps more than 10 units makes the camera cut.
-    if ((self->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) != 0) {
+    if ((self->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) != 0) {
         if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos)))) > 10.0f) {
             Camera* cam = g_camera;
             cam->currentTarget = NULL;
@@ -1277,7 +1277,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     Vec4 point;
     Vec4 normal;
     f32 gains[3];
-    f32 depth = MeasureLiquidImmersion(other, (TurningCollider*)self, &point, &normal);
+    f32 depth = MeasureLiquidImmersion(other, (Character*)self, &point, &normal);
     if (depth < 0.0001f) {
         return;
     }
@@ -1361,8 +1361,8 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     // collider's sound.
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
         SpawnSurfaceContactEffects(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
-    } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-        StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
+    } else if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
+        StopSoundRecord(((Controllable*)self)->splashSound, 0);
     }
 }
 
@@ -1606,14 +1606,14 @@ void SetColliderKindContactsDropped(Collider* self, s32 value)
 }
 
 // Works out which collider handles this one's contacts: itself when its class has a contact method
-// (computeContactValue, resolveContact, clampContactLimit or handleContact), otherwise its parent's
+// (computeContactMaterial, resolveContact, clampContactLimit or handleContact), otherwise its parent's
 // handler (none for a body); then does the same for its collider children. Runs at set-up and on a
 // change of parent.
 void ResolveContactHandler(Collider* self)
 {
     ListFrame frame;
     const ColliderDescriptor* desc = self->descriptor();
-    if (desc->handleContact || desc->computeContactValue || desc->resolveContact) {
+    if (desc->handleContact || desc->computeContactMaterial || desc->resolveContact) {
         self->handler = self;
     } else if (desc->clampContactLimit) {
         self->handler = self;
@@ -1633,7 +1633,7 @@ void ResolveContactHandler(Collider* self)
 }
 
 // Walks from part up through each contact handler and its parent until one whose class fills the
-// method at slotOffset bytes into its descriptor (one of the contact methods, computeContactValue
+// method at slotOffset bytes into its descriptor (one of the contact methods, computeContactMaterial
 // to handleContact), and gives that handler; 0 if none does.
 Collider* FindHandlerForSlot(Collider* part, s32 slotOffset)
 {

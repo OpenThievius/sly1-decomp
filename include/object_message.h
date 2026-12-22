@@ -15,7 +15,7 @@ struct PatrolStop;      // patrol_stop.h
 
 // The three words of the notifications that name a sender and a second object or a value: the
 // third parameter of the notification handler (HandlePlacedObjectNotification,
-// HandleSwitchedColliderNotification, HandleAgentNotification and their overrides) for these
+// HandleControllableNotification, HandleAgentNotification and their overrides) for these
 // kinds, with what each word holds:
 //   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume (source) and the collider that got in
 //     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);

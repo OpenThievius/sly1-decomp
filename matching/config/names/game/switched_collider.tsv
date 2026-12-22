@@ -1,34 +1,34 @@
 symbol	name	evidence
-func_001921A8	InitSwitchedCollider	slot 0 of class 0x05: runs InitCollider, stores itself at 0x598, sets 0x580 to 1 and switches on through SetSwitchedColliderEnabled
-func_001921E8	CopySwitchedCollider	slot 9 of class 0x05: runs CopyCollider and, if not yet on (0x550), sets it and switches on through SetSwitchedColliderEnabled
-func_00192230	HandleSwitchedColliderNotification	slot 13 of class 0x05: after the base HandlePlacedObjectNotification, kind 0xB hands the object at 0x574 to StopSoundRecord and kind 0x10 clears the matching entry of the list at 0x5AC
-func_001922E8	HandleSwitchedColliderActivation	table offset 0x130 of class 5, the call ActivateSwitchedColliderIndex makes with 1 or 0: for 1 copies worldPos to v560 and calls PushCameraController; for 0 calls RemoveCameraControllers for each of 1 to 6
-func_00192380	CaptureSwitchedColliderPose	slot 69 (+0x124) of class 0x05, the slot CaptureTurretVanTarget fills: CaptureColliderPose, then, unless +0x554 is set or the camera has a record at +0x224, eases the output's +0x18 from +0x568 towards the height +0x148 (ApproachValueWithRamp)
-func_00192410	IsSwitchedColliderCameraFree	slot 74 (+0x138) of class 0x05, the slot IsPlayerCameraFree fills for 0x07: returns 1
-func_00192418	ActivateSwitchedColliderUnlessActive	calls ActivateSwitchedCollider for the object unless it is already the one GetActiveSwitchedCollider returns
-func_00192450	IsSwitchedColliderImmuneToHit	class 5 at table offset 0x13C, where IsAgentImmuneToHit sits in class 8: returns 1 when g_buttonCodeFlags bit 0 is set or IsPadSelectFlagHeld of the world is nonzero, else 0
-func_00192488	ApplyHitToSwitchedCollider	slot 76 (+0x140) of class 0x05, the slot ApplyHitToJetpack and ApplyHitToTurretVan fill: returns 0
-func_00192490	HasSwitchedColliderAcceptedRequest	slot 77 (+0x144) of class 0x05, the slot HasJetpackAcceptedHit and HasTurretVanAcceptedHit fill: returns 0
-func_00192498	StoreSwitchedColliderAccepted	stores through the pointer what the collider's slot 77 (HasSwitchedColliderAcceptedRequest and its overrides) returns
-func_001924C8	StartSwitchedColliderEffect	slot 78 of class 0x05: for mode 0 creates effect 0x1A at the other object's position, keeps it at 0x5AC, sets its range from clip 0x13F and its gravity, then calls slot 0x4F with 1; for mode 1 calls slot 0x4F with 2
-func_001925C0	SetSwitchedColliderMode	slot 79 (+0x14C) of class 0x05: stores a new mode at +0x600 and, entering mode 1 or 3, clears the vector at +0x5E0
-func_001925F0	GetActiveSwitchedCollider	returns the entry of g_switchedColliders at the active index g_activeSwitchedCollider, or 0 when the index is negative
-func_00192620	GetCurrentSwitchedCollider	returns the active collider, else the object at g_player when its f550 is nonzero, else the first entry of the array g_switchedColliders
-func_00192688	FindSwitchedColliderIndex	returns the index of the key in the g_switchedColliders array of g_switchedColliderCount entries, or -1
-func_001926D0	AddToSwitchedColliderList	appends a SwitchedCollider with f550 set, no parent and not yet listed to the 16-entry array g_switchedColliders (class id 5 may take slot 0 when the array is full and there is no player)
-func_00192780	RemoveFromSwitchedColliderList	finds the collider in g_switchedColliders, deactivates it with ActivateSwitchedColliderIndex(-1) if it was active, shifts the later entries down and fixes the active index and the count
-func_00192820	RegisterSwitchedCollider	slot 6 of class 0x05: runs RegisterCollider then AddToSwitchedColliderList
-func_00192850	UnregisterSwitchedCollider	slot 7 of class 0x05: runs UnregisterCollider then RemoveFromSwitchedColliderList
-func_00192880	ActivateSwitchedColliderIndex	makes index the active one of g_switchedColliders: clears bit 45 of the old one's flags and calls its slot 76 with (0, new), sets bit 45 of the new one and calls its slot 76 with (1, old)
-func_00192990	SetSwitchedColliderEnabled	stores value in f550 and adds the collider to the list when it is nonzero, removes it when it is zero
-func_001929D0	ActivateSwitchedCollider	calls ActivateSwitchedColliderIndex with the index FindSwitchedColliderIndex gives for the object
-func_001929F8	GetActiveSwitchedColliderData	returns the block at +0x580 of GetActiveSwitchedCollider's object, or the default block g_defaultSwitchedColliderData when none is active
-func_00192A28	GetSwitchedColliderInteractFlags	slot 81 (+0x154) of class 0x05, the slot GetPlayerInteractFlags fills for 0x07: sets both flags of the output to 1
-func_00192A38	ShowSequenceOnBinocucomScreen	slot 82 (receiveNode) of the switched colliders: stores the step sequence as the Binocucom screen's sequence and pushes the screen onto the element stack, which shows its text
-func_00192A70	HandleStepSequenceSkipButtons	unless the base camera controller is on top, L1 or R1 (0xC) skips the remaining steps (SkipRemainingSteps) of the running g_activeStepSequence when it was played before and is not buttonSkipBlocked, else sets g_replayPromptSequence to SEQUENCE_STATE_WAITING (a replay); then clears those buttons with ClearPadPressedBits. ControlPathFollower, ControlHoverBlaster, ControlJetpack and ControlHackingAvatar call it
-func_00192B58	UpdateSwitchedCollider	slot 17 of class 0x05: runs the base update, then of the three objects at 0x588 starts (slot 6) the one picked by the clamped counter at g_saveData+0x19E4 and stops (slot 7) the others
-func_00192C58	FinishSwitchedCollider	slot 80 (+0x150) of class 0x05, the slot FinishJetpackHit and FinishTurretVanHit run first: unless bit 2 of g_buttonCodeFlags is set lowers the save's count at +0x19E4 (not below 0); then places its object +0x604 at +0x584's position with its rotation made upright (RotateMatrixUpright, slots 29 to 33) and starts the animation 0x18C on it (CreateAnimationPlayerWithoutPresetTargets), or without one spawns its effect at that position (SpawnEffectsAt)
-func_00192DD0	EmitSwitchedColliderTrailPoints	when the world's sink at +0x1D5C exists, takes the segment from its last point (+0x5E0) to an attached object at +0x59C or the segments of its trail nodes and sends a kind 4 message with a point every 5 units along it to the sink, then keeps the last end point at +0x5E0
-func_001930B0	GetSwitchedColliderTarget	slot 83 (+0x15C) of class 0x05, the slot GetTurretTarget fills: returns the collider itself
-func_001930B8	ConstructSwitchedColliderDefaults	the file's static initializer: on the construction pass builds the default data block g_defaultSwitchedColliderData (returned by GetActiveSwitchedColliderData when none is active) and g_switchedEffectBlock as zeroed 0x80-byte blocks with their own values
-func_001931F0	ConstructSwitchedColliderDefaultsAtStartup	the file's _GLOBAL_$I$: returns ConstructSwitchedColliderDefaults(1, 0xFFFF); entry of the startup init list g_constructorList
+func_001921A8	InitControllable	slot 0 of class 0x05: runs InitCollider, stores itself at 0x598, sets 0x580 to 1 and switches on through SetControllableEnabled
+func_001921E8	CopyControllable	slot 9 of class 0x05: runs CopyCollider and, if not yet on (0x550), sets it and switches on through SetControllableEnabled
+func_00192230	HandleControllableNotification	slot 13 of class 0x05: after the base HandlePlacedObjectNotification, kind 0xB hands the object at 0x574 to StopSoundRecord and kind 0x10 clears the matching entry of the list at 0x5AC
+func_001922E8	HandleControllableActivation	table offset 0x130 of class 5, the call ActivateControllableByIndex makes with 1 or 0: for 1 copies worldPos to v560 and calls PushCameraController; for 0 calls RemoveCameraControllers for each of 1 to 6
+func_00192380	CaptureControllablePose	slot 69 (+0x124) of class 0x05, the slot CaptureTurretVanTarget fills: CaptureColliderPose, then, unless +0x554 is set or the camera has a record at +0x224, eases the output's +0x18 from +0x568 towards the height +0x148 (ApproachValueWithRamp)
+func_00192410	IsControllableCameraFree	slot 74 (+0x138) of class 0x05, the slot IsPlayerCameraFree fills for 0x07: returns 1
+func_00192418	ActivateControllableUnlessActive	calls ActivateControllable for the object unless it is already the one GetActiveControllable returns
+func_00192450	IsControllableImmuneToHit	class 5 at table offset 0x13C, where IsAgentImmuneToHit sits in class 8: returns 1 when g_buttonCodeFlags bit 0 is set or IsPadSelectFlagHeld of the world is nonzero, else 0
+func_00192488	ApplyHitToControllable	slot 76 (+0x140) of class 0x05, the slot ApplyHitToJetpack and ApplyHitToTurretVan fill: returns 0
+func_00192490	GetControllableHitPhase	slot 77 (+0x144) of class 0x05, the slot GetJetpackHitPhase and GetTurretVanHitPhase fill: returns 0
+func_00192498	StoreControllableHitPhase	stores through the pointer what the collider's slot 77 (GetControllableHitPhase and its overrides) returns
+func_001924C8	StartControllableKeyScene	slot 78 of class 0x05: for mode 0 creates effect 0x1A at the other object's position, keeps it at 0x5AC, sets its range from clip 0x13F and its gravity, then calls slot 0x4F with 1; for mode 1 calls slot 0x4F with 2
+func_001925C0	SetControllableKeySceneMode	slot 79 (+0x14C) of class 0x05: stores a new mode at +0x600 and, entering mode 1 or 3, clears the vector at +0x5E0
+func_001925F0	GetActiveControllable	returns the entry of g_controllables at the active index g_activeControllableIndex, or 0 when the index is negative
+func_00192620	GetCurrentControllable	returns the active collider, else the object at g_player when its f550 is nonzero, else the first entry of the array g_controllables
+func_00192688	FindControllableIndex	returns the index of the key in the g_controllables array of g_controllableCount entries, or -1
+func_001926D0	AddToControllableList	appends a Controllable with f550 set, no parent and not yet listed to the 16-entry array g_controllables (class id 5 may take slot 0 when the array is full and there is no player)
+func_00192780	RemoveFromControllableList	finds the collider in g_controllables, deactivates it with ActivateControllableByIndex(-1) if it was active, shifts the later entries down and fixes the active index and the count
+func_00192820	RegisterControllable	slot 6 of class 0x05: runs RegisterCollider then AddToControllableList
+func_00192850	UnregisterControllable	slot 7 of class 0x05: runs UnregisterCollider then RemoveFromControllableList
+func_00192880	ActivateControllableByIndex	makes index the active one of g_controllables: clears bit 45 of the old one's flags and calls its slot 76 with (0, new), sets bit 45 of the new one and calls its slot 76 with (1, old)
+func_00192990	SetControllableEnabled	stores value in f550 and adds the collider to the list when it is nonzero, removes it when it is zero
+func_001929D0	ActivateControllable	calls ActivateControllableByIndex with the index FindControllableIndex gives for the object
+func_001929F8	GetActivePickupCollector	returns the block at +0x580 of GetActiveControllable's object, or the default block g_defaultPickupCollector when none is active
+func_00192A28	GetControllableSequencePermissions	slot 81 (+0x154) of class 0x05, the slot GetPlayerSequencePermissions fills for 0x07: sets both flags of the output to 1
+func_00192A38	ShowSequenceOnBinocucomScreen	slot 82 (showSequence) of the controllables: stores the step sequence as the Binocucom screen's sequence and pushes the screen onto the element stack, which shows its text
+func_00192A70	HandleStepSequenceSkipButtons	unless the base camera controller is on top, L1 or R1 (0xC) skips the remaining steps (SkipRemainingSteps) of the running g_activeStepSequence when it was played before and is not buttonSkipBlocked, else sets g_replayPromptSequence to SEQUENCE_STATE_WAITING (a replay); then clears those buttons with ClearPadPressedBits. ControlVehicle, ControlHoverBlaster, ControlJetpack and ControlHackingAvatar call it
+func_00192B58	UpdateControllable	slot 17 of class 0x05: runs the base update, then of the three objects at 0x588 starts (slot 6) the one picked by the clamped counter at g_saveData+0x19E4 and stops (slot 7) the others
+func_00192C58	FinishControllableHit	slot 80 (+0x150) of class 0x05, the slot FinishJetpackHit and FinishTurretVanHit run first: unless bit 2 of g_buttonCodeFlags is set lowers the save's count at +0x19E4 (not below 0); then places its object +0x604 at +0x584's position with its rotation made upright (RotateMatrixUpright, slots 29 to 33) and starts the animation 0x18C on it (CreateAnimationPlayerWithoutPresetTargets), or without one spawns its effect at that position (SpawnEffectsAt)
+func_00192DD0	EmitControllableKeyTrail	when the world's sink at +0x1D5C exists, takes the segment from its last point (+0x5E0) to an attached object at +0x59C or the segments of its trail nodes and sends a kind 4 message with a point every 5 units along it to the sink, then keeps the last end point at +0x5E0
+func_001930B0	GetControllableEnemyTarget	slot 83 (+0x15C) of class 0x05, the slot GetTurretEnemyTarget fills: returns the collider itself
+func_001930B8	ConstructControllableDefaults	the file's static initializer: on the construction pass builds the default data block g_defaultPickupCollector (returned by GetActivePickupCollector when none is active) and g_lostCharmSpawnData as zeroed 0x80-byte blocks with their own values
+func_001931F0	ConstructControllableDefaultsAtStartup	the file's _GLOBAL_$I$: returns ConstructControllableDefaults(1, 0xFFFF); entry of the startup init list g_constructorList

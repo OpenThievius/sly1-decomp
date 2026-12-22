@@ -18,7 +18,7 @@ struct HitRequest {
     s32 kind;               // the HitKind (hit_kind.h)
     PlacedObject* source;   // the sender
     void* context;          // the callback's first argument, of the kind the callback takes: the sender, which
-                            //       InitHitRequest stores (LaunchObjectWithAgentVelocity, ApplyExplosiveKnockback,
+                            //       InitHitRequest stores (LaunchObjectHitByAgent, ApplyExplosiveKnockback,
                             //       ThrowPlayerFromTurretVan, ThrowPlayerFromHoverBlaster,
                             //       ContinueMzRubyDodgeColliderRequest, LaunchObjectFromDart, and
                             //       PushRequesterAwayFromSender with SendHackingAvatarRequest's requester), or the

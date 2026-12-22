@@ -8,13 +8,13 @@
 
 struct Chicken;
 struct ChickenHuntAgent;
-struct SinCosPair;
+struct HeadingDirection;
 
 void RegisterChickenHuntAgent(ChickenHuntAgent* self);
 void UnregisterChickenHuntAgent(ChickenHuntAgent* self);
-void CopyChickenHuntAgent(ChickenHuntAgent* self, void* other);
+void CopyChickenHuntAgent(ChickenHuntAgent* self, ChickenHuntAgent* source);
 void InitChicken(Chicken* self);
 void StartChicken(Chicken* self);
-void SetSinCosPair(f32 angle, SinCosPair* self);
+void SetHeadingDirection(f32 heading, HeadingDirection* out);
 
 #endif

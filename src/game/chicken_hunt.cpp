@@ -94,9 +94,9 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
             f32 clearFraction;
             Vec4 bestProbe;
             Vec4 probe;
-            SinCosPair dir;
+            HeadingDirection dir;
             for (s32 i = 0; i < CHICKEN_FLEE_HEADINGS; i++) {
-                SetSinCosPair(angle, &dir);
+                SetHeadingDirection(angle, &dir);
                 f32 score = 0.0f;
                 Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
                 // A wall within the first three quarters of the probe costs up to 4, the closer the more
@@ -285,7 +285,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 next = ChooseAgentState(self);
     if (next == AGENT_STATE_DEFEATED) return next;
-    SwitchedCollider* player = GetActiveSwitchedCollider();
+    Controllable* player = GetActiveControllable();
     if (player && IsContactBetweenParts(self, player)) {
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
@@ -317,8 +317,8 @@ s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
 {
     if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) return 1;
     if (HandleAgentObjectEvent(self, ev) == 0) return 0;
-    SwitchedCollider* player = GetActiveSwitchedCollider();
-    SwitchedCollider* source = (SwitchedCollider*)ev->source;
+    Controllable* player = GetActiveControllable();
+    Controllable* source = (Controllable*)ev->source;
     if (source == player) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
@@ -481,7 +481,7 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
         if (self->nextChickenTime < g_gameClock.time) {
             ReleaseChickenAtRandomSpawn(self);
         }
-        SwitchedCollider* player = GetActiveSwitchedCollider();
+        Controllable* player = GetActiveControllable();
         player->descriptor()->getHitPhase(player);
     }
 }
@@ -549,7 +549,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         if (!self->bombRoosterPool->chosenObject) {
             return;
         }
-        player = GetActiveSwitchedCollider();
+        player = GetActiveControllable();
         best = -1;
         bestDist = 0.0f;
         pass = 0;
@@ -683,7 +683,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         s32 targetKey;
         GetStateWalkerCurrentKey(self->stageWalker, &currentKey);
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
-        SwitchedCollider* player = GetActiveSwitchedCollider();
+        Controllable* player = GetActiveControllable();
         s32 hitPhase = player->descriptor()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);

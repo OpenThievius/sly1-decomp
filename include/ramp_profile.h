@@ -11,7 +11,7 @@
 // The ramp itself, all ApproachValueWithRamp reads, and so what it, ApproachAngleWithRamp,
 // ApproachPointWithRamp and ApproachRotationWithRamp take (a RampProfile passes its `ramp`): kept
 // in 12 bytes by the three-float ramps of .data, and copied whole where a caller keeps a ramp of its
-// own (TurningCollider's sink, rest and turn ramps and their defaults, the Binocucom's aim ramps,
+// own (Character's sink, rest and turn ramps and their defaults, the Binocucom's aim ramps,
 // the submarine's turn).
 struct RampProfileHead {
     f32 maxSpeed;

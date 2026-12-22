@@ -17,8 +17,8 @@ struct TransformObject;
 
 void InitHookSpot(HookSpot* self);
 void LoadHookSpot(TransformObject* self, BufferedStream* stream);
-void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads);
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* quads);
+void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* transform);
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* transform);
 void SolveTwoBoneChain(PlacedObject* self);
 extern const f32 g_unusedChainLimitLow;
 extern const f32 g_unusedChainLimitHigh;

@@ -525,7 +525,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &measure[0], &measure[1]);
-        if (spot->parent && spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
+        if (spot->parent && spot->parent->root->desc->flags & CLASS_FLAG_CONTROLLABLE) {
             measure[1] += g_aimHitDistanceBias;
         }
         if (measure[1] < bestDist) {

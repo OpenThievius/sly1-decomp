@@ -62,7 +62,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_CLIMB_TURN = 27,
     // PLAYER_STATE_KEY_SCENE
     PLAYER_SUBSTATE_KEY_COLLECTED = 28,
-    PLAYER_SUBSTATE_KEY_EFFECT = 29,        // StartPlayerEffect's mode 1, played like KEY_COLLECTED
+    PLAYER_SUBSTATE_KEY_EFFECT = 29,        // StartPlayerKeyScene's mode 1, played like KEY_COLLECTED
     PLAYER_SUBSTATE_KEY_UNLOCK = 30,
     // PLAYER_STATE_DIVE
     PLAYER_SUBSTATE_DIVE = 31,

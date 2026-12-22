@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A vector scaled through the script machine's quadword helpers (script_builtins.cpp).
+// A vector times a scalar, for code without the vector unit.
 #ifndef SCALED_QUADWORD_H
 #define SCALED_QUADWORD_H
 
@@ -9,7 +9,7 @@
 
 typedef int Quadword __attribute__((mode(TI)));
 
-// scale times the vector at source, into dst (the quadword helpers' product).
+// Stores scale times the vector at source in dst.
 inline void StoreScaledQuadword(void* dst, f32 scale, void* source)
 {
     Quadword scaleQuad;

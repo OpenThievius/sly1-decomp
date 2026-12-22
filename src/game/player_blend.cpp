@@ -37,7 +37,7 @@ s32 g_sixBlendKeyOffsets[] = {offsetof(PlayerBlendItem, timeAtFirstKey), offseto
 // FillOuterProductTable): for each item it reads the animation's motion over its duration (a
 // velocity vector) and the midpoint of two key positions, builds the blend, clears the curve
 // fields of its entries and sets the item weights. Gives the blend in *out.
-void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimation** out)
+void CreateSixEntryBlend(Character* self, PlayerBlendItem* items, BlendAnimation** out)
 {
     Vec4 startPos;
     Vec4 endPos;
@@ -121,7 +121,7 @@ void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, BlendKeyRange* rang
 }
 // The probe vertex's place at two blend factors of a pair of blend entries: the entries'
 // velocities and key midpoints blended by the factors, carried into the player's heading frame.
-void InterpolateBlendEntryPosition(TurningCollider* self, PlayerBlendItem* entries, f32 a, f32 b, s32 i, s32 j, Vec4* outPos)
+void InterpolateBlendEntryPosition(Character* self, PlayerBlendItem* entries, f32 a, f32 b, s32 i, s32 j, Vec4* outPos)
 {
     PlayerBlendItem* first = &(entries)[i];
     PlayerBlendItem* second = &(entries)[j];
@@ -212,7 +212,7 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
 // and, when any weight changed, sets them and the player's heading velocity.
-void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend, AnimationPlayer* player)
+void UpdateSixEntryBlendWeights(Character* self, PlayerBlendItem* items, BlendAnimation* blend, AnimationPlayer* player)
 {
     f32 columnWeight;
     f32 lastRowWeight;
@@ -289,7 +289,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
 // (ApplyPlayerDefaultSteering then turns the body toward it), and the speed is that of the two
 // clips' own motion mixed by how far the stick is pushed [inference: a walk clip and a run clip],
 // with no speed constant of its own.
-void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend)
+void SetPlayerBlendWeights(f32 heading, f32 amount, Character* self, PlayerBlendItem* items, BlendAnimation* blend)
 {
     self->heading = heading;
     if (!items[1].anim) {
@@ -310,7 +310,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
 // Builds the combined animation blend of the eight entries: for each it works out the entry's
 // velocity vector (from the animation's motion over its duration or from the key object) and then
 // sets the weights, with slot 6 starting at 1.0. Gives the blend in *out.
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimation** out)
+void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** out)
 {
     Vec4 here;
     Vec4 there;

@@ -10,14 +10,15 @@ struct Decoy;
 struct ObjectEvent;
 struct ObjectNotice;
 struct PadRecord;
+struct PlacedObject;
 struct Player;
 
 void SelectPowerUp(s32 powerUp);
 void UpdatePowerUps(Player* self, PadRecord* pad);
-s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
+s32 FindNextUsablePowerUp(PadRecord* pad, s32 start, s32 count, s32* rewards);
 void SetStunActive(Player* self, s32 active);
 void StartDecoy(Decoy* self);
-void TakeDecoyHit(Decoy* self, void* hitter, s32 forced);
+void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced);
 void UpdateDecoy(Decoy* self, f32 dt);
 void StepDecoy(Decoy* self, f32 dt);
 void CollectDecoyContacts(Decoy* self);
@@ -25,6 +26,7 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev);
 void ComputeDecoyWorldFrame(Decoy* self);
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
 
+#include <object_link.h>
 #include <ramp_profile.h>
 
 extern s32 g_powerUpRewards[];
@@ -35,8 +37,8 @@ extern const char* g_powerUpLabels[];
 #endif
 extern s32 g_selectedPowerUp;
 extern RampProfileHead g_fastTimeRamp;
-extern float g_fastTimeScale;
-extern float g_slowTimeScale[];
-extern s32 g_decoyLinkIds[];
+extern f32 g_fastTimeScale;
+extern f32 g_slowTimeScale[];
+extern ObjectLink g_decoyLinks[];
 
 #endif

@@ -98,8 +98,8 @@ Vec4 GetCameraControllerTargetPoint(TargetCameraController* self)
     Vec4 r;
     if (self->anchorObject) {
         ConvertPositionToWorld(self->anchorObject, &r);
-    } else if (GetActiveSwitchedCollider()) {
-        r = GetActiveSwitchedCollider()->worldPos;
+    } else if (GetActiveControllable()) {
+        r = GetActiveControllable()->worldPos;
         r.z += g_cameraTargetHeight;
     } else {
         r = g_camera->position;
@@ -379,7 +379,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW: {
         f32 stickX = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
         f32 stickY = ClampToMagnitude(pad->stickY, 1.0f);
-        if (g_player && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+        if (g_player && g_player == GetActiveControllable() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             stickY = 0.0f;
             stickX = 0.0f;
         }
@@ -430,10 +430,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         screenOffsetY = 0.0f;
         Vec4 pt;
         pt = GetCameraControllerTargetPoint(self);
-        Turret* coll = (Turret*)GetActiveSwitchedCollider();
+        Turret* coll = (Turret*)GetActiveControllable();
         Mat3 basis;
         Vec4 dir;
-        if (coll->lookFromKeptObject != 0) {
+        if (coll->looksAtFramedObject != 0) {
             Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(self->keptObject->worldPos), Vu0::Vec::Of(pt)).q;
         } else {
             Vec4 screen;
@@ -467,8 +467,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         orbitStiffness = 20.0f;
         orbitDamping = -7.0f;
         blend = 0.0f;
-        f32 dy = ClampToRange((ValueRange*)&coll->yawMin, WrapAngle(yaw - coll->baseYaw));
-        f32 dp = ClampToRange((ValueRange*)&coll->pitchMin, WrapAngle(pitch - coll->basePitch));
+        f32 dy = ClampToRange(&coll->yawRange, WrapAngle(yaw - coll->baseYaw));
+        f32 dp = ClampToRange(&coll->pitchRange, WrapAngle(pitch - coll->basePitch));
         self->yaw = WrapAngle(coll->baseYaw + dy);
         self->pitch = WrapAngle(coll->basePitch + dp);
         eye = GetTargetCameraControllerEyePoint(self);

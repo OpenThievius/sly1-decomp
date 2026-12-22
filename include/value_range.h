@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A value range, two floats: IsInsideRange says whether a value is inside it, IsInsideAnyRange asks
-// it of each range of an array, ClampToRange and the methods below clamp a value to it.
-//
-// Ranges sit at Agent::attackRange, in g_lateralOffsetRange, g_unitRange (the clamp of the
-// g_currentLevel record's word 0x10, assist_controller.cpp) and eight times in PadRecord
-// (pad_record.h).
+// A range of values, from lo to hi. IsInsideRange and IsInsideAnyRange test a value against one.
 #ifndef VALUE_RANGE_H
 #define VALUE_RANGE_H
 
@@ -13,51 +8,54 @@
 struct ValueRange {
     f32 lo;
     f32 hi;
-    // v held within the range.
+
+    // Clamp, Limit and Bound: v held within the range.
     f32 Clamp(f32 v)
     {
         f32 l = lo;
         f32 h = hi;
-        if (v < l)
+        if (v < l) {
             v = l;
-        else if (h < v)
+        } else if (h < v) {
             v = h;
+        }
         return v;
     }
 
-    // v held within the range, as a result of its own.
     f32 Limit(f32 v) const
     {
         f32 l = lo;
         f32 h = hi;
         f32 r;
-        if (v < l)
+        if (v < l) {
             r = l;
-        else if (h < v)
+        } else if (h < v) {
             r = h;
-        else
+        } else {
             r = v;
+        }
         return r;
     }
 
-    // v held within the range: an end as soon as v passes it.
     f32 Bound(f32 v)
     {
-        if (v < lo)
+        if (v < lo) {
             return lo;
-        if (hi < v)
+        }
+        if (hi < v) {
             return hi;
+        }
         return v;
     }
 
-    // Sets the range to the weighted sum of two ranges, end by end (ResetPathFollower).
+    // Sets the range to the weighted sum of two others.
     void Blend(f32 firstWeight, const ValueRange& first, f32 secondWeight, const ValueRange& second)
     {
         lo = firstWeight * first.lo + secondWeight * second.lo;
         hi = firstWeight * first.hi + secondWeight * second.hi;
     }
 
-    // A random value in the range (RandomFloatInRange).
+    // A random value in the range.
     f32 Random() const;
 };
 

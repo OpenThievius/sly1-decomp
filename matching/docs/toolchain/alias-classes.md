@@ -136,7 +136,7 @@ slot that the axis of MatrixToAxisAngle reuses (80(sp)); the near miss differs o
   register, so in sched1's order the weight's slot store comes after the vmulx: local-alloc then
   ranks row 1 before the weight (the weight lives longer) and the product does not tie to it.
   After the call before them, the memory unit issues row 0, row 1, row 2, v (priority 30) and
-  then one of the loads of `self->aimPart`, `followPart`, `followAttachment` (26, 26, 25) or the slot store per
+  then one of the loads of `self->aimPart`, `riderBody`, `riderAttachment` (26, 26, 25) or the slot store per
   cycle; the vmulx issues two cycles after row 2. The store (weight 0 or -1) beats an equal
   load (+1), so it must rank below all three: priority 24 or less. Its priority is 26 because
   the loads of the `parent` fields passed to TransformDirectionBetweenFrames (`lw a0, 24(v1)`,
@@ -336,7 +336,7 @@ ApplyPoseSourcePosition matched from 35 differing lines with three changes (2026
 Read from alias.c, function.c, integrate.c, reorg.c and resource.c and the `-dS`
 dumps (2026-11-08, still a near miss):
 
-- **What retail shows.** In AdvancePathFollowerAlongPath the two weights of `lo = pos + dir *
+- **What retail shows.** In ChooseVehicleSideOffset the two weights of `lo = pos + dir *
   range.lo; hi = pos + dir * range.hi;` share the slot at 0x120, and the call after them takes
   `self->f848->curve`. Retail loads f848 between the sums, stores the lo weight after the three
   result stores, then loads `->curve` (`lw a0, 52(v0)`) and stores the hi weight last, in the
@@ -2493,7 +2493,7 @@ match retail except the slots of its two distance floats:
 
 - **Landed with ScopeMarker (2026-11-10).** Approved by the maintainer as above
   (func_001DC4D0): UpdateChickenFleeGoal declares `ScopeMarker scope;` right after `hits`
-  and matches; SetSinCosPair's prototype is `(f32 value, SinCosPair* self)`, since its caller's
+  and matches; SetHeadingDirection's prototype is `(f32 value, HeadingDirection* self)`, since its caller's
   argument moves follow the parameter order. GatherObjectsWithId (func_0015A198) has the same
   slot at 0x10 below its address-taken count, min and id and matches with the object among its
   function-scope locals, its two mark walks sharing one `p`, and `flags & 0x200` tested at the
@@ -2796,7 +2796,7 @@ near miss's notes had stopped.
   two weights are `Vu0::ScalarAt(D_x)` (retail's `lw` into a GPR for the qmtc2), the steer calls
   take `&q60` directly (one pseudo, set into a4 and copied to s3 as retail does; a `Vec4* c`
   variable set s3 first), and StepCollider takes the step `t` it reads in $f12.
-- **func_001D9AC8 (ProcessPathFollowerContacts): `Vu0::ScalarAtCall` in a loop.** The two
+- **func_001D9AC8 (PushVehicleContacts): `Vu0::ScalarAtCall` in a loop.** The two
   weights were `Slot k; Q(k) = FromFloat(D_x)` (lwc1 and mfc1, 12 bytes longer). ScalarAt's
   reference hoisted both `lui`s out of the loop into saved registers (s6, s7); the by-value
   ScalarAtCall keeps `lui; lw` at the use, and the two slot stores land as retail's.
@@ -3471,7 +3471,7 @@ The triangle animator's cursor update went from 22 differing words to 14 (2026-1
 
 ### A pointer assigned in two loops loses its base: cse1 reloads through it (func_001D7778)
 
-StepPathFollower reads `s->v20` three times in its first loop (the slot's contact point); retail
+StepVehicle reads `s->v20` three times in its first loop (the slot's contact point); retail
 loads it again for the torque arm after the push's load, where cse1 reused the push's register
 in ours. The slot pointer `s` was declared once at the top, C style, and assigned by both loops
 (`s = &self->f6B0[i];`). init_alias_analysis gives a pseudo set more than once no

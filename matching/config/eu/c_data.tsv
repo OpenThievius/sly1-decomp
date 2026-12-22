@@ -233,7 +233,7 @@ D_0027E458	0027E458	56	.data	src/game/guard_squad.cpp
 D_0027E490	0027E490	188	.data	src/game/player_swing.cpp
 D_0027E550	0027E550	252	.data	src/game/player_target.cpp
 D_0027E650	0027E650	56	.data	src/game/player_climb.cpp
-D_0027E688	0027E688	104	.data	src/game/power_up.cpp
+D_0027E688	0027E688	100	.data	src/game/power_up.cpp
 D_0027E6F0	0027E6F0	32	.data	src/game/player_blend.cpp
 D_0027E710	0027E710	380	.data	src/game/player_hurt.cpp
 D_0027E890	0027E890	72	.data	src/game/player_contact.cpp

@@ -22,7 +22,7 @@ void RemoveRat(Rat* self);
 void CopyRat(Rat* self, Rat* src);
 void StepRat(Rat* self, f32 dt);
 void UpdateRat(Rat* self, f32 dt);
-void ComputeRatContactValues(Rat* self, BodyContact* contact);
+void ComputeRatContactMaterial(Rat* self, BodyContact* contact);
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
 void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf);
 s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event);

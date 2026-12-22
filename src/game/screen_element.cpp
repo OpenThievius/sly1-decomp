@@ -884,10 +884,10 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // The two tallies count to the path followers' goal
     case SCREEN_ELEMENT_FIRST_TALLY:
-        FormatToStringBounded(text, sizeof(text), "%d/%d%c", self->shown, g_pathFollowerTallyGoal, 'V');
+        FormatToStringBounded(text, sizeof(text), "%d/%d%c", self->shown, g_vehicleTallyGoal, 'V');
         break;
     case SCREEN_ELEMENT_SECOND_TALLY:
-        FormatToStringBounded(text, sizeof(text), "%c%d/%d", 'N', self->shown, g_pathFollowerTallyGoal);
+        FormatToStringBounded(text, sizeof(text), "%c%d/%d", 'N', self->shown, g_vehicleTallyGoal);
         break;
     case SCREEN_ELEMENT_HACKING_CODES:
         FormatToStringBounded(text, sizeof(text), "%d/%d%c", self->shown, *self->limit, 'd');
@@ -961,10 +961,10 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // The two tallies count to the path followers' goal
     case SCREEN_ELEMENT_FIRST_TALLY:
-        FormatToStringBounded(self->text, sizeof(self->text), "%d/%d%c", self->shown, g_pathFollowerTallyGoal, 'V');
+        FormatToStringBounded(self->text, sizeof(self->text), "%d/%d%c", self->shown, g_vehicleTallyGoal, 'V');
         break;
     case SCREEN_ELEMENT_SECOND_TALLY:
-        FormatToStringBounded(self->text, sizeof(self->text), "%c%d/%d", 'N', self->shown, g_pathFollowerTallyGoal);
+        FormatToStringBounded(self->text, sizeof(self->text), "%c%d/%d", 'N', self->shown, g_vehicleTallyGoal);
         break;
     case SCREEN_ELEMENT_HACKING_CODES:
         FormatToStringBounded(self->text, sizeof(self->text), "%d/%d%c", self->shown, *self->limit, 'd');

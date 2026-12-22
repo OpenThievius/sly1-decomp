@@ -881,7 +881,7 @@ stays.
 
 ### An asm's bucket comes from its header line: a value spilled among frame addresses (func_001D7778)
 
-StepPathFollower's eight PRE registers that reload spills are the addresses of seven locals
+StepVehicle's eight PRE registers that reload spills are the addresses of seven locals
 (`(plus (reg 1) N)`, raw hash 13259 + N) and the `ScalarInGpr(dt)` value shared by two
 statements after the first loop. Retail's slots put the dt value last; ours put it between
 0xC0's and 0xD0's, which added 16 bytes of frame and moved every later slot. The asm's raw hash

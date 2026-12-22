@@ -18,7 +18,7 @@ struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
 struct MaskedCollider;
 struct Alarm;
-struct SwitchedCollider;
+struct Controllable;
 struct Dart;
 struct Rat;  // rat.h
 
@@ -194,7 +194,7 @@ typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 // set-up (Sly only); its contact slot (LatchContactObject) and a path follower's wheels touching it
 // (world.cpp) latch the toucher, apply its anchor presets, scale its mass and mark it busy, and
 // UpdateMaskedCollider then breaks it. The tally-kind path follower scores those of id 0x426 by who
-// broke them (HandlePathFollowerNotification): Burning Rubber's computers, the only level that
+// broke them (HandleVehicleNotification): Burning Rubber's computers, the only level that
 // places an object of that id.
 struct ContactBreakable : MaskedCollider {
     f32 scale;              // the factor its mass is multiplied by when touched (1.0 at set-up)
@@ -210,7 +210,7 @@ typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 // its next update hits that collider with hitKind if it is still the active one (UpdateLandMine).
 struct LandMine : ContactBreakable {
     s32 hitKind;            // the HitKind of the hit it hands out (InitHitRequest), set by the level's script
-    SwitchedCollider* latchedCollider;
+    Controllable* latchedCollider;
     u8 reserved[8];
 };
 

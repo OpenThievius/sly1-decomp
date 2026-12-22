@@ -2204,7 +2204,7 @@ ScriptValue FindScriptNearestObjects(s32 count, ScriptValue* args, ScriptScope* 
 ScriptValue GetScriptControlledObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    SetScriptValueObject(&result, GetActiveSwitchedCollider());
+    SetScriptValueObject(&result, GetActiveControllable());
     return result;
 }
 

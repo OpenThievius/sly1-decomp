@@ -62,7 +62,7 @@ D_00217940	g_arrivalPointClass	class descriptor of ArrivalPoint (class_descripto
 D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LevelExit methods and its parent chain is read from the descriptor)
 D_00217A90	g_cameraShotClass	class descriptor of CameraShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraShot methods and its parent chain is read from the descriptor). Identified as a placed camera: PushObjectCameraController pushes the camera's value controller with it under CAMERA_KEY_SHOT, and UpdateValueCameraController then places the camera at its worldPos, aimed at its lookObject or lookPoint or along its forward and up hints
 D_00217B60	g_lightClass	class descriptor of Light (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Light methods and its parent chain is read from the descriptor). Its objects are the scene's lights: World::lights holds them, UploadLightVolumes groups them by kind for VU0, and CollectLightsForSphere gives them to DrawModelPart and SelectVertexBatchLights, whose VU1 packets reference each light's packet (RefreshLightShape)
-D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
+D_00217C30	g_controllableClass	class descriptor of Controllable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Controllable methods and its parent chain is read from the descriptor)
 D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
 D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_clueBottleCaption
 D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_keyCountCaption
@@ -97,7 +97,7 @@ D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.c
 D_00218970	g_maskedColliderClass	class descriptor of MaskedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MaskedCollider methods and its parent chain is read from the descriptor)
 D_00218AA8	g_debrisClass	class descriptor of Debris (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Debris methods and its parent chain is read from the descriptor). The pieces a masked collider releases when it breaks open (HandleDebrisNotification starts state 1 on OBJECT_NOTIFY_MASKED_RELEASED) and an explosive scatters (StartExplosive keeps them, DetonateExplosive sets state 1); they fade out once at rest (SetDebrisState)
 D_00218BD8	g_playerFlaggedColliderClass	class descriptor of PlayerFlaggedCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlayerFlaggedCollider methods and its parent chain is read from the descriptor)
-D_00218D10	g_contactBreakableClass	class descriptor of ContactBreakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactBreakable methods and its parent chain is read from the descriptor). Identified as a breakable that breaks open on the update after Sly (mask 1) or a path follower's wheels touch it (LatchContactObject and CollidePathFollowerWithObject mark it busy; UpdateMaskedCollider breaks it)
+D_00218D10	g_contactBreakableClass	class descriptor of ContactBreakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactBreakable methods and its parent chain is read from the descriptor). Identified as a breakable that breaks open on the update after Sly (mask 1) or a path follower's wheels touch it (LatchContactObject and CollideVehicleWithObject mark it busy; UpdateMaskedCollider breaks it)
 D_00218E48	g_landMineClass	class descriptor of LandMine (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LandMine methods and its parent chain is read from the descriptor). Identified as the land mines: all 18 objects of the class are in A Hazardous Path, the van level with mines, and it breaks on contact and hits the toucher (UpdateLandMine)
 D_00218F80	g_triggerVolumeClass	class descriptor of TriggerVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TriggerVolume methods and its parent chain is read from the descriptor)
 D_002190B0	g_switchClass	class descriptor of Switch (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Switch methods and its parent chain is read from the descriptor)
@@ -175,7 +175,7 @@ D_0021A5E0	g_targetPointClass	class descriptor of TargetPoint (class_descriptors
 D_0021A660	g_barrelClass	class descriptor of Barrel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Barrel methods and its parent chain is read from the descriptor). Identified as the barrel Sly leaps into: ControlPlayerInAir makes an object of this class (on g_barrelList) the leap's target for PLAYER_CONTEXT_MODE_BARREL, and entering and leaving that mode take and drop it (SetBarrelHeldByPlayer); thrown darts stick in it [inference: the word barrel comes from the mode's name and its sounds]
 D_0021A790	g_aimSwitchPoseSourceMethods	pose-source table with InitAim, update SwitchAimByTargetDistance and GetAimRotation
 D_0021A7B8	g_aimBlendGridClass	class descriptor of AimBlendGrid (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AimBlendGrid methods and its parent chain is read from the descriptor)
-D_0021A838	g_turningColliderClass	class descriptor of TurningCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TurningCollider methods and its parent chain is read from the descriptor)
+D_0021A838	g_characterClass	class descriptor of Character (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Character methods and its parent chain is read from the descriptor)
 D_0021A9A8	g_childSumPoseSourceMethods	pose-source table whose position is SumChildPoseOffsets and rotation CombineChildPoseRotations
 D_0021A9D0	g_alarmBoxClass	class descriptor of AlarmBox, class 0x22 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to AlarmBox methods and its parent chain is read from the descriptor)
 D_0021AB08	g_alarmClass	class descriptor of Alarm (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Alarm methods and its parent chain is read from the descriptor)
@@ -196,8 +196,8 @@ D_0021B878	g_explosiveHatClass	class descriptor of ExplosiveHat, the Mine power-
 D_0021B9A8	g_decoyClass	class descriptor of Decoy, the Decoy power-up's cutout (Player::decoy, link 0x151; class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Decoy methods and its parent chain is read from the descriptor)
 D_0021BAD8	g_guardSquadClass	class descriptor of GuardSquad (include/guard_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021BB58	g_agentClass	class descriptor of Agent (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Agent methods and its parent chain is read from the descriptor)
-D_0021BCF8	g_coneAgentClass	class descriptor of ConeGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ConeGuard methods and its parent chain is read from the descriptor). The fire slugs are of this class: the levels place four in Burning Rubber and nine in A Temporary Truce, each with a chain-link body (class 0x5E), two bones and a burning contact hazard
-D_0021BE98	g_flashlightAgentClass	class descriptor of FlashlightGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightGuard methods and its parent chain is read from the descriptor)
+D_0021BCF8	g_coneGuardClass	class descriptor of ConeGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ConeGuard methods and its parent chain is read from the descriptor). The fire slugs are of this class: the levels place four in Burning Rubber and nine in A Temporary Truce, each with a chain-link body (class 0x5E), two bones and a burning contact hazard
+D_0021BE98	g_flashlightGuardClass	class descriptor of FlashlightGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightGuard methods and its parent chain is read from the descriptor)
 D_0021C038	g_contactHazardClass	class descriptor of ContactHazard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactHazard methods and its parent chain is read from the descriptor). Identified as the contact hazard: InitContactHazard sets partMode 1, so UpdatePlayer knocks Sly back on touching it, and PrepareContactHazardHit gives that hit the record's kind and ReturnPlayerToTrackedNode, which puts him back at the best of its return points; CollectTouchingObjects catches the rats (0x41) touching it
 D_0021C168	g_hazardZoneClass	class descriptor of HazardZone, class 0x37 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to HazardZone methods and its parent chain is read from the descriptor). Identified as the hazard zone: UpdateHazardZone hits the active player with its record's kind whenever he overlaps it and puts him back at its return points; with HIT_KIND_PIT it does so only once he is falling or at rest wholly inside it (the bottomless pit)
 D_0021C298	g_zoneShapeClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (ReadObjectTransformAndTables) that a SignalRepeater (class 0x38) keeps as its trigger shapes (SignalRepeater::triggers), activating when the player enters one of them (UpdateSignalRepeater, docs/OBJECTS.md). The levels also make it a cone guard's leash and sight zones (ConeGuard.zoneId, sightZoneId): a zone a point is tested against (TestPointAgainstObjectShape)
@@ -268,7 +268,7 @@ D_0021FE88	g_chickenHuntAgentClass	class descriptor of ChickenHuntAgent (class_d
 D_00220028	g_chickenAgentClass	class descriptor of Chicken (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Chicken methods and its parent chain is read from the descriptor). Identified as the chicken hunt's chickens [inference]: the agents ChickenHuntManager releases at random spawns and counts toward its goal (chickenCount of chickenGoal)
 D_002201C8	g_bombRoosterAgentClass	class descriptor of BombRooster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BombRooster methods and its parent chain is read from the descriptor). Identified as the chicken hunt's bomb roosters [inference]: the agents ChickenHuntManager releases in pairs past its trigger fraction (ReleaseBombRoosterPair), whose event handler messages the active switched collider when that collider is the one hit
 D_00220368	g_chickenHuntManagerClass	class descriptor of ChickenHuntManager (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ChickenHuntManager methods and its parent chain is read from the descriptor). Identified as the chicken hunt minigame [inference]: it runs a 90 s timer and blends its release rates of chickens and bomb roosters by the chickens caught (ComputeChickenHuntRates)
-D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PathFollower methods and its parent chain is read from the descriptor). Identified as the race vehicles: five in each van race (At the Dog Track, A Desperate Race) and the van of Burning Rubber
+D_00220438	g_vehicleClass	class descriptor of Vehicle (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Vehicle methods and its parent chain is read from the descriptor). Identified as the race vehicles: five in each van race (At the Dog Track, A Desperate Race) and the van of Burning Rubber
 D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Jetpack methods and its parent chain is read from the descriptor). Identified as a flying vehicle [inference]: the player steers it with a five-way lean blend, with modes for a charm hit and a fall (SetJetpackMode), and its code is in the proved file of the world 5 boss (clockwerk_boss.cpp, matching/layout/us/files.tsv)
 D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 5 (Clockwerk) in flight [inference]: a flying object with flight and hover blends whose hits take one from the gauge, whose code shares a proved file (clockwerk_boss.cpp, matching/layout/us/files.tsv) with ClockwerkHead, which marks world 5's boss beaten (MarkBossBeaten(5))
 D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the boss of world 5 (Clockwerk): SetClockwerkHeadState is one of the five calls of MarkBossBeaten, with world 5, and the class's only object in retail's levels is in level 0x508, the last of world 5
@@ -294,12 +294,12 @@ D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_
 D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_propertyRegistry[2]; ObjectProperties indexes that registry by the object's class id
 D_00221A50	g_colliderProperties	the 149 (property id, descriptor) pairs of class g_colliderClass in g_propertyRegistry[3]; ObjectProperties indexes that registry by the object's class id
 D_00221EF8	g_modelPartColliderProperties	the 149 (property id, descriptor) pairs of class g_modelPartColliderClass in g_propertyRegistry[0x04]; ObjectProperties indexes that registry by the object's class id
-D_002223A0	g_switchedColliderProperties	the 153 (property id, descriptor) pairs of class g_switchedColliderClass in g_propertyRegistry[5]; ObjectProperties indexes that registry by the object's class id
-D_00222868	g_turningColliderProperties	the 156 (property id, descriptor) pairs of class g_turningColliderClass in g_propertyRegistry[6]; ObjectProperties indexes that registry by the object's class id
+D_002223A0	g_controllableProperties	the 153 (property id, descriptor) pairs of class g_controllableClass in g_propertyRegistry[5]; ObjectProperties indexes that registry by the object's class id
+D_00222868	g_characterProperties	the 156 (property id, descriptor) pairs of class g_characterClass in g_propertyRegistry[6]; ObjectProperties indexes that registry by the object's class id
 D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_propertyRegistry[7]; ObjectProperties indexes that registry by the object's class id
 D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_propertyRegistry[8]; ObjectProperties indexes that registry by the object's class id
-D_002238C8	g_flashlightAgentProperties	the 211 (property id, descriptor) pairs of class g_flashlightAgentClass in g_propertyRegistry[9]; ObjectProperties indexes that registry by the object's class id
-D_00223F60	g_coneAgentProperties	the 208 (property id, descriptor) pairs of class g_coneAgentClass in g_propertyRegistry[10]; ObjectProperties indexes that registry by the object's class id
+D_002238C8	g_flashlightGuardProperties	the 211 (property id, descriptor) pairs of class g_flashlightGuardClass in g_propertyRegistry[9]; ObjectProperties indexes that registry by the object's class id
+D_00223F60	g_coneGuardProperties	the 208 (property id, descriptor) pairs of class g_coneGuardClass in g_propertyRegistry[10]; ObjectProperties indexes that registry by the object's class id
 D_002245E0	g_raleighBossProperties	the 208 (property id, descriptor) pairs of class g_raleighBossClass in g_propertyRegistry[11]; ObjectProperties indexes that registry by the object's class id
 D_00224C60	g_muggshotBossProperties	the 203 (property id, descriptor) pairs of class g_muggshotBossClass in g_propertyRegistry[12]; ObjectProperties indexes that registry by the object's class id
 D_002252B8	g_pandaKingBossProperties	the 201 (property id, descriptor) pairs of class g_pandaKingBossClass in g_propertyRegistry[13]; ObjectProperties indexes that registry by the object's class id
@@ -314,7 +314,7 @@ D_00228378	g_submarineProperties	the 154 (property id, descriptor) pairs of clas
 D_00228848	g_turretProperties	the 160 (property id, descriptor) pairs of class g_turretClass in g_propertyRegistry[22]; ObjectProperties indexes that registry by the object's class id
 D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_propertyRegistry[0x17]; ObjectProperties indexes that registry by the object's class id
 D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_propertyRegistry[24]; ObjectProperties indexes that registry by the object's class id
-D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_propertyRegistry[25]; ObjectProperties indexes that registry by the object's class id
+D_00229718	g_vehicleProperties	the 176 (property id, descriptor) pairs of class g_vehicleClass in g_propertyRegistry[25]; ObjectProperties indexes that registry by the object's class id
 D_00229C98	g_turretVanProperties	the 177 (property id, descriptor) pairs of class g_turretVanClass in g_propertyRegistry[26]; ObjectProperties indexes that registry by the object's class id
 D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_propertyRegistry[27]; ObjectProperties indexes that registry by the object's class id
 D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_propertyRegistry[28]; ObjectProperties indexes that registry by the object's class id
@@ -462,7 +462,7 @@ D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreen
 D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
-D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildTurningColliderHeadingMatrix) and copied into direction fields
+D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildCharacterHeadingMatrix) and copied into direction fields
 D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
 D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (center -/+ radius, pickup.cpp; camera.cpp's corner shift)
 D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds starts the minimum corner of the parts' bounds from it
@@ -979,7 +979,7 @@ D_002636C0	g_unreadFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into
 D_002636D0	g_sneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[3], the sneak's cues (PlayFootstepSound in PLAYER_CONTEXT_MODE_SNEAK)
 D_002636E0	g_reversedSneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[4], the reversed sneak's cues (PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
-D_00263700	g_playerGravityScale	1.3: passed to SetTurningColliderGravityScale in the player's start-up, turning InitPlayer's gravity -1750 into -2275 unless the level sets his gravity; the fixed jump speeds, g_airFallSpeedLimit and g_airSteerSpeed go with its square root, so it sets how fast Sly moves in the air, not how high he jumps, and his contact friction is divided by it, which cancels his larger weight on the ground
+D_00263700	g_playerGravityScale	1.3: passed to SetCharacterGravityScale in the player's start-up, turning InitPlayer's gravity -1750 into -2275 unless the level sets his gravity; the fixed jump speeds, g_airFallSpeedLimit and g_airSteerSpeed go with its square root, so it sets how fast Sly moves in the air, not how high he jumps, and his contact friction is divided by it, which cancels his larger weight on the ground
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
 D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into the cane trail ring at 0x1520 (TrailRing::speedAlpha at +0x40, a new point's alpha over the trail's speed)
 D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into the cane trail ring (TrailRing::ageAlpha at +0x50, the alpha curve over a point's age)
@@ -1129,15 +1129,15 @@ D_00264098	g_triangleGroupGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGr
 D_002640A0	g_triangleGroupBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
 D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; DrawScreenFade passes it to DrawColoredTriangles with its opacity and the teardown code clears it
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
-D_00264128	g_turretVanRecoverPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
-D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
-D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives followAttachment this fraction of aimPart's turned offset (rotated followOffset minus followOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
-D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales followPart's position and rotation springs by it
-D_00264150	g_turretVanPositionSpring	6: UpdateTurretVan gives SetScaledPositionSpring(followPart) the ramp times it
-D_00264154	g_turretVanRotationSpring	3: UpdateTurretVan gives SetScaledRotationSpring(followPart) the ramp times it
+D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - buttonPressTime is under it
+D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the turret mount's rotation
+D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderAttachment this fraction of aimPart's turned offset (rotated riderOffset minus riderOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
+D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales riderBody's position and rotation springs by it
+D_00264150	g_turretVanPositionSpring	6: UpdateTurretVan gives SetScaledPositionSpring(riderBody) the ramp times it
+D_00264154	g_turretVanRotationSpring	3: UpdateTurretVan gives SetScaledRotationSpring(riderBody) the ramp times it
 D_00264160	g_turretVanTintFadeCurve	(1, 0, -0.75): ApplyTurretVanTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
 D_00264170	g_turretVanTintPulseCurve	(0.7, 0.3, 0): ApplyTurretVanTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
-D_00264180	g_turretVanThrowPoint	(-300, 0, 200): ThrowPlayerFromTurretVan takes it from the walker's frame to the world as the point the player is thrown to
+D_00264180	g_turretVanThrowPoint	(-300, 0, 200): ThrowPlayerFromTurretVan takes it from the van's frame to the world as the point the player is thrown to
 D_00264190	g_turretVanThrowApexHeight	150: ThrowPlayerFromTurretVan gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
 D_00264198	g_turretVanAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
 D_002641A4	g_turretVanAimRateScale	1.5: rateX and rateY times dt times it are added to aim[0], aim[1]
@@ -1192,16 +1192,16 @@ D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
 D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
 D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point graph state's fade
-D_00269B60	g_murrayStartLinks	the two ObjectLink entries StartMurray passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into SwitchedColliderData::trailSources (+0x59C, +0x5A0)
+D_00269B60	g_murrayStartLinks	the two ObjectLink entries StartMurray passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into PickupCollector::trailSources (+0x59C, +0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
 D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
-D_00269BC0	g_followZRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
-D_00269BCC	g_activeSwitchedCollider	the active index into g_switchedColliders (-1 for none): set by ActivateSwitchedColliderIndex, read by GetActiveSwitchedCollider, no other file uses it
-D_00269BD0	g_switchedEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
-D_00269C10	g_switchedEffectBlock	the EffectSpawnData passed as the spawn block of SpawnEffectsAt (464)
-D_00269C90	g_switchedColliderCount	AddToSwitchedColliderList appends at this index (limit 16) and bumps it, RemoveFromSwitchedColliderList lowers it, FindSwitchedColliderIndex loops to it
-D_00269C98	g_switchedColliders	the 16-entry array of SwitchedColliders: AddToSwitchedColliderList appends, RemoveFromSwitchedColliderList shifts, GetActiveSwitchedCollider indexes it, no other file uses it
+D_00269BC0	g_cameraFocusHeightRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
+D_00269BCC	g_activeControllableIndex	the active index into g_controllables (-1 for none): set by ActivateControllableByIndex, read by GetActiveControllable, no other file uses it
+D_00269BD0	g_lostCharmEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
+D_00269C10	g_lostCharmSpawnData	the EffectSpawnData passed as the spawn block of SpawnEffectsAt (464)
+D_00269C90	g_controllableCount	AddToControllableList appends at this index (limit 16) and bumps it, RemoveFromControllableList lowers it, FindControllableIndex loops to it
+D_00269C98	g_controllables	the 16-entry array of Controllables: AddToControllableList appends, RemoveFromControllableList shifts, GetActiveControllable indexes it, no other file uses it
 D_00269CD8	g_pauseMenuCandidates	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items
 D_00269CF8	g_yesNoItems	item list {0, 1} (labels Yes, No in g_menuChoiceLabels) shared by the confirmation pages (Really Quit?, format the card, ...)
 D_00269D00	g_messagePageItems	item list {2, 0} (Continue, Yes) that the message pages of g_pauseMenuPages (card errors, game saved, congratulations) use as their items
@@ -1360,10 +1360,10 @@ D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCa
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_chestCountCaption	caption ChestHuntManager sets in state 2: target=&self->f3C4, limit=&self->spawnLimit, shown by ShowChestHuntCount when the menus are clear
 D_0026D348	g_minigameCountCaption	a plain caption (CounterCaption) whose target counter HandleChickenHuntManagerNotification points at the gauge manager's amount and HandleSwampSkiffNotification at the gauge collider's +0x680
-D_0026D5C8	g_raceLapCaption	screen element 9: HandlePathFollowerActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
-D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandlePathFollowerActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
-D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target at +0x264, given its own label by the split); HandlePathFollowerActivation stores &PathFollower::nitros in it
-D_0026DAC8	g_racePlaceCaption	screen element 11: HandlePathFollowerActivation points it at the race vehicle's place out of the number of racers
+D_0026D5C8	g_raceLapCaption	screen element 9: HandleVehicleActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
+D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandleVehicleActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
+D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target at +0x264, given its own label by the split); HandleVehicleActivation stores &Vehicle::nitros in it
+D_0026DAC8	g_racePlaceCaption	screen element 11: HandleVehicleActivation points it at the race vehicle's place out of the number of racers
 D_0026DD48	g_hackingCodeCaption	caption StartHackingAvatar points at self+0x690 (codes collected) with limit g_hackingCodeTotal; shown by hacking_avatar.cpp
 D_0026DFC8	g_hackingHitsCaption	caption StartHackingAvatar points at self+0x694 with rate 4.0; shown with g_hackingCodeCaption
 D_0026E228	g_hackingHitsCaptionShown	g_hackingHitsCaption's shown word (CounterCaption::shown at +0x260, given its own label by the split); hacking_avatar.cpp sets it to -1 so the caption redraws at once
@@ -1398,7 +1398,7 @@ D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 o
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the arc's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of g_binocucomScreen, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
-D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ReceivePlayerNode sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, collectible.cpp before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
+D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ShowSequenceToPlayer sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, collectible.cpp before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
 D_002708C0	g_turretVanScreenPoint	the screen point the turret van unprojects to place its look target
 D_002708E0	g_leftArcElement	the left speaker's portrait arc (PortraitArc, g_arcElementMethods, SCREEN_ELEMENT_LEFT_ARC): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetArcTarget, SetArcSpecialObject and SetArcFade; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its fade and special object
@@ -1410,8 +1410,8 @@ D_002717CC	g_rightArcSpeaker	a label at g_rightArcElement's current (+0x274, Por
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
 D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the sprint caption move up by (1 - it) or it times 66.4 while the letterbox shows
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the saving icon, shown (mode 2) while the letterbox is too, keeps withLetterbox for its first 2 seconds
-D_00272430	g_firstTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x432
-D_002726B0	g_secondTallyCaption	caption whose own count HandlePathFollower resets to 0 and world.cpp compares with g_pathFollowerTallyGoal to pick the walker target 0x431
+D_00272430	g_firstTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x432
+D_002726B0	g_secondTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x431
 D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (screen_element_set.cpp); the warp menu hides it with vt->m15
 D_00272B6C	g_elementBlendLimit	an element's blend is limited to it (t = limit <? blend) before it is drawn
 D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods; the warp menu hides it with vt->m15
@@ -1469,7 +1469,7 @@ D_00274588	g_sjisCharTable	34 SjisCharEntry codes MapCharToCode indexes by the c
 D_00274610	g_sjisCharRanges	four SjisCharEntry (first id and first code) MapCharToCode maps a character in a range with
 D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightGuardSeeTarget tests for state 2
 D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightGuardSeeTarget tests for states 0 and 1
-D_002746A0	g_defaultLookPoint	the state walker's look point (1000,0,0) when there is no look target
+D_002746A0	g_defaultLookPoint	the beam's aim point in the guard's frame (1000,0,0) when there is no look target
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderLiquidContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
 D_002746E0	g_anchorPresets	eight AnchorPreset records GetAnchorPreset(index) copies from
@@ -1514,20 +1514,20 @@ D_00274AA8	g_hackingAvatarTurnRamp	RampProfile TurnColliderTowardRotation and Ap
 D_00274AB4	g_hackingAvatarPushSpeed	speed of the velocity (unit direction from one collider to the other) given to the pushed object
 D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed PlaceHackingAvatarItem gives an item
 D_00274AC0	g_hackingAvatarItemSpinRange	range (-1..1) of the random spin PlaceHackingAvatarItem gives an item
-D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsTurningColliderGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in turning_collider.cpp)
-D_00274AD8	g_turningColliderLinks	the six-entry ObjectLink table StartTurningCollider passes to ResolveObjectLinks
-D_00274B20	g_turningColliderPushFactor	InitTurningCollider stores it in pushFactor
-D_00274B30	g_turningColliderHeadingWeightCurve	InitTurningCollider copies it into headingWeightCurve
-D_00274B40	g_turningColliderRestRamp	InitTurningCollider copies the three words into restRamp
-D_00274B50	g_turningColliderSinkRamp	InitTurningCollider copies the three words into sinkRamp
-D_00274B5C	g_previousStickLevel	ReadTurningColliderStickHeading decays it by 0.25 (not below 0), compares it with the pad's stick level f48 to decide camera-relative heading, then stores the level
-D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than g_footstepSoundMinInterval[0] (0.1 s) passed since TurningCollider::stepSoundHoldTime
+D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsCharacterGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in turning_collider.cpp)
+D_00274AD8	g_characterLinks	the six-entry ObjectLink table StartCharacter passes to ResolveObjectLinks
+D_00274B20	g_characterPushFactor	InitCharacter stores it in pushFactor
+D_00274B30	g_characterHeadingWeightCurve	InitCharacter copies it into headingWeightCurve
+D_00274B40	g_characterRestRamp	InitCharacter copies the three words into restRamp
+D_00274B50	g_characterSinkRamp	InitCharacter copies the three words into sinkRamp
+D_00274B5C	g_previousStickLevel	ReadCharacterStickHeading decays it by 0.25 (not below 0), compares it with the pad's stick level f48 to decide camera-relative heading, then stores the level
+D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than g_footstepSoundMinInterval (0.1 s) passed since Player::stepSoundHoldTime
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
-D_00274B68	g_turningColliderHookRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
-D_00274B74	g_turningColliderContactFriction	ComputeTurningColliderContactValue sets friction to it (bounce 0) when slot 0x168 says so
-D_00274B78	g_turningColliderUnusedFloat1	the float 2.0 in turning_collider.cpp's .data, between g_turningColliderContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
-D_00274B7C	g_turningColliderUnusedFloat2	the float 1/30 after D_00274B78, before g_turningColliderTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
-D_00274B80	g_turningColliderTurnRampDefaults	ScaleTurningColliderRamp resets turnGain and two more values from these three words
+D_00274B68	g_characterShapeRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
+D_00274B74	g_characterContactFriction	ComputeCharacterContactMaterial sets friction to it (bounce 0) when slot 0x168 says so
+D_00274B78	g_characterUnusedFactor	the float 2.0 in turning_collider.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
+D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
+D_00274B80	g_characterTurnRampDefaults	ScaleCharacterRamp resets turnGain and two more values from these three words
 D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
 D_00274B94	g_attackADuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
 D_00274B98	g_attackBDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
@@ -1541,10 +1541,10 @@ D_00274C10	g_forceAttackA	[inference: a debug switch] when set, SetPlayerCaneMod
 D_00274C14	g_forceAttackB	[inference: a debug switch] when set (and g_forceAttackA is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
-D_00274C50	g_agentTurnBlendCoefficients	quadratic (1, -1, 0) StepAgent evaluates, for an agent with usesPitch, at the angle between its rotation's first row and headingMatrix's, limited to 0..1, as the share of its heading velocity it steers with
-D_00274C60	g_agentSteerBlendCoefficients	quadratic (0, 0, 1) StepAgent evaluates in AGENT_STATE_HURT with hurtSteers at the hurt clip's progress (time over length, 1 without a clip), limited to 0..1, to scale g_agentSteerRatesA and g_agentSteerRatesB
-D_00274C70	g_agentSteerRatesA	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
-D_00274C80	g_agentSteerRatesB	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
+D_00274C50	g_agentFlightTurnCurve	quadratic (1, -1, 0) StepAgent evaluates, for an agent with flies, at the angle between its rotation's first row and headingMatrix's, limited to 0..1, as the share of its heading velocity it steers with
+D_00274C60	g_agentHurtSteerCurve	quadratic (0, 0, 1) StepAgent evaluates in AGENT_STATE_HURT with hurtSteers at the hurt clip's progress (time over length, 1 without a clip), limited to 0..1, to scale g_agentHurtTurnGains and g_agentHurtSpinGains
+D_00274C70	g_agentHurtTurnGains	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
+D_00274C80	g_agentHurtSpinGains	vector StoreScaledQuadword scales by the steer blend for SteerColliderTowardRotation (StepAgent)
 D_00274C90	g_agentGoalReplanDistance	40: how far in the ground plane SetAgentGoalPoint lets a new snapped goal lie from Agent::snappedGoal before it clears pathValid and takes the new goal; nearer goals keep the current path's end
 D_00274C94	g_agentPathPointReachDistance	50: the ground-plane distance within which FaceAgentAlongPath counts a path point as reached and advances Agent::pathIndex past it
 D_00274C98	g_agentPathRebuildInterval	0.5 s: BuildAgentPath rebuilds a valid path only once this has passed since Agent::pathBuiltTime (an invalid one at once)
@@ -1553,10 +1553,10 @@ D_00274CB0	g_agentPitchDistanceLimits	low and high ClampTo bounds for that first
 D_00274CC0	g_agentPitchHeightCoefficients	quadratic FaceAgentAlongPath evaluates at the height difference for the second pitch factor
 D_00274CD0	g_agentPitchHeightLimits	low and high ClampTo bounds for the second pitch factor
 D_00274CD8	g_agentPitchScale	factor (1) the two pitch factors are multiplied by to give the pitch
-D_00274CE0	g_agentTargetRangeCoefficients	quadratic CanAgentAttackTarget evaluates at the distance; times the bearing it is compared with the agent's f74C
-D_00274CF0	g_agentLeadTime	multiplies the agent velocity to project its position ahead before choosing the secondary target
-D_00274CF4	g_agentDisabledContactFriction	ComputeAgentContactValue friction while contacts are disabled
-D_00274CF8	g_agentDisabledContactBounce	ComputeAgentContactValue bounce while contacts are disabled (0)
+D_00274CE0	g_agentAttackBearingCurve	quadratic CanAgentAttackTarget evaluates at the distance; times the bearing it is compared with the agent's f74C
+D_00274CF0	g_agentLeadTime	multiplies the agent velocity to project its position ahead before choosing the assigned target
+D_00274CF4	g_agentDisabledContactFriction	ComputeAgentContactMaterial friction while contacts are disabled
+D_00274CF8	g_agentDisabledContactBounce	ComputeAgentContactMaterial bounce while contacts are disabled (0)
 D_00274CFC	g_agentHitVelocityBoost	fraction (0.25): DeliverAgentAttackHits multiplies the launch velocity by 1 plus it
 D_00274D00	g_agentHitMinUpSpeed	700: the lowest z the launch velocity of an agent contact hit may have (z = 700 >? z)
 D_00274D04	g_agentHitMaxSpeed	1200: the length ClampVectorLength limits the launch velocity to
@@ -1565,7 +1565,7 @@ D_00274D10	g_guardAlertReactDelayRange	random range (seconds) before a squad mem
 D_00274D18	g_guardLoseTargetDelayRange	random range (seconds) after the squad's alert ends before each member gives the chase up (Agent::loseTargetTime); random range added to now for each owned agent's state8Deadline
 D_00274D20	g_guardSquadSearchSpacing	700: arc length per member; AssignGuardSquadSearchSpots takes the ring radius as members * it / 2 pi
 D_00274D28	g_guardSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
-D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
+D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each search ring radius (AssignGuardSquadSearchSpots); a second pair of zeros has no reader
 D_00274D40	g_linkAlongDrag	-0.25: SwingPlayerOnHook damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
 D_00274D44	g_linkSwingAcrossDrag	-2.5: the same damping of the turning across the hook's y axis while pushing (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY)
 D_00274D48	g_linkRestAcrossDrag	-1.0: that damping in the other swing sub-states
@@ -1633,7 +1633,7 @@ D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): Selec
 D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to ApproachValueWithRamp to ease the Fast power-up's speed-up (Player::speedUpAmount) back to 0
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
-D_00274F90	g_decoyLinkIds	the zero-ended id list StartDecoy resolves its links from
+D_00274F90	g_decoyLinks	the one ObjectLink StartDecoy resolves: id 0x152 into Decoy::spentListener
 D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_blend.cpp)
 D_00274FA8	g_playerBlendMarkerIdsB	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x40 of the six blend items
 D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
@@ -1662,80 +1662,80 @@ D_00275190	g_explosiveHatRotationPull	vector (0, 45, 0, 0) StepExplosiveHat scal
 D_002751A0	g_explosiveHatRotationTurn	vector (0, 2.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardRotation
 D_002751B0	g_explosiveHatPositionTurn	vector (0, 7.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardPosition
 D_002751C0	g_explosiveHatAgeCurve	quadratic curve (0, 4, 0) StepExplosiveHat evaluates at the time since f690 and limits to g_unitRange; the result scales the three steering vectors
-D_002751D0	g_pathLookAhead	850.0 added to the follower's progress f83C along its curve when AdvancePathFollowerAlongPath and ComputePathFollowerHeadingTarget sample the curve's position and tangent
-D_002751D4	g_pathFollowerTallyGoal	60: HandlePathFollowerNotification counts a tally caption only while both are under it, the world's state 1 ends the race (0x432 or 0x431) once one reaches it, and counter captions 28 and 29 show it as the "of" count
-D_002751D8	g_nitroBoostTime	1.25 seconds: how long a nitro's boost lasts; StepPathFollower and EmitPathFollowerWheelParticles divide the time since nitroTime by it
-D_002751DC	g_nitroCooldown	0.75 seconds: ControlPathFollower lets a vehicle use another nitro only this long after the last (nitroTime)
-D_002751E0	g_leanCurve	quadratic curve (1.35, 0, -0.35) StepPathFollower evaluates at the nitro boost's progress (time since nitroTime over g_nitroBoostTime), clamped by g_leanRange, times f85C for the lean
-D_002751F0	g_leanRange	range (1, 1.35) clamp of g_leanCurve in StepPathFollower; its [1] also caps the tilt
-D_00275200	g_nitroGripCurve	quadratic curve (1.5, 0, -0.5) of the boost's progress: StepPathFollower scales the vehicle's traction limit by it (1.5 times right after a nitro, back to 1 at the end), clamped by g_nitroGripRange
-D_00275210	g_nitroGripRange	range (1, 1.5) clamp of g_nitroGripCurve in StepPathFollower
-D_00275220	g_maxAccelCurve	quadratic curve (9000, 0, -9000) StepPathFollower evaluates at lap, limited by g_maxAccelRange, for the acceleration cap used in ClampVectorLength
-D_00275230	g_maxAccelRange	range (0, 9000) limit of g_maxAccelCurve in StepPathFollower
-D_00275240	g_nitroEffectFadeCurve	quadratic curve (1, -1, 0) of the boost's progress: EmitPathFollowerWheelParticles fades the nitro effect object (PathFollower::nitroEffect) with it
-D_00275250	g_pathFollowerDefaultBlendEnds	16 floats InitPathFollower copies into blendEnds: each of the blend's two ends (1, 0, 0, 0) with its range (1, 1)
-D_00275290	g_pathFollowerDefaultPaceBlendCurve	quadratic (0, 1, 0) InitPathFollower copies into paceBlendCurve, which ResetPathFollower evaluates at the assist level
-D_002752A0	g_pathFollowerLinks	20 ObjectLink records StartPathFollower resolves with ResolveObjectLinks(self, 0x14, ...) into the slot fields (four per wheel-slot kind, then fields at 0xB14 to 0xB4C)
-D_00275390	g_uprightSteerDelay	1.0: StepPathFollower steers toward upright (SteerColliderTowardRotation) only when the time since f850 exceeds it
-D_00275394	g_uprightRampTime	2.0: StepPathFollower waits that long since f86C before steering upright, and divides the time since f86C by it for g_airSteerCurve
-D_002753A0	g_uprightPull	vector (0, 30, 3, 0) the pull argument of StepPathFollower's steering toward upright
-D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepPathFollower evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the slot's f5C times dt
-D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepPathFollower
-D_002753C8	g_suspensionDampingGain	15.0 multiplies the relative-velocity term of the wheel push in StepPathFollower
-D_002753CC	g_suspensionSpringGain	90.0 multiplies the displacement term of the wheel push in StepPathFollower
-D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel's compression fraction t that weights the velocity term of the push in StepPathFollower
-D_002753E0	g_suspensionSpringCurve	quadratic curve (0, 0, 1) of the wheel's compression fraction t that weights the displacement term of the push in StepPathFollower
-D_002753F0	g_airSteerCurve	quadratic curve (0, 0, 1) StepPathFollower evaluates at the time fraction since f86C, clamped to g_unitRange, when no wheel pushes (sum == 0) to scale g_airSteerTurn
-D_00275400	g_airSteerTurn	vector (0, 2.5, 0.25, 0) StepPathFollower scales by g_airSteerCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
-D_00275410	g_driveForceFull	6000.0: StepPathFollower divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in fB9C
-D_00275414	g_gripLimitCap	11250.0: upper bound (<? operator) of the grip limit grip * sum / mass in StepPathFollower
-D_00275418	g_steerRateGain	7.0 multiplies r2, the steering ratio times f69C, in the yaw torque of StepPathFollower
-D_0027541C	g_steerSpeedCap	2500.0: StepPathFollower takes the minimum of the forward speed local.x and this for the yaw term
-D_00275420	g_steerSpeedCurve	quadratic curve (1, -1, 0) StepPathFollower evaluates at local.x / f618 (forward speed over top speed), clamped to g_unitRange, to scale the steering ratio
-D_00275430	g_headingAlignCurve	quadratic curve (0.5, 1, 0) StepPathFollower evaluates at the dot of the heading and rot.r[0], limited by g_headingAlignRange, to scale the target speed
-D_00275440	g_headingAlignRange	range (0.5, 1) limit of g_headingAlignCurve in StepPathFollower
-D_00275448	g_speedRampBelow	ramp profile (4000, 0, 2, 0) StepPathFollower passes to ApproachValueWithRamp when the forward speed is below the target f698
-D_00275458	g_speedRampAbove	ramp profile (2000, 0, 1, 0, 0, 0) StepPathFollower passes to ApproachValueWithRamp when the forward speed is at or above the target f698
-D_00275470	g_wheelSpinCurve	quadratic curve (0, 0.0333, 0) StepPathFollower evaluates at the length of the acceleration delta times dt, limited by g_wheelSpinRange, and adds to the slot's f58 times the clock step
-D_00275480	g_wheelSpinRange	range (0, 50) limit of g_wheelSpinCurve in StepPathFollower
-D_00275488	g_forceLeverDrop	-10.0 scales rot.r[2] to the lever arm crossed with the applied force for the torque at the end of StepPathFollower
-D_00275490	g_paceRamp	ramp profile (0.05, 0, 0.25, 0) UpdatePathFollowerPace uses to approach the pace f860 in f85C
-D_002754A0	g_paceChangeInterval	range (1.5, 2.5) UpdatePathFollowerPace draws a random time from it for the next pace change f864
-D_002754B0	g_avoidSpanCurve	quadratic curve (1000, -0.5, 0) AdvancePathFollowerAlongPath evaluates at the wrapped gap to a follower ahead; the result, limited by g_avoidSpanRange, is the half width of the blocked span
-D_002754C0	g_avoidSpanRange	range (0, 625) limit of g_avoidSpanCurve in AdvancePathFollowerAlongPath
-D_002754C8	g_lateralOffsetRange	range (-1300, 1300) AdvancePathFollowerAlongPath uses as the two lateral ends of the line it intersects with the curve and as the allowed range of the chosen lateral offset
-D_002754D0	g_lateralOffsetRamp	ramp profile (1125, 0, 0.1) AdvancePathFollowerAlongPath passes to ApproachValueWithRamp to move the lateral offset f844 toward the nearest curve point
-D_002754DC	g_turnProbeLength	750.0: ComputePathFollowerHeadingTarget samples the tangent this far beyond the look-ahead and divides it by the turn angle for the corner speed
-D_002754E0	g_cornerSpeedFactor	first element 1.0 multiplies the corner speed radicand (probe length / turn * f868 * gravity term) in ComputePathFollowerHeadingTarget; second element 0 unread
-D_002754E8	g_steerAngleRamp	ramp profile (8, 0, 0.25) SteerPathFollower passes to ApproachAngleWithRamp to move the steering angle f69C
-D_002754F4	g_steerAngleLimit	0.7: SteerPathFollower clamps the steering target to this magnitude
-D_002754F8	g_steerAngleGain	0.5: SteerPathFollower multiplies the wrapped heading error by it for the steering target
-D_00275500	g_wheelParticleTurnRange	range of the random turn angle EmitPathFollowerWheelParticles uses (0.4..0.8) unless the world kind f1D70 is 3
-D_00275508	g_wheelParticleNarrowTurnRange	the narrower range (0.05..0.3) of the random turn angle EmitPathFollowerWheelParticles uses instead of g_wheelParticleTurnRange (0.4..0.8) when g_currentWorld->soundBank is 3 (WHEEL_PARTICLE_NARROW_SOUND_BANK)
-D_00275510	g_wheelParticleTiltRange	range (0.1..0.4) of the random tilt of each wheel particle
-D_00275518	g_followerSpeedRamp	RampProfile UpdatePathFollowerSound approaches the speed fraction fBA0 with
-D_00275524	g_followerSoundSpeedScale	4000: speed and forward speed are divided by it to get the 0..1 sound fractions
-D_00275530	g_followerEngineAPitchCoefficients	quadratic giving the pitch offset of the sound record at fB84 from the mix fraction
-D_00275540	g_followerEngineAVolumeCoefficients	quadratic giving the volume of the sound record at fB84 from the mix
-D_00275550	g_followerEngineAVolumeLimits	ValueRange clamp of that volume (0..1)
-D_00275560	g_followerEngineBPitchCoefficients	quadratic giving the pitch offset of the sound record at fB80 from the mix
-D_00275570	g_followerEngineBVolumeCoefficients	quadratic giving the volume of the sound record at fB80 from the mix
-D_00275580	g_followerEngineBVolumeLimits	ValueRange clamp of that volume
-D_00275590	g_followerSoundMixCoefficients	quadratic of fB9C that gives the weight between the forward-speed and the speed-ramp fractions
-D_002755A0	g_followerSoundMixLimits	ValueRange limit (0.25..1) of that weight
-D_002755A8	g_followerSoundBoost	1.1: factor the ramped speed fraction is multiplied by in the mix
-D_002755AC	g_followerSlideSpeedScale	1000: the sideways drift speed is divided by it to get the slide fraction
-D_002755B0	g_followerSlidePitchCoefficients	quadratic giving the pitch offset of the sound record at fB7C from the slide fraction
-D_002755C0	g_followerSlideVolumeCoefficients	quadratic giving the volume of the sound record at fB7C from the slide fraction
-D_002755D0	g_followerSlideVolumeLimits	ValueRange clamp of that volume
-D_002755E0	g_followerSlideGainCoefficients	quadratic of fB9C the slide fraction is multiplied by
-D_002755F0	g_followerSlideGainLimits	ValueRange clamp of that gain (0..1)
-D_002755F8	g_followerSlideSidewaysFactor	0.75: factor applied to the local x of the drift before its length is taken
-D_00275600	g_pushVelocity	vector (2000, 0, 2000, 0) ProcessPathFollowerContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)
-D_00275610	g_pushVelocityShare	0.5: ProcessPathFollowerContacts adds the follower's velocity times this to the push velocity
-D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
-D_00275618	g_pathFollowerGripMinSpeed	800.0: ComputePathFollowerContactValue (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
-D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
+D_002751D0	g_pathLookAhead	850.0 added to the vehicle's progress f83C along its curve when ChooseVehicleSideOffset and AimVehicleAlongPath sample the curve's position and tangent
+D_002751D4	g_vehicleTallyGoal	60: HandleVehicleNotification counts a tally caption only while both are under it, the world's state 1 ends the race (0x432 or 0x431) once one reaches it, and counter captions 28 and 29 show it as the "of" count
+D_002751D8	g_nitroBoostTime	1.25 seconds: how long a nitro's boost lasts; StepVehicle and EmitVehicleWheelParticles divide the time since nitroTime by it
+D_002751DC	g_nitroCooldown	0.75 seconds: ControlVehicle lets a vehicle use another nitro only this long after the last (nitroTime)
+D_002751E0	g_nitroSpeedCurve	quadratic curve (1.35, 0, -0.35) StepVehicle evaluates at the nitro boost's progress (time since nitroTime over g_nitroBoostTime), clamped by g_nitroSpeedRange, times pace: the speed of a boosted vehicle as a share of its top speed
+D_002751F0	g_nitroSpeedRange	range (1, 1.35) clamp of g_nitroSpeedCurve in StepVehicle; its hi also caps the boosted share
+D_00275200	g_nitroGripCurve	quadratic curve (1.5, 0, -0.5) of the boost's progress: StepVehicle scales the vehicle's traction limit by it (1.5 times right after a nitro, back to 1 at the end), clamped by g_nitroGripRange
+D_00275210	g_nitroGripRange	range (1, 1.5) clamp of g_nitroGripCurve in StepVehicle
+D_00275220	g_nitroAccelCurve	quadratic curve (9000, 0, -9000) StepVehicle evaluates at the nitro boost's progress, limited by g_nitroAccelRange: the least acceleration cap while the boost lasts (ClampVectorLength)
+D_00275230	g_nitroAccelRange	range (0, 9000) limit of g_nitroAccelCurve in StepVehicle
+D_00275240	g_nitroEffectFadeCurve	quadratic curve (1, -1, 0) of the boost's progress: EmitVehicleWheelParticles fades the nitro effect object (Vehicle::nitroEffect) with it
+D_00275250	g_vehicleDefaultPaces	two VehiclePace records InitVehicle copies into hardPace and easyPace: curve (1, 0, 0), range (1, 1)
+D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
+D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, 0x14, ...) into the slot fields (four per wheel-slot kind, then fields at 0xB14 to 0xB4C)
+D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since f850 exceeds it
+D_00275394	g_uprightRampTime	2.0: StepVehicle waits that long since f86C before steering upright, and divides the time since f86C by it for g_airSteerCurve
+D_002753A0	g_uprightPull	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
+D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the slot's f5C times dt
+D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepVehicle
+D_002753C8	g_suspensionDampingGain	15.0 multiplies the relative-velocity term of the wheel push in StepVehicle
+D_002753CC	g_suspensionSpringGain	90.0 multiplies the displacement term of the wheel push in StepVehicle
+D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel's compression fraction t that weights the velocity term of the push in StepVehicle
+D_002753E0	g_suspensionSpringCurve	quadratic curve (0, 0, 1) of the wheel's compression fraction t that weights the displacement term of the push in StepVehicle
+D_002753F0	g_airSteerCurve	quadratic curve (0, 0, 1) StepVehicle evaluates at the time fraction since f86C, clamped to g_unitRange, when no wheel pushes (sum == 0) to scale g_airSteerTurn
+D_00275400	g_airSteerTurn	vector (0, 2.5, 0.25, 0) StepVehicle scales by g_airSteerCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
+D_00275410	g_driveForceFull	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in fB9C
+D_00275414	g_gripLimitCap	11250.0: upper bound (<? operator) of the grip limit grip * sum / mass in StepVehicle
+D_00275418	g_steerRateGain	7.0 multiplies r2, the steering ratio times f69C, in the yaw torque of StepVehicle
+D_0027541C	g_steerSpeedCap	2500.0: StepVehicle takes the minimum of the forward speed local.x and this for the yaw term
+D_00275420	g_steerSpeedCurve	quadratic curve (1, -1, 0) StepVehicle evaluates at local.x / f618 (forward speed over top speed), clamped to g_unitRange, to scale the steering ratio
+D_00275430	g_headingAlignCurve	quadratic curve (0.5, 1, 0) StepVehicle evaluates at the dot of the heading and rot.r[0], limited by g_headingAlignRange, to scale the target speed
+D_00275440	g_headingAlignRange	range (0.5, 1) limit of g_headingAlignCurve in StepVehicle
+D_00275448	g_speedRampBelow	ramp profile (4000, 0, 2, 0) StepVehicle passes to ApproachValueWithRamp when the forward speed is below the target f698
+D_00275458	g_speedRampAbove	ramp profile (2000, 0, 1, 0, 0, 0) StepVehicle passes to ApproachValueWithRamp when the forward speed is at or above the target f698
+D_00275470	g_wheelSpinCurve	quadratic curve (0, 0.0333, 0) StepVehicle evaluates at the length of the acceleration delta times dt, limited by g_wheelSpinRange, and adds to the slot's f58 times the clock step
+D_00275480	g_wheelSpinRange	range (0, 50) limit of g_wheelSpinCurve in StepVehicle
+D_00275488	g_forceLeverDrop	-10.0 scales rot.r[2] to the lever arm crossed with the applied force for the torque at the end of StepVehicle
+D_00275490	g_paceRamp	ramp profile (0.05, 0, 0.25, 0) UpdateVehiclePace uses to approach the pace f860 in f85C
+D_002754A0	g_paceChangeInterval	range (1.5, 2.5) UpdateVehiclePace draws a random time from it for the next pace change f864
+D_002754B0	g_avoidSpanCurve	quadratic curve (1000, -0.5, 0) ChooseVehicleSideOffset evaluates at the wrapped gap to a vehicle ahead; the result, limited by g_avoidSpanRange, is the half width of the blocked span
+D_002754C0	g_avoidSpanRange	range (0, 625) limit of g_avoidSpanCurve in ChooseVehicleSideOffset
+D_002754C8	g_lateralOffsetRange	range (-1300, 1300) ChooseVehicleSideOffset uses as the two lateral ends of the line it intersects with the curve and as the allowed range of the chosen lateral offset
+D_002754D0	g_lateralOffsetRamp	ramp profile (1125, 0, 0.1) ChooseVehicleSideOffset passes to ApproachValueWithRamp to move the lateral offset f844 toward the nearest curve point
+D_002754DC	g_turnProbeLength	750.0: AimVehicleAlongPath samples the tangent this far beyond the look-ahead and divides it by the turn angle for the corner speed
+D_002754E0	g_cornerSpeedFactor	first element 1.0 multiplies the corner speed radicand (probe length / turn * f868 * gravity term) in AimVehicleAlongPath; second element 0 unread
+D_002754E8	g_steerAngleRamp	ramp profile (8, 0, 0.25) SteerVehicle passes to ApproachAngleWithRamp to move the steering angle f69C
+D_002754F4	g_steerAngleLimit	0.7: SteerVehicle clamps the steering target to this magnitude
+D_002754F8	g_steerAngleGain	0.5: SteerVehicle multiplies the wrapped heading error by it for the steering target
+D_00275500	g_wheelParticleRiseRange	range (0.4, 0.8) of the random angle about y by which a wheel particle leaves upward (EmitVehicleWheelParticles), in every level but those of sound bank 3
+D_00275508	g_wheelParticleLowRiseRange	range (0.05, 0.3), the same angle in the levels of sound bank 3 (World::soundBank)
+D_00275510	g_wheelParticleSpreadRange	range (0.1, 0.4) of the random angle about z by which a wheel particle leaves to the outer side of its wheel (EmitVehicleWheelParticles: positive on the right wheels, negative on the left)
+D_00275518	g_engineSoundSpeedRamp	RampProfile UpdateVehicleSound approaches the speed fraction fBA0 with
+D_00275524	g_engineSoundFullSpeed	4000: speed and forward speed are divided by it to get the 0..1 sound fractions
+D_00275530	g_engineIdlePitchCurve	quadratic giving the pitch offset of the sound record at fB84 from the mix fraction
+D_00275540	g_engineIdleVolumeCurve	quadratic giving the volume of the sound record at fB84 from the mix
+D_00275550	g_engineIdleVolumeRange	ValueRange clamp of that volume (0..1)
+D_00275560	g_engineRevPitchCurve	quadratic giving the pitch offset of the sound record at fB80 from the mix
+D_00275570	g_engineRevVolumeCurve	quadratic giving the volume of the sound record at fB80 from the mix
+D_00275580	g_engineRevVolumeRange	ValueRange clamp of that volume
+D_00275590	g_engineSoundMixCurve	quadratic of fB9C that gives the weight between the forward-speed and the speed-ramp fractions
+D_002755A0	g_engineSoundMixRange	ValueRange limit (0.25..1) of that weight
+D_002755A8	g_engineSoundBoost	1.1: factor the ramped speed fraction is multiplied by in the mix
+D_002755AC	g_tireSlideFullSpeed	1000: the sideways drift speed is divided by it to get the slide fraction
+D_002755B0	g_tireSlidePitchCurve	quadratic giving the pitch offset of the sound record at fB7C from the slide fraction
+D_002755C0	g_tireSlideVolumeCurve	quadratic giving the volume of the sound record at fB7C from the slide fraction
+D_002755D0	g_tireSlideVolumeRange	ValueRange clamp of that volume
+D_002755E0	g_tireSlideGainCurve	quadratic of fB9C the slide fraction is multiplied by
+D_002755F0	g_tireSlideGainRange	ValueRange clamp of that gain (0..1)
+D_002755F8	g_tireSlideForwardFactor	0.75: factor applied to the local x of the drift before its length is taken
+D_00275600	g_pushVelocity	vector (2000, 0, 2000, 0) PushVehicleContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)
+D_00275610	g_pushVelocityShare	0.5: PushVehicleContacts adds the follower's velocity times this to the push velocity
+D_00275614	g_pushSpinScale	0.002: PushVehicleContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
+D_00275618	g_vehicleGripMinSpeed	800.0: ComputeVehicleContactMaterial (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
+D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdateVehicleBoneMatrices passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
 D_00275630	g_lightMask	CreateLights tests bits 1, 2, 4 and 8 of it and creates one Light (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
 D_00275640	g_lightColor	vector (0, 255, 255, 0): the color CreateLights and CreateArcLight give each light with SetLightColor
 D_00275650	g_lightFirstAngle	0.0: the first angle both CreateLights and CreateArcLight give the light (SetLightFirstAngle)
@@ -1782,8 +1782,8 @@ D_002758A0	g_hoverBlasterPushSpeed	the same speed when HasLuckyCharm is false
 D_002758A4	g_hoverBlasterBodyPushSpeed	speed along the heading given to the tint body
 D_002758A8	g_hoverBlasterBodyPushLift	z of the tint body's pushed velocity (-100)
 D_002758AC	g_hoverBlasterBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method
-D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
-D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactValue)
+D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactMaterial multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
+D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactMaterial)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
 D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer ConstructSprintCaptionStyle builds, which InitSprintCaption installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetSprintCaptionState formats "Best time: ..." into and shows on its element
@@ -1815,7 +1815,7 @@ D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in 
 D_00275B58	g_arcLightRange	pair (500, 2500) CreateArcLight gives the portrait arc's light, the light of the speaker's model, with SetLightRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (raleigh_boss.cpp)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, HandleHideoutCaptionInput, HandleMovieSelectorInput, SetPauseMenuOpen and ResetWorldSubsystems pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
-D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateScreenFlash and GetPlayerInteractFlags read it through this label
+D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateScreenFlash and GetPlayerSequencePermissions read it through this label
 D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label
 D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the prompt element, the screen fade and the warp page read it through this label
 D_00275BF8	g_elementStackUnusedWords	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's (no reader)
@@ -2030,7 +2030,7 @@ D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopB
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
 D_002C3B00	g_sharedBuffers	the 0x340C00 bytes three phases take in turn: RunPendingWorldLoad streams the level through all of it; InitRenderFrames splits it into the two frames' 0x80000-byte GS packets, 0x100000-byte VIF packets and 0x10600-byte light captures, and QueueDeferredRequest fills the 1024 0x80-byte requests after them, which end it; PlayMovie and InitMoviePlayback lay the movie's stream buffer, data ring, decoder work area (0x152F68 bytes, running over the VIF packets), video ring, picture, packets and CRC table over it
-D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
+D_00604700	g_defaultPickupCollector	what GetActivePickupCollector returns when there is no active switched collider (switched_collider.cpp 379)
 D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
 D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 0 after g_colorCleared was set by the background group, ClearFrameOnce sends g_depthClearPacket after a flush; SubmitDeferredRequests clears it each frame
 D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs WriteCameraMatricesPacket on the camera and cleared by PreparePortraitGroup, so the camera goes up once between clears

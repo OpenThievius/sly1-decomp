@@ -19,7 +19,7 @@
 // A frame points are spawned in (SpawnShape::frame, a spawn message's frame): a
 // position, a rotation, and the velocity and spin it moves with (GenerateSpawnSetupPair). A record
 // member fills the first two from its chained world frame (HandleSpawnMessage), a path follower's
-// wheel the first three (EmitPathFollowerWheelParticles).
+// wheel the first three (EmitVehicleWheelParticles).
 struct SpawnFrame {
     Vec4 pos;
     Mat3 rot;
@@ -80,7 +80,7 @@ struct SpawnLink {
 
 // How each effect of a spawn record in effect mode is made (EffectSpawnerRecord::output.effects,
 // SpawnRecordEffects). SpawnEffectsAt copies one whole into its record: the splash burst's
-// (SpawnSurfaceContactEffects) or the charm effect's (g_switchedEffectParams).
+// (SpawnSurfaceContactEffects) or the charm effect's (g_lostCharmEffectParams).
 struct SpawnEffectParams {
     s32 kind;               // the EffectKind each spawn is made as, -1 for particles; set, starting the
                             // spawner sets effectMode (StartEffectSpawner). A record member's spawn message where
@@ -198,7 +198,7 @@ typedef char check_SpawnShape[sizeof(SpawnShape) == 0x90 ? 1 : -1];
 // are spawned from without a spawner (SpawnEffectsAt): each spawn's velocity is a direction on the
 // rings about the shape's axis (ComputeSpawnRingDirection) at a random speed, flattened in z; a
 // drag, an acceleration and a swirl change it as it moves (FillVelocityStep); it lives life seconds
-// from a random age ago and fades by opacityCurve. SwitchedColliderData is built and copied whole
+// from a random age ago and fades by opacityCurve. PickupCollector is built and copied whole
 // as one (include/switched_collider.h).
 struct EffectSpawnData {
     ParticleRange speed;    // the range of each spawn's speed
@@ -324,7 +324,7 @@ struct EffectSpawner : PlacedObject {
                             // the spawns a second (SPAWNER_BURST_RATE), drawn from rateRange (StartEffectSpawner, RandomizeEffectSpawnerRate)
     f32 rateInterval;       // how often a steady spawner draws a new rate (1.0)
     f32 nextRateTime;       // when it next does (TIME_NEVER for a burst spawner)
-    f32 rateScale;          // the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)
+    f32 rateScale;          // the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitVehicleWheelParticles)
     f32 margin;             // half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 heldUntil;          // the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup

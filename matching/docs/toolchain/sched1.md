@@ -1823,7 +1823,7 @@ is written, writing the register it reads.
 
 ### A product written into a dying operand's variable keeps sched2's order (func_001D7778)
 
-In StepPathFollower's first loop `force = dir * Scalar(push * mass)` and `accel = force /
+In StepVehicle's first loop `force = dir * Scalar(push * mass)` and `accel = force /
 Scalar(mass)`. FromFloat's asm reading `mass` is ready one cycle after the load (an asm
 consumer's link is cost-free in insn_cost) while the multiply waits two, so sched1 puts the asm
 first; `mass` then dies at the multiply and local-alloc gives the product mass's `$f0`, and

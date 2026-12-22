@@ -122,7 +122,7 @@ The two functions before it in the file (2026-11-10):
 
 ### jump.c's copy of a loop test has a life of 2: three constants, two moved (func_00192DD0)
 
-Measured with `-dL` dumps (2026-11-10, the switched collider's segment walk,
+Measured with `-dL` dumps (2026-11-10, the controllable's segment walk,
 src/game/switched_collider.cpp). Retail's outer loop over the segments holds 1.0 (the walk's guard) and
 0.0001 (the length test) in f24 and f23, in that order in the preheader, and loads 5.0 in the
 else arm before the divide.
@@ -592,7 +592,7 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
 
 ### Two passes in the preheader, and a loop 15 insns too big (func_001D9488, near miss)
 
-Read from `-dL` dumps (2026-11-10, AdvancePathFollowerEntry, matching/nonmatching/func_001D9488.cpp).
+Read from `-dL` dumps (2026-11-10, UpdateVehicleMarkers, matching/nonmatching/func_001D9488.cpp).
 Retail's preheader, after the entry test, is `li s8,1; addiu s2,s0,0x874; li s7,-1; li s6,0x42F;
 li s5,0x430; lui s4,%hi(D_00261EF0)`, with `move s3,zero` in the `blez` delay slot.
 
@@ -850,7 +850,7 @@ records, was not re-tried with named pointers.
 
 ### Three invariants ranked by their place in loop.c's move list (func_001D7778, solved below)
 
-Measured on 2026-11-10 with matching/tools/globalalloc.py and matching/tools/sched1.py (StepPathFollower's wheel
+Measured on 2026-11-10 with matching/tools/globalalloc.py and matching/tools/sched1.py (StepVehicle's wheel
 loop, matching/nonmatching/func_001D7778.cpp). The loop's saved registers s6, s7, s8 go to three
 invariants moved in pass 1: the push curves' addresses D_002753D0 (pseudo 288) and D_002753E0
 (316), and the copy of PRE's `&spin` (381, `381 = 966`, 966 being PRE's `sp+112` inserted
@@ -1212,7 +1212,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   threshold of 79 to 93 the same way the three above hold 94.
 - **Both kinds sit in one file.** src/game/path_follower.cpp has func_001D66A8 (matches up to
   N = 28), func_001D7778 (up to 16 to 19) and func_001D9AC8 (up to 24 or 25) around
-  func_001D9488 (30 or 31 only), all four methods of the path follower's family;
+  func_001D9488 (30 or 31 only), all four methods of the vehicle's family;
   src/game/placed_object.cpp has func_00127B20 (up to 20 or 21) and func_0012CD78 (up to 24 or
   25) before func_00130C58, which is its last function. src/game/particle_system.cpp has
   no function that changes for any N from 15 to 31, so its row in config/cflags.tsv now reads
@@ -1408,8 +1408,8 @@ built whole and the full builds print `MATCH` on US and PAL.
   path_follower_helpers.cpp (0x1D8E40 to 0x1D9AC8, vf30) and world.cpp (0x1D9AC8 to 0x1DDCE0,
   vf15). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
   give no edge: func_001D9488 calls func_001D9338 before it, and it, func_001D8E40 and
-  func_001D9678 are called only by UpdatePathFollower (func_001D9C98, class 0x19's method at
-  +0x54) after it, func_001D92F0 only by ControlPathFollower (+0x134). The edges are the data's.
+  func_001D9678 are called only by UpdateVehicle (func_001D9C98, class 0x19's method at
+  +0x54) after it, func_001D92F0 only by ControlVehicle (+0x134). The edges are the data's.
   The middle unit holds the 16-aligned Vec4 at 0x275530 (retail has eight zero bytes before it,
   after D_00275524: an object on 16, or a new file's `.data`), so its `.data` starts on 16;
   0x275518, the place with the fewest crossings, would need D_00275524 to be a 12-byte object

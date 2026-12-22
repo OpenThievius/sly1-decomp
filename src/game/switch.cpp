@@ -229,7 +229,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
             break;
         }
     }
-    if (i >= self->eventKindCount && !IsObjectAccepted(self, (PathFollower*)ev->source)) {
+    if (i >= self->eventKindCount && !IsObjectAccepted(self, (Vehicle*)ev->source)) {
         return 0;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
@@ -244,7 +244,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
         return 1;
     }
-    if (ev->source == GetActiveSwitchedCollider() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
+    if (ev->source == GetActiveControllable() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
         StartPadRecordPattern(&g_padRecord, MASKED_HIT_PAD_PATTERN, MASKED_HIT_PAD_SECONDS);
     }
     s32* hitCount = &self->hitCount;
@@ -514,7 +514,7 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     if (self->mask == 0) {
         return 1;
     }
-    if (self->mask & MASKED_ACCEPT_PLAYER && object == GetActiveSwitchedCollider()) {
+    if (self->mask & MASKED_ACCEPT_PLAYER && object == GetActiveControllable()) {
         return 1;
     }
     if (self->mask & MASKED_ACCEPT_EXPLOSIVE && object->desc->flags & CLASS_FLAG_EXPLOSIVE) {
@@ -628,14 +628,14 @@ void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 
 // The contact slot of the latching class: LatchContactObject, then the other body of the contact
 // is remembered when it is an accepted switched collider (Sly).
-void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index)
+void HandleLandMineContact(LandMine* self, u8* table, s32 index)
 {
 
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
     BaseObject* other = ((BodyContact*)table)->end[1 - index].body;
-    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER) && IsObjectAccepted(self, other)) {
-        self->latchedCollider = (SwitchedCollider*)other;
+    if (IsObjectOfKind(other, CLASS_CONTROLLABLE) && IsObjectAccepted(self, other)) {
+        self->latchedCollider = (Controllable*)other;
     }
 }
 
@@ -646,12 +646,12 @@ void UpdateLandMine(LandMine* self, f32 dt)
     HitRequest request;
     UpdateMaskedCollider(self, dt);
     if (self->latchedCollider) {
-        if (self->latchedCollider != GetActiveSwitchedCollider()) {
+        if (self->latchedCollider != GetActiveControllable()) {
             self->latchedCollider = NULL;
             return;
         }
         InitHitRequest(&request, self->hitKind, self);
-        SwitchedCollider* latched = self->latchedCollider;
+        Controllable* latched = self->latchedCollider;
         latched->descriptor()->applyHit(latched, &request);
         self->latchedCollider = NULL;
     }
@@ -1727,7 +1727,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     s32 foundCount = 0;
     s32 anyInside = 0;
     if (self->testsActiveCollider != 0) {
-        candidate = GetActiveSwitchedCollider();
+        candidate = GetActiveControllable();
         if (candidate) {
             self->objs[0] = candidate;
             self->countObjs = 1;

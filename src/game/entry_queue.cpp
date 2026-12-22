@@ -142,7 +142,7 @@ void ReplaceQueueCameraZone(EntryQueue* self, CameraZone* next)
 {
     if (self->forcedCameraZone) {
         SetCameraZoneForcedState(self->forcedCameraZone, -1);
-        self->forcedCameraZone->switchedCollider = NULL;
+        self->forcedCameraZone->controllable = NULL;
         if (self->startedForced != 0) {
             self->forcedCameraZone->desc->removeFromParent(self->forcedCameraZone);
         }
@@ -155,7 +155,7 @@ void ReplaceQueueCameraZone(EntryQueue* self, CameraZone* next)
         if (wasDetached != 0) {
             next->desc->addToParent(next);
         }
-        next->switchedCollider = self->player;
+        next->controllable = self->player;
         SetCameraZoneForcedState(next, CAMERA_ZONE_STATE_ON);
     }
 }

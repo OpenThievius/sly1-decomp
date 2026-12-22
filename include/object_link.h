@@ -15,7 +15,7 @@
 // hover_blaster.cpp g_hoverBlasterLinks with its nine and turret.cpp g_turretLinks with its three;
 // so too g_agentLoadLinks (one and a word), g_agentStartLinks (two and two words, before a
 // 16-aligned quadratic), g_carmelitaLoadLinks (five and a word) and g_signalRepeaterLinks (one and
-// a word). power_up.cpp's g_decoyLinkIds (one and a word) and patrol_stop.cpp's g_patrolStopLinks
+// a word). power_up.cpp's g_decoyLinks (one and a word) and patrol_stop.cpp's g_patrolStopLinks
 // end their files' data, so they stay word arrays over the whole label. g_vaultLinks ends with two zero words
 // that are not alignment (its 26 entries end on 8); vault.cpp defines it over its whole
 // label, as a struct, so it is not declared here.

@@ -103,7 +103,7 @@ ObjectLink g_mzRubyBossStartLinks[] = {
 };
 // The objects her burn ring passes around, by id, each with its ring scale (StartMzRubyBoss copies
 // them into ringAnchors and fills each obj): Muggshot's six (the parts of links 0x35 and 0x36, the
-// arms as TurningCollider names them, 0x38 and 0x3B, the legs, 0x60 and 0x50) and 0x52 to 0x54.
+// arms as Character names them, 0x38 and 0x3B, the legs, 0x60 and 0x50) and 0x52 to 0x54.
 RingAnchor g_mzRubyBossRingAnchors[] = {
     { 0x35, 50.0f, NULL }, { 0x36, 50.0f, NULL }, { 0x38, 80.0f, NULL }, { 0x3B, 80.0f, NULL },
     { 0x60, 70.0f, NULL }, { 0x50, 220.0f, NULL }, { 0x52, 80.0f, NULL }, { 0x53, 80.0f, NULL },
@@ -128,12 +128,12 @@ RingAnchor g_mzRubyBossRingAnchors[] = {
 // The animation players her beat clock keeps in step (MzRubyBoss::syncedPlayers).
 #define MZ_RUBY_SYNCED_PLAYER_CAPACITY 128
 
-// The dodge collider's init method: runs InitSwitchedCollider, then sets its timing window by
+// The dodge collider's init method: runs InitControllable, then sets its timing window by
 // blending between the two widths of g_mzRubyTimingWindowRange with a quadratic of the level's
 // assist level (g_mzRubyTimingWindowCurve), clamped to the unit range.
 void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     f32 assist = g_currentLevel->assistLevel;
     f32 curve = g_mzRubyTimingWindowCurve[0] + assist * (g_mzRubyTimingWindowCurve[1] + assist * g_mzRubyTimingWindowCurve[2]);
     f32 blend = g_unitRange.Limit(curve);
@@ -147,13 +147,13 @@ void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream)
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyDodgeColliderLoadLinks), g_mzRubyDodgeColliderLoadLinks);
 }
 
-// Queued by StartMzRubyDodgeCollider: copies the player's collider data (SwitchedColliderData: the
+// Queued by StartMzRubyDodgeCollider: copies the player's collider data (PickupCollector: the
 // charm anchor and displays, the pickup reach, the trail sources) and its charm-loss object into
 // the dodge collider, so that while it is the active collider Sly's charms show and are lost as
 // on Sly.
 void CopyPlayerDataToMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
-    self->data = g_player->data;
+    self->collector = g_player->collector;
     self->charmLossObject = g_player->charmLossObject;
 }
 
@@ -172,7 +172,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 // and sets the player's pulse fade duration to 2.0.
 void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, active);
+    HandleControllableActivation(self, active);
     MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
     if (active) {
         SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
@@ -278,7 +278,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             // No charm: Sly is knocked back, Mz. Ruby stops the song and taunts.
             if (!HasLuckyCharm() && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest hit;
-                ActivateSwitchedCollider(g_player);
+                ActivateControllable(g_player);
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.onPlayerHit = (void (*)(void*, Player*))ContinueMzRubyDodgeColliderRequest;
                 g_player->descriptor()->applyHit(g_player, &hit);
@@ -318,7 +318,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         }
         // After a Cross note Sly is the active collider again and takes the queued entries.
         if (expected->note == MZ_RUBY_NOTE_CROSS) {
-            ActivateSwitchedCollider(g_player);
+            ActivateControllable(g_player);
             BindEntryQueueToObject(self->entryQueue, g_player);
             self->entryQueue = NULL;
         }
@@ -467,13 +467,13 @@ void StartMzRubyBoss(MzRubyBoss* self)
 // Mz. Ruby's unregister method: leaves the world's switched colliders.
 void UnregisterMzRubyBoss(MzRubyBoss* self)
 {
-    UnregisterSwitchedCollider(self);
+    UnregisterControllable(self);
 }
 
 // Mz. Ruby's register method: joins the world's switched colliders.
 void RegisterMzRubyBoss(MzRubyBoss* self)
 {
-    RegisterSwitchedCollider(self);
+    RegisterControllable(self);
 }
 
 // Mz. Ruby's attack test: whether she may attack now, by her stage. Casting, she attacks once a
@@ -927,7 +927,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     Vec4 diff;
     Mat3 rotation;
     s32 stage;
-    SwitchedCollider* collider;
+    Controllable* collider;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
     case MZ_RUBY_STAGE_CAST_1:
@@ -935,7 +935,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
         // Face the active collider.
-        collider = GetActiveSwitchedCollider();
+        collider = GetActiveControllable();
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->worldPos));
         SetAgentFacingAngles(self, ArctangentOfRatio(diff.y, diff.x), 0.0f);
         return;
@@ -959,7 +959,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         // Face away from the active collider.
         if (self->state <= AGENT_STATE_ATTACK) {
             if (self->state >= AGENT_STATE_FACE_TARGET) {
-                collider = GetActiveSwitchedCollider();
+                collider = GetActiveControllable();
                 Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collider->worldPos));
                 SetAgentFacingAngles(self, ArctangentOfRatio(diff.y, diff.x), 0.0f);
                 return;

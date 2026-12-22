@@ -84,7 +84,7 @@ enum WorldKeyedSlot {
     WORLD_KEYED_CLUE_BOTTLE_MARKER = 23, // the marker the Binocucom shows on a clue bottle
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
     WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a switched collider's trail [inference]
-                                        // (EmitSwitchedColliderTrailPoints)
+                                        // (EmitControllableKeyTrail)
     WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected (its message: kind 1, the pickup)
 };
 

@@ -83,15 +83,15 @@ void StartRoboFalcon(RoboFalcon* self)
 // leaves its parent and raises script event 2; near the end it sends its walker to the near-end key.
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 {
-    SwitchedCollider* target;
+    Controllable* target;
     HitRequest hit;
     s32 key;
     UpdateMaskedCollider(self, dt);
     if (self->curveTable) {
         // The active switched collider, or for a turret the object it stands for.
-        target = GetActiveSwitchedCollider();
+        target = GetActiveControllable();
         if (IsObjectOfKind(target, CLASS_TURRET)) {
-            target = ((Turret*)target)->target;
+            target = ((Turret*)target)->covered;
         }
         // Advance the travel time, kept between 0 and the duration.
         f32 time = self->travelTime + dt * self->timeScale;

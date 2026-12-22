@@ -863,9 +863,9 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*flowVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
     // A splash by chance: about dt / 3 a frame, once every 3 seconds.
     s32 splashNow = RandomFloatInRange(0.0f, 3.0f) < dt;
-    SwitchedCollider* collider = NULL;
-    if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-        collider = (SwitchedCollider*)self;
+    Controllable* collider = NULL;
+    if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
+        collider = (Controllable*)self;
     }
     // In contact when moving faster than 10 or splashing by chance; the strength goes from 0
     // at speed 10 to 1 at speed 800.
@@ -875,11 +875,11 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         // The splash sound, from a tenth of full volume to full by the strength.
         if (collider && liquid->splashSoundEnabled != 0) {
             f32 volume = strength * 0.9f + 0.1f;
-            PlayingSound* sound = collider->playingSound;
+            PlayingSound* sound = collider->splashSound;
             if (sound) {
                 sound->baseVolume = volume;
             } else {
-                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, ARRAY_COUNT(g_surfaceContactSounds.ids) - 1)], &collider->playingSound, collider, NULL, 10.0f, 1.0f, volume,
+                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, ARRAY_COUNT(g_surfaceContactSounds.ids) - 1)], &collider->splashSound, collider, NULL, 10.0f, 1.0f, volume,
                                  0.0f, 0.0f, NULL, NULL);
             }
         }
@@ -888,7 +888,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         if (!splashNow) {
             f32 period = 1.0f - strength * (1.0f - fastestPeriod);
             if (collider) {
-                splashNow = period < g_gameTime - collider->surfaceEffectTime;
+                splashNow = period < g_gameTime - collider->splashTime;
             } else {
                 f32 now = g_gameTime;
                 s32 periodsBefore = (s32)(now / period);
@@ -905,7 +905,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         }
         splash->vt->init(splash, contactPoint, effectScale, NULL);
         if (collider) {
-            collider->surfaceEffectTime = g_gameTime;
+            collider->splashTime = g_gameTime;
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
@@ -920,7 +920,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &effects, &spawn, NULL, NULL);
         }
     } else if (collider) {
-        StopSoundRecord(collider->playingSound, 0);
+        StopSoundRecord(collider->splashSound, 0);
     }
 }
 

@@ -36,7 +36,7 @@ enum {
 // SetScriptStepSequenceFramedCaptionMode and SetScriptStepSequenceCutsceneMode): how its text is
 // shown (StartBinocucomScreen's Binocucom state) and what it takes from the game.
 enum {
-    SEQUENCE_MODE_CONVERSATION = 0, // a Binocucom conversation: Sly raises the Binocucom (ReceivePlayerNode) and the screen shows
+    SEQUENCE_MODE_CONVERSATION = 0, // a Binocucom conversation: Sly raises the Binocucom (ShowSequenceToPlayer) and the screen shows
                                     // the view (BINOCUCOM_STATE_CONVERSATION); the target camera looks at each line's subject from cameraAnchorId
     SEQUENCE_MODE_FRAMED_CAPTION = 1, // a framed caption shown at once (BINOCUCOM_STATE_FRAMED_CAPTION); Sly keeps his control while it waits
     SEQUENCE_MODE_CUTSCENE = 2,     // an in-engine cutscene (BINOCUCOM_STATE_CUTSCENE_CAPTION): pushes the target camera in its close-up mode,

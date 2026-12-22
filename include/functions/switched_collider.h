@@ -6,51 +6,54 @@
 
 #include "common.h"
 
+struct ColliderPose;
+struct Controllable;
+struct HitRequest;
 struct PadRecord;
+struct PickupCollector;
 struct PlacedObject;
-struct SwitchedCollider;
-struct SwitchedColliderData;
+struct StepSequence;
 
-void InitSwitchedCollider(SwitchedCollider* self);
-void CopySwitchedCollider(SwitchedCollider* self, SwitchedCollider* src);
-void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* msg);
-void HandleSwitchedColliderActivation(SwitchedCollider* self, s32 active);
-void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt);
-s32 IsSwitchedColliderCameraFree(SwitchedCollider* self);
-void ActivateSwitchedColliderUnlessActive(void* self);
-s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self, s32 kind);
-s32 ApplyHitToSwitchedCollider(SwitchedCollider* self, void* hit);
-s32 HasSwitchedColliderAcceptedRequest(SwitchedCollider* self);
-void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out);
-void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
-void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
-SwitchedCollider* GetActiveSwitchedCollider();
-SwitchedCollider* GetCurrentSwitchedCollider(void);
-s32 FindSwitchedColliderIndex(void* obj);
-void AddToSwitchedColliderList(SwitchedCollider* self);
-void RemoveFromSwitchedColliderList(SwitchedCollider* self);
-void RegisterSwitchedCollider(SwitchedCollider* self);
-void UnregisterSwitchedCollider(SwitchedCollider* self);
-void ActivateSwitchedColliderIndex(s32 index);
-void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
-void ActivateSwitchedCollider(void* value);
-SwitchedColliderData* GetActiveSwitchedColliderData();
-void GetSwitchedColliderInteractFlags(SwitchedCollider* self, void* other, s32* out);
-void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value);
-void HandleStepSequenceSkipButtons(void* self, PadRecord* pad);
-void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt);
-void FinishSwitchedCollider(SwitchedCollider* self);
-void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
-SwitchedCollider* GetSwitchedColliderTarget(SwitchedCollider* self);
+void InitControllable(Controllable* self);
+void CopyControllable(Controllable* self, Controllable* src);
+void HandleControllableNotification(Controllable* self, s32 kind, void* msg);
+void HandleControllableActivation(Controllable* self, s32 active);
+void CaptureControllablePose(Controllable* self, ColliderPose* pose, f32 dt);
+s32 IsControllableCameraFree(Controllable* self);
+void ActivateControllableUnlessActive(Controllable* self);
+s32 IsControllableImmuneToHit(Controllable* self, s32 kind);
+s32 ApplyHitToControllable(Controllable* self, HitRequest* request);
+s32 GetControllableHitPhase(Controllable* self);
+void StoreControllableHitPhase(Controllable* self, s32* out);
+void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* other);
+void SetControllableKeySceneMode(Controllable* self, s32 mode);
+Controllable* GetActiveControllable();
+Controllable* GetCurrentControllable(void);
+s32 FindControllableIndex(Controllable* obj);
+void AddToControllableList(Controllable* self);
+void RemoveFromControllableList(Controllable* self);
+void RegisterControllable(Controllable* self);
+void UnregisterControllable(Controllable* self);
+void ActivateControllableByIndex(s32 index);
+void SetControllableEnabled(Controllable* self, s32 enabled);
+void ActivateControllable(Controllable* self);
+PickupCollector* GetActivePickupCollector();
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* flags);
+void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence);
+void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad);
+void UpdateControllable(Controllable* self, f32 dt);
+void FinishControllableHit(Controllable* self);
+void EmitControllableKeyTrail(Controllable* self);
+Controllable* GetControllableEnemyTarget(Controllable* self);
 
 #include <effect_spawner.h>
 #include <ramp_profile.h>
 
-extern RampProfileHead g_followZRamp;
-extern s32 g_activeSwitchedCollider;
-extern SpawnEffectParams g_switchedEffectParams;
-extern EffectSpawnData g_switchedEffectBlock;
-extern s32 g_switchedColliderCount;
-extern SwitchedCollider* g_switchedColliders[];
+extern RampProfileHead g_cameraFocusHeightRamp;
+extern s32 g_activeControllableIndex;
+extern SpawnEffectParams g_lostCharmEffectParams;
+extern EffectSpawnData g_lostCharmSpawnData;
+extern s32 g_controllableCount;
+extern Controllable* g_controllables[];
 
 #endif

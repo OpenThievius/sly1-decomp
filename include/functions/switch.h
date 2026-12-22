@@ -62,7 +62,7 @@ void SetDebrisState(Debris* self, s32 state);
 void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self);
 void InitContactBreakable(ContactBreakable* self);
 void LatchContactObject(ContactBreakable* self, u8* table, s32 index);
-void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index);
+void HandleLandMineContact(LandMine* self, u8* table, s32 index);
 void UpdateLandMine(LandMine* self, f32 dt);
 s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
 s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output);

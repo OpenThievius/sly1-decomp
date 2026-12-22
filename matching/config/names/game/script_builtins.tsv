@@ -113,7 +113,7 @@ func_00117BC8	FindScriptObject	built-in 103: FindFirstObjectById on g_currentWor
 func_00117C48	FindScriptObjects	built-in 104: FindScriptObject's search through GatherObjectsWithId, up to 0x40 objects, returned as a list
 func_00117D00	FindScriptNearestObject	built-in 105: FindFirstObjectById with OBJECT_SEARCH_NEAREST from the object args[1], returned as an object value; the levels find the other objects of a script's own group with it
 func_00117D78	FindScriptNearestObjects	built-in 106: FindScriptNearestObject's search through GatherObjectsWithId, up to 0x40 objects, returned as a list
-func_00117E20	GetScriptControlledObject	built-in: returns GetActiveSwitchedCollider() (the controlled object SelectAgentTarget falls back to) as a tag 0x20 pointer
+func_00117E20	GetScriptControlledObject	built-in: returns GetActiveControllable() (the controlled object SelectAgentTarget falls back to) as a tag 0x20 pointer
 func_00117E78	GetScriptWorld	built-in: returns g_currentWorld as a tag 0x20 pointer
 func_00117ED0	GetScriptCamera	built-in: returns g_camera (the class 0x6D object) as a tag 0x20 pointer
 func_00117F28	FindScriptObjectsOfClass	built-in 110: GatherObjectsOfClass (which tests IsObjectOfKind) for the class args[0].i, under the object args[1] or in the whole world, up to 0x100 objects, returned as a list; the levels pass class ids such as 25 and 123

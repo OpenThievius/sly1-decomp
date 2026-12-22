@@ -250,7 +250,7 @@ void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, v
     }
 }
 
-// The contact value method (computeContactValue), called for a contact of the explosive with another collider (the explosive is side
+// The contact value method (computeContactMaterial), called for a contact of the explosive with another collider (the explosive is side
 // `which` of the contact): unless it was already hit, a contact its contact mode accepts records the
 // hit (with the contact's normal, turned to face the explosive) and starts the blast now.
 void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
@@ -272,7 +272,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
     case EXPLOSIVE_CONTACT_NEVER:
         return;
     case EXPLOSIVE_CONTACT_PLAYER: {
-        Collider* active = GetActiveSwitchedCollider();
+        Collider* active = GetActiveControllable();
         if (!active || !IsObjectDescendantOf(hitter, active)) {
             return;
         }
@@ -405,7 +405,7 @@ void DetonateExplosive(Explosive* self)
     s32 count;
     Collider** list;
     RecordExplosiveHitPose(self, NULL, NULL, NULL);
-    Collider* player = GetActiveSwitchedCollider();
+    Collider* player = GetActiveControllable();
     PushBackMemoryMark();
     // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
     if (self->contactBlast != 0) {
@@ -449,11 +449,11 @@ void DetonateExplosive(Explosive* self)
             if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit))
                 continue;
         }
-        if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {
+        if (IsObjectOfKind(collider, CLASS_CONTROLLABLE)) {
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
             msg.onHit = (void (*)(void*, void*))ApplyExplosiveKnockback;
-            SwitchedCollider* target = (SwitchedCollider*)collider;
+            Controllable* target = (Controllable*)collider;
             target->descriptor()->applyHit(target, &msg);
             continue;
         }

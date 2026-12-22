@@ -6,39 +6,38 @@
 
 #include "common.h"
 
-struct PathFollower;
+struct Vehicle;
 
-void EmitPathFollowerWheelParticles(PathFollower* self);
-void UseNitro(PathFollower* self);
-void RecordPathFollowerProgress(PathFollower* self);
-void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed );
-void UpdatePathFollowerSound(PathFollower* self, f32 dt);
+void EmitVehicleWheelParticles(Vehicle* self);
+void UseNitro(Vehicle* self);
+void RecordRaceProgress(Vehicle* self);
+void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount);
+void UpdateVehicleSound(Vehicle* self, f32 dt);
 
-#include <placed_object.h>
 #include <ramp_profile.h>
 #include <shapes.h>
 #include <value_range.h>
 
-extern f32 g_wheelParticleTurnRange[];
-extern f32 g_wheelParticleNarrowTurnRange[];
-extern f32 g_wheelParticleTiltRange[];
-extern RampProfileHead g_followerSpeedRamp;
-extern f32 g_followerSoundSpeedScale;
-extern Vec4 g_followerEngineAPitchCoefficients;
-extern PaddedQuadratic g_followerEngineAVolumeCoefficients;
-extern ValueRange g_followerEngineAVolumeLimits;
-extern PaddedQuadratic g_followerEngineBPitchCoefficients;
-extern PaddedQuadratic g_followerEngineBVolumeCoefficients;
-extern ValueRange g_followerEngineBVolumeLimits;
-extern PaddedQuadratic g_followerSoundMixCoefficients;
-extern ValueRange g_followerSoundMixLimits;
-extern f32 g_followerSoundBoost;
-extern f32 g_followerSlideSpeedScale;
-extern PaddedQuadratic g_followerSlidePitchCoefficients;
-extern PaddedQuadratic g_followerSlideVolumeCoefficients;
-extern ValueRange g_followerSlideVolumeLimits;
-extern PaddedQuadratic g_followerSlideGainCoefficients;
-extern ValueRange g_followerSlideGainLimits;
-extern f32 g_followerSlideSidewaysFactor;
+extern ValueRange g_wheelParticleRiseRange;
+extern ValueRange g_wheelParticleLowRiseRange;
+extern ValueRange g_wheelParticleSpreadRange;
+extern RampProfileHead g_engineSoundSpeedRamp;
+extern f32 g_engineSoundFullSpeed;
+extern PaddedQuadratic g_engineIdlePitchCurve;
+extern PaddedQuadratic g_engineIdleVolumeCurve;
+extern ValueRange g_engineIdleVolumeRange;
+extern PaddedQuadratic g_engineRevPitchCurve;
+extern PaddedQuadratic g_engineRevVolumeCurve;
+extern ValueRange g_engineRevVolumeRange;
+extern PaddedQuadratic g_engineSoundMixCurve;
+extern ValueRange g_engineSoundMixRange;
+extern f32 g_engineSoundBoost;
+extern f32 g_tireSlideFullSpeed;
+extern PaddedQuadratic g_tireSlidePitchCurve;
+extern PaddedQuadratic g_tireSlideVolumeCurve;
+extern ValueRange g_tireSlideVolumeRange;
+extern PaddedQuadratic g_tireSlideGainCurve;
+extern ValueRange g_tireSlideGainRange;
+extern f32 g_tireSlideForwardFactor;
 
 #endif

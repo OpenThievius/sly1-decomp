@@ -153,7 +153,7 @@ struct CameraControllerEntry {
                             //       SetCameraZoneState pushes the follow controller with
                             //       (ActivateFollowCameraController reads it); 0 from the other pushers
                             //       (ResetCamera's idle controller, the target controller's pushers,
-                            //       HandleSwitchedColliderActivation's follow controller)
+                            //       HandleControllableActivation's follow controller)
 };
 
 typedef char check_CameraController[sizeof(CameraController) == 0xC ? 1 : -1];

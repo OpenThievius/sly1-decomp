@@ -126,7 +126,7 @@ Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 Vec4 g_phaseFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
+s32 g_effectImpactIgnoredKinds[] = { CLASS_BEE, CLASS_CONTROLLABLE, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
 f32 g_tumbleSpinCurve[] = { 0.0f, -0.01f, 0.0f, 0.0f };
 
@@ -1964,7 +1964,7 @@ s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, V
     if (IsObjectOfKind(other->root, CLASS_BEE)) {
         return 0;
     }
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
+    if (IsObjectOfKind(other->root, CLASS_CHARACTER)) {
         return 0;
     }
     AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
@@ -2118,7 +2118,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 // 0), otherwise bounces off like any effect (HandleEffectContact).
 s32 HandleSpinningEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
+    if (IsObjectOfKind(other->root, CLASS_CHARACTER)) {
         return 0;
     }
     return HandleEffectContact(self, other, point, normal);

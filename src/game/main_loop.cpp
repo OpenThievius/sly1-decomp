@@ -341,7 +341,7 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
 // no target and the zero point.
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 {
-    if (!obj || obj == GetActiveSwitchedCollider()) {
+    if (!obj || obj == GetActiveControllable()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;
@@ -356,7 +356,7 @@ void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 PlacedObject* ResolveAimTarget(AimAttachment* self)
 {
     if (self->hasTarget == 0) {
-        return GetActiveSwitchedCollider();
+        return GetActiveControllable();
     }
     return (PlacedObject*)self->target;
 }

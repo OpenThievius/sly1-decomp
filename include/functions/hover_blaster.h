@@ -33,7 +33,7 @@ s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind);
 void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other);
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req);
 void CollectHoverBlasterContacts(HoverBlaster* self);
-void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end);
+void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact, s32 end);
 void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* rec);
 s32 GetHoverBlasterHitPhase(HoverBlaster* self);
 void SetHoverBlasterState(HoverBlaster* self, s32 state);

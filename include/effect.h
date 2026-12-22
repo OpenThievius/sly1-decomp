@@ -78,7 +78,7 @@ enum EffectKind {
     EFFECT_KIND_AIMED = 22,             // a beam shot to the nearest collider in its way
     EFFECT_KIND_STREAKED = 23,          // a shot that may strike (ATTACK_KIND_PROJECTILE) and bounce
     EFFECT_KIND_SPINNING = 24,          // a spinning piece that bounces with its own radius, bounce and friction:
-                                        // the Lucky Charm Sly loses when hit (FinishSwitchedCollider)
+                                        // the Lucky Charm Sly loses when hit (FinishControllableHit)
     EFFECT_KIND_FACING = 25,            // a model turned to the camera: a pickup's glint (UpdatePickup)
     EFFECT_KIND_DELAYED = 26,           // carries an object from its source's pose to its own place: the effects that
                                         // fly between Sly and the keys in the key scene (HandlePlayerNotification)

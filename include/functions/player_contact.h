@@ -13,7 +13,7 @@ struct Player;
 struct Vec4;
 
 void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused);
-s32 GetPlayerHurtPhase(Player* self);
+s32 GetPlayerHitPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);

@@ -171,7 +171,7 @@ void UpdateRat(Rat* self, f32 dt)
 {
     Vec4 dir;
     Vec4 threatPos;
-    SwitchedCollider* threat = GetActiveSwitchedCollider();
+    Controllable* threat = GetActiveControllable();
     UpdateCollider(self, dt);
     s32 state = self->state;
     // Where the active collider will be in half a second.
@@ -323,7 +323,7 @@ void UpdateRat(Rat* self, f32 dt)
 
 // The contact value method: a contact whose normal points mostly up (z over 0.7) gets friction 3
 // while the rat wanders, 5 otherwise, and bounce 0.1.
-void ComputeRatContactValues(Rat* self, BodyContact* contact)
+void ComputeRatContactMaterial(Rat* self, BodyContact* contact)
 {
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
         if (self->state == RAT_STATE_WANDER) {
@@ -435,7 +435,7 @@ void ChooseRatHole(Rat* self)
     f32 dist;
     f32 bestAlong;
     f32 bestLen;
-    if (!GetActiveSwitchedCollider()) {
+    if (!GetActiveControllable()) {
         return;
     }
     RatHole* best = NULL;
@@ -450,7 +450,7 @@ void ChooseRatHole(Rat* self)
         s32 far = reachSquared < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
         if (!far) {
             // How far the collider is from the segment rat -> place, and where along it.
-            MeasurePointToSegment(&GetActiveSwitchedCollider()->worldPos, &self->worldPos, &point, &along, &dist);
+            MeasurePointToSegment(&GetActiveControllable()->worldPos, &self->worldPos, &point, &along, &dist);
             f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
             if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
                 bestAlong = along;

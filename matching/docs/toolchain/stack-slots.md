@@ -369,7 +369,7 @@ retail's frame offsets and registers:
 
 ### Ramp copies live through a tail: a goto over function-scope locals (func_001C54D0, near miss)
 
-func_001C54D0 (a turning collider's contact push) had a frame 16 bytes short of retail's 208,
+func_001C54D0 (a character's contact push) had a frame 16 bytes short of retail's 208,
 every frame offset after the ground push wrong, and 8 bytes too many. Read from function.c
 (assign_stack_temp_for_type, combine_temp_slots, free_temp_slots), stmt.c (expand_decl) and
 integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with the -dr dumps

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The cone guard: its set-up, start, draw and sight test.
+// The cone guard, a guard without a flashlight: it sees all around up close and in a narrowing cone further
+// out, but only what is on its leash.
 #include "common.h"
 #include "class_id.h"
 #include "vu0.h"
@@ -19,21 +20,16 @@
 #include "math_constants.h"
 #include "libm.h"
 
-#define CONE_GUARD_HIT_PHASE_DYING 2            // getHitPhase: going down
-
-// The sight cone and leash a cone guard starts with (level data may change them).
+// The sight and leash of a cone guard whose level does not give it others.
 #define CONE_GUARD_NEAR_RANGE 1000.0f
 #define CONE_GUARD_FAR_RANGE 1500.0f
-#define CONE_GUARD_FAR_ANGLE DEGREES_TO_RADIANS(45.0f)   // either way at farRange
-#define CONE_GUARD_NEAR_ANGLE PI       // 180 degrees: all around up close
+#define CONE_GUARD_NEAR_ANGLE PI                        // to either side: all around
+#define CONE_GUARD_FAR_ANGLE DEGREES_TO_RADIANS(45.0f)
 #define CONE_GUARD_LEASH_DISTANCE 2000.0f
 #define CONE_GUARD_LEASH_HEIGHT 300.0f
 #define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
 #define CONE_GUARD_ATTACK_ANGLE_LIMIT DEGREES_TO_RADIANS(60.0f)
 
-// The cone guard's init method: initializes the agent with its sight cone (ranges 1000 and 1500,
-// angles 180 and 45 degrees), a leash of 2000 by 300, an attack range up to 300 within 60 degrees,
-// and both zone ids unset.
 void InitConeGuard(ConeGuard* self)
 {
     InitAgent(self);
@@ -44,34 +40,30 @@ void InitConeGuard(ConeGuard* self)
     self->leashDistance = CONE_GUARD_LEASH_DISTANCE;
     self->sightZoneId = OBJECT_ID_NONE;
     self->leashHeight = CONE_GUARD_LEASH_HEIGHT;
-    self->zoneId = OBJECT_ID_NONE;
+    self->leashZoneId = OBJECT_ID_NONE;
     self->attackRange.hi = CONE_GUARD_ATTACK_RANGE_MAX;
-    self->attackRange.lo = 0;
+    self->attackRange.lo = 0.0f;
     self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
 }
 
-// The cone guard's start method: starts the agent, then resolves its zone and sight zone objects by
-// id (where the ids are set) and, if it has a patrol clip, gives each patrol stop the clip names
-// (GatherAnimationEventObjects) a patrol stop group of its own with no owning squad (once), ahead
-// of the squad's grouping (GroupGuardSquadPatrolStops), which makes no group for them (though a
-// later member's stop with the same groupId still joins an earlier member's group). A grouped stop
-// in a group no squad owns stays READY (UpdatePatrolStopGroup turns on only an owned group).
+// Finds its zones and puts each stop of its patrol in a group of its own, so that it never waits for other
+// guards there.
 void StartConeGuard(ConeGuard* self)
 {
-    GatheredObjects gathered;
+    GatheredPatrolStops gathered;
 
     StartAgent(self);
-    if (self->zoneId != OBJECT_ID_NONE) {
-        self->zone = (PlacedObject*)FindNearestObjectById(self->world, self->zoneId, self);
+    if (self->leashZoneId != OBJECT_ID_NONE) {
+        self->leashZone = (PlacedObject*)FindNearestObjectById(self->world, self->leashZoneId, self);
     }
     if (self->sightZoneId != OBJECT_ID_NONE) {
         self->sightZone = (PlacedObject*)FindNearestObjectById(self->world, self->sightZoneId, self);
     }
     if (self->patrolClip) {
         PushBackMemoryMark();
-        GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.items);
+        GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.stops);
         for (s32 i = 0; i < gathered.count; i++) {
-            PatrolStop* stop = gathered.items[i];
+            PatrolStop* stop = gathered.stops[i];
             if (!stop->group) {
                 PatrolStopGroup* group = CreatePatrolStopGroup();
                 stop->group = group;
@@ -82,19 +74,13 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
-// The cone guard's draw method (ConeGuard): draws it as any agent.
-void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix)
+void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* transform)
 {
-    DrawAgent(self, camera, matrix);
+    DrawAgent(self, camera, transform);
 }
 
-// The cone guard's sight test (AgentDescriptor::canSeeTarget): whether it sees its target (1) or
-// not (0). Never while the scene hold is set (IsPadSelectFlagHeld), while hurt or defeated, or
-// when the target is off the leash (outside the zone, too far above or below, or too far from
-// home), which also drops the engagement. Once engaged (or launched by an object pool) it keeps
-// seeing; otherwise the target must be in the sight zone or the cone, and not hidden. Nothing in
-// the way is tested. With the set-up values the cone is all around within 1000 (horizontally) and
-// narrows linearly to 45 degrees either side at 1500: at 1250 it is 112.5 degrees either side.
+// Whether the guard sees its target. It never sees one off its leash; once it has seen the target it keeps
+// seeing it, and until then the target has to be in the sight zone or the cone, and not hidden.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world)) {
@@ -106,17 +92,15 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->state == AGENT_STATE_DEFEATED) {
         return 0;
     }
-    // Off the leash: disabled, no target, a switched collider going down, outside the zone, too far
-    // above or below, or too far from home
     Collider* target = (Collider*)self->descriptor()->selectTarget(self);
     s32 offLeash;
     if (self->disabled != 0 || !target) {
         offLeash = 1;
-    } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER)
-               && ((SwitchedCollider*)target)->descriptor()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
+    } else if (IsObjectOfKind(target, CLASS_CONTROLLABLE)
+               && ((Controllable*)target)->descriptor()->getHitPhase((Controllable*)target) == HIT_PHASE_DOWN) {
         offLeash = 1;
-    } else if (self->zone) {
-        offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
+    } else if (self->leashZone) {
+        offLeash = TestPointAgainstObjectShape(self->leashZone, &target->worldPos) == 0;
     } else if (fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
     } else {
@@ -128,9 +112,6 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
         self->engaged = 0;
         return 0;
     }
-    // Engaged or launched (one doubleword test of both flags), it keeps seeing; otherwise the
-    // target must be in the sight zone or the cone (a full half turn either way up close,
-    // narrowing to farAngle at farRange), and not hidden
     if (self->engagedOrLaunched != 0) {
         return 1;
     }
@@ -140,15 +121,14 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
         if (!(distance < self->farRange)) {
             return 0;
         }
-        // The widest bearing: nearAngle up close, blended linearly to farAngle at farRange
-        f32 limit;
+        f32 angle;
         if (distance < self->nearRange) {
-            limit = self->nearAngle;
+            angle = self->nearAngle;
         } else {
             f32 t = (distance - self->nearRange) / (self->farRange - self->nearRange);
-            limit = t * self->farAngle + (1.0f - t) * self->nearAngle;
+            angle = t * self->farAngle + (1.0f - t) * self->nearAngle;
         }
-        if (!(fabsf(ComputeAgentTargetBearing(self)) <= limit)) {
+        if (!(fabsf(ComputeAgentTargetBearing(self)) <= angle)) {
             return 0;
         }
     }

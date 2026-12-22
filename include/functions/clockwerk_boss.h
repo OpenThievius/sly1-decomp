@@ -30,7 +30,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind);
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request);
 void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message);
-s32 HasJetpackAcceptedHit(Jetpack* self);
+s32 GetJetpackHitPhase(Jetpack* self);
 void SetJetpackMode(Jetpack* self, s32 mode);
 void PlaceJetpackAtAnchor(Jetpack* self);
 void InitClockwerkBoss(ClockwerkBoss* self);

@@ -18,7 +18,7 @@
 #include "path_curve.h"
 #include "value_range.h"
 struct Camera;          // camera.h
-struct SwitchedCollider; // switched_collider.h
+struct Controllable; // switched_collider.h
 struct FaceTreePlane;   // collider.h
 
 // The camera zone's states (CameraZone::onOffState).
@@ -76,7 +76,7 @@ struct __attribute__((aligned(16))) CameraZoneQuadratic {
 };
 
 struct CameraZone : PlacedObject {
-    SwitchedCollider* switchedCollider; // the switched collider the object last saw active
+    Controllable* controllable; // the switched collider the object last saw active
     s32 meshPointCount;     // the mesh tables ReadMeshTables reads at load: the points' count,
     FaceTreePlane* meshPoints; // the planes (ReadMeshTables), which no code reads but through the links,
     s32 meshLinkCount;      // and the links' count; the links are faceTree

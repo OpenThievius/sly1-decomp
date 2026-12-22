@@ -35,8 +35,8 @@ enum ObjectSearchFlags {
 };
 
 // The id level data gives the object a turret stands for and a path follower's partner
-// (PathFollower), both the nearest of that id to the asker in the tree (FindNearestObjectById;
-// StartTurret, StartPathFollower). The same value as CLASS_PLAYER, but an object id: the finders
+// (Vehicle), both the nearest of that id to the asker in the tree (FindNearestObjectById;
+// StartTurret, StartVehicle). The same value as CLASS_PLAYER, but an object id: the finders
 // compare BaseObject::id.
 #define OBJECT_ID_PARTNER 7
 

@@ -177,7 +177,7 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
         break;
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE:
-        Collider* player = GetActiveSwitchedCollider();
+        Collider* player = GetActiveControllable();
         if (!player) {
             return;
         }
@@ -227,9 +227,9 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             SetFollowedObject(self, newest);
         }
         // It attacks only while the player can be hit.
-        player = GetActiveSwitchedCollider();
+        player = GetActiveControllable();
         if (player && player == g_player) {
-            if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
+            if (((Controllable*)player)->descriptor()->getHitPhase((Controllable*)player) == HIT_PHASE_NONE) {
                 if (mode == FOLLOWER_MODE_IDLE && self->followedObject && self->followedObject->tuneObject) {
                     mode = FOLLOWER_MODE_ATTACK;
                 }
@@ -510,7 +510,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     case FOLLOWER_MODE_LAUNCH: {
         Vec4 targetPos;
         Vec4 toTarget;
-        GetActiveSwitchedCollider();
+        GetActiveControllable();
         CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
@@ -632,7 +632,7 @@ TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
         }
         f32 nearest = F32_MAX;
         TransformObject* found = NULL;
-        Collider* player = GetActiveSwitchedCollider();
+        Collider* player = GetActiveControllable();
         for (s32 i = 0; i < self->entryCount; i++) {
             TransformObject* candidate = self->entries[i];
             Vec4 candidatePos;

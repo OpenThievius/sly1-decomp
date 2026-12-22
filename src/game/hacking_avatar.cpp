@@ -75,9 +75,9 @@ enum HackingAvatarState {
 ObjectLink g_hackingAvatarLinks[] = {
     { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, aimObject) },
     { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, drivenObject) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(HackingAvatar, data.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(HackingAvatar, data.charmDisplays[2]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, data.charmAnchor) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(HackingAvatar, collector.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(HackingAvatar, collector.charmDisplays[2]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, collector.charmAnchor) },
     { 0, 0x527, offsetof(HackingAvatar, walkerGraph) },
     { 0, 0x529, offsetof(HackingAvatar, stateAnims[0]) },
     { 0, 0x52A, offsetof(HackingAvatar, stateAnims[1]) },
@@ -105,7 +105,7 @@ PaddedQuadratic g_hackingAvatarItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 // starting hits.
 void InitHackingAvatar(HackingAvatar* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     self->state = HACKING_AVATAR_STATE_NONE;
     self->hitsLeft = HACKING_AVATAR_START_HITS;
 }
@@ -148,7 +148,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     Mat3 aimRotation;
     AlignedRgba tint;
     AlignedRgba alertTint;
-    UpdateSwitchedCollider(self, dt);
+    UpdateControllable(self, dt);
     // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
         void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
@@ -375,7 +375,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 }
 
 // True while a hit is being played out (saved, failed or try again) or the accepted mark lasts.
-s32 HasHackingAvatarAcceptedRequest(HackingAvatar* self)
+s32 GetHackingAvatarHitPhase(HackingAvatar* self)
 {
     if (self->state <= HACKING_AVATAR_STATE_TRY_AGAIN) {
         if (self->state >= HACKING_AVATAR_STATE_SAVED) return 1;
@@ -386,7 +386,7 @@ s32 HasHackingAvatarAcceptedRequest(HackingAvatar* self)
 // Ends a saved hit (slot finishHit): finishes the switched collider and drives again.
 void FinishHackingAvatar(HackingAvatar* self)
 {
-    FinishSwitchedCollider(self);
+    FinishControllableHit(self);
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
@@ -414,7 +414,7 @@ void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester)
     InitHitRequest(&request, HIT_KIND_KNOCKBACK, requester);
     request.context = requester;
     request.onHit = PushRequesterAwayFromSender;
-    self->descriptor()->applyHit(self, (void*)&request);
+    self->descriptor()->applyHit(self, &request);
 }
 
 // Changes the collider's state (a no-op for the current one). Leaving the saved state refills the

@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// DrawForwardingCollider (descriptor g_drawForwardingColliderClass, 0x550 bytes): a plain 0x03
-// object that adds no field of its own; its only own method is its draw method
-// (ForwardColliderDraw), which forwards to the collider's (DrawCollider). Named for that, the only
-// thing the code shows of it.
+// A collider with a draw method of its own that only calls the collider's (ForwardColliderDraw).
 #ifndef DRAW_FORWARDING_COLLIDER_H
 #define DRAW_FORWARDING_COLLIDER_H
 

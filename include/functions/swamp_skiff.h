@@ -37,7 +37,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
 void SpawnPiranhaAtRandomNode(SwampSkiff* self);
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha);
-void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out);
+void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* out);
 void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt);
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
 void StartPiranha(Piranha* self);

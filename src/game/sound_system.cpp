@@ -771,7 +771,7 @@ f32 MeasureListenerDistance(void* listener, void* position)
 // one and its camera is free, otherwise the camera's position.
 Vec4* GetSoundListenerPosition(void)
 {
-    SwitchedCollider* collider = GetActiveSwitchedCollider();
+    Controllable* collider = GetActiveControllable();
     Vec4* listener;
     if (collider && collider->descriptor()->isCameraFree(collider) != 0) {
         listener = &collider->worldPos;
@@ -791,7 +791,7 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
         self->pitchOffset = 0;
         return;
     }
-    PlacedObject* listener = GetActiveSwitchedCollider();
+    PlacedObject* listener = GetActiveControllable();
     if (listener) {
         Vec4 relativeVel;
         Vec4 toListener;

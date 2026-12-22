@@ -99,7 +99,7 @@ enum LinkRecordFlag {
 };
 
 // LinkRecord::linkFlags bits SolveTwoBoneChain reads (LINK_CHAIN_LIMIT_REACH is the one
-// SetTurningColliderArmReachLimit toggles).
+// SetCharacterArmReachLimit toggles).
 enum LinkChainFlag {
     LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
     LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
@@ -130,7 +130,7 @@ struct LinkRecord {
             f32 initialAngle;   // the angle the link started at
             f32 angle;          // EvaluateAngleBlendCurve
             f32 angleSlope;     // copied with angle (CopyPlacedObjectFrame)
-            s32 linkFlags;      // 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetTurningColliderArmReachLimit when flags has 0x20
+            s32 linkFlags;      // 0 with flag 0x20 (LoadFollowRecord); bit 2 set or cleared by SetCharacterArmReachLimit when flags has 0x20
         };
     };
     s32 unscaleByParent;    // set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
@@ -240,7 +240,7 @@ struct TiltValueAttachment : Attachment {
 struct ChildSumPoseSource : Attachment {
     u8 reserved[4];
     s32 count;              // how many of the attachments after it that give a pose it takes; the
-                            // player sets 2 (StartTurningCollider)
+                            // player sets 2 (StartCharacter)
 };
 
 // g_trackPoseSourceMethods: follows a track of an animation: the animation's player drives it
@@ -259,7 +259,7 @@ struct AimAxis {
     Vec4 curve;             // the quadratic's coefficients, constant first (x + t * (y + t * z))
     union {
         ValueRange limits;  // the low and high the result is clamped to
-        s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardObjects)
+        s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardLinks)
     };
 
     f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }

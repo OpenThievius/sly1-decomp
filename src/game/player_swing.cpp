@@ -636,6 +636,6 @@ void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
     if (self->state == PLAYER_STATE_SWING) {
         GetPlacedObjectRotationAt(self, time, rot, angularVel);
     } else {
-        GetTurningColliderPose(self, rot, angularVel, time);
+        GetCharacterPose(self, rot, angularVel, time);
     }
 }

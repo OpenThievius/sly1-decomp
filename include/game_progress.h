@@ -146,7 +146,7 @@ struct LevelRecord {
     EntrySlot entrySlots[LEVEL_ENTRY_SLOT_COUNT]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
     s32 clueBottlesFound;   // the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[LEVEL_CLUE_BOTTLE_CAPACITY / 8]; // one bit per clue bottle, by its number
-    s32 progressMarkCount;  // the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress;
+    s32 progressMarkCount;  // the bits set in progressMarks (LowerAssistForProgress, RecordRaceProgress;
                             // ResetAssist clears it); only saved and checksummed with the save block, never read
     u8 progressMarks[LEVEL_PROGRESS_MARK_CAPACITY / 8]; // one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
 };

@@ -24,7 +24,7 @@ extern "C" void ConstructSprintCaptionStyleAtStartup();
 extern "C" void ConstructWarpTextStyleGlobalsAtStartup();
 extern "C" void ConstructTriangleGroupColorsAtStartup();
 extern "C" void ConstructMovieRingSinkAtStartup();
-extern "C" void ConstructSwitchedColliderDefaultsAtStartup();
+extern "C" void ConstructControllableDefaultsAtStartup();
 extern "C" void ConstructScratchpadTransfersAtStartup();
 extern "C" void ConstructWorldLoadRequestGlobalAtStartup();
 extern "C" void DestroyScriptMachineStaticsAtExit();
@@ -33,7 +33,7 @@ extern "C" void DestroyValuePoolsAtExit();
 void* g_constructorList[26] = {
     (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructBinocucomStaticsAtStartup,
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultOutlineColorAtStartup, (void*)ConstructBoxStylesAtStartup,
-    (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructSwitchedColliderDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
+    (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructControllableDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructSprintCaptionStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,
     (void*)ConstructGrayColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
     (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, NULL,

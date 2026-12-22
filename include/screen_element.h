@@ -471,7 +471,7 @@ enum BinocucomState {
     BINOCUCOM_STATE_OFF = 0,                // not shown (SetupBinocucomScreen, EndBinocucomScreen without a sequence, a sequence's end)
     BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom (StartBinocucomScreen without a sequence: the player's Binocucom state pushes it): the whole view, the stick labels, the vault rewards' markers and labels; the aim follows the sticks
     BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
-    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ReceivePlayerNode): no view, the text box in its frame, the portraits beside it
+    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ShowSequenceToPlayer): no view, the text box in its frame, the portraits beside it
     BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
     BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
 };
@@ -501,7 +501,7 @@ enum ReticlePalette {
 
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
 // g_elementStack when Sly raises the Binocucom (SetPlayerState, PLAYER_SUBSTATE_BINOCUCOM_LOOK)
-// and when a step sequence shows its text (ShowStepSequenceText, ReceivePlayerNode). Its
+// and when a step sequence shows its text (ShowStepSequenceText, ShowSequenceToPlayer). Its
 // `state` (BinocucomState) says what it draws. The view (states 1 and 2): the screen darkened
 // above and below the two fused eyepieces (the bands SetupBinocucomScreen builds along the top and
 // bottom notched edges), the colored rim along those edges, the reticle, the compass, the zoom

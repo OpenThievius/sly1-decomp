@@ -189,7 +189,7 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
 // floor (2000), has an obstacle above it (2000) or lacks floor around it (1500), and a cost from
 // the distance of each listed object to the landing point. Gives back the score, with the hit (its
 // landing point) in *out and the arc time from ChooseTargetArcTime in *outTime.
-f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, TurningCollider** objects, TargetHit* out, f32* outTime)
+f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Character** objects, TargetHit* out, f32* outTime)
 {
     typedef Vu0::Vec Vec;
     // The colliders around the path from Sly to the landing point.
@@ -244,7 +244,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     }
     // A cost for landing close to one of the nearby objects of id 5 [inference: the guards].
     for (s32 j = 0; j < objectCount; j++) {
-        TurningCollider* object = objects[j];
+        Character* object = objects[j];
         Vec4 at;
         if (object->mesh.verts) {
             f32 drop = -object->probeDepth - object->mesh.verts[object->probeIndex].z;
@@ -281,7 +281,7 @@ s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b)
 // memo. With no candidate at all it gives a point 75 below the player and time 0.75.
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
 {
-    TurningCollider* nearby[32];
+    Character* nearby[32];
     TargetHit hit;
     Vec4 playerInFrame;
     f32 arcTime;

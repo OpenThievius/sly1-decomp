@@ -39,21 +39,21 @@ enum SoundEffectId {
     SOUND_EFFECT_HURT_HIT = 0xA3,           // the player knocked back, or knocked down and
                                             // thrown up fast [inference]
     SOUND_EFFECT_HURT_KNOCKED_DOWN = 0xA6,  // [inference]
-    // A path follower's three loops (StartPathFollower) in the level sound banks 3, 5 and 6:
+    // A path follower's three loops (StartVehicle) in the level sound banks 3, 5 and 6:
     // engine B (one sound for a follower switched on, another for one switched off), engine A
     // and the slide.
-    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_B_OFF = 0x1AD,
+    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_RIVAL = 0x1AD,
     SOUND_EFFECT_BANK3_VEHICLE_SLIDE = 0x1AF,
-    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_A = 0x1BB,
-    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_B_ON = 0x1D2,
+    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_IDLE = 0x1BB,
+    SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_PLAYER = 0x1D2,
     SOUND_EFFECT_BANK5_VEHICLE_SLIDE = 0x27D,
-    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_A = 0x27F,
-    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_B_OFF = 0x280,
-    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_B_ON = 0x2A6,
-    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_A = 0x2DB,
-    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_B_OFF = 0x2DC,
+    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_IDLE = 0x27F,
+    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_RIVAL = 0x280,
+    SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_PLAYER = 0x2A6,
+    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_IDLE = 0x2DB,
+    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_RIVAL = 0x2DC,
     SOUND_EFFECT_BANK6_VEHICLE_SLIDE = 0x2DD,
-    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_B_ON = 0x2DE,
+    SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_PLAYER = 0x2DE,
 };
 
 #endif

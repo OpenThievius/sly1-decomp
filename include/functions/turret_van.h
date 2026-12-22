@@ -25,9 +25,9 @@ void HandleTurretVanActivation(TurretVan* self, s32 active);
 void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform);
 void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose);
 s32 IsTurretVanImmuneToHit(TurretVan* self);
-s32 HasTurretVanAcceptedHit(TurretVan* self);
+s32 GetTurretVanHitPhase(TurretVan* self);
 void FinishTurretVanHit(TurretVan* self);
-void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player);
+void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player);
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
 void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message);
 void ExtractTurretVanContacts(TurretVan* self);
@@ -36,16 +36,17 @@ void SetTurretVanMode(TurretVan* self, s32 mode);
 #include <object_link.h>
 #include <placed_object.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 
 extern ObjectLink g_turretVanLinks[];
 extern f32 g_turretVanRecoverPressWindow;
 extern RampProfileHead g_turretVanRotationRamp;
 extern f32 g_turretVanAimShare;
-extern f32 g_turretVanSpringRampCurve[];
+extern PaddedQuadratic g_turretVanSpringRampCurve;
 extern f32 g_turretVanPositionSpring;
 extern f32 g_turretVanRotationSpring;
-extern Vec4 g_turretVanTintFadeCurve;
-extern Vec4 g_turretVanTintPulseCurve;
+extern PaddedQuadratic g_turretVanTintFadeCurve;
+extern PaddedQuadratic g_turretVanTintPulseCurve;
 extern Vec4 g_turretVanThrowPoint;
 extern f32 g_turretVanThrowApexHeight;
 

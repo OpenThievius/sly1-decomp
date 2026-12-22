@@ -62,7 +62,7 @@ void StartArrivalPoint(TransformSet* self);
 void PlaceAtArrivalPoint(TransformSet* self);
 s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state);
 void StoreValueAndMarkSet(TransformSet* self, f32 value);
-void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId);
+void PlacePlayerAtArrival(World* world, s32 id, s32 scopeId);
 LevelExit* FindActiveLevelExit(void);
 void BeginLevelExit(s32 skipAnimations, s32 fadeStyle);
 void LoadLevelExit(LevelExit* self, BufferedStream* stream);

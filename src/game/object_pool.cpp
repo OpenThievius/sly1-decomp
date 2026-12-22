@@ -607,7 +607,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     // cone guard then always sees its target (CanConeGuardSeeTarget)
     if (IsObjectOfKind(obj, CLASS_AGENT)) {
         ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, NULL);
-        if (IsObjectOfKind(obj, CLASS_CONE_AGENT)) {
+        if (IsObjectOfKind(obj, CLASS_CONE_GUARD)) {
             ((ConeGuard*)obj)->launched = 1;
         }
     }

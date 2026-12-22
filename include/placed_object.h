@@ -136,16 +136,16 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectMoveFn move;        /* move the object over a frame (MovePlacedObject and its overrides) */ \
     PlacedObjectStepFn stepBeforeMove; /* run by move with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...) */ \
     PlacedObjectVectorFn setPosition; /* (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition) */ \
-    PlacedObjectRotationFn setRotation; /* set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation) */ \
+    PlacedObjectRotationFn setRotation; /* set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetCharacterRotation) */ \
     PlacedObjectPairFn copyFrameFrom; /* take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame) */ \
     PlacedObjectVectorFn setVelocity; /* sets velocity (SetPlacedObjectVelocity, SetColliderVelocity) */ \
     PlacedObjectVectorFn setSpin;   /* sets angularVelocity (SetPlacedObjectSpin, SetColliderSpin) */ \
     PlacedObjectPositionAtFn getPositionAt; /* the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it) */ \
-    PlacedObjectRotationAtFn getRotationAt; /* the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it) */ \
+    PlacedObjectRotationAtFn getRotationAt; /* the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetCharacterPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it) */ \
     PlacedObjectDrawFn applyTransform; /* the slot before the draw slot, with the transform m (or 0) (ApplyPlacedObjectTransform and 11 overrides) */ \
     PlacedObjectDrawFn draw;        /* called by applyTransform with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model parts' draws with the transform m, or 0 for the object's own frame; draw calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m) */ \
-    PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames) */ \
+    PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdateVehicleBoneMatrices) */ \
     /* 0 in every class: the attachments that give a position (GetSnapshotPosition */ \
     /* and the other pose sources of pose_source.cpp) hand it what they give when it is set, as */ \
     /* they hand applyFrameOffsetToPose the orientation, for the owner to adjust [inference]. */ \
@@ -155,7 +155,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectFn chooseActiveAttachments; /* pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
     PlacedObjectFn updateLinkConstraint; /* (UpdateLinkConstraint, SimulateChain); draw calls it */ \
     PlacedObjectEventFn handleEvent; /* take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent) */ \
-    PlacedObjectFn showScreenElements; /* 0 in PlacedObject: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower */
+    PlacedObjectFn showScreenElements; /* 0 in PlacedObject: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdateVehicleScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower */
 
 // The descriptor of PlacedObject and of the placed classes with no slots of their own: the object
 // slots, the placed object's, then one more, 0 in all of them. Colliders (collider.h) and pickups
@@ -263,7 +263,7 @@ struct PlacedObject : BaseObject {
                             // by it times dt
     Vec4 acceleration;     // MovePlacedObject adds it times dt to velocity, and dt^2 / 2 to pos
     Vec4 angularAcceleration; // MovePlacedObject adds it times dt to angularVelocity; crossed with the
-                            // arm to the pivot (ApplyTurningColliderDrive)
+                            // arm to the pivot (ApplyCharacterDrive)
     Vec4 initialPos;       // pos when the initial frame is saved (SavePlacedObjectInitialFrame, after
                             // loading and reparenting); the owner's pose sources start from it
                             // (InitSnapshotPoseSource, InitLinkedPoseSource)
@@ -372,7 +372,7 @@ enum PlacedFollowState {
 // the masks below are made from them. Bits 24-31 are the bit-fields of the flags union
 // (visibilityMaskMode, areaCullMode, fadeCullMode, followState) and 42-45 its mark.
 enum PlacedFlagBit {
-    PLACED_FLAG_HIDDEN_BIT = 32,          // not drawn by its parent's pass: hidden (UpdateSwitchedCollider,
+    PLACED_FLAG_HIDDEN_BIT = 32,          // not drawn by its parent's pass: hidden (UpdateControllable,
                                           // ApplyHoverBlasterTint), or drawn by its owner alone (the
                                           // arc's held object, the spinning cane DrawPlayer blurs)
     PLACED_FLAG_MESH_SHARED_BIT = 33,     // its geometry is used as loaded, with no transformed copy (LoadCollider,

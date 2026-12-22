@@ -174,7 +174,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
 void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* posOut, void* angleOut)
 {
     CurveProbe probe;
-    PlacedObject* player = GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveControllable();
     PathCurve* curve = self->curve;
     // Ask in the curve's frame, measuring along the ground (up dropped).
     probe.anchor.kind = ANCHOR_OFF_AXIS;
@@ -271,7 +271,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
 {
     Vec4 center;
     Vec4 toPlayer;
-    PlacedObject* player = GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveControllable();
     ConvertPositionToWorld(self, &center);
     Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
     PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
@@ -429,7 +429,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
 void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut)
 {
     Vec4 toPlayer;
-    PlacedObject* player = GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveControllable();
     u128 center = Vu0::Q(self->worldPos);
     Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), center);
     toPlayer.z = 0.0f;

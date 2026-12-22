@@ -45,8 +45,8 @@ func_00102030	ClearScriptLiquidVolumeTrackedNodes	host function: no arguments, c
 func_001020D0	HandleScriptMaskedColliderActivation	builtin without arguments: calls slot 72 (HandleMaskedColliderActivation) on the object, empty result
 func_00102178	SetScriptSwitchWalkerTarget	builtin of the switch (class 0x28), also run at load: four arguments forwarded to SetSwitchWalkerTarget, empty result
 func_00102268	SetScriptTriggerVolumeWalkerTarget	builtin of the trigger volume (class 0x29), also run at load: four arguments forwarded to SetTriggerVolumeWalkerTarget, empty result
-func_00102358	ActivateScriptSwitchedColliderUnlessActive	builtin without arguments: calls ActivateSwitchedColliderUnlessActive, empty result
-func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit) returned as a script bool
+func_00102358	ActivateScriptControllableUnlessActive	builtin without arguments: calls ActivateControllableUnlessActive, empty result
+func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsControllableImmuneToHit, IsAgentImmuneToHit) returned as a script bool
 func_001024B0	SetScriptAlarmStateFromMessage	builtin of the alarm (class 0x2F): one argument (an alarm message: 0 sound, 1 silence, 2 disable) forwarded to SetAlarmStateFromMessage, empty result
 func_00102560	AddScriptAlarmWalkerTarget	builtin of the alarm (class 0x2F), also run at load: four int arguments forwarded to AddAlarmWalkerTarget, empty result
 func_00102650	SetScriptSecurityDeviceAlarmMode	builtin: one argument forwarded to slot 73, when present (SetLaserAlarmMode, SetSearchlightAlarmMode), empty result
@@ -111,10 +111,10 @@ func_001050D0	AddScriptAgentClipGroup	builtin wrapper: unpacks four ints and pas
 func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and passes them to AddAgentAttackPart
 func_00105290	AddScriptAgentHitClip	builtin wrapper: unpacks two values and passes them to AddAgentHitClip
 func_00105360	ForceScriptAgentState	host function: its arguments to ForceAgentState on its object, returns the empty result
-func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints and passes them to SetAgentSecondaryClipId
+func_00105430	SetScriptAgentStateShapeId	builtin wrapper: unpacks two ints and passes them to SetAgentStateShapeId
 func_00105500	LeapScriptAgentToPathPoint	builtin without arguments: calls slot 97 of class 0x08 (LeapAgentToPathPoint) on the object, empty result
 func_001055A8	SetScriptAgentPatrolClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to SetAgentPatrolClip
-func_00105658	SetScriptFlashlightGuardLookId	builtin: two int arguments forwarded to SetFlashlightGuardLookId, empty result
+func_00105658	SetScriptFlashlightGuardLookTargetId	builtin: two int arguments forwarded to SetFlashlightGuardLookTargetId, empty result
 func_00105728	StartScriptExplosiveCountdown	builtin wrapper: unpacks one value, the seconds, and passes it to StartExplosiveCountdown: the explosive blows that long from now
 func_001057D8	DetonateScriptExplosive	builtin without arguments: calls DetonateExplosive, the blast UpdateExplosive also runs, which records the hit pose (RecordExplosiveHitPose), blows and removes the explosive, empty result
 func_00105878	LaunchScriptPlayerOnArc	builtin: its three arguments (target, angle, air steer scale) forwarded to LaunchPlayerOnArc, empty result
@@ -157,9 +157,9 @@ func_00107180	AddScriptWobbleTurnOctave	builtin: four arguments forwarded to Add
 func_00107268	AddScriptWobbleTiltOctave	builtin: four arguments forwarded to AddWobbleTiltOctave, empty result
 func_00107350	AdvanceScriptMuggshotBossPhase	builtin: no arguments, calls AdvanceMuggshotBossPhase on the object, empty result
 func_001073F0	AddScriptVaultReactionKey	builtin: AddVaultReactionKey
-func_001074C0	AddScriptPathFollowerEntry	builtin: one argument forwarded to AddPathFollowerEntry, empty result
-func_00107570	AddScriptPathFollowerActiveEntry	builtin: five arguments forwarded to AddPathFollowerActiveEntry, empty result
-func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFollower on the object, empty result
+func_001074C0	AddScriptVehicleLapMarker	builtin: one argument forwarded to AddVehicleLapMarker, empty result
+func_00107570	AddScriptVehicleZone	builtin: five arguments forwarded to AddVehicleZoneMarker, empty result
+func_00107678	ResetScriptVehicle	builtin: no arguments, calls ResetVehicle on the object, empty result
 func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInsideObjectFaces on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
 func_00107898	AddScriptMurrayObject	builtin: one argument, the result of AddMurrayObject returned as a script bool

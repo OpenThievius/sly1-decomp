@@ -602,7 +602,7 @@ static inline f32 LengthSquared(u128 vec)
 s32 IsActiveColliderNearBee(Bee* self)
 {
     Vec4 point;
-    PlacedObject* active = GetActiveSwitchedCollider();
+    PlacedObject* active = GetActiveControllable();
     if (active) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));

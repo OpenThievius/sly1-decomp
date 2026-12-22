@@ -14,7 +14,7 @@ struct WorldLoadRequest {
     s32 state;              // 1 while a load is queued
     const IdentityKey* key; // the level to load, or 0 to stay (the key of its sector range is
                             // words 0 ^ 5 and 1 ^ 7, KeyId)
-    s32 arrivalKeyA;        // the ids FindOrActivateSwitchedCollider starts from
+    s32 arrivalKeyA;        // the ids PlacePlayerAtArrival starts from
     s32 arrivalKeyB;
     s32 flags;              // WorldLoadFlag bits, handed to EnterLevel (g_worldLoadRequest.flags)
     IdentityKey current;    // the level loaded last (g_worldLoadRequest.current)

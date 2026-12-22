@@ -38,7 +38,7 @@
 #define MESH_VERTEX_HIT_CAPACITY 64 // the vertex hits CollectMeshHits keeps aside for one call
 
 // The descriptor slots FindHandlerForSlot looks up, as byte offsets (ColliderDescriptor).
-#define SLOT_COMPUTE_CONTACT_VALUE offsetof(ColliderDescriptor, computeContactValue)
+#define SLOT_COMPUTE_CONTACT_MATERIAL offsetof(ColliderDescriptor, computeContactMaterial)
 #define SLOT_RESOLVE_CONTACT offsetof(ColliderDescriptor, resolveContact)
 
 // The most hits each contact search keeps.
@@ -108,7 +108,7 @@ f32 GetSurfacePairBounce(s32* pair)
 // Makes one contact from the pool for two parts (the second may be none): stores the penetration
 // depth, point, normal and kind, the body and the point in each part's frame at both ends, the
 // surface-pair friction and bounce and the mesh feature at each end; lets each end's handler
-// (computeContactValue) see it, completes it (NotifyContactEnds) and links it to the front of the
+// (computeContactMaterial) see it, completes it (NotifyContactEnds) and links it to the front of the
 // list *list.
 BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* point, const Vec4* normal, f32 depth, s32 kind, void* featureEnd0, void* featureEnd1, BodyContact** list)
 {
@@ -156,12 +156,12 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     contact->bounce = GetSurfacePairBounce(surfaces);
     contact->featureEnd0.any = featureEnd0;
     contact->featureEnd1.any = featureEnd1;
-    // Each end's computeContactValue handler may adjust it; then the ends are told and it
+    // Each end's computeContactMaterial handler may adjust it; then the ends are told and it
     // joins the list
     for (side = 0; side < 2; side++) {
-        Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_VALUE);
+        Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_MATERIAL);
         if (obj) {
-            ColliderContactFn fn = obj->descriptor()->computeContactValue;
+            ColliderContactFn fn = obj->descriptor()->computeContactMaterial;
             if (fn) {
                 fn(obj, contact, side);
             }

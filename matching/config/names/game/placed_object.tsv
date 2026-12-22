@@ -221,7 +221,7 @@ func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectE
 func_0012B2F8	SelectValueEntryByKey	looks the key up in the (key, value) table at +0x2BC; -1 clears mode3 of the attachment at +0x2C0, a hit makes it (table g_linkedPoseSourceMethods), sets mode3 to 3 and gives it the value
 func_0012B420	SetObjectCameraTracked	sets or clears bit 36 of the flags at +0x2C8 and, when that changes it on an attached object, adds it to or removes it from the camera's objects (AddCameraObject, RemoveCameraObject)
 func_0012B4C8	SetPlacedObjectFrameStepClock	sets +0x294, which puts a parentless object in the world's list at +0x78 instead of +0x54 and makes ApplyPoseSourcePosition use g_frameStep instead of g_frameDt; an attached root is taken out of and put back in its list (slots 3 and 2) around the change
-func_0012B550	SetPlacedObjectSpecialFlag	sets or clears bit 32 of the flags, the bit SetArcSpecialObject sets on its special object and UpdateSwitchedCollider tests
+func_0012B550	SetPlacedObjectSpecialFlag	sets or clears bit 32 of the flags, the bit SetArcSpecialObject sets on its special object and UpdateControllable tests
 func_0012B590	GetPlacedObjectSpecialFlag	1 or 0 through the pointer by bit 32 of the flags (the getter of SetPlacedObjectSpecialFlag)
 func_0012B5B8	SetFollowObjects	makes the +0x224 record when either argument is set, stores them as the followed objects (flag bits 4 and 8, none when it is the parent) and refreshes the two matrices
 func_0012B6B8	InitCodeChecksum	slot 0: sets range 0x100018 .. g_codeChecksumLength, crc to 0xFFFFFFFF and fills table with the CRC-32 table

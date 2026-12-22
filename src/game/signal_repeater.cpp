@@ -288,7 +288,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
         self->desc->removeFromParent(self);
         return;
     }
-    PlacedObject* player = GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveControllable();
     if (!player) {
         return;
     }
@@ -321,7 +321,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
 // handling.
 s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev)
 {
-    void* active = GetActiveSwitchedCollider();
+    void* active = GetActiveControllable();
     if (ev->source == active) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             StartPadRecordPattern(&g_padRecord, FLAG_HIT_PAD_PATTERN, FLAG_HIT_PAD_SECONDS);

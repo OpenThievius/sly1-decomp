@@ -225,7 +225,7 @@ void SetCameraZoneState(CameraZone* self, s32 state)
             goto stamp;
         }
         Camera* camera = g_camera;
-        PushCameraController(camera, self->controllerKindBase + CAMERA_KEY_ZONE, &camera->followController, self->switchedCollider, self);
+        PushCameraController(camera, self->controllerKindBase + CAMERA_KEY_ZONE, &camera->followController, self->controllable, self);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     } else {
         Camera* camera = g_camera;
@@ -252,13 +252,13 @@ void SetCameraZoneForcedState(CameraZone* self, s32 value)
 void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB)
 {
     Vec4 localPos;
-    void* collider = GetActiveSwitchedCollider();
+    void* collider = GetActiveControllable();
     if (!collider) {
         return;
     }
-    if (collider != self->switchedCollider) {
+    if (collider != self->controllable) {
         SetCameraZoneState(self, CAMERA_ZONE_STATE_OFF);
-        self->switchedCollider = (SwitchedCollider*)collider;
+        self->controllable = (Controllable*)collider;
     }
     s32 state;
     if (self->forcedState == CAMERA_ZONE_NOT_FORCED) {
@@ -1231,7 +1231,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     ResetCamera(g_camera, 1);
     UpdateSoundEmitters();
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
-    FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
+    PlacePlayerAtArrival(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
     ResetCounter(&g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaptionText);

@@ -13,6 +13,6 @@ func_00190658	CanMurrayAttackTarget	slot 0x184 of class 0x0E (CanAgentAttackTarg
 func_00190660	AddMurrayObject	appends an attached object that is not of kind 0xB to the list at 0xC14 (count 0xC10, at most four) and returns 1, else 0
 func_001906E8	SetMurrayStateTarget	stores an object at 0xC28, the target that UpdateMurrayGoal heads for in states 12 and 13
 func_001906F0	SetMurrayTarget	stores an object at 0xC24, the target that UpdateMurrayGoal heads for in state 4
-func_001906F8	StartMurrayEffect	slot 78 of class 0x0E: runs StartSwitchedColliderEffect and, for mode 0, changes to state 8 with the clip at 0x5F0
-func_00190740	GetMurrayStateKind	slot 77 of class 0x0E: returns 1 in state 0x10, 2 in state 0xB, otherwise 0
+func_001906F8	StartMurrayKeyScene	slot 78 of class 0x0E: runs StartControllableKeyScene and, for mode 0, changes to state 8 with the clip at 0x5F0
+func_00190740	GetMurrayHitPhase	slot 77 of class 0x0E: returns 1 in state 0x10, 2 in state 0xB, otherwise 0
 func_00190770	HandleMurrayNotification	slot 13 of class 0x0E: runs HandleAgentNotification, then for code 0x13 from its own object 0x7E0 with value 0x53A calls LoseLife

@@ -149,14 +149,14 @@ void UpdateCollectible(Collectible* self, f32 dt)
     UpdateCollider(self, dt);
     s32 touched = self->contactLatched;
     self->contactLatched = 0;
-    SwitchedCollider* active = GetActiveSwitchedCollider();
+    Controllable* active = GetActiveControllable();
     if (!active) {
         return;
     }
     if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
-    SwitchedColliderData* data = &active->data;
+    PickupCollector* data = &active->collector;
     if (data->pickupReachActive == 0) {
         return;
     }
@@ -259,7 +259,7 @@ s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 // contact pair is part of the active collider's pickup reach object.
 void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side)
 {
-    SwitchedColliderData* data = GetActiveSwitchedColliderData();
+    PickupCollector* data = GetActivePickupCollector();
     if (!data->pickupReachObject) return;
     if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject)) {
         self->contactLatched = 1;
@@ -459,7 +459,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
-    SwitchedColliderData* data = GetActiveSwitchedColliderData();
+    PickupCollector* data = GetActivePickupCollector();
     if (data->pickupReachActive == 0) {
         return;
     }

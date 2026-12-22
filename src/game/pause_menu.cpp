@@ -2028,13 +2028,13 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         case PAUSE_MENU_CHOICE_RESTART_RACE: {
             s32 raceKey;
             StateWalker* race = FindRaceStateWalker();
-            void* vehicle = GetActiveSwitchedCollider();
-            if (race && vehicle && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER)) {
+            void* vehicle = GetActiveControllable();
+            if (race && vehicle && IsObjectOfKind((BaseObject*)vehicle, CLASS_VEHICLE)) {
                 GetStateWalkerCurrentKey(race, &raceKey);
                 // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {
                     if (raceKey >= RACE_KEY_RACING) {
-                        RecordPathFollowerProgress((PathFollower*)vehicle);
+                        RecordRaceProgress((Vehicle*)vehicle);
                         TeleportStateWalker(race, RACE_KEY_START);
                     }
                 }

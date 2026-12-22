@@ -105,7 +105,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
 
 // Whether the player is hurt: in PLAYER_STATE_HURT 1, or 2 once dying (PLAYER_SUBSTATE_DEATH_KNOCKED
 // and up); in other states 1 while invulnerable after a charm, else 0.
-s32 GetPlayerHurtPhase(Player* self)
+s32 GetPlayerHitPhase(Player* self)
 {
     if (self->state != PLAYER_STATE_HURT) {
         return self->pulseActive != 0;
@@ -122,7 +122,7 @@ s32 GetPlayerHurtPhase(Player* self)
 void RecoverPlayerFromHit(Player* self)
 {
     if (self->hitCounted != 0) {
-        FinishSwitchedCollider(self);
+        FinishControllableHit(self);
         self->hitCounted = 0;
     }
     if (self->lastHit.onPlayerHit) {
@@ -132,7 +132,7 @@ void RecoverPlayerFromHit(Player* self)
     } else {
         Vec4 v = self->velocity;
         v.z = MaxF(g_hitRecoverHopSpeed, v.z);
-        const TurningColliderDescriptor* d = self->descriptor();
+        const CharacterDescriptor* d = self->descriptor();
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }

@@ -1542,8 +1542,8 @@ s32 HasNoAlertedGuardSquad(Player* self)
         GuardSquad* squad = (GuardSquad*)squads[i];
         s32 state = squad->state;
         // Searching or alerted: between EMPTY and CALM.
-        if (state < AGENT_SQUAD_STATE_EMPTY) {
-            if (state > AGENT_SQUAD_STATE_CALM) {
+        if (state < GUARD_SQUAD_STATE_EMPTY) {
+            if (state > GUARD_SQUAD_STATE_CALM) {
                 return 0;
             }
         }

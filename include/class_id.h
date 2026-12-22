@@ -9,12 +9,12 @@ enum ClassId {
     CLASS_PLACED_OBJECT = 0x02,
     CLASS_COLLIDER = 0x03,
     CLASS_MODEL_PART_COLLIDER = 0x04,
-    CLASS_SWITCHED_COLLIDER = 0x05,             // Sly, the guards and the other bodies a pad or a brain drives
-    CLASS_TURNING_COLLIDER = 0x06,
+    CLASS_CONTROLLABLE = 0x05,             // Sly, the guards and the other bodies a pad or a brain drives
+    CLASS_CHARACTER = 0x06,
     CLASS_PLAYER = 0x07,                        // Sly
     CLASS_AGENT = 0x08,                         // the guards and other agents
-    CLASS_FLASHLIGHT_AGENT = 0x09,              // the flashlight guards
-    CLASS_CONE_AGENT = 0x0A,                    // the guards without a flashlight, the ghost rats and the fire slugs
+    CLASS_FLASHLIGHT_GUARD = 0x09,              // the flashlight guards
+    CLASS_CONE_GUARD = 0x0A,                    // the guards without a flashlight, the ghost rats and the fire slugs
     CLASS_RALEIGH_BOSS = 0x0B,
     CLASS_MUGGSHOT_BOSS = 0x0C,
     CLASS_PANDA_KING_BOSS = 0x0D,
@@ -29,7 +29,7 @@ enum ClassId {
     CLASS_TURRET = 0x16,                        // aimed by Binocucom: the blasting stations and Carmelita's pistol
     CLASS_VAULT = 0x17,
     CLASS_SWAMP_SKIFF = 0x18,                   // the swamp skiff of Piranha Lake
-    CLASS_PATH_FOLLOWER = 0x19,                 // the race cars of the two van races, and the van of Burning Rubber
+    CLASS_VEHICLE = 0x19,                 // the race cars of the two van races, and the van of Burning Rubber
     CLASS_TURRET_VAN = 0x1A,                    // the van's roof turret in A Hazardous Path
     CLASS_JETPACK = 0x1B,                       // Sly in Clockwerk's fight
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,        // Sly in Mz. Ruby's rhythm fight
@@ -158,7 +158,7 @@ enum ClassId {
 enum ClassFlag {
     CLASS_FLAG_PLACED_OBJECT = 0x1,             // CLASS_PLACED_OBJECT and below: it has a frame in the world
     CLASS_FLAG_COLLIDER = 0x2,                  // CLASS_COLLIDER and below
-    CLASS_FLAG_SWITCHED_COLLIDER = 0x8,         // CLASS_SWITCHED_COLLIDER and below
+    CLASS_FLAG_CONTROLLABLE = 0x8,         // CLASS_CONTROLLABLE and below
     CLASS_FLAG_PLAYER_FLAGGED_COLLIDER = 0x10,  // CLASS_PLAYER_FLAGGED_COLLIDER and below
     CLASS_FLAG_EXPLOSIVE = 0x20,                // CLASS_EXPLOSIVE and below
     CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION

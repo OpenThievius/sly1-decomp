@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The two-segment chain of a link record that SolveTwoBoneChain poses, which is nearly all of this
-// file's code; the small overrides before it are described below.
+// The solver of two-bone chains, which bends an arm or a leg so that its end reaches a point, and the few
+// methods of the hook spot and of two classes that only draw.
 #include "common.h"
 #include "mul_rotation.h"
 #include "attack_kind.h"
@@ -25,11 +25,7 @@
 #include "libm.h"
 #include "sound_effect_id.h"
 
-// Small overrides of three classes (0x76's set-up and transform read, the draw method of 0x35 and
-// of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0.
-
-// Initializer of HookSpot, the hook: the aim spot's, answering only to the cane's reach, with
-// its grab and release sounds and no height limit.
+// A hook answers only to the cane's reach, from any height.
 void InitHookSpot(HookSpot* self)
 {
     InitAimSpot(self);
@@ -39,29 +35,26 @@ void InitHookSpot(HookSpot* self)
     self->maxHeightAbove = F32_MAX;
 }
 
-// Two limits no code reads.
+// Unused.
 extern const f32 g_unusedChainLimitLow = -F32_MAX;
 extern const f32 g_unusedChainLimitHigh = -F32_MAX;
 
-// A hook spot's load: a transform object's.
 void LoadHookSpot(TransformObject* self, BufferedStream* stream)
 {
     ReadTransformObject(self, stream);
 }
 
-// DrawForwardingCollider's draw: the collider's.
-void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads)
+void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* transform)
 {
-    DrawCollider(self, camera, quads);
+    DrawCollider(self, camera, transform);
 }
 
-// CLASS_DRAW_FORWARDING_OBJECT's draw: the placed object's.
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* quads)
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* transform)
 {
-    DrawPlacedObject(self, camera, quads);
+    DrawPlacedObject(self, camera, transform);
 }
 
-// vec made unit length, or fallback when shorter than 0.0001.
+// Makes vec unit length, or fallback if it has no length.
 static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
 {
     u128 len = Vu0::Length(Vu0::Q(vec));
@@ -72,13 +65,10 @@ static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
     }
 }
 
-// Poses the two-segment chain self's link record names (upperBone above lowerBone, under top), so
-// that its end reaches the target point the record holds in self's frame: two-bone
-// inverse kinematics, the bend from the law of cosines on the segment lengths, then a swing toward
-// the target and a twist about it. LINK_CHAIN_LIMIT_REACH first pulls self in when out of reach;
-// LINK_CHAIN_FOLLOW_VELOCITY also sets the spins from the target's velocity. The turning
-// collider's arm and leg parts carry such chains (SetTurningColliderArmReachLimit,
-// BuildFootProbe); UpdateLinkConstraint runs it when due.
+// Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
+// the shoulder and the lower one at the elbow so that the chain's end is at chainTarget. The elbow bends as
+// the law of cosines has it for the distance; the whole chain is then swung toward the target and twisted
+// about the line to it.
 void SolveTwoBoneChain(PlacedObject* self)
 {
     typedef Vu0::Vec Vec;
@@ -87,7 +77,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     PlacedObject* upperBone = record->linkParent;
     PlacedObject* lowerBone = record->chainEnd;
     PlacedObject* top = record->chainTop;
-    // Out of reach: pull the end back to the chain's full length from the upper bone.
+    // Pull a hand that is out of reach back to the arm's full length
     if (flags & LINK_CHAIN_LIMIT_REACH) {
         f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainEndOffset)));
         Vec4 to;
@@ -102,7 +92,7 @@ void SolveTwoBoneChain(PlacedObject* self)
             self->descriptor()->setPosition(self, &to);
         }
     }
-    // Start from the bones' rest rotations.
+    // Start from the bones' rest rotations
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
     if (lowerRecord && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
@@ -114,7 +104,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
     }
-    // The target and the joints (end, elbow, shoulder) in the top's frame.
+    // The target, and the end, the elbow and the shoulder (pos[0] to pos[2]) in top's frame
     Vec4 target = record->chainTarget;
     Vec4 vel = g_zeroVector;
     TransformStateToAncestorFrame(self, top, &target, NULL, &vel, NULL);
@@ -128,7 +118,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vec4 upperSeg;
     Vec4 lowerSeg;
     Vec4 toTarget;
-    // Bend the elbow so the shoulder-to-end distance equals the distance to the target.
+    // Bend the elbow until the end is as far from the shoulder as the target
     Vu0::Q(upperSeg) = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2])).q;
     Vu0::Q(lowerSeg) = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vu0::Q(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2])).q;
@@ -150,7 +140,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vec4 reachVec;
     Vu0::Q(lowerSeg) = Vu0::Q(bent) = Vu0::Rotate(bend, Vec::Of(lowerSeg)).q;
     Vu0::Q(reachVec) = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent)).q;
-    // Swing the bent chain onto the target, twisted about it by the record's angle.
+    // Swing the bent chain onto the target and twist it by the record's angle
     Mat3 swing;
     BuildRotationBetweenVectors(&reachVec, &toTarget, &swing);
     Mat3 twist;
@@ -160,7 +150,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Mat3 twistSwing;
     MulRotation(&twistSwing, twist, swing);
     swing = twistSwing;
-    // Back into each bone's parent frame.
+    // Back into each bone's parent frame
     Mat3 upper;
     Mat3 lower;
     MulRotation(&lower, bend, rot[1]);
@@ -170,10 +160,9 @@ void SolveTwoBoneChain(PlacedObject* self)
     if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
     }
-    // Spins that follow the target's motion (elbow rate from the closing speed, the
-    // rest of the motion as a swing, plus the twist's rate). The elbow's: from the law of
-    // cosines cos(t) = (L^2 - a^2 - b^2) / (2ab), d(cos t) = L dL / (ab), so
-    // dt = -L dL / (ab sin t), dL the target's speed along the shoulder-to-target line.
+    // The spins that follow the target's motion: the elbow's from the speed the target comes closer at, the
+    // shoulder's from the rest of its motion and the twist. The elbow's angle t has
+    // cos(t) = (L^2 - a^2 - b^2) / (2ab), so dt = -L dL / (ab sin t)
     if (flags & LINK_CHAIN_FOLLOW_VELOCITY) {
         Vec4 relVel;
         Vec4 spin;

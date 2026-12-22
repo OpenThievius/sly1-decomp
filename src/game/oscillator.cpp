@@ -772,7 +772,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     Vec4 distance;
     LevelExit* exits[GATHER_CAPACITY];
     f32 heading;
-    Collider* player = GetCurrentSwitchedCollider();
+    Controllable* player = GetCurrentControllable();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     // No player: only the camera goes there, behind the point and looking along it.
@@ -788,7 +788,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     PlaceColliderClearOfContacts(player, &pos, &g_unitZVector);
     player->descriptor()->setVelocity(player, &self->arrivalVelocity);
     player->descriptor()->setSpin(player, &g_zeroVector);
-    ActivateSwitchedCollider(player);
+    ActivateControllable(player);
     for (s32 i = 0; i < self->count; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
@@ -808,7 +808,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
         }
     }
     // The camera snaps behind the player, to the point's heading when it has one.
-    if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) {
+    if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
         if (self->hasHeading != 0) {
             heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
             RequestCameraSnap(g_camera, &heading);
@@ -827,15 +827,15 @@ void StoreValueAndMarkSet(TransformSet* self, f32 value) { self->headingOffset =
 
 // Puts the player at the arrival point (id, scope id) if there is one; otherwise, when no
 // switched collider is in play, activates the current one where it is.
-void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
+void PlacePlayerAtArrival(World* world, s32 id, s32 scopeId)
 {
     TransformSet* arrivalPoint = FindArrivalPoint(id, scopeId);
     if (arrivalPoint) {
         PlaceAtArrivalPoint(arrivalPoint);
-    } else if (!GetActiveSwitchedCollider()) {
-        void* current = GetCurrentSwitchedCollider();
+    } else if (!GetActiveControllable()) {
+        Controllable* current = GetCurrentControllable();
         if (current) {
-            ActivateSwitchedCollider(current);
+            ActivateControllable(current);
         }
     }
 }
@@ -973,7 +973,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
 // its animations and times the fade (the leaving state). Sends the exit's activated event.
 void StartLevelExitFinish(LevelExit* self)
 {
-    BaseObject* player = GetActiveSwitchedCollider();
+    BaseObject* player = GetActiveControllable();
     s32 fadeByEvent = 0;
     if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
@@ -1104,7 +1104,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         return;
     }
     // Where the player is, in the exit's frame: inside the zone, or near it.
-    Collider* player = GetActiveSwitchedCollider();
+    Collider* player = GetActiveControllable();
     if (!player) {
         return;
     }
@@ -1275,7 +1275,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
 {
     HazardZoneHit hit;
     UpdateCollider(self, dt);
-    SwitchedCollider* player = GetActiveSwitchedCollider();
+    Controllable* player = GetActiveControllable();
     if (!player) {
         return;
     }
@@ -1362,7 +1362,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     // Hit the player with the zone's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
-    player->descriptor()->applyHit(player, &hit);
+    player->descriptor()->applyHit(player, (HitRequest*)&hit);
     FreePooledContactChain(self->world, contacts);
 }
 
@@ -1421,7 +1421,7 @@ void ReturnPlayerToTrackedNode(HazardReturnPoints* record, Player* player)
 // ReturnPlayerToTrackedNode as the callback; sends the owner its activated event.
 void PrepareTrackedNodeHit(HazardReturnPoints* self, void* source, HitRequest* out)
 {
-    GetActiveSwitchedCollider();
+    GetActiveControllable();
     s32 kind = self->hitKind;
     out->context = self;
     out->kind = kind;

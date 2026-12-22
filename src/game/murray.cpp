@@ -29,15 +29,15 @@
 #include "attachment.h"
 #include "level_ids.h"
 
-ObjectLink g_murrayStartLinks[] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, data.trailSources[0]) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, data.trailSources[1]) } };
+ObjectLink g_murrayStartLinks[] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, collector.trailSources[0]) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, collector.trailSources[1]) } };
 
 // Murray's init method: the agent's set-up, but it does not fade out when defeated
-// (fadesOut) and does not turn with a hit's push (pushTurnFraction 0).
+// (fadesOut) and does not turn with a hit's push (hitTurnFraction 0).
 void InitMurray(Murray* self)
 {
     InitAgent(self);
     self->fadesOut = 0;
-    self->pushTurnFraction = 0.0f;
+    self->hitTurnFraction = 0.0f;
 }
 
 // Murray's start method: starts the agent, resolves its links and five clips: the key
@@ -47,7 +47,7 @@ void StartMurray(Murray* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_murrayStartLinks), g_murrayStartLinks);
-    self->data.keyAnimation = ResolveAgentClip(self, KEY_COLLECTED_CLIP);
+    self->collector.keyAnimation = ResolveAgentClip(self, KEY_COLLECTED_CLIP);
     self->defeatClip = ResolveAgentClip(self, MURRAY_DEFEAT_CLIP);
     self->hurtClip = ResolveAgentClip(self, MURRAY_HURT_CLIP);
     self->defeatClipSink = ResolveAgentClip(self, MURRAY_DEFEAT_SINK_CLIP);
@@ -95,7 +95,7 @@ void EnterMurrayState(Murray* self, s32 evt, Animation* clipOverride)
 
 // Murray's leave-state method: after the agent's own leave handling, leaving HURT lets
 // the turret that covers it recover from the hit (its hit recovery, finishHit), and leaving
-// LOSE_TARGET (the key scene StartMurrayEffect started) ends the key scene (its setMode
+// LOSE_TARGET (the key scene StartMurrayKeyScene started) ends the key scene (its setKeySceneMode
 // method) while it is collecting.
 void LeaveMurrayState(Murray* self, s32 mode)
 {
@@ -109,7 +109,7 @@ void LeaveMurrayState(Murray* self, s32 mode)
             }
         }
     } else if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
-        self->descriptor()->setMode(self, KEY_SCENE_MODE_NONE);
+        self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_NONE);
     }
 }
 
@@ -188,7 +188,7 @@ void UpdateMurrayState(Murray* self)
             angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
-            SwitchedCollider* other = GetActiveSwitchedCollider();
+            Controllable* other = GetActiveControllable();
             if (!other || other == self) {
                 break;
             }
@@ -208,7 +208,7 @@ void UpdateMurrayState(Murray* self)
         break;
     // Lose target, while its key animation plays: face the camera.
     case AGENT_STATE_LOSE_TARGET:
-        if ((void*)self->statePlayer->anim != self->data.keyAnimation) {
+        if ((void*)self->statePlayer->anim != self->collector.keyAnimation) {
             break;
         }
         Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
@@ -300,7 +300,7 @@ s32 HasAttachedSeekingTarget(Murray* self)
                 if (objectState == AGENT_STATE_DEFEATED) {
                     continue;
                 }
-                if (!IsObjectOfKind(object, CLASS_FLASHLIGHT_AGENT) && objectState == AGENT_STATE_TAUNT) {
+                if (!IsObjectOfKind(object, CLASS_FLASHLIGHT_GUARD) && objectState == AGENT_STATE_TAUNT) {
                     continue;
                 }
             }
@@ -349,18 +349,18 @@ void SetMurrayTarget(Murray* self, BaseObject* value)
     self->walkTarget = value;
 }
 
-// Murray's startEffect method: starts the switched collider's effect; once collected it also
+// Murray's startKeyScene method: starts the switched collider's effect; once collected it also
 // changes to LOSE_TARGET with the key scene's clip (keyAnimation).
-void StartMurrayEffect(Murray* self, s32 flag, PlacedObject* extra)
+void StartMurrayKeyScene(Murray* self, s32 flag, PlacedObject* extra)
 {
-    StartSwitchedColliderEffect(self, flag, extra);
-    if (flag == KEY_EFFECT_MODE_COLLECTED) {
-        ChangeAgentState(self, AGENT_STATE_LOSE_TARGET, self->data.keyAnimation);
+    StartControllableKeyScene(self, flag, extra);
+    if (flag == KEY_SCENE_START_COLLECTED) {
+        ChangeAgentState(self, AGENT_STATE_LOSE_TARGET, self->collector.keyAnimation);
     }
 }
 
 // Murray's hit phase (Murray): hurt while hurt, down once defeated, else none.
-s32 GetMurrayStateKind(Murray* self)
+s32 GetMurrayHitPhase(Murray* self)
 {
     switch (self->state) {
     case AGENT_STATE_HURT: return HIT_PHASE_HURT;

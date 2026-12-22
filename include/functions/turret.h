@@ -7,25 +7,27 @@
 #include "common.h"
 
 struct Collider;
+struct Controllable;
 struct ObjectNotice;
 struct PadRecord;
 struct PlacedObject;
+struct StepSequence;
 struct Turret;
 
 void InitTurret(Turret* self);
-void AddTurretLinkedId(Turret* self, void* id);
+void AddTurretHighlightId(Turret* self, s32 id);
 void StartTurret(Turret* self);
 void UpdateTurret(Turret* self, f32 dt);
 void ControlTurret(Turret* self, PadRecord* pad, f32 dt);
 void HandleTurretActivation(Turret* self, s32 active);
-s32 IsTurretSightCandidate(Turret* self, Collider* node);
+s32 IsTurretSightTarget(Turret* self, Collider* collider);
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
 void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message);
-s32 TestTurretIgnoresContact(Turret* self, void* other);
-void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other);
-void GetTurretInteractFlags(Turret* self, void* other, s32* out);
-void* GetTurretTarget(Turret* self);
+s32 TestTurretIgnoresContact(Turret* self, Collider* other);
+void StartTurretKeyScene(Turret* self, s32 mode, PlacedObject* other);
+void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, s32* permissions);
+Controllable* GetTurretEnemyTarget(Turret* self);
 
 #include <object_link.h>
 

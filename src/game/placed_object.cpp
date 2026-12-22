@@ -2286,7 +2286,7 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
 
 // True when the position attachment or the orientation attachment is self-driven
 // (POSE_SOURCE_MODE_SELF_DRIVEN): the object steers after it instead of being placed by it.
-s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
+s32 HasAnimationDrivenAttachment(Controllable *self)
 {
     Attachment *source = self->positionAttachment;
     if (source && source->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {

@@ -233,7 +233,7 @@ s32 g_padPatternSetting = 0;
 // unset (-1) and sets the speed scale the stick's length is multiplied by.
 void InitSubmarine(Submarine* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     self->state = -1;
     self->speedScale = 2000.0f;
     self->aimState = -1;
@@ -314,7 +314,7 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 // ChooseSubmarineAimState agree, and clears the root's rest count.
 void UpdateSubmarine(Submarine* self, f32 dt)
 {
-    UpdateSwitchedCollider(self, dt);
+    UpdateControllable(self, dt);
     if (HasAnimationDrivenAttachment(self)) {
         Vec4 pos;
         Vec4 vel;
@@ -526,7 +526,7 @@ static inline void StartSubmarineSpawner(Submarine* self, EffectSpawner** spawne
 // its effect spawners with a sound.
 void HandleSubmarineNotification(Submarine* self, s32 code, ObjectNotice* rec)
 {
-    HandleSwitchedColliderNotification(self, code, rec);
+    HandleControllableNotification(self, code, rec);
     if (code != OBJECT_NOTIFY_ANIMATION_ENDED) {
         if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
             switch (rec->code) {
@@ -572,7 +572,7 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 
 // The submarine's contact-value method: unless an animation drives it, a contact whose normal
 // points up (z above 0.7, floor-like) gets friction 20.
-void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
+void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
 {
     if (HasAnimationDrivenAttachment(self)) {
         return;
@@ -986,7 +986,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
     for (i = 0; i < CHEST_SPAWN_TRIES; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
-        collider = (Crab*)GetActiveSwitchedCollider();
+        collider = (Crab*)GetActiveControllable();
         ComputePolarOffset(&spot, angle, radius, 0.0f);
         spot.y *= self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
@@ -1855,7 +1855,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
 }
 
 // The treasure chest's contact-value method: its contacts bounce at 0.6 of the usual.
-void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
+void ComputeTreasureChestContactMaterial(TreasureChest* self, BodyContact* contact)
 {
     contact->bounce *= 0.6f;
 }

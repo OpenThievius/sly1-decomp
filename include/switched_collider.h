@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// SwitchedCollider (descriptor g_switchedColliderClass, 0x610 bytes) and the 24 classes under it:
-// 0x06 (0x07, 0x08 with 0x09..0x13, 0x14), 0x15, 0x16, 0x17, 0x18, 0x19 (0x1A), 0x1B, 0x1C, 0x1D.
-// One struct per class, each derived from its parent's with its fields at their offsets. Fields are
-// named by offset where no reader shows more.
+// Controllable (descriptor g_controllableClass), what the player's pad can be handed to, and the 24
+// classes under it: the characters (Sly, the guards, the bosses, the minigame creatures) and the
+// machines Sly works (the turret, the vault, the skiff, the vehicles, the jetpack and the others).
 #ifndef SWITCHED_COLLIDER_H
 #define SWITCHED_COLLIDER_H
 
@@ -27,10 +26,10 @@ struct Pickup;           // pickup.h
 
 struct PointGraphObject;
 struct BlendAnimation;
-struct SwitchedCollider;
+struct Controllable;
 struct GuardSquad;       // guard_squad.h
 struct PatrolStop; // patrol_stop.h
-struct TurningCollider;
+struct Character;
 struct MemberObject;     // transform_object.h
 struct PlayingSound;     // playing_sound.h
 struct TransformObject;  // transform_object.h
@@ -103,48 +102,44 @@ enum NearestSpanFlag {
     NEAREST_SPAN_LEAVING = 0x1,     // a segment that starts inside a collider counts where it leaves
 };
 
-// The 0x80-byte block SwitchedCollider::data (each field's offset in the block, then in the
-// collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. The default block
-// g_defaultSwitchedColliderData is a brace initializer (switched_collider.cpp), and Vault's
-// activation handler copies the player's whole.
-#define SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT 3     // one per charm count shown, 0 to 2
-#define SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY 4
-#define SWITCHED_COLLIDER_EFFECT_CAPACITY 9         // the key effects of a key scene
-struct SwitchedColliderData {
-    s32 pickupReachActive; // set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
-    PlacedObject* charmAnchor; // link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
-    PlacedObject* charmDisplays[SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT]; // links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
-    f32 pickupReachRadius; // how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
-    PlacedObject* pickupReachObject; // the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
-    PlacedObject* trailSources[SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY]; // links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-    Effect* effects[SWITCHED_COLLIDER_EFFECT_CAPACITY]; // effectCount of them (startEffect makes the first; the notification handler forgets one)
-    s32 effectCount; // how many entries effects holds
-    Vec4 keyTrailPoint; // where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
-    Animation* keyAnimation; // the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
+// How a controllable collects things: where pickups and clue bottles fly to, the Lucky Charms it
+// wears and the treasure keys it takes. The pickups ask the active controllable's
+// (GetActivePickupCollector); the vault and Mz. Ruby's dodge collider copy the player's.
+#define CHARM_DISPLAY_COUNT 3           // one per charm count, 0 to 2
+#define KEY_TRAIL_SOURCE_CAPACITY 4
+#define KEY_EFFECT_CAPACITY 9           // the keys that can fly in one key scene
+struct PickupCollector {
+    s32 pickupReachActive;      // pickups and clue bottles come to it; cleared while it is hurt
+    PlacedObject* charmAnchor;  // where the charms hang: an awarded one orbits it, a lost one drops from it
+    PlacedObject* charmDisplays[CHARM_DISPLAY_COUNT]; // what it wears for each charm count; UpdateControllable shows one
+    f32 pickupReachRadius;      // how near pickupReachObject a pickup must come to be collected
+    PlacedObject* pickupReachObject; // where pickups fly to: itself, or the character a turret or a vehicle carries
+    PlacedObject* trailSources[KEY_TRAIL_SOURCE_CAPACITY]; // the objects that hold the key; the key trail follows the first attached one
+    Effect* effects[KEY_EFFECT_CAPACITY]; // the keys in flight, effectCount of them (cleared as each ends)
+    s32 effectCount;
+    Quad16 keyTrailPoint;       // the point where the key trail ended last frame; zero when a new trail starts
+    Animation* keyAnimation;    // the clip of collecting a key; its ANIMATION_MARKER_KEYS_RETURN_END times the key's flight
 };
-typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
+typedef char check_PickupCollector[sizeof(PickupCollector) == 0x80 ? 1 : -1];
 
-// Records of Agent: the targets stateClips and secondaryClips (an id and the object it resolves
-// to), the id groups clipGroups, the entries attackParts.
+// An id and the object it resolves to.
 struct IdObjectSlot {
     s32 id;
     BaseObject* obj;
 };
 
-// Agent::clipGroups: clips that blend into one another, so a change of state between two of them
-// starts the new clip at the old one's phase (EnterAgentState, AddAgentClipGroup).
+// Clips made to be played in turn (Agent::clipGroups): one starts as far through as the last was left.
 #define AGENT_CLIP_GROUP_ID_COUNT 4
 struct AgentClipGroup {
     s32 ids[AGENT_CLIP_GROUP_ID_COUNT];
 };
 
-// Agent::attackParts: a part of the guard (a weapon or limb [inference]) whose contact hits what
-// it touches: kept out of the world except while an attack clip puts it back, and taken out again
-// after its first hit (AddAgentAttackPart, StartAgent, DeliverAgentAttackHits).
+// Agent::attackParts: a weapon or limb of the guard that hits what it touches. It is out of the
+// world except while an attack clip puts it back, and is taken out again after its first hit.
 struct AgentAttackPart {
     s32 id;                 // the part's object id (StartAgent looks it up)
     Collider* part;
-    s32 hitKind;            // the HitKind of the hit request a switched collider it touches is sent
+    s32 hitKind;            // the HitKind a controllable it touches is sent
 };
 
 // A press Mz. Ruby's dodge collider expects (its list entries): the note's button and the beat
@@ -185,171 +180,160 @@ struct VaultReactionGroup {
     s32 pick;
 };
 
-// One of PathFollower's four slots (wheels): an object and a position.
-struct FollowerObjectSlot {
-    PlacedObject* obj;      // linked by id (g_pathFollowerLinks); its position is copied to placedPos at start
-    PlacedObject* unturnedPart; // the object a second link gives: UpdatePathFollowerAttachmentFrames places it at the wheel's position without the wheel's turn
-    PointObject* startPoint; // (linked by id) the point the wheel's sweep starts from, less the wheel's radius (CollidePathFollowerWithObject)
-    s32 contactStamp;       // compared with PathFollower::contactStamp (UpdatePathFollowerAttachmentFrames)
-    Vec4 placedPos;         // the position the object is placed at
-    Vec4 contactPoint;      // the contact point
-    Vec4 contactDirection;  // the direction at the contact
-    Vec4 contactVelocity;   // the motion at the contact point
-    f32 turnRate;           // PathFollower::targetSpeed over frontWheelRadius (init, applyClassDefaults) or rearWheelRadius (SteerPathFollower)
-    f32 turnAngle;          // an angle turnRate advances by the clock's step (UpdatePathFollowerAttachmentFrames)
-    f32 firstEmitterOwed;   // the particles owed to the first emitter, spent whole (EmitPathFollowerWheelParticles)
-    f32 secondEmitterOwed;  // the same for the second
+// A wheel of a vehicle, on a strut that lets it move between its rest position and strutTop.
+struct VehicleWheel {
+    PlacedObject* part;         // the wheel, steered and spinning
+    PlacedObject* suspensionBone; // the bone of the body that moves with the wheel without its spin, or 0
+    PointObject* strutTop;      // the highest the wheel's center can go
+    s32 contactStamp;           // Vehicle::contactStamp of the frame it last touched the ground
+    Vec4 placedPos;             // where the wheel is drawn, in the vehicle's frame
+    Vec4 contactPoint;          // the ground contact, in the world
+    Vec4 contactNormal;
+    Vec4 groundVelocity;        // the ground's own velocity at contactPoint
+    f32 turnRate;               // radians a second, targetSpeed over the wheel's radius
+    f32 turnAngle;
+    f32 spinParticlesOwed;      // particles due from the wheel spin emitter; only whole ones are emitted
+    f32 skidParticlesOwed;      // the same from the skid emitter
 };
 
-// PathMarker::kind: what AddPathFollowerEntry (a lap marker) and AddPathFollowerActiveEntry (a
-// zone) make, and AdvancePathFollowerEntry reads.
+// PathMarker::kind.
 enum PathMarkerKind {
-    PATH_MARKER_KIND_LAP = 0,       // a lap marker, passed in order
-    PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
+    PATH_MARKER_KIND_LAP = 0,       // passed in order; the first one ends a lap
+    PATH_MARKER_KIND_ZONE = 1       // ground with its own grip, top speed and wheel particles
 };
 
-// A marker on PathFollower's path (sixteen, markers): a lap marker (kind 0, AddPathFollowerEntry)
-// or a zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower
-// has inside it and two emitters, read as PathEmitters while the follower is inside (activeZone).
-// The markers form a ring through next, numbered in order from the first (firstMarker); a lap
-// marker's place on the path is the arc length the path's curve gives
-// (PathCurveVt::findNearestPoint).
+// A marker on a vehicle's track (Vehicle::markers). The lap markers form a ring through next,
+// numbered from the first (Vehicle::firstMarker).
 struct PathMarker {
     s32 kind;               // PathMarkerKind
-    PlacedObject* item;     // the object, of either kind (a script's ARG_OBJECT); AdvancePathFollowerEntry tests the follower's position against its shape
-    s32 inside;             // the last result of the shape test of the follower's position (AdvancePathFollowerEntry)
+    PlacedObject* item;     // the object whose shape the vehicle's position is tested against
+    s32 inside;             // whether the vehicle was inside it last frame
     s32 index;              // one more than the marker before it in the ring
-    f32 pathLength;         // the arc length of its place on the path
+    f32 pathLength;         // a lap marker's distance along the path
     PathMarker* next;
-    f32 grip;               // a zone's grip (PathEmitters::grip)
-    f32 maxSpeed;           // a zone's top speed (PathEmitters::maxSpeed)
-    s32 firstEmitter;       // a zone's first emitter, an object (a script's ARG_OBJECT; PathEmitters::firstEmitter)
-    s32 secondEmitter;      // its second emitter (PathEmitters::secondEmitter)
+    f32 grip;               // a zone's, in place of Vehicle::grip
+    f32 maxSpeed;           // a zone's
+    BaseObject* spinEmitter; // a zone's, in place of Vehicle::spinEmitter
+    BaseObject* skidEmitter; // a zone's, in place of Vehicle::skidEmitter
 };
 
-// Agent::hitClips: a clip that a hit of some attack kinds plays as the hurt or defeat clip
-// (AddAgentHitClip adds one, ResolveAgentClips resolves its id into clip, HandleAgentObjectEvent
-// picks the last entry whose mask meets the hit's attack mask).
+// Agent::hitClips: the clip that hits of some attack kinds play as the hurt or defeat clip.
 struct AgentHitClip {
     s32 attackMask;         // the AttackKind bits it answers to
-    s32 id;                 // -1 once resolved
-    Animation* clip;        // the animation ResolveAgentClip finds for id
+    s32 id;                 // OBJECT_ID_NONE once resolved
+    Animation* clip;
 };
 
-// The chicken hunt agent's link in World::chickenHuntAgents (listLink), which its copy
-// method keeps across the copy.
+// The place of an agent of the chicken hunt in World::chickenHuntAgents.
 struct ChickenHuntAgent;
 struct AgentListLink {
     ChickenHuntAgent* next;
     ChickenHuntAgent* prev;
 };
 
-// The types of the switched collider's slots, each taking the object as SwitchedCollider.
-typedef void (*SwitchedColliderFn)(SwitchedCollider* self);
-typedef void (*SwitchedColliderModeFn)(SwitchedCollider* self, s32 mode);
-typedef void (*SwitchedColliderActivationFn)(SwitchedCollider* self, s32 active, SwitchedCollider* other);
-typedef void (*SwitchedColliderControlFn)(SwitchedCollider* self, f32 dt, PadRecord* pad);
-typedef s32 (*SwitchedColliderTestFn)(SwitchedCollider* self);
-typedef s32 (*SwitchedColliderHitKindFn)(SwitchedCollider* self, s32 kind);
-typedef s32 (*SwitchedColliderHitFn)(SwitchedCollider* self, void* arg);
-typedef void (*SwitchedColliderEffectFn)(SwitchedCollider* self, s32 mode, PlacedObject* other);
-typedef void (*SwitchedColliderInteractFn)(SwitchedCollider* self, void* other, s32* flags);
-typedef void (*SwitchedColliderNodeFn)(SwitchedCollider* self, void* node);
-typedef SwitchedCollider* (*SwitchedColliderTargetFn)(SwitchedCollider* self);
+// The types of the methods Controllable adds.
+typedef void (*ControllableFn)(Controllable* self);
+typedef void (*ControllableModeFn)(Controllable* self, s32 mode);
+typedef void (*ControllableActivationFn)(Controllable* self, s32 active, Controllable* other);
+typedef void (*ControllableControlFn)(Controllable* self, f32 dt, PadRecord* pad);
+typedef s32 (*ControllableTestFn)(Controllable* self);
+typedef s32 (*ControllableHitKindFn)(Controllable* self, s32 kind);
+typedef s32 (*ControllableHitFn)(Controllable* self, HitRequest* request);
+typedef void (*ControllableKeySceneFn)(Controllable* self, s32 mode, PlacedObject* other);
+typedef void (*ControllableSequencePermissionFn)(Controllable* self, StepSequence* sequence, s32* flags);
+typedef void (*ControllableSequenceFn)(Controllable* self, StepSequence* sequence);
+typedef Controllable* (*ControllableTargetFn)(Controllable* self);
 
-// What a switched collider's getHitPhase method answers.
+// What a controllable's getHitPhase method answers.
 enum HitPhase {
     HIT_PHASE_NONE = 0,     // not hit
     HIT_PHASE_HURT = 1,     // taking a hit it recovers from (the player also while his Lucky Charm's pulse lasts)
     HIT_PHASE_DOWN = 2,     // going down: the player's death knockdowns, an agent defeated
 };
 
-// The mode the startEffect method starts the key scene in.
-enum KeyEffectMode {
-    KEY_EFFECT_MODE_COLLECTED = 0,  // a treasure key was collected (pickup.cpp): the key effect flies to the collider
-    KEY_EFFECT_MODE_KEY_EFFECT = 1, // the player's PLAYER_SUBSTATE_KEY_EFFECT; no C starts it
+// What starts a key scene (the startKeyScene method).
+enum KeySceneStart {
+    KEY_SCENE_START_COLLECTED = 0,  // a treasure key was collected and flies in
+    KEY_SCENE_START_UNUSED = 1,
 };
 
-// SwitchedCollider::keySceneMode, set by the setMode method (SetSwitchedColliderMode).
+// Controllable::keySceneMode.
 enum KeySceneMode {
-    KEY_SCENE_MODE_NONE = 0,        // no key scene (the scene ended)
-    KEY_SCENE_MODE_COLLECTING = 1,  // the key effect flies in (KEY_EFFECT_MODE_COLLECTED); the key trail is emitted
-    KEY_SCENE_MODE_KEY_EFFECT = 2,  // KEY_EFFECT_MODE_KEY_EFFECT
-    KEY_SCENE_MODE_UNLOCKING = 3,   // the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK); the key trail is emitted
+    KEY_SCENE_MODE_NONE = 0,
+    KEY_SCENE_MODE_COLLECTING = 1,  // the key flies in, leaving a trail
+    KEY_SCENE_MODE_UNUSED = 2,
+    KEY_SCENE_MODE_UNLOCKING = 3,   // the player opens a lock with the key, leaving a trail
 };
 
-// The slots SwitchedCollider adds, 72 to 83, named for what their methods do
-// (config/names/).
-#define SWITCHED_COLLIDER_DESCRIPTOR_SLOTS \
-    SwitchedColliderActivationFn handleActivation; /* made the active one (1) or not (0) by ActivateSwitchedColliderIndex, told the other one (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
-    SwitchedColliderControlFn control; /* read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05) */ \
-    SwitchedColliderTestFn isCameraFree; /* (IsSwitchedColliderCameraFree, IsPlayerCameraFree) */ \
-    SwitchedColliderHitKindFn isImmuneToHit; /* whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...) */ \
-    SwitchedColliderHitFn applyHit; /* take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...) */ \
-    SwitchedColliderTestFn getHitPhase; /* a HitPhase (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns HIT_PHASE_NONE) */ \
-    SwitchedColliderEffectFn startEffect; /* (StartSwitchedColliderEffect, StartPlayerEffect, ...) */ \
-    SwitchedColliderModeFn setMode; /* set keySceneMode (SetSwitchedColliderMode) */ \
-    SwitchedColliderFn finishHit;   /* recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...) */ \
-    SwitchedColliderInteractFn getInteractFlags; /* fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider) */ \
-    SwitchedColliderNodeFn receiveNode; /* take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text */ \
-    SwitchedColliderTargetFn getTarget; /* the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget) */
+// The methods Controllable adds.
+#define CONTROLLABLE_DESCRIPTOR_SLOTS \
+    ControllableActivationFn handleActivation; /* it became (1) or stopped being (0) the active one; other is the one it takes over from or hands over to */ \
+    ControllableControlFn control;      /* read the pad, each frame while it is the active one */ \
+    ControllableTestFn isCameraFree;    /* whether the player may move the camera */ \
+    ControllableHitKindFn isImmuneToHit; /* whether a hit of this HitKind leaves it alone */ \
+    ControllableHitFn applyHit;         /* take a hit; 0 when refused */ \
+    ControllableTestFn getHitPhase;     /* its HitPhase */ \
+    ControllableKeySceneFn startKeyScene; /* start a key scene for a KeySceneStart */ \
+    ControllableModeFn setKeySceneMode; /* enter a KeySceneMode */ \
+    ControllableFn finishHit;           /* recover from a hit: a Lucky Charm is lost */ \
+    ControllableSequencePermissionFn getSequencePermissions; /* what it lets a step sequence do now: flags[0], have its replay offered; flags[1], start */ \
+    ControllableSequenceFn showSequence; /* show a step sequence's text */ \
+    ControllableTargetFn getEnemyTarget; /* what enemies hunt while it is active: itself, or the character a turret covers */
 
-// The descriptor of SwitchedCollider and of the switched colliders with no slots of their own.
-struct SwitchedColliderDescriptor {
+// The descriptor of Controllable and of the controllables with no slots of their own.
+struct ControllableDescriptor {
     ClassHead head;
     u32 flags;
     s32 size;
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
+    CONTROLLABLE_DESCRIPTOR_SLOTS
 };
 
-// The types of the turning collider's slots, each taking the object as TurningCollider, and of
-// the agent's, as Agent.
-typedef void (*TurningColliderFn)(TurningCollider* self);
-typedef s32 (*TurningColliderTestFn)(TurningCollider* self);
-typedef s32 (*TurningColliderContactTestFn)(TurningCollider* self, BodyContact* contact, s32 end);
+// The types of the methods Character and Agent add.
+typedef void (*CharacterFn)(Character* self);
+typedef s32 (*CharacterTestFn)(Character* self);
+typedef s32 (*CharacterContactTestFn)(Character* self, BodyContact* contact, s32 end);
 typedef s32 (*AgentTestFn)(Agent* self);
 typedef void (*AgentFn)(Agent* self);
-typedef void (*AgentStateFn)(Agent* self, s32 state, void* context);
-typedef void (*AgentGoalFn)(Agent* self, s32 on);
+typedef void (*AgentStateFn)(Agent* self, s32 state, Animation* clip);
+typedef void (*AgentGoalFn)(Agent* self, s32 onEntry);
 typedef PlacedObject* (*AgentTargetFn)(Agent* self);
 
-// The slots TurningCollider adds, 84 to 87 (Player and HoverBlaster have the same).
-#define TURNING_COLLIDER_DESCRIPTOR_SLOTS \
-    TurningColliderFn buildHeadingMatrix; /* the matrix from the heading (BuildTurningColliderHeadingMatrix) */ \
-    TurningColliderTestFn getContactMode; /* the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode) */ \
-    TurningColliderContactTestFn isGroundContact; /* whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact) */ \
-    AgentTestFn canSeeTarget;       /* 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests) */
+// The methods Character adds.
+#define CHARACTER_DESCRIPTOR_SLOTS \
+    CharacterFn buildHeadingMatrix; /* headingMatrix from heading */ \
+    CharacterTestFn getContactAnchorMode; /* the angular anchor's mode while it responds to a contact */ \
+    CharacterContactTestFn isGroundContact; /* whether it stands on the contact */ \
+    AgentTestFn canSeeTarget;       /* an agent's; 0 for the others */
 
-// The descriptor of TurningCollider, the player's (0x07) and the hover blaster's (0x14).
-struct TurningColliderDescriptor {
+// The descriptor of Character, the player and the hover blaster.
+struct CharacterDescriptor {
     ClassHead head;
     u32 flags;
     s32 size;
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
-    TURNING_COLLIDER_DESCRIPTOR_SLOTS
+    CONTROLLABLE_DESCRIPTOR_SLOTS
+    CHARACTER_DESCRIPTOR_SLOTS
 };
 
-// The slots Agent adds, 88 to 99. Agent is a character the AI drives (see struct Agent): the
-// guards, the bosses and the minigame creatures.
+// The methods Agent adds.
 #define AGENT_DESCRIPTOR_SLOTS \
-    AgentTestFn answerSearchPoll;   /* whether the guard is done searching (AnswerAgentSearchPoll) */ \
-    AgentTestFn chooseState;        /* the next state (ChooseAgentState) */ \
-    AgentFn updateState;            /* run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...) */ \
-    AgentStateFn leaveState;        /* (LeaveAgentState) */ \
-    AgentStateFn enterState;        /* (EnterAgentState) */ \
-    AgentTestFn canAttackTarget;    /* (CanAgentAttackTarget) */ \
-    AgentGoalFn updateGoal;         /* the goal from the target, the patrol clip or the search spot (UpdateAgentGoal) */ \
-    AgentFn buildPath;              /* the path from the position to the snapped goal (BuildAgentPath) */ \
-    AgentFn landLeap;               /* a leap has landed (LandAgentLeap, LandRaleighBossLeap) */ \
-    AgentFn leapToPathPoint;        /* launch a leap at the next path point (LeapAgentToPathPoint) */ \
-    AgentTargetFn selectTarget;     /* choose the target (SelectAgentTarget) */ \
-    void* reservedSlot;             /* 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called */
+    AgentTestFn answerSearchPoll;   /* an AgentSearchAnswer to its squad: is it done searching? */ \
+    AgentTestFn chooseState;        /* the state it should be in now */ \
+    AgentFn updateState;            /* the state's work, each frame */ \
+    AgentStateFn leaveState;        /* told the state it goes to */ \
+    AgentStateFn enterState;        /* told the state it comes from */ \
+    AgentTestFn canAttackTarget; \
+    AgentGoalFn updateGoal;         /* set the point it heads for, each frame (0) and on entering a state (1) */ \
+    AgentFn buildPath;              /* plan the path to its goal */ \
+    AgentFn landLeap;               /* a leap has landed */ \
+    AgentFn leapToPathPoint;        /* leap at the next path point */ \
+    AgentTargetFn selectTarget;     /* choose and return its target */ \
+    void* reservedSlot;             /* unused */
 
 // The descriptor of Agent and its subclasses'.
 struct AgentDescriptor {
@@ -359,62 +343,69 @@ struct AgentDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
-    TURNING_COLLIDER_DESCRIPTOR_SLOTS
+    CONTROLLABLE_DESCRIPTOR_SLOTS
+    CHARACTER_DESCRIPTOR_SLOTS
     AGENT_DESCRIPTOR_SLOTS
 };
 
-struct SwitchedCollider : Collider {
-    s32 enabled;            // on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by the init and copy methods
-    s32 holdFocus;          // the pose capture keeps focusPoint while it is set
-    Vec4 focusPoint;        // worldPos kept by the activation handler; the pose capture reads its z
-    f32 surfaceEffectTime;  // the clock when SpawnSurfaceContactEffects last made an effect for it
-    PlayingSound* playingSound; // the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderLiquidContact stops it); given to StopSoundRecord by the notification handler (kind 0xB)
-    SwitchedColliderData data; // see SwitchedColliderData
-    s32 keySceneMode;       // a KeySceneMode, set by setMode (SetSwitchedColliderMode); the update method emits the key trail while COLLECTING or UNLOCKING
-    PlacedObject* charmLossObject; // link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
+// A body the player's pad can be handed to. The enabled ones are listed (AddToControllableList) and
+// at most one is active: it reads the pad, the camera follows it, the pickups come to it and the
+// guards hunt it. Agents start disabled.
+struct Controllable : Collider {
+    s32 enabled;            // whether it may be made the active one (SetControllableEnabled)
+    s32 holdFocus;          // the camera stays on focusPoint
+    Vec4 focusPoint;        // the point the camera last looked at
+    f32 splashTime;         // the clock of its last splash or dust (SpawnSurfaceContactEffects)
+    PlayingSound* splashSound; // the sound of the liquid it is in
+    PickupCollector collector;
+    s32 keySceneMode;       // a KeySceneMode
+    PlacedObject* charmLossObject; // the broken charm that drops from charmAnchor when a hit costs one
     u8 reserved2[8];
 
-    const SwitchedColliderDescriptor* descriptor() const { return (const SwitchedColliderDescriptor*)desc; }
+    const ControllableDescriptor* descriptor() const { return (const ControllableDescriptor*)desc; }
 };
 
-struct TurningCollider : SwitchedCollider {
-    PlacedObject* footA;    // the first foot: footTipA, or legPartA when that is not set (StartTurningCollider); the player gives it a matrix attachment (footAttachmentA) layered with PLAYER_PART_LAYER_FEET and places it on the ground (PlaceFootAtProbeHit)
-    PlacedObject* footB;    // the second foot, likewise from footTipB or legPartB
-    PlacedObject* armPartA; // link 0x35; a part the player gives a matrix attachment and layers with its rig (SetPlayerPartLayers flag 1) [inference: an arm]
-    PlacedObject* armPartB; // link 0x36; as armPartA, and the part the player's cane hangs from: the cane's pose and the spin are taken in its frame (ComputeHookArmPose, DrawPlayer) [inference: the cane arm]
-    PlacedObject* legPartA; // link 0x38; footA when footTipA is not set; its link record poses the leg's two-segment chain (BuildFootProbe); the part with the body MeasurePlayerFootProbe measures the foot from
-    PlacedObject* legPartB; // link 0x3B; the same for footB
-    PlacedObject* footTipA; // link 0x37; when set, footA instead of legPartA; the point MeasurePlayerFootProbe lowers to find the ground
-    PlacedObject* footTipB; // link 0x3A; the same for footB and legPartB
+// A body on legs: Sly and every agent (and the hover blaster, which carries Sly's rig). It turns
+// about the vertical toward its heading, stands on the ground on a probe vertex below its collision
+// mesh, and takes that mesh's shape from another collider's, one per state (targetShape).
+struct Character : Controllable {
+    PlacedObject* footA;    // the left foot: footTipA, or legPartA on a rig without one
+    PlacedObject* footB;    // the right foot
+    PlacedObject* armPartA; // the left hand
+    PlacedObject* armPartB; // the right hand, the one Sly's cane hangs from
+    PlacedObject* legPartA; // the left ankle, the end of the leg's two-bone chain
+    PlacedObject* legPartB; // the right ankle
+    PlacedObject* footTipA; // the ball of the left foot, which carries the ankle and the toe; only Sly's rig has one
+    PlacedObject* footTipB; // the same of the right foot
     f32 stickHeading;       // the heading the stick asks for
-    f32 stickLevel;         // the stick's push level
-    f32 heading;            // the facing angle about z
-    f32 headingWeight;      // how much the heading steers its contacts, 0 to 1
-    Vec4 headingVelocity;   // HoverBlaster sets it from g_zeroVector (SetHoverBlasterState)
-    f32 cameraHeight;       // the camera's height for the player (CapturePlayerPose)
-    Mat3 headingMatrix;    // the identity at set-up (the start method); buildHeadingMatrix hands it on
+    f32 stickLevel;         // how far the stick is pushed
+    f32 heading;            // the angle about z it turns toward
+    f32 headingWeight;      // how much of headingVelocity its ground contact takes, 0 to 1: less the further it has to turn
+    Vec4 headingVelocity;   // the walk, in the heading's frame and backward (the ground's motion under it)
+    f32 cameraHeight;       // the height of the point the camera looks at (CapturePlayerPose)
+    Mat3 headingMatrix;     // the rotation it turns toward
 
-    s32 groundContact;      // set while a ground contact is held
-    f32 groundContactTime;  // the clock when the ground contact was found
+    s32 groundContact;      // it stands on the ground
+    f32 groundContactTime;  // the clock when it last did
     Vec4 groundContactPoint;
     Vec4 groundContactNormal;
     Collider* groundContactPart;
-    f32 stepPhase;
-    f32 stepSoundHoldTime;  // PlayFootstepSound plays no step sound until g_footstepSoundMinInterval after this clock time (no writer found in the game's code)
+    f32 stepPhase;          // the walk cycle's phase, 0 to 1 (PlayFootstepSound)
+    f32 stepSoundHoldTime;  // no step sounds until g_footstepSoundMinInterval after this clock time
     f32 probeDepth;         // how far below the lowest vertex the probe vertex is put
-    s32 probeIndex;         // the index of the mesh's last vertex (CopyTurningColliderMeshesInFrame)
-    Vec4* probeVertex;      // the probe vertex in the mesh copy
-    Vec4* lowestVertex;     // the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
-    Collider* targetShape;  // the collider whose mesh the body's collision mesh moves toward (SetTurningColliderTargetShape, TrackTargetShapeVertexVelocities); while it is 0 the probe vertex makes no contact, no contact counts as ground and the drive turns about the center
-    RampProfileHead turnRamp; // the turn ramp, scaled by ScaleTurningColliderRamp (its time by 1/sqrt of the scale)
-    Vec4 headingWeightCurve;
-    f32 gravityScale;       // 1 at set-up; SetTurningColliderGravityScale multiplies gravity by its change (InitAgent stores 1.5 without one, so a guard keeps the world's unless its level sets a gravity scale). It also scales the rest and sink ramps. The player scales his fixed jump speeds, fall-speed cap and air steering by its square root, so it changes how fast he moves in the air, not how high he jumps, and divides his contact friction by it
-    RampProfileHead sinkRamp; // the ramp the ground push is raised to toward -probeDepth (ResolveTurningColliderGroundContact)
-    RampProfileHead restRamp; // the ramp the ground push eases to toward rest
+    s32 probeIndex;         // the probe vertex's index: the mesh's last vertex
+    Vec4* probeVertex;      // the probe vertex in the world (in meshCopy)
+    Vec4* lowestVertex;     // the lowest of the others, in the world
+    Collider* targetShape;  // the shape its mesh moves toward; without one it neither stands nor takes contacts at the probe
+    RampProfileHead turnRamp;
+    Vec4 headingWeightCurve; // headingWeight as a quadratic of the angle left to turn
+    f32 gravityScale;       // on the world's gravity (SetCharacterGravityScale). An agent starts with 1.5 stored
+                            // but not applied, so it falls as the world does unless its level sets one
+    RampProfileHead sinkRamp; // how fast the ground may let the probe vertex sink to its resting depth
+    RampProfileHead restRamp; // how fast the ground pushes a sunk probe vertex up again
     u8 reserved4[4];
 
-    const TurningColliderDescriptor* descriptor() const { return (const TurningColliderDescriptor*)desc; }
+    const CharacterDescriptor* descriptor() const { return (const CharacterDescriptor*)desc; }
 };
 
 // An entry of the player's two-entry path blend (pathBlendEntries): its weight, its animation and
@@ -539,7 +530,7 @@ struct FootstepCues {
 #define PLAYER_HIT_STAMP_COUNT 8
 #define PLAYER_TARGET_MEMO_CAPACITY 32
 
-struct Player : TurningCollider {
+struct Player : Character {
     PlayerBlendItem sixWayItems[SIX_BLEND_ITEMS]; // the six items of state 1's blend (CreateSixEntryBlend)
     BlendAnimation* sixWayBlend; // the blend of state 1, six entries
     BlendSlot eightWaySlots[EIGHT_BLEND_SLOTS]; // the eight slots of state 5's blend, and of the invisible sneak
@@ -762,7 +753,7 @@ struct Player : TurningCollider {
     f32 outerFadeScale;     // 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 1.0 at set-up
     BaseObject* invisibilityObject; // link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner under Sly in every level that places him
-    s32 hitCounted;         // set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
+    s32 hitCounted;         // set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishControllableHit) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
     MeshMotion* savedHook;  // the hook put aside on entering state 13, given back on leaving it (SetPlayerState)
@@ -788,7 +779,7 @@ struct Player : TurningCollider {
     u8 reserved13[32];
     Vec4 savedVelocity;     // the velocity put aside by a request
     Vec4 savedSpin;         // the spin put aside by a request
-    StepSequence* pendingCaption; // the conversation ReceivePlayerNode was handed, shown once the Binocucom is up (PLAYER_SUBSTATE_BINOCUCOM_LOOK)
+    StepSequence* pendingCaption; // the conversation ShowSequenceToPlayer was handed, shown once the Binocucom is up (PLAYER_SUBSTATE_BINOCUCOM_LOOK)
     s32 binocucomBlocked;   // a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
     s32 probeContactsDisabled; // set, the player adds no probe contacts
     BaseObject* penalizedTarget; // the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
@@ -797,183 +788,167 @@ struct Player : TurningCollider {
     Pickup* secondActivation; // QueuePlayerSecondActivation
 };
 
-// Agent: a character the AI drives (state machine, path, targets, attacks). The base of the
-// guards (FlashlightGuard, ConeGuard), the bosses and the minigame creatures (Piranha, Chicken,
-// BombRooster); its squad, alert and search fields serve the guards.
+// A character the AI drives: a state machine (AgentState) with a clip per state, a path to its goal,
+// a target and attacks. The base of the guards, the bosses and the minigame creatures; the squad,
+// alert and search fields serve the guards.
 #define AGENT_CLIP_GROUP_CAPACITY 8
 #define AGENT_PATH_POINT_CAPACITY 16
 #define AGENT_ATTACK_PART_CAPACITY 4
 #define AGENT_HIT_CLIP_CAPACITY 4
-struct Agent : TurningCollider {
-    GuardSquad* squad;      // the GuardSquad it belongs to, which holds the alert shared by its guards
+struct Agent : Character {
+    GuardSquad* squad;      // the guards it shares an alert with
     s32 state;              // its AgentState
     f32 stateTime;          // the clock when the state last changed
-    s32 requestBits;        // bit 0 asks to change state to requestedState, bit 1 to end the second player
-    s32 requestedState;     // the state ApplyPendingAgentChanges hands to ChangeAgentState (0 from SetAgentPatrolClip)
-    PlacedObject* sightOrigin; // link 0x50 (g_agentStartLinks); when set, CanFlashlightGuardSeeTarget casts its sight rays from this object's position instead of its own
-    ValueRange attackRange; // the distances it attacks a target at (0 to 300 at set-up; CanAgentAttackTarget)
-    f32 attackCooldownMin;  // the shortest wait after an attack before the next
-    f32 attackCooldownMax;  // the longest
-    f32 nextAttackTime;     // the clock before which it does not attack (set on leaving AGENT_STATE_ATTACK)
+    s32 requestBits;        // AgentRequestBit bits, acted on at the next update (ApplyPendingAgentChanges)
+    s32 requestedState;     // the state AGENT_REQUEST_CHANGE_STATE asks for
+    PlacedObject* sightOrigin; // where a flashlight guard's sight lines start (its head), its own position without one
+    ValueRange attackRange; // the distances it attacks a target at
+    ValueRange attackCooldownRange; // the wait after an attack before the next, in seconds
+    f32 nextAttackTime;     // the clock when that wait ends
     f32 attackAngleLimit;   // the widest bearing to a target it attacks, in radians
-    Animation* patrolClip;  // link 0x194 (g_agentStartLinks) or SetAgentPatrolClip; its track for the guard is the patrol route and its object-callback events the patrol stops
-    AnimationPlayer* patrolPlayer; // plays patrolClip in PATROL and IDLE, and a patrol stop's animation in PATROL_ACTION (PlayAgentPatrolStopAnimation); its attachments steer the guard (mode 5)
-    IdObjectSlot stateClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init)
-    AnimationPlayer* statePlayer; // another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
+    Animation* patrolClip;  // moves a point along the patrol route; its object events are the patrol stops
+    AnimationPlayer* patrolPlayer; // plays patrolClip, or a patrol stop's animation; the guard walks after it
+    IdObjectSlot stateClips[AGENT_STATE_COUNT]; // the clip of each state (Animation)
+    AnimationPlayer* statePlayer; // plays the state's clip; 0 once it has ended
     s32 clipGroupCount;
     AgentClipGroup clipGroups[AGENT_CLIP_GROUP_CAPACITY];
-    Animation* lastClip;    // the clip the state player last played
-    f32 lastClipPhase;      // how far through lastClip it was
-    IdObjectSlot secondaryClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
-    Collider* defaultSecondaryClip; // the first secondary clip StartAgent finds, followed in states without one
-    Vec4 searchSpot;        // where its squad sends it to search (AssignGuardSquadSearchSpots)
+    Animation* lastClip;    // the clip statePlayer last played
+    f32 lastClipPhase;      // how far through it was, 0 to 1
+    IdObjectSlot stateShapes[AGENT_STATE_COUNT]; // the collider whose shape its mesh takes in each state
+    Collider* defaultShape; // the shape of the states without one, the first in stateShapes
+    Vec4 searchSpot;        // where its squad sends it to search
     f32 searchHeading;      // its heading there
-    f32 patrolResumeTime;   // the patrolClip time PATROL starts patrolPlayer at (the return's goal, or where a patrol stop was reached)
-    f32 patrolSavedTime;    // patrolPlayer's time when PATROL was left for anything but IDLE; SetAgentPatrolClip sets the new clip's time nearest the guard
-    f32 patrolSavedSpeed;   // patrolPlayer's speed then; 1 again on entering RETURN
-    s32 patrolReturnMode;   // an AgentPatrolReturnMode, how RETURN picks its point on the patrol route (script property)
-    s32 pathGraphId;        // the id of the point graph its paths are found on, -1 none (script property, SetAgentPathGraphId)
-    PointGraphObject* pathGraph; // the point graph of pathGraphId (FindNearestObjectById), 0 for straight paths
-    s32 pathCount;          // how many pathPoints are in use (2..16)
+    f32 patrolResumeTime;   // the time in patrolClip where PATROL picks it up
+    f32 patrolSavedTime;    // the time in patrolClip where the patrol was left
+    f32 patrolSavedSpeed;   // patrolPlayer's speed then
+    s32 patrolReturnMode;   // an AgentPatrolReturnMode
+    s32 pathGraphId;        // the point graph its paths follow, OBJECT_ID_NONE for straight paths
+    PointGraphObject* pathGraph;
+    s32 pathCount;          // the points in pathPoints
     s32 pathIndex;          // the path point it heads for; pathCount once every point is passed
-    Vec4 pathPoints[AGENT_PATH_POINT_CAPACITY];    // the path from where it stood to snappedGoal (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
-    Vec4 goalPoint;         // the last point SetAgentGoalPoint was given
-    Vec4 snappedGoal;       // goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
-    s32 pathValid;          // set by BuildAgentPath; cleared when the goal moves more than g_agentGoalReplanDistance, the path graph changes, a leap starts or lands, or the guard unregisters
-    f32 pathBuiltTime;      // the clock when BuildAgentPath last built the path; a valid path is built again after g_agentPathRebuildInterval
-    s32 hitsLeft;           // the damaging hits it survives: a hit with hitsLeft above 0 hurts it (AGENT_STATE_HURT uses one up), one at 0 defeats it. A property (object_host_functions.cpp, offset 2664), 0 unless the level sets it, so by default one hit defeats a guard; HandleMurrayObjectEvent and DecrementMzRubyBossGauge also write it, and Muggshot's HURT gives one back
-    s32 hurtSteers;         // set, in AGENT_STATE_HURT it steers with rates eased by the hurt clip's progress instead of StepTurningCollider (StepAgent)
-    f32 fadeDelay;          // the wait after the defeat clip before it fades out (EnterAgentState, when fadesOut is set)
-    PatrolStop* patrolStop; // the patrol stop patrolClip reached (OBJECT_NOTIFY_ANIMATION_OBJECT), whose animation PATROL_ACTION plays
-    s32 attackPartCount;    // the number of attackParts (AddAgentAttackPart)
-    AgentAttackPart attackParts[AGENT_ATTACK_PART_CAPACITY]; // the parts of it whose contact hits (each with the hit kind it sends)
-    BodyContact* attackContacts; // the contacts CollideAgentWithObject gathers; DeliverAgentAttackHits handles
-                            // and frees them
-    Vec4 launchVelocity;    // the velocity DeliverAgentAttackHits launches an object with
-                            // (LaunchObjectWithAgentVelocity hands it on)
-    s32 ignoresAttackGrace; // set, its attack parts hit the player even in the first AGENT_PLAYER_ATTACK_GRACE of the player's attack on it (DeliverAgentAttackHits)
-    s32 hitClipCount;       // the number of hitClips entries (AddAgentHitClip)
-    AgentHitClip hitClips[AGENT_HIT_CLIP_CAPACITY]; // the clips particular attacks play as the hurt or defeat clip (HandleAgentObjectEvent)
-    s32 hasMemberGroupId;   // set by SetAgentMemberGroupId: memberGroup is looked up by memberGroupId instead of gathered
+    Vec4 pathPoints[AGENT_PATH_POINT_CAPACITY];
+    Vec4 goalPoint;         // where it wants to be
+    Vec4 snappedGoal;       // goalPoint moved onto pathGraph when the path was planned: the path's end
+    s32 pathValid;          // cleared to have the path planned again
+    f32 pathBuiltTime;      // the clock when it was last planned
+    s32 hitsLeft;           // the hits it survives: each one hurts it, and the next defeats it
+    s32 hurtSteers;         // while hurt it turns back toward its heading as the clip plays on (the fire slugs)
+    f32 fadeDelay;          // the seconds between the end of the defeat clip and the fade-out
+    PatrolStop* patrolStop; // the stop it acts at in PATROL_ACTION
+    s32 attackPartCount;
+    AgentAttackPart attackParts[AGENT_ATTACK_PART_CAPACITY];
+    BodyContact* attackContacts; // what the attack parts touched this frame (DeliverAgentAttackHits)
+    Vec4 launchVelocity;    // the velocity its hit throws the target with
+    s32 ignoresAttackGrace; // its attacks land even in the first AGENT_PLAYER_ATTACK_GRACE of the player's
+    s32 hitClipCount;
+    AgentHitClip hitClips[AGENT_HIT_CLIP_CAPACITY];
+    s32 hasMemberGroupId;   // memberGroup is the object of memberGroupId, not the member objects under the agent
     s32 memberGroupId;
-    BaseObject* memberGroup; // the object of memberGroupId, or the member objects under the agent (FindOrBuildMemberGroup, PostLoadAgent); its spawner members make the hit effects (HandleAgentObjectEvent)
-    s32 hasProjectilePoolId; // a flag (1 from SetAgentProjectilePoolId, tested by StartAgent)
+    BaseObject* memberGroup; // sent the spawn message of the hit effects when it is hit
+    s32 hasProjectilePoolId; // projectilePool is the object of projectilePoolId, not the first pool under the agent
     s32 projectilePoolId;
-    ObjectPool* projectilePool; // the pool of objects it throws at its target (marker 0x1A5)
-    s32 defeatedFlagIndex;  // its bit in the flag table, set when it is defeated so that it stays gone
-    s32 usesStartPhase;     // set at set-up, cleared once ResetRootRestFrames has run
-    f32 startPhase;         // the fraction of the clip a state-2 clip starts at
-    s32 usesPitch;          // set when it faces with a pitch as well as a yaw
-    f32 pitchAimLift;       // added to the height difference to its goal when it pitches toward a target (the pursuit states, FaceAgentAlongPath) [inference: aims at the target's body, not its feet]
-    f32 pitch;              // the facing pitch
+    ObjectPool* projectilePool; // the objects it throws at its target
+    s32 defeatedFlagIndex;  // its bit of the flag table, set when it is defeated so that it stays gone
+    s32 usesStartPhase;     // set until its first update: IDLE starts at startPhase
+    f32 startPhase;         // how far through the clip IDLE starts, 0 to 1; negative for a random phase
+    s32 flies;              // it pitches and moves in the air toward its goal (the ghosts)
+    f32 pitchAimLift;       // how far above its target a flying agent aims
+    f32 pitch;              // the pitch it turns toward
     u8 reserved3[8];
-    f32 chaseTurnCoefficients[3]; // a quadratic in the distance to its goal that scales its turn blend while chasing; 1, 0, 0 at set-up
-    u8 reserved4[4];
-    s32 hasSecondaryTarget; // set to 1 with secondaryTarget (SetAgentSecondaryTarget)
-    s32 repicksSecondaryTarget;
-    PlacedObject* secondaryTarget;
-    s32 secondaryTargetKey; // the id of the objects PickAgentSecondaryTarget picks from
-    BaseObject* decoyTarget; // the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
-    BaseObject* target;
-    s32 coinDropCount;      // the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
+    PaddedQuadratic chaseSpeedCurve; // a flying agent's speed while chasing, of the distance to its goal
+    s32 hasAssignedTarget;  // it hunts assignedTarget instead of the active controllable
+    s32 repicksAssignedTarget; // it picks the nearest object of assignedTargetId every frame
+    PlacedObject* assignedTarget;
+    s32 assignedTargetId;   // Murray, for the guards of the levels where Sly covers him from a turret
+    BaseObject* decoyTarget; // the player's decoy, its first choice of target
+    BaseObject* target;     // the target it listens to (selectTarget)
+    s32 coinDropCount;      // the coins it drops when defeated, a CoinDropCount
     Vec4 coinDropOffset;    // where they drop from, in its own frame
-    s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
-    Agent* copySource;      // the object CopyAgent copied it from, where its clips are looked up
-    s32 followsClipMotion;  // set while the clip's own motion moves it
-    s32 facingLocked;
-    s32 facingHeld;         // set, IsAgentFacingBlocked reports facing blocked (no writer by name)
-    s32 stateLocked;
-    s32 stateForced;
-    s32 loopBackArmed;
-    s32 leapActive;         // set between the clip's markers 0x1AC and 0x1AD
-    f32 leapSpan;           // the x distance of the leap in the clip's motion
-    f32 leapDuration;       // the time the leap lasts in the clip
-    ValueRange leapFractionRange; // the share of the leap's own length a leap covers (1 to 2.5 at set-up)
-    f32 arrivalTime;        // the clock when the leap lands (0 when none)
-    Vec4 hermiteEnd;        // the end point of the leap curve
-    Vec4 hermiteEndVelocity; // the end velocity of the leap curve
-    f32 pushTurnFraction;   // the share of the turn toward an object event's push it makes (1 at set-up, 0 for Murray)
-    s32 fadesOut;           // set when state 11 fades the object out
-    u32 requestsBlocked;    // set to refuse requests and object events
-    s32 turnsToPush;        // 1 at set-up
-    ValueRange tauntDelayRange; // the shortest and longest wait after the player is hit before it taunts
-    f32 groundFriction;     // the friction of its ground contacts (ComputeAgentContactValue), 1.25 at set-up
-    TargetBinding binding;  // its state player's extra target binding: the id (-1 none) and the object it gives the player
-    f32 searchEndTime;      // the clock when it stops searching after its squad has (g_guardSearchTimeRange)
-    f32 alertReactTime;     // FLT_MAX at set-up: the clock when it reacts to its squad's alert; now for the guard that saw the target, later for the others (g_guardAlertReactDelayRange)
-    f32 tauntTime;          // the clock when it taunts (AGENT_STATE_TAUNT)
-    f32 loseTargetTime;     // the clock when it gives the chase up after the alert ends (g_guardLoseTargetDelayRange)
-    s32 contactsDisabled;   // set in states 11 and 16
-    s32 alignsToFloor;      // set, UpdateAgent turns it to the floor's normal
+    s32 coinDropKeepsCountdowns; // its drop does not advance the assist controller's countdowns
+    Agent* copySource;      // the agent it was copied from, under which its clips are found
+    s32 followsClipMotion;  // the state clip's root motion moves it exactly
+    s32 facingLocked;       // set between the state clip's FACING_LOCK markers
+    s32 facingHeld;         // the same, held by the level's script
+    s32 stateLocked;        // set between the state clip's STATE_LOCK markers
+    s32 stateForced;        // the level's script holds its state (ForceAgentState)
+    s32 loopsUntilLanding;  // the leap's clip loops in the air until the agent lands
+    s32 leapActive;         // set between the state clip's LEAP_BEGIN and LEAP_END markers
+    f32 leapSpan;           // the length of the clip's own leap; negative for a leap backward
+    f32 leapDuration;       // the seconds that leap lasts
+    ValueRange leapFractionRange; // how much shorter or longer than leapSpan a leap may be
+    f32 leapLandTime;       // the clock when the leap lands
+    Vec4 leapEndPoint;
+    Vec4 leapEndVelocity;
+    f32 hitTurnFraction;    // how much of the way it turns to face a hit
+    s32 fadesOut;           // it fades out once defeated
+    u32 immuneToHits;
+    s32 facesHits;          // it turns to face where a hit came from
+    ValueRange tauntDelayRange; // the wait before it taunts after its side hits the target: the nearest guard first
+    f32 groundFriction;     // the friction of its contact with the ground
+    TargetBinding clipBinding; // an object the state clips move besides the agent: a flashlight guard's beam
+    f32 searchEndTime;      // the clock when it gives the search up, after its squad has
+    f32 alertReactTime;     // the clock when it reacts to its squad's alert: at once if it saw the target
+    f32 tauntTime;          // the clock when it taunts
+    f32 loseTargetTime;     // the clock when it gives the chase up, after the alert ends
+    s32 contactsDisabled;   // hurt or defeated: no probe contacts and no attacks
+    s32 alignsToFloor;      // it tilts with the floor (the fire slugs)
     u8 reserved7[4];
 
     const AgentDescriptor* descriptor() const { return (const AgentDescriptor*)desc; }
 };
 
-struct Rat;
-// 0x09, the flashlight guard: it sees only what its beam (a CLASS_FLASHLIGHT_BEAM volume it aims,
-// AimFlashlightBeam) takes in, or what comes close to it. The Binocucom labels the levels hang on
-// these guards name the four flashlight guards and no other: H.P. Squidcraft, Vinnie the Pincher,
-// Mojo Dupree and General Tso.
+// A flashlight guard: it sees what the beam of its flashlight takes in, and what comes close to it.
+#define FLASHLIGHT_SEE_THROUGH_CAPACITY 5
 struct FlashlightGuard : Agent {
-    s32 beamId;             // the id of its beam
-    FlashlightBeam* beam;    // its beam, a CLASS_FLASHLIGHT_BEAM volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
-    f32 reachRadius;        // outside the beam, it sees a target no further than this horizontally (300 at set-up)
-    f32 reachHeight;        // and no further than this above or below (300)
-    f32 closeRadius;        // the distance that counts as near, which only pushes the sneak sound level (2000)
-    f32 closeHeight;        // the height difference that counts as near (300)
-    s32 closeZoneId;        // the id of the zone that counts as near instead
-    PlacedObject* closeZone; // the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
-    BaseObject* lookTarget; // the object of its look entry for the current state (EnterFlashlightGuardState), which the beam aims at while the squad is calm, searching or alerted (without a squad it aims ahead)
-    AimAttachment* beamAim; // the attachment that aims the beam (AimFlashlightBeam)
-    IdObjectSlot lookEntries[AGENT_STATE_COUNT]; // ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
-    SoundLevelEntry* soundLevel; // a sound level (-0x14) pushed while the target is within closeRadius
-    s32 searchLoopCount;    // the state clip's loops since it entered AGENT_STATE_SEARCH (HandleFlashlightGuardNotification, AnswerFlashlightGuardSearchPoll)
-    s32 alwaysSees;         // set, CanFlashlightGuardSeeTarget reports the target seen at once
-    s32 blinded;            // set, CanFlashlightGuardSeeTarget reports nothing seen
+    s32 beamId;
+    FlashlightBeam* beam;
+    f32 reachRadius;        // outside the beam it sees a target this near, in the ground plane
+    f32 reachHeight;        // and no further than this above or below
+    f32 sneakMusicRadius;   // the sneaking music plays while the target is this near
+    f32 sneakMusicHeight;   // and no further than this above or below
+    s32 sneakMusicZoneId;   // or, with one, while the target is in this zone
+    PlacedObject* sneakMusicZone;
+    BaseObject* lookTarget; // what the beam points at in the current state, or 0
+    AimAttachment* beamAim; // aims the beam
+    IdObjectSlot stateLookTargets[AGENT_STATE_COUNT]; // the lookTarget of each state
+    SoundLevelEntry* sneakSoundLevel; // the sound level of the sneaking music, held while it plays
+    s32 searchLoopCount;    // how often the search clip has looped
+    s32 alwaysSees;
+    s32 blinded;            // it sees nothing
     s32 sightFlags;         // FlashlightSightFlag bits
-    s32 excludedCount;
-    IdObjectSlot excludedObjects[5]; // excludedCount of them, resolved by the start method (StartFlashlightGuard)
+    s32 seeThroughCount;
+    IdObjectSlot seeThroughObjects[FLASHLIGHT_SEE_THROUGH_CAPACITY]; // the objects that do not block its sight
 };
 
-// FlashlightGuard::sightFlags (CanFlashlightGuardSeeTarget).
+// FlashlightGuard::sightFlags.
 enum FlashlightSightFlag {
-    FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING = 1,   // sees the player even while IsPlayerHiddenFromAgent
-    FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT = 2, // sees without testing for blockers on the way to the sight points
+    FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING = 1,   // sees the player even while he hides
+    FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT = 2, // sees through walls
 };
 
-// 0x0A, the cone guard: a guard that sees all around up close and in a narrowing cone further out,
-// with no test for anything in the way, and only while the target is on its leash: inside its zone,
-// or within leashHeight and leashDistance of where it started (CanConeGuardSeeTarget). Once it has
-// seen the target it keeps seeing it until the target leaves the leash, hiding or not. It keeps the
-// agent's answer to the search poll, so its squad never searches (ChooseGuardSquadState). These are
-// the guards without a flashlight: the Binocucom labels the levels hang on cone guards name the
-// stationary guards (Thor McCracken, Mr. Shamus, Pyro O'Connor, Lil Bowen, Cletus, Gorgeous Lou,
-// Inkspot Jackson, Paulie Shackles, Clarence Dupree, Nasty Charlotte, Marcel Woodfist, Pierre
-// Flamenose, Kung Pao, Andre, Won Ton, Chow Mei) and the ghost rats (Rodentia Undeadius), never
-// a flashlight guard. Sir Raleigh (RaleighBoss) is one. The fire slugs are cone guards too: the
-// levels place four in Burning Rubber and nine in A Temporary Truce, each with a chain-link body
-// (ChainLink, the code of Sly's tail, as the developers say of the slugs), two bones and a
-// burning contact hazard.
+// A guard without a flashlight (also the ghosts, the fire slugs and Sir Raleigh): it sees all around up
+// close and in a narrowing cone further out, through anything in the way, but only a target on its
+// leash: inside leashZone, or within leashDistance and leashHeight of where the guard started. Once it
+// has seen the target it keeps seeing it until the target leaves the leash. It never searches.
 struct ConeGuard : Agent {
-    f32 leashDistance;      // the furthest the target may be from its home
-    f32 leashHeight;        // the greatest height difference to a target
-    s32 zoneId;             // the id of the zone the target must be in
-    PlacedObject* zone;   // the object of zoneId, whose shape replaces the leash's distance tests (CanConeGuardSeeTarget)
-    f32 nearRange;          // the distance inside which the full angle holds
-    f32 farRange;           // the distance beyond which a target is refused
-    f32 farAngle;           // the widest bearing at farRange
-    f32 nearAngle;          // the widest bearing at nearRange
-    s32 sightZoneId;        // the id of the zone that skips the angle test
-    PlacedObject* sightZone; // the object of sightZoneId: a target inside its shape is seen whatever its distance and bearing, still subject to the leash and to hiding
+    f32 leashDistance;
+    f32 leashHeight;
+    s32 leashZoneId;
+    PlacedObject* leashZone; // replaces the two distances
+    f32 nearRange;          // up to this distance it sees to nearAngle either side
+    f32 farRange;           // up to this one the angle narrows to farAngle; it sees no further
+    f32 farAngle;
+    f32 nearAngle;
+    s32 sightZoneId;
+    PlacedObject* sightZone; // a target in it is seen whatever its distance and bearing
     union {
         struct {
-            s32 engaged;    // set when the target was found free (CanConeGuardSeeTarget)
-            s32 launched;   // set when an object pool launches it (LaunchChosenPoolObject): it then always sees
+            s32 engaged;    // it has seen the target
+            s32 launched;   // an object pool launched it: it always sees
         };
-        s64 engagedOrLaunched; // both, tested as one doubleword
+        s64 engagedOrLaunched; // both, tested at once
     };
-    s32 disabled;           // set, it sees nothing (CanConeGuardSeeTarget; a property, object_host_functions.cpp, offset 3136)
+    s32 disabled;           // it sees nothing
     u8 reserved[12];
 };
 
@@ -1161,7 +1136,7 @@ enum HoverBlasterState {
 // collider whose color blends to red while it is hit: with a Lucky Charm it only flashes, without
 // one Sly is thrown out of it. Cross parks it when it is parkable. Formerly named
 // TintBlendCollider. state: HoverBlasterState.
-struct HoverBlaster : TurningCollider {
+struct HoverBlaster : Character {
     s32 state;              // the state SetHoverBlasterState sets (HOVER_BLASTER_STATE_*)
     f32 stateTime;          // the clock when it last changed (SetHoverBlasterState); never read
     s32 tinted;             // set while its color is blended
@@ -1186,7 +1161,7 @@ typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 // [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
 // the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
 #define SUBMARINE_SPAWNER_CAPACITY 3
-struct Submarine : SwitchedCollider {
+struct Submarine : Controllable {
     s32 state;              // its SubmarineState, -1 at set-up
     s32 aimState;           // its SubmarineAimState, -1 at set-up
     f32 heading;            // the heading of the left stick
@@ -1216,43 +1191,30 @@ struct Submarine : SwitchedCollider {
 
 typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 
-// the turret: a fixed launcher aimed through the Binocucom's turret sight (the only user of
-// BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched collider.
-// It pushes the target camera in its cameraMode (1 at set-up; in mode 2 the camera is held within
-// its yaw and pitch ranges); the modes 1 and 2 it uses take their Up from the pause menu's
-// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which TurretVan (the van's roof turret) also reads.
-// Each control step it aims its pool at what the sight's ray hits (AimTurret); Cross or Square
-// walks its state graph to the fire key (FireTurret), whose animation's launch marker launches the
-// pool's chosen shot (HandleTurretNotification). The reticle turns red on the player or Murray,
-// yellow on a guard. It stands for the agent it covers (target, agent; OBJECT_ID_PARTNER in its
-// nearest group level), else the player: while the object it stands for is hurt, up to 8 other
-// agents not defeated taunt (UpdateTurret). A robo-falcon that hunts the active collider hunts the
-// object a turret stands for instead (UpdateRoboFalcon). [inference: the blasting stations of
-// Murray's Big Gamble and The King of the Hill, where Sly covers Murray (whose route the level
-// gives, and whom a stray shot hurts: the red reticle); with no agent, Carmelita's shock pistol in
-// A Temporary Truce, covering Sly, whom an entry queue (a scripted sequence) drives while
-// ControlTurret runs his control with an empty pad]
-struct Turret : SwitchedCollider {
-    StateGraph* stateGraph; // the graph of the walker
-    StateWalker* stateWalker; // the walker on stateGraph (StartTurret)
-    ObjectPool* pool;       // the pool it chooses from (IsTurretSightCandidate, FireTurret)
-    BaseObject* cameraAnchor; // the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
-    SwitchedCollider* target; // the object this collider stands for
-    Agent* agent;           // the agent found for it
-    s32 pressArmed;         // set by message 0x15E of its agent's state player, cleared by 0x15F (HandleTurretNotification), as the other switched colliders' flag; never read
+// A fixed gun that Sly works through the Binocucom's turret sight to cover someone: Murray, at the
+// blasting stations of Murray's Big Gamble and The King of the Hill, or himself in A Temporary Truce,
+// where Carmelita shoots while an entry queue drives him. The sight's crosshair turns red on whoever
+// must not be hit and yellow on a guard. Enemies hunt the one it covers, and pickups fly to him.
+#define TURRET_HIGHLIGHT_CAPACITY 16
+struct Turret : Controllable {
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // at a TURRET_KEY_*
+    ObjectPool* pool;       // its shots
+    BaseObject* cameraAnchor; // where the camera looks from while it is active
+    Controllable* covered;  // the character it covers
+    Agent* coveredAgent;    // the same, when it is an agent and not the player
+    s32 pressArmed;         // set between the PRESS markers of the covered agent's clip; unused
     u8 reserved[4];
-    s32 useOwnRotation;     // nonzero, the camera takes its rotation when it is switched on (HandleTurretActivation)
-    s32 lookFromKeptObject; // nonzero, the camera looks from the kept object (DeactivateTargetCameraController)
-    s32 linkedCount;        // how many linked objects there are
-    BaseObject** linkedObjects; // the objects the ids resolve to
-    s32* linkedIds;         // the ids of the linked objects
-    s32 cameraMode;         // the mode pushed on the camera's target controller while it is switched on (PushStackValue; UpdateTargetCameraController's switch); 1 at set-up
-    f32 baseYaw;            // the angles VectorToAngles takes from worldRot at start; the camera's yaw and pitch are kept within the ranges below around them (UpdateTargetCameraController)
+    s32 alignsCamera;       // the camera takes its rotation when it becomes active
+    s32 looksAtFramedObject;  // in TARGET_CAMERA_MODE_AIM the camera looks at its kept object, not along the stick
+    s32 highlightCount;
+    BaseObject** highlightObjects; // objects, besides the guards, that turn the crosshair yellow
+    s32* highlightIds;      // their ids
+    s32 cameraMode;         // the TargetCameraMode it is worked in
+    f32 baseYaw;            // its own direction, from which the camera may turn by the two ranges
     f32 basePitch;
-    f32 pitchMin;           // -0.7 at set-up; with pitchMax, a ValueRange
-    f32 pitchMax;           // 0.7 at set-up
-    f32 yawMin;             // -1.5 at set-up; with yawMax, a ValueRange
-    f32 yawMax;             // 1.5 at set-up
+    ValueRange pitchRange;
+    ValueRange yawRange;
 };
 
 // The vault's reaction groups (Vault::reactionGroups): the lines played as the level's clue
@@ -1279,7 +1241,7 @@ struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 // clue bottles of the level are all found and Sly dials the combination, and gives a reward
 // (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
 // the next Thievius Raccoonus page.
-struct Vault : SwitchedCollider {
+struct Vault : Controllable {
     StateGraph* stateGraph; // the graph of the walker
     StateWalker* stateWalker; // a handle (CreateStateWalker)
     BaseObject* useObject;  // the object Sly uses the vault from (link 0x37C, vault.cpp; ChooseNearbyPlayerTarget)
@@ -1303,7 +1265,7 @@ struct Vault : SwitchedCollider {
 // or Square) with a shot of fuel from a caught piranha to light the tiki torches within the time
 // limit.
 #define SWAMP_SKIFF_GROUND_PROBE_COUNT 4
-struct SwampSkiff : SwitchedCollider {
+struct SwampSkiff : Controllable {
     StateGraph* carryGraph;
     StateWalker* carryWalker; // a handle (CreateStateWalker)
     f32 heading;            // the heading it is driven along
@@ -1341,145 +1303,130 @@ struct SwampSkiff : SwitchedCollider {
     StateWalker* stageWalker; // its stage walker (SWAMP_SKIFF_STAGE_*)
 };
 
-// A zone marker (PathMarker of kind 1) as a path follower inside it reads it (activeZone): the grip,
-// the top speed and the two emitters it uses in place of the follower's own.
-struct PathEmitters {
-    u8 reserved[24];
-    f32 grip;               // the grip a path follower using them has in place of its own grip (StepPathFollower)
-    f32 maxSpeed;           // the most pace a path follower using them may have (ControlPathFollower)
-    BaseObject* firstEmitter; // the object the wheels hand their particles to as a spawn message (its message receiver, EmitPathFollowerWheelParticles)
-    BaseObject* secondEmitter;
+// How fast a rival drives over a race: a share of its top speed, as a quadratic of the race's
+// progress (0 to 1), kept within a range.
+struct VehiclePace {
+    PaddedQuadratic curve;
+    ValueRange range;
+    u8 reserved[8];
 };
 
-#define FOLLOWER_WHEEL_COUNT 4              // the front left, front right, rear left and rear right wheels
-#define PATH_FOLLOWER_MARKER_CAPACITY 16
-#define PATH_FOLLOWER_PUSHED_CAPACITY 8
+// Vehicle::wheels.
+enum VehicleWheelIndex {
+    VEHICLE_WHEEL_FRONT_RIGHT = 0,
+    VEHICLE_WHEEL_FRONT_LEFT = 1,
+    VEHICLE_WHEEL_REAR_RIGHT = 2,
+    VEHICLE_WHEEL_REAR_LEFT = 3,
+    VEHICLE_WHEEL_COUNT
+};
 
-struct PathFollower : SwitchedCollider {
-    f32 frontWheelRadius;   // the radius of the front wheels
-    f32 rearWheelRadius;    // the radius of the rear wheels
-    f32 maxSpeed;           // the top speed
-    f32 sideLimit;          // the furthest it keeps from the path's center line
-    Vec4 paceBlendCurve;    // x, y, z the blend's curve over the entry's clock (ResetPathFollower)
-    union {
-        u8 blendEnds[64];   // InitPathFollower copies them from g_pathFollowerDefaultBlendEnds
-        struct {
-            u8 firstEnd[16];   // the blend's first end (ResetPathFollower)
-            ValueRange firstRange; // its range
-            u8 reserved1[8];
-            u8 secondEnd[16];   // the second end
-            ValueRange secondRange; // its range
-            u8 reserved2[8];
-        };
-    };
-    union {
-        struct {
-            f32 paceCurveA;
-            f32 paceCurveB;
-            f32 paceCurveC;
-            u8 reserved3[4];
-        };
-        u8 blendedEnd[16];   // the blend of the two ends
-    };
-    ValueRange paceRange;   // the blend of the two ranges
-    u8 reserved4[8];
-    PlacedObject* bodyObject; // drawn with this one's scale (DrawPathFollower)
+#define VEHICLE_MARKER_CAPACITY 16
+#define VEHICLE_PUSHED_CAPACITY 8
+
+// A car: the racers of At the Dog Track and A Desperate Race, and the Cooper Van. It rides on four
+// sprung wheels, driven by the pad or by itself along a path, with laps, places and nitros in a race
+// and a ram that knocks other bodies away.
+struct Vehicle : Controllable {
+    f32 frontWheelRadius;
+    f32 rearWheelRadius;
+    f32 maxSpeed;
+    f32 sideLimit;          // the furthest it goes from the path's center line
+    PaddedQuadratic assistCurve; // easyPace's weight, as a quadratic of the level's assist level
+    VehiclePace hardPace;   // its pace with no assist
+    VehiclePace easyPace;   // its pace with full assist
+    VehiclePace racePace;   // the two blended, for this race
+    PlacedObject* shadow;   // kept upright however the vehicle tilts
     f32 targetHeading;      // the heading it steers to
-    f32 targetSpeed;        // divided by frontWheelRadius or rearWheelRadius into the wheels' turnRate (SteerPathFollower); 0 in UpdatePathFollower
-    f32 steerAngle;         // eased by SteerPathFollower
-    s32 contactStamp;       // the contact generation; a wheel stamped with it touched this step
-    FollowerObjectSlot wheels[FOLLOWER_WHEEL_COUNT]; // the four wheels
-    PathCurveObject* path;  // the path it follows (SetPathFollowerPath)
-    f32 pathLength;         // the path's length
-    f32 pathTime;           // the time it samples the path at (RecomputeTurretVan)
-    f32 pathDistance;       // the distance along the path
-    f32 sideOffset;         // the signed distance from the path's center line
-    f32 sideTarget;         // the side offset it aims at
-    PathCurveObject* sidePath; // the curve it keeps its side offset on (AdvancePathFollowerAlongPath)
-    f32 sidePathTime;       // the time on sidePath found nearest (AdvancePathFollowerAlongPath)
+    f32 targetSpeed;
+    f32 steerAngle;         // the front wheels'
+    s32 contactStamp;       // counts frames; a wheel stamped with it touches the ground now
+    VehicleWheel wheels[VEHICLE_WHEEL_COUNT];
+    PathCurveObject* path;  // the center line of the track
+    f32 pathLength;
+    f32 pathTime;           // its place on path, as a time of the curve
+    f32 pathDistance;       // the same as a length
+    f32 sideOffset;         // how far it is to the left of the center line
+    f32 sideTarget;         // the side offset it aims for
+    PathCurveObject* racingLine; // the curve it follows when nobody is in the way
+    f32 racingLineTime;     // its place on racingLine
     f32 uprightTime;        // the clock when it last stood upright
-    f32 nitroTime;          // the clock when it last used a nitro (UseNitro); its boost lasts g_nitroBoostTime
-    s32 nitros;             // the nitros it holds, at most 99 (NitroPickup adds them, UseNitro spends them)
-    f32 pace;               // the share of the top speed it keeps
+    f32 nitroTime;          // the clock when it last used a nitro
+    s32 nitros;             // the nitros it holds
+    f32 pace;               // the share of maxSpeed it drives at along the path
     f32 paceTarget;
-    f32 paceChangeTime;     // the clock when the pace target is chosen again
+    f32 paceChangeTime;     // the clock when paceTarget is chosen again
     f32 grip;
-    f32 pushedTime;         // -10.0 at reset (ResetPathFollower)
-    s32 markerCount;        // the number of markers in use
-    PathMarker markers[PATH_FOLLOWER_MARKER_CAPACITY]; // markerCount of them
-    PathMarker* firstMarker; // the first object marker
-    PathMarker* currentMarker; // the current one
-    PathEmitters* activeZone; // the emitters it uses in place of firstEmitter and secondEmitter, none for those (EmitPathFollowerWheelParticles)
+    f32 pushedTime;         // the clock when another vehicle last rammed it
+    s32 markerCount;
+    PathMarker markers[VEHICLE_MARKER_CAPACITY];
+    PathMarker* firstMarker; // the finish line
+    PathMarker* currentMarker; // the last lap marker it passed
+    PathMarker* activeZone; // the zone it is in, or 0
     s32 lap;
-    s32 lapCount;           // the number of laps
-    s32 place;              // its place among the followers
-    s32 placeCount;         // the number of followers when place was counted
-    f32 placeChangeTime;    // -10.0 at reset (ResetPathFollower)
-    EffectSpawner* nitroEffect; // linked by id (link flags 0x22); started on each nitro (UseNitro), its rate faded out over the boost and stopped at 0 (EmitPathFollowerWheelParticles) [inference: the boost's flame, an effect spawner by the 0x334 rate factor]
-    BaseObject* firstEmitter; // the wheels' first emitter (EmitPathFollowerWheelParticles)
-    BaseObject* secondEmitter; // the second
+    s32 lapCount;           // the laps of the race
+    s32 place;              // its place among the vehicles, 1 for the first
+    s32 placeCount;         // how many vehicles there are
+    f32 placeChangeTime;    // the clock when place last changed
+    EffectSpawner* nitroEffect; // fades over the boost
+    BaseObject* spinEmitter; // sent the particles of the spinning wheels
+    BaseObject* skidEmitter; // sent the particles of the sliding wheels
     u8 reserved6[8];
-    PlacedObject* frontBeam; // DrawPathFollower draws a quad for each of these two
-    PlacedObject* rearBeam;
-    s32 kind;               // 0, 1 or 2
-    s32 mode;               // 0 idle, 1 follows the path itself, 2 the player's pad
-    f32 modeTime;           // the clock when the mode was set (SetPathFollowerMode); never read
-    PointGraphObject* pathGraph; // a point graph scripts set and read (property 0x2C2, Agent::pathGraphId's id); no code reads it
+    PlacedObject* frontAxle; // drawn stretched between the front wheels
+    PlacedObject* rearAxle;
+    s32 kind;               // a VehicleKind
+    s32 mode;               // a VehicleMode
+    f32 modeTime;           // the clock when the mode was set; unused
+    PointGraphObject* pathGraph; // unused
     u8 reserved7[4];
-    StateGraph* walkerGraph; // the graph walker is made on
-    StateWalker* walker;
-    Collider* contactMesh;  // the mesh object CollidePathFollowerWithObject tests the other against
-    s32 pushedCount;        // the objects in pushed (ProcessPathFollowerContacts)
-    Collider* pushed[PATH_FOLLOWER_PUSHED_CAPACITY];    // the objects its contacts pushed, each once (ProcessPathFollowerContacts)
-    BodyContact* contacts;  // the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
-    Agent* partner;         // the class 0x104 object it hands effects to
-    PlayingSound* slideSound;
-    PlayingSound* engineSoundB;
-    PlayingSound* engineSoundA;
-    u8 spareSound[4];
-    f32 slidePitchOffset;
-    f32 engineBPitchOffset;
-    f32 engineAPitchOffset;
-    f32 spareSoundPitchOffset; // set to the three sounds' pitch offset; nothing reads it [inference: a fourth sound slot, spareSound, never started]
-    f32 drive;              // the input UpdatePathFollowerSound's curves weigh (UpdatePathFollowerSound)
-    f32 soundSpeed;         // the speed it ramps towards the forward speed's share (UpdatePathFollowerSound)
+    StateGraph* walkerGraph;
+    StateWalker* walker;    // the van's own animation: at rest, and the ram's attack
+    Collider* bumper;       // the ram, what the vehicle touches other bodies with
+    s32 pushedCount;
+    Collider* pushed[VEHICLE_PUSHED_CAPACITY]; // the bodies the ram has knocked away, each once
+    BodyContact* contacts;  // the ram's contacts of this frame
+    Agent* partner;         // the driver, Murray: pickups fly to him, and the key scenes are his
+    PlayingSound* slideSound; // the tires
+    PlayingSound* engineRevSound; // louder and higher with speed
+    PlayingSound* engineIdleSound; // fades with speed
+    u8 reserved8[4];
+    f32 slidePitchOffset;   // a slight detuning, so that no two vehicles sound alike
+    f32 engineRevPitchOffset;
+    f32 engineIdlePitchOffset;
+    f32 unusedPitchOffset;
+    f32 drive;              // how hard the ground bears the wheels, 0 in the air to 1
+    f32 soundSpeed;         // the speed the engine sounds follow, eased
     u8 reserved9[12];
 };
+typedef char check_VehiclePace[sizeof(VehiclePace) == 0x20 ? 1 : -1];
 
-// TurretVan (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path, its only
-// level (it is a path follower, the class of the race vehicles (laps, nitros, places; 0x19), that
-// Sly rides on a path the level gives while he aims a reticle (its Up following the pause menu's
-// "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly rides the
-// van's turret while Murray drives a fixed route). The stick alone moves the reticle; the aim spot
-// nearest it on screen sets the depth (at least 1000) at which the reticle's point is projected
-// into the world, and becomes its target (SteerTurretVanReticle). A hit with a Lucky Charm only
-// flashes it red (TURRET_VAN_MODE_HIT, Cross in the clip's window recovering early); without one
-// Sly is thrown off backward (ThrowPlayerFromTurretVan). Formerly named TurretVan.
-struct TurretVan : PathFollower {
-    s32 walkerMode;         // the walker's mode
-    f32 walkerModeTime;     // the clock when the mode was set; never read
-    StateGraph* stateGraph; // the graph of the walker
-    StateWalker* stateWalker; // a handle (CreateStateWalker)
-    PlacedObject* aimPart;  // turned to point at the screen point g_spinningSpriteElement.aim (ControlTurretVan); its position is the pose's (CaptureTurretVanTarget)
-    PlacedObject* sidePart; // turned to the camera's side (ControlTurretVan)
-    PlacedObject* playerFrameObject; // the object whose frame the player takes
-    PlacedObject* followPart; // follows a share (g_turretVanAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateTurretVan)
-    OwnerSnapshotAttachment* followAttachment; // the matrix attachment AddMatrixAttachment adds to followPart; ControlTurretVan sets its offset and turn
-    Vec4 followOffset;      // followPart's position in aimPart's frame at start (StartTurretVan), turned with aimPart (ControlTurretVan)
-    s32 pulseActive;        // set while the marker pulses
-    f32 pulseStartTime;     // the time the pulse began
-    f32 pulseFadeStart;     // the time the pulse's fade began
-    f32 buttonPressTime;    // the clock when the button was pressed (ControlTurretVan)
-    s32 pressArmed;         // set by message 0x15E, cleared by 0x15F
-    BodyContact* contactChainHead; // the head of its contact chain
-    PlacedObject* pathFrameObject; // the object RecomputeTurretVan turns to follow the path's frame
+// The Cooper Van with its roof turret, in A Hazardous Path: the van drives along its path while Sly
+// aims a reticle and fires with Square. A hit with a Lucky Charm flashes it red
+// (TURRET_VAN_MODE_HIT); one without throws Sly off (TURRET_VAN_MODE_THROWN).
+struct TurretVan : Vehicle {
+    s32 turretMode;         // a TurretVanMode
+    f32 turretModeTime;     // the clock when it was set; unused
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // at a TURRET_VAN_KEY_*
+    PlacedObject* gun;      // pointed at the reticle; Sly's hands are on it, and the camera follows it
+    PlacedObject* turretMount; // turns about the vertical with the camera
+    PlacedObject* playerFrameObject; // Sly's figure in the turret, whose place he takes when he is thrown off
+    PlacedObject* riderBody; // the figure's body, which sways with the gun on springs
+    OwnerSnapshotAttachment* riderAttachment; // what sways it
+    Vec4 riderOffset;       // riderBody's position in the gun's frame at rest
+    s32 pulseActive;        // the red flash; no hit lands while it lasts
+    f32 pulseStartTime;     // the clock at the hit
+    f32 pulseFadeStart;     // the clock when TURRET_VAN_MODE_HIT ended
+    f32 buttonPressTime;    // the clock when Cross was last pressed in TURRET_VAN_MODE_HIT
+    s32 pressArmed;         // Cross ends the hit now (set between the clip's PRESS markers)
+    BodyContact* contactChainHead; // the contacts with parts that hurt
+    PlacedObject* pathFrameObject; // carried along the path with the van, level with it
 };
 
 // 0x1B, the jetpack Sly flies in Clockwerk's fight (clockwerk_boss.cpp; the "Invert Jet Pack"
 // option, GAME_OPTION_INVERT_JET_PACK, turns its stick's y round): held at an anchor point that
 // the stick steers about a frame the level moves, it aims a reticle about an object of the level [inference: Clockwerk] and takes a hit
 // with a Lucky Charm (JETPACK_MODE_CHARM_HIT) or drops Sly (JETPACK_MODE_FALL) without one.
-struct Jetpack : SwitchedCollider {
+struct Jetpack : Controllable {
     s32 mode;               // its JetpackMode (SetJetpackMode)
     f32 modeStartTime;      // the clock when the mode was set
     AnimationPlayer* modeAnimPlayer; // the player of the mode's clip (a speed of 0 ends a charm hit at once)
@@ -1537,7 +1484,7 @@ struct Jetpack : SwitchedCollider {
 // (JudgeMzRubyDodgeInput) and plays the dodge of each button [inference: each button a dodge, as
 // the fight plays].
 #define MZ_RUBY_EXPECTED_PRESS_CAPACITY 8
-struct MzRubyDodgeCollider : SwitchedCollider {
+struct MzRubyDodgeCollider : Controllable {
     StateGraph* walkerGraph;
     StateWalker* walker;
     TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note's projectile flies to, by MzRubyNote
@@ -1566,7 +1513,7 @@ struct MzRubyDodgeCollider : SwitchedCollider {
 #define HACKING_AVATAR_STATE_ANIM_COUNT 4
 #define HACKING_AVATAR_PLACE_POINT_CAPACITY 32
 #define HACKING_AVATAR_ITEM_CAPACITY 16
-struct HackingAvatar : SwitchedCollider {
+struct HackingAvatar : Controllable {
     s32 state;
     f32 stateTime;
     Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the animation of states 0 to 3 (state 4 plays the last)
@@ -1604,9 +1551,9 @@ struct HackingAvatar : SwitchedCollider {
 typedef char check_FootProbe[sizeof(FootProbe) == 0x100 ? 1 : -1];
 typedef char check_VaultReactionGroup[sizeof(VaultReactionGroup) == 0x2C ? 1 : -1];
 typedef char check_PathMarker[sizeof(PathMarker) == 0x28 ? 1 : -1];
-typedef char check_FollowerObjectSlot[sizeof(FollowerObjectSlot) == 0x60 ? 1 : -1];
-typedef char check_SwitchedCollider[sizeof(SwitchedCollider) == 0x610 ? 1 : -1];
-typedef char check_TurningCollider[sizeof(TurningCollider) == 0x720 ? 1 : -1];
+typedef char check_VehicleWheel[sizeof(VehicleWheel) == 0x60 ? 1 : -1];
+typedef char check_Controllable[sizeof(Controllable) == 0x610 ? 1 : -1];
+typedef char check_Character[sizeof(Character) == 0x720 ? 1 : -1];
 typedef char check_Player[sizeof(Player) == 0x2BF0 ? 1 : -1];
 typedef char check_Agent[sizeof(Agent) == 0xC10 ? 1 : -1];
 typedef char check_FlashlightGuard[sizeof(FlashlightGuard) == 0xD00 ? 1 : -1];
@@ -1625,13 +1572,13 @@ typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 typedef char check_Turret[sizeof(Turret) == 0x660 ? 1 : -1];
 typedef char check_Vault[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];
-typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
+typedef char check_Vehicle[sizeof(Vehicle) == 0xBB0 ? 1 : -1];
 typedef char check_TurretVan[sizeof(TurretVan) == 0xC10 ? 1 : -1];
 typedef char check_Jetpack[sizeof(Jetpack) == 0x710 ? 1 : -1];
 typedef char check_MzRubyDodgeCollider[sizeof(MzRubyDodgeCollider) == 0x690 ? 1 : -1];
 typedef char check_HackingAvatar[sizeof(HackingAvatar) == 0x760 ? 1 : -1];
-typedef char check_SwitchedColliderDescriptor[sizeof(SwitchedColliderDescriptor) == 0x160 ? 1 : -1];
-typedef char check_TurningColliderDescriptor[sizeof(TurningColliderDescriptor) == 0x170 ? 1 : -1];
+typedef char check_ControllableDescriptor[sizeof(ControllableDescriptor) == 0x160 ? 1 : -1];
+typedef char check_CharacterDescriptor[sizeof(CharacterDescriptor) == 0x170 ? 1 : -1];
 typedef char check_AgentDescriptor[sizeof(AgentDescriptor) == 0x1A0 ? 1 : -1];
 
 #endif

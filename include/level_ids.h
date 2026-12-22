@@ -91,8 +91,8 @@ enum LevelId {
     MURRAY_DEFEAT_CLIP = 0x16C,
     MURRAY_HURT_CLIP = 0x16D,
 
-    // The animation of charmLossObject that FinishSwitchedCollider plays (its id).
-    SWITCHED_CHARM_LOSS_ANIMATION_ID = 0x18C,
+    // The animation of charmLossObject that FinishControllableHit plays (its id).
+    CHARM_LOSS_ANIMATION_ID = 0x18C,
 
     // The markers of the Dive Collection animation (Player::markerAnim) that StepPlayerInAir and
     // UpdatePlayerInAir read.
@@ -304,8 +304,8 @@ enum LevelId {
     CHICKEN_HUNT_STAGE_TIMED_OUT = 0x3FF, // the time ran out first (EndChickenHuntOnTimeout)
 
     // The id of the contact breakables whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one
-    // for a tally-kind follower's side (path_follower.cpp's StartPathFollower listens to them).
-    PATH_FOLLOWER_TALLY_COLLIDER_ID = 0x426,
+    // for a tally-kind follower's side (path_follower.cpp's StartVehicle listens to them).
+    VEHICLE_TALLY_COLLIDER_ID = 0x426,
 
     // The id of the state graph whose walker runs the race.
     RACE_GRAPH_ID = 0x42C,

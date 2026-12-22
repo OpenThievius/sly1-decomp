@@ -73,10 +73,10 @@ ObjectLink g_hoverBlasterLinks[] = {
     { OBJECT_LINK_NO_START, 0x60, offsetof(HoverBlaster, primaryPart) },
     { OBJECT_LINK_NO_START, 0x50, offsetof(HoverBlaster, secondaryPart) },
     { OBJECT_LINK_NO_START, 0x34E, offsetof(HoverBlaster, playerFrameObject) },
-    { OBJECT_LINK_UNREAD, 0x161, offsetof(HoverBlaster, data.charmDisplays[0]) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(HoverBlaster, data.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
-    { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
+    { OBJECT_LINK_UNREAD, 0x161, offsetof(HoverBlaster, collector.charmDisplays[0]) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(HoverBlaster, collector.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(HoverBlaster, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, collector.charmAnchor) }
 };
 f32 g_hoverBlasterSpringCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterPositionSpringScale[] = { 6.0f };
@@ -350,7 +350,7 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 void InitHoverBlaster(HoverBlaster* self)
 {
 
-    InitTurningCollider(self);
+    InitCharacter(self);
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     self->heading = heading;
     BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
@@ -368,7 +368,7 @@ void StartHoverBlaster(HoverBlaster* self)
 {
     s32 state;
 
-    StartTurningCollider(self);
+    StartCharacter(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_hoverBlasterLinks), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, ATTACHMENT_KEY_PART_MATRIX, &self->primaryPartAttachment);
@@ -385,8 +385,8 @@ void StartHoverBlaster(HoverBlaster* self)
         state = HOVER_BLASTER_STATE_PARKED;
     }
     SetHoverBlasterState(self, state);
-    self->data.pickupReachObject = self;
-    self->data.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
+    self->collector.pickupReachObject = self;
+    self->collector.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
 
 // The per-frame update: the turning collider's; resets its orientation when an
@@ -402,7 +402,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     s32 mode;
     s32 selfEnd;
 
-    UpdateTurningCollider(self, dt);
+    UpdateCharacter(self, dt);
     if (HasAnimationDrivenAttachment(self)) {
         ResetHoverBlasterOrientation(self);
     }
@@ -463,7 +463,7 @@ void ResetHoverBlasterOrientation(HoverBlaster* self)
 // collider (a lucky charm lost) and is steered again.
 void FinishHoverBlasterHit(HoverBlaster* self)
 {
-    FinishSwitchedCollider(self);
+    FinishControllableHit(self);
     SetHoverBlasterState(self, HOVER_BLASTER_STATE_STEERED);
 }
 
@@ -579,7 +579,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
 // and no longer active it stops being tinted.
 void SetHoverBlasterTracked(HoverBlaster* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, active);
+    HandleControllableActivation(self, active);
     if (!active) {
         self->tinted = 0;
     }
@@ -722,7 +722,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         g_player->desc->addToParent(g_player);
         g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
-        ActivateSwitchedCollider(g_player);
+        ActivateControllable(g_player);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
         msg.request.onHit = (void (*)(void*, void*))ThrowPlayerFromHoverBlaster;
@@ -740,13 +740,13 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
 void CollectHoverBlasterContacts(HoverBlaster* self)
 {
     ExtractContactsByPartMode(self, &self->heldContacts);
-    CollectTurningColliderContacts(self);
+    CollectCharacterContacts(self);
 }
 
 // The contact-value method: a contact's friction. On ground it stands on (isGroundContact), a curve
 // of the time since the hit clamped to the unit range, times g_hoverBlasterGripScale (1.5);
 // otherwise 0. The bounce is cleared.
-void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end)
+void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact, s32 end)
 {
     if (self->descriptor()->isGroundContact(self, contact, end)) {
         f32 sinceHit = g_gameTime - self->tintStartTime;
@@ -786,7 +786,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
             }
         }
     }
-    HandleSwitchedColliderNotification(self, code, rec);
+    HandleControllableNotification(self, code, rec);
 }
 
 // The hit-phase method: hit (1) while it is tinted, else not (0).
@@ -837,10 +837,10 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state)
         case HOVER_BLASTER_STATE_THROWN:
             self->headingVelocity = g_zeroVector;
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
-            self->data.pickupReachActive = 0;
+            self->collector.pickupReachActive = 0;
             break;
         default:
-            self->data.pickupReachActive = 1;
+            self->collector.pickupReachActive = 1;
             break;
         }
         self->state = state;

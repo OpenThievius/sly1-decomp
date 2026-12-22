@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rest of PathFollower (contacts, update, control, screen elements), the world and
+// The rest of Vehicle (contacts, update, control, screen elements), the world and
 // its script functions, with the zeroed globals g_currentWorld to g_levelImageTailBytes and the
-// pairs of FillPickupDropPool. It reads g_pathFollowerTallyGoal and g_nitroCooldown, which
+// pairs of FillPickupDropPool. It reads g_vehicleTallyGoal and g_nitroCooldown, which
 // path_follower.cpp defines.
 #include "common.h"
 #include "sound_volume_channel.h"
@@ -148,7 +148,7 @@ struct ClassCopyCount { s32 classId; s32 count; };
 Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
 f32 g_pushSpinScale = 0.002f;
-f32 g_pathFollowerGripMinSpeed = 800.0f;
+f32 g_vehicleGripMinSpeed = 800.0f;
 RampProfile g_wheelAttachRamp = { 2000.0f, 0.0f, 0.15f, 0.0f };
 #ifdef VERSION_EU
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
@@ -195,11 +195,11 @@ s32 g_levelImageTailBytes = 0;
 KeyRecord* g_loadedKeyRecords[LOADED_KEY_RECORD_COUNT] = { NULL };
 #endif
 
-// PathFollower, after its update: for each contact of the follower with a body it has not pushed
+// Vehicle, after its update: for each contact of the follower with a body it has not pushed
 // yet, gives that body a push (g_pushVelocity turned into the follower's frame plus a share of the
 // follower's own velocity) and a spin from it, and records it as pushed; then gives the contacts
 // back to the world's pool. A pushed vehicle notes the time, a pushed guard is hurt.
-void ProcessPathFollowerContacts(PathFollower* self)
+void PushVehicleContacts(Vehicle* self)
 {
     Vec4 push;
     Vec4 spin;
@@ -229,8 +229,8 @@ void ProcessPathFollowerContacts(PathFollower* self)
         if ((u32)self->pushedCount < ARRAY_COUNT(self->pushed)) {
             self->pushed[self->pushedCount++] = other;
         }
-        if (IsObjectOfKind(other, CLASS_PATH_FOLLOWER)) {
-            ((PathFollower*)other)->pushedTime = g_gameClock.time;
+        if (IsObjectOfKind(other, CLASS_VEHICLE)) {
+            ((Vehicle*)other)->pushedTime = g_gameClock.time;
         } else if (IsObjectOfKind(other, CLASS_AGENT)) {
             ChangeAgentState((Agent*)other, AGENT_STATE_HURT, NULL);
         }
@@ -239,47 +239,47 @@ void ProcessPathFollowerContacts(PathFollower* self)
     self->contacts = NULL;
 }
 
-// PathFollower's per-frame update: updates it as a switched collider; following its path
-// (PATH_FOLLOWER_MODE_PATH) it sets its pace, moves along the path and aims its heading, idle it
+// Vehicle's per-frame update: updates it as a switched collider; following its path
+// (VEHICLE_MODE_PATH) it sets its pace, moves along the path and aims its heading, idle it
 // wants no speed; in every mode its sound, steering, wheel particles, markers and contacts. Notes
 // when it is upright, and outside idle clears its root's rest count.
-void UpdatePathFollower(PathFollower* self, f32 dt)
+void UpdateVehicle(Vehicle* self, f32 dt)
 {
-    s32 markerPassed = 0;
-    UpdateSwitchedCollider(self, dt);
-    if (self->mode != PATH_FOLLOWER_MODE_PATH) {
-        if (self->mode < PATH_FOLLOWER_MODE_PAD) {
-            if (self->mode == PATH_FOLLOWER_MODE_IDLE) {
+    s32 aheadCount = 0;
+    UpdateControllable(self, dt);
+    if (self->mode != VEHICLE_MODE_PATH) {
+        if (self->mode < VEHICLE_MODE_PAD) {
+            if (self->mode == VEHICLE_MODE_IDLE) {
                 self->targetSpeed = 0;
             }
         }
     } else {
-        UpdatePathFollowerPace(self);
-        AdvancePathFollowerAlongPath(self, &markerPassed);
-        ComputePathFollowerHeadingTarget(self);
+        UpdateVehiclePace(self);
+        ChooseVehicleSideOffset(self, &aheadCount);
+        AimVehicleAlongPath(self);
     }
-    UpdatePathFollowerSound(self, dt);
-    SteerPathFollower(self);
-    EmitPathFollowerWheelParticles(self);
-    AdvancePathFollowerEntry(self, markerPassed);
-    ProcessPathFollowerContacts(self);
+    UpdateVehicleSound(self, dt);
+    SteerVehicle(self);
+    EmitVehicleWheelParticles(self);
+    UpdateVehicleMarkers(self, aheadCount);
+    PushVehicleContacts(self);
     // Upright: its up axis more than 60 degrees above the horizontal
     if (self->rot.r[2].z > 0.5f) {
         self->uprightTime = g_gameTime;
     }
-    if (self->mode != PATH_FOLLOWER_MODE_IDLE) {
+    if (self->mode != VEHICLE_MODE_IDLE) {
         ResetRootRestFrames(self);
     }
 }
 
-// PathFollower's pad control: the heading from the stick, and driven by the pad
-// (PATH_FOLLOWER_MODE_PAD) the speed from the stick and Square's action by kind; a zone's speed
+// Vehicle's pad control: the heading from the stick, and driven by the pad
+// (VEHICLE_MODE_PAD) the speed from the stick and Square's action by kind; a zone's speed
 // limit; then the contest by kind: a race's place among the vehicles, or a tally contest's end.
-void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
+void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
 {
     // The heading: toward the stick (camera-relative), or kept as it is; the path drives it in
-    // PATH_FOLLOWER_MODE_PATH
-    if (self->mode != PATH_FOLLOWER_MODE_PATH) {
+    // VEHICLE_MODE_PATH
+    if (self->mode != VEHICLE_MODE_PATH) {
         if (pad->stickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->targetHeading);
         } else {
@@ -288,7 +288,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
     // Driven by the pad: the speed from the stick (cut when the movie checksum failed), and Square
     // for the kind's action
-    if (self->mode == PATH_FOLLOWER_MODE_PAD) {
+    if (self->mode == VEHICLE_MODE_PAD) {
         self->targetSpeed = self->maxSpeed * pad->stickMagnitude;
         if (g_movieChecksumFailed != 0) {
             self->targetSpeed *= 0.4f;
@@ -296,7 +296,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         if ((pad->pressed & PAD_BUTTON_SQUARE) != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
             switch (self->kind) {
-            case PATH_FOLLOWER_KIND_RACE:
+            case VEHICLE_KIND_RACE:
                 // A nitro, at most one per g_nitroCooldown; with none, a refusal sound
                 if (self->nitros > 0 && g_nitroCooldown < g_gameTime - self->nitroTime) {
                     UseNitro(self);
@@ -305,14 +305,14 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     StartSoundEffect(SOUND_NITRO_REFUSED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
-            case PATH_FOLLOWER_KIND_TALLY:
+            case VEHICLE_KIND_TALLY:
                 // Its walker's Square state; it may push every body again
                 if (self->walkerGraph) {
                     SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
                     self->pushedCount = 0;
                 }
                 break;
-            case PATH_FOLLOWER_KIND_PLAIN:  // a plain follower has no action
+            case VEHICLE_KIND_PLAIN:  // a plain follower has no action
                 break;
             }
         }
@@ -325,18 +325,18 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     // The contest, by kind
     switch (self->kind) {
     // A race: while it is on, the place from the vehicles ahead, changed at most twice a second
-    case PATH_FOLLOWER_KIND_RACE: {
+    case VEHICLE_KIND_RACE: {
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
             s32 key;
             GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING && g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
-                    PathFollower* vehicles[16];
-                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, ARRAY_COUNT(vehicles), vehicles);
+                    Vehicle* vehicles[16];
+                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE, NULL, ARRAY_COUNT(vehicles), vehicles);
                     s32 place = 1;
                     for (s32 i = 0; i < vehicleCount; i++) {
-                        if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self)) {
+                        if (self != vehicles[i] && IsVehicleAhead(vehicles[i], self)) {
                             place++;
                         }
                     }
@@ -352,16 +352,16 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
     // A tally contest: the first tally to reach the goal wins the race; the second loses it and
     // raises the assist level
-    case PATH_FOLLOWER_KIND_TALLY: {
+    case VEHICLE_KIND_TALLY: {
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
             StateWalker* walker = (StateWalker*)graph->walkers.head;
             s32 key;
             GetStateWalkerDestinationKey(walker, &key);
             if (key == RACE_KEY_RACING) {
-                if (g_firstTallyCaption.own >= g_pathFollowerTallyGoal) {
+                if (g_firstTallyCaption.own >= g_vehicleTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_WON);
-                } else if (g_secondTallyCaption.own >= g_pathFollowerTallyGoal) {
+                } else if (g_secondTallyCaption.own >= g_vehicleTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_LOST);
                     RaiseAssistForFailure(&g_assistController, 1.0f);
                 }
@@ -369,20 +369,20 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         }
         break;
     }
-    case PATH_FOLLOWER_KIND_PLAIN:  // nor a contest
+    case VEHICLE_KIND_PLAIN:  // nor a contest
         break;
     }
 }
 
-// PathFollower's screen elements, each frame: a race shows its nitro, lap and place captions
+// Vehicle's screen elements, each frame: a race shows its nitro, lap and place captions
 // while the race is on, a tally contest its two tallies, either only while menus and fades are
 // clear; the others are hidden.
-void UpdatePathFollowerScreenElements(PathFollower* self)
+void UpdateVehicleScreenElements(Vehicle* self)
 {
     s32 showRace = 0;
     s32 showTally = 0;
     switch (self->kind) {
-    case PATH_FOLLOWER_KIND_RACE: {
+    case VEHICLE_KIND_RACE: {
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
             s32 key;
@@ -395,7 +395,7 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
         }
         break;
     }
-    case PATH_FOLLOWER_KIND_TALLY:
+    case VEHICLE_KIND_TALLY:
         showTally = AreMenusAndFadeClear();
         break;
     }
@@ -419,7 +419,7 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
 
 // Advances the follower's contact stamp by one, which makes its current contacts count as
 // released.
-void ReleasePathFollowerContacts(PathFollower* self) { self->contactStamp++; }
+void ReleaseVehicleContacts(Vehicle* self) { self->contactStamp++; }
 
 // Whether a lies below b along axis (their dot products with it).
 static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
@@ -428,22 +428,22 @@ static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
 }
 
 // A wheel's radius: the front pair (wheels 0, 1) and the rear pair (2, 3) have their own.
-static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
+static inline f32 WheelRadius(Vehicle* self, s32 frontPair)
 {
     return frontPair ? self->frontWheelRadius : self->rearWheelRadius;
 }
 
-// PathFollower's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
+// Vehicle's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
 // player-flagged class): each wheel sweeps a segment from its start point to its rest position,
 // both lowered by its radius, the start drawn back by one radius more, and keeps its lowest hit of
 // the frame; the ground hit may be an explosive (which starts its delay) or a contact breakable
 // (ContactBreakable, which takes the follower's weight and breaks). Anything else meets the
 // follower's contact mesh.
-void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
+void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
-        for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
-            FollowerObjectSlot* wheel = &self->wheels[i];
+        for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
+            VehicleWheel* wheel = &self->wheels[i];
             s32 frontPair = (s32)i < 2;
             Vec4 from;
             Vec4 to;
@@ -451,10 +451,10 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             ColliderSpan hit;
             // The sweep, in world space: from the start point to the rest position, at the
             // bottom of the wheel
-            from = wheel->startPoint->pos;
+            from = wheel->strutTop->pos;
             from.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, NULL, &from, &from);
-            to = wheel->obj->initialPos;
+            to = wheel->part->initialPos;
             to.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, NULL, &to, &to);
             // The start drawn back, away from the end, by the radius
@@ -469,8 +469,8 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                 if (wheel->contactStamp != self->contactStamp + 1 || IsLowerAlong(wheel->contactPoint, hit.q[0], self->rot.r[2])) {
                     wheel->contactStamp = self->contactStamp + 1;
                     wheel->contactPoint = hit.q[0];
-                    wheel->contactDirection = hit.q[2];
-                    ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->contactVelocity, NULL, NULL, NULL);
+                    wheel->contactNormal = hit.q[2];
+                    ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->groundVelocity, NULL, NULL, NULL);
                 }
                 // An explosive touched starts its delay; a contact breakable that accepts the
                 // follower takes its weight (and its anchor presets)
@@ -496,26 +496,26 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             }
         }
     // Anything else meets the follower's contact mesh: a sphere against it, or mesh against mesh
-    } else if (self->contactMesh && IsObjectAttached(self->contactMesh)) {
+    } else if (self->bumper && IsObjectAttached(self->bumper)) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            Collider* mesh = self->contactMesh;
+            Collider* mesh = self->bumper;
             AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, NULL, &self->contacts);
         } else if (faceList) {
-            CreateMeshPairContacts(self->contactMesh, other, faceCount, faceList, cursor, &self->contacts);
+            CreateMeshPairContacts(self->bumper, other, faceCount, faceList, cursor, &self->contacts);
         }
     }
 }
 
 // A path follower's contact values: no grip against a body locked to its own; a floor (its
 // normal, signed by the side, pointing up past 0.7) grips fully while moving fast, else slides.
-void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index)
+void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 index)
 {
     if ((contact->end[1 - index].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
         contact->friction = 0.15f;
         contact->bounce = 0.5f;
     } else {
         if (contact->normal.z * g_contactSideSigns[index] > 0.7f) {
-            s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_pathFollowerGripMinSpeed;
+            s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_vehicleGripMinSpeed;
             if (fast) {
                 contact->friction = 1.0f;
                 contact->bounce = 0.15f;
@@ -544,15 +544,15 @@ static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
     out->r[2] = product.r[2];
 }
 
-// PathFollower's attachment frames: updates them as a placed object's, then places and turns each
+// Vehicle's attachment frames: updates them as a placed object's, then places and turns each
 // of its four wheels: advances its spin, sets it on its contact point (raised by the wheel radius)
 // when it touched the ground this frame or eases it back toward its rest position, and turns it by
 // the steering (front pair only) and the spin; a wheel's second object follows it.
-void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
+void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
 {
     UpdateAttachmentFrames(self, frame);
-    for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
-        FollowerObjectSlot* wheel = &self->wheels[i];
+    for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
+        VehicleWheel* wheel = &self->wheels[i];
         Mat3 world;
         Mat3 tilt;
         Mat3 turn;
@@ -563,7 +563,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
             wheel->placedPos.z += (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, &g_wheelAttachRamp.ramp, NULL);
+            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->part->initialPos), g_gameClock.dt, &g_wheelAttachRamp.ramp, NULL);
         }
         // Its turn: the steering about the vertical (front pair) and the spin about its axle
         if ((s32)i < 2) {
@@ -573,23 +573,23 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         }
         BuildAxisAngleMatrix(&g_unitYVector, wheel->turnAngle, &turn);
         MulMatInto(&world, tilt, turn);
-        if (wheel->unturnedPart) {
+        if (wheel->suspensionBone) {
             Vec4 moved;
-            TransformPointBetweenFrames(wheel->obj->parent, wheel->unturnedPart->parent, &wheel->placedPos, &moved);
-            wheel->unturnedPart->descriptor()->setPosition(wheel->unturnedPart, &moved);
+            TransformPointBetweenFrames(wheel->part->parent, wheel->suspensionBone->parent, &wheel->placedPos, &moved);
+            wheel->suspensionBone->descriptor()->setPosition(wheel->suspensionBone, &moved);
         }
-        wheel->obj->descriptor()->setPosition(wheel->obj, &wheel->placedPos);
-        wheel->obj->descriptor()->setRotation(wheel->obj, &world);
+        wheel->part->descriptor()->setPosition(wheel->part, &wheel->placedPos);
+        wheel->part->descriptor()->setRotation(wheel->part, &world);
     }
 }
 
 // Draws the follower as a collider, then its body object (turned upright, scaled by the largest
 // axis lengths, placed at its own offset) and, if they exist, the front and rear beams.
-void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale)
+void DrawVehicle(Vehicle* self, Camera* viewer, ScaledTransform* scale)
 {
     DrawCollider(self, viewer, scale);
     // The body: upright, stretched by the largest axis lengths
-    if (self->bodyObject) {
+    if (self->shadow) {
         f32 axisLength[3];
         ScaledTransform transform;
         Vec4 pos;
@@ -603,55 +603,55 @@ void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale
         f32 scaleY = MaxF(axisLength[2], axisLength[1]);
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(scaleX));
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(scaleY));
-        Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));
+        Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->shadow->pos)));
         BuildMatrixFromRotationAndTranslation(&pos, &rot, &transform.matrix);
-        self->bodyObject->descriptor()->queueModelParts(self->bodyObject, viewer, &transform);
+        self->shadow->descriptor()->queueModelParts(self->shadow, viewer, &transform);
     }
     // The beams between the wheel pairs
-    if (self->frontBeam || self->rearBeam) {
-        Vec4 wheelPoints[FOLLOWER_WHEEL_COUNT];
-        for (s32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
+    if (self->frontAxle || self->rearAxle) {
+        Vec4 wheelPoints[VEHICLE_WHEEL_COUNT];
+        for (s32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
             TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
-        if (self->frontBeam) {
-            DrawBeamBetweenPoints(self->frontBeam, viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale ? scale->outerFade : 1.0f);
+        if (self->frontAxle) {
+            DrawBeamBetweenPoints(self->frontAxle, viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale ? scale->outerFade : 1.0f);
         }
-        if (self->rearBeam) {
-            DrawBeamBetweenPoints(self->rearBeam, viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale ? scale->outerFade : 1.0f);
+        if (self->rearAxle) {
+            DrawBeamBetweenPoints(self->rearAxle, viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale ? scale->outerFade : 1.0f);
         }
     }
 }
 
-// PathFollower's bounds: the collider's, grown to hold a sphere of the wheel's radius around each
+// Vehicle's bounds: the collider's, grown to hold a sphere of the wheel's radius around each
 // of the four wheels' rest positions.
-void UpdatePathFollowerBounds(PathFollower* self)
+void UpdateVehicleBounds(Vehicle* self)
 {
     UpdateColliderBounds(self);
-    for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
-        FollowerObjectSlot* wheel = &self->wheels[i];
-        if (wheel->obj) {
-            Vec4 center = wheel->obj->initialPos;
+    for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
+        VehicleWheel* wheel = &self->wheels[i];
+        if (wheel->part) {
+            Vec4 center = wheel->part->initialPos;
             TransformPointBetweenFrames(self, NULL, &center, &center);
             ExpandColliderBoundsBySphere(self, &center, WheelRadius(self, (s32)i < 2));
         }
     }
 }
 
-// PathFollower's effect start: handed to its partner (its patrol clip cleared first, then the
-// partner's own startEffect method), or with no partner started as a switched collider's.
-void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
+// Vehicle's effect start: handed to its partner (its patrol clip cleared first, then the
+// partner's own startKeyScene method), or with no partner started as a switched collider's.
+void StartVehicleKeyScene(Vehicle* self, s32 mode, PlacedObject* other)
 {
     if (self->partner) {
         SetAgentPatrolClip(self->partner, NULL);
-        self->partner->descriptor()->startEffect(self->partner, mode, other);
+        self->partner->descriptor()->startKeyScene(self->partner, mode, other);
     } else {
-        StartSwitchedColliderEffect(self, mode, other);
+        StartControllableKeyScene(self, mode, other);
     }
 }
 
 // Finds where the follower is on its path: the nearest path time and point, the distance along the
 // path and the signed side offset from it (the dot of the offset with the side direction).
-void FindPathFollowerPathPosition(PathFollower* self)
+void LocateVehicleOnPath(Vehicle* self)
 {
     if (self->path) {
         Vec4 nearest;
@@ -669,24 +669,24 @@ void FindPathFollowerPathPosition(PathFollower* self)
 }
 
 // Recomputes the collider's frame, then the follower's position on its path.
-void RecomputePathFollowerFrame(PathFollower* self)
+void RecomputeVehicleFrame(Vehicle* self)
 {
     RecomputeColliderFrame(self);
-    FindPathFollowerPathPosition(self);
+    LocateVehicleOnPath(self);
 }
 
 // Captures the collider's pose, as the base collider does.
-void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose)
+void CaptureVehiclePose(Vehicle* self, ColliderPose* pose)
 {
     CaptureColliderPose(self, pose);
 }
 
-// PathFollower's activation, after the switched collider's: once active (the vehicle the player
+// Vehicle's activation, after the switched collider's: once active (the vehicle the player
 // drives) the race captions follow its nitros, lap and place, and it becomes the world's active
 // follower; deactivated while driven by the pad, it goes idle.
-void HandlePathFollowerActivation(PathFollower* self, s32 active)
+void HandleVehicleActivation(Vehicle* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, active);
+    HandleControllableActivation(self, active);
     if (active) {
         g_nitroCountCaption.target = &self->nitros;
         g_raceLapCaption.target = &self->lap;
@@ -694,20 +694,20 @@ void HandlePathFollowerActivation(PathFollower* self, s32 active)
         g_racePlaceCaption.target = &self->place;
         g_racePlaceCaption.limit = &self->placeCount;
         SetWorldActiveFollower(self->world, self);
-    } else if (self->mode == PATH_FOLLOWER_MODE_PAD) {
-        SetPathFollowerMode(self, PATH_FOLLOWER_MODE_IDLE);
+    } else if (self->mode == VEHICLE_MODE_PAD) {
+        SetVehicleMode(self, VEHICLE_MODE_IDLE);
     }
 }
 
-// PathFollower's notifications, after the switched collider's: a tally collider that broke (the
+// Vehicle's notifications, after the switched collider's: a tally collider that broke (the
 // message is the ContactBreakable itself) scores one for the first tally when the body that
 // set it off (cur) is part of this follower, else for the second, while neither has reached the
 // goal.
-void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg)
+void HandleVehicleNotification(Vehicle* self, s32 code, void* msg)
 {
-    HandleSwitchedColliderNotification(self, code, msg);
-    if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((ContactBreakable*)msg)->id == PATH_FOLLOWER_TALLY_COLLIDER_ID) {
-        if (g_firstTallyCaption.own < g_pathFollowerTallyGoal && g_secondTallyCaption.own < g_pathFollowerTallyGoal) {
+    HandleControllableNotification(self, code, msg);
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((ContactBreakable*)msg)->id == VEHICLE_TALLY_COLLIDER_ID) {
+        if (g_firstTallyCaption.own < g_vehicleTallyGoal && g_secondTallyCaption.own < g_vehicleTallyGoal) {
             if (((ContactBreakable*)msg)->cur->root == self) {
                 g_firstTallyCaption.own++;
             } else {
@@ -719,12 +719,12 @@ void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg)
 
 // Gives the follower a path curve: finds its start time and position on it, takes the path length
 // and the path length position of every marker that is an item (kind 0).
-void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
+void SetVehiclePath(Vehicle* self, PathCurveObject* path)
 {
     self->path = path;
     PathCurve* curve = path->curve;
     if (curve->vt->findNearestPoint) curve->vt->findNearestPoint(curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
-    FindPathFollowerPathPosition(self);
+    LocateVehicleOnPath(self);
     self->sideTarget = self->sideOffset;
     self->pathLength = self->path->curve->vt->endLength(self->path->curve);
     for (s32 i = 0; i < self->markerCount; i++) {
@@ -738,28 +738,28 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
     }
 }
 
-// The property setter of PathFollower's second path (object_host_functions.cpp): sets the path and
+// The property setter of Vehicle's second path (object_host_functions.cpp): sets the path and
 // takes the time on its curve nearest the follower.
-void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
+void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path)
 {
-    self->sidePath = path;
+    self->racingLine = path;
     PathCurve* curve = path->curve;
     if (curve->vt->findNearestPoint) {
         Vec4 nearest;
-        curve->vt->findNearestPoint(curve, &self->pos, NULL, &nearest, NULL, &self->sidePathTime, NULL);
+        curve->vt->findNearestPoint(curve, &self->pos, NULL, &nearest, NULL, &self->racingLineTime, NULL);
     }
 }
 
 // Adds an object as a passive marker (kind 0, at most 16) to the follower's circular marker
 // list; with a path set, also asks the path's curve for the object's position along it (stored
 // in the marker's pathLength).
-void AddPathFollowerEntry(PathFollower* self, PlacedObject* item)
+void AddVehicleLapMarker(Vehicle* self, PlacedObject* item)
 {
     if (!item) {
         return;
     }
     s32 index = self->markerCount;
-    if ((u32)index >= PATH_FOLLOWER_MARKER_CAPACITY) {
+    if ((u32)index >= VEHICLE_MARKER_CAPACITY) {
         return;
     }
     self->markerCount = index + 1;
@@ -787,38 +787,37 @@ void AddPathFollowerEntry(PathFollower* self, PlacedObject* item)
     }
 }
 
-// Adds an object as an active marker (kind 1, at most 16) with two floats and two words of
-// parameters.
-void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s32 b, s32 c)
+// Adds a zone to the vehicle's markers: ground with its own grip, top speed and wheel particles.
+void AddVehicleZoneMarker(Vehicle* self, PlacedObject* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter, BaseObject* skidEmitter)
 {
-    if (item && (u32)self->markerCount < PATH_FOLLOWER_MARKER_CAPACITY) {
+    if (item && (u32)self->markerCount < VEHICLE_MARKER_CAPACITY) {
         PathMarker* marker = &self->markers[self->markerCount];
         self->markerCount++;
-        marker->item = (PlacedObject*)item;
+        marker->item = item;
         marker->kind = PATH_MARKER_KIND_ZONE;
-        marker->grip = x;
-        marker->maxSpeed = y;
-        marker->firstEmitter = b;
-        marker->secondEmitter = c;
+        marker->grip = grip;
+        marker->maxSpeed = maxSpeed;
+        marker->spinEmitter = spinEmitter;
+        marker->skidEmitter = skidEmitter;
     }
 }
 
-// Changes the follower's mode (recording the time of the change); PATH_FOLLOWER_MODE_PAD also makes
+// Changes the follower's mode (recording the time of the change); VEHICLE_MODE_PAD also makes
 // it the active switched collider.
-void SetPathFollowerMode(PathFollower* self, s32 mode)
+void SetVehicleMode(Vehicle* self, s32 mode)
 {
     if (mode != self->mode) {
         self->mode = mode;
         self->modeTime = g_gameClock.time;
-        if (mode == PATH_FOLLOWER_MODE_PAD && self != GetActiveSwitchedCollider()) {
-            ActivateSwitchedCollider(self);
+        if (mode == VEHICLE_MODE_PAD && self != GetActiveControllable()) {
+            ActivateControllable(self);
         }
     }
 }
 
 // Puts the follower back at the start: lap 1, the first marker, the timers at -10 (long ago) and
 // the pace blend recomputed from the level's assist level.
-void ResetPathFollower(PathFollower* self)
+void ResetVehicle(Vehicle* self)
 {
     self->lap = 1;
     self->currentMarker = self->firstMarker;
@@ -827,29 +826,28 @@ void ResetPathFollower(PathFollower* self)
     self->paceChangeTime = -10.0f;
     self->pushedTime = -10.0f;
     self->placeChangeTime = -10.0f;
-    // The pace: the blend weight from the level's assist level (through the follower's curve,
-    // clamped to 0..1), the two ends and their ranges blended by it, the blended end clamped to
-    // the blended range
-    f32 curveValue = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(g_currentLevel->assistLevel);
-    f32 weight = g_unitRange.Limit(curveValue);
-    f32 firstWeight = 1.0f - weight;
-    u8* firstEnd = self->firstEnd;
-    u8* secondEnd = self->secondEnd;
-    u8* blendedEnd = self->blendedEnd;
+    // The race's pace: the hard and the easy one blended by the level's assist level, taken at the
+    // start of the race
+    f32 curveValue = self->assistCurve.Eval(g_currentLevel->assistLevel);
+    f32 easyWeight = g_unitRange.Limit(curveValue);
+    f32 hardWeight = 1.0f - easyWeight;
+    PaddedQuadratic* hardCurve = &self->hardPace.curve;
+    PaddedQuadratic* easyCurve = &self->easyPace.curve;
+    PaddedQuadratic* raceCurve = &self->racePace.curve;
     // Each operand is stored by its helper and passed by value
-    Quadword firstWeightQuad, firstEndQuad, secondWeightQuad, secondEndQuad;
-    Quadword firstWeightArg, firstEndArg, secondWeightArg, secondEndArg;
-    StoreFloatAsQuadword((u128*)&firstWeightQuad, firstWeight);
-    firstWeightArg = firstWeightQuad;
-    CopyQuadword((u128*)&firstEndQuad, firstEnd);
-    firstEndArg = firstEndQuad;
-    StoreFloatAsQuadword((u128*)&secondWeightQuad, weight);
-    secondWeightArg = secondWeightQuad;
-    CopyQuadword((u128*)&secondEndQuad, secondEnd);
-    secondEndArg = secondEndQuad;
-    StoreQuadword((u128*)blendedEnd, AddWeightedVectors(firstWeightArg, firstEndArg, secondWeightArg, secondEndArg));
-    self->paceRange.Blend(firstWeight, self->firstRange, weight, self->secondRange);
-    f32 pace = self->paceRange.Bound(*(f32*)blendedEnd);
+    Quadword hardWeightQuad, hardCurveQuad, easyWeightQuad, easyCurveQuad;
+    Quadword hardWeightArg, hardCurveArg, easyWeightArg, easyCurveArg;
+    StoreFloatAsQuadword((u128*)&hardWeightQuad, hardWeight);
+    hardWeightArg = hardWeightQuad;
+    CopyQuadword((u128*)&hardCurveQuad, hardCurve);
+    hardCurveArg = hardCurveQuad;
+    StoreFloatAsQuadword((u128*)&easyWeightQuad, easyWeight);
+    easyWeightArg = easyWeightQuad;
+    CopyQuadword((u128*)&easyCurveQuad, easyCurve);
+    easyCurveArg = easyCurveQuad;
+    StoreQuadword((u128*)raceCurve, AddWeightedVectors(hardWeightArg, hardCurveArg, easyWeightArg, easyCurveArg));
+    self->racePace.range.Blend(hardWeight, self->hardPace.range, easyWeight, self->easyPace.range);
+    f32 pace = self->racePace.range.Bound(raceCurve->c[0]);
     self->paceTarget = pace;
     self->pace = pace;
 }
@@ -953,8 +951,8 @@ void InitWorldPools(World* self)
 void ResetWorldSubsystems(World* world)
 {
     if (world) {
-        ActivateSwitchedColliderIndex(-1);
-        g_switchedColliderCount = 0;
+        ActivateControllableByIndex(-1);
+        g_controllableCount = 0;
         g_player = NULL;
         g_padSelectFlags = 0;
         UpdatePadRouting();

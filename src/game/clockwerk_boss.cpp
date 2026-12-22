@@ -86,9 +86,9 @@ ObjectLink g_jetpackLinks[] = {
     { OBJECT_LINK_NO_START, 0x45, offsetof(Jetpack, followTarget) },
     { OBJECT_LINK_NO_START, 0x44C, offsetof(Jetpack, playerFrameObject) },
     { OBJECT_LINK_NO_START, 0x44D, offsetof(Jetpack, follower) },
-    { 0, 0x162, offsetof(Jetpack, data.charmDisplays[1]) },
-    { 0, 0x163, offsetof(Jetpack, data.charmDisplays[2]) },
-    { OBJECT_LINK_NO_START, 0x160, offsetof(Jetpack, data.charmAnchor) },
+    { 0, 0x162, offsetof(Jetpack, collector.charmDisplays[1]) },
+    { 0, 0x163, offsetof(Jetpack, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, 0x160, offsetof(Jetpack, collector.charmAnchor) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Jetpack, charmLossObject) },
     { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, turnedParts[0]) },
     { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, turnedParts[1]) },
@@ -161,7 +161,7 @@ s32 g_clockwerkHeadEndingStarted = 0;
 // Initializer of the jetpack: a switched collider with no mode yet (-1).
 void InitJetpack(Jetpack* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     self->mode = JETPACK_MODE_NONE;
 }
 
@@ -254,19 +254,19 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     Vec4 frameMotion; // also the pit hit's HitRequest, before it holds the frame's motion
     Vec4 relVel;
     Vec4 aimLocal;
-    UpdateSwitchedCollider(self, dt);
+    UpdateControllable(self, dt);
     // A pending release: Sly leaves the jetpack, falls, and takes a pit hit.
     if (self->fallReleasePending != 0) {
         self->fallReleasePending = 0;
         if (g_player) {
             g_player->desc->addToParent(g_player);
-            SetSwitchedColliderEnabled(g_player, 1);
+            SetControllableEnabled(g_player, 1);
             SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
-            ActivateSwitchedCollider(g_player);
+            ActivateControllable(g_player);
             InitHitRequest((HitRequest*)&frameMotion, HIT_KIND_PIT, self);
-            g_player->descriptor()->applyHit(g_player, &frameMotion);
+            g_player->descriptor()->applyHit(g_player, (HitRequest*)&frameMotion);
         }
         // The jetpack drops out of the world's collision queries.
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
@@ -279,7 +279,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         }
     }
     // The aiming reticle shows while Sly flies the jetpack (and pad select bit 1 is clear).
-    if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
+    if (self == GetActiveControllable() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -513,7 +513,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 // Lucky Charm and shows its loss, then back to flying.
 void FinishJetpackHit(Jetpack* self)
 {
-    FinishSwitchedCollider(self);
+    FinishControllableHit(self);
     SetJetpackMode(self, JETPACK_MODE_FLY);
 }
 
@@ -522,7 +522,7 @@ void FinishJetpackHit(Jetpack* self)
 // hides and the hurt flash ends.
 void HandleJetpackActivation(Jetpack* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, active);
+    HandleControllableActivation(self, active);
     if (active) {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
@@ -647,11 +647,11 @@ void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message)
             break;
         }
     }
-    HandleSwitchedColliderNotification(self, kind, message);
+    HandleControllableNotification(self, kind, message);
 }
 
 // Whether the jetpack's hurt flash is on (a hit has counted and not yet worn off).
-s32 HasJetpackAcceptedHit(Jetpack* self)
+s32 GetJetpackHitPhase(Jetpack* self)
 {
     return self->pulseActive != 0;
 }
@@ -793,7 +793,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     // Look toward Sly: the four look clips by the pitch and yaw to him. The turn from his x axis to
     // Sly is about lookAxis: its y part is the pitch (Sly above gives -y, so a positive pitch), its
     // z part the yaw (Sly toward +y gives +z).
-    PlacedObject* active = GetActiveSwitchedCollider();
+    PlacedObject* active = GetActiveControllable();
     if (active) {
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &frameMotion);
         f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &frameMotion, &lookAxis);

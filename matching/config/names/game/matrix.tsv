@@ -24,7 +24,7 @@ func_001891C0	MultiplyInverseFrameByMatrix	inverts its first matrix as a rigid t
 func_00189230	VectorToAngles	atan2(y, x) and atan2(z, sqrt(x*x + y*y)) stored through the two output pointers
 func_001892A0	BuildYawPitchMatrix	BuildAxisAngleMatrix about z by the yaw and about y by the negated pitch, multiplied so that the x row is (cos p cos y, cos p sin y, sin p): the frame looking at that heading and elevation (GetTargetCameraControllerEyePosition)
 func_00189350	BuildBasisFromX	BuildBasisFromXAndZHint with the unit z vector as the hint
-func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's row 2 onto the unit z vector (BuildShortestArcRotation) and, given an output, writes the matrix's rows rotated by it; StepSwampSkiff, StepPathFollower and a dozen others call it
+func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's row 2 onto the unit z vector (BuildShortestArcRotation) and, given an output, writes the matrix's rows rotated by it; StepSwampSkiff, StepVehicle and a dozen others call it
 func_00189438	InvertSquareMatrix	same elimination for n by n floats on a scratch copy taken between PushBackMemoryMark and PopBackMemoryMark; returns 0 when singular
 func_001897F0	InvertMatrix3x3	Gauss-Jordan elimination with column operations and column pivoting on a copy, starting from an identity table; returns 0 when a pivot is 0
 func_00189AF0	InvertMatrix4x4	calls InvertSquareMatrix with dimension 4

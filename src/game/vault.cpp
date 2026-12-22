@@ -67,7 +67,7 @@ VaultLinkTable g_vaultLinks = { {
 // Initializes a vault: the switched collider, with its trigger and extra ids unset (-1).
 void InitVault(Vault* self)
 {
-    InitSwitchedCollider(self);
+    InitControllable(self);
     self->triggerId = OBJECT_ID_NONE;
     self->extraId = OBJECT_ID_NONE;
 }
@@ -201,7 +201,7 @@ void HandleVaultActivation(Vault* self, s32 active)
         }
         QueueVaultLine(self, self->extraObject);
         if (g_player) {
-            self->data = g_player->data;
+            self->collector = g_player->collector;
             self->charmLossObject = g_player->charmLossObject;
         }
     } else {
@@ -229,7 +229,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
     GetStateWalkerTargetKey(self->stateWalker, &target);
     s32 key = target != STATE_WALKER_KEY_NONE ? target : current;
     if (current == VAULT_KEY_OPEN) {
-        ActivateSwitchedCollider(g_player);
+        ActivateControllable(g_player);
         return;
     }
     if (current == VAULT_KEY_OPENING && target == current) {
@@ -377,7 +377,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 // (only before any blueprints), all, or all with the last vault still locked (IsLastVaultLocked).
 void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
-    HandleSwitchedColliderNotification(self, kind, message);
+    HandleControllableNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
         if (self->seatsPlayer != 0 && g_player) {
             g_player->vault = self;

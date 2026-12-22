@@ -6,55 +6,55 @@
 
 #include "common.h"
 
-struct PathFollower;
 struct ValueRange;
+struct Vehicle;
 
-void InitPathFollower(PathFollower* self);
-void StartPathFollower(PathFollower* self);
-void StepPathFollower(PathFollower* self, f32 dt);
+void InitVehicle(Vehicle* self);
+void StartVehicle(Vehicle* self);
+void StepVehicle(Vehicle* self, f32 dt);
 f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x);
-void UpdatePathFollowerPace(PathFollower* self);
+void UpdateVehiclePace(Vehicle* self);
 f32 GetWrappedDifference(f32 loopLength, f32 to, f32 from);
-s32 IsPathFollowerAhead(PathFollower* self, PathFollower* other);
-void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby);
-void ComputePathFollowerHeadingTarget(PathFollower* self);
-void SteerPathFollower(PathFollower* self);
+s32 IsVehicleAhead(Vehicle* self, Vehicle* other);
+void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount);
+void AimVehicleAlongPath(Vehicle* self);
+void SteerVehicle(Vehicle* self);
 
 #include <object_link.h>
-#include <placed_object.h>
 #include <ramp_profile.h>
 #include <shapes.h>
+#include <switched_collider.h>
 #include <value_range.h>
 
-extern float g_pathLookAhead;
-extern s32 g_pathFollowerTallyGoal;
-extern float g_nitroBoostTime;
-extern float g_nitroCooldown;
-extern PaddedQuadratic g_leanCurve;
-extern ValueRange g_leanRange;
+extern f32 g_pathLookAhead;
+extern s32 g_vehicleTallyGoal;
+extern f32 g_nitroBoostTime;
+extern f32 g_nitroCooldown;
+extern PaddedQuadratic g_nitroSpeedCurve;
+extern ValueRange g_nitroSpeedRange;
 extern PaddedQuadratic g_nitroGripCurve;
 extern ValueRange g_nitroGripRange;
-extern PaddedQuadratic g_maxAccelCurve;
-extern ValueRange g_maxAccelRange;
+extern PaddedQuadratic g_nitroAccelCurve;
+extern ValueRange g_nitroAccelRange;
 extern PaddedQuadratic g_nitroEffectFadeCurve;
-extern f32 g_pathFollowerDefaultBlendEnds[];
-extern Vec4 g_pathFollowerDefaultPaceBlendCurve;
-extern ObjectLink g_pathFollowerLinks[];
-extern float g_uprightSteerDelay;
+extern VehiclePace g_vehicleDefaultPaces[];
+extern PaddedQuadratic g_vehicleDefaultAssistCurve;
+extern ObjectLink g_vehicleLinks[];
+extern f32 g_uprightSteerDelay;
 extern f32 g_uprightRampTime;
-extern Vec4 g_uprightPull;
+extern PaddedQuadratic g_uprightPull;
 extern PaddedQuadratic g_wheelSlipCurve;
 extern ValueRange g_wheelSlipRange;
-extern float g_suspensionDampingGain;
-extern float g_suspensionSpringGain;
-extern float g_suspensionDampingCurve[];
-extern float g_suspensionSpringCurve[];
+extern f32 g_suspensionDampingGain;
+extern f32 g_suspensionSpringGain;
+extern PaddedQuadratic g_suspensionDampingCurve;
+extern PaddedQuadratic g_suspensionSpringCurve;
 extern PaddedQuadratic g_airSteerCurve;
-extern float g_airSteerTurn[];
-extern float g_driveForceFull;
-extern float g_gripLimitCap;
-extern float g_steerRateGain;
-extern float g_steerSpeedCap;
+extern PaddedQuadratic g_airSteerTurn;
+extern f32 g_driveForceFull;
+extern f32 g_gripLimitCap;
+extern f32 g_steerRateGain;
+extern f32 g_steerSpeedCap;
 extern PaddedQuadratic g_steerSpeedCurve;
 extern PaddedQuadratic g_headingAlignCurve;
 extern ValueRange g_headingAlignRange;
@@ -64,7 +64,7 @@ extern PaddedQuadratic g_wheelSpinCurve;
 extern ValueRange g_wheelSpinRange;
 extern f32 g_forceLeverDrop;
 extern RampProfile g_paceRamp;
-extern f32 g_paceChangeInterval[];
+extern ValueRange g_paceChangeInterval;
 extern PaddedQuadratic g_avoidSpanCurve;
 extern ValueRange g_avoidSpanRange;
 extern ValueRange g_lateralOffsetRange;

@@ -152,7 +152,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
             continue;
         }
-        if (MeasureLiquidImmersion(self, (TurningCollider*)c, NULL, NULL) == 0.0f) {
+        if (MeasureLiquidImmersion(self, (Character*)c, NULL, NULL) == 0.0f) {
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
@@ -322,7 +322,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
 // by the waves' offset at the collider, is cut by the volume's tree. Gives the first span's length
 // as a fraction of the segment, the immersed fraction (0 for none); nOut gets the span's normal,
 // hitOut the surface's normal where the segment leaves the liquid (or the z axis).
-f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut)
+f32 MeasureLiquidImmersion(LiquidVolume* self, Character* o, Vec4* nOut, Vec4* hitOut)
 {
     Vec4 from;
     Vec4 to;

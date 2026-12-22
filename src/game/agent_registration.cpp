@@ -1,48 +1,38 @@
 // SPDX-License-Identifier: CC0-1.0
-// The chicken hunt agent's register, unregister and copy, the chicken's
-// first two methods (InitChicken and StartChicken, which share the running count g_chickenCounter)
-// and SetSinCosPair. Five of its six functions put a chicken or bomb rooster on the world's list of
-// chicken hunt agents or give a chicken its number; SetSinCosPair is the odd one out.
+// The agents of the chicken hunt, the chickens and the bomb roosters: their place in the world's list of
+// them and the chickens' numbers. SetHeadingDirection turns an angle into a direction.
 #include "common.h"
+#include "sin_cos_pair.h"
 #include "switched_collider.h"
 #include "world.h"
 #include "functions/agent.h"
 #include "functions/object_list.h"
 #include "functions/math_helpers.h"
 
-// What SetSinCosPair fills: a direction from the two results of ComputeSinCos.
-#include "sin_cos_pair.h"
+// The number of the next chicken to start.
+static s32 g_chickenCounter;
 
-// The file's statics.
-static s32 g_chickenCounter;  // a running count, reset by InitChicken
-
-// The chicken hunt agent's register method: registers the agent and appends it to the world's list
-// of chicken hunt agents (World::chickenHuntAgents, 0x1CCC); UnregisterChickenHuntAgent undoes it.
 void RegisterChickenHuntAgent(ChickenHuntAgent* self)
 {
     RegisterAgent(self);
     AppendToList(&self->world->chickenHuntAgents, self);
 }
 
-// The chicken hunt agent's unregister method: unregisters the agent and removes it from
-// World::chickenHuntAgents.
 void UnregisterChickenHuntAgent(ChickenHuntAgent* self)
 {
     UnregisterAgent(self);
     RemoveFromList(&self->world->chickenHuntAgents, self);
 }
 
-// The chicken hunt agent's copy method: copies an agent from other but keeps its own link in
-// World::chickenHuntAgents rather than taking the other's.
-void CopyChickenHuntAgent(ChickenHuntAgent* self, void* other)
+// Copies another agent, but keeps its own place in the world's list.
+void CopyChickenHuntAgent(ChickenHuntAgent* self, ChickenHuntAgent* source)
 {
     AgentListLink ownLink = self->listLink;
-    CopyAgent(self, other);
+    CopyAgent(self, source);
     self->listLink = ownLink;
 }
 
-// Initializes the agent, sets its gauge value to 1 and resets the shared running count to 0, so the
-// chickens set up after it are numbered from 0 again.
+// Every chicken is set up before the first one starts, so the numbers begin at 0 in each level.
 void InitChicken(Chicken* self)
 {
     InitAgent(self);
@@ -50,16 +40,15 @@ void InitChicken(Chicken* self)
     g_chickenCounter = 0;
 }
 
-// Starts the agent and gives it the next number from a running count shared by all of them.
 void StartChicken(Chicken* self)
 {
     StartAgent(self);
     self->number = g_chickenCounter++;
 }
 
-// Makes the pair the unit direction at angle in the XY plane: (cos, sin, 0).
-void SetSinCosPair(f32 angle, SinCosPair* self)
+// The horizontal unit vector at a heading.
+void SetHeadingDirection(f32 heading, HeadingDirection* out)
 {
-    ComputeSinCos(angle, &self->y, &self->x);
-    self->z = 0;
+    ComputeSinCos(heading, &out->y, &out->x);
+    out->z = 0.0f;
 }

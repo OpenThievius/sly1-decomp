@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The flashlight guard, a guard that sees only what its beam takes
-// in or what comes close to it. Its set-up, the look-at objects it turns its beam to in each
-// state, its sight test, the aiming of the beam, its attack test, its answer to the squad's search
-// poll and its freeze.
+// The flashlight guard, a guard that sees only what the beam of its flashlight takes in or what comes close
+// to it, and the aiming of that beam.
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -29,50 +27,50 @@
 #include "libm.h"
 #include "sound_level.h"
 
-// The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget):
-// the bottom level, the one the player's sneak moves push (sound_level.h) [inference: the sneaking
-// music players hear while Sly creeps up on a guard]. Nearness only drives this music: it does not
-// make the guard see.
-#define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL SOUND_LEVEL_MIN
-#define FLASHLIGHT_SIGHT_POINT_COUNT 4      // the points of each sight point table
-#define FLASHLIGHT_EXCLUDED_ID_LIMIT 4      // the ids AddFlashlightGuardExcludedId takes (of excludedObjects' five)
+// The level of the music that plays while Sly sneaks near a guard.
+#define FLASHLIGHT_GUARD_SNEAK_SOUND_LEVEL SOUND_LEVEL_MIN
+#define FLASHLIGHT_SIGHT_POINT_COUNT 4
+#define FLASHLIGHT_SEE_THROUGH_ID_LIMIT 4   // the most a level may add, one less than the guard holds
 
-// The file's data. The sight points, four (x, y, z, w) points in the target's own frame: below
-// and above its center and to either side of it. A calm or searching guard tests a tight cross
-// (20 below to 70 above, 30 to either side), an alerted one a wider one (80 below to 100 above,
-// 70 to either side): any one of the four in clear view is enough, so once alerted the guard keeps
-// Sly in sight behind cover that would have hidden him. g_defaultLookPoint's first point is 1000
-// ahead of the guard, where the beam points when it has nothing to look at; no code reads the
-// rest of the array.
-f32 g_flashlightSightPointsAlerted[] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
-f32 g_flashlightSightPointsCalm[] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
+// The points of its target a guard looks for: below its center, above it and to either side. One in clear
+// view is enough. An alerted guard looks further out, so that a target it chases cannot hide where it could
+// have before.
+Vec4 g_flashlightSightPointsAlerted[FLASHLIGHT_SIGHT_POINT_COUNT] = {
+    { 0.0f, 0.0f, -80.0f, 0.0f },
+    { 0.0f, 0.0f, 100.0f, 0.0f },
+    { 0.0f, -70.0f, 40.0f, 0.0f },
+    { 0.0f, 70.0f, 40.0f, 0.0f }
+};
+Vec4 g_flashlightSightPointsCalm[FLASHLIGHT_SIGHT_POINT_COUNT] = {
+    { 0.0f, 0.0f, -20.0f, 0.0f },
+    { 0.0f, 0.0f, 70.0f, 0.0f },
+    { 0.0f, -30.0f, 30.0f, 0.0f },
+    { 0.0f, 30.0f, 30.0f, 0.0f }
+};
+// Where the beam points when there is nothing to look at: straight ahead of the guard. The second is unused.
 Vec4 g_defaultLookPoint[] = { { 1000.0f, 0.0f, 0.0f, 0.0f }, { 2.0f, -2.0f, 0.0f, 0.0f } };
 
-// Initializes the agent: close radius 2000, reach radius and heights 300, no close zone, no
-// beam, and its 17 look entries set to id -1.
 void InitFlashlightGuard(FlashlightGuard* self)
 {
     InitAgent(self);
-    self->closeRadius = 2000.0f;
+    self->sneakMusicRadius = 2000.0f;
     self->reachRadius = 300.0f;
     self->reachHeight = 300.0f;
-    self->closeHeight = 300.0f;
-    self->closeZoneId = OBJECT_ID_NONE;
-    self->closeZone = NULL;
+    self->sneakMusicHeight = 300.0f;
+    self->sneakMusicZoneId = OBJECT_ID_NONE;
+    self->sneakMusicZone = NULL;
     for (s32 i = AGENT_STATE_COUNT - 1; i >= 0; i--) {
-        self->lookEntries[i].id = OBJECT_ID_NONE;
+        self->stateLookTargets[i].id = OBJECT_ID_NONE;
     }
     self->beamId = OBJECT_ID_NONE;
 }
 
-// Finds the objects the flashlight guard uses: its 17 look-at entries by id (one per agent state),
-// and, among the objects of CLASS_FLASHLIGHT_BEAM in its group, the one that matches its beam id
-// (the others are taken out); then attaches an aim pose source to the beam.
-void ResolveFlashlightGuardObjects(FlashlightGuard* self)
+// Finds what the guard looks at in each state and its beam, and gives the beam an aim to be turned by. Of
+// several beams under the guard, the one with beamId stays in the world.
+void ResolveFlashlightGuardLinks(FlashlightGuard* self)
 {
-    // The look entries, by id (-1: none).
     for (s32 j = 0; j < AGENT_STATE_COUNT; j++) {
-        IdObjectSlot* entry = &self->lookEntries[j];
+        IdObjectSlot* entry = &self->stateLookTargets[j];
         if (entry->id == OBJECT_ID_NONE) {
             entry->obj = NULL;
         } else {
@@ -80,112 +78,101 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         }
     }
 
-    // The beam: the CLASS_FLASHLIGHT_BEAM object with the beam id; the others are taken out.
     PushBackMemoryMark();
     BaseObject* beam = NULL;
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_FLASHLIGHT_BEAM, self, 0, NULL);
-    BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
-    count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_FLASHLIGHT_BEAM, self, count, list);
-    if (count > 0) {
-        do {
-            if (MatchesObjectId(*list, self->beamId) != 0) {
-                beam = *list;
-            } else {
-                (*list)->desc->removeFromParent(*list);
-            }
-            list++;
-            count--;
-        } while (count != 0);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
+                                     CLASS_FLASHLIGHT_BEAM, self, 0, NULL);
+    BaseObject** beams = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
+    count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
+                                 CLASS_FLASHLIGHT_BEAM, self, count, beams);
+    for (s32 i = 0; i < count; i++) {
+        if (MatchesObjectId(beams[i], self->beamId) != 0) {
+            beam = beams[i];
+        } else {
+            beams[i]->desc->removeFromParent(beams[i]);
+        }
     }
     self->beam = (FlashlightBeam*)beam;
     PopBackMemoryMark();
-    // An aim pose source turns the beam.
     if (self->beam) {
         self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, &g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = POSE_SOURCE_MODE_SNAP;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
         InsertAttachment(self->beam, self->beamAim);
-        self->binding.object = self->beam;
+        self->clipBinding.object = self->beam;
     }
 }
 
-// Sets the id of the look entry for one agent state (script setter); the index check's result
-// is not used, the id is written either way.
-void SetFlashlightGuardLookId(FlashlightGuard* self, s32 state, s32 id)
+// Sets what the guard looks at in a state.
+void SetFlashlightGuardLookTargetId(FlashlightGuard* self, s32 state, s32 id)
 {
-    IsAgentSlotIndex(state);
-    self->lookEntries[state].id = id;
+    IsAgentStateIndex(state); // Bug: the answer is ignored.
+    self->stateLookTargets[state].id = id;
 }
 
-// Adds an object id to the agent's list of excluded objects (at most 4).
-void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 id)
+void AddFlashlightGuardSeeThroughId(FlashlightGuard* self, s32 id)
 {
-    s32 count = self->excludedCount;
-    if (count >= 0 && count < FLASHLIGHT_EXCLUDED_ID_LIMIT) {
-        self->excludedObjects[count].id = id;
-        self->excludedCount = count + 1;
+    s32 count = self->seeThroughCount;
+    if (count >= 0 && count < FLASHLIGHT_SEE_THROUGH_ID_LIMIT) {
+        self->seeThroughObjects[count].id = id;
+        self->seeThroughCount = count + 1;
     }
 }
 
-// Starts the agent, resolves its objects, its close zone (by id, nearest group level) and each
-// of its excluded objects (nearest group level, unattached ones too).
 void StartFlashlightGuard(FlashlightGuard* self)
 {
     StartAgent(self);
-    ResolveFlashlightGuardObjects(self);
-    if (self->closeZoneId != OBJECT_ID_NONE) {
-        self->closeZone = (PlacedObject*)FindNearestObjectById(self->world, self->closeZoneId, self);
+    ResolveFlashlightGuardLinks(self);
+    if (self->sneakMusicZoneId != OBJECT_ID_NONE) {
+        self->sneakMusicZone = (PlacedObject*)FindNearestObjectById(self->world, self->sneakMusicZoneId, self);
     }
-    for (s32 i = 0; i < self->excludedCount; i++) {
-        IdObjectSlot* excluded = &self->excludedObjects[i];
-        excluded->obj = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, excluded->id, self);
+    for (s32 i = 0; i < self->seeThroughCount; i++) {
+        IdObjectSlot* object = &self->seeThroughObjects[i];
+        object->obj = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, object->id, self);
     }
 }
 
-// Gather filter for the guard's sight lines: whether the collider counts as something that
-// blocks them: not a part left out of queries, not part of a switched collider (Sly, the guards
-// and the other characters) or of the decoy, and not a descendant of one of the
-// guard's excluded objects.
-s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
+// Whether the guard cannot see through the collider. Nobody hides behind a character or the decoy.
+s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
 {
-    if (ent->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+    if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, CLASS_SWITCHED_COLLIDER)) {
+    if (IsObjectOfKind(collider->root, CLASS_CONTROLLABLE)) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, CLASS_DECOY)) {
+    if (IsObjectOfKind(collider->root, CLASS_DECOY)) {
         return 0;
     }
-    for (s32 i = 0; i < self->excludedCount; i++) {
-        if (IsObjectDescendantOf(ent, self->excludedObjects[i].obj)) {
+    for (s32 i = 0; i < self->seeThroughCount; i++) {
+        if (IsObjectDescendantOf(collider, self->seeThroughObjects[i].obj)) {
             return 0;
         }
     }
     return 1;
 }
 
-// Whether the guard sees its target (FlashlightGuard's canSeeTarget): not while the scene hold is
-// set (IsPadSelectFlagHeld) or the guard is blinded, hurt, defeated or without a beam. The point
-// looked at is the target's feet. It must be inside the beam's volume or within reachRadius
-// (horizontally) and reachHeight of the guard [inference: the close-range awareness that sees Sly
-// from any side]; while the squad is not alerted a hidden player (IsPlayerHiddenFromAgent) is not
-// seen; and a sight line from the guard (or its sightOrigin) to one of the four sight points around
-// the target for the squad state must be clear of blockers (IsFlashlightSightBlocker).
+// Whether the guard sees its target: the target's feet have to be in the beam or close to the guard, and one
+// of its sight points in clear view. Also plays the sneaking music while the target is near.
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
-    if (IsPadSelectFlagHeld(self->world) || self->blinded != 0) return 0;
-    if (self->alwaysSees != 0) return 1;
+    if (IsPadSelectFlagHeld(self->world) || self->blinded != 0) {
+        return 0;
+    }
+    if (self->alwaysSees != 0) {
+        return 1;
+    }
     PlacedObject* target = self->descriptor()->selectTarget(self);
     if (target) {
-        if (!self->beam || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
-        // The point looked at: a player's ground contact (or 70 below its center), else the
-        // target's position.
+        if (!self->beam || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) {
+            return 0;
+        }
+        // The feet, by the ground or 70 below the center
         Vec4 lookPoint;
-        if (IsObjectOfKind(target, CLASS_TURNING_COLLIDER)) {
-            if (((TurningCollider*)target)->groundContact != 0) {
-                lookPoint = ((TurningCollider*)target)->groundContactPoint;
+        if (IsObjectOfKind(target, CLASS_CHARACTER)) {
+            if (((Character*)target)->groundContact != 0) {
+                lookPoint = ((Character*)target)->groundContactPoint;
             } else {
                 lookPoint = target->worldPos;
                 lookPoint.z -= 70.0f;
@@ -197,44 +184,46 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(self->worldPos));
         f32 horizontalDistance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
-        if (self->closeZone) {
-            near = TestPointAgainstObjectShape(self->closeZone, &lookPoint);
+        if (self->sneakMusicZone) {
+            near = TestPointAgainstObjectShape(self->sneakMusicZone, &lookPoint);
         } else {
-            near = 0;
-            if (horizontalDistance < self->closeRadius) {
-                if (fabsf(delta.z) < self->closeHeight) near = 1;
+            near = horizontalDistance < self->sneakMusicRadius && fabsf(delta.z) < self->sneakMusicHeight;
+        }
+        if (near != 0) {
+            if (!self->sneakSoundLevel) {
+                self->sneakSoundLevel = PushSoundLevel(FLASHLIGHT_GUARD_SNEAK_SOUND_LEVEL);
+            }
+        } else {
+            RemoveSoundLevelAndRecompute(self->sneakSoundLevel);
+            self->sneakSoundLevel = NULL;
+        }
+        if (!IsPointInsideObjectFaces(self->beam, &lookPoint)) {
+            if (self->reachRadius < horizontalDistance) {
+                return 0;
+            }
+            if (self->reachHeight < fabsf(delta.z)) {
+                return 0;
             }
         }
-        // While the target is near, the guard holds a sound level of -20 pushed; it is removed
-        // once the target is no longer near.
-        if (near != 0) {
-            if (!self->soundLevel) self->soundLevel = PushSoundLevel(FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL);
-        } else {
-            RemoveSoundLevelAndRecompute(self->soundLevel);
-            self->soundLevel = NULL;
+        s32 squadState = GetAgentSquadState(self);
+        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0 && squadState != GUARD_SQUAD_STATE_ALERTED) {
+            if (IsPlayerHiddenFromAgent(self)) {
+                return 0;
+            }
         }
-        // Outside the beam, the target must be within the guard's reach.
-        if (!IsPointInsideObjectFaces(self->beam, &lookPoint)) {
-            if (self->reachRadius < horizontalDistance) return 0;
-            if (self->reachHeight < fabsf(delta.z)) return 0;
+        if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) {
+            return 1;
         }
-        s32 squadState = GetGuardSquadState(self);
-        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0 && squadState != AGENT_SQUAD_STATE_ALERTED) {
-            if (IsPlayerHiddenFromAgent(self)) return 0;
-        }
-        if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
-        // Sight lines from the guard to four points around the target, for the squad state; any
-        // unblocked one sees it.
-        f32* pointTable;
+        Vec4* localPoints;
         s32 pointCount;
         switch (squadState) {
-        case AGENT_SQUAD_STATE_ALERTED:
-            pointTable = g_flashlightSightPointsAlerted;
+        case GUARD_SQUAD_STATE_ALERTED:
+            localPoints = g_flashlightSightPointsAlerted;
             pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
             break;
-        case AGENT_SQUAD_STATE_CALM:
-        case AGENT_SQUAD_STATE_SEARCHING:
-            pointTable = g_flashlightSightPointsCalm;
+        case GUARD_SQUAD_STATE_CALM:
+        case GUARD_SQUAD_STATE_SEARCHING:
+            localPoints = g_flashlightSightPointsCalm;
             pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
             break;
         }
@@ -246,44 +235,45 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         s32 blockerCount;
         Collider** blockers;
         s32 i;
-        // The points in the world, and the box around them and the eye to gather blockers in.
         for (i = 0; i < pointCount; i++) {
-            TransformPointBetweenFrames(target, NULL, (Vec4*)(pointTable + i * 4), &points[i]);
+            TransformPointBetweenFrames(target, NULL, &localPoints[i], &points[i]);
             Vu0::Q(boxMin) = Vu0::Min(Vu0::Q(boxMin), Vu0::Q(points[i]));
             Vu0::Q(boxMax) = Vu0::Max(Vu0::Q(boxMax), Vu0::Q(points[i]));
         }
-        GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &blockerCount, &blockers);
+        GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self,
+                             &blockerCount, &blockers);
         for (i = 0; i < pointCount; i++) {
-            if (!FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, NULL)) break;
+            if (!FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, NULL)) {
+                break;
+            }
         }
         PopBackMemoryMark();
-        if (i < pointCount) return 1;
+        if (i < pointCount) {
+            return 1;
+        }
     }
     return 0;
 }
 
-// Updates the agent, then aims its pose.
 void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 {
     UpdateAgent(self, dt);
     AimFlashlightBeam(self);
 }
 
-// Aims the beam each frame: at its look target, at a point ahead of the guard, or at the guard's
-// own target, by the squad state, and sets the beam's target scale to 1.0, 1.3 or 0.1 for the
-// state.
-void AimFlashlightBeam(FlashlightGuard *self)
+// Points the beam at what the guard looks at in its state or, without such an object, at the target of an
+// alerted guard and straight ahead otherwise. The beam is wider while the squad is on the lookout.
+void AimFlashlightBeam(FlashlightGuard* self)
 {
     if (!self->beam) {
         return;
     }
     AimAttachment* aim = self->beamAim;
-    s32 squadState = GetGuardSquadState(self);
+    s32 squadState = GetAgentSquadState(self);
     f32 beamScale;
     switch (squadState) {
-    // Calm or searching: the look target or straight ahead; the beam widens while searching.
-    case AGENT_SQUAD_STATE_CALM:
-    case AGENT_SQUAD_STATE_SEARCHING:
+    case GUARD_SQUAD_STATE_CALM:
+    case GUARD_SQUAD_STATE_SEARCHING:
         if (self->lookTarget) {
             aim->target = self->lookTarget;
             aim->point = g_zeroVector;
@@ -292,12 +282,11 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->point = g_defaultLookPoint[0];
         }
         beamScale = 1.3f;
-        if (squadState == AGENT_SQUAD_STATE_CALM) {
+        if (squadState == GUARD_SQUAD_STATE_CALM) {
             beamScale = 1.0f;
         }
         break;
-    // Alerted: the look target, else ahead when facing is blocked, else the guard's target.
-    case AGENT_SQUAD_STATE_ALERTED:
+    case GUARD_SQUAD_STATE_ALERTED:
         if (self->lookTarget) {
             aim->target = self->lookTarget;
             aim->point = g_zeroVector;
@@ -305,9 +294,9 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->target = self;
             aim->point = g_defaultLookPoint[0];
         } else {
-            void* target = self->descriptor()->selectTarget(self);
+            PlacedObject* target = self->descriptor()->selectTarget(self);
             if (target) {
-                aim->target = (BaseObject*)target;
+                aim->target = target;
                 aim->point = g_zeroVector;
             } else {
                 aim->target = self;
@@ -316,8 +305,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         }
         beamScale = 1.3f;
         break;
-    // No squad: ahead, with the beam shrunk.
-    case AGENT_SQUAD_STATE_EMPTY:
+    case GUARD_SQUAD_STATE_EMPTY:
         aim->target = self;
         aim->point = g_defaultLookPoint[0];
         beamScale = 0.1f;
@@ -326,12 +314,9 @@ void AimFlashlightBeam(FlashlightGuard *self)
     self->beam->targetScale = beamScale;
 }
 
-// After the base state entry: the search state resets the clip-end count, the defeated state
-// takes the beam out and releases the sound level; the look target is then the object of the
-// look entry for the new state.
-void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
+void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animation* clip)
 {
-    EnterAgentState(self, evt, arg);
+    EnterAgentState(self, previousState, clip);
     switch (self->state) {
     case AGENT_STATE_SEARCH:
         self->searchLoopCount = 0;
@@ -341,16 +326,15 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
         if (beam) {
             beam->desc->removeFromParent(beam);
         }
-        ReleaseSoundLevel(self->soundLevel);
-        self->soundLevel = NULL;
+        ReleaseSoundLevel(self->sneakSoundLevel);
+        self->sneakSoundLevel = NULL;
         break;
     }
     }
-    self->lookTarget = self->lookEntries[self->state].obj;
+    self->lookTarget = self->stateLookTargets[self->state].obj;
 }
 
-// Attacks only what the agent's test allows (CanAgentAttackTarget) and the guard also sees
-// (canSeeTarget, CanFlashlightGuardSeeTarget): it does not fire at Sly behind cover.
+// It does not fire at a target behind cover.
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
     if (!CanAgentAttackTarget(self)) {
@@ -359,9 +343,8 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
     return self->descriptor()->canSeeTarget(self);
 }
 
-// The guard's answer to its squad's search poll: done once defeated; while searching, once its
-// search clip has looped, done, and after more than 5 s in the state the search is over for the
-// whole squad; otherwise still searching.
+// The guard has looked around once its search clip has looped. After 5 seconds at that, the search is over for
+// the whole squad.
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
     if (self->state == AGENT_STATE_DEFEATED) {
@@ -376,22 +359,19 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
     return AGENT_SEARCH_GOING_ON;
 }
 
-// After the base handling, a loop of the state clip (the state player's
-// OBJECT_NOTIFY_ANIMATION_LOOPED) counts in searchLoopCount.
-void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
+void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* msg)
 {
-    HandleAgentNotification(self, code, (ObjectNotice*)req);
-    if (code == OBJECT_NOTIFY_ANIMATION_LOOPED && req == self->statePlayer) {
+    HandleAgentNotification(self, kind, (ObjectNotice*)msg);
+    if (kind == OBJECT_NOTIFY_ANIMATION_LOOPED && msg == self->statePlayer) {
         self->searchLoopCount++;
     }
 }
 
-// Freezes or unfreezes the collider; freezing also releases the agent's sound level.
 void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen)
 {
     SetColliderFrozen(self, frozen);
     if (frozen != 0) {
-        ReleaseSoundLevel(self->soundLevel);
-        self->soundLevel = NULL;
+        ReleaseSoundLevel(self->sneakSoundLevel);
+        self->sneakSoundLevel = NULL;
     }
 }

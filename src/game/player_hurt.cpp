@@ -380,7 +380,7 @@ void ContinueAfterPlayerKnockback(Player* self)
          IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
          IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
-            FinishSwitchedCollider(self);
+            FinishControllableHit(self);
             void* touched = self->touchedObject;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             SetPlayerState(self, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(self, (BaseObject*)touched));

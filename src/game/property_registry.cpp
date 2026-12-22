@@ -181,7 +181,7 @@
     PROPERTY(0x2F8, PROPERTY_CHARACTER_TURN_RAMP_SCALE), \
     PROPERTY(0x2F9, PROPERTY_CHARACTER_GRAVITY_SCALE)
 
-// What an agent leaves when it is beaten; these ids come before CLASS_SWITCHED_COLLIDER's.
+// What an agent leaves when it is beaten; these ids come before CLASS_CONTROLLABLE's.
 #define AGENT_DEFEAT_PROPERTIES \
     PROPERTY(0x194, PROPERTY_AGENT_COIN_DROP_COUNT), \
     PROPERTY(0x195, PROPERTY_AGENT_COIN_DROP_OFFSET), \
@@ -418,11 +418,11 @@ extern const PropertyEntry g_colliderProperties[] = {
 extern const PropertyEntry g_modelPartColliderProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
 };
-extern const PropertyEntry g_switchedColliderProperties[] = {
+extern const PropertyEntry g_controllableProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     CONTROLLABLE_PROPERTIES,
 };
-extern const PropertyEntry g_turningColliderProperties[] = {
+extern const PropertyEntry g_characterProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     CONTROLLABLE_PROPERTIES, CHARACTER_PROPERTIES,
 };
@@ -448,7 +448,7 @@ extern const PropertyEntry g_agentProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     AGENT_DEFEAT_PROPERTIES, CONTROLLABLE_PROPERTIES, AGENT_PROPERTIES, CHARACTER_PROPERTIES,
 };
-extern const PropertyEntry g_flashlightAgentProperties[] = {
+extern const PropertyEntry g_flashlightGuardProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     AGENT_DEFEAT_PROPERTIES, CONTROLLABLE_PROPERTIES, AGENT_PROPERTIES,
     PROPERTY(0x2EA, PROPERTY_FLASHLIGHT_GUARD_REACH_RADIUS),
@@ -466,7 +466,7 @@ extern const PropertyEntry g_flashlightAgentProperties[] = {
     PROPERTY(0x2F6, PROPERTY_FLASHLIGHT_GUARD_ADD_EXCLUDED_ID),
     CHARACTER_PROPERTIES,
 };
-extern const PropertyEntry g_coneAgentProperties[] = {
+extern const PropertyEntry g_coneGuardProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     AGENT_DEFEAT_PROPERTIES, CONTROLLABLE_PROPERTIES, AGENT_PROPERTIES,
     PROPERTY(0x2F2, PROPERTY_CONE_GUARD_LAUNCHED),
@@ -588,7 +588,7 @@ extern const PropertyEntry g_swampSkiffProperties[] = {
     PROPERTY(0x433, PROPERTY_SWAMP_SKIFF_TIME_LIMIT),
     PROPERTY(0x434, PROPERTY_SWAMP_SKIFF_FLAMETHROWER_WALKER),
 };
-extern const PropertyEntry g_pathFollowerProperties[] = {
+extern const PropertyEntry g_vehicleProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
     CONTROLLABLE_PROPERTIES, VEHICLE_PROPERTIES,
 };
@@ -1792,12 +1792,12 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_placedObjectProperties),
         PROPERTY_LIST(g_colliderProperties),
         PROPERTY_LIST(g_modelPartColliderProperties),
-        PROPERTY_LIST(g_switchedColliderProperties),
-        PROPERTY_LIST(g_turningColliderProperties),
+        PROPERTY_LIST(g_controllableProperties),
+        PROPERTY_LIST(g_characterProperties),
         PROPERTY_LIST(g_playerProperties),
         PROPERTY_LIST(g_agentProperties),
-        PROPERTY_LIST(g_flashlightAgentProperties),
-        PROPERTY_LIST(g_coneAgentProperties),
+        PROPERTY_LIST(g_flashlightGuardProperties),
+        PROPERTY_LIST(g_coneGuardProperties),
         PROPERTY_LIST(g_raleighBossProperties),
         PROPERTY_LIST(g_muggshotBossProperties),
         PROPERTY_LIST(g_pandaKingBossProperties),
@@ -1812,7 +1812,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_turretProperties),
         PROPERTY_LIST(g_vaultProperties),
         PROPERTY_LIST(g_swampSkiffProperties),
-        PROPERTY_LIST(g_pathFollowerProperties),
+        PROPERTY_LIST(g_vehicleProperties),
         PROPERTY_LIST(g_turretVanProperties),
         PROPERTY_LIST(g_jetpackProperties),
         PROPERTY_LIST(g_mzRubyDodgeColliderProperties),

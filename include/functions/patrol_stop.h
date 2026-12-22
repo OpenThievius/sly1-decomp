@@ -16,10 +16,13 @@ void UpdatePatrolStop(PatrolStop* self, f32 dt);
 void SetPatrolStopState(PatrolStop* self, s32 state);
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg);
 PatrolStopGroup* CreatePatrolStopGroup(void);
-void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* value);
-void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value);
-void UpdatePatrolStopGroup(PatrolStopGroup* group);
+void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* stop);
+void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* stop);
+void UpdatePatrolStopGroup(PatrolStopGroup* self);
 void QueuePatrolStopGroupUpdate(PatrolStopGroup* self);
-extern s32 g_patrolStopLinks[];
+
+#include <patrol_stop.h>
+
+extern PatrolStopLinks g_patrolStopLinks;
 
 #endif

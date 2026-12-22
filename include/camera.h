@@ -56,7 +56,7 @@ enum CameraOrbitFlag {
 enum CameraControllerKey {
     CAMERA_KEY_IDLE = 0,            // the base controller, which never moves the camera (ResetCamera)
     CAMERA_KEY_FOLLOW = 1,          // the follow controller with no zone, for the active switched
-                                    // collider (HandleSwitchedColliderActivation)
+                                    // collider (HandleControllableActivation)
     CAMERA_KEY_ZONE = 2,            // a camera zone's follow controller: the zone's
                                     // controllerKindBase plus this (the player's own zone: 3 + 2)
     CAMERA_KEY_TARGET = 6,          // the target controller: the Binocucom, a turret, a cutscene

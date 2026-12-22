@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The switched collider, the list of up to 16 of them and the active one, showing a
-// step sequence on the Binocucom screen, the step skipping it drives, and the static initializer
-// (ConstructSwitchedColliderDefaults).
+// The controllables: the list of the enabled ones and the active one, which the player's pad drives,
+// and the methods they share: the Lucky Charms they wear and lose, the treasure keys they take and
+// the step sequences shown over them.
 #include "common.h"
 #include "game_clock.h"
 #include "button_code.h"
@@ -43,89 +43,86 @@
 #include "level_ids.h"
 #include "unaligned_word.h"
 
-// The list of switched colliders: at most this many.
-#define SWITCHED_COLLIDER_LIST_MAX 16
+// The most controllables the list holds.
+#define CONTROLLABLE_CAPACITY 16
 
-// The skip buttons of a running step sequence (L1 and R1), and the routing bit under which the
-// skip reads the live pad.
+// Either skips a running step sequence, or replays the last one.
 #define STEP_SKIP_BUTTONS (PAD_BUTTON_L1 | PAD_BUTTON_R1)
 
-// How far apart along a segment EmitSwitchedColliderTrailPoints sends its points to the world's
-// trail sink (WORLD_KEYED_TRAIL_SINK [inference]), and the message kind it sends them as.
+// How far apart the points of a key's trail are, and the kind of the message that draws one.
 #define TRAIL_POINT_SPACING 5.0f
 #define TRAIL_POINT_MESSAGE_KIND 4
 
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 {
-    if (v < lo) return lo;
-    if (hi < v) return hi;
+    if (v < lo) {
+        return lo;
+    }
+    if (hi < v) {
+        return hi;
+    }
     return v;
 }
 
-RampProfileHead g_followZRamp = { 1000.0f, 10.0f, 1.0f };
-s32 g_activeSwitchedCollider = -1;
-SpawnEffectParams g_switchedEffectParams = { EFFECT_KIND_SPINNING, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+// Whether x, y and z are all zero, give or take 0.0001.
+static inline s32 IsZeroVector(const u128& v)
+{
+    return fabsf(Vu0::ToFloatFromGpr(v)) < 0.0001f && fabsf(Vu0::ToFloatY(v)) < 0.0001f
+        && fabsf(Vu0::ToFloatZ(v)) < 0.0001f;
+}
 
-// The default data block GetActiveSwitchedColliderData gives, as the eight quadwords of a
-// SwitchedColliderData: all zero but keyTrailPoint, the zero vector.
-struct SwitchedColliderDefaults {
-    Quad16 q[8];
+RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
+s32 g_activeControllableIndex = -1;
+// The Lucky Charm a hit costs, when it is drawn as an effect: it spins (the object shown is set at
+// the spawn) ...
+SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_SPINNING, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+
+// What pickups get when nothing is active: nothing for them to fly to.
+static PickupCollector g_defaultPickupCollector = {
+    0, NULL, { NULL, NULL, NULL }, 0.0f, NULL, { NULL, NULL, NULL, NULL },
+    { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL }, 0, *(Quad16*)&g_zeroVector, NULL
 };
-
-typedef char check_SwitchedColliderDefaults[sizeof(SwitchedColliderDefaults) == sizeof(SwitchedColliderData) ? 1 : -1];
-
-// Built by the file's static initializer (ConstructSwitchedColliderDefaults, made from these two
-// brace initializers, as each copies a vector from a global).
-static SwitchedColliderDefaults g_defaultSwitchedColliderData = { {
-    { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } },
-    { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, *(Quad16*)&g_zeroVector, { { 0, 0, 0, 0 } }
-} };
-// The spawn block of the Lucky Charm a hit costs when the collider has no charm-loss object
-// (FinishSwitchedCollider): one spinning effect (g_switchedEffectParams, EFFECT_KIND_SPINNING) at a speed of 1000
-// to 1200 on a ring of one direction at angle 0 about the z axis, with jitter 0.5, accelerated by
-// (0, 0, -1750) a second and dragged by -0.5, living 2 s and fading out (opacity 1 - t).
-EffectSpawnData g_switchedEffectBlock = {
+// ... and is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
+EffectSpawnData g_lostCharmSpawnData = {
     { 1000.0f, 1200.0f }, 1.0f, { 0 }, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
     { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, -1.0f, 0.0f }
 };
-s32 g_switchedColliderCount;
-SwitchedCollider* g_switchedColliders[SWITCHED_COLLIDER_LIST_MAX];
+s32 g_controllableCount;
+Controllable* g_controllables[CONTROLLABLE_CAPACITY];
 
-// Initializes the collider, points pickupReachObject at itself, sets pickupReachActive to 1 and enables it.
-void InitSwitchedCollider(SwitchedCollider* self)
+// Enabled from the start; pickups fly to the object itself.
+void InitControllable(Controllable* self)
 {
     InitCollider(self);
-    self->data.pickupReachObject = self;
-    self->data.pickupReachActive = 1;
-    SetSwitchedColliderEnabled(self, 1);
+    self->collector.pickupReachObject = self;
+    self->collector.pickupReachActive = 1;
+    SetControllableEnabled(self, 1);
 }
 
-// Copies the collider and, if the copy is not enabled, sets it enabled and then disabled again, so
-// that it ends up off the list.
-void CopySwitchedCollider(SwitchedCollider* self, SwitchedCollider* src)
+// A copy of a disabled controllable is enabled and disabled again, which takes it off the list.
+void CopyControllable(Controllable* self, Controllable* src)
 {
     CopyCollider(self, src);
     if (self->enabled != 0) {
         return;
     }
     self->enabled = 1;
-    SetSwitchedColliderEnabled(self, 0);
+    SetControllableEnabled(self, 0);
 }
 
-// The notification handler: after the placed object's handling, being left stops the collider's
-// playing sound, and an object it listens to going away is taken out of its effect list (its slot
-// is cleared).
-void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* msg)
+// Leaving a liquid stops the splash sound, and a key that has landed leaves the list of keys in
+// flight.
+void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
-        StopSoundRecord(self->playingSound, 0);
+        StopSoundRecord(self->splashSound, 0);
         break;
     case OBJECT_NOTIFY_EFFECT_ENDED: {
-        for (s32 i = 0; i < self->data.effectCount; i++) {
-            if (self->data.effects[i] == msg) {
-                self->data.effects[i] = NULL;
+        for (s32 i = 0; i < self->collector.effectCount; i++) {
+            if (self->collector.effects[i] == msg) {
+                self->collector.effects[i] = NULL;
                 break;
             }
         }
@@ -134,10 +131,8 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
     }
 }
 
-// The activation handler: made the active collider (active set) it remembers its position as the
-// focus point and pushes the camera's follow controller (CAMERA_KEY_FOLLOW) for itself; no longer
-// active, it removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
-void HandleSwitchedColliderActivation(SwitchedCollider* self, s32 active)
+// The camera follows the active controllable; when it stops being active its camera controllers go.
+void HandleControllableActivation(Controllable* self, s32 active)
 {
     if (active) {
         self->focusPoint = self->worldPos;
@@ -149,257 +144,268 @@ void HandleSwitchedColliderActivation(SwitchedCollider* self, s32 active)
     }
 }
 
-// Captures the collider's pose for the camera; unless it holds its focus, eases the pose's focus z
-// toward the collider's z while the camera is not snapping, and keeps the pose's focus as the
-// collider's focus point.
-void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt)
+// The pose the camera follows. Its focus rises and falls with a ramp, so that the camera does not
+// bounce with every step, except when the camera snaps; or it stays put while holdFocus is set.
+void CaptureControllablePose(Controllable* self, ColliderPose* pose, f32 dt)
 {
-    ColliderPose* pose = (ColliderPose*)out;
     CaptureColliderPose(self, pose);
     if (self->holdFocus != 0) {
         pose->position = self->focusPoint;
         return;
     }
     if (g_camera->snapping == 0) {
-        pose->position.z = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, &g_followZRamp, NULL);
+        pose->position.z = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, &g_cameraFocusHeightRamp, NULL);
     }
     self->focusPoint = pose->position;
 }
 
-// Always 1: the base collider does not hold the camera.
-s32 IsSwitchedColliderCameraFree(SwitchedCollider* self)
+// The player may move the camera around it.
+s32 IsControllableCameraFree(Controllable* self)
 {
     return 1;
 }
 
-// Makes the collider the active one unless it already is.
-void ActivateSwitchedColliderUnlessActive(void* self)
+// Makes it the active one unless it already is.
+void ActivateControllableUnlessActive(Controllable* self)
 {
-    if (self != GetActiveSwitchedCollider()) ActivateSwitchedCollider(self);
+    if (self != GetActiveControllable()) {
+        ActivateControllable(self);
+    }
 }
 
-// A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
-s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self, s32 kind)
+// Nothing hits it under the invincibility code or while a scene holds the pad.
+s32 IsControllableImmuneToHit(Controllable* self, s32 kind)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) {
+        return 1;
+    }
     return 0;
 }
 
-// Always refuses a request (0); the subclasses override it.
-s32 ApplyHitToSwitchedCollider(SwitchedCollider* self, void* hit)
+// Takes no hits.
+s32 ApplyHitToControllable(Controllable* self, HitRequest* request)
 {
     return 0;
 }
 
-// Always HIT_PHASE_NONE in the base class.
-s32 HasSwitchedColliderAcceptedRequest(SwitchedCollider* self)
+s32 GetControllableHitPhase(Controllable* self)
 {
     return HIT_PHASE_NONE;
 }
 
-// Stores the collider's hit phase (its getHitPhase method, called with out) in *out.
-void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out)
+// Script property getter: its hit phase.
+void StoreControllableHitPhase(Controllable* self, s32* out)
 {
-    *out = ((s32 (*)(SwitchedCollider*, s32*))self->descriptor()->getHitPhase)(self, out);
+    *out = self->descriptor()->getHitPhase(self);
 }
 
-// The startEffect method: starts the collider's key scene for a KeyEffectMode. For
-// KEY_EFFECT_MODE_COLLECTED (with a key animation) it creates the key effect at the other object,
-// listens to it, gives it the animation's marker time as its life, the first trail source, the
-// other's world gravity and the other as its source, and goes to KEY_SCENE_MODE_COLLECTING;
-// KEY_EFFECT_MODE_KEY_EFFECT goes to KEY_SCENE_MODE_KEY_EFFECT.
-void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other)
+// Starts a key scene (a KeySceneStart): a collected key (other) flies into its hand in time with the
+// clip of taking it.
+void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* other)
 {
-    switch (mode) {
-    case KEY_EFFECT_MODE_COLLECTED:
-        if (!self->data.keyAnimation)
+    switch (start) {
+    case KEY_SCENE_START_COLLECTED: {
+        if (!self->collector.keyAnimation) {
             return;
-        {
-            Effect* effect = CreateEffect(EFFECT_KIND_DELAYED, NULL);
-            self->data.effects[0] = effect;
-            self->data.effectCount = 1;
-            if (effect) {
-                effect->vt->init(effect, &other->worldPos, 1.0f, NULL);
-                AddEffectListener(effect, self);
-                effect->life = GetAnimationMarkerTime(self->data.keyAnimation, ANIMATION_MARKER_KEYS_RETURN_END);
-                effect->object = self->data.trailSources[0];
-                effect->acceleration = other->world->gravity;
-                effect->source = other;
-            }
         }
-        self->descriptor()->setMode(self, KEY_SCENE_MODE_COLLECTING);
+        Effect* key = CreateEffect(EFFECT_KIND_DELAYED, NULL);
+        self->collector.effects[0] = key;
+        self->collector.effectCount = 1;
+        if (key) {
+            key->vt->init(key, &other->worldPos, 1.0f, NULL);
+            AddEffectListener(key, self);
+            key->life = GetAnimationMarkerTime(self->collector.keyAnimation, ANIMATION_MARKER_KEYS_RETURN_END);
+            key->object = self->collector.trailSources[0];
+            key->acceleration = other->world->gravity;
+            key->source = other;
+        }
+        self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_COLLECTING);
         break;
-    case KEY_EFFECT_MODE_KEY_EFFECT:
-        self->descriptor()->setMode(self, KEY_SCENE_MODE_KEY_EFFECT);
+    }
+    case KEY_SCENE_START_UNUSED:
+        self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_UNUSED);
         break;
     }
 }
 
-// The setMode method: sets the key scene's mode (a KeySceneMode); entering
-// KEY_SCENE_MODE_COLLECTING or KEY_SCENE_MODE_UNLOCKING clears the key trail's last point.
-void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode)
+// Changes the KeySceneMode; the modes with a key trail start a new one.
+void SetControllableKeySceneMode(Controllable* self, s32 mode)
 {
     if (self->keySceneMode != mode) {
         self->keySceneMode = mode;
         if (mode == KEY_SCENE_MODE_COLLECTING || mode == KEY_SCENE_MODE_UNLOCKING) {
-            Vu0::Q(self->data.keyTrailPoint) = Vu0::Zero();
+            Vu0::Q(self->collector.keyTrailPoint) = Vu0::Zero();
         }
     }
 }
 
-// The active collider (the global active index into the list), or 0 when none is active.
-SwitchedCollider* GetActiveSwitchedCollider()
+// The active controllable, or 0.
+Controllable* GetActiveControllable()
 {
-    s32 index = g_activeSwitchedCollider;
-    if (index < 0) return NULL;
-    return g_switchedColliders[index];
+    s32 index = g_activeControllableIndex;
+    if (index < 0) {
+        return NULL;
+    }
+    return g_controllables[index];
 }
 
-// The active switched collider, else the player when it is enabled, else the first of the list,
-// else 0.
-SwitchedCollider* GetCurrentSwitchedCollider(void)
+// The active controllable, else the player when he is enabled, else the first of the list, else 0.
+Controllable* GetCurrentControllable(void)
 {
-    SwitchedCollider* current = GetActiveSwitchedCollider();
+    Controllable* current = GetActiveControllable();
     if (!current && g_player && g_player->enabled != 0) {
         current = g_player;
     }
-    if (!current && g_switchedColliderCount != 0) {
-        current = g_switchedColliders[0];
+    if (!current && g_controllableCount != 0) {
+        current = g_controllables[0];
     }
     return current;
 }
 
-// The index of obj in the global list of switched colliders, or -1.
-s32 FindSwitchedColliderIndex(void* obj)
+// Its index in the list, or -1.
+s32 FindControllableIndex(Controllable* obj)
 {
-    for (s32 i = 0; i < g_switchedColliderCount; i++) {
-        if (obj == g_switchedColliders[i]) {
+    for (s32 i = 0; i < g_controllableCount; i++) {
+        if (obj == g_controllables[i]) {
             return i;
         }
     }
     return -1;
 }
 
-// Adds an enabled, parentless, attached collider to the global list of switched colliders
-// (SWITCHED_COLLIDER_LIST_MAX at most) unless it is already there; when the list is full, the
-// collider with id 5 takes slot 0 while there is no player.
-void AddToSwitchedColliderList(SwitchedCollider* self)
+// Lists an enabled controllable that is in the world with no parent. When the list is full, Sly still
+// gets in, in the place of the first.
+void AddToControllableList(Controllable* self)
 {
-    if (self->enabled == 0) return;
-    if (self->parent) return;
-    if (!IsObjectAttached(self)) return;
-    if (FindSwitchedColliderIndex(self) >= 0) return;
-    s32 count = g_switchedColliderCount;
-    if ((u32)count < SWITCHED_COLLIDER_LIST_MAX) {
-        g_switchedColliders[count] = self;
-        g_switchedColliderCount = count + 1;
+    if (self->enabled == 0) {
+        return;
+    }
+    if (self->parent) {
+        return;
+    }
+    if (!IsObjectAttached(self)) {
+        return;
+    }
+    if (FindControllableIndex(self) >= 0) {
+        return;
+    }
+    s32 count = g_controllableCount;
+    if ((u32)count < CONTROLLABLE_CAPACITY) {
+        g_controllables[count] = self;
+        g_controllableCount = count + 1;
     } else if (self->id == 5 && !g_player) {
-        g_switchedColliders[0] = self;
+        g_controllables[0] = self;
     }
 }
 
-// Removes the collider from the global list, deactivating it first if it is the active one, closing
-// the gap and keeping the active index pointing at the same entry.
-void RemoveFromSwitchedColliderList(SwitchedCollider* self)
+// Takes it off the list, deactivating it first if it is the active one.
+void RemoveFromControllableList(Controllable* self)
 {
-    s32 index = FindSwitchedColliderIndex(self);
-    if (index < 0) return;
-    if (index == g_activeSwitchedCollider) ActivateSwitchedColliderIndex(-1);
-    s32 count = g_switchedColliderCount;
-    MoveMemory(&g_switchedColliders[index], &g_switchedColliders[index + 1], (count - index) * sizeof(g_switchedColliders[0]) - sizeof(g_switchedColliders[0]));
-    if (index < g_activeSwitchedCollider) g_activeSwitchedCollider--;
-    g_switchedColliderCount--;
+    s32 index = FindControllableIndex(self);
+    if (index < 0) {
+        return;
+    }
+    if (index == g_activeControllableIndex) {
+        ActivateControllableByIndex(-1);
+    }
+    s32 count = g_controllableCount;
+    MoveMemory(&g_controllables[index], &g_controllables[index + 1],
+               (count - index) * sizeof(g_controllables[0]) - sizeof(g_controllables[0]));
+    if (index < g_activeControllableIndex) {
+        g_activeControllableIndex--;
+    }
+    g_controllableCount--;
 }
 
-// Registers the collider as a collider and adds it to the switched list.
-void RegisterSwitchedCollider(SwitchedCollider* self)
+void RegisterControllable(Controllable* self)
 {
     RegisterCollider(self);
-    AddToSwitchedColliderList(self);
+    AddToControllableList(self);
 }
 
-// Unregisters the collider and removes it from the switched list.
-void UnregisterSwitchedCollider(SwitchedCollider* self)
+void UnregisterControllable(Controllable* self)
 {
     UnregisterCollider(self);
-    RemoveFromSwitchedColliderList(self);
+    RemoveFromControllableList(self);
 }
 
-// Makes the switched collider with this index the active one (-1 for none): the old one loses
-// COLLIDER_FLAG_ACTIVE_SWITCHED and has its activation handler called with 0, and the new
-// one gets the flag and the call with 1, each told the other.
-void ActivateSwitchedColliderIndex(s32 index)
+// Hands control to the controllable at index in the list (-1 for none): the old one is told that it is
+// no longer active, then the new one that it is, each with the other.
+void ActivateControllableByIndex(s32 index)
 {
-    if (index == g_activeSwitchedCollider)
+    if (index == g_activeControllableIndex) {
         return;
-    // Each call reads the list slot again, as the flag store goes through it.
-    if (g_activeSwitchedCollider >= 0) {
-        SwitchedCollider** slot = &g_switchedColliders[g_activeSwitchedCollider];
-        (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_SWITCHED;
-        const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
-        SwitchedCollider* next = index >= 0 ? g_switchedColliders[index] : NULL;
+    }
+    if (g_activeControllableIndex >= 0) {
+        Controllable** slot = &g_controllables[g_activeControllableIndex];
+        (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
+        const ControllableDescriptor* desc = (*slot)->descriptor();
+        Controllable* next = index >= 0 ? g_controllables[index] : NULL;
         desc->handleActivation(*slot, 0, next);
     }
-    s32 old = g_activeSwitchedCollider;
-    g_activeSwitchedCollider = index;
+    s32 old = g_activeControllableIndex;
+    g_activeControllableIndex = index;
     if (index >= 0) {
-        SwitchedCollider** slot = &g_switchedColliders[index];
-        (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_SWITCHED;
-        const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
-        SwitchedCollider* prev = old >= 0 ? g_switchedColliders[old] : NULL;
+        Controllable** slot = &g_controllables[index];
+        (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
+        const ControllableDescriptor* desc = (*slot)->descriptor();
+        Controllable* prev = old >= 0 ? g_controllables[old] : NULL;
         desc->handleActivation(*slot, 1, prev);
     }
 }
 
-// Changes the enabled flag, adding the collider to the global list when it turns on and removing it
-// when it turns off.
-void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value)
+// Enabled, it is listed and may be made active.
+void SetControllableEnabled(Controllable* self, s32 enabled)
 {
-    if (self->enabled == value) return;
-    self->enabled = value;
-    if (value) AddToSwitchedColliderList(self);
-    else RemoveFromSwitchedColliderList(self);
+    if (self->enabled == enabled) {
+        return;
+    }
+    self->enabled = enabled;
+    if (enabled) {
+        AddToControllableList(self);
+    } else {
+        RemoveFromControllableList(self);
+    }
 }
 
-// Makes the collider the active one (by its index in the list; -1 if it is not in it).
-void ActivateSwitchedCollider(void* value)
+// Hands it control, or takes control from everything when it is not listed.
+void ActivateControllable(Controllable* self)
 {
-    ActivateSwitchedColliderIndex(FindSwitchedColliderIndex(value));
+    ActivateControllableByIndex(FindControllableIndex(self));
 }
 
-// The data block (SwitchedCollider::data) of the active collider, or the default block when none
-// is active.
-SwitchedColliderData* GetActiveSwitchedColliderData()
+// Where pickups fly to now.
+PickupCollector* GetActivePickupCollector()
 {
-    SwitchedCollider* active = GetActiveSwitchedCollider();
-    if (active) return &active->data;
-    return (SwitchedColliderData*)&g_defaultSwitchedColliderData;
+    Controllable* active = GetActiveControllable();
+    if (active) {
+        return &active->collector;
+    }
+    return &g_defaultPickupCollector;
 }
 
-// Gives back both interact flags set to 1.
-void GetSwitchedColliderInteractFlags(SwitchedCollider* self, void* other, s32* out)
+// Any sequence may start, and have its replay offered.
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* flags)
 {
-    out[1] = 1;
-    out[0] = 1;
+    flags[1] = 1;
+    flags[0] = 1;
 }
 
-// Shows a step sequence on the Binocucom screen: stores it as the screen's sequence and pushes
-// the screen on the element stack.
-void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
+// Raises the Binocucom screen with the sequence's text.
+void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence)
 {
     BinocucomScreen* screen = &g_binocucomScreen;
-    STORE_POINTER(&screen->sequence, value);
+    STORE_POINTER(&screen->sequence, sequence);
     PushStackElement(&g_elementStack, &g_binocucomScreen);
 }
 
-// Skip handling for step sequences: unless the base camera controller is on top, L1 or R1 on the
-// routed pad while the active sequence runs (played before and not buttonSkipBlocked) skips its
-// remaining steps; otherwise L1/R1 on this pad replays the sequence the replay prompt offers
-// (g_replayPromptElement.owner, SEQUENCE_STATE_WAITING). The pressed bits are then cleared.
-void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
+// L1 or R1 skips the rest of the step sequence that is running, once it has been played in full
+// before, or replays the one the replay prompt offers.
+void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad)
 {
-    if (IsTopCameraController(&g_camera->baseController))
+    if (IsTopCameraController(&g_camera->baseController)) {
         return;
+    }
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_binocucomScreen.sequence;
     if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
@@ -411,18 +417,15 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
     ClearPadPressedBits(pad, STEP_SKIP_BUTTONS);
 }
 
-// Per-frame update of a switched collider: updates it as a collider, then shows the charm display
-// for the save's lucky charm count (0 to 2; addToParent) unless the collider is hidden, and
-// takes the others away (removeFromParent); in KEY_SCENE_MODE_COLLECTING and
-// KEY_SCENE_MODE_UNLOCKING it emits trail points.
-void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
+// Shows the charms the save counts, and the trail of a key that is flying or held to a lock.
+void UpdateControllable(Controllable* self, f32 dt)
 {
     UpdateCollider(self, dt);
 
     s32 shown = ClampInt(g_saveData->luckyCharms, 0, 2);
 
-    for (s32 i = 0; i < SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT; i++) {
-        BaseObject* display = self->data.charmDisplays[i];
+    for (s32 i = 0; i < CHARM_DISPLAY_COUNT; i++) {
+        BaseObject* display = self->collector.charmDisplays[i];
         if ((self->flags & PLACED_FLAG_HIDDEN) == 0 && i == shown) {
             if (display) {
                 display->desc->addToParent(display);
@@ -433,97 +436,84 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
     }
 
     if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING || self->keySceneMode == KEY_SCENE_MODE_UNLOCKING) {
-        EmitSwitchedColliderTrailPoints(self);
+        EmitControllableKeyTrail(self);
     }
 }
 
-// The hit recovery: recovers from a hit. Takes one lucky charm (not below 0) unless the Infinite
-// Lucky Charms code is on, then, when it has a charm-loss object, drops that object at the charm
-// anchor's frame, still, and plays its charm-loss animation; otherwise spawns an effect at the
-// anchor carrying the second charm display.
-void FinishSwitchedCollider(SwitchedCollider* self)
+// The end of a hit that a Lucky Charm took: the charm is lost, and seen to break.
+void FinishControllableHit(Controllable* self)
 {
-    // Lose a lucky charm.
     s32 infinite = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
     if (infinite == 0) {
         s32 charms = g_saveData->luckyCharms - 1;
         g_saveData->luckyCharms = infinite < charms ? charms : 0;
     }
 
-    // Show the loss: the charm-loss object dropped at the anchor and animated, or an effect.
+    // The broken charm drops from the anchor, or a charm is thrown up from it as an effect
     PlacedObject* lossObject = self->charmLossObject;
     if (lossObject) {
         Mat3 upright;
         lossObject->desc->addToParent(lossObject);
         lossObject->desc->reparent(lossObject, NULL);
-        RotateMatrixUpright(&self->data.charmAnchor->worldRot, NULL, &upright);
-        lossObject->descriptor()->setPosition(lossObject, &self->data.charmAnchor->worldPos);
+        RotateMatrixUpright(&self->collector.charmAnchor->worldRot, NULL, &upright);
+        lossObject->descriptor()->setPosition(lossObject, &self->collector.charmAnchor->worldPos);
         lossObject->descriptor()->setRotation(lossObject, &upright);
         lossObject->descriptor()->setVelocity(lossObject, &g_zeroVector);
         lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
-        void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
+        Animation* animation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, NULL);
+            CreateAnimationPlayerWithoutPresetTargets(animation, lossObject, 0.0f, 1.0f, 0, NULL);
         }
     } else {
-        PlacedObject* charmDisplay = self->data.charmDisplays[1];
+        PlacedObject* charmDisplay = self->collector.charmDisplays[1];
         if (charmDisplay) {
-            g_switchedEffectParams.shownObject = charmDisplay;
-            SpawnEffectsAt(&self->data.charmAnchor->worldPos, &g_unitZVector, 1, &g_switchedEffectParams, &g_switchedEffectBlock, NULL, NULL);
+            g_lostCharmEffectParams.shownObject = charmDisplay;
+            SpawnEffectsAt(&self->collector.charmAnchor->worldPos, &g_unitZVector, 1, &g_lostCharmEffectParams, &g_lostCharmSpawnData, NULL, NULL);
         }
     }
 }
 
-// Sends the world's trail sink a message for each point along the segments to the attached trail
-// source (or along the laid trail nodes), one every TRAIL_POINT_SPACING units.
-void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
+// Adds this frame's stretch to the trail of the key: behind the object that holds it, or behind each
+// key in flight. The world's trail sink is sent a point for every TRAIL_POINT_SPACING units.
+void EmitControllableKeyTrail(Controllable* self)
 {
-    Vec4 from[9];
-    Vec4 to[9];
+    Vec4 from[KEY_EFFECT_CAPACITY];
+    Vec4 to[KEY_EFFECT_CAPACITY];
     SlotMessage msg;
     Vec4 segmentStart;
     Vec4 segmentEnd;
     BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];
     s32 count;
     if (sink) {
-        // The points come from the first attached trail source (from the last point sent), or
-        // else from every trail node already laid.
         PlacedObject* target = NULL;
-        PlacedObject** sources = self->data.trailSources;
-        for (u32 k = 0; k < SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY; k++) {
+        PlacedObject** sources = self->collector.trailSources;
+        for (u32 k = 0; k < KEY_TRAIL_SOURCE_CAPACITY; k++) {
             if (sources[k] && IsObjectAttached(sources[k])) {
                 target = sources[k];
                 break;
             }
         }
         if (target) {
-            // One segment, from the last point sent (from the source itself when none was, the
-            // point still at the origin) to the source.
+            // One segment, from the last point sent; a new trail starts where the key is
             count = 1;
-            s32 noPointYet = 0;
-            if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
-                && fabsf(Vu0::ToFloatY(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
-                && fabsf(Vu0::ToFloatZ(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f) {
-                noPointYet = 1;
-            }
-            if (noPointYet) {
+            if (IsZeroVector(Vu0::Q(self->collector.keyTrailPoint))) {
                 from[0] = target->worldPos;
             } else {
-                from[0] = self->data.keyTrailPoint;
+                Vu0::Q(from[0]) = Vu0::Q(self->collector.keyTrailPoint);
             }
             to[0] = target->worldPos;
         } else {
             count = 0;
-            for (s32 k = 0; k < self->data.effectCount; k++) {
-                Effect* node = self->data.effects[k];
-                if (node && g_gameClock.time >= node->start) {
-                    from[count] = node->prevPos;
-                    to[count] = node->pos;
+            for (s32 k = 0; k < self->collector.effectCount; k++) {
+                Effect* key = self->collector.effects[k];
+                if (key && g_gameClock.time >= key->start) {
+                    from[count] = key->prevPos;
+                    to[count] = key->pos;
                     count++;
                 }
             }
         }
-        // A message for every TRAIL_POINT_SPACING units along each segment, and one at its end.
+        // A point for every TRAIL_POINT_SPACING units along each segment, and one at its end
         msg.kind = TRAIL_POINT_MESSAGE_KIND;
         for (s32 i = 0; i < count; i++) {
             segmentStart = from[i];
@@ -541,17 +531,13 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             }
             Vu0::V(msg.vb) = Vu0::Vec::Of(segmentEnd);
             sink->desc->receiveMessage(sink, &msg);
-            self->data.keyTrailPoint = segmentEnd;
+            Vu0::Q(self->collector.keyTrailPoint) = Vu0::Q(segmentEnd);
         }
     }
 }
 
-// The target method: the collider stands for itself.
-SwitchedCollider* GetSwitchedColliderTarget(SwitchedCollider* self)
+// Enemies hunt the active controllable itself.
+Controllable* GetControllableEnemyTarget(Controllable* self)
 {
     return self;
 }
-
-// The file's static initializer (ConstructSwitchedColliderDefaults) and its startup caller
-// (ConstructSwitchedColliderDefaultsAtStartup) come from g_defaultSwitchedColliderData's and
-// g_switchedEffectBlock's initializers.

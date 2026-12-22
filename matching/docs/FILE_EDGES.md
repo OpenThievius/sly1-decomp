@@ -44,7 +44,7 @@ It is cut by role, and every cut inside it is a choice:
   at DrawPlacedObjectParts (0x1533A8), the matrix's one reader, the latest start the data allows.
 - **src/game/agent.cpp, src/game/guard_squad.cpp.** No file edge shows between the guards and
   their squad: their .rodata and .data run on with no padding and neither has a static
-  initializer. The agent's last data (PickAgentSecondaryTarget's FLT_MAX at 0x24DA90,
+  initializer. The agent's last data (PickAgentAssignedTarget's FLT_MAX at 0x24DA90,
   DeliverAgentAttackHits' g_agentHitMaxSpeed) is read before 0x1CB328, the squad's first
   (g_guardSearchTimeRange) from 0x1CBEE8: the cut could lie from 0x1CB328 to 0x1CBEE8. It is at
   0x1CB5B8, CreateGuardSquad, where class 0x08's methods end and class 0x89's begin.
@@ -120,7 +120,7 @@ It is cut by role, and every cut inside it is a choice:
   be several files.
 - **src/game/climbable.cpp, src/game/switched_collider.cpp, src/game/point_graph.cpp,
   src/game/murray.cpp, src/game/model_part_collider.cpp.** model_part_collider.cpp starts
-  at movie_player.cpp's `_GLOBAL_$I$`. From there to the switched collider the .rodata and .data
+  at movie_player.cpp's `_GLOBAL_$I$`. From there to the controllable the .rodata and .data
   run on with no padding and no static initializer, so the cuts are by role:
   - model part collider to murray.cpp: g_pointFadeRamp (the jump table at 0x24B5F0) is read
     by QueueModelPartDraws, which ends at 0x18FEF8, g_murrayStartLinks by
@@ -134,10 +134,10 @@ It is cut by role, and every cut inside it is a choice:
   - point graph to climbables: cut by role, it can lie only at 0x191EC0 with each unit's data its
     own: SetClimbableListLinkOffset there is the first reader of g_climbables (0x269BA8, a record
     on 8), and g_screenOwner (0x269BA4) before it cannot start a unit that holds the record.
-  - climbables to switched collider: switched_collider.cpp's .data provably starts at 0x269BC0
-    (g_climbables, 0xC bytes, ends at 0x269BB4, where g_followZRamp, aligned to 8, would lie at
+  - climbables to controllable: switched_collider.cpp's .data provably starts at 0x269BC0
+    (g_climbables, 0xC bytes, ends at 0x269BB4, where g_cameraFocusHeightRamp, aligned to 8, would lie at
     0x269BB8 in one file; retail puts it on 16). g_climbables is read last by UnregisterClimbable
-    at 0x191FA0, so any function start from 0x191FD8 to 0x192380 (CaptureSwitchedColliderPose,
+    at 0x191FA0, so any function start from 0x191FD8 to 0x192380 (CaptureControllablePose,
     the first reader of 0x269BC0) can begin the next file; it is at 0x1921A8.
 - **src/game/collider.cpp, src/game/sound_system.cpp, src/game/object_properties.cpp.**
   collider.cpp starts at flashlight_guard.cpp's end; object_properties.cpp ends at an exact edge.
@@ -187,8 +187,8 @@ It is cut by role, and every cut inside it is a choice:
   (g_swimSurfaceRamp) is read by ApplyPlayerLiquidContact, which ends at 0x1D6CB0, the hat's
   first (g_explosiveHatSpinRate) by StepExplosiveHat at 0x1D6DD8: the cut could lie at 0x1D6CB0,
   0x1D6DA0 or 0x1D6DD8; it is at 0x1D6CB0, DropPlayerExplosiveHat. The hat's last data is read by
-  StepExplosiveHat, which ends at 0x1D7018, the path follower's first by InitPathFollower at
-  0x1D73A8; the buffer's one datum, the "%s" at 0x24DC90, comes before the path follower's
+  StepExplosiveHat, which ends at 0x1D7018, the vehicle's first by InitVehicle at
+  0x1D73A8; the buffer's one datum, the "%s" at 0x24DC90, comes before the vehicle's
   .rodata (0x24DC94), so the output buffer could belong to either neighbor; it is cut by role
   (0x1D7100 to 0x1D73A8), after the linker remnant func_001D70E8. The cut before
   path_follower_helpers.cpp follows that file's own flags (loop.c's threshold), which no boundary
@@ -258,8 +258,8 @@ It is cut by role, and every cut inside it is a choice:
   which script_machine.cpp's static initializer constructs, is that file's;
   g_scriptMathFunctions and g_scriptBuiltins stay with the built-ins.
 - **src/game/target_arc.cpp.** Its .rodata provably starts a file: ChooseTargetArcTime's FLT_MAX
-  lies on 16 at 0x24AFA0, 12 zero bytes after GetPlayerInteractFlags's jump table (0x24AF50 to
-  0x24AF94). In the code its start could lie from after GetPlayerInteractFlags (0x177EE0) to
+  lies on 16 at 0x24AFA0, 12 zero bytes after GetPlayerSequencePermissions's jump table (0x24AF50 to
+  0x24AF94). In the code its start could lie from after GetPlayerSequencePermissions (0x177EE0) to
   ChooseTargetArcTime (0x178678): the functions between read neither file's .rodata, and the .data
   allows every start in that range. It is at ComputeTargetArc (0x1782C0), after the linker
   remnant func_001782A8 that ends player.cpp: the functions before it are class 0x07's methods

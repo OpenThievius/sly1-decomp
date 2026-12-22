@@ -7,9 +7,9 @@
 #include "common.h"
 
 struct BufferedStream;
+struct Controllable;
 struct SequenceStep;
 struct StepSequence;
-struct SwitchedCollider;
 
 void InitStepSequence(StepSequence* self);
 void LoadStepSequence(StepSequence* self, BufferedStream* stream);
@@ -26,7 +26,7 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value);
 s32 TestStepWaitConditions(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);
-void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
+void ShowStepSequenceText(StepSequence* sequence, Controllable* host);
 void TriggerStepSequence(StepSequence* self);
 void ResetStepSequence(StepSequence* self);
 void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind);

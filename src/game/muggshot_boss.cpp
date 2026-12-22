@@ -71,7 +71,7 @@ ObjectLink g_muggshotBossStartLinks[] = {
 s32 g_muggshotBossClipIds[] = { 0x446, 0x447, 0x448, 0 };
 // The objects the burn ring passes around, by id, each with its ring scale (copied into
 // ringAnchors, the object found for each id filled in at start): the parts of his links 0x35 and
-// 0x36 (the arms, as TurningCollider names them), 0x38 and 0x3B (the legs), 0x60 and 0x50.
+// 0x36 (the arms, as Character names them), 0x38 and 0x3B (the legs), 0x60 and 0x50.
 RingAnchor g_muggshotBossRingAnchors[MUGGSHOT_RING_ANCHOR_COUNT] = {
     { 0x35, 50.0f, NULL }, { 0x36, 50.0f, NULL }, { 0x38, 80.0f, NULL },
     { 0x3B, 80.0f, NULL }, { 0x60, 70.0f, NULL }, { 0x50, 220.0f, NULL }
@@ -135,7 +135,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
-s32 g_muggshotBossBlockerKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
+s32 g_muggshotBossBlockerKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_CONTROLLABLE, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
 f32 g_muggshotBossLeadTimeLimits[] = { 0.0f, 0.25f };
@@ -250,11 +250,11 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
-    SwitchedCollider* target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
+    Controllable* target = (Controllable*)self->descriptor()->selectTarget(self);
     if (!target) {
         return 0;
     }
-    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER && target->descriptor()->getHitPhase(target)) {
+    if (target->desc->flags & CLASS_FLAG_CONTROLLABLE && target->descriptor()->getHitPhase(target)) {
         return 0;
     }
     // Only the first two fights check the line; the third fires without one
@@ -323,7 +323,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
         s32 stage;
         GetStateWalkerCurrentKey(self->walker, &stage);
         if (stage == MUGGSHOT_STAGE_START) {
-            if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM)
+            if (GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM)
                 return AGENT_STATE_IDLE;
         }
     }

@@ -263,7 +263,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 // press), a locked voice or a fade-out sends a waiting sequence or an offered replay back to idle.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
+    s32 interact[2]; // what Sly allows (getSequencePermissions): [0] offering the replay, [1] starting it
 
     UpdatePlacedObject(self, dt);
     if (!(g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING && g_sprintCaption.commentaryPrompt == 0 && !IsStreamVoiceLocked() && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
@@ -278,12 +278,12 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     // Nothing while the base camera controller is on top; without Sly it may start.
     FillMemory(interact, 0, sizeof(interact));
-    SwitchedCollider* host = GetActiveSwitchedCollider();
+    Controllable* host = GetActiveControllable();
     if (IsTopCameraController(&g_camera->baseController)) {
         interact[1] = 0;
         interact[0] = 0;
     } else if (host) {
-        host->descriptor()->getInteractFlags(host, self, interact);
+        host->descriptor()->getSequencePermissions(host, self, interact);
     } else {
         interact[1] = 1;
     }
@@ -705,13 +705,13 @@ void RunStepSequence(StepSequence* self)
 }
 
 // Shows a waiting sequence (UpdateStepSequence, once no other sequence shows its text): the active
-// switched collider takes it (its receiveNode method: Sly raises the Binocucom for a conversation,
-// ReceivePlayerNode) if there is one, else the Binocucom screen is given the sequence and pushed on
+// switched collider takes it (its showSequence method: Sly raises the Binocucom for a conversation,
+// ShowSequenceToPlayer) if there is one, else the Binocucom screen is given the sequence and pushed on
 // the element stack. Pushing the screen starts the sequence running (StartBinocucomScreen).
-void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
+void ShowStepSequenceText(StepSequence* sequence, Controllable* host)
 {
     if (host) {
-        host->descriptor()->receiveNode(host, sequence);
+        host->descriptor()->showSequence(host, sequence);
     } else {
         g_binocucomScreen.sequence = sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);

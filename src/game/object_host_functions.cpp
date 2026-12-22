@@ -135,7 +135,7 @@ enum ScriptEnumKind {
     ENUM_SURFACE_KIND = 0x0F,               // a collider's surface kind
     ENUM_SWING_FACING = 0x11,               // SwingFacing
     ENUM_EFFECT_KIND = 0x13,                // EffectKind
-    ENUM_EFFECT_OWNER = 0x14,               // EffectSpawnerRecord::ownerExclusive
+    ENUM_EFFECT_SYSTEM = 0x14,               // EffectSpawnerRecord::ownerExclusive
     ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
     ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
     ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
@@ -170,25 +170,25 @@ enum ScriptEnumKind {
     ENUM_BEE_STATE = 0x3C,                  // BeeState
     ENUM_POOL_ENTRY_HOLD = 0x3E,            // ObjectPool::holdsEntry
     ENUM_EXIT_FLAG_SOURCE = 0x3F,           // LevelExit::flagSource
-    ENUM_COLOR_PRESET = 0x40,               // the index of a color preset
-    ENUM_MASKED_RADIUS_KIND = 0x42,         // MaskedRadiusKind
+    ENUM_OUTLINE_PULSE_PRESET = 0x40,               // the index of a color preset
+    ENUM_BREAK_RADIUS_KIND = 0x42,         // MaskedRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
     ENUM_CURVE_OPEN_ENDS = 0x44,            // TargetCurve::openEnds
-    ENUM_CAMERA_ZONE_AXIS_MODE = 0x45,      // CameraZone::axisMode
+    ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::axisMode
     ENUM_POOL_AIM_MODE = 0x46,              // ObjectPoolAimMode
     ENUM_STEP_SEQUENCE_STATE = 0x47,        // StepSequence::state
     ENUM_PICKUP_STATE = 0x49,               // PickupState
-    ENUM_ENTRY_PICK_MODE = 0x4A,            // EntryPickMode
-    ENUM_ATTACK_FOLLOWER_MODE = 0x4B,       // CarmelitaAttackPattern::followerMode
+    ENUM_ATTACK_PATTERN_PICK_MODE = 0x4A,            // EntryPickMode
+    ENUM_CARMELITA_SHOT_KIND = 0x4B,       // CarmelitaAttackPattern::followerMode
     ENUM_ANIMATION_START_MODE = 0x4C,       // AnimationStart::mode
     ENUM_PATROL_RETURN_MODE = 0x4E,         // AgentPatrolReturnMode
     ENUM_HOVER_BLASTER_STATE = 0x4F,        // HoverBlasterState
-    ENUM_TURRET_VAN_MODE = 0x50,            // TurretVan::walkerMode
+    ENUM_TURRET_VAN_MODE = 0x50,            // TurretVan::turretMode
     ENUM_CAMERA_TARGET_MODE = 0x51,         // the modes on the camera's target controller stack
     ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and PathMoveMode, the way along a path
-    ENUM_PATH_FOLLOWER_MODE = 0x57,         // PathFollower::mode
-    ENUM_PATH_FOLLOWER_KIND = 0x58,         // PathFollower::kind
-    ENUM_ZONE_MODE = 0x5B,                  // ZoneMode
+    ENUM_VEHICLE_MODE = 0x57,         // Vehicle::mode
+    ENUM_VEHICLE_KIND = 0x58,         // Vehicle::kind
+    ENUM_TRIGGER_MODE = 0x5B,                  // ZoneMode
     ENUM_SCREEN_FLASH_MODE = 0x5C,          // ScreenFlash::mode
     ENUM_CLOCKWERK_BOSS_MODE = 0x5E,        // ClockwerkBossMode
     ENUM_CLOCKWERK_HEAD_STATE = 0x5F,       // ClockwerkHeadState
@@ -718,16 +718,16 @@ ScriptValue SetScriptTriggerVolumeWalkerTarget(TriggerVolume* obj, s32 count, Sc
     return result;
 }
 
-ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue ActivateScriptControllableUnlessActive(Controllable* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ActivateSwitchedColliderUnlessActive(obj);
+    ActivateControllableUnlessActive(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptImmuneToHit(Controllable* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 hitKind;
@@ -1434,27 +1434,27 @@ ScriptValue AddScriptAgentHitClip(Agent* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// A state of -1 ends the forcing.
+// Plays a clip in the state; a state of -1 ends the forcing.
 ScriptValue ForceScriptAgentState(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT };
     s32 state;
-    void* context;
-    result = StoreScriptArgumentsVa(2, args, kinds, &state, &context);
-    ForceAgentState(obj, state, context);
+    Animation* clip;
+    result = StoreScriptArgumentsVa(2, args, kinds, &state, &clip);
+    ForceAgentState(obj, state, clip);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue SetScriptAgentSecondaryClipId(Agent* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAgentStateShapeId(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_ID };
     s32 index;
     s32 id;
     result = StoreScriptArgumentsVa(2, args, kinds, &index, &id);
-    SetAgentSecondaryClipId(obj, index, id);
+    SetAgentStateShapeId(obj, index, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1471,7 +1471,7 @@ ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptAgentPatrolClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    void* clip;
+    Animation* clip;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &clip);
     SetAgentPatrolClip(obj, clip);
@@ -1479,14 +1479,14 @@ ScriptValue SetScriptAgentPatrolClip(Agent* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue SetScriptFlashlightGuardLookId(FlashlightGuard* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptFlashlightGuardLookTargetId(FlashlightGuard* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_ID };
     s32 state;
     s32 id;
     result = StoreScriptArgumentsVa(2, args, kinds, &state, &id);
-    SetFlashlightGuardLookId(obj, state, id);
+    SetFlashlightGuardLookTargetId(obj, state, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1945,37 +1945,37 @@ ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptVehicleLapMarker(Vehicle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     PlacedObject* marker;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &marker);
-    AddPathFollowerEntry(obj, marker);
+    AddVehicleLapMarker(obj, marker);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue AddScriptPathFollowerActiveEntry(PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptVehicleZone(Vehicle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT };
-    void* zone;
+    PlacedObject* zone;
     f32 grip;
     f32 maxSpeed;
-    s32 firstEmitter;
-    s32 secondEmitter;
-    result = StoreScriptArgumentsVa(5, args, kinds, &zone, &grip, &maxSpeed, &firstEmitter, &secondEmitter);
-    AddPathFollowerActiveEntry(obj, zone, grip, maxSpeed, firstEmitter, secondEmitter);
+    BaseObject* spinEmitter;
+    BaseObject* skidEmitter;
+    result = StoreScriptArgumentsVa(5, args, kinds, &zone, &grip, &maxSpeed, &spinEmitter, &skidEmitter);
+    AddVehicleZoneMarker(obj, zone, grip, maxSpeed, spinEmitter, skidEmitter);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ResetScriptPathFollower(PathFollower* obj, s32 count, ScriptValue* args)
+ScriptValue ResetScriptVehicle(Vehicle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ResetPathFollower(obj);
+    ResetVehicle(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2422,7 +2422,7 @@ ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_BOOL };
-    void* hitter;
+    PlacedObject* hitter;
     s32 forced;
     result = StoreScriptArgumentsVa(2, args, kinds, &hitter, &forced);
     TakeDecoyHit(obj, hitter, forced);
@@ -2622,7 +2622,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCrossfadeRatioDeep, 1);
     PROPERTY_2(ARG_INT, SET_FUNCTION(SetObjectOutlineColor), LOAD_FUNCTION(SetObjectOutlineColor));
     PROPERTY_1(ARG_INT, SET_FUNCTION(SetObjectTreeOutlineColor));
-    PROPERTY_3(ARG_ENUM | ENUM_COLOR_PRESET, GET_FUNCTION(GetColorPreset), SET_FUNCTION(SetColorPreset),
+    PROPERTY_3(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GET_FUNCTION(GetColorPreset), SET_FUNCTION(SetColorPreset),
         LOAD_FUNCTION(SetColorPreset));
     PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetColorRecordFirstColor), SET_FUNCTION(SetColorRecordFirstColor),
         LOAD_FUNCTION(SetColorRecordFirstColor));
@@ -2796,7 +2796,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, HandleScriptMaskedColliderActivation, 0);
     PROPERTY_2(ARG_BOOL, GET_FIELD(MaskedCollider, hold), SET_FUNCTION(SetObjectHold));
     FIELD_PROPERTY(ARG_BOOL, MaskedCollider, allowsDebrisContacts);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_MASKED_RADIUS_KIND,
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_BREAK_RADIUS_KIND,
         MaskedCollider, radiusKind, MASKED_RADIUS_OUTER);
     FIELD_PROPERTY(ARG_FLOAT, MaskedCollider, releaseScale);
     FIELD_PROPERTY(ARG_INT, MaskedCollider, coinDropCount);
@@ -2841,7 +2841,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_BOOL, LOAD_FIELD(Switch, zone.persistent), DEFAULT_INT(1));
     CALL_PROPERTY(SetScriptSwitchWalkerTarget, 4);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Switch, zone.sequenceId));
-    PROPERTY_2(ARG_ENUM | ENUM_ZONE_MODE, GET_FIELD(Switch, zone.mode), SET_FUNCTION(SetSwitchMode));
+    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(Switch, zone.mode), SET_FUNCTION(SetSwitchMode));
 
     // CLASS_TRIGGER_VOLUME
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendTriggerVolumeFirstQueue));
@@ -2857,15 +2857,15 @@ void RegisterObjectProperties()
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, TriggerVolume, reportInside, 0);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListTriggerVolumeInside));
     PROPERTY_1(ARG_ID, LOAD_FIELD(TriggerVolume, zone.sequenceId));
-    PROPERTY_2(ARG_ENUM | ENUM_ZONE_MODE, GET_FIELD(TriggerVolume, zone.mode),
+    PROPERTY_2(ARG_ENUM | ENUM_TRIGGER_MODE, GET_FIELD(TriggerVolume, zone.mode),
         SET_FUNCTION(SetTriggerVolumeMode));
 
-    // CLASS_SWITCHED_COLLIDER
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SwitchedCollider, enabled), SET_FUNCTION(SetSwitchedColliderEnabled),
-        LOAD_FUNCTION(SetSwitchedColliderEnabled));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ActivateScriptSwitchedColliderUnlessActive, 0);
+    // CLASS_CONTROLLABLE
+    PROPERTY_3(ARG_BOOL, GET_FIELD(Controllable, enabled), SET_FUNCTION(SetControllableEnabled),
+        LOAD_FUNCTION(SetControllableEnabled));
+    CALLABLE_PROPERTY(ARG_FUNCTION, ActivateScriptControllableUnlessActive, 0);
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptImmuneToHit, 1);
-    PROPERTY_1(ARG_ENUM | ENUM_HIT_PHASE, GET_FUNCTION(StoreSwitchedColliderAccepted));
+    PROPERTY_1(ARG_ENUM | ENUM_HIT_PHASE, GET_FUNCTION(StoreControllableHitPhase));
 
     // CLASS_ACTIVATION_GROUP
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddLookupId));
@@ -3010,7 +3010,7 @@ void RegisterObjectProperties()
         LOAD_FIELD(EffectSpawnerRecord, output.effects.trailKind), IN_TARGET(GetOwnSpawnRecord));
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.scaleRange);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_OWNER, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
         LOAD_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive), IN_TARGET(GetOwnSpawnRecord));
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.boundsMargin);
     PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.textureKey),
@@ -3095,7 +3095,7 @@ void RegisterObjectProperties()
         LOAD_FIELD(EffectSpawnerRecord, output.effects.trailKind), IN_TARGET(GetOwnedSpawnRecord));
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.scaleRange);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_OWNER, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
         LOAD_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive), IN_TARGET(GetOwnedSpawnRecord));
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.boundsMargin);
     PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.textureKey),
@@ -3356,7 +3356,7 @@ void RegisterObjectProperties()
     PROPERTY_3(ARG_ID, GET_FIELD(Agent, pathGraphId), SET_FUNCTION(SetAgentPathGraphId),
         LOAD_FIELD(Agent, pathGraphId));
     FIELD_PROPERTY(ARG_PAIR, Agent, attackRange);
-    FIELD_PROPERTY(ARG_PAIR, Agent, attackCooldownMin);
+    FIELD_PROPERTY(ARG_PAIR, Agent, attackCooldownRange);
     PROPERTY_3(ARG_FLOAT, GET_FIELD(Agent, attackAngleLimit), SET_FIELD(Agent, attackAngleLimit),
         LOAD_FUNCTION(SetAgentAttackAngleDegrees));
     LOAD_CALL_PROPERTY(SetScriptAgentStateClipId, 2);
@@ -3367,18 +3367,18 @@ void RegisterObjectProperties()
     LOAD_CALL_PROPERTY(AddScriptAgentAttackPart, 2);
     LOAD_CALL_PROPERTY(AddScriptAgentHitClip, 2);
     CALLABLE_PROPERTY(ARG_FUNCTION, ForceScriptAgentState, 2);
-    LOAD_CALL_PROPERTY(SetScriptAgentSecondaryClipId, 2);
+    LOAD_CALL_PROPERTY(SetScriptAgentStateShapeId, 2);
     FIELD_PROPERTY(ARG_INT, Agent, hitsLeft);
     FIELD_PROPERTY(ARG_BOOL, Agent, hurtSteers);
     CALLABLE_PROPERTY(ARG_FUNCTION, LeapScriptAgentToPathPoint, 0);
     FIELD_PROPERTY(ARG_PAIR, Agent, leapFractionRange);
     FIELD_PROPERTY(ARG_BOOL, Agent, facingHeld);
-    FIELD_PROPERTY(ARG_ID, Agent, secondaryTargetKey);
-    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FUNCTION(StoreAgentTarget), SET_FUNCTION(SetAgentSecondaryTarget));
-    FIELD_PROPERTY(ARG_BOOL, Agent, repicksSecondaryTarget);
-    FIELD_PROPERTY(ARG_BOOL, Agent, usesPitch);
+    FIELD_PROPERTY(ARG_ID, Agent, assignedTargetId);
+    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FUNCTION(StoreAgentTarget), SET_FUNCTION(AssignAgentTarget));
+    FIELD_PROPERTY(ARG_BOOL, Agent, repicksAssignedTarget);
+    FIELD_PROPERTY(ARG_BOOL, Agent, flies);
     FIELD_PROPERTY(ARG_FLOAT, Agent, pitchAimLift);
-    FIELD_PROPERTY(ARG_QUADRATIC, Agent, chaseTurnCoefficients);
+    FIELD_PROPERTY(ARG_QUADRATIC, Agent, chaseSpeedCurve);
     FIELD_PROPERTY(ARG_ENUM | ENUM_PATROL_RETURN_MODE, Agent, patrolReturnMode);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAgentPatrolClip, 1);
     FIELD_PROPERTY(ARG_INT, Agent, coinDropCount);
@@ -3387,41 +3387,41 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentMemberGroupId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentProjectilePoolId));
     PROPERTY_1(ARG_FLOAT, LOAD_FIELD(Agent, startPhase));
-    FIELD_PROPERTY(ARG_FLOAT, Agent, pushTurnFraction);
+    FIELD_PROPERTY(ARG_FLOAT, Agent, hitTurnFraction);
     FIELD_PROPERTY(ARG_BOOL, Agent, fadesOut);
     PROPERTY_1(ARG_ENUM | ENUM_AGENT_STATE, GET_FIELD(Agent, state));
     FIELD_PROPERTY(ARG_BOOL, Agent, ignoresAttackGrace);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(IsAgentNearPathEnd));
     FIELD_PROPERTY(ARG_PAIR, Agent, tauntDelayRange);
-    FIELD_PROPERTY(ARG_BOOL, Agent, turnsToPush);
+    FIELD_PROPERTY(ARG_BOOL, Agent, facesHits);
     FIELD_PROPERTY(ARG_FLOAT, Agent, groundFriction);
-    FIELD_PROPERTY(ARG_BOOL, Agent, requestsBlocked);
+    FIELD_PROPERTY(ARG_BOOL, Agent, immuneToHits);
     FIELD_PROPERTY(ARG_BOOL, Agent, alignsToFloor);
 
     // CLASS_GUARD_SQUAD
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddGuardSquadMemberId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddGuardSquadSearchSpotId));
 
-    // CLASS_FLASHLIGHT_AGENT
+    // CLASS_FLASHLIGHT_GUARD
     FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, reachRadius);
     FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, reachHeight);
-    FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, closeRadius);
-    FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, closeHeight);
-    FIELD_PROPERTY(ARG_ID, FlashlightGuard, closeZoneId);
+    FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, sneakMusicRadius);
+    FIELD_PROPERTY(ARG_FLOAT, FlashlightGuard, sneakMusicHeight);
+    FIELD_PROPERTY(ARG_ID, FlashlightGuard, sneakMusicZoneId);
     PROPERTY_1(ARG_ID, LOAD_FIELD(FlashlightGuard, beamId));
     PROPERTY_1(ARG_OBJECT | CLASS_FLASHLIGHT_BEAM, GET_FIELD(FlashlightGuard, beam));
-    LOAD_CALL_PROPERTY(SetScriptFlashlightGuardLookId, 2);
+    LOAD_CALL_PROPERTY(SetScriptFlashlightGuardLookTargetId, 2);
     FIELD_PROPERTY(ARG_BOOL, FlashlightGuard, alwaysSees);
     FIELD_PROPERTY(ARG_BOOL, FlashlightGuard, blinded);
     FIELD_PROPERTY(ARG_ENUM | ENUM_FLASHLIGHT_SIGHT_FLAGS, FlashlightGuard, sightFlags);
-    FIELD_PROPERTY(ARG_ID, FlashlightGuard, binding.key);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddFlashlightGuardExcludedId));
+    FIELD_PROPERTY(ARG_ID, FlashlightGuard, clipBinding.key);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddFlashlightGuardSeeThroughId));
 
-    // CLASS_TURNING_COLLIDER
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(TurningCollider, probeDepth), DEFAULT_FLOAT(35.0f));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(ScaleTurningColliderRamp), LOAD_FUNCTION(ScaleTurningColliderRamp));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(TurningCollider, gravityScale), SET_FUNCTION(SetTurningColliderGravityScale),
-        LOAD_FUNCTION(SetTurningColliderGravityScale));
+    // CLASS_CHARACTER
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(Character, probeDepth), DEFAULT_FLOAT(35.0f));
+    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(ScaleCharacterRamp), LOAD_FUNCTION(ScaleCharacterRamp));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(Character, gravityScale), SET_FUNCTION(SetCharacterGravityScale),
+        LOAD_FUNCTION(SetCharacterGravityScale));
 
     // CLASS_EXPLOSIVE
     FIELD_PROPERTY(ARG_FLOAT, Explosive, blastRadius);
@@ -3591,11 +3591,11 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_ID, GET_FIELD(PatrolStop, groupId), LOAD_FIELD(PatrolStop, groupId));
     LOAD_CALL_PROPERTY(AddScriptPatrolStopWalkerTarget, 4);
 
-    // CLASS_CONE_AGENT
+    // CLASS_CONE_GUARD
     FIELD_PROPERTY(ARG_FLOAT, ConeGuard, leashDistance);
     FIELD_PROPERTY(ARG_FLOAT, ConeGuard, leashHeight);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(ConeGuard, zoneId));
-    PROPERTY_2(ARG_OBJECT | CLASS_ZONE_SHAPE, GET_FIELD(ConeGuard, zone), SET_FIELD(ConeGuard, zone));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(ConeGuard, leashZoneId));
+    PROPERTY_2(ARG_OBJECT | CLASS_ZONE_SHAPE, GET_FIELD(ConeGuard, leashZone), SET_FIELD(ConeGuard, leashZone));
     FIELD_PROPERTY(ARG_PAIR, ConeGuard, nearRange);
     FIELD_PROPERTY(ARG_PAIR, ConeGuard, farAngle);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ConeGuard, sightZoneId));
@@ -3626,7 +3626,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, CameraZone, limitEnabled);
     FIELD_PROPERTY(ARG_INT, CameraZone, controllerKindBase);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, updatesInAir);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_ZONE_AXIS_MODE, CameraZone, axisMode);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_ZONE_TURN_AXIS, CameraZone, axisMode);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, holdRampTime);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, holdSpeed);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, limitRampTime);
@@ -3662,10 +3662,10 @@ void RegisterObjectProperties()
         SET_FIELD(CarmelitaPerchZone, tuneObject));
 
     // CLASS_CARMELITA_ATTACK_PATTERN
-    FIELD_PROPERTY(ARG_ENUM | ENUM_ENTRY_PICK_MODE, CarmelitaAttackPattern, pickMode);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_ATTACK_PATTERN_PICK_MODE, CarmelitaAttackPattern, pickMode);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, launchInterval);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, flightTime);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_ATTACK_FOLLOWER_MODE, CarmelitaAttackPattern, followerMode);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_CARMELITA_SHOT_KIND, CarmelitaAttackPattern, followerMode);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, speedChangeFraction);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, endSpeedRatio);
     FIELD_PROPERTY(ARG_FLOAT, CarmelitaAttackPattern, launchAngle);
@@ -3843,12 +3843,12 @@ void RegisterObjectProperties()
 
     // CLASS_TURRET
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(Turret, stateWalker));
-    FIELD_PROPERTY(ARG_BOOL, Turret, useOwnRotation);
+    FIELD_PROPERTY(ARG_BOOL, Turret, alignsCamera);
     FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, Turret, cameraMode);
-    FIELD_PROPERTY(ARG_BOOL, Turret, lookFromKeptObject);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTurretLinkedId));
-    FIELD_PROPERTY(ARG_PAIR, Turret, pitchMin);
-    FIELD_PROPERTY(ARG_PAIR, Turret, yawMin);
+    FIELD_PROPERTY(ARG_BOOL, Turret, looksAtFramedObject);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTurretHighlightId));
+    FIELD_PROPERTY(ARG_PAIR, Turret, pitchRange);
+    FIELD_PROPERTY(ARG_PAIR, Turret, yawRange);
 
     // CLASS_VAULT
     FIELD_PROPERTY(ARG_INT, Vault, combination);
@@ -3894,37 +3894,37 @@ void RegisterObjectProperties()
     // CLASS_CHICKEN_AGENT
     FIELD_PROPERTY(ARG_INT, Chicken, gaugeValue);
 
-    // CLASS_PATH_FOLLOWER
-    FIELD_PROPERTY(ARG_FLOAT, PathFollower, frontWheelRadius);
-    FIELD_PROPERTY(ARG_FLOAT, PathFollower, rearWheelRadius);
-    FIELD_PROPERTY(ARG_FLOAT, PathFollower, maxSpeed);
-    FIELD_PROPERTY(ARG_FLOAT, PathFollower, sideLimit);
-    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(PathFollower, path),
-        SET_FUNCTION(SetPathFollowerPath));
-    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(PathFollower, sidePath),
-        SET_FUNCTION(SetPathFollowerSecondPath));
-    FIELD_PROPERTY(ARG_INT, PathFollower, lapCount);
-    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptPathFollowerEntry, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptPathFollowerActiveEntry, 5);
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT, GET_FIELD(PathFollower, pathGraph),
-        SET_FIELD(PathFollower, pathGraph));
-    PROPERTY_3(ARG_ENUM | ENUM_PATH_FOLLOWER_MODE, GET_FIELD(PathFollower, mode),
-        SET_FUNCTION(SetPathFollowerMode), LOAD_FUNCTION(SetPathFollowerMode));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ResetScriptPathFollower, 0);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_PATH_FOLLOWER_KIND, PathFollower, kind);
-    FIELD_PROPERTY(ARG_INT, PathFollower, lapCount);
-    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(PathFollower, firstEmitter),
-        SET_FIELD(PathFollower, firstEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(PathFollower, secondEmitter),
-        SET_FIELD(PathFollower, secondEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_EFFECT_SPAWNER, GET_FIELD(PathFollower, nitroEffect),
-        SET_FIELD(PathFollower, nitroEffect));
-    FIELD_PROPERTY(ARG_FLOAT, PathFollower, grip);
-    FIELD_PROPERTY(ARG_INT, PathFollower, nitros);
-    FIELD_PROPERTY(ARG_QUADRATIC, PathFollower, firstEnd);
-    FIELD_PROPERTY(ARG_PAIR, PathFollower, firstRange);
-    FIELD_PROPERTY(ARG_QUADRATIC, PathFollower, secondEnd);
-    FIELD_PROPERTY(ARG_PAIR, PathFollower, secondRange);
+    // CLASS_VEHICLE
+    FIELD_PROPERTY(ARG_FLOAT, Vehicle, frontWheelRadius);
+    FIELD_PROPERTY(ARG_FLOAT, Vehicle, rearWheelRadius);
+    FIELD_PROPERTY(ARG_FLOAT, Vehicle, maxSpeed);
+    FIELD_PROPERTY(ARG_FLOAT, Vehicle, sideLimit);
+    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Vehicle, path),
+        SET_FUNCTION(SetVehiclePath));
+    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Vehicle, racingLine),
+        SET_FUNCTION(SetVehicleRacingLine));
+    FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
+    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptVehicleLapMarker, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptVehicleZone, 5);
+    PROPERTY_2(ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT, GET_FIELD(Vehicle, pathGraph),
+        SET_FIELD(Vehicle, pathGraph));
+    PROPERTY_3(ARG_ENUM | ENUM_VEHICLE_MODE, GET_FIELD(Vehicle, mode),
+        SET_FUNCTION(SetVehicleMode), LOAD_FUNCTION(SetVehicleMode));
+    CALLABLE_PROPERTY(ARG_FUNCTION, ResetScriptVehicle, 0);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_VEHICLE_KIND, Vehicle, kind);
+    FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
+    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(Vehicle, spinEmitter),
+        SET_FIELD(Vehicle, spinEmitter));
+    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(Vehicle, skidEmitter),
+        SET_FIELD(Vehicle, skidEmitter));
+    PROPERTY_2(ARG_OBJECT | CLASS_EFFECT_SPAWNER, GET_FIELD(Vehicle, nitroEffect),
+        SET_FIELD(Vehicle, nitroEffect));
+    FIELD_PROPERTY(ARG_FLOAT, Vehicle, grip);
+    FIELD_PROPERTY(ARG_INT, Vehicle, nitros);
+    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, hardPace.curve);
+    FIELD_PROPERTY(ARG_PAIR, Vehicle, hardPace.range);
+    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, easyPace.curve);
+    FIELD_PROPERTY(ARG_PAIR, Vehicle, easyPace.range);
 
     // CLASS_ZONE_SHAPE
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointAgainstObjectShape, 1);
@@ -3949,7 +3949,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptRoboFalconPath, 2);
 
     // CLASS_TURRET_VAN
-    PROPERTY_2(ARG_ENUM | ENUM_TURRET_VAN_MODE, GET_FIELD(TurretVan, walkerMode), SET_FUNCTION(SetTurretVanMode));
+    PROPERTY_2(ARG_ENUM | ENUM_TURRET_VAN_MODE, GET_FIELD(TurretVan, turretMode), SET_FUNCTION(SetTurretVanMode));
 
     // CLASS_ENTRY_QUEUE
     CALL_PROPERTY(ResetScriptEntryQueue, 0);
