@@ -86,7 +86,7 @@ void CopyDart(Dart* self, Dart* src)
 void LoadDart(Dart* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->landEffect, self);
 }
 
 void HandleDartNotification(Dart* self, s32 kind, void* msg)
@@ -221,7 +221,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
         }
         if (lands) {
             PlaySoundEffect(DART_SOUND_LAND);
-            BaseObject* group = self->memberGroup;
+            BaseObject* group = self->landEffect;
             if (group) {
                 ObjectMessage message;
                 message.flags = SPAWN_MESSAGE_POINT;

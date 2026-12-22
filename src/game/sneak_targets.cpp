@@ -249,7 +249,8 @@ void InitBarrel(Barrel* self)
     self->maxHeightAbove = 300.0f;
 }
 
-// Loads the barrel and gives it a link record, whose first offset holds its pose on the player.
+// Loads the barrel and gives it a link record, whose inner rotation holds how it is turned to the player
+// while he is in it.
 void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);

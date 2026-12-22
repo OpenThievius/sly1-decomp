@@ -97,7 +97,7 @@ void LoadBee(Bee* self, BufferedStream* stream)
     u32 i;
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_beeLoadLinks), g_beeLoadLinks);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->hitEffect, self);
     for (i = 0; i < BEE_FLY_FRAME_CAPACITY; i++) {
         s32 id = i + BEE_FLY_FRAME_FIRST_ID;
         BaseObject* frame = FindDescendantById(self->world, id, self);
@@ -337,12 +337,12 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
         if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
             KnockCollider(self, event->strength, &event->pos, &event->velocity);
         }
-        if (self->memberGroup) {
+        if (self->hitEffect) {
             ObjectMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.point = event->pos;
             message.direction = event->velocity;
-            self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
+            self->hitEffect->desc->receiveMessage(self->hitEffect, &message);
         }
     }
     return 1;

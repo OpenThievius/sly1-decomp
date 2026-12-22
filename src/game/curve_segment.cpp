@@ -88,7 +88,8 @@ void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue
 
 // Evaluates a cubic Hermite segment of a value curve, time into a segment of the given duration. Writes the
 // value, the slope (scaled by rateScale) and the acceleration (by rateScale squared), each when given.
-void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue, f32 endSlope, f32* outValue, f32* outSlope, f32* outAccel)
+void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startSlope, f32 endValue,
+                            f32 endSlope, f32* outValue, f32* outSlope, f32* outAccel)
 {
     f32 u = time / duration;
     f32 v = 1.0f - u;
@@ -121,7 +122,8 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
 }
 
 // The same for a segment of points, from p0 (tangent m0) to p1 (tangent m1).
-void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* outPos, Vec4* outVel, Vec4* outAccel)
+void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0,
+                                  const Vec4* p1, const Vec4* m1, Vec4* outPos, Vec4* outVel, Vec4* outAccel)
 {
     Vec4 chord;
     f32 u = time / duration;
@@ -138,14 +140,16 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
     }
     if (outVel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
-        Vu0::Q(*outVel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)),
-                               Vu0::Q(*m1), Vu0::Scalar(u * (-2.0f + u * 3.0f)));
+        Vu0::Q(*outVel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration),
+                                        Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)), Vu0::Q(*m1),
+                                        Vu0::Scalar(u * (-2.0f + u * 3.0f)));
         Vu0::Q(*outVel) = Vu0::MulX(Vu0::Q(*outVel), Vu0::Scalar(rateScale));
     }
     if (outAccel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
-        Vu0::Q(*outAccel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f),
-                               Vu0::Q(*m1), Vu0::Scalar(u * 6.0f - 2.0f));
+        Vu0::Q(*outAccel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration),
+                                          Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f), Vu0::Q(*m1),
+                                          Vu0::Scalar(u * 6.0f - 2.0f));
         Vu0::Q(*outAccel) = Vu0::MulX(Vu0::Q(*outAccel), Vu0::Scalar(rateScale * rateScale / duration));
     }
 }
@@ -166,7 +170,8 @@ static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 // time into a blend of the given duration: the rotation, and its angular velocity scaled by rateScale, each
 // when given; no angular acceleration is worked out. Each end is turned about its own spin axis by its
 // tangent's Hermite weight, and then the turn left between the two is taken by the end's weight.
-void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin, Vec4* outSpinAccel)
+void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to,
+                            const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin, Vec4* outSpinAccel)
 {
     f32 u = time / duration;
     f32 v = 1.0f - u;
@@ -205,8 +210,9 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         f32 betweenWeight = angle * u * (6.0f - u * 6.0f) / duration;
         f32 fromSpinWeight = 1.0f - u * (4.0f - u * 3.0f);
         f32 toSpinWeight = u * (-2.0f + u * 3.0f);
-        Vu0::Q(*outSpin) = Vu0::MulXSum3(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(betweenWeight), Vu0::Vec::Of(*fromSpin), Vu0::Vec::Scalar(fromSpinWeight),
-                                      Vu0::Vec::Of(*toSpin), Vu0::Vec::Scalar(toSpinWeight)).q;
+        Vu0::Q(*outSpin) = Vu0::MulXSum3(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(betweenWeight),
+                                         Vu0::Vec::Of(*fromSpin), Vu0::Vec::Scalar(fromSpinWeight),
+                                         Vu0::Vec::Of(*toSpin), Vu0::Vec::Scalar(toSpinWeight)).q;
         Vu0::Q(*outSpin) = Vu0::MulX(Vu0::Vec::Of(*outSpin), Vu0::Vec::Scalar(rateScale)).q;
     }
 }
@@ -254,16 +260,20 @@ void FindShortestHermiteDuration(s32 segmentCount, ...)
         for (s32 test = 0; test < FORBIDDEN_WINDOWS_PER_SEGMENT; test++) {
             switch (test) {
             case 0:
-                count = SolveQuadratic(limit, segment[1] * 4.0f + segment[3] * 2.0f, segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(limit, segment[1] * 4.0f + segment[3] * 2.0f,
+                                       segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
                 break;
             case 1:
-                count = SolveQuadratic(-limit, segment[1] * 4.0f + segment[3] * 2.0f, segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(-limit, segment[1] * 4.0f + segment[3] * 2.0f,
+                                       segment[0] * 6.0f - segment[2] * 6.0f, windowEnd);
                 break;
             case 2:
-                count = SolveQuadratic(limit, segment[1] * -2.0f - segment[3] * 4.0f, segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(limit, segment[1] * -2.0f - segment[3] * 4.0f,
+                                       segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
                 break;
             case 3:
-                count = SolveQuadratic(-limit, segment[1] * -2.0f - segment[3] * 4.0f, segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
+                count = SolveQuadratic(-limit, segment[1] * -2.0f - segment[3] * 4.0f,
+                                       segment[0] * -6.0f + segment[2] * 6.0f, windowEnd);
                 break;
             }
             if (count == 2) {
@@ -282,11 +292,13 @@ void FindShortestHermiteDuration(s32 segmentCount, ...)
     f32 shortest = F32_MAX;
     for (s32 cursor = -1; cursor < count; cursor += 2) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];
-        if (shortest < candidate)
+        if (shortest < candidate) {
             continue;
+        }
         for (s32 window = 0; window < count; window += 2) {
-            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
+            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f) {
                 goto next;
+            }
         }
         shortest = candidate;
     next:;

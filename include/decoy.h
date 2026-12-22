@@ -7,12 +7,12 @@
 
 #include "collider.h"
 
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect; // transform_object.h
 
 struct Decoy : Collider {
     s32 hitsLeft;
     BodyContact* contacts;  // what touched it this frame
-    TriggeredEffect* spentListener; // told when it goes away
+    TriggeredEffect* spentEffect; // goes off when the decoy goes away
 };
 
 typedef char check_Decoy[sizeof(Decoy) == 0x560 ? 1 : -1];

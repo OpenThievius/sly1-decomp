@@ -52,7 +52,7 @@ struct Explosive : Collider {
     f32 maxMass;            // an object as heavy as this is not pushed
     s32 debrisCount;
     Collider* debris[EXPLOSIVE_DEBRIS_CAPACITY]; // its children the blast scatters
-    TriggeredEffect* memberGroup; // the effects of the blast
+    TriggeredEffect* blastEffect; // the effects of the blast
     f32 blastStrength;      // their scale
     PaddedQuadratic debrisSpeedCurve; // the debris's top speed and spin by the blast radius
     ValueRange debrisSpeedRange;

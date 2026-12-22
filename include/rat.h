@@ -39,7 +39,7 @@ struct Rat : Collider {
     PlacedObject* idleObject; // what it shows idle
     f32 wanderFrameDistance; // how far it moves wandering before the next frame
     f32 fleeFrameDistance;  // the same fleeing
-    TriggeredEffect* memberGroup; // the effects of its being caught
+    TriggeredEffect* catchEffect; // the effects of its being caught
     AimSpot* aimSpot;       // where Sly's attacks aim at it; out of the world while it hides
     ListLink ratLink;       // its link in World::rats
     f32 idleTimeMin;        // the seconds it idles

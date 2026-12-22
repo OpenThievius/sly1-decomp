@@ -29,7 +29,7 @@ struct TreasureChest : Collider {
     s32 hitLimit;           // the hits that break it open: 8 at set-up, 4 in the level
     f32 recoverDelay;       // how long after a hit it forgets it, 1 s at set-up
     f32 hitInterval;        // how long after a hit it takes no other, 0.2 s at set-up
-    TriggeredEffect* memberGroup; // the effects of its breaking open
+    TriggeredEffect* breakEffect; // the effects of its breaking open
     EffectSpawner* bubbleSpawner; // the bubbles it trails while it sinks
     ParticleRange bubbleRate; // the spawner's rate as loaded
     PaddedQuadratic bubbleRateCurve; // the share of that rate by the fall speed

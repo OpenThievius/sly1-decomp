@@ -111,7 +111,8 @@ void InterpolatePolyline(f32 key, s32 count, Vec4* points, f32* keys, s32 wrap, 
     s32 segment = FindPathCurveSegment(key, count, keys, wrap, &offset, &span);
     f32 fraction = offset / span;
     if (outPos) {
-        Vu0::Q(*outPos) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction), Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
+        Vu0::Q(*outPos) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction),
+                                       Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
     }
     if (outDir) {
         Vu0::Vec delta = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
@@ -132,7 +133,8 @@ static inline f32 NormalizeInPlace(Vec4& v)
 
 // The point of a polyline nearest pos: its segment, the fraction along it, the point and the unit
 // direction, each when given. An anchor constrains the differences the distances are measured from.
-void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, Vec4* outPoint,
+                                Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 best = -1;
     f32 bestFraction = -1.0f;
@@ -171,7 +173,8 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
         *outFraction = bestFraction;
     }
     if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[best]), Vu0::Scalar(1.0f - bestFraction), Vu0::Q(points[best + 1]), Vu0::Scalar(bestFraction));
+        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[best]), Vu0::Scalar(1.0f - bestFraction),
+                                         Vu0::Q(points[best + 1]), Vu0::Scalar(bestFraction));
     }
     if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best]));
@@ -182,7 +185,8 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
 
 // The same, walking from segment start backward or forward (round the ends when wrap is set) until pos no
 // longer lies beyond the segment.
-void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, s32 start,
+                                  s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 segment = start;
     s32 steppedBack = 0;
@@ -243,7 +247,8 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
         *outFraction = fraction;
     }
     if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction), Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
+        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction),
+                                         Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
     }
     if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
@@ -359,7 +364,8 @@ f32 MeasurePathCurveDistanceToSegment(void* context, f32 time)
 
 // The point of a curve nearest the segment from segStart to segEnd, by a local search from startTime: its
 // position, direction, time and arc length, each when given.
-void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength, f32 startTime)
+void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec4* outPos, Vec4* outDir,
+                                      f32* outTime, f32* outLength, f32 startTime)
 {
     NearestToSegmentQuery query;
     f32 nearestTime;
@@ -369,7 +375,8 @@ void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* seg
     query.segEnd = segEnd;
     f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
-    FindLocalMinimum(MeasurePathCurveDistanceToSegment, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
+    FindLocalMinimum(MeasurePathCurveDistanceToSegment, &query, startTime,
+                     (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
                      self->wrap ? -F32_MAX : firstTime, self->wrap ? F32_MAX : self->times[self->count - 1],
                      &nearestTime, NULL);
     if ((outPos || outDir) && self->vt->sampleAtTime) {
@@ -471,7 +478,8 @@ void FillPolylineLengths(PathCurve* self)
 }
 
 // The point of the curve nearest pos (FindNearestPolylineSegment), with its time and arc length.
-void FindPolylineNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindPolylineNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir,
+                              f32* outTime, f32* outLength)
 {
     s32 segment;
     f32 fraction;
@@ -485,7 +493,8 @@ void FindPolylineNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anch
 }
 
 // The point of the curve nearest pos, looking outward from the segment that holds a time.
-void FindPolylineNearestPointNearTime(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindPolylineNearestPointNearTime(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor,
+                                      Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     s32 start = FindPathCurveSegment(time, self->count, self->times, self->wrap, NULL, NULL);
     s32 segment;
@@ -500,7 +509,8 @@ void FindPolylineNearestPointNearTime(PathCurve* self, Vec4* pos, f32 time, Vect
 }
 
 // The same from the segment that holds an arc length.
-void FindPolylineNearestPointNearLength(PathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindPolylineNearestPointNearLength(PathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor,
+                                        Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     s32 start = FindPathCurveSegment(length, self->count, self->lengths, self->wrap, NULL, NULL);
     s32 segment;
@@ -550,7 +560,9 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
     if (segment != self->sampledSegment) {
         f32 duration = self->times[segment + 1] - self->times[segment];
         const Vec4* points = self->points;
-        SampleHermiteSegment(duration, &points[segment], &self->outTan[segment], &points[segment + 1], &self->inTan[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, 0.0f, duration);
+        SampleHermiteSegment(duration, &points[segment], &self->outTan[segment], &points[segment + 1],
+                             &self->inTan[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, 0.0f,
+                             duration);
         MeasurePolylineLength(SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, self->sampleLengths);
         self->sampledSegment = segment;
     }
@@ -563,7 +575,8 @@ void SampleSplineAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir)
     f32 duration;
     s32 segment = FindPathCurveSegmentByTime(self, time, &offset, &duration);
     const Vec4* points = self->points;
-    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &self->outTan[segment], &points[segment + 1], &self->inTan[segment + 1], pos, dir, NULL);
+    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &self->outTan[segment],
+                                 &points[segment + 1], &self->inTan[segment + 1], pos, dir, NULL);
     if (dir) {
         Vu0::Q(*dir) = Vu0::NormalizeOr(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
     }
@@ -652,7 +665,8 @@ void FillSplineLengths(SplinePathCurve* self)
 }
 
 // The point of the spline nearest pos: a local search in time from the nearest key.
-void FindSplineNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindSplineNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos,
+                            Vec4* outDir, f32* outTime, f32* outLength)
 {
     Vec4 diff;
     s32 best = -1;
@@ -678,7 +692,8 @@ void FindSplineNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* 
 
 // The point of the spline nearest pos by a local search from startTime: its position, direction, time and
 // arc length, each when given.
-void FindSplineNearestPointNearTime(SplinePathCurve* self, Vec4* pos, f32 startTime, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindSplineNearestPointNearTime(SplinePathCurve* self, Vec4* pos, f32 startTime, VectorConstraint* anchor,
+                                    Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     NearestToPointQuery query;
     f32 nearestTime;
@@ -688,7 +703,8 @@ void FindSplineNearestPointNearTime(SplinePathCurve* self, Vec4* pos, f32 startT
     query.anchor = anchor;
     f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
-    FindLocalMinimum(MeasurePathCurveDistanceToPoint, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
+    FindLocalMinimum(MeasurePathCurveDistanceToPoint, &query, startTime,
+                     (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
                      self->wrap ? -F32_MAX : firstTime, self->wrap ? F32_MAX : self->times[self->count - 1],
                      &nearestTime, NULL);
     if ((outPos || outDir) && self->vt->sampleAtTime) {
@@ -703,7 +719,8 @@ void FindSplineNearestPointNearTime(SplinePathCurve* self, Vec4* pos, f32 startT
 }
 
 // The same from an arc length.
-void FindSplineNearestPointNearLength(SplinePathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
+void FindSplineNearestPointNearLength(SplinePathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor,
+                                      Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     f32 time = self->vt->timeAtLength(self, length);
     if (self->vt->findNearestNearTime) {

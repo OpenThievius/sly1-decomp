@@ -72,7 +72,7 @@ BaseObject* GetAgentStateClip(Agent* self, s32 state);
 void AddAgentHitClip(Agent* self, s32 attackMask, s32 id);
 Animation* ResolveAgentClip(Agent* self, s32 id);
 void ResolveAgentClips(Agent* self);
-void SetAgentMemberGroupId(Agent* self, s32 id);
+void SetAgentHitEffectId(Agent* self, s32 id);
 void SetAgentProjectilePoolId(Agent* self, s32 id);
 void SetAgentStateShapeId(Agent* self, s32 state, s32 id);
 void ResolveAgentStateShapes(Agent* self);

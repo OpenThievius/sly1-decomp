@@ -1311,7 +1311,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_crabLinks), g_crabLinks);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->hitEffect, self);
 }
 
 // Copies all but the list link.
@@ -1573,15 +1573,15 @@ void SetCrabState(Crab* self, s32 state)
 }
 
 // Sets off an object's effects where a shot hit it, thrown along the shot and up.
-static inline void SpawnHitEffects(TriggeredEffect* memberGroup, const ObjectEvent* ev, const f32& lift)
+static inline void SpawnHitEffects(TriggeredEffect* effect, const ObjectEvent* ev, const f32& lift)
 {
-    if (memberGroup) {
+    if (effect) {
         ObjectMessage message;
         message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         message.direction = ev->velocity;
         message.point = ev->pos;
         message.direction.z += lift;
-        memberGroup->desc->receiveMessage(memberGroup, &message);
+        effect->desc->receiveMessage(effect, &message);
     }
 }
 
@@ -1609,7 +1609,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         }
         if (self->state == CRAB_HIT) {
-            SpawnHitEffects(self->memberGroup, ev, 3000.0f);
+            SpawnHitEffects(self->hitEffect, ev, 3000.0f);
             PlayChestHuntSound(SOUND_CRAB_HIT, &ev->pos, 12000.0f, 8000.0f);
         }
     }
@@ -1644,7 +1644,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestLoadLinks), g_treasureChestLoadLinks);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->breakEffect, self);
 }
 
 // Copies all but the list link.
@@ -1719,7 +1719,7 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             hits++;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
-                SpawnHitEffects(self->memberGroup, ev, 1000.0f);
+                SpawnHitEffects(self->breakEffect, ev, 1000.0f);
                 PlayChestHuntSound(SOUND_TREASURE_CHEST_BROKEN, &ev->pos, 12000.0f, 8000.0f);
             } else {
                 SetTreasureChestState(self, hits);
@@ -1849,7 +1849,7 @@ void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_chestHuntKeyHolderLinks), g_chestHuntKeyHolderLinks);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->openEffect, self);
 }
 
 void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
@@ -1915,13 +1915,13 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
     self->stateTime = g_gameClock.time;
     switch (state) {
     case KEY_HOLDER_OPENING: {
-        TriggeredEffect* memberGroup = self->memberGroup;
+        TriggeredEffect* effect = self->openEffect;
         animation = self->openAnimation;
-        if (memberGroup) {
+        if (effect) {
             ObjectMessage message;
             message.flags = SPAWN_MESSAGE_POINT;
             message.point = self->worldPos;
-            memberGroup->desc->receiveMessage(memberGroup, &message);
+            effect->desc->receiveMessage(effect, &message);
         }
         break;
     }

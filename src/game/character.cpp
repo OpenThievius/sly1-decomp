@@ -59,7 +59,7 @@ ObjectLink g_characterLinks[] = {
     { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x38, offsetof(Character, leftAnkle) },
     { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, rightAnkle) }
 };
-f32 g_characterPushFactor = 0.5f;
+f32 g_characterBuoyancyFactor = 0.5f;
 Vec4 g_characterHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 RampProfileHead g_characterRestRamp = { 3000.0f, 0.0f, 2.0f };
 RampProfileHead g_characterSinkRamp = { 3000.0f, 0.0f, 0.25f };
@@ -76,7 +76,7 @@ void InitCharacter(Character* self)
 {
     InitControllable(self);
     self->gravityScale = 1.0f;
-    self->buoyancyFactor = g_characterPushFactor;
+    self->buoyancyFactor = g_characterBuoyancyFactor;
     ScaleCharacterRamp(self, 1.0f);
     self->headingWeightCurve = g_characterHeadingWeightCurve;
     self->restRamp = g_characterRestRamp;
@@ -99,8 +99,8 @@ void StartCharacter(Character* self)
     } else {
         self->rightFoot = self->rightAnkle;
     }
-    Mat3* heading = &self->headingMatrix;
-    *heading = g_identityMatrix;
+    Mat3* headingMatrix = &self->headingMatrix;
+    *headingMatrix = g_identityMatrix;
 }
 
 // Whether the arms' chains keep the hands within their reach (SolveTwoBoneChain pulls a hand back when
@@ -200,7 +200,9 @@ void PlaceFootAtProbeHit(Character*, PlacedObject* pivot, PlacedObject* foot, Fo
             u128 distance = Vu0::LoadX(probe->distance);
             Vu0::Set(vel, distance);
             Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
-            Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.point[0]), Vu0::Q(probe->footEnd))), Vu0::Q(dir));
+            Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos),
+                                            Vu0::Sub(Vu0::Q(probe->span.point[0]), Vu0::Q(probe->footEnd))),
+                                   Vu0::Q(dir));
             TransformPointBetweenFrames(NULL, foot->parent, &pos, &pos);
             foot->descriptor()->setPosition(foot, &pos);
             // Cancel the motion into the surface
@@ -248,7 +250,8 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
     }
     if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->firstStep, 1.0f) > 0.5f) {
         volume = cues->firstVolume;
-    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->secondStep, 1.0f) > 0.5f) {
+    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f
+               && WrapModulo(oldPhase - cues->secondStep, 1.0f) > 0.5f) {
         volume = cues->secondVolume;
     } else {
         return;
@@ -275,7 +278,8 @@ void TrackTargetShapeVertexVelocities(Character* self)
             Vec4 world;
             Vu0::Q(world) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*src)));
             for (s32 axis = 0; axis < 3; axis++) {
-                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt, &g_characterShapeRamp, NULL);
+                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt,
+                                                       &g_characterShapeRamp, NULL);
                 (&dst->x)[axis] = (approached - (&cur->x)[axis]) / g_gameClock.dt;
             }
             src++;
@@ -333,10 +337,14 @@ void UpdateCharacter(Character* self, f32 dt)
 }
 
 // Contacts push a character but do not spin it.
-s32 GetCharacterContactAnchorMode(Character* self) { return ANCHOR_LOCKED; }
+s32 GetCharacterContactAnchorMode(Character* self)
+{
+    return ANCHOR_LOCKED;
+}
 
 // Responds to a contact with the angular anchor in the mode its class asks for.
-void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
+void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 end,
+                                     ActiveSetItem* item, ImpulseRow* rows)
 {
     s32 old = self->angularAnchor.mode;
     self->angularAnchor.mode = self->descriptor()->getContactAnchorMode(self);
@@ -378,7 +386,7 @@ void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 mode)
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
             lowest = i;
-            self->lowestVertex = (self->meshCopy.verts + i);
+            self->lowestVertex = self->meshCopy.verts + i;
         }
     }
 }
@@ -479,11 +487,7 @@ void RecomputeCharacterFrame(Character* self)
     RecomputeColliderFrame(self);
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 offset = fabsf(WrapAngle(self->heading - facing));
-    ValueRange* range = &g_unitRange;
-    Vec4* curve = &self->headingWeightCurve;
-    f32 weight = self->headingWeightCurve.x + offset * (curve->y + offset * curve->z);
-    weight = range->Limit(weight);
-    self->headingWeight = weight;
+    self->headingWeight = g_unitRange.Limit(EvaluateQuadratic(&self->headingWeightCurve.x, offset));
 }
 
 // Removes from v its part along the unit vector n.
@@ -540,7 +544,12 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
     push += ClampToMagnitude(restSpeed - push, g_gameClock.dt * (sinkRamp.maxSpeed - sinkRamp.endSpeed) / sinkRamp.rampTime);
 apply:
     ContactEnd* end = &contact->end[side];
-    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->headingWeight), RemoveAlong(Vu0::RotateVecRows(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
+    Vu0::Q(end->velocity) =
+        Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
+                                 Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->headingWeight),
+                                 RemoveAlong(Vu0::RotateVecRows(self->headingMatrix,
+                                                                Vu0::Vec::Of(self->headingVelocity).q),
+                                             Vu0::Vec::Of(contact->normal).q));
 }
 
 // Finds the ground among the character's contacts, the highest if there are several, and leaves the
@@ -566,7 +575,8 @@ void CollectCharacterContacts(Character* self)
                     bestHeight = height;
                     self->groundContactTime = g_gameClock.time;
                     self->groundContactPoint = contact->end[1 - j].point;
-                    Vu0::Q(self->groundContactNormal) = Vu0::MulX(Vu0::Q(contact->normal), Vu0::LoadScalar(g_contactSideSigns[j]));
+                    Vu0::Q(self->groundContactNormal) = Vu0::MulX(Vu0::Q(contact->normal),
+                                                                  Vu0::LoadScalar(g_contactSideSigns[j]));
                     self->groundContactPart = contact->end[1 - j].part;
                     best = contact;
                 }
@@ -616,12 +626,14 @@ void CollectCharacterContacts(Character* self)
                         Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
                         sideNormal.z = 0.0f;
                         Vu0::Q(sideNormal) = NormalizeOrElse(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
-                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point), Vu0::Vec::Of(contact->end[1 - j].point)).q;
+                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point),
+                                                      Vu0::Vec::Of(contact->end[1 - j].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
                         f32 depth = Vu0::ToFloat(dot);
                         Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - j].point), Vu0::Vec::Of(sideNormal),
                                                  Vu0::Vec::Scalar(depth));
-                        CreatePooledContact(self, contact->end[1 - j].part, &sidePoint, &sideNormal, depth, CONTACT_KIND_CHARACTER_SIDE, NULL, NULL, &contact->next);
+                        CreatePooledContact(self, contact->end[1 - j].part, &sidePoint, &sideNormal, depth,
+                                            CONTACT_KIND_CHARACTER_SIDE, NULL, NULL, &contact->next);
                     }
                 }
             }
@@ -660,7 +672,8 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
             switch (span.spanKind) {
             case SPAN_KIND_TREE: {
                 f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
-                CreatePooledContact(self, obj, self->probeVertex, &span.normal[0], depth, CONTACT_KIND_VERTEX_FACE, self->probeVertex, span.entryFace, contacts);
+                CreatePooledContact(self, obj, self->probeVertex, &span.normal[0], depth,
+                                    CONTACT_KIND_VERTEX_FACE, self->probeVertex, span.entryFace, contacts);
                 break;
             }
             // A sphere: the sphere against the probe vertex, so the normal flips
@@ -670,7 +683,8 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
                 Vu0::Q(span.normal[0]) = Vu0::MulX(Vu0::Q(span.normal[0]), Vu0::Q(minusOne));
                 f32 flipped = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
                 flipped = -flipped;
-                CreatePooledContact(obj, self, self->probeVertex, &span.normal[0], flipped, CONTACT_KIND_SPHERE_VERTEX, NULL, self->probeVertex, contacts);
+                CreatePooledContact(obj, self, self->probeVertex, &span.normal[0], flipped,
+                                    CONTACT_KIND_SPHERE_VERTEX, NULL, self->probeVertex, contacts);
                 break;
             }
             }
@@ -699,8 +713,7 @@ void GetCharacterPose(Character* self, Mat3* rot, Vec4* spin, f32 dt)
     Vu0::Q(*spin) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(turnRate));
 }
 
-// Resets the turn ramp (turnRamp) from its defaults and scales it by
-// scale (the ramp time by 1/sqrt(scale)).
+// Sets the turn ramp to its defaults with the speeds scaled by scale, and the ramp time by 1 / sqrt(scale).
 void ScaleCharacterRamp(Character* self, f32 scale)
 {
     self->turnRamp = g_characterTurnRampDefaults;
@@ -709,8 +722,8 @@ void ScaleCharacterRamp(Character* self, f32 scale)
     self->turnRamp.rampTime *= 1.0f / Fpu::Sqrt(scale);
 }
 
-// Sets the gravity scale (at least 0.1), multiplying the collider's gravity vector by the change
-// and dividing its mass by it, so its weight (mass times gravity) stays the same.
+// Sets the gravity scale (at least CHARACTER_MIN_GRAVITY_SCALE), multiplying the collider's gravity by the
+// change and dividing its mass by it, so that its weight (mass times gravity) stays the same.
 void SetCharacterGravityScale(Character* self, f32 scale)
 {
     f32 clamped = CHARACTER_MIN_GRAVITY_SCALE;

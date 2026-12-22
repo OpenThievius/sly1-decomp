@@ -121,9 +121,8 @@
 #include "level_data_ids.h"
 #include "sound_level.h"
 
-// The effects that fly between Sly and the padlocks of a key lock: how far each at least counts as
+// The keys that fly between Sly and the padlocks of a key lock: how far each at least counts as
 // flying, and how fast it flies out and back, in units a second.
-#define KEY_EFFECT_KIND 0x1A
 #define KEY_EFFECT_MIN_DISTANCE 300.0f
 #define KEY_EFFECT_OUT_SPEED 1800.0f
 #define KEY_EFFECT_BACK_SPEED 600.0f
@@ -292,8 +291,8 @@ ObjectLink g_playerCharacterLinks[] = {
     { OBJECT_LINK_OPTIONAL, 0x182, offsetof(Player, splashEmitters[5].emitter) },
     { OBJECT_LINK_OPTIONAL, 0x183, offsetof(Player, splashEmitters[6].emitter) },
     { OBJECT_LINK_OPTIONAL, 0x184, offsetof(Player, splashEmitters[7].emitter) },
-    { OBJECT_LINK_OPTIONAL, 0x185, offsetof(Player, landingListener) },
-    { OBJECT_LINK_OPTIONAL, 0x186, offsetof(Player, perchLandingListener) },
+    { OBJECT_LINK_OPTIONAL, 0x185, offsetof(Player, landingEffect) },
+    { OBJECT_LINK_OPTIONAL, 0x186, offsetof(Player, perchLandingEffect) },
     { OBJECT_LINK_OPTIONAL, 0x18B, offsetof(Player, invisibilityObject) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Player, charmLossObject) },
     { OBJECT_LINK_OPTIONAL, 0x11B, offsetof(Player, railLeanClips[RAIL_LEAN_RIGHT].clip) },
@@ -452,7 +451,7 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_playerCharacterLinks), g_playerCharacterLinks);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->unusedEffect, self);
     self->jumpPressTime = -1.0f;
     self->squarePressTime = -1.0f;
     g_player = self;
@@ -495,7 +494,8 @@ void StartPlayer(Player* self)
     CreateGaitBlend(self, self->railClips, &self->railBlend);
     self->collector.pickupReachObject = self;
     self->collector.keyAnimation = self->subStateAnims[PLAYER_SUBSTATE_KEY_COLLECTED];
-    LayerSumPoseSource* sumSource = (LayerSumPoseSource*)CreatePoseSource(self->world, self->bodyRoot, &g_layerSumPoseSourceMethods);
+    LayerSumPoseSource* sumSource = (LayerSumPoseSource*)CreatePoseSource(self->world, self->bodyRoot,
+                                                                          &g_layerSumPoseSourceMethods);
     sumSource->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
     sumSource->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     sumSource->key = PLAYER_POSE_ORDER_BODY_SUM;
@@ -512,23 +512,28 @@ void StartPlayer(Player* self)
     InsertPoseSource(self->bodyRoot, self->bodyPoseSource);
     // The cane's trail reaches as far past its tip as the cane catches things.
     self->trail.target = self->cane;
-    self->trail.batchMode = FindMaterial(CANE_TRAIL_RECORD);
+    self->trail.material = FindMaterial(CANE_TRAIL_RECORD);
     self->trail.edgeAlphaScale = 0.5f;
     self->trail.speedAlphaCurve = g_caneTrailSpeedAlphaCurve;
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
     self->trail.edgeCount = 2;
     TransformPointBetweenFrames(NULL, self->cane, &self->caneTip->worldPos, &self->trail.edgeOffsets[0]);
     f32 length = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
-    Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((length + self->boundsRadius) / length));
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->forehandClips, 0, NULL, NULL, &self->forehandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->backhandClips, 0, NULL, NULL, &self->backhandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingForehandClips, 0, NULL, NULL, &self->standingForehandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingBackhandClips, 0, NULL, NULL, &self->standingBackhandBlend);
+    Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]),
+                                                   Vu0::Scalar((length + self->boundsRadius) / length));
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->forehandClips, 0,
+                                NULL, NULL, &self->forehandBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->backhandClips, 0,
+                                NULL, NULL, &self->backhandBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingForehandClips,
+                                0, NULL, NULL, &self->standingForehandBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingBackhandClips,
+                                0, NULL, NULL, &self->standingBackhandBlend);
     if (self->shadowCaster) {
         self->shadowCaster->desc->addToParent(self->shadowCaster);
         BuildShadowPackets(self->shadowCaster, self->projector);
     }
-    self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
+    self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, OBJECT_ID_NONE);
     ResetPlayerCameraZone(self);
     CreateStrafeBlend(self, self->strafeClips, &self->strafeBlend);
     ResolvePlayerRingAnchors(self);
@@ -546,7 +551,8 @@ void StartPlayer(Player* self)
         volume->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
         // The electric roll's volume does not turn with the ball.
         if (!self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord) {
-            self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
+            self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord =
+                (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->flags |= LINK_FOLLOW_ROTATION;
         self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->followed = NULL;
@@ -564,7 +570,8 @@ void StartPlayer(Player* self)
     InsertPoseSource(self->cane, self->hookCanePose);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;
     self->flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT, self->railLeanClips, 0, NULL, NULL, &self->railLeanBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT, self->railLeanClips, 0, NULL,
+                                NULL, &self->railLeanBlend);
     self->railLeanClips[RAIL_LEAN_CENTER].weight = 1.0f;
     if (self->railLeanBlend) {
         SetBlendItemWeights(self->railLeanBlend, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT, self->railLeanClips);
@@ -866,7 +873,9 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
         if (self->descriptor()->isGroundContact(self, contact, side)) {
             ResolveCharacterGroundContact(self, contact, side);
         } else if (end->part == self) {
-            Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
+            Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity),
+                                             Vu0::Cross(Vu0::Q(self->angularVelocity),
+                                                        Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
         }
     }
 }
@@ -944,7 +953,8 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
         ObjectNotice* notice = (ObjectNotice*)arg;
         AnimationPlayer* animPlayer = notice->player;
-        if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer && (!self->stateWalker || animPlayer != self->stateWalker->animationPlayer)) {
+        if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer
+            && (!self->stateWalker || animPlayer != self->stateWalker->animationPlayer)) {
             break;
         }
         switch (notice->code) {
@@ -984,20 +994,22 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             self->poseOffset.z = 0.0f;
             break;
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
-            // An effect flies from Sly to each padlock that a found key opens.
+            // A key flies from Sly to each padlock that it opens.
             f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - notice->time;
             self->collector.effectCount = 0;
             s32 keyCount = MinInt(self->keyLock->padlockCount, g_currentEpisode->keysFound);
             for (s32 i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
-                Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
+                Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
                 self->collector.effects[self->collector.effectCount++] = keyEffect;
                 if (keyEffect) {
-                    keyEffect->vt->init(keyEffect, (u8*)&self->collector.trailSources[0]->worldPos, g_keyEffectScale, NULL);
+                    keyEffect->vt->init(keyEffect, &self->collector.trailSources[0]->worldPos, g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
-                    PlacedObject* key = padlock->keyTarget;
-                    f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(key->worldPos), Vu0::Q(self->collector.trailSources[0]->worldPos))));
-                    keyEffect->object = key;
+                    PlacedObject* target = padlock->keyTarget;
+                    f32 distance =
+                        Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(target->worldPos),
+                                                          Vu0::Q(self->collector.trailSources[0]->worldPos))));
+                    keyEffect->object = target;
                     distance = MaxF(KEY_EFFECT_MIN_DISTANCE, distance);
                     keyEffect->life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_OUT_SPEED));
                     keyEffect->acceleration = g_currentWorld->gravity;
@@ -1049,7 +1061,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
             }
 #endif
-            // The effects fly back to Sly, all to arrive at the same time.
+            // The keys fly back to Sly, all to arrive at the same time.
             AnimEvent* returnEnd = FindAnimationMarkerEvent(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_RETURN_END);
             if (!returnEnd) {
                 break;
@@ -1059,13 +1071,15 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             s32 keyCount = MinInt(self->keyLock->padlockCount, g_currentEpisode->keysFound);
             for (i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
-                Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
+                Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
                 self->collector.effects[self->collector.effectCount++] = keyEffect;
                 if (keyEffect) {
                     f32 minDistance = KEY_EFFECT_MIN_DISTANCE;
-                    keyEffect->vt->init(keyEffect, (u8*)&padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
+                    keyEffect->vt->init(keyEffect, &padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
-                    f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(padlock->keyTarget->worldPos), Vu0::Q(self->collector.trailSources[0]->worldPos))));
+                    f32 distance =
+                        Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(padlock->keyTarget->worldPos),
+                                                          Vu0::Q(self->collector.trailSources[0]->worldPos))));
                     keyEffect->object = self->collector.trailSources[0];
                     distance = MaxF(minDistance, distance);
                     f32 life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_BACK_SPEED));
@@ -1184,7 +1198,9 @@ static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f
 void PosePlayerBody(Player* self)
 {
     s32 mode;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (self->caneMode == PLAYER_CANE_MODE_FOREHAND || self->caneMode == PLAYER_CANE_MODE_BACKHAND)) {
+    if (self->state == PLAYER_STATE_CONTEXT
+        && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE
+        && (self->caneMode == PLAYER_CANE_MODE_FOREHAND || self->caneMode == PLAYER_CANE_MODE_BACKHAND)) {
         const Vec4* angles;
         mode = POSE_SOURCE_MODE_SNAP;
         if (self->rail->slides) {
@@ -1197,7 +1213,10 @@ void PosePlayerBody(Player* self)
             Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(self->leftFootOffset->pos), Vu0::Q(self->rightFootOffset->pos));
             f32 angle = g_railWalkAttackTiltScale * ArctangentOfRatio(footDelta.z, g_railWalkFootSpan);
             BuildAxisAngleMatrix(&g_unitYVector, angle, &tilt);
-            Vu0::Q(self->bodyPoseSource->pos) = Vu0::Add(Vu0::Q(g_railWalkAttackBodyPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackBodyOffset), Vu0::Q(g_railWalkAttackBodyPivot))));
+            Vu0::Q(self->bodyPoseSource->pos) =
+                Vu0::Add(Vu0::Q(g_railWalkAttackBodyPivot),
+                         Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackBodyOffset),
+                                                    Vu0::Q(g_railWalkAttackBodyPivot))));
             angles = &g_railWalkAttackBodyAngles;
         }
         BuildEulerRotationMatrix(angles, &self->bodyPoseSource->rot);
@@ -1234,12 +1253,11 @@ void PosePlayerBody(Player* self)
     case PLAYER_STATE_CONTEXT:
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
             switch (self->contextMode) {
-            case PLAYER_CONTEXT_MODE_SPIRE: {
+            case PLAYER_CONTEXT_MODE_SPIRE:
                 frame = self->spire->parent;
                 ConvertPositionToWorld(self->spire, &pos);
                 contactPoint = &pos;
                 break;
-            }
             case PLAYER_CONTEXT_MODE_RAIL: {
                 PathCurve* curve = self->rail->curve;
                 frame = self->rail->parent;
@@ -1268,17 +1286,23 @@ void PosePlayerBody(Player* self)
                     if (self->railLeanBlend) {
                         u128 normal = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(vel));
                         Vu0::Q(work) = Vu0::DivX(normal, Vu0::Length(normal));
-                        f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, NULL, &turnDelta) / g_bodySwayRange, -1.0f, 1.0f);
+                        f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, NULL,
+                                                                     &turnDelta) / g_bodySwayRange, -1.0f,
+                                                1.0f);
                         if (self->railReversed) {
                             turn = -turn;
                         }
-                        self->railLean = ApproachValueClampingVelocity(self->railLean, self->railLeanRate, turn * (2.0f - fabsf(turn)), g_gameClock.dt, &g_railLeanRamp, &self->railLeanRate);
+                        self->railLean = ApproachValueClampingVelocity(self->railLean, self->railLeanRate,
+                                                                       turn * (2.0f - fabsf(turn)),
+                                                                       g_gameClock.dt, &g_railLeanRamp,
+                                                                       &self->railLeanRate);
                         f32 right = MaxF(self->railLean, 0.0f);
                         f32 left = MaxF(-self->railLean, 0.0f);
                         self->railLeanClips[RAIL_LEAN_RIGHT].weight = right;
                         self->railLeanClips[RAIL_LEAN_LEFT].weight = left;
                         self->railLeanClips[RAIL_LEAN_CENTER].weight = 1.0f - right - left;
-                        SetBlendItemWeights(self->railLeanBlend, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT, self->railLeanClips);
+                        SetBlendItemWeights(self->railLeanBlend, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT,
+                                            self->railLeanClips);
                     }
                     goto sway;
                 }
@@ -1297,12 +1321,14 @@ sway:
     TransformPointBetweenFrames(NULL, frame, contactPoint, &along);
     Vu0::Q(side) = Vu0::Zero();
     TransformStateAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
-    Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::LoadScalar(g_motionLookaheadTime));
+    Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)),
+                             Vu0::LoadScalar(g_motionLookaheadTime));
     f32 acceleration = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
     if (acceleration > 0.0001f) {
         f32 sway = g_unitRange.Limit(g_bodySwayCurve.Eval(MinF(1.0f, acceleration / g_bodySwayRange)));
         Vu0::Q(work) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(work));
-        Vu0::Q(push) = Vu0::FromFloats(work.x * g_bodySwayOffset * sway / acceleration, work.y * g_bodySwayOffset * sway / acceleration, g_bodySwayDrop * sway);
+        Vu0::Q(push) = Vu0::FromFloats(work.x * g_bodySwayOffset * sway / acceleration,
+                                       work.y * g_bodySwayOffset * sway / acceleration, g_bodySwayDrop * sway);
     } else {
         push = g_zeroVector;
     }
@@ -1329,7 +1355,8 @@ sway:
 // Measures where a foot is to stand on the ground in the clip Sly plays now, at its foot probe
 // marker: the segment through the foot that ProbePlayerFootGround casts, cut to what the leg
 // reaches. Done again only when the clip changes.
-void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* ankle, StoredPoseSource* offset, f32 footLift, FootProbe* probe)
+void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* ankle, StoredPoseSource* offset,
+                            f32 footLift, FootProbe* probe)
 {
     AnimationPlayer* player;
     if (self->state == PLAYER_STATE_STAND) {
@@ -1373,7 +1400,8 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* a
     Vu0::Q(legEnd) = Vu0::Add(Vu0::Vec::Of(legEnd), Vu0::Rotate(ankleRotation, Vu0::Vec::Of(ankle->linkRecord->chainTarget))).q;
     Vu0::V(probe->probeStart) = Vu0::Add(Vu0::Vec::Of(hipPoint), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(legEnd)));
     LinkRecord* chain = ankle->linkRecord;
-    probe->radius = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos))) + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
+    probe->radius = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos)))
+        + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeBottomOffset)).q;
@@ -1430,7 +1458,8 @@ void UpdatePlayerStanding(Player* self)
     }
     MeasurePlayerFootProbe(self, self->leftFootTip, self->leftAnkle, self->leftFootOffset, 5.0f, &self->leftFootProbe);
     MeasurePlayerFootProbe(self, self->rightFootTip, self->rightAnkle, self->rightFootOffset, 5.0f, &self->rightFootProbe);
-    if (ProbePlayerFootGround(self, &self->leftFootProbe, self->leftFootOffset) && ProbePlayerFootGround(self, &self->rightFootProbe, self->rightFootOffset)) {
+    if (ProbePlayerFootGround(self, &self->leftFootProbe, self->leftFootOffset)
+        && ProbePlayerFootGround(self, &self->rightFootProbe, self->rightFootOffset)) {
         return;
     }
     if (!self->edgeEntered && self->stateGraph) {
@@ -1509,7 +1538,8 @@ void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
         return;
     }
     f32 innerTarget;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedGuardSquad(self)) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE
+        && HasNoAlertedGuardSquad(self)) {
         // The outer fade gets there half a second into the move.
         f32 since = g_gameClock.time - self->stateStartTime;
         f32 blend;
@@ -1608,7 +1638,7 @@ void DrawPlayer(Player* self, Camera* camera, FadedTransform* transform)
     }
     DrawCharacter(self, camera, transform);
     if (self->trailEnabled) {
-        QueueTrailRibbonDraw(&self->trail, (u8*)camera);
+        QueueTrailRibbonDraw(&self->trail, camera);
     }
     QueuePlayerEffectRingDraw(self, camera, transform);
 }
@@ -1766,7 +1796,8 @@ Collider* FindFirstAttachedAttackVolume(Player* self, s32* slot)
 
 // Collides Sly with another collider: his probe finds the ground he stands on, his foot probes the
 // nearest ground under each foot, and the volume of his attack meets whatever reacts to it.
-void CollidePlayerWithObject(Player* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** contacts)
+void CollidePlayerWithObject(Player* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last,
+                             BodyContact** contacts)
 {
     s32 slot;
     switch (self->state) {
@@ -1798,7 +1829,9 @@ void CollidePlayerWithObject(Player* self, Collider* other, s32 count, FaceTreeN
         for (Collider* part = other; part; part = (Collider*)part->parent) {
             if (part->eventFlagsByAttack[slot]) {
                 if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
-                    AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, volume, volume->tree.count, volume->tree.nodes, NULL, &self->attackVolumeContacts);
+                    AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos,
+                                          volume, volume->tree.count, volume->tree.nodes, NULL,
+                                          &self->attackVolumeContacts);
                 } else if (nodes) {
                     AddMeshMeshContacts(volume, other, count, nodes, last, &self->attackVolumeContacts);
                 }
@@ -1853,7 +1886,8 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
             } else if (g_camera->snapping) {
                 self->cameraHeight = self->worldPos.z - PLAYER_FOOT_DEPTH;
             }
-            self->cameraHeight = ClampBetween(self->cameraHeight, self->pos.z + g_cameraHeightMinOffset, self->pos.z + g_cameraHeightMaxOffset);
+            self->cameraHeight = ClampBetween(self->cameraHeight, self->pos.z + g_cameraHeightMinOffset,
+                                              self->pos.z + g_cameraHeightMaxOffset);
             f32 focusHeight = self->cameraHeight + PLAYER_FOCUS_HEIGHT;
             if (g_camera->snapping) {
                 pose->position.z = focusHeight;
@@ -1865,7 +1899,8 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             FillPlayerSneakPose(self, pose);
         }
-        Vu0::Q(self->poseOffset) = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt, &g_poseOffsetRamp.ramp, NULL);
+        Vu0::Q(self->poseOffset) = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt,
+                                                         &g_poseOffsetRamp.ramp, NULL);
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), Vu0::Q(self->poseOffset));
     }
     // Where he faces need not be where he goes: the camera does not swing round behind him.
@@ -2006,10 +2041,12 @@ void FillPlayerSneakPose(Player* self, ColliderPose* pose)
             Vec4 distance;
             if (self->sneakPhase == SNEAK_PHASE_LEFT) {
                 Vu0::Q(distance) = Vu0::FromFloat(SneakPeekDistance(self));
-                Vu0::Q(self->cameraLookPoint) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(distance)));
+                Vu0::Q(self->cameraLookPoint) =
+                    Vu0::Add(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(distance)));
             } else {
                 Vu0::Q(distance) = Vu0::FromFloat(SneakPeekDistance(self));
-                Vu0::Q(self->cameraLookPoint) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(distance)));
+                Vu0::Q(self->cameraLookPoint) =
+                    Vu0::Sub(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(distance)));
             }
             self->cameraLookPoint.z += SNEAK_LOOK_HEIGHT;
         }
@@ -2047,14 +2084,16 @@ void FillPlayerSneakPose(Player* self, ColliderPose* pose)
     } else {
         force = 0.0f;
     }
-    self->ownCameraZone->cameraSettings.placementCurves[0].c[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.placementCurves[0].c[0], force, g_gameClock.dt, &g_sneakEndPushRamp.ramp, NULL);
+    self->ownCameraZone->cameraSettings.placementCurves[0].c[0] =
+        ApproachValueWithRamp(self->ownCameraZone->cameraSettings.placementCurves[0].c[0], force,
+                              g_gameClock.dt, &g_sneakEndPushRamp.ramp, NULL);
 }
 
 // Sly takes up the power-up he last had when he becomes active, and puts it down when he stops.
 void HandlePlayerActivation(Player* self, s32 active)
 {
     HandleControllableActivation(self, active);
-    SelectPowerUp(active ? g_saveData->lastPowerUp : -1);
+    SelectPowerUp(active ? g_saveData->lastPowerUp : POWER_UP_NONE);
 }
 
 // Whether there is a floor between Sly's lowest point and an offset from it.
@@ -2093,7 +2132,8 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // Sounds that there is nothing near for Circle to work on.
 static inline void PlayCircleRefusedSound(Player* self)
 {
-    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
+                     g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Sly's answer to the pad for a frame: what the buttons ask for, the state that follows from it,
@@ -2102,7 +2142,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
     // The stick or a face button breaks him loose from an animation that carries him.
     if (HasSelfDrivenPoseSource(self)) {
-        if (!(pad->stickMagnitude > 0.0f) && !(pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE))) {
+        if (!(pad->stickMagnitude > 0.0f) && !(pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE
+                                                               | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE))) {
             return;
         }
         ReleaseSelfDrivenPoseSources(self);
@@ -2151,7 +2192,10 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                     for (s32 i = start; i < queue->commandCount; i++) {
                         PlayerCommand* command = &queue->commands[i];
                         if (command->kind == PLAYER_COMMAND_PLACE) {
-                            BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, command->id, (void*)queue->lastFoundObject);
+                            BaseObject* object =
+                                FindFirstObjectById(queue->world,
+                                                    OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
+                                                    command->id, queue->lastFoundObject);
                             if (object && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
                                 StartLevelFade(&g_worldLoadRequest.current, object->id, SCREEN_FADE_STYLE_SLOW);
                                 ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
@@ -2183,7 +2227,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (pad->pressed & PAD_BUTTON_CROSS) {
         switch (self->state) {
         case PLAYER_STATE_CONTEXT:
-            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL
+                || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE
+                || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 jump = 1;
             }
             break;
@@ -2223,7 +2269,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         if (!jump) {
             self->jumpPressTime = g_gameClock.time;
         }
-    } else if (g_gameClock.time - self->jumpPressTime < JUMP_GRACE_TIME && g_gameClock.time - self->groundContactTime < JUMP_GRACE_TIME) {
+    } else if (g_gameClock.time - self->jumpPressTime < JUMP_GRACE_TIME
+               && g_gameClock.time - self->groundContactTime < JUMP_GRACE_TIME) {
         jump = 1;
     }
 jumpChosen:
@@ -2262,7 +2309,8 @@ jumpChosen:
     if (!IsTopCameraController(&g_camera->idleController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* sequence = g_binocucomScreen.sequence;
-        if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && !sequence->buttonSkipBlocked && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *sequence->playedSlot) {
+        if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && !sequence->buttonSkipBlocked
+            && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *sequence->playedSlot) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = NULL;
                 toggleBinocucom = 1;
@@ -2276,7 +2324,9 @@ jumpChosen:
                     toggleBinocucom = 1;
                 }
             } else if (!g_binocucomScreen.sequence) {
-                if ((pad->pressed & PAD_BUTTON_L1) && g_replayPromptElement.owner && (!self->binocucomBlocked || g_replayPromptElement.owner->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
+                if ((pad->pressed & PAD_BUTTON_L1) && g_replayPromptElement.owner
+                    && (!self->binocucomBlocked
+                        || g_replayPromptElement.owner->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
                     SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_WAITING);
                 } else if (!self->binocucomBlocked) {
                     self->pendingCaption = NULL;
@@ -2304,7 +2354,8 @@ jumpChosen:
             }
             break;
         case PLAYER_STATE_STAND:
-            if ((self->caneMode == PLAYER_CANE_MODE_FOREHAND_RECOIL || self->caneMode == PLAYER_CANE_MODE_BACKHAND_RECOIL) && !self->nextAttackAllowed) {
+            if ((self->caneMode == PLAYER_CANE_MODE_FOREHAND_RECOIL
+                 || self->caneMode == PLAYER_CANE_MODE_BACKHAND_RECOIL) && !self->nextAttackAllowed) {
                 break;
             }
             if (jump) {
@@ -2413,7 +2464,10 @@ jumpChosen:
             break;
         case PLAYER_STATE_AIR: {
             // Neither a leap to a target nor a Dive Collection can be broken off.
-            s32 canAct = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
+            s32 canAct = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL
+                           || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE
+                           || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB
+                           || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
                 && (sub != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (canAct) {
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
@@ -2511,17 +2565,21 @@ jumpChosen:
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                 BinocucomScreen* screen = &g_binocucomScreen;
-                if (screen->state == BINOCUCOM_STATE_OFF || (screen->state == BINOCUCOM_STATE_CONVERSATION && screen->sequence && screen->sequence->state == SEQUENCE_STATE_CLOSING)) {
+                if (screen->state == BINOCUCOM_STATE_OFF
+                    || (screen->state == BINOCUCOM_STATE_CONVERSATION && screen->sequence
+                        && screen->sequence->state == SEQUENCE_STATE_CLOSING)) {
                     sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     break;
                 }
             }
             // The times he takes where he has no animation for it.
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && !self->binocucomRaiseAnim && g_gameClock.time - self->subStateStartTime >= 0.5f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && !self->binocucomRaiseAnim
+                && g_gameClock.time - self->subStateStartTime >= 0.5f) {
                 sub = PLAYER_SUBSTATE_BINOCUCOM_LOOK;
                 break;
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && !self->binocucomLowerAnim && g_gameClock.time - self->subStateStartTime >= 0.25f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && !self->binocucomLowerAnim
+                && g_gameClock.time - self->subStateStartTime >= 0.25f) {
                 state = PLAYER_STATE_STAND;
                 sub = PLAYER_SUBSTATE_NONE;
             }
@@ -2628,7 +2686,8 @@ void UpdatePlayer(Player* self, f32 dt)
     if (HasSelfDrivenPoseSource(self)) {
         UpdatePlayerWhileAnimationDriven(self);
     }
-    if (self->pulseActive && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
+    if (self->pulseActive && self->state != PLAYER_STATE_HURT
+        && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
         self->pulseActive = 0;
     }
     switch (self->state) {
@@ -2655,9 +2714,11 @@ void UpdatePlayer(Player* self, f32 dt)
         break;
     case PLAYER_STATE_LEDGE_HANG: {
         Vec4 ledgePoint;
-        Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt, &g_ledgeSlackRamp, NULL);
+        Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt,
+                                                         &g_ledgeSlackRamp, NULL);
         TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &ledgePoint);
-        if (!ComputeLedgeOffsetForContact(self, self->ledgeCollider, &ledgePoint, self->ledgeKind, self->ledgeFeature, &self->ledgeOffset)) {
+        if (!ComputeLedgeOffsetForContact(self, self->ledgeCollider, &ledgePoint, self->ledgeKind,
+                                          self->ledgeFeature, &self->ledgeOffset)) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
@@ -2676,7 +2737,9 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_ROLL:
         if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
             if (g_uprightThreshold < self->rot.r[2].z) {
-                s32 slow = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularVelocity)))) < g_rollEndSpinThreshold;
+                s32 slow =
+                    Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->angularVelocity),
+                                                      Vu0::Q(self->angularVelocity)))) < g_rollEndSpinThreshold;
                 if (slow) {
                     SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 }
@@ -2716,11 +2779,13 @@ void UpdatePlayer(Player* self, f32 dt)
                 TransformPointBetweenFrames(NULL, self->climbable->parent, &self->boundsPoints[i], &reachPoints[i]);
                 PathCurve* curve = self->climbable->curve;
                 if (curve->vt->findNearestNearLength) {
-                    curve->vt->findNearestNearLength(curve, &reachPoints[i], self->climbGrabPos, NULL, &curvePoints[i], NULL, NULL, NULL);
+                    curve->vt->findNearestNearLength(curve, &reachPoints[i], self->climbGrabPos, NULL,
+                                                     &curvePoints[i], NULL, NULL, NULL);
                 }
             }
             for (i = 1; i < self->boundsPointCount; i++) {
-                FindClosestPointsOnSegments(&reachPoints[i - 1], &reachPoints[i], &curvePoints[i - 1], &curvePoints[i], &hookPos.x, &gap, &closest);
+                FindClosestPointsOnSegments(&reachPoints[i - 1], &reachPoints[i], &curvePoints[i - 1],
+                                            &curvePoints[i], &hookPos.x, &gap, &closest);
                 if (gap < self->boundsRadius) {
                     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
                     break;
@@ -2804,7 +2869,8 @@ void SelectPlayerStateShape(Player* self)
     Collider* shape;
     switch (self->state) {
     case PLAYER_STATE_CONTEXT:
-        if ((self->contextMode == PLAYER_CONTEXT_MODE_SNEAK && self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) || self->contextMode == PLAYER_CONTEXT_MODE_VAULT) {
+        if ((self->contextMode == PLAYER_CONTEXT_MODE_SNEAK && self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER)
+            || self->contextMode == PLAYER_CONTEXT_MODE_VAULT) {
             shape = self->subStateShapes[PLAYER_SUBSTATE_CONTEXT_ENTER];
         } else {
             shape = self->contextModeShapes[self->contextMode];
@@ -2872,8 +2938,8 @@ void SetPlayerPartLayers(Player* self, s32 layers)
     }
 }
 
-// The id Sly's animations call what he holds by.
-#define ANIM_ARG_HELD_OBJECT 0x61
+// The id by which Sly's animations name the barrel he is in.
+#define PLAYER_BARREL_BINDING_ID 0x61
 
 // Stops the animation of Sly's state, a clip or a walk of his state graph.
 static inline void StopPlayerAnimation(Player* self)
@@ -2955,12 +3021,12 @@ static inline void RemoveFromParentIfAny(BaseObject* object)
     }
 }
 
-// Drops what Sly holds, which collides with him again.
-static inline void DropHeldPart(Player* self)
+// Lets go of the barrel Sly leapt at or was in, which collides with him again.
+static inline void ReleaseBarrel(Player* self)
 {
-    Collider* held = self->barrel;
+    Barrel* barrel = self->barrel;
     self->barrel = NULL;
-    InitContactPairFlags(held->world, held);
+    InitContactPairFlags(barrel->world, barrel);
 }
 
 // Turns Sly to the camera.
@@ -3002,7 +3068,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     self->pendingFlags &= ~PLAYER_PENDING_STATE;
     if (self->state != state) {
         switch (self->state) {
-        case PLAYER_STATE_AIR: {
+        case PLAYER_STATE_AIR:
             self->penalizedTarget = NULL;
             if (state != PLAYER_STATE_SWING && state != PLAYER_STATE_CLIMB) {
                 StartSoundEffect(SOUND_EFFECT_LAND, NULL, self, NULL, 1000.0f, 500.0f, 0.7f, 0.0f, 0.0f, NULL, NULL);
@@ -3012,20 +3078,20 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             }
             if (!self->liquidVolume) {
-                TriggeredEffect* listener = NULL;
+                TriggeredEffect* effect = NULL;
                 switch (state) {
                 case PLAYER_STATE_CONTEXT:
                     switch (self->contextMode) {
                     case PLAYER_CONTEXT_MODE_RAIL:
                     case PLAYER_CONTEXT_MODE_SPIRE:
-                        listener = self->perchLandingListener;
+                        effect = self->perchLandingEffect;
                         break;
                     case PLAYER_CONTEXT_MODE_SNEAK:
                     case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                     case PLAYER_CONTEXT_MODE_INVISIBLE:
                     case PLAYER_CONTEXT_MODE_REACH:
                     case PLAYER_CONTEXT_MODE_VAULT:
-                        listener = self->landingListener;
+                        effect = self->landingEffect;
                         break;
                     }
                     break;
@@ -3035,11 +3101,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 case PLAYER_STATE_KEY_SCENE:
                 case PLAYER_STATE_DIVE:
                 case PLAYER_STATE_BINOCUCOM:
-                    listener = self->landingListener;
+                    effect = self->landingEffect;
                     break;
                 }
-                if (listener) {
-                    TriggerEffect(listener);
+                if (effect) {
+                    TriggerEffect(effect);
                 }
             }
             // Landing ends slow motion, but not once he has Perpetual Slow Motion.
@@ -3047,11 +3113,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->slowMotionOn = 0;
             }
             break;
-        }
         case PLAYER_STATE_STRAFE:
             self->strafeSide = STRAFE_SIDE_NONE;
             break;
-        case PLAYER_STATE_SWING: {
+        case PLAYER_STATE_SWING:
             if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = self->swingHook;
             }
@@ -3068,7 +3133,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             ResetTrailRing(&self->trail);
             break;
-        }
         case PLAYER_STATE_CLIMB: {
             if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = self->climbable;
@@ -3103,7 +3167,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing(&self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
-        case PLAYER_STATE_CONTEXT: {
+        case PLAYER_STATE_CONTEXT:
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
@@ -3156,7 +3220,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->spire = NULL;
             self->rail = NULL;
             if (self->forcedCameraZone) {
-                SetCameraZoneForcedState(self->forcedCameraZone, 0);
+                SetCameraZoneForcedState(self->forcedCameraZone, CAMERA_ZONE_STATE_OFF);
                 self->forcedCameraZone = NULL;
             }
             self->cameraSpringMode = CAMERA_SPRING_NORMAL;
@@ -3166,17 +3230,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             RemoveFromParentIfAny(self->invisibilityObject);
             break;
-        }
         case PLAYER_STATE_SCRIPTED:
             SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
             SetColliderBodyUntouchable(self, 0);
             break;
-        case PLAYER_STATE_DIVE: {
+        case PLAYER_STATE_DIVE:
             self->aimTarget = NULL;
             self->swingHook = NULL;
             RemoveFromParentIfAny(self->attackVolumes[ATTACK_VOLUME_DIVE]);
             break;
-        }
         case PLAYER_STATE_BINOCUCOM:
             RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
             if (g_binocucomScreen.open) {
@@ -3299,8 +3361,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             // What the hook hangs from gives under his weight, if a spring holds it.
             for (Collider* collider = (Collider*)self->swingHook->parent; collider; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
-                    if ((collider->linearAnchor.mode != ANCHOR_LOCKED && collider->positionSource && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING) ||
-                        (collider->angularAnchor.mode != ANCHOR_LOCKED && collider->orientationSource && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
+                    if ((collider->linearAnchor.mode != ANCHOR_LOCKED && collider->positionSource
+                         && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING)
+                        || (collider->angularAnchor.mode != ANCHOR_LOCKED && collider->orientationSource
+                            && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
                         ColliderAttachment* attachment = TakeColliderAttachment(self->world);
                         attachment->owner = self;
                         attachment->target = collider;
@@ -3340,7 +3404,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &pathPoint, &pathPoint);
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &refPoint, &refPoint);
                 Vec4 dir;
-                Vu0::Set(dir, NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
+                Vu0::Set(dir, NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)),
+                                              Vu0::Vec::Of(g_unitZVector)).q);
                 self->climbReversed = dir.z < -g_climbSteepSlope;
                 break;
             }
@@ -3348,9 +3413,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->climbPos = self->climbGrabPos;
             if (!curve->wrap) {
                 if (self->climbReversed) {
-                    self->climbPos = ClampBetween(self->climbPos, curve->lengths[0] + g_climbFinishMargin, curve->lengths[curve->count - 1] - g_climbStartMargin);
+                    self->climbPos = ClampBetween(self->climbPos, curve->lengths[0] + g_climbFinishMargin,
+                                                  curve->lengths[curve->count - 1] - g_climbStartMargin);
                 } else {
-                    self->climbPos = ClampBetween(self->climbPos, curve->lengths[0] + g_climbStartMargin, curve->lengths[curve->count - 1] - g_climbFinishMargin);
+                    self->climbPos = ClampBetween(self->climbPos, curve->lengths[0] + g_climbStartMargin,
+                                                  curve->lengths[curve->count - 1] - g_climbFinishMargin);
                 }
             }
             if (curve->vt->sampleAtLength) {
@@ -3432,23 +3499,26 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 ActivateControllable(self->vault);
                 break;
-            case PLAYER_CONTEXT_MODE_INVISIBLE: {
+            case PLAYER_CONTEXT_MODE_INVISIBLE:
                 if (self->invisibilityObject) {
                     self->invisibilityObject->desc->addToParent(self->invisibilityObject);
                     hushed = 1;
                 }
                 if (HasNoAlertedGuardSquad(self)) {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
+                                     g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 } else {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
+                                     g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
-            }
             case PLAYER_CONTEXT_MODE_SNEAK:
             case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 hushed = 1;
-                if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE
+                                                        && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
+                                     g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
             }
@@ -3493,7 +3563,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_MINE:
             self->headingVelocity = g_zeroVector;
             break;
-        case PLAYER_STATE_DECOY: {
+        case PLAYER_STATE_DECOY:
             // He has only one decoy: the last one goes, to be set out again by the animation.
             if (IsObjectAttached(self->decoy)) {
                 TakeDecoyHit(self->decoy, self, 1);
@@ -3504,7 +3574,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->decoyAnim;
             self->headingVelocity = g_zeroVector;
             break;
-        }
         case PLAYER_STATE_STUN:
             stateAnim = self->stunAnim;
             self->headingVelocity = g_zeroVector;
@@ -3519,11 +3588,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->strafeSide = STRAFE_SIDE_NONE;
             break;
         case PLAYER_SUBSTATE_BARREL_EXIT:
-            DropHeldPart(self);
+            ReleaseBarrel(self);
             break;
         case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_BARREL) {
-                DropHeldPart(self);
+                ReleaseBarrel(self);
             }
             SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             self->headingVelocity = g_zeroVector;
@@ -3564,7 +3633,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         case PLAYER_SUBSTATE_JUMP_ATTACK:
-        case PLAYER_SUBSTATE_DIVE_COLLECTION: {
+        case PLAYER_SUBSTATE_DIVE_COLLECTION:
             if (self->caneMode == PLAYER_CANE_MODE_NONE) {
                 self->aimTarget = NULL;
                 self->swingHook = NULL;
@@ -3572,7 +3641,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             RemoveFromParentIfAny(self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK]);
             RemoveFromParentIfAny(self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION]);
             break;
-        }
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             SetColliderBodyUntouchable(self, 0);
             FillMemory(&self->tossTarget, 0, sizeof(self->tossTarget));
@@ -3596,7 +3664,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_KEY_COLLECTED:
             if (self->forcedCameraZone) {
-                SetCameraZoneForcedState(self->forcedCameraZone, 0);
+                SetCameraZoneForcedState(self->forcedCameraZone, CAMERA_ZONE_STATE_OFF);
                 self->forcedCameraZone = NULL;
             }
             break;
@@ -3704,7 +3772,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
             Vu0::V(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(SOUND_EFFECT_LEAP, NULL, NULL, NULL, 3000.0f, 300.0f, g_leapSoundVolume, g_leapSoundPitch, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_LEAP, NULL, NULL, NULL, 3000.0f, 300.0f, g_leapSoundVolume,
+                             g_leapSoundPitch, 0.0f, NULL, NULL);
             break;
         }
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
@@ -3716,13 +3785,16 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
             if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
-                StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
+                                 g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
             }
             break;
         case PLAYER_SUBSTATE_BARREL_EXIT: {
             Vec4 velocity;
             stateAnim = self->barrelExitAnim;
-            Vu0::Q(velocity) = Vu0::Add(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::Scalar(Fpu::Sqrt(self->gravityScale) * 800.0f)), Vu0::Q(self->velocity));
+            Vu0::Q(velocity) =
+                Vu0::Add(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::Scalar(Fpu::Sqrt(self->gravityScale) * 800.0f)),
+                         Vu0::Q(self->velocity));
             self->descriptor()->setVelocity(self, &velocity);
             self->canDoubleJump = 1;
             break;
@@ -3851,7 +3923,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     if (self->forcedCameraZone) {
                         self->forcedCameraZone->watchedControllable = self;
-                        SetCameraZoneForcedState(self->forcedCameraZone, 1);
+                        SetCameraZoneForcedState(self->forcedCameraZone, CAMERA_ZONE_STATE_ON);
                     }
                 }
                 break;
@@ -3926,7 +3998,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedCameraZone) {
                 self->forcedCameraZone = self->keyCollectedCameraZone;
-                SetCameraZoneForcedState(self->keyCollectedCameraZone, 1);
+                SetCameraZoneForcedState(self->keyCollectedCameraZone, CAMERA_ZONE_STATE_ON);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
                 self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_UNLOCKING);
@@ -3946,7 +4018,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             PushCameraController(g_camera, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
             break;
-        case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
+        case PLAYER_SUBSTATE_BINOCUCOM_LOOK:
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_EFFECTS, 0.6f);
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 0.6f);
             StartTargetCameraSounds(&g_camera->targetController);
@@ -3955,7 +4027,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pendingCaption = NULL;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
-        }
         case PLAYER_SUBSTATE_BINOCUCOM_LOWER:
             if (self->binocucomLowerAnim) {
                 stateAnim = self->binocucomLowerAnim;
@@ -3976,7 +4047,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     // The faster he flies, the more he turns his back to where he is going.
                     f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
                     f32 share = g_unitRange.Limit(g_knockedTurnCurve.Eval(speed));
-                    self->heading = WrapAngle(self->heading + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * share);
+                    self->heading = WrapAngle(
+                        self->heading
+                        + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * share);
                     TurnColliderTowardHeading(self);
                 }
             }
@@ -4085,14 +4158,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     if (!keepPlaying) {
         StopPlayerAnimation(self);
         if (stateAnim) {
-            TargetBinding args[2];
-            TargetBinding* arg = args;
+            TargetBinding bindings[2];
+            TargetBinding* binding = bindings;
             if (self->barrel) {
-                arg->key = ANIM_ARG_HELD_OBJECT;
-                arg->object = self->barrel;
-                arg++;
+                binding->key = PLAYER_BARREL_BINDING_ID;
+                binding->object = self->barrel;
+                binding++;
             }
-            CreateAnimationPlayer(stateAnim, self, arg - args, args, animFlags, &self->stateAnimPlayer, animStart, animSpeed);
+            CreateAnimationPlayer(stateAnim, self, binding - bindings, bindings, animFlags,
+                                  &self->stateAnimPlayer, animStart, animSpeed);
         } else if (walkerGraph) {
             self->stateWalker = CreateStateWalker(walkerGraph, self, walkerEntry, animFlags);
         }
@@ -4181,7 +4255,10 @@ void ApplyPlayerAttackHits(Player* self)
         if (self->subState == PLAYER_SUBSTATE_JUMP_ATTACK) {
             volume = self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
             attackKind = ATTACK_KIND_JUMP_ATTACK;
-        } else if (self->caneMode == PLAYER_CANE_MODE_FOREHAND || self->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING || self->caneMode == PLAYER_CANE_MODE_BACKHAND || self->caneMode == PLAYER_CANE_MODE_BACKHAND_STANDING) {
+        } else if (self->caneMode == PLAYER_CANE_MODE_FOREHAND
+                   || self->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING
+                   || self->caneMode == PLAYER_CANE_MODE_BACKHAND
+                   || self->caneMode == PLAYER_CANE_MODE_BACKHAND_STANDING) {
             volume = self->attackVolumes[ATTACK_VOLUME_CANE];
             attackKind = ATTACK_KIND_CANE;
         } else if (self->state == PLAYER_STATE_DIVE) {
@@ -4207,7 +4284,8 @@ void ApplyPlayerAttackHits(Player* self)
                     continue;
                 }
                 GetObjectWorldPosition(spot, &pos);
-                if (CollectSphereMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
+                if (CollectSphereMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes,
+                                          NULL, &volume->meshCopy, 1, &hit) <= 0) {
                     continue;
                 }
                 if (count >= ARRAY_COUNT(events)) {
@@ -4246,7 +4324,7 @@ void ApplyPlayerAttackHits(Player* self)
             ComputeObjectMotionInFrame(contact->end[side].part, NULL, &event->pos, &event->velocity, NULL, NULL, NULL);
             Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(event->pos)));
         }
-        HeapSortRecords(events, count, sizeof(ObjectEvent), (s32 (*)(void*, void*))CompareEventsBySortKey);
+        HeapSortRecords(events, count, sizeof(ObjectEvent), (SortCompareFn)CompareEventsBySortKey);
         for (s32 i = 0; i < count; i++) {
             event = &events[i];
             PlacedObject* object = DeliverObjectEvent(event, self->attackedObjectCount, self->attackedObjects);

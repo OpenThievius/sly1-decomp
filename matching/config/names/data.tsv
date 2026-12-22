@@ -1125,7 +1125,7 @@ D_002640A4	g_raccoonLogo	the single object InitRaccoonLogo (class 0x8E) stores i
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
 D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - recoverPressTime is under it
 D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the turret mount's rotation
-D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderAttachment this fraction of aimPart's turned offset (rotated riderOffset minus riderOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
+D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderPose this fraction of aimPart's turned offset (rotated riderOffset minus riderOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
 D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales riderBody's position and rotation springs by it
 D_00264150	g_turretVanPositionSpring	6: UpdateTurretVan gives SetScaledPositionSpring(riderBody) the ramp times it
 D_00264154	g_turretVanRotationSpring	3: UpdateTurretVan gives SetScaledRotationSpring(riderBody) the ramp times it
@@ -1512,7 +1512,7 @@ D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed Plac
 D_00274AC0	g_hackingAvatarItemSpinRange	range (-1..1) of the random spin PlaceHackingAvatarItem gives an item
 D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsCharacterGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in character.cpp)
 D_00274AD8	g_characterLinks	the six-entry ObjectLink table StartCharacter passes to ResolveObjectLinks
-D_00274B20	g_characterPushFactor	InitCharacter stores it in buoyancyFactor
+D_00274B20	g_characterBuoyancyFactor	InitCharacter stores it in buoyancyFactor
 D_00274B30	g_characterHeadingWeightCurve	InitCharacter copies it into headingWeightCurve
 D_00274B40	g_characterRestRamp	InitCharacter copies the three words into restRamp
 D_00274B50	g_characterSinkRamp	InitCharacter copies the three words into sinkRamp
@@ -1629,7 +1629,7 @@ D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): Selec
 D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to ApproachValueWithRamp to ease the Fast power-up's speed-up (Player::speedUpAmount) back to 0
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
-D_00274F90	g_decoyLinks	the one ObjectLink StartDecoy resolves: id 0x152 into Decoy::spentListener
+D_00274F90	g_decoyLinks	the one ObjectLink StartDecoy resolves: id 0x152 into Decoy::spentEffect
 D_00274FA0	g_leftFootStepMarkers	{0x11E, 0x11F}, the markers a gait clip puts where the left foot comes down and goes up: CreateGaitBlend finds GaitClip::leftFoot's key ranges with them
 D_00274FA8	g_rightFootStepMarkers	{0x120, 0x121}, the same for the right foot (GaitClip::rightFoot)
 D_00274FB0	g_gaitRangeCounts	{2, 2}: the key ranges of each foot in a GaitClip, CreateGaitBlend's rangeCounts to BuildCombinedBlendAnimation
@@ -1673,16 +1673,16 @@ D_00275250	g_vehicleDefaultPaces	two VehiclePace records InitVehicle copies into
 D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
 D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, 0x14, ...) into the slot fields (four per wheel-slot kind, then fields at 0xB14 to 0xB4C)
 D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since f850 exceeds it
-D_00275394	g_uprightRampTime	2.0: StepVehicle waits that long since f86C before steering upright, and divides the time since f86C by it for g_airSteerCurve
-D_002753A0	g_uprightPull	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
+D_00275394	g_uprightRampTime	2.0: StepVehicle waits that long since f86C before steering upright, and divides the time since f86C by it for g_airSpinDampingCurve
+D_002753A0	g_uprightGains	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
 D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the slot's f5C times dt
 D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepVehicle
 D_002753C8	g_suspensionDampingGain	15.0 multiplies the relative-velocity term of the wheel push in StepVehicle
 D_002753CC	g_suspensionSpringGain	90.0 multiplies the displacement term of the wheel push in StepVehicle
 D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel's compression fraction t that weights the velocity term of the push in StepVehicle
 D_002753E0	g_suspensionSpringCurve	quadratic curve (0, 0, 1) of the wheel's compression fraction t that weights the displacement term of the push in StepVehicle
-D_002753F0	g_airSteerCurve	quadratic curve (0, 0, 1) StepVehicle evaluates at the time fraction since f86C, clamped to g_unitRange, when no wheel pushes (sum == 0) to scale g_airSteerTurn
-D_00275400	g_airSteerTurn	vector (0, 2.5, 0.25, 0) StepVehicle scales by g_airSteerCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
+D_002753F0	g_airSpinDampingCurve	quadratic curve (0, 0, 1) StepVehicle evaluates at the time fraction since f86C, clamped to g_unitRange, when no wheel pushes (sum == 0) to scale g_airSpinDampingGains
+D_00275400	g_airSpinDampingGains	vector (0, 2.5, 0.25, 0) StepVehicle scales by g_airSpinDampingCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
 D_00275410	g_driveForceFull	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in fB9C
 D_00275414	g_gripLimitCap	11250.0: upper bound (<? operator) of the grip limit grip * sum / mass in StepVehicle
 D_00275418	g_steerRateGain	7.0 multiplies r2, the steering ratio times f69C, in the yaw torque of StepVehicle

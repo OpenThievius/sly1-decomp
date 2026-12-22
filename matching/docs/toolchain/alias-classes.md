@@ -136,7 +136,7 @@ slot that the axis of MatrixToAxisAngle reuses (80(sp)); the near miss differs o
   register, so in sched1's order the weight's slot store comes after the vmulx: local-alloc then
   ranks row 1 before the weight (the weight lives longer) and the product does not tie to it.
   After the call before them, the memory unit issues row 0, row 1, row 2, v (priority 30) and
-  then one of the loads of `self->aimPart`, `riderBody`, `riderAttachment` (26, 26, 25) or the slot store per
+  then one of the loads of `self->aimPart`, `riderBody`, `riderPose` (26, 26, 25) or the slot store per
   cycle; the vmulx issues two cycles after row 2. The store (weight 0 or -1) beats an equal
   load (+1), so it must rank below all three: priority 24 or less. Its priority is 26 because
   the loads of the `parent` fields passed to TransformDirectionBetweenFrames (`lw a0, 24(v1)`,

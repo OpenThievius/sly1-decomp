@@ -56,9 +56,6 @@
 #include "world_load_request.h"
 #include "queued_call.h"
 
-// CameraZone::forcedState of a zone that follows its watched collider.
-#define CAMERA_ZONE_NOT_FORCED (-1)
-
 // The sound of the player turning the follow camera.
 #define FOLLOW_CAMERA_SOUND_TURN 3
 

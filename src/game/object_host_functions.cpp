@@ -3385,7 +3385,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_INT, Agent, coinDropCount);
     FIELD_PROPERTY(ARG_VECTOR, Agent, coinDropOffset);
     FIELD_PROPERTY(ARG_BOOL, Agent, coinDropSkipsAssist);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentMemberGroupId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentHitEffectId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetAgentProjectilePoolId));
     PROPERTY_1(ARG_FLOAT, LOAD_FIELD(Agent, startPhase));
     FIELD_PROPERTY(ARG_FLOAT, Agent, hitTurnFraction);
@@ -4045,6 +4045,6 @@ void RegisterObjectProperties()
 
     // CLASS_DECOY
     PROPERTY_2(ARG_INT, GET_FIELD(Decoy, hitsLeft), SET_FIELD(Decoy, hitsLeft));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Decoy, spentListener), SET_FIELD(Decoy, spentListener));
+    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Decoy, spentEffect), SET_FIELD(Decoy, spentEffect));
     CALLABLE_PROPERTY(ARG_FUNCTION, TakeScriptDecoyHit, 2);
 }

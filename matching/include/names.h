@@ -1520,7 +1520,7 @@
 #define g_hackingAvatarItemSpinRange               D_00274AC0
 #define g_contactSideSigns                         D_00274AD0
 #define g_characterLinks                           D_00274AD8
-#define g_characterPushFactor                      D_00274B20
+#define g_characterBuoyancyFactor                  D_00274B20
 #define g_characterHeadingWeightCurve              D_00274B30
 #define g_characterRestRamp                        D_00274B40
 #define g_characterSinkRamp                        D_00274B50
@@ -1682,15 +1682,15 @@
 #define g_vehicleLinks                             D_002752A0
 #define g_uprightSteerDelay                        D_00275390
 #define g_uprightRampTime                          D_00275394
-#define g_uprightPull                              D_002753A0
+#define g_uprightGains                             D_002753A0
 #define g_wheelSlipCurve                           D_002753B0
 #define g_wheelSlipRange                           D_002753C0
 #define g_suspensionDampingGain                    D_002753C8
 #define g_suspensionSpringGain                     D_002753CC
 #define g_suspensionDampingCurve                   D_002753D0
 #define g_suspensionSpringCurve                    D_002753E0
-#define g_airSteerCurve                            D_002753F0
-#define g_airSteerTurn                             D_00275400
+#define g_airSpinDampingCurve                      D_002753F0
+#define g_airSpinDampingGains                      D_00275400
 #define g_driveForceFull                           D_00275410
 #define g_gripLimitCap                             D_00275414
 #define g_steerRateGain                            D_00275418
@@ -5559,7 +5559,7 @@
 #define AddAgentHitClip                            func_001CA720
 #define ResolveAgentClip                           func_001CA758
 #define ResolveAgentClips                          func_001CA7C0
-#define SetAgentMemberGroupId                      func_001CA878
+#define SetAgentHitEffectId                        func_001CA878
 #define SetAgentProjectilePoolId                   func_001CA888
 #define SetAgentStateShapeId                       func_001CA898
 #define ResolveAgentStateShapes                    func_001CA8E8

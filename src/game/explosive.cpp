@@ -99,7 +99,7 @@ void InitExplosive(Explosive* self)
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->blastEffect, self);
 }
 
 void CopyExplosive(Explosive* self, Explosive* other)
@@ -461,13 +461,13 @@ void DetonateExplosive(Explosive* self)
     self->descriptor()->setVelocity(self, &self->hitVelocity);
     self->descriptor()->setSpin(self, &self->hitAngularVelocity);
     if (self->announceBlast != 0) {
-        if (self->memberGroup) {
+        if (self->blastEffect) {
             ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
             msg.scale = self->blastStrength;
             msg.radius = self->blastRadius;
             msg.owner = self;
-            self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
+            self->blastEffect->desc->receiveMessage(self->blastEffect, &msg);
         } else {
             SpawnSmokePuff(&self->worldPos, self->blastRadius);
         }

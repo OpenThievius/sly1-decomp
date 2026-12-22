@@ -51,7 +51,7 @@ struct Bee : Collider {
     s32 perchFrameCount;
     PlacedObject* perchFrames[BEE_PERCH_FRAME_CAPACITY];
     PlacedObject* struckObject; // what it shows, fading out, while struck
-    TriggeredEffect* memberGroup; // the effects of its being struck
+    TriggeredEffect* hitEffect; // the effects of its being struck
     AimSpot* aimSpot;       // where Sly's attacks aim at it
     ListLink beeLink;       // its link in World::bees
     PlayingSound* loopSound; // its buzz

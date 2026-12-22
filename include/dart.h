@@ -39,7 +39,7 @@ struct Dart : Collider {
     f32 flightTime;         // how long it takes to get there
     f32 aimHeight;          // how far above the target it aims
     DartShooter* shooter;   // the dart shooter it was fired from
-    TriggeredEffect* memberGroup; // its effects as it strikes something
+    TriggeredEffect* landEffect; // its effects as it strikes something
 };
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];

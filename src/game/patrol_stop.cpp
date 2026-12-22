@@ -57,10 +57,8 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
             if (state == PATROL_STOP_ON) {
                 SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
             }
-        } else {
-            if (self->state == PATROL_STOP_ON) {
-                SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
-            }
+        } else if (self->state == PATROL_STOP_ON) {
+            SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
         }
         ObjectNotice change;
         change.oldState = self->state;

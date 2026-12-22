@@ -132,7 +132,7 @@ void SetCommandQueueLookTarget(PlayerCommandQueue* self, BaseObject* target)
 void SetCommandQueueCameraZone(PlayerCommandQueue* self, CameraZone* next)
 {
     if (self->forcedCameraZone) {
-        SetCameraZoneForcedState(self->forcedCameraZone, -1);
+        SetCameraZoneForcedState(self->forcedCameraZone, CAMERA_ZONE_NOT_FORCED);
         self->forcedCameraZone->watchedControllable = NULL;
         if (self->attachedCameraZone != 0) {
             self->forcedCameraZone->desc->removeFromParent(self->forcedCameraZone);
@@ -189,9 +189,9 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         self->pendingCommand = NULL;
         break;
     }
-    // Walk to the node; a node the player takes with Circle (a target point or curve, a
-    // collision part, a climbable or a hook) is taken at once (ChooseNearbyPlayerTarget), and on
-    // a rail the place on it nearest the node becomes the target.
+    // Walk to the node; one the player takes with Circle (a sneak point or curve, a barrel, a
+    // climbable or a hook) is taken at once (ChooseNearbyPlayerTarget), and on a rail the place
+    // on it nearest the node becomes the target.
     case PLAYER_COMMAND_WALK_TO_NODE: {
         self->pendingCommand = command;
         if (!node) {
@@ -201,7 +201,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
             || IsObjectOfKind(node, CLASS_BARREL) || IsObjectOfKind(node, CLASS_CLIMBABLE)
             || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
-            if (subState != -1) {
+            if (subState != PLAYER_SUBSTATE_NONE) {
                 SetPlayerState(player, PLAYER_STATE_CONTEXT, subState);
             }
         }
@@ -422,7 +422,7 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
             break;
         }
         break;
-    // Done once a leap to a curve or a point ends; a ledge sneak it led to is left for standing.
+    // Done once a leap to a curve or a point ends; the sneak it led to is left for standing.
     case PLAYER_COMMAND_WAIT_LEAP_END:
         if (player->state == PLAYER_STATE_AIR
             && (player->subState == PLAYER_SUBSTATE_LEAP_TO_CURVE || player->subState == PLAYER_SUBSTATE_LEAP_TO_POINT)) {
@@ -499,8 +499,9 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     case PLAYER_COMMAND_JUMP:
         if (player->state == PLAYER_STATE_AIR && node) {
             if ((player->subState == PLAYER_SUBSTATE_FALL
-                && g_commandFallLeapDelay < g_gameTime - player->subStateStartTime)
-                || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_commandDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
+                 && g_commandFallLeapDelay < g_gameTime - player->subStateStartTime)
+                || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP
+                    && g_commandDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
                 if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
                     || IsObjectOfKind(node, CLASS_SNEAK_CURVE) || IsObjectOfKind(node, CLASS_SNEAK_POINT)
                     || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
@@ -515,7 +516,7 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
         player->stickLevel = 0.0f;
         return;
     // Walking: on a rail, push along it toward the goal (the shorter way round on a closed one);
-    // otherwise straight at the node. A ledge sneak holds Circle.
+    // otherwise straight at the node. A sneak holds Circle.
     case PLAYER_COMMAND_WALK_TO_NODE:
         if (node) {
             if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {

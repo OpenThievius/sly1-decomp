@@ -22,7 +22,7 @@ struct TrailPoint {
 // Each alpha curve shares its storage with a whole vector, which it is set as.
 struct TrailRing {
     PlacedObject* target;   // the object that leaves the trail (the cane)
-    Material* batchMode;  // the record the ribbon's vertex batch is drawn with
+    Material* material;     // what the ribbon is drawn with; no trail without one
     s32 oldest;             // the oldest point
     s32 next;               // the next free one; the trail is empty when they are equal
     f32 edgeAlphaScale;     // the inner edge's alpha, as a share of the outer's

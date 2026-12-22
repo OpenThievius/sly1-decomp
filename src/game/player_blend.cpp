@@ -57,7 +57,8 @@ void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out)
             curve->vt->evaluate(curve, self, 0.0f, 1.0f, 0, &startPos, NULL);
             curve = anim->rootMotionTrack->pos;
             curve->vt->evaluate(curve, self, anim->length, 1.0f, 0, &endPos, NULL);
-            Vu0::Q(clip->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::LoadScalar(anim->length)).q;
+            Vu0::Q(clip->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)),
+                                               Vu0::Vec::LoadScalar(anim->length)).q;
             Vec4 leftPos;
             curve = FindAnimationTrackForObject(clip->anim, self->leftFoot)->pos;
             curve->vt->evaluate(curve, self->leftFoot, clip->leftFoot[FOOT_PHASE_PLANTED].start, 1.0f, 0, &leftPos, NULL);
@@ -68,7 +69,8 @@ void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out)
             Vu0::Q(clip->footMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(leftPos), half, Vu0::Vec::Of(rightPos), half).q;
         }
     }
-    BuildCombinedBlendAnimation(self, sizeof(GaitClip), GAIT_CLIP_COUNT, clips, GAIT_SEQUENCE_COUNT, g_gaitRangeOffsets, g_gaitRangeCounts, &blend);
+    BuildCombinedBlendAnimation(self, sizeof(GaitClip), GAIT_CLIP_COUNT, clips, GAIT_SEQUENCE_COUNT,
+                                g_gaitRangeOffsets, g_gaitRangeCounts, &blend);
     // The tracks start out on the left foot's sequence.
     for (s32 i = 0; i < blend->trackCount; i++) {
         AnimationTrack* track = &blend->tracks[i];
@@ -122,7 +124,8 @@ void PredictGaitFoothold(Character* self, GaitClip* clips, f32 swingLeft, f32 fa
     f32 slowPlanted = slowShare * slowClip->leftFoot[FOOT_PHASE_PLANTED].length;
     f32 fastPlanted = fastShare * fastClip->leftFoot[FOOT_PHASE_PLANTED].length;
     f32 planted = slowPlanted + fastPlanted;
-    f32 timeLeft = swingLeft * slowShare * slowClip->leftFoot[FOOT_PHASE_SWINGING].length + swingLeft * fastShare * fastClip->leftFoot[FOOT_PHASE_SWINGING].length;
+    f32 timeLeft = swingLeft * slowShare * slowClip->leftFoot[FOOT_PHASE_SWINGING].length
+        + swingLeft * fastShare * fastClip->leftFoot[FOOT_PHASE_SWINGING].length;
     Vec4 start, velocity, mid, offset, turned;
     u128 slowVelocityWeight = Vu0::Scalar(slowPlanted / planted);
     u128 slowVelocity = Vu0::Q(slowClip->velocity);
@@ -155,7 +158,10 @@ s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* r
     PushBackMemoryMark();
     GatherCollidersInBox(self->world, (Collider*)self, &start, &end, NULL, NULL, &count, &colliders);
     Collider* found = FindFirstColliderOnSegment(0, &start, &end, count, colliders, &hit);
-    *ratio = found ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
+    *ratio = found
+        ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(start))))
+            / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end))))
+        : 1.0f;
     PopBackMemoryMark();
     return found != NULL;
 }
@@ -217,7 +223,9 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
         f32 aboveSlow = self->headingVelocity.x - clips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
         f32 aboveFast = self->headingVelocity.x - clips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
         f32 slowPart = clips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].leftFoot[FOOT_PHASE_PLANTED].length * aboveSlow;
-        fastWeight = slowPart / (slowPart - clips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].leftFoot[FOOT_PHASE_PLANTED].length * aboveFast);
+        fastWeight =
+            slowPart / (slowPart - clips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].leftFoot[FOOT_PHASE_PLANTED].length
+                        * aboveFast);
         fastWeight = ClampBetween(fastWeight, 0.0f, 1.0f);
     }
     if (!clips[GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_SLOW)].anim) {
@@ -238,13 +246,16 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
         }
         f32 rightSwing = untilRight / feet[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_SWINGING].length;
         f32 swingLeft = MinF(rightSwing, leftSwing);
-        PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_SLOW), GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_FAST), &upFoothold);
-        PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW), GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST), &levelFoothold);
+        PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_SLOW),
+                            GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_FAST), &upFoothold);
+        PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW),
+                            GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST), &levelFoothold);
         if (CastSegmentAgainstColliders(self, &upFoothold, &levelFoothold, &hitRatio)) {
             downWeight = 0.0f;
             upWeight = 1.0f - hitRatio;
         } else if (clips[GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_SLOW)].anim) {
-            PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_SLOW), GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_FAST), &downFoothold);
+            PredictGaitFoothold(self, clips, swingLeft, fastWeight, GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_SLOW),
+                                GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_FAST), &downFoothold);
             if (CastSegmentAgainstColliders(self, &levelFoothold, &downFoothold, &hitRatio)) {
                 downWeight = hitRatio;
                 upWeight = 0.0f;
@@ -259,7 +270,9 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
     }
     if (FillOuterProductTable(sizeof(GaitClip), GAIT_SLOPE_COUNT, GAIT_SPEED_COUNT, clips, upWeight, downWeight, fastWeight)) {
         SetBlendItemWeights(blend, sizeof(GaitClip), GAIT_CLIP_COUNT, clips);
-        SumGaitVelocities(GAIT_CLIP_COUNT, clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED], &self->headingVelocity);
+        SumGaitVelocities(GAIT_CLIP_COUNT,
+                          clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED],
+                          &self->headingVelocity);
     }
 }
 
@@ -281,7 +294,9 @@ void SetGaitBlendFromStick(f32 stickHeading, f32 stickLevel, Character* self, Ga
     clips[GAIT_CLIP(GAIT_SLOPE_UP, GAIT_SPEED_FAST)].weight = 0.0f;
     clips[GAIT_CLIP(GAIT_SLOPE_DOWN, GAIT_SPEED_FAST)].weight = 0.0f;
     SetBlendItemWeights(blend, sizeof(GaitClip), GAIT_CLIP_COUNT, clips);
-    SumGaitVelocities(GAIT_CLIP_COUNT, clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED], &self->headingVelocity);
+    SumGaitVelocities(GAIT_CLIP_COUNT,
+                      clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED],
+                      &self->headingVelocity);
 }
 
 // Builds the blend of a strafe's clips, standing still at first.
@@ -370,7 +385,9 @@ void UpdateStrafeBlendWeights(Player* self, StrafeClip* clips, BlendAnimation* b
     Vec4 sum;
     f32 rate = self->stateAnimPlayer->speed;
     if (self->strafeSide == STRAFE_SIDE_NONE) {
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].velocity))) < 0.0f) {
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity),
+                                  Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS,
+                                                           STRAFE_SIDE_RIGHT)].velocity))) < 0.0f) {
             self->strafeSide = STRAFE_SIDE_LEFT;
         } else {
             self->strafeSide = STRAFE_SIDE_RIGHT;
@@ -431,16 +448,18 @@ void SetStrafeVelocityFromStick(Player* self, const StrafeClip* clips, BlendAnim
         u128 left = Vu0::Scalar(stick.y);
         u128 ahead = Vu0::Scalar(Greater(stick.x, 0.0f));
         u128 back = Vu0::Scalar(-Lesser(stick.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_LEFT)].velocity), left,
-                                                      Vu0::Q(clips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_LEFT)].velocity), ahead,
-                                                      Vu0::Q(clips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_LEFT)].velocity), back);
+        Vu0::Q(self->headingVelocity) =
+            Vu0::MulXSum3(Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_LEFT)].velocity),
+                          left, Vu0::Q(clips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_LEFT)].velocity), ahead,
+                          Vu0::Q(clips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_LEFT)].velocity), back);
     } else {
         u128 right = Vu0::Scalar(-stick.y);
         u128 ahead = Vu0::Scalar(Greater(stick.x, 0.0f));
         u128 back = Vu0::Scalar(-Lesser(stick.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].velocity), right,
-                                                      Vu0::Q(clips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)].velocity), ahead,
-                                                      Vu0::Q(clips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)].velocity), back);
+        Vu0::Q(self->headingVelocity) =
+            Vu0::MulXSum3(Vu0::Q(clips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].velocity),
+                          right, Vu0::Q(clips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)].velocity), ahead,
+                          Vu0::Q(clips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)].velocity), back);
     }
     self->headingVelocity.z = 0.0f;
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::LoadScalar(self->stateAnimPlayer->speed));

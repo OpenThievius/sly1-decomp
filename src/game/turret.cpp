@@ -41,8 +41,6 @@
 #include "screen_to_gs.h"
 #include "level_data_ids.h"
 
-#define TURRET_HIGHLIGHT_CAPACITY 16
-
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
 void InitTurret(Turret* self)
@@ -74,16 +72,19 @@ void StartTurret(Turret* self)
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_turretLinks), g_turretLinks);
-    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
     Murray* murray = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
     if (murray) {
         self->covered = murray;
         self->coveredAgent = murray;
         murray->turret = self;
         self->collector.pickupReachObject = murray;
-        self->collector.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_ANCHOR_ID, murray);
+        self->collector.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
+                                                                         CHARM_ANCHOR_ID, murray);
         for (s32 i = 0; i < CHARM_DISPLAY_COUNT; i++) {
-            self->collector.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + FIRST_CHARM_DISPLAY_ID, murray);
+            self->collector.charmDisplays[i] =
+                (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
+                                                   i + FIRST_CHARM_DISPLAY_ID, murray);
         }
         self->collector.pickupReachRadius = 300.0f;
         murray->desc->addListener(murray, self);
@@ -211,8 +212,10 @@ void AimTurret(Turret* self)
 
         // The ray from the camera through the crosshair
         GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
-        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * SCREEN_TO_PROJECTION_Y, 10.0f));
-        Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * SCREEN_TO_PROJECTION_Y, 80000.0f));
+        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f,
+                                             1.0f - centerY * SCREEN_TO_PROJECTION_Y, 10.0f));
+        Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f,
+                                            1.0f - centerY * SCREEN_TO_PROJECTION_Y, 80000.0f));
         UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
         UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
         Vec4 aimPoint;

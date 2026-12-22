@@ -145,7 +145,6 @@ void StepPlayerHurt(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_WATER_SURVIVE:
-        break;
     case PLAYER_SUBSTATE_KNOCKED_DOWN:
         break;
     }
@@ -167,13 +166,16 @@ void UpdatePlayerHurt(Player* self)
         }
         break;
     }
-    case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
+    case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
         if (self->landingPoseSource->endTime < g_gameClock.time) {
             RunPlayerHurtCallback(self);
-        } else if (self->tossTarget.obj && self->landingPoseSource->endTime < g_gameClock.time + 0.25f &&
-                   (IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT) || IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE) ||
-                    IsObjectOfKind(self->tossTarget.obj, CLASS_RAIL) || IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT) ||
-                    IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_CURVE) || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_POINT))) {
+        } else if (self->tossTarget.obj && self->landingPoseSource->endTime < g_gameClock.time + 0.25f
+                   && (IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT)
+                       || IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE)
+                       || IsObjectOfKind(self->tossTarget.obj, CLASS_RAIL)
+                       || IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT)
+                       || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_CURVE)
+                       || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_POINT))) {
             if (self->hurtCallback) {
                 RunPlayerHurtCallback(self);
             } else {
@@ -183,10 +185,10 @@ void UpdatePlayerHurt(Player* self)
             }
         } else {
             // Keep the arc's end on the target as it moves.
-            ComputeTargetArc(self, &self->tossTarget, self->landingPoseSource->endTime - g_gameClock.time, NULL, &self->landingPoseSource->pos, NULL);
+            ComputeTargetArc(self, &self->tossTarget, self->landingPoseSource->endTime - g_gameClock.time, NULL,
+                             &self->landingPoseSource->pos, NULL);
         }
         break;
-    }
     }
 }
 
@@ -362,7 +364,8 @@ void ContinueAfterPlayerKnockback(Player* self)
         }
     }
     if (self->state == PLAYER_STATE_HURT) {
-        f32 volume = ClampBetween(g_knockbackLandingVolumeCurve.Eval(self->velocity.z), g_knockbackLandingVolumeRange.lo, g_knockbackLandingVolumeRange.hi);
+        f32 volume = ClampBetween(g_knockbackLandingVolumeCurve.Eval(self->velocity.z),
+                                  g_knockbackLandingVolumeRange.lo, g_knockbackLandingVolumeRange.hi);
         StartSoundEffect(SOUND_EFFECT_LAND, NULL, NULL, NULL, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, NULL, NULL);
     }
 }
@@ -479,7 +482,8 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 // Draws a ring around a set of parts as the camera sees them: the convex hull of the outline around
 // each part, filled in every g_hullAngleStep radians, with a strip of each texture between two of
 // the three rows, which stand off the hull by their own quadratics.
-void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors, RingParams* params, DeferredRequest* request)
+void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
+                         RingParams* params, DeferredRequest* request)
 {
     RingEntry entries[RING_ENTRY_CAPACITY];
     Vec4 point;
@@ -533,7 +537,8 @@ void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 an
         next = i + 1;
         entry = &entries[i];
         while (top >= &entries[2]) {
-            Vu0::Vec edgeNormal = Vu0::Cross(Vu0::Sub(Vu0::Vec::Of(top[-1].pos), Vu0::Vec::Of(top[-2].pos)), Vu0::Vec::Of(g_unitZVector));
+            Vu0::Vec edgeNormal = Vu0::Cross(Vu0::Sub(Vu0::Vec::Of(top[-1].pos), Vu0::Vec::Of(top[-2].pos)),
+                                             Vu0::Vec::Of(g_unitZVector));
             if (Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(top[-2].pos)), edgeNormal)) < 0.0f) {
                 break;
             }
@@ -553,7 +558,8 @@ void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 an
         Vu0::V(boundsMin) = Vu0::Min(Vu0::Vec::Of(boundsMin), Vu0::Vec::Of(entry->pos));
         Vu0::V(boundsMax) = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
     }
-    Vu0::V(center) = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
+    Vu0::V(center) = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax),
+                                  Vu0::Vec::Scalar(0.5f));
     // Points straight above and below the center.
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
@@ -645,8 +651,12 @@ void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 an
             for (row = strip; row <= strip + 1; row++) {
                 texCoord.y = params->rows[row].v;
                 f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(fromCenter)));
-                Vu0::Vec radiusScale = Vu0::Vec::Scalar(((rows + row)->x + distance * ((rows + row)->y + distance * (rows + row)->z)) / distance);
-                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::LoadScalar(params->rows[row].lift));
+                Vu0::Vec radiusScale =
+                    Vu0::Vec::Scalar(((rows + row)->x + distance
+                                      * ((rows + row)->y + distance * (rows + row)->z)) / distance);
+                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter),
+                                              radiusScale, Vu0::Vec::Of(g_unitZVector),
+                                              Vu0::Vec::LoadScalar(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
@@ -674,7 +684,8 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = NULL;
     params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+                        player->ringAnchors, &params, request);
 }
 
 // The ring of fire around a burned Sly.
@@ -692,7 +703,8 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+                        player->ringAnchors, &params, request);
 }
 
 // The ring of the Electric Roll, around the ball he rolls in.

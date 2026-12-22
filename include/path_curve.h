@@ -32,16 +32,20 @@ struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);
     void (*sampleAtTime)(PathCurve* self, f32 time, Vec4* outPos, Vec4* outDir);
     void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* outPos, Vec4* outDir);
-    void (*drawSegment)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest); // the spline always tests depth
+    // The spline always tests depth.
+    void (*drawSegment)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest);
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);
     f32 (*lengthAtTime)(PathCurve* self, f32 time);
     f32 (*timeAtLength)(PathCurve* self, f32 length);
     f32 (*endTime)(PathCurve* self);
     f32 (*endLength)(PathCurve* self);
     void (*fillLengths)(PathCurve* self);       // called once the keys are read
-    void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
-    void (*findNearestNearTime)(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
-    void (*findNearestNearLength)(PathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+    void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir,
+                             f32* outTime, f32* outLength);
+    void (*findNearestNearTime)(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor, Vec4* outPos,
+                                Vec4* outDir, f32* outTime, f32* outLength);
+    void (*findNearestNearLength)(PathCurve* self, Vec4* pos, f32 length, VectorConstraint* anchor, Vec4* outPos,
+                                  Vec4* outDir, f32* outTime, f32* outLength);
     void* reserved;                             // unused
 };
 

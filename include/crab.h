@@ -10,7 +10,7 @@
 #include "value_range.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct TriggeredEffect;      // transform_object.h
+struct TriggeredEffect;   // transform_object.h
 struct TreasureChest;     // treasure_chest.h
 
 struct Crab;
@@ -38,7 +38,7 @@ struct Crab : Collider {
     StateGraph* huntLostGraph; // the graph a crab without a chest runs once the hunt is lost
     StateGraph* huntWonGraph; // the graph every active crab runs once it is won
     StateWalker* graphWalker; // the walker on either
-    TriggeredEffect* memberGroup; // the effects of a hit
+    TriggeredEffect* hitEffect; // goes off when it is hit
     CrabListLink crabLink;  // the link in the manager's activeCrabs or spareCrabs
 };
 

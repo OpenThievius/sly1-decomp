@@ -35,7 +35,6 @@
 #ifdef VERSION_EU
 #include "pal_text.h"
 #endif
-
 #include "functions/sound_system.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
@@ -67,14 +66,15 @@ const char* g_powerUpLabels[7] = {
     (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN)
 };
 #else
-const char* g_powerUpLabels[] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+const char* g_powerUpLabels[] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast",
+                                 "&2T&.: Decoy", "&2T&.: Stun" };
 #endif
 s32 g_selectedPowerUp = POWER_UP_NONE;
 RampProfileHead g_fastTimeRamp = { 2.0f, 0.0f, 0.1f };
 f32 g_fastTimeScale = 1.5f;
 f32 g_slowTimeScale[] = { 0.25f, 0.0f }; // the second is unused
 ObjectLink g_decoyLinks[] = {
-    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, 0x152, offsetof(Decoy, spentListener) }
+    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, 0x152, offsetof(Decoy, spentEffect) }
 };
 
 #define STUN_AGENT_LIMIT 256
@@ -126,6 +126,12 @@ void SelectPowerUp(s32 powerUp)
         g_buttonHintElement.vt->show(&g_buttonHintElement);
         g_saveData->lastPowerUp = powerUp;
     }
+}
+
+// Whether Sly is on his feet and free to use the decoy, the stun or the mine.
+static inline s32 CanStartGroundPowerUp(Player* self)
+{
+    return self->state == PLAYER_STATE_STAND || self->state == PLAYER_STATE_RUN;
 }
 
 // Lets L2 and R2 change the selection while the selected power-up is idle, and Triangle use it. ControlPlayer
@@ -245,13 +251,13 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy) {
+        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
     case POWER_UP_STUN:
-        if ((u32)self->state < PLAYER_STATE_AIR && pad->pressed & PAD_BUTTON_TRIANGLE) {
+        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE)) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
         }
@@ -260,7 +266,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
+        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             // The first press puts the mine down, the second sets it off
             if (IsObjectAttached(self->mine)) {
@@ -310,7 +316,8 @@ void SetStunActive(Player* self, s32 active)
     if (active == self->stunActive) {
         return;
     }
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT, NULL, STUN_AGENT_LIMIT, agents);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT,
+                                     NULL, STUN_AGENT_LIMIT, agents);
     for (s32 i = 0; i < count; i++) {
         Agent* agent = agents[i];
         if (agent->statePlayer) {
@@ -342,7 +349,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
             return;
         }
     }
-    TriggerEffect(self->spentListener);
+    TriggerEffect(self->spentEffect);
     StartSoundEffect(DECOY_SOUND_SPENT, NULL, NULL, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     self->desc->removeFromParent(self);
@@ -352,7 +359,8 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos)))) > DECOY_RELEASE_DISTANCE) {
+    if (g_player && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos),
+                                                      Vu0::Q(g_player->worldPos)))) > DECOY_RELEASE_DISTANCE) {
         TakeDecoyHit(self, g_player, 1);
     } else if (!self->parent) {
         BodyContact* contact = self->contacts;
@@ -400,7 +408,7 @@ s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev)
     return handled;
 }
 
-// The decoy's mesh follows the matrix attachment that animates it.
+// The decoy's mesh is stretched as well when an animation scales it (scaleSource).
 void ComputeDecoyWorldFrame(Decoy* self)
 {
     if (self->scaleSource) {
@@ -434,6 +442,7 @@ void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->contacts);
+        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED,
+                            NULL, NULL, &self->contacts);
     }
 }

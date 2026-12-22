@@ -38,6 +38,7 @@
 #include "scalar_math.h"
 #include "scaled_quadword.h"
 #include "libm.h"
+#include "state_walker.h"
 #include "unaligned_word.h"
 
 f32 g_pathLookAhead = 850.0f;
@@ -58,18 +59,18 @@ VehiclePace g_vehicleDefaultPaces[] = {
 };
 PaddedQuadratic g_vehicleDefaultAssistCurve = { { 0.0f, 1.0f, 0.0f } };
 ObjectLink g_vehicleLinks[] = {
-    { OBJECT_LINK_NO_START, 0x416, offsetof(Vehicle, wheels[0].part) },
-    { OBJECT_LINK_NO_START, 0x417, offsetof(Vehicle, wheels[1].part) },
-    { OBJECT_LINK_NO_START, 0x418, offsetof(Vehicle, wheels[2].part) },
-    { OBJECT_LINK_NO_START, 0x419, offsetof(Vehicle, wheels[3].part) },
-    { 0, 0x41A, offsetof(Vehicle, wheels[0].strutTop) },
-    { 0, 0x41B, offsetof(Vehicle, wheels[1].strutTop) },
-    { 0, 0x41C, offsetof(Vehicle, wheels[2].strutTop) },
-    { 0, 0x41D, offsetof(Vehicle, wheels[3].strutTop) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41E, offsetof(Vehicle, wheels[0].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41F, offsetof(Vehicle, wheels[1].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x420, offsetof(Vehicle, wheels[2].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x421, offsetof(Vehicle, wheels[3].suspensionBone) },
+    { OBJECT_LINK_NO_START, 0x416, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].part) },
+    { OBJECT_LINK_NO_START, 0x417, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].part) },
+    { OBJECT_LINK_NO_START, 0x418, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].part) },
+    { OBJECT_LINK_NO_START, 0x419, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].part) },
+    { 0, 0x41A, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].strutTop) },
+    { 0, 0x41B, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].strutTop) },
+    { 0, 0x41C, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].strutTop) },
+    { 0, 0x41D, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].strutTop) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41E, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41F, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x420, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x421, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].suspensionBone) },
     { 0, 0x422, offsetof(Vehicle, shadow) },
     { OBJECT_LINK_OPTIONAL, 0x428, offsetof(Vehicle, frontAxle) },
     { OBJECT_LINK_OPTIONAL, 0x429, offsetof(Vehicle, rearAxle) },
@@ -81,15 +82,15 @@ ObjectLink g_vehicleLinks[] = {
 };
 f32 g_uprightSteerDelay = 1.0f;
 f32 g_uprightRampTime = 2.0f;
-PaddedQuadratic g_uprightPull = { { 0.0f, 30.0f, 3.0f } };
+PaddedQuadratic g_uprightGains = { { 0.0f, 30.0f, 3.0f } };
 PaddedQuadratic g_wheelSlipCurve = { { 0.0f, 0.01f, 0.0f } };
 ValueRange g_wheelSlipRange = { 0.0f, 45.0f };
 f32 g_suspensionDampingGain = 15.0f;
 f32 g_suspensionSpringGain = 90.0f;
 PaddedQuadratic g_suspensionDampingCurve = { { 0.0f, 0.25f, 0.75f } };
 PaddedQuadratic g_suspensionSpringCurve = { { 0.0f, 0.0f, 1.0f } };
-PaddedQuadratic g_airSteerCurve = { { 0.0f, 0.0f, 1.0f } };
-PaddedQuadratic g_airSteerTurn = { { 0.0f, 2.5f, 0.25f } };
+PaddedQuadratic g_airSpinDampingCurve = { { 0.0f, 0.0f, 1.0f } };
+PaddedQuadratic g_airSpinDampingGains = { { 0.0f, 2.5f, 0.25f } };
 f32 g_driveForceFull = 6000.0f;
 f32 g_gripLimitCap = 11250.0f;
 f32 g_steerRateGain = 7.0f;
@@ -140,7 +141,7 @@ void StartVehicle(Vehicle* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), g_vehicleLinks);
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     if (self->walkerGraph) {
-        StateWalker* walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
+        StateWalker* walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
         self->walker = walker;
         SetStateWalkerTarget(walker, self->kind == VEHICLE_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
     }
@@ -166,7 +167,8 @@ void StartVehicle(Vehicle* self)
         StartSoundEffect(slideSound, &self->slideSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
         {
             f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
-            self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset = self->unusedPitchOffset = pitchOffset;
+            self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset =
+                self->unusedPitchOffset = pitchOffset;
         }
         break;
     default:
@@ -185,12 +187,12 @@ void StartVehicle(Vehicle* self)
         for (s32 i = 0; i < count; i++) {
             tallyColliders[i]->desc->addListener(tallyColliders[i], self);
         }
-        CounterCaption* firstCaption = &g_vanTallyCaption;
-        CounterCaption* secondCaption = &g_fireSlugTallyCaption;
-        STORE_WORD(&firstCaption->ownCount, 0);
-        STORE_WORD(&secondCaption->ownCount, 0);
-        firstCaption->target = &firstCaption->ownCount;
-        secondCaption->target = &secondCaption->ownCount;
+        CounterCaption* vanCaption = &g_vanTallyCaption;
+        CounterCaption* fireSlugCaption = &g_fireSlugTallyCaption;
+        STORE_WORD(&vanCaption->ownCount, 0);
+        STORE_WORD(&fireSlugCaption->ownCount, 0);
+        vanCaption->target = &vanCaption->ownCount;
+        fireSlugCaption->target = &fireSlugCaption->ownCount;
     }
     for (s32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];
@@ -216,7 +218,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     if (g_gameClock.time - self->uprightTime > g_uprightSteerDelay && g_gameClock.time - self->pushedTime > g_uprightRampTime) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, NULL, &upright);
-        SteerColliderTowardRotation(self, &upright, g_uprightPull.c, NULL, NULL, dt);
+        SteerColliderTowardRotation(self, &upright, g_uprightGains.c, NULL, NULL, dt);
     }
     // The struts: each has a spring and a damper that grow stronger the further it is pressed in
     f32 supportForce = 0.0f;
@@ -252,12 +254,17 @@ void StepVehicle(Vehicle* self, f32 dt)
         f32 slip = Vu0::ToFpuFloat(Vu0::Length(side));
         wheel->skidParticlesOwed += g_wheelSlipRange.Clamp(g_wheelSlipCurve.Eval(slip)) * dt;
         // How far the strut is pressed in, 0 to 1
-        f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir))) / strutLength;
+        f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)),
+                                                   Vu0::Q(dir))) / strutLength;
         f32 compression = ClampBetween(compressionRaw, 0.0f, 1.0f);
         f32 push = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->groundVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
-                       * (g_suspensionDampingCurve.c[0] + compression * (g_suspensionDampingCurve.c[1] + compression * g_suspensionDampingCurve.c[2])) * g_suspensionDampingGain
+                       * (g_suspensionDampingCurve.c[0]
+                          + compression * (g_suspensionDampingCurve.c[1] + compression * g_suspensionDampingCurve.c[2]))
+                       * g_suspensionDampingGain
                  + Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
-                       * (g_suspensionSpringCurve.c[0] + compression * (g_suspensionSpringCurve.c[1] + compression * g_suspensionSpringCurve.c[2])) * g_suspensionSpringGain;
+                       * (g_suspensionSpringCurve.c[0]
+                          + compression * (g_suspensionSpringCurve.c[1] + compression * g_suspensionSpringCurve.c[2]))
+                       * g_suspensionSpringGain;
         if (push < 0.0f) {
             continue;
         }
@@ -274,9 +281,9 @@ void StepVehicle(Vehicle* self, f32 dt)
     // In the air the spin dies out, the faster the longer it is up
     if (supportForce == 0.0f) {
         f32 airTime = (g_gameClock.time - self->pushedTime) / g_uprightRampTime;
-        f32 airSteer = g_unitRange.Clamp(g_airSteerCurve.Eval(airTime));
+        f32 damping = g_unitRange.Clamp(g_airSpinDampingCurve.Eval(airTime));
         PaddedQuadratic spinGains;
-        StoreScaledQuadword(&spinGains, airSteer, &g_airSteerTurn);
+        StoreScaledQuadword(&spinGains, damping, &g_airSpinDampingGains);
         SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, spinGains.c, dt);
     }
     self->drive = ClampBetween(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
@@ -291,18 +298,20 @@ void StepVehicle(Vehicle* self, f32 dt)
     gripLimit *= gripScale;
     // Its velocity at the end of the step, in its own frame
     Vec4 nextVelocity;
-    Vu0::Q(nextVelocity) = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->acceleration), Vu0::Vec::ScalarInGpr(dt)).q;
+    Vu0::Q(nextVelocity) = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->acceleration),
+                                        Vu0::Vec::ScalarInGpr(dt)).q;
     Vec4 localVelocity;
     Vu0::Q(localVelocity) = Vu0::RotateTransposed(self->rot, Vu0::Q(nextVelocity));
     // The torque that gives the spin the steering asks for at this speed, as far as the front wheels grip
-    f32 wheelbase = self->wheels[0].part->initialPos.x - self->wheels[2].part->initialPos.x;
+    f32 wheelbase = self->wheels[VEHICLE_WHEEL_FRONT_RIGHT].part->initialPos.x
+        - self->wheels[VEHICLE_WHEEL_REAR_RIGHT].part->initialPos.x;
     f32 steerFactor = ClampBetween(self->targetSpeed / self->maxSpeed, 0.0f, 1.0f);
     steerFactor *= g_unitRange.Clamp(g_steerSpeedCurve.Eval(localVelocity.x / self->maxSpeed));
     f32 yaw = MinF(localVelocity.x, g_steerSpeedCap) * self->steerAngle;
     f32 steerRate = steerFactor * self->steerAngle;
     Vec4 localSpin;
     Vu0::Q(localSpin) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->angularVelocity));
-    f32 torqueArm = self->mass * fabsf(self->wheels[0].part->initialPos.x) / self->inertia.r[2].z;
+    f32 torqueArm = self->mass * fabsf(self->wheels[VEHICLE_WHEEL_FRONT_RIGHT].part->initialPos.x) / self->inertia.r[2].z;
     Vec4 localTorque;
     localTorque.x = localTorque.y = 0.0f;
     f32 torqueZ = ClampToMagnitude((yaw / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt, torqueArm * gripLimit);
@@ -318,7 +327,9 @@ void StepVehicle(Vehicle* self, f32 dt)
     f32 speedScale = MinF(g_nitroSpeedRange.hi, boostedPace) / self->pace;
     Vec4 heading;
     ComputePolarOffset(&heading, self->targetHeading, 1.0f, 0.0f);
-    f32 alignFactor = g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(heading), Vu0::Q(self->rot.r[0])))));
+    f32 alignFactor =
+        g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(heading),
+                                                                                    Vu0::Q(self->rot.r[0])))));
     Vec4 wantedVelocity;
     Mat3 turnThisFrame;
     BuildAxisAngleMatrix(&g_unitZVector, (localSpin.z + localTorque.z * (dt * 0.5f)) * dt, &turnThisFrame);
@@ -361,7 +372,8 @@ void StepVehicle(Vehicle* self, f32 dt)
     }
     // The force acts below the center of mass, so it pitches the body
     Vec4 leverTorque;
-    Vu0::Q(leverTorque) = Vu0::Cross(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalarRef(g_forceLeverDrop)), Vu0::MulX(Vu0::Q(worldAccel), Vu0::LoadScalarRef(self->mass)));
+    Vu0::Q(leverTorque) = Vu0::Cross(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalarRef(g_forceLeverDrop)),
+                                     Vu0::MulX(Vu0::Q(worldAccel), Vu0::LoadScalarRef(self->mass)));
     ApplyColliderInverseInertia(self, &leverTorque, &worldTorque);
     AddColliderTorque(self, &worldTorque);
 }
@@ -399,7 +411,8 @@ void UpdateVehiclePace(Vehicle* self)
         if (!(g_gameClock.time < self->paceChangeTime)) {
             s32 markersPassed = RACE_MARKERS_PER_LAP * (self->lap - 1) + self->currentMarker->index;
             f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
-            self->paceTarget = ClampBetween(self->racePace.curve.Eval(progress), self->racePace.range.lo, self->racePace.range.hi);
+            self->paceTarget = ClampBetween(self->racePace.curve.Eval(progress), self->racePace.range.lo,
+                                            self->racePace.range.hi);
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + g_paceChangeInterval.Random();
         }
@@ -452,7 +465,8 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     Vec4 sidePathPoint;
     // The spans it keeps out of: around each vehicle, the narrower the further that is ahead, and off the
     // track on either side
-    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE, NULL, ARRAY_COUNT(vehicles), vehicles);
+    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE, NULL,
+                                            ARRAY_COUNT(vehicles), vehicles);
     s32 count = 0;
     s32 spanCount = 0;
     for (s32 i = 0; i < vehicleCount; i++) {
@@ -494,7 +508,8 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_lateralOffsetRange.lo));
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_lateralOffsetRange.hi));
-    FindPathCurvePointNearestSegment(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL, &self->racingLineTime, NULL, self->racingLineTime);
+    FindPathCurvePointNearestSegment(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL,
+                                     &self->racingLineTime, NULL, self->racingLineTime);
     f32 lineOffset = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
     f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, &g_lateralOffsetRamp, NULL);
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);

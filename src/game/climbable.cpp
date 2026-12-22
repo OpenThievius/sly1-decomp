@@ -35,7 +35,7 @@ void InitClimbable(Climbable* self)
     self->sideAxis = g_unitXVector;
     self->releaseSound = SOUND_EFFECT_RELEASE;
     self->grabSound = SOUND_EFFECT_GRAB;
-    self->climbFlip = -1;
+    self->climbFlip = CLIMB_FLIP_BY_SLOPE;
     self->maxHeightAbove = F32_MAX;
     self->steerGuideId = OBJECT_ID_NONE;
 }

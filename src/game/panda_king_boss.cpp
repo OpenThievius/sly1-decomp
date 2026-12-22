@@ -11,6 +11,7 @@
 #include "object_event.h"
 #include "object_message.h"
 #include "controllable.h"
+#include "transform_object.h"
 #include "vu0.h"
 #include "functions/agent.h"
 #include "functions/element_stack.h"
@@ -92,12 +93,12 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
     if (self->hitAnimation && (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
         self->hitCount++;
         DecrementBossGauge(&g_bossGauge);
-        if (self->memberGroup) {
+        if (self->hitEffect) {
             ObjectMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.point = event->pos;
             Vu0::Set(message.direction, Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitXVector)));
-            self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
+            self->hitEffect->desc->receiveMessage(self->hitEffect, &message);
         }
         Animation* hitAnimation;
         if ((event->attackMask & ATTACK_KIND_CANE) != 0) {

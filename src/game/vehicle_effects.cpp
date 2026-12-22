@@ -27,7 +27,6 @@
 #include "functions/memory_set.h"
 #include "functions/vehicle.h"
 #include "functions/world.h"
-
 #include "scalar_math.h"
 #include "state_walker.h"
 #include "vehicle_race.h"
@@ -84,7 +83,8 @@ void EmitVehicleWheelParticles(Vehicle* self)
                 Vec4 direction;
                 Mat3 rotation;
                 Mat3 spreadRotation;
-                ValueRange* riseRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_LOW_SOUND_BANK) ? &g_wheelParticleLowRiseRange : &g_wheelParticleRiseRange;
+                ValueRange* riseRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_LOW_SOUND_BANK)
+                    ? &g_wheelParticleLowRiseRange : &g_wheelParticleRiseRange;
                 f32 rise = riseRange->Random();
                 BuildAxisAngleMatrix(&g_unitYVector, rise, &rotation);
                 ValueRange* spreadRange = &g_wheelParticleSpreadRange;
@@ -209,7 +209,9 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
                     s32 lap = self->lap + 1;
                     self->lap = lap;
                     if (self->lapCount < lap) {
-                        StateWalker* walker = (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self))->walkers.head;
+                        StateWalker* walker =
+                            (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST,
+                                                                            RACE_GRAPH_ID, self))->walkers.head;
                         s32 key;
                         GetStateWalkerDestinationKey(walker, &key);
                         if (self == GetActiveControllable()) {
@@ -256,7 +258,8 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     f32 targetFraction = self->targetSpeed / g_engineSoundFullSpeed;
     targetFraction = ClampBetween(targetFraction, 0.0f, 1.0f);
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_engineSoundSpeedRamp, NULL);
-    f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->worldRot.r[0]))) / g_engineSoundFullSpeed;
+    f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity),
+                                                Vu0::Vec::Of(self->worldRot.r[0]))) / g_engineSoundFullSpeed;
     f32 forwardSpeed = ClampBetween(forwardFraction, 0.0f, 1.0f);
     f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->drive));
     mix = (1.0f - mix) * forwardSpeed + mix * g_engineSoundBoost * self->soundSpeed;
@@ -267,7 +270,8 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     Vec4 localVelocity;
     Vec4 drift;
     TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
-    Vu0::Q(drift) = Vu0::MulAddX(Vu0::Vec::Of(localVelocity), Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(-self->targetSpeed)).q;
+    Vu0::Q(drift) = Vu0::MulAddX(Vu0::Vec::Of(localVelocity), Vu0::Vec::Of(g_unitXVector),
+                                 Vu0::Vec::Scalar(-self->targetSpeed)).q;
     drift.x *= g_tireSlideForwardFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_tireSlideFullSpeed;
     f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);

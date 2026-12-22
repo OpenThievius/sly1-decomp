@@ -59,7 +59,9 @@ RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* transform)
 {
     s32 subState = self->subState;
-    if (subState >= PLAYER_SUBSTATE_HURT_SHOCKED && (subState <= PLAYER_SUBSTATE_HURT_BURNED || (subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {
+    if (subState >= PLAYER_SUBSTATE_HURT_SHOCKED
+        && (subState <= PLAYER_SUBSTATE_HURT_BURNED
+            || (subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
@@ -103,16 +105,16 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
     SetObjectTreeOutlineColor(self, outline.word);
 }
 
-// 2 while Sly is dying, 1 while he is hurt or a Lucky Charm protects him, else 0.
+// Sly counts as hurt also while a Lucky Charm protects him.
 s32 GetPlayerHitPhase(Player* self)
 {
     if (self->state != PLAYER_STATE_HURT) {
-        return self->pulseActive != 0;
+        return self->pulseActive ? HIT_PHASE_HURT : HIT_PHASE_NONE;
     }
     if (self->subState < PLAYER_SUBSTATE_DEATH_KNOCKED) {
-        return 1;
+        return HIT_PHASE_HURT;
     }
-    return 2;
+    return HIT_PHASE_DOWN;
 }
 
 // Ends a hit Sly survived: it takes his Lucky Charm if it counted, then does what the hit asks, or
@@ -153,14 +155,17 @@ void UpdatePlayerWaterContact(Player* self)
         }
         // The volume's faces do not move with its waves: take the wave back out of the point.
         if (self->liquidVolume->model.oscillatedParts) {
-            ComputeOscillatorDisplacement(self->liquidVolume->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH, &chest, NULL, &moved, NULL, NULL);
+            ComputeOscillatorDisplacement(self->liquidVolume->model.oscillatedParts->oscillator,
+                                          WATER_WAVE_MIN_LENGTH, &chest, NULL, &moved, NULL, NULL);
             Vu0::Q(chest) = Vu0::MulXSum(Vu0::Q(chest), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindPlaneTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
     } else {
         inWater = 0;
     }
-    if (inWater && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
+    if (inWater && (self->velocity.z < 0.0f
+                    || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY
+                         || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->liquidVolume);
         if (self->liquidVolume->descriptor()->prepareHit(self->liquidVolume, NULL, &hit)) {
@@ -212,7 +217,8 @@ void UpdatePlayerWaterContact(Player* self)
                 message.flags = SPAWN_MESSAGE_POINT;
                 // Falling effects end at the liquid.
                 SpawnSettings* settings = member->settings;
-                if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
+                if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS
+                    && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->liquidVolume;
                 }
@@ -233,7 +239,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
     Vec4 top;
     ColliderSpan span;
     if (collider->model.oscillatedParts) {
-        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH, &self->worldPos, NULL, &moved, NULL, NULL);
+        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH,
+                                      &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(wave) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         wave = g_zeroVector;
@@ -277,8 +284,10 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
         GetLiquidFlowAtPoint(liquid, &surface, &flowVelocity, &flowSpin);
         Vu0::Q(drag) = Vu0::LoadX(g_swimDrag);
-        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(drag)));
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z, surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
+        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)),
+                                           Vu0::Q(flowVelocity)), Vu0::Q(drag)));
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z,
+                                      surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
         force.z = MaxF((riseSpeed - self->velocity.z) / dt - self->gravity.z, force.z);
         AddColliderForce(self, &force);
         return;

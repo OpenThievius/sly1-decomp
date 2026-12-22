@@ -15,8 +15,10 @@ struct Camera;          // camera.h
 struct Controllable; // controllable.h
 struct FaceTreePlane;   // collider.h
 
-// CameraZone::state.
+// CameraZone::state, and forcedState, which is CAMERA_ZONE_NOT_FORCED for a zone that follows its watched
+// collider.
 enum CameraZoneState {
+    CAMERA_ZONE_NOT_FORCED = -1,
     CAMERA_ZONE_STATE_OFF = 0,
     CAMERA_ZONE_STATE_ON = 1
 };

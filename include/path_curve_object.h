@@ -7,7 +7,8 @@
 #include "base_object.h"
 #include "path_curve.h"
 #include "placed_object.h"
-struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
+
+struct CameraZone;      // camera_zone.h
 
 // The link of a subclass in the list of its class; a copy of the object keeps its own.
 struct PathCurveObject;

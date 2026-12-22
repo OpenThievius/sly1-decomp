@@ -48,7 +48,7 @@ func_001CA6D0	GetAgentStateClip	returns the resolved object of entry index of th
 func_001CA720	AddAgentHitClip	appends an (attack mask, clip id) pair to Agent::hitClips (+0xAC8) while hitClipCount (+0xAC4) is below 4; ResolveAgentClips resolves the ids and HandleAgentObjectEvent plays the clip of the last entry whose mask meets a damaging hit's attack mask as the hurt or defeat clip
 func_001CA758	ResolveAgentClip	looks the id up with FindFirstObjectById in the world (kind 0x101), and for a hit zeroes its state at +0x48, links it to the agent with MakeObjectRootMotionTrack and passes it to StartAndDetachObject
 func_001CA7C0	ResolveAgentClips	resolves every id of the 17-entry table at 0x758 and of Agent::hitClips (+0xAC8) with ResolveAgentClip and sets each id to -1
-func_001CA878	SetAgentMemberGroupId	script built-in: stores the id at 0xAFC and sets 0xAF8; PostLoadAgent looks the id up into the member group at 0xB00
+func_001CA878	SetAgentHitEffectId	script built-in: stores the id at 0xAFC and sets 0xAF8; PostLoadAgent finds the triggered effect of that id for 0xB00, which a hit sets off
 func_001CA888	SetAgentProjectilePoolId	the pool of objects the guard throws (its clip's marker 0x1A5 launches one at the target); script built-in: stores the id at 0xB08 and sets 0xB04; StartAgent looks the id up into 0xB0C, the set CanAgentAttackTarget requires the target to be in (IsObjectInPool)
 func_001CA898	SetAgentStateShapeId	stores a value into the id word of entry index of the table at 0x870 when the index passes IsAgentStateIndex
 func_001CA8E8	ResolveAgentStateShapes	for each of the 17 entries of the table at 0x870 with an id other than -1, looks the object up with FindFirstObjectById (kind 0x101) into the entry and passes it to StartAndDetachObject

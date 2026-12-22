@@ -2,6 +2,7 @@
 // The contests a vehicle drives in, and who drives it.
 #ifndef VEHICLE_RACE_H
 #define VEHICLE_RACE_H
+
 #include "level_data_ids.h"
 
 // Vehicle::kind.

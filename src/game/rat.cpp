@@ -76,7 +76,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
 {
     s32 id = RAT_WANDER_FRAME_FIRST_ID;
     LoadCollider(self, stream);
-    FindOrGroupTriggeredEffects(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->catchEffect, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_ratLoadLinks), g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         PlacedObject* frame = (PlacedObject*)FindDescendantById(self->world, id, self);
@@ -400,11 +400,11 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     ObjectMessage message;
     if (self->state != RAT_STATE_CAUGHT) {
         SetRatState(self, RAT_STATE_CAUGHT);
-        if (self->memberGroup) {
+        if (self->catchEffect) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.point = event->pos;
             message.direction = event->velocity;
-            self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
+            self->catchEffect->desc->receiveMessage(self->catchEffect, &message);
         }
     }
     return 1;

@@ -69,7 +69,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     s32 i;
     f32 speed;
     f32 alpha;
-    if (!self->batchMode || !self->target || dt == 0.0f) {
+    if (!self->material || !self->target || dt == 0.0f) {
         return;
     }
     if (!pos) {
@@ -154,11 +154,10 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
 }
 
 // Queues the ribbon's draw with the translucent objects, by the target's depth in the camera's view.
-void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
+void QueueTrailRibbonDraw(TrailRing* self, Camera* camera)
 {
     DeferredRequest request;
     Vec4 toTarget;
-    Camera* camera = (Camera*)cameraObject;
     s32 count = self->next - self->oldest;
     if (count < 0) {
         count += TRAIL_RING_SIZE;
@@ -188,7 +187,7 @@ void DrawTrailRibbon(DeferredRequest* self)
     BeginDmaTag(&g_vifPacketWriter);
     batch.cullBackfaces = 0;
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
-    SetVertexBatchMaterial(&batch, ring->batchMode);
+    SetVertexBatchMaterial(&batch, ring->material);
     SelectVertexBatchLights(&batch, &g_zeroVector, ring->target->boundRadius);
     u32 index = ring->oldest;
     while (index != ring->next) {

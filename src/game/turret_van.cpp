@@ -55,7 +55,8 @@
 enum TurretVanMode {
     TURRET_VAN_MODE_OFF = 0,
     TURRET_VAN_MODE_READY = 1,  // aiming and firing
-    TURRET_VAN_MODE_HIT = 2,    // a lucky charm has taken a hit: Sly reels, until the clip ends or Cross is pressed at the right moment
+    TURRET_VAN_MODE_HIT = 2,    // a lucky charm has taken a hit: Sly reels until the clip ends, or Cross is
+                                // pressed at the right moment
     TURRET_VAN_MODE_THROWN = 3, // hit without a charm: Sly is off the van
 };
 
@@ -97,10 +98,10 @@ void StartTurretVan(TurretVan* self)
 {
     StartVehicle(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_turretVanLinks), g_turretVanLinks);
-    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    AddOffsetPoseSource(self->riderBody, POSE_SOURCE_KEY_PART_OFFSET, &self->riderAttachment);
-    self->riderAttachment->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
-    self->riderAttachment->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
+    AddOffsetPoseSource(self->riderBody, POSE_SOURCE_KEY_PART_OFFSET, &self->riderPose);
+    self->riderPose->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    self->riderPose->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->riderBody->descriptor()->chooseActivePoseSources(self->riderBody);
     TransformPointBetweenFrames(NULL, self->gun, &self->riderBody->worldPos, &self->riderOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
@@ -174,11 +175,11 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::LoadScalar(g_turretVanAimShare));
             Mat3 turn;
             Vec4 axis;
-            TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderAttachment->pos);
+            TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderPose->pos);
             MultiplyTransposedByMatrix3x3(&self->gun->initialRot, &rot, &turn);
             TransformRotationBetweenFrames(self->gun->parent, self->riderBody->parent, &turn, &turn);
             MatrixToAxisAngle(&turn, &angle, &axis);
-            BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderAttachment->rot);
+            BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderPose->rot);
             ResetRootRestFrames(self);
         }
     }
@@ -303,7 +304,7 @@ s32 IsTurretVanImmuneToHit(TurretVan* self)
 
 s32 GetTurretVanHitPhase(TurretVan* self)
 {
-    return self->pulseActive != 0;
+    return self->pulseActive ? HIT_PHASE_HURT : HIT_PHASE_NONE;
 }
 
 void FinishTurretVanHit(TurretVan* self)
@@ -352,7 +353,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         SetTurretVanMode(self, TURRET_VAN_MODE_THROWN);
         InitHitRequest(&message.request, HIT_KIND_KNOCKBACK, self);
         Player* receiver = g_player;
-        message.request.onHit = (void (*)(void*, void*))ThrowPlayerFromTurretVan;
+        message.request.onPlayerHit = (PlayerHitReactionFn)ThrowPlayerFromTurretVan;
         receiver->descriptor()->applyHit(receiver, &message.request);
     }
     message.notice.receiver = self;

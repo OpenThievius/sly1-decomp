@@ -64,9 +64,11 @@ struct CaneModeCounterparts {
 f32 g_attackPoseDelay = 0.06666667f;
 f32 g_forehandDuration = 0.16666667f;
 f32 g_backhandDuration = 0.116666675f;
-CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE,
+CaneModeCounterparts g_caneModeStanceCounterpart = { {
+    PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE,
     PLAYER_CANE_MODE_FOREHAND_STANDING, PLAYER_CANE_MODE_BACKHAND_STANDING, PLAYER_CANE_MODE_FOREHAND, PLAYER_CANE_MODE_BACKHAND,
-    PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
+    PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE,
+}, 0.15f };
 f32 g_characterAimBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
 Vec4 g_caneAttackAimOffset = { 175.0f, 0.0f, 0.0f, 0.0f };
@@ -410,7 +412,7 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
         mayAttack = 0;
         break;
     case PLAYER_STATE_STAND:
-        if (self->standingForehandBlend != 0 && self->standingBackhandBlend != 0) {
+        if (self->standingForehandBlend && self->standingBackhandBlend) {
             switch (self->caneMode) {
             case PLAYER_CANE_MODE_FOREHAND:
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_FOREHAND_STANDING);
@@ -448,7 +450,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
 // Finds the aim spot of an attack kind nearest to where the attack will strike: offset in the player's
 // frame, leadTime from now, as he and the spot move. Only spots within maxAngle of his heading count, and a
 // character's is preferred. outDir takes the way to it from where he will be.
-void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot** outSpot, Vec4* outDir, f32 leadTime, f32 maxAngle)
+void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot** outSpot, Vec4* outDir,
+                             f32 leadTime, f32 maxAngle)
 {
     ListFrame frame;
     Mat3 headingRot;
@@ -515,7 +518,8 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* clips, BlendAnimation
     if (self->state == PLAYER_STATE_STAND) {
         turnLimit = CANE_AIM_TURN_LIMIT_STANDING;
     }
-    FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, &g_caneAttackAimOffset, &nearest.found, &nearest.dir, CANE_AIM_LEAD_TIME, turnLimit);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, &g_caneAttackAimOffset, &nearest.found, &nearest.dir,
+                            CANE_AIM_LEAD_TIME, turnLimit);
     f32 high;
     if (nearest.found) {
         high = ClampBetween((nearest.dir.z - CANE_AIM_LOW_HEIGHT) * CANE_AIM_HEIGHT_SCALE, 0.0f, 1.0f);

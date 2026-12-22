@@ -180,10 +180,12 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         s32 sideA = ClassifyPlaneSide(heightA);
         s32 sideB = ClassifyPlaneSide(heightB);
         // Wholly below (or touching): the below side.
-        if ((sideA == PLANE_SIDE_BELOW && sideB != PLANE_SIDE_ABOVE) || (sideB == PLANE_SIDE_BELOW && sideA != PLANE_SIDE_ABOVE)) {
+        if ((sideA == PLANE_SIDE_BELOW && sideB != PLANE_SIDE_ABOVE)
+            || (sideB == PLANE_SIDE_BELOW && sideA != PLANE_SIDE_ABOVE)) {
             cur.inside = cur.node;
             cur.node = GetChildNode(cur.node->below);
-        } else if ((sideA == PLANE_SIDE_ABOVE && sideB != PLANE_SIDE_BELOW) || (sideB == PLANE_SIDE_ABOVE && sideA != PLANE_SIDE_BELOW)) {
+        } else if ((sideA == PLANE_SIDE_ABOVE && sideB != PLANE_SIDE_BELOW)
+                   || (sideB == PLANE_SIDE_ABOVE && sideA != PLANE_SIDE_BELOW)) {
             // Wholly above: the above side, a triangle or a node.
             if (GetChildTriangle(cur.node->above)) {
                 cur.inside = cur.node;

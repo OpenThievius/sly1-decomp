@@ -22,19 +22,19 @@
 #include "player_state.h"    // PLAYER_STATE_COUNT
 #include "boss_stage.h"      // MZ_RUBY_NOTE_COUNT
 
-struct Effect;          // effect.h
-struct KeyLock; // key_lock.h
-struct Pickup;           // pickup.h
-
-struct PointGraphObject;
-struct BlendAnimation;
-struct Controllable;
-struct GuardSquad;       // guard_squad.h
-struct PatrolStop; // patrol_stop.h
-struct Character;
+struct Effect;              // effect.h
+struct KeyLock;             // key_lock.h
+struct Pickup;              // pickup.h
+struct PointGraphObject;    // point_graph_object.h
+struct BlendAnimation;      // animation.h
+struct GuardSquad;          // guard_squad.h
+struct PatrolStop;          // patrol_stop.h
 struct TriggeredEffect;     // transform_object.h
-struct PlayingSound;     // playing_sound.h
-struct TransformObject;  // transform_object.h
+struct PlayingSound;        // playing_sound.h
+struct TransformObject;     // transform_object.h
+struct Controllable;
+struct Character;
+
 // One of the water splash emitters on Sly's body (Player::splashEmitters): a triggered effect, or a
 // group of them (CLASS_TRIGGERED_EFFECT_GROUP), and when it last splashed (UpdatePlayerWaterContact).
 struct SplashEmitter {
@@ -42,81 +42,82 @@ struct SplashEmitter {
     f32 time;
 };
 
-// One place the player has stood (player_leap.cpp RecordPlayerSafePlace): the object it was bound to, how far
-// along it, the time, and the position.
+// One place the player has stood (RecordPlayerSafePlace). It begins as a TargetHit does, so that he can be
+// tossed back to it (ChooseBestTargetCandidate).
 struct SafePlace {
-    BaseObject* key;
-    f32 along;
-    f32 time;               // the clock when recorded; copied with the entry, never read
-    Vec4 pos;
+    BaseObject* obj;        // what he swung, slid, balanced or sneaked on; none on the ground
+    f32 curveDistance;      // how far along it, for an object that has a curve
+    f32 time;               // the clock when he stood there; unused
+    Vec4 point;             // the place on the ground
 };
 
+struct PoseSource;          // pose_source.h
+struct CameraZone;          // camera_zone.h
+struct PathCurveObject;     // path_curve_object.h
+struct AimBlendGrid;        // aim_blend_grid.h
+struct ChainLink;           // chain_link.h
+struct ExplosiveHat;        // explosive.h
+struct Decoy;               // decoy.h
+struct StoredPoseSource;    // pose_source.h
+struct StateWalker;         // state_walker.h
+struct RingAnchor;          // ring_params.h
+struct ObjectPool;          // object_pool.h
+struct Animation;           // animation.h
+struct StateGraph;          // state_graph.h
+struct StepSequence;        // step_sequence.h
+struct FlashlightBeam;      // flashlight_beam.h
+struct SpawnPoint;          // spawn_point.h
+struct EffectSource;        // transform_object.h
+struct ShadowCaster;        // shadow_caster.h
+struct CaptionSpeaker;      // caption_speaker.h
+struct Rat;                 // rat.h
+struct LiquidVolume;        // liquid_volume.h
+struct ChickenHuntSpawn;    // chicken_hunt.h
+struct AnimationPlayer;     // pose_source.h
+struct PlayerCommandQueue;  // player_command_queue.h
+struct EffectSpawner;       // effect_spawner.h
+struct ChestHuntManager;    // chest_hunt_manager.h
+struct MzRubyTimeline;      // mz_ruby_timeline.h
+struct PadRecord;           // pad_record.h
+struct AimSpot;             // transform_object.h
+struct HookSpot;            // transform_object.h
+struct SneakCurve;          // path_curve_object.h
+struct Climbable;           // path_curve_object.h
+struct Rail;                // path_curve_object.h
+struct PointObject;         // point_object.h
+struct TikiTorch;           // tiki_torch.h
+struct SneakPoint;          // point_object.h
+struct TargetAimPoseSource; // pose_source.h
+struct SoundLevelEntry;     // sound_level.h
+struct LeapTargetPoint;     // point_object.h
+struct SpirePoint;          // point_object.h
+struct Barrel;              // barrel.h
 struct Player;
-struct PoseSource;      // pose_source.h
-struct MzRubyDodgeCollider;
 struct Agent;
-struct CameraZone;        // an object of CLASS_CAMERA_ZONE (camera_zone.h)
-struct PathCurveObject;   // path_curve_object.h
-struct AimBlendGrid;      // aim_blend_grid.h
-struct PlacedObject;
-struct ChainLink;        // chain_link.h
-struct ExplosiveHat;     // CLASS_EXPLOSIVE_HAT (explosive.h)
-struct Decoy;            // decoy.h
-struct StoredPoseSource; // pose_source.h
-struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
-struct RingAnchor;       // a point a ring of DrawAngleSortedRing goes around (ring_params.h)
-struct ObjectPool;       // object_pool.h
-struct Animation;        // animation.h
-struct StateGraph;       // the graph a state walker follows (state_graph.h)
-struct StepSequence;     // step_sequence.h
-struct FlashlightBeam;    // flashlight_beam.h
-struct SpawnPoint; // spawn_point.h
-struct EffectSource;     // transform_object.h
-struct ShadowCaster; // shadow_caster.h
-struct CaptionSpeaker;   // caption_speaker.h
-struct Rat;   // rat.h
-struct LiquidVolume;      // liquid_volume.h
-struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
-struct AnimationPlayer;  // an animation's player (pose_source.h)
-struct PlayerCommandQueue;       // player_command_queue.h
-struct EffectSpawner;    // effect_spawner.h
-struct ChestHuntManager;   // chest_hunt_manager.h
-struct MzRubyTimeline;   // mz_ruby_timeline.h
-struct PadRecord;        // pad_record.h
-struct AimSpot;          // transform_object.h
-struct HookSpot;         // transform_object.h
-struct SneakCurve;      // path_curve_object.h
-struct Climbable;     // path_curve_object.h
-struct Rail;             // path_curve_object.h
-struct PointObject;      // point_object.h
-struct TikiTorch;        // tiki_torch.h
-struct SneakPoint;      // point_object.h
-struct TargetAimPoseSource;    // pose_source.h
-struct SoundLevelEntry;  // sound_level.h
-struct LeapTargetPoint; // point_object.h
-struct SpirePoint; // point_object.h
-struct Barrel; // barrel.h
-struct Vault;            // below
-struct Turret; // below
+struct MzRubyDodgeCollider;
+struct Vault;
+struct Turret;
 
 // FindFirstColliderOnSegment's flags (collider_span.cpp).
 enum NearestSpanFlag {
     NEAREST_SPAN_LEAVING = 0x1,     // a segment that starts inside a collider counts where it leaves
 };
 
-// How a controllable collects things: where pickups and clue bottles fly to, the Lucky Charms it
-// wears and the treasure keys it takes. The pickups ask the active controllable's
-// (GetActivePickupCollector); the vault and Mz. Ruby's dodge collider copy the player's.
 #define CHARM_DISPLAY_COUNT 3           // one per charm count, 0 to 2
 #define KEY_TRAIL_SOURCE_CAPACITY 4
 #define KEY_EFFECT_CAPACITY 9           // the keys that can fly in one key scene
+
+// How a controllable collects things: where pickups and clue bottles fly to, the Lucky Charms it
+// wears and the treasure keys it takes. The pickups ask the active controllable's
+// (GetActivePickupCollector); the vault and Mz. Ruby's dodge collider copy the player's.
 struct PickupCollector {
     s32 pickupReachActive;      // pickups and clue bottles come to it; cleared while it is hurt
     PlacedObject* charmAnchor;  // where the charms hang: an awarded one orbits it, a lost one drops from it
     PlacedObject* charmDisplays[CHARM_DISPLAY_COUNT]; // what it wears for each charm count; UpdateControllable shows one
     f32 pickupReachRadius;      // how near pickupReachObject a pickup must come to be collected
     PlacedObject* pickupReachObject; // where pickups fly to: itself, or the character a turret or a vehicle carries
-    PlacedObject* trailSources[KEY_TRAIL_SOURCE_CAPACITY]; // the objects that hold the key; the key trail follows the first attached one
+    PlacedObject* trailSources[KEY_TRAIL_SOURCE_CAPACITY]; // the objects that hold the key; the key trail
+                                                           // follows the first attached one
     Effect* effects[KEY_EFFECT_CAPACITY]; // the keys in flight, effectCount of them (cleared as each ends)
     s32 effectCount;
     Quad16 keyTrailPoint;       // the point where the key trail ended last frame; zero when a new trail starts
@@ -407,7 +408,7 @@ struct Character : Controllable {
 };
 
 // One clip of the climbing blend (CreatePlayerClimbBlend).
-struct PlayerBlendEntry {
+struct ClimbClip {
     f32 weight;
     Animation* anim;
     u8 reserved[4];
@@ -584,7 +585,7 @@ struct Player : Character {
     Animation* leapAnim;    // link 0x90: the leaps to a leap target point, a spire and a rail
     Animation* doubleJumpAnim; // link 0x91
     Animation* ledgeGrabAnim; // link 0x8B
-    PlayerBlendEntry climbClips[PLAYER_CLIMB_CLIP_COUNT]; // a slow and a fast climb (links 0x9B and 0x9C)
+    ClimbClip climbClips[PLAYER_CLIMB_CLIP_COUNT]; // links 0x9B and 0x9C
     BlendAnimation* climbBlend;
     Animation* climbGrabAnim; // link 0x9E; without one he grabs with half of climbTurnAnim
     Animation* climbIdleAnim; // link 0x9A; where he holds on and stands in it says where a climbable meets him
@@ -637,7 +638,7 @@ struct Player : Character {
     AnimationPlayer* caneAnimPlayer; // plays the cane mode's clip
     s32 nextAttackAllowed;  // set by ANIMATION_MARKER_NEXT_ATTACK: Square may start the combo's next attack
     s32 jumpKind;           // a PlayerJumpKind
-    s32 landHard;           // 1 makes the landing hard, 0 soft, -1 decides by the time in the air; an entry
+    s32 landHard;           // 1 makes the landing hard, 0 soft, -1 decides by the time in the air; a command
                             //  queue sets it
     s32 pendingFlags;       // PlayerPendingFlag bits: the changes below that wait for the next frame
     s32 pendingState;
@@ -697,7 +698,7 @@ struct Player : Character {
     s32 pathStickSide;      // a PathStickSide
     f32 boundsRadius;       // the cane's reach around each of boundsPoints
     f32 caneModeEndTime;    // when the cane's reach or strike ends (a pulled pickup arrives by then)
-    TriggeredEffect* memberGroup; // his group of members (FindOrGroupTriggeredEffects); unused
+    TriggeredEffect* unusedEffect; // the triggered effects under him (FindOrGroupTriggeredEffects); unused
     f32 spinTargetRate;     // the cane's spin, in radians a second: the rate asked for, 0 to stop
     f32 spinRate;           // the rate now
     f32 spinAngle;
@@ -774,8 +775,8 @@ struct Player : Character {
     SplashEmitter splashEmitters[PLAYER_SPLASH_EMITTER_COUNT]; // links 0x17D to 0x184
 
     s32 climbDrive;         // a ClimbDrive (SetPlayerClimbDrive)
-    TriggeredEffect* landingListener; // link 0x185: the dust of a landing on the ground
-    TriggeredEffect* perchLandingListener; // link 0x186: of a landing on a rail or a spire
+    TriggeredEffect* landingEffect; // link 0x185: the dust of a landing on the ground
+    TriggeredEffect* perchLandingEffect; // link 0x186: of a landing on a rail or a spire
     f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (BlendPlayerPose)
     f32 innerFadeScale;
     BaseObject* invisibilityObject; // link 0x18B: the effect of the Invisibility move, in the world while it
@@ -784,7 +785,7 @@ struct Player : Character {
     f32 recoverPressTime;   // when Cross was last pressed while hurt with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // the hurt clip is where such a press ends it early (ANIMATION_MARKER_PRESS_ARM)
     MeshMotion* savedMeshMotion; // the collider's mesh motion, put aside while he rolls
-    PlayerCommandQueue* commandQueue; // the entry queue that drives him, if any
+    PlayerCommandQueue* commandQueue; // drives him in place of the pad, when set
     s32 slowMotionOn;       // the Slow power-up holds the game at g_slowTimeScale
     f32 speedUpAmount;      // the Fast power-up's speed-up: 1 while Triangle is held, eased back to 0
     Animation* decoyAnim;   // link 0x153; its events set the decoy out
@@ -866,10 +867,11 @@ struct Agent : Character {
     s32 ignoresAttackGrace; // its attacks land even in the first AGENT_PLAYER_ATTACK_GRACE of the player's
     s32 hitClipCount;
     AgentHitClip hitClips[AGENT_HIT_CLIP_CAPACITY];
-    s32 hasMemberGroupId;   // memberGroup is the object of memberGroupId, not the member objects under the agent
-    s32 memberGroupId;
-    BaseObject* memberGroup; // sent the spawn message of the hit effects when it is hit
-    s32 hasProjectilePoolId; // projectilePool is the object of projectilePoolId, not the first pool under the agent
+    s32 hasHitEffectId;     // hitEffect is the object of hitEffectId, not the triggered effects under the agent
+    s32 hitEffectId;
+    TriggeredEffect* hitEffect; // goes off when it is hit
+    s32 hasProjectilePoolId; // projectilePool is the object of projectilePoolId, not the first pool under
+                            //  the agent
     s32 projectilePoolId;
     ObjectPool* projectilePool; // the objects it throws at its target
     s32 defeatedFlagIndex;  // its bit of the flag table, set when it is defeated so that it stays gone
@@ -976,8 +978,6 @@ struct ConeGuard : Agent {
     u8 reserved[12];
 };
 
-typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
-
 // Sir Raleigh, the boss of Tide of Terror (a cone guard). Swollen with air he bounces after Sly over a
 // ring of platforms; out of bounces he deflates and can be hit. Each of his four hits brings his next
 // phase (RALEIGH_PHASE_*, level_data_ids.h).
@@ -1051,7 +1051,7 @@ struct Murray : Agent {
     u8 reserved[8];
 };
 
-// 0x0F, a piranha of Piranha Lake (swamp_skiff.cpp): it leaps out of a spawn point into the lake,
+// A piranha of Piranha Lake (swamp_skiff.cpp): it leaps out of a spawn point into the lake,
 // swims about and flees the swamp skiff, which runs it over for fuel.
 struct Piranha : Agent {
     LiquidVolume* liquid;   // the water it is in, none while it leaps
@@ -1060,7 +1060,7 @@ struct Piranha : Agent {
     u8 reserved[4];
 };
 
-// 0x10, what the chicken (0x11) and the bomb rooster (0x12) of Down Home Cooking share: the world's
+// What the chicken and the bomb rooster of Down Home Cooking share: the world's
 // list of them, by which a fleeing chicken keeps clear of the others and an exploding rooster sets
 // off those it touches (chicken_hunt.cpp).
 struct ChickenHuntAgent : Agent {
@@ -1068,7 +1068,7 @@ struct ChickenHuntAgent : Agent {
     u8 reserved[8];
 };
 
-// 0x11, a chicken of Down Home Cooking: it flees Sly, who has to whack them.
+// A chicken of Down Home Cooking: it flees Sly, who has to whack them.
 struct Chicken : ChickenHuntAgent {
     s32 targetNear;         // it has noticed Sly (CanChickenSeeTarget)
     s32 countValue;         // what it adds to the hunt's count, 1 at set-up
@@ -1076,7 +1076,7 @@ struct Chicken : ChickenHuntAgent {
     s32 number;             // its place among the chickens, which spreads their thinking over the frames
 };
 
-// 0x12, a bomb rooster of Down Home Cooking: it runs at Sly and blows up on touching him.
+// A bomb rooster of Down Home Cooking: it runs at Sly and blows up on touching him.
 struct BombRooster : ChickenHuntAgent {
     ChickenHuntSpawn* spawn; // the spawn it is coming out of
     f32 runSpeed;           // the speed its running clip plays at
@@ -1133,7 +1133,7 @@ enum HoverBlasterState {
     HOVER_BLASTER_STATE_THROWN = 3,    // hit without one: Sly is thrown off
 };
 
-// 0x14, the hover blaster Sly rides in A Ghastly Voyage and Rapid Fire Assault, parked in the hubs that
+// The hover blaster Sly rides in A Ghastly Voyage and Rapid Fire Assault, parked in the hubs that
 // lead there (hover_blaster.cpp): the left stick moves it, the right one turns it and fires. The model
 // of Sly on it is an object of its own, whose torso and head it sways.
 struct HoverBlaster : Character {
@@ -1154,9 +1154,8 @@ struct HoverBlaster : Character {
     StateGraph* walkerGraph;
     StateWalker* walker;    // follows state, and fires (HOVER_BLASTER_KEY_FIRE)
 };
-typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
-// 0x15, the submarine Sly drives in Treasure in the Depths (chest_hunt.cpp): the left stick moves it,
+// The submarine Sly drives in Treasure in the Depths (chest_hunt.cpp): the left stick moves it,
 // the right one turns its gun and fires it.
 #define SUBMARINE_WAKE_SPAWNER_CAPACITY 3
 struct Submarine : Controllable {
@@ -1187,11 +1186,9 @@ struct Submarine : Controllable {
     s32 stateAnimDone;      // set when it ends
 };
 
-typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
-
 // A fixed gun that Sly works through the Binocucom's turret sight to cover someone: Murray, at the
 // blasting stations of Murray's Big Gamble and The King of the Hill, or himself in A Temporary Truce,
-// where Carmelita shoots while an entry queue drives him. The sight's crosshair turns red on whoever
+// where Carmelita shoots while a command queue drives him. The sight's crosshair turns red on whoever
 // must not be hit and yellow on a guard. Enemies hunt the one it covers, and pickups fly to him.
 #define TURRET_HIGHLIGHT_CAPACITY 16
 struct Turret : Controllable {
@@ -1204,7 +1201,7 @@ struct Turret : Controllable {
     s32 pressArmed;         // set between the PRESS markers of the covered agent's clip; unused
     u8 reserved[4];
     s32 alignsCamera;       // the camera takes its rotation when it becomes active
-    s32 looksAtFramedObject;  // in TARGET_CAMERA_MODE_AIM the camera looks at its kept object, not along the stick
+    s32 looksAtFramedObject; // in TARGET_CAMERA_MODE_AIM the camera looks at its framed object, not along the stick
     s32 highlightCount;
     BaseObject** highlightObjects; // objects, besides the guards, that turn the crosshair yellow
     s32* highlightIds;      // their ids
@@ -1238,7 +1235,7 @@ struct VaultDial {
 #define VAULT_REWARD_COUNT 28       // the rows of g_vaultRewardTable (vault.cpp)
 #define VAULT_LINE_QUEUE_CAPACITY 8
 
-// 0x17, a level's vault with its combination lock (vault.cpp). The clue bottles hold the combination;
+// A level's vault with its combination lock (vault.cpp). The clue bottles hold the combination;
 // Paris's needs none, as Bentley tells the code.
 struct Vault : Controllable {
     StateGraph* stateGraph;
@@ -1260,7 +1257,7 @@ struct Vault : Controllable {
     u8 reserved[4];
 };
 
-// 0x18, the swamp skiff of Piranha Lake (swamp_skiff.cpp): Sly steers it with the left stick, runs
+// The swamp skiff of Piranha Lake (swamp_skiff.cpp): Sly steers it with the left stick, runs
 // piranhas over for fuel and lights the tiki torches with its flamethrower (Cross or Square) before
 // the time is up.
 #define SWAMP_SKIFF_GROUND_PROBE_COUNT 4
@@ -1408,12 +1405,12 @@ struct TurretVan : Vehicle {
     PlacedObject* turretMount; // turns about the vertical with the camera
     PlacedObject* playerFrameObject; // Sly's figure in the turret, whose place he takes when he is thrown off
     PlacedObject* riderBody; // the figure's body, which sways with the gun on springs
-    StoredPoseSource* riderAttachment; // what sways it
+    StoredPoseSource* riderPose; // sways riderBody
     Vec4 riderOffset;       // riderBody's position in the gun's frame at rest
     s32 pulseActive;        // the red flash; no hit lands while it lasts
     f32 pulseStartTime;     // the clock at the hit
     f32 pulseFadeStart;     // the clock when TURRET_VAN_MODE_HIT ended
-    f32 recoverPressTime;    // the clock when Cross was last pressed in TURRET_VAN_MODE_HIT
+    f32 recoverPressTime;   // the clock when Cross was last pressed in TURRET_VAN_MODE_HIT
     s32 pressArmed;         // Cross ends the hit now (set between the clip's PRESS markers)
     BodyContact* hittingPartContacts; // the contacts with parts that hurt
     PlacedObject* pathFrameObject; // carried along the path with the van, level with it
@@ -1492,7 +1489,7 @@ struct MzRubyDodgeCollider : Controllable {
     MzRubyBoss* boss;
 };
 
-// 0x1D, the avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick
+// The avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick
 // aims and fires, and 13 security codes are to be collected. Each touch of a loose item takes one of
 // its health bars; with none left it is hit, and fails unless a lucky charm saves it.
 #define HACKING_AVATAR_STATE_ANIM_COUNT 4

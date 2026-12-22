@@ -77,7 +77,8 @@ ValueRange g_landingCrowdCostRange = { 0.0f, 1000.0f };
 
 // Gives the leap that takes Sly to a target in duration seconds, which may move meanwhile: the velocity he
 // leaves with, where he lands and the velocity he lands with. Any of the three may be 0.
-void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLaunchVelocity, Vec4* outEndPosition, Vec4* outEndVelocity)
+void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLaunchVelocity,
+                      Vec4* outEndPosition, Vec4* outEndVelocity)
 {
     Vec4 endPos;
     Vec4 launchVelocity;
@@ -289,7 +290,8 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     f32 arcTime;
     f32 score;
     s32 candidateCount = 0;
-    s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), (PlacedObject**)guards);
+    s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL,
+                                          ARRAY_COUNT(guards), (PlacedObject**)guards);
     PushBackMemoryMark();
     TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
@@ -309,7 +311,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             ComputeTargetArc(self, candidate, TARGET_ARC_TRIAL_DURATION, NULL, &candidate->point, NULL);
         }
     }
-    SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareLandingDistance);
+    SortElements(candidates, candidateCount, sizeof(TargetHit), (ElementCompareFn)CompareLandingDistance);
     f32 best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
         score = ScoreTargetCandidate(self, &candidates[i], guardCount, guards, &hit, &arcTime);
@@ -327,7 +329,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     }
     for (s32 i = 0; i < self->safePlaceCount; i++) {
         SafePlace* place = &self->safePlaces[i];
-        if (!place->key || IsObjectAttached(place->key)) {
+        if (!place->obj || IsObjectAttached(place->obj)) {
             // A safe place begins like a target
             score = ScoreTargetCandidate(self, (TargetHit*)place, guardCount, guards, &hit, &arcTime);
             if (score < best) {
@@ -361,34 +363,34 @@ void RecordPlayerSafePlace(Player* self)
         SafePlace saved;
         Vec4 pointPos;
     };
-    BaseObject* key = NULL;
-    f32 along = 0.0f;
+    BaseObject* obj = NULL;
+    f32 curveDistance = 0.0f;
     switch (self->state) {
     case PLAYER_STATE_SWING: {
-        HookSpot* object = self->swingHook;
-        if (object->isUnsafePlace != 0) {
+        HookSpot* hook = self->swingHook;
+        if (hook->isUnsafePlace != 0) {
             return;
         }
-        key = object;
+        obj = hook;
         break;
     }
     case PLAYER_STATE_CONTEXT:
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL: {
-            Rail* object = self->rail;
-            if (object->isUnsafePlace != 0) {
+            Rail* rail = self->rail;
+            if (rail->isUnsafePlace != 0) {
                 return;
             }
-            key = object;
-            along = self->railDistance;
+            obj = rail;
+            curveDistance = self->railDistance;
             break;
         }
         case PLAYER_CONTEXT_MODE_SPIRE: {
-            SpirePoint* object = self->spire;
-            if (object->isUnsafePlace != 0) {
+            SpirePoint* spire = self->spire;
+            if (spire->isUnsafePlace != 0) {
                 return;
             }
-            key = object;
+            obj = spire;
             break;
         }
         case PLAYER_CONTEXT_MODE_SNEAK: {
@@ -397,17 +399,17 @@ void RecordPlayerSafePlace(Player* self)
                 if (curve->isUnsafePlace != 0) {
                     return;
                 }
-                key = curve;
-                along = self->sneakCurvePos;
+                obj = curve;
+                curveDistance = self->sneakCurvePos;
             } else {
                 SneakPoint* point = self->sneakPoint;
                 if (point->isUnsafePlace != 0) {
                     return;
                 }
-                key = point;
+                obj = point;
                 ConvertPositionToWorld(point, &pointPos);
-                Vu0::Q(saved.pos) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pointPos));
-                along = ArctangentOfRatio(saved.pos.y, saved.pos.x) * self->sneakPoint->circleRadius;
+                Vu0::Q(saved.point) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pointPos));
+                curveDistance = ArctangentOfRatio(saved.point.y, saved.point.x) * self->sneakPoint->circleRadius;
             }
             break;
         }
@@ -433,18 +435,20 @@ void RecordPlayerSafePlace(Player* self)
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
     ground:
-        if (self->groundContact == 0 || (self->groundContactPart && (self->groundContactPart->colliderFlags & COLLIDER_FLAG_UNSAFE_PLACE) != 0)) {
+        if (self->groundContact == 0
+            || (self->groundContactPart
+                && (self->groundContactPart->colliderFlags & COLLIDER_FLAG_UNSAFE_PLACE) != 0)) {
             return;
         }
         pos = self->groundContactPoint;
         break;
     case PLAYER_STATE_CLIMB: {
-        Climbable* object = self->climbable;
-        if (object->isUnsafePlace != 0) {
+        Climbable* climbable = self->climbable;
+        if (climbable->isUnsafePlace != 0) {
             return;
         }
-        along = self->climbPos;
-        key = object;
+        curveDistance = self->climbPos;
+        obj = climbable;
         break;
     }
     default:
@@ -454,12 +458,13 @@ void RecordPlayerSafePlace(Player* self)
     // that going back and forth does not fill the list
     s32 i;
     for (i = 1; i < self->safePlaceCount; i++) {
-        SafePlace* entry = &self->safePlaces[i];
-        s32 isSamePlace = key == entry->key && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < SAFE_PLACE_RADIUS
-                       && fabsf(along - entry->along) < SAFE_PLACE_RADIUS;
+        SafePlace* place = &self->safePlaces[i];
+        s32 isSamePlace = obj == place->obj
+            && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(place->point)))) < SAFE_PLACE_RADIUS
+                       && fabsf(curveDistance - place->curveDistance) < SAFE_PLACE_RADIUS;
         if (isSamePlace) {
             if (i != 1) {
-                saved = *entry;
+                saved = *place;
                 MoveMemory(&self->safePlaces[2], &self->safePlaces[1], (i - 1) * sizeof(SafePlace));
                 self->safePlaces[1] = saved;
             }
@@ -473,8 +478,8 @@ void RecordPlayerSafePlace(Player* self)
         MoveMemory(&self->safePlaces[1], &self->safePlaces[0], self->safePlaceCount * sizeof(SafePlace) - sizeof(SafePlace));
         FillMemory(&self->safePlaces[0], 0, sizeof(SafePlace));
     }
-    self->safePlaces[0].key = key;
-    self->safePlaces[0].pos = pos;
-    self->safePlaces[0].along = along;
+    self->safePlaces[0].obj = obj;
+    self->safePlaces[0].point = pos;
+    self->safePlaces[0].curveDistance = curveDistance;
     self->safePlaces[0].time = g_gameClock.time;
 }

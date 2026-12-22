@@ -30,6 +30,7 @@
 #include "object_finder.h"
 #include "path_curve_object.h"
 #include "point_object.h"
+#include "transform_object.h"
 #include "effect_spawner.h"
 #include "object_link.h"
 #include "functions/agent.h"
@@ -185,12 +186,13 @@ void PostLoadAgent(Agent* self)
     if (self->assignedTargetId != OBJECT_ID_NONE) {
         PickAgentAssignedTarget(self);
     }
-    if (self->hasMemberGroupId != 0) {
-        if (self->memberGroupId != OBJECT_ID_NONE) {
-            self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
+    if (self->hasHitEffectId != 0) {
+        if (self->hitEffectId != OBJECT_ID_NONE) {
+            self->hitEffect = (TriggeredEffect*)FindFirstObjectById(
+                self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->hitEffectId, self);
         }
     } else {
-        FindOrGroupTriggeredEffects((TriggeredEffect**)&self->memberGroup, self);
+        FindOrGroupTriggeredEffects(&self->hitEffect, self);
     }
 }
 
@@ -223,7 +225,9 @@ void StartAgent(Agent* self)
     // The attack parts stay out of the world until an attack uses them
     for (s32 j = 0; j < self->attackPartCount; j++) {
         AgentAttackPart* attackPart = &self->attackParts[j];
-        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, attackPart->id, self);
+        Collider* part = (Collider*)FindFirstObjectById(self->world,
+                                                        OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                        attackPart->id, self);
         attackPart->part = part;
         if (part) {
             part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -232,10 +236,15 @@ void StartAgent(Agent* self)
     }
     if (self->hasProjectilePoolId != 0) {
         if (self->projectilePoolId != OBJECT_ID_NONE) {
-            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
+            self->projectilePool =
+                (ObjectPool*)FindFirstObjectById(self->world,
+                                                 OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                 self->projectilePoolId, self);
         }
     } else {
-        self->projectilePool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_OBJECT_POOL, self);
+        self->projectilePool =
+            (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                CLASS_OBJECT_POOL, self);
     }
     SetCharacterGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, NULL);
@@ -810,7 +819,8 @@ void BuildAgentPath(Agent* self)
             f32 longer = leapLength + 100.0f;
             leapLength = MinF(longer, goalDistance);
             f32 fraction = leapLength / goalDistance;
-            Vu0::Q(landing) = Vu0::MulXSum(Vu0::Q(self->snappedGoal), Vu0::Scalar(fraction), Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - fraction));
+            Vu0::Q(landing) = Vu0::MulXSum(Vu0::Q(self->snappedGoal), Vu0::Scalar(fraction),
+                                           Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - fraction));
             SnapPointToPointGraphObject(self->pathGraph, &landing, &landing);
         }
         // The floor there, as high as the agent then stands
@@ -899,7 +909,9 @@ void FaceAgentAlongPath(Agent* self)
             height += self->pitchAimLift;
             break;
         }
-        f32 distanceFactor = g_agentPitchDistanceLimits.Limit(EvaluateQuadratic(g_agentPitchDistanceCoefficients.c, goalDistance));
+        f32 distanceFactor =
+            g_agentPitchDistanceLimits.Limit(EvaluateQuadratic(g_agentPitchDistanceCoefficients.c,
+                                                               goalDistance));
         f32 heightFactor = g_agentPitchHeightLimits.Limit(EvaluateQuadratic(g_agentPitchHeightCoefficients.c, fabsf(height)));
         pitch = distanceFactor * heightFactor * g_agentPitchScale;
         if (height < 0.0f) {
@@ -983,14 +995,15 @@ void PlayAgentPatrolStopAnimation(Agent* self)
         TargetBinding binding;
         binding.key = patrolStop->id;
         binding.object = self;
-        CreateAnimationPlayer(patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
+        CreateAnimationPlayer(patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES,
+                              &self->patrolPlayer, 0.0f, 1.0f);
         AddAnimationPlayerListener(self->patrolPlayer, self->patrolStop);
-        PoseSource* attachment = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
-        if (attachment == self->positionSource) {
-            attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+        PoseSource* source = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
+        if (source == self->positionSource) {
+            source->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
-        if (attachment == self->orientationSource) {
-            attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+        if (source == self->orientationSource) {
+            source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
     }
 }
@@ -1155,13 +1168,13 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         // The clip moves the point, not the agent, which walks after it (SteerAgentAlongPatrolClip)
         if (self->patrolClip && previousState != AGENT_STATE_IDLE) {
             CreateAnimationPlayerForObject(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed,
-                                                      ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
-            PoseSource* attachment = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
-            if (attachment == self->positionSource) {
-                attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+                                           ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
+            PoseSource* source = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
+            if (source == self->positionSource) {
+                source->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
-            if (attachment == self->orientationSource) {
-                attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+            if (source == self->orientationSource) {
+                source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
         }
         break;
@@ -1250,7 +1263,8 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
                 }
             }
         }
-        s32 playMode = (phase != 0.0f) ? ANIMATION_PLAYER_FOLLOW_CURVES | ANIMATION_PLAYER_SEEK_EVENTS : ANIMATION_PLAYER_FOLLOW_CURVES;
+        s32 playMode = (phase != 0.0f) ? ANIMATION_PLAYER_FOLLOW_CURVES | ANIMATION_PLAYER_SEEK_EVENTS
+            : ANIMATION_PLAYER_FOLLOW_CURVES;
         if (previousState == AGENT_STATE_DEFEATED) {
             playMode |= ANIMATION_PLAYER_FORCE_POSES;
         }
@@ -1295,7 +1309,8 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     if (self->immuneToHits != 0) {
         return 1;
     }
-    if (self->projectilePool && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source)) {
+    if (self->projectilePool && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0
+        && IsObjectInPool(self->projectilePool, (Collider*)ev->source)) {
         return 1;
     }
     s32 handled = HandleColliderObjectEvent(self, ev);
@@ -1305,9 +1320,9 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     Animation* hitClip = NULL;
     s32 i = self->hitClipCount;
     while (--i >= 0) {
-        AgentHitClip* entry = &self->hitClips[i];
-        if (entry->attackMask & ev->attackMask) {
-            hitClip = entry->clip;
+        AgentHitClip* choice = &self->hitClips[i];
+        if (choice->attackMask & ev->attackMask) {
+            hitClip = choice->clip;
             break;
         }
     }
@@ -1320,16 +1335,18 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
     // The effects go off at the height of the hit, away from the attacker
-    if (self->memberGroup) {
+    if (self->hitEffect) {
         msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         msg.point = self->worldPos;
         msg.point.z = ev->pos.z;
         if (ev->source && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            Vu0::Q(msg.direction) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
+            Vu0::Q(msg.direction) =
+                Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)),
+                          Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
         } else {
             Vu0::Set(msg.direction, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
         }
-        self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
+        self->hitEffect->desc->receiveMessage(self->hitEffect, &msg);
     }
     ((HitNotice*)&msg)->receiver = self;
     ((HitNotice*)&msg)->source = ev->source;
@@ -1568,7 +1585,8 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             AnimEvent* end = airborneLoop ? airborneLoop : landing;
             Vec4 leapStart;
             Vec4 leapEnd;
-            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, takeOff->time.f, 0.0f, 0, &leapStart, NULL);
+            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, takeOff->time.f, 0.0f,
+                                                     0, &leapStart, NULL);
             anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, end->time.f, 0.0f, 0, &leapEnd, NULL);
             self->leapSpan = leapEnd.x - leapStart.x;
             self->leapDuration = (end->time.f - takeOff->time.f) / anim->speedScale;
@@ -1748,16 +1766,18 @@ void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
     s32 n = self->hitClipCount;
     if ((u32)n < AGENT_HIT_CLIP_CAPACITY) {
         self->hitClipCount = n + 1;
-        AgentHitClip* entry = &self->hitClips[n];
-        entry->attackMask = attackMask;
-        entry->id = id;
+        AgentHitClip* hitClip = &self->hitClips[n];
+        hitClip->attackMask = attackMask;
+        hitClip->id = id;
     }
 }
 
 // Finds a clip by its id and makes it ready to be played on the agent.
 Animation* ResolveAgentClip(Agent* self, s32 id)
 {
-    Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self->copySource);
+    Animation* clip = (Animation*)FindFirstObjectById(self->world,
+                                                      OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id,
+                                                      self->copySource);
     if (clip) {
         clip->autoStart = 0;
         MakeObjectRootMotionTrack(clip, self);
@@ -1786,10 +1806,10 @@ void ResolveAgentClips(Agent* self)
     }
 }
 
-void SetAgentMemberGroupId(Agent* self, s32 id)
+void SetAgentHitEffectId(Agent* self, s32 id)
 {
-    self->memberGroupId = id;
-    self->hasMemberGroupId = 1;
+    self->hitEffectId = id;
+    self->hasHitEffectId = 1;
 }
 
 void SetAgentProjectilePoolId(Agent* self, s32 id)
@@ -1810,7 +1830,9 @@ void ResolveAgentStateShapes(Agent* self)
     for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
         IdObjectSlot* slot = &self->stateShapes[i];
         if (slot->id != OBJECT_ID_NONE) {
-            BaseObject* shape = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
+            BaseObject* shape = FindFirstObjectById(self->world,
+                                                    OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                                    slot->id, self);
             slot->obj = shape;
             if (shape) {
                 StartAndDetachObject(shape);
@@ -1991,7 +2013,8 @@ void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 
 // Adds the contact the agent stands on, and collects what its attack parts touch of its target or a decoy
 // for DeliverAgentAttackHits.
-void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts)
+void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces,
+                            FaceTreeNode* tree, BodyContact** contacts)
 {
     if (self->contactsDisabled == 0) {
         AddCharacterProbeContact(self, other, tree, contacts);
@@ -2064,7 +2087,8 @@ void DeliverAgentAttackHits(Agent* self)
                             goto freeContacts;
                         }
                     }
-                    if (g_player->state == PLAYER_STATE_DIVE && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                    if (g_player->state == PLAYER_STATE_DIVE
+                        && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
                         goto freeContacts;
                     }
                     switch (g_player->subState) {
@@ -2099,17 +2123,18 @@ void DeliverAgentAttackHits(Agent* self)
                     switch (request.kind) {
                     case HIT_KIND_KNOCKDOWN:
                         if (self->flies != 0) {
-                            request.onHit = (void (*)(void*, void*))LaunchObjectHitByAgent;
+                            request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
                             self->launchVelocity = g_zeroVector;
                             break;
                         }
                         // fallthrough
                     case HIT_KIND_KNOCKBACK:
-                        ComputeObjectMotionInFrame(contact->end[mySide].part, NULL, &contact->end[1 - mySide].point, &vel, NULL, NULL, NULL);
+                        ComputeObjectMotionInFrame(contact->end[mySide].part, NULL,
+                                                   &contact->end[1 - mySide].point, &vel, NULL, NULL, NULL);
                         Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                         ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
                         vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
-                        request.onHit = (void (*)(void*, void*))LaunchObjectHitByAgent;
+                        request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
                         self->launchVelocity = vel;
                         break;
                     }

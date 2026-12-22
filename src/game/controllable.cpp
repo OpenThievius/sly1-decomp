@@ -49,9 +49,11 @@
 // Either skips a running step sequence, or replays the last one.
 #define STEP_SKIP_BUTTONS (PAD_BUTTON_L1 | PAD_BUTTON_R1)
 
-// How far apart the points of a key's trail are, and the kind of the message that draws one.
+// How far apart the points of a key's trail are.
 #define TRAIL_POINT_SPACING 5.0f
-#define TRAIL_POINT_MESSAGE_KIND 4
+
+// Sly's object id in every level.
+#define PLAYER_OBJECT_ID 5
 
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 {
@@ -75,7 +77,8 @@ RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
 // The Lucky Charm a hit costs, when it is drawn as an effect: it spins (the object shown is set at
 // the spawn) ...
-SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 0 }, { 1.0f, 2.0f, 0.0f },
+                                             { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
 
 // What pickups get when nothing is active: nothing for them to fly to.
 static PickupCollector g_defaultPickupCollector = {
@@ -119,7 +122,7 @@ void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
     case OBJECT_NOTIFY_CONTACT_ENDED:
         EndPlayingSound(self->splashSound, 0);
         break;
-    case OBJECT_NOTIFY_EFFECT_ENDED: {
+    case OBJECT_NOTIFY_EFFECT_ENDED:
         for (s32 i = 0; i < self->collector.effectCount; i++) {
             if (self->collector.effects[i] == msg) {
                 self->collector.effects[i] = NULL;
@@ -127,7 +130,6 @@ void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
             }
         }
         break;
-    }
     }
 }
 
@@ -293,7 +295,7 @@ void AddToControllableList(Controllable* self)
     if ((u32)count < CONTROLLABLE_CAPACITY) {
         g_controllables[count] = self;
         g_controllableCount = count + 1;
-    } else if (self->id == 5 && !g_player) {
+    } else if (self->id == PLAYER_OBJECT_ID && !g_player) {
         g_controllables[0] = self;
     }
 }
@@ -460,7 +462,8 @@ void FinishControllableHit(Controllable* self)
         lossObject->descriptor()->setRotation(lossObject, &upright);
         lossObject->descriptor()->setVelocity(lossObject, &g_zeroVector);
         lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
-        Animation* animation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_LOSS_ANIMATION_ID, lossObject);
+        Animation* animation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
+                                                               CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation) {
             CreateAnimationPlayerForObject(animation, lossObject, 0.0f, 1.0f, 0, NULL);
         }
@@ -468,7 +471,8 @@ void FinishControllableHit(Controllable* self)
         PlacedObject* charmDisplay = self->collector.charmDisplays[1];
         if (charmDisplay) {
             g_lostCharmEffectParams.shownObject = charmDisplay;
-            SpawnEffectsAt(&self->collector.charmAnchor->worldPos, &g_unitZVector, 1, &g_lostCharmEffectParams, &g_lostCharmSpawnData, NULL, NULL);
+            SpawnEffectsAt(&self->collector.charmAnchor->worldPos, &g_unitZVector, 1, &g_lostCharmEffectParams,
+                           &g_lostCharmSpawnData, NULL, NULL);
         }
     }
 }
@@ -514,7 +518,7 @@ void EmitControllableKeyTrail(Controllable* self)
             }
         }
         // A point for every TRAIL_POINT_SPACING units along each segment, and one at its end
-        msg.kind = TRAIL_POINT_MESSAGE_KIND;
+        msg.flags = SPAWN_MESSAGE_POINT;
         for (s32 i = 0; i < count; i++) {
             segmentStart = from[i];
             segmentEnd = to[i];
@@ -526,7 +530,8 @@ void EmitControllableKeyTrail(Controllable* self)
                 step = TRAIL_POINT_SPACING / length;
             }
             for (f32 t = step; t < 1.0f; t += step) {
-                Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
+                Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t),
+                                                 Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
                 sink->desc->receiveMessage(sink, &msg);
             }
             Vu0::V(msg.point) = Vu0::Vec::Of(segmentEnd);

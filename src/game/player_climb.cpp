@@ -26,7 +26,6 @@
 #include "class_id.h"
 #include "scalar_math.h"
 #include "normalize.h"
-
 #include "functions/curve_segment.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -48,12 +47,13 @@ RampProfile g_climbPoseOffsetRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 void CreatePlayerClimbBlend(Player* self)
 {
     Vec4 velocity;
-    PlayerBlendEntry* entry = self->climbClips;
-    for (s32 i = 0; i < PLAYER_CLIMB_CLIP_COUNT; i++, entry++) {
-        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->rightFoot, self, 1, NULL, NULL, &velocity, NULL);
-        entry->speed = velocity.z;
+    for (s32 i = 0; i < PLAYER_CLIMB_CLIP_COUNT; i++) {
+        ClimbClip* clip = &self->climbClips[i];
+        SampleAnimationFrameChain(clip->anim, 0.0f, 1.0f, self->rightFoot, self, 1, NULL, NULL, &velocity, NULL);
+        clip->speed = velocity.z;
     }
-    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PLAYER_CLIMB_CLIP_COUNT, self->climbClips, 0, NULL, NULL, &self->climbBlend);
+    BuildCombinedBlendAnimation(self, sizeof(ClimbClip), PLAYER_CLIMB_CLIP_COUNT, self->climbClips, 0, NULL,
+                                NULL, &self->climbBlend);
     SampleAnimationFrameChain(self->climbIdleAnim, 0.0f, 1.0f, self->leftHand, self, 1, &self->climbHandPoint, NULL, NULL, NULL);
     SampleAnimationFrameChain(self->climbIdleAnim, 0.0f, 1.0f, self->rightFoot, self, 1, &self->climbFootPoint, NULL, NULL, NULL);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
@@ -155,7 +155,8 @@ void StepPlayerClimbing(Player* self)
         AnimationPlayer* clipPlayer = self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 clipLeft = clipPlayer->anim->length - clipPlayer->time;
-        BlendRotationsWithSpin(MaxF(dt, clipLeft), dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, NULL, NULL);
+        BlendRotationsWithSpin(MaxF(dt, clipLeft), dt, 1.0f, &self->rot, &self->angularVelocity, &placed,
+                               &g_zeroVector, &goal, NULL, NULL);
     } else {
         goal = placed;
     }
@@ -181,7 +182,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     f32 amount;
     f32 velocity;
 
-    Vu0::Q(self->climbPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->climbPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_climbPoseOffsetRamp.ramp, NULL);
+    Vu0::Q(self->climbPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->climbPoseOffset), Vu0::Q(g_zeroVector),
+                                                          g_gameClock.dt, &g_climbPoseOffsetRamp.ramp, NULL);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
@@ -352,7 +354,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         amount = ClampBetween(amount, 0.0f, 1.0f);
         self->climbClips[1].weight = amount;
         self->climbClips[0].weight = 1.0f - amount;
-        SetBlendItemWeights(self->climbBlend, sizeof(PlayerBlendEntry), PLAYER_CLIMB_CLIP_COUNT, self->climbClips);
+        SetBlendItemWeights(self->climbBlend, sizeof(ClimbClip), PLAYER_CLIMB_CLIP_COUNT, self->climbClips);
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, subState);
 }
@@ -360,7 +362,9 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
 // A contact along axis that closes the part of offset along it.
 static inline void PinAlongAxis(Player* self, Climbable* climbable, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
-    CreatePooledContact(self, (Collider*)climbable->parent, point, axis, Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, NULL, NULL, list);
+    CreatePooledContact(self, (Collider*)climbable->parent, point, axis,
+                        Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, NULL,
+                        NULL, list);
 }
 
 // Holds the player's hand point to the climbable with three contacts, along the curve and across it.

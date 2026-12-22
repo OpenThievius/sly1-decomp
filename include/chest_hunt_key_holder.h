@@ -17,7 +17,7 @@ struct ChestHuntKeyHolder : Collider {
     PlacedObject* key;      // the treasure key among its children
     Animation* openAnimation;
     AnimationPlayer* animationPlayer; // the player of openAnimation
-    TriggeredEffect* memberGroup; // the effects of its opening
+    TriggeredEffect* openEffect; // the effects of its opening
     u8 reserved[4];
 };
 
