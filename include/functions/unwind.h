@@ -20,10 +20,10 @@ extern "C" {
 u8* ReadUnsignedLeb128(u8* input, u32* output);
 u8* ReadSignedLeb128(u8* input, s32* output);
 void MergeFrameLists(struct KeyedArray* self, struct KeyedArray* other);
-struct FrameDesc** FinishFrameTableSort(struct FrameList* list, s32 count);
+struct FrameDesc** SortCollectedFrames(struct FrameList* list, s32 count);
 s32 CountFrameDescriptions(struct FrameDesc* desc);
 void CollectFrameDescriptions(struct FrameDesc* cur, struct FrameList* list, s32* lo, s32* hi);
-void BuildFrameTableIndex(struct FrameTable* self);
+void SortFrameTable(struct FrameTable* self);
 struct FrameDesc* FindFrameDescription(void* pc);
 u8* ParseCommonFrameRecord(struct FrameDesc* desc, struct CommonInfo* info);
 u8* RunUnwindInstruction(u8* insn, struct UnwindWork* work, struct CommonInfo* info, u32* pc);

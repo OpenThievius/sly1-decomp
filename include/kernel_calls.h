@@ -45,7 +45,7 @@ s32 EnableDmaInterruptSyscall(s32 channel);
 void AddInterruptHandler(s32 cause, void (*handler)(void), s32 next);
 void RemoveInterruptHandler(s32 cause, s32 id);
 s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
-s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
+s32 AddDmaHandlerWithArgument(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
 s32 RemoveDmaHandler(s32 channel, s32 id);
 
 // Transfers to the IOP.
@@ -65,7 +65,7 @@ s32 WriteGsInterruptMask(u64 mask);
 
 // The machine.
 void ExitProgramSyscall(s32 status);
-void SyncDataCache(s32 unused);
+void SyncCache(s32 unused);
 s32 QueryMemorySize(void);
 void ReadSystemConfig(u32* word);
 void WriteSystemConfig(u32* word);

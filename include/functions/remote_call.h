@@ -30,10 +30,10 @@ RemoteCallPacket* TakeRequestPacket(RemoteCallState* self);
 void FreeRequestPacket(RemoteCallPacket* packet);
 IopCallPacket* NextReplyPacket(RemoteCallState* state);
 void HandleRemoteCallReply(RemoteCallPacket* reply);
-void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
+void AnswerMemoryRead(IopCallPacket* src, RemoteCallState* pools);
 ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools);
 void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
-void QueueServerRequest(ServerRequestPacket* self);
+void QueueServiceCall(ServerRequestPacket* self);
 extern s32 g_remoteCallsReady;
 #endif
 

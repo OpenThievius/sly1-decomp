@@ -477,7 +477,7 @@ void StoreLevelMusicBank(s32 handle, s64 callbackArg)
 static inline void WaitForLevelMusicLoad(void)
 {
     while (PollIopCommands() != 0 && g_levelMusicPlayState == LEVEL_MUSIC_LOADING) {
-        SyncDataCache(0);
+        SyncCache(0);
     }
 }
 

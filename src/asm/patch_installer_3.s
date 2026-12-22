@@ -25,6 +25,6 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB CopyKernelWordsSyscallThirdPatch, 0x5A
-	SYSCALL_STUB FindPatchedHandlerThirdPatch, 0x5B
-	SYSCALL_STUB SetSystemCallHandlerThirdPatch, 0x74
+	SYSCALL_STUB CopyIntoKernelForTlbPatch, 0x5A
+	SYSCALL_STUB FindHandlerForTlbPatch, 0x5B
+	SYSCALL_STUB SetSystemCallHandlerForTlbPatch, 0x74

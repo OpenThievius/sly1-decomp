@@ -3113,7 +3113,7 @@ ints), not confirmed by a compile:
   earlier sched2 reading (the packet's store needs dependents the id's does not have) fits.
 - **Why it is a probe.** The types are the file's, shared with twelve matched functions: with
   the header's packet word in a union BindRemoteService needs its id read into a local first
-  (EXACT then, 324 bytes otherwise); f28 as a `void*` moves AnswerIopCall and
+  (EXACT then, 324 bytes otherwise); f28 as a `void*` moves AnswerMemoryRead and
   AnswerServiceLookup; the header's callback is a function pointer and its store comes last.
   The next step is one set of types for the whole file, checked on all thirteen functions.
 
@@ -3142,7 +3142,7 @@ ints), not confirmed by a compile:
   last, a `void*` needs a `void*` packet word with priority 6, a union member has the
   packet's count and passes the id. The id: read into a local before the packet's store,
   which would otherwise hold its load (set 0 conflicts with the int load).
-- **The whole file.** The packet's self word as `RemoteCallPacket*` moves AnswerIopCall and
+- **The whole file.** The packet's self word as `RemoteCallPacket*` moves AnswerMemoryRead and
   AnswerServiceLookup (its store there has no dependent and falls behind): those two handle
   the IOP's packets, whose self and client words are the IOP's, so they have their own
   type with plain words (`IopCallPacket`). BindRemoteService needs its id in a local for

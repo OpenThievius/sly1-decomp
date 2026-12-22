@@ -6,7 +6,7 @@
 // library's own ("2430", the end of g_kernelLibraryId) and the string "...."
 // g_moduleLoaderAnyVersion points to differ; ForgetModuleLoader forgets the binding.
 // SendModuleLoadRequest sends a request: a name of up to 0xFB characters and up to 0xFC bytes of
-// data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word;
+// data in the buffer g_moduleLoadBuffer, and returns the reply's size and its word;
 // LoadIopModuleFile sends one with the command 0.
 #include "common.h"
 #include "remote_call_client.h"
@@ -40,7 +40,7 @@ const char* g_moduleLoaderAnyVersion = "....";
 // A string no code reads.
 extern const char g_unusedModuleLoaderAllText[] = "all";
 
-static ModuleLoadBuffer g_moduleLoaderBuffer __attribute__((aligned(64)));
+static ModuleLoadBuffer g_moduleLoadBuffer __attribute__((aligned(64)));
 static RemoteCallClient g_moduleLoaderClient __attribute__((aligned(64)));
 static char g_moduleLoaderVersion[4];
 
@@ -58,10 +58,10 @@ s32 BindModuleLoader(void)
             if (g_moduleLoaderClient.server != 0) {
                 g_moduleLoaderBound = 0;
                 // Ask for the service's version word.
-                if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, NULL, 0, &g_moduleLoaderBuffer, 4, NULL, NULL) < 0) {
+                if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, NULL, 0, &g_moduleLoadBuffer, 4, NULL, NULL) < 0) {
                     return MODULE_LOADER_ERROR_CALL;
                 }
-                COPY_WORD(g_moduleLoaderVersion, &g_moduleLoaderBuffer);
+                COPY_WORD(g_moduleLoaderVersion, &g_moduleLoadBuffer);
                 return 0;
             }
             // The service is not up yet: spin a while before binding again.
@@ -105,14 +105,14 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     }
     // The name (cut to 0xFB characters) and the arguments (the first 0xFC bytes when larger),
     // in the shared request buffer.
-    ModuleBlob* nameField = &g_moduleLoaderBuffer.name;
+    ModuleBlob* nameField = &g_moduleLoadBuffer.name;
     CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
-    ModuleLoadBuffer* request = &g_moduleLoaderBuffer;
+    ModuleLoadBuffer* request = &g_moduleLoadBuffer;
     request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
     if (args) {
         if (size > MODULE_LOADER_BLOB_SIZE) {
             request->data = *args;
-            g_moduleLoaderBuffer.size = MODULE_LOADER_BLOB_SIZE;
+            g_moduleLoadBuffer.size = MODULE_LOADER_BLOB_SIZE;
         } else {
             CopyBytes(&request->data, args, size);
             request->size = size;
@@ -122,12 +122,12 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
         request->size = 0;
     }
     // Send it; the reply comes back in the same buffer.
-    ModuleLoadBuffer* reply = &g_moduleLoaderBuffer;
+    ModuleLoadBuffer* reply = &g_moduleLoadBuffer;
     if (CallRemoteService(&g_moduleLoaderClient, cmd, 0, reply, sizeof(ModuleLoadBuffer), reply, 8, NULL, NULL) < 0) {
         return MODULE_LOADER_ERROR_CALL;
     }
     s32 replyWord = reply->word;
-    s32 replySize = g_moduleLoaderBuffer.size;
+    s32 replySize = g_moduleLoadBuffer.size;
     *outReplyWord = replyWord;
     return replySize;
 }

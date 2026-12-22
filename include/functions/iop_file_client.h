@@ -23,27 +23,27 @@ struct CommandPacket;
 struct FileCommandCall;
 struct FileHandleEntry;
 
-void CreateFileTableLock(void);
+void CreateFileTableLocks(void);
 FileHandleEntry* FindFileHandle(s32 fd);
 void HandleFileReply(CommandPacket* packet, CommandChannel* channel);
 void CreateFileRequestLock(void);
 s32 LockFileRequests(s32 request);
 void UnlockFileRequests();
-void RunFileClientCallback(void* packet, FileCommandCall* call);
+void RunFileCallback(void* packet, FileCommandCall* call);
 s32 OpenFileClient(void);
 s32 ForgetFileClient(void);
 s32 WriteFile(s32 fd, void* buf, s32 size);
 s32 ControlFile(s32 fd, s32 mode, u32* out);
-extern volatile s32 g_semaphoreSlots[];
+extern volatile s32 g_filePendingSemaphores[];
 extern s32 g_fileClientOpen;
-extern s32 g_fileRequestSemaphore;
-extern s32 g_fileHandleTableSemaphore;
-extern s32 g_fileReplySemaphore;
+extern s32 g_fileRequestLock;
+extern s32 g_fileHandleTableLock;
+extern s32 g_filePendingLock;
 extern const char* g_fileClientAnyVersion;
 
 #ifdef VERSION_EU
 FileHandleEntry* ClaimFreeFileHandle(void);
-s32 IsFileServiceVersionUnknown(void);
+s32 IsFileServiceMismatched(void);
 #endif
 #endif
 

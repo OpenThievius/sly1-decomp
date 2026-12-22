@@ -6,13 +6,13 @@
 
 #include "common.h"
 
-s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes);
-s32 IsSecondKernelPatchNeeded(void);
-void InstallSecondKernelPatch(void);
+s32 CopyWordsForLaunchPatch(s32* dst, s32* src, u32 bytes);
+s32 IsLaunchPatchNeeded(void);
+void InstallLaunchPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_secondKernelPatchCode[];
-extern SyscallPatchSlot g_secondKernelPatchHandlers[];
+extern u32 g_launchPatchCode[];
+extern SyscallPatchSlot g_launchPatchCalls[];
 
 #endif

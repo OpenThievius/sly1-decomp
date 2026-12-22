@@ -37,15 +37,15 @@ src/sdk/command_channel.cpp:CommandChannel.f20	no reader	word 0x20 of g_commandC
 src/sdk/command_channel.cpp:CommandChannel.f24	no reader	word 0x24 of g_commandChannel; the same as f20
 src/sdk/iop_file_client.cpp:FileControlRequest.f414	no reader	ControlFile clears it before each control request (FILE_REQUEST_CONTROL), which sends it to the IOP; no code reads it
 src/sdk/iop_file_client.cpp:FileControlRequest.f418	no reader	the same as f414
-src/sdk/iop_file_client.cpp:FileReadRequest.f18	no reader	word 0x18 of the read request (FILE_REQUEST_READ): ReadFile never sets it, so it goes to the IOP holding what an earlier request left in g_fileRequestBuffer; no code reads it
-src/sdk/memory_card_client.cpp:CardFormatRequest.f0	no reader	word 0x00 of the format request (CARD_OP_FORMAT): RequestCardFormat sets only port and slot, so it goes to the IOP holding what an earlier request left in g_cardRequestBuffer (a read's, write's or close's descriptor); no code reads it
-src/sdk/memory_card_client.cpp:CardInfoRequest.f00	no reader	word 0x00 of the info request (CARD_OP_GET_INFO): GetCardInfo never sets it, so it goes to the IOP holding what an earlier request left in g_cardRequestBuffer (a descriptor); no code reads it
+src/sdk/iop_file_client.cpp:FileReadRequest.f18	no reader	word 0x18 of the read request (FILE_REQUEST_READ): ReadFile never sets it, so it goes to the IOP holding what an earlier request left in g_fileRequest; no code reads it
+src/sdk/memory_card_client.cpp:CardFormatRequest.f0	no reader	word 0x00 of the format request (CARD_OP_FORMAT): RequestCardFormat sets only port and slot, so it goes to the IOP holding what an earlier request left in g_cardRequest (a read's, write's or close's descriptor); no code reads it
+src/sdk/memory_card_client.cpp:CardInfoRequest.f00	no reader	word 0x00 of the info request (CARD_OP_GET_INFO): GetCardInfo never sets it, so it goes to the IOP holding what an earlier request left in g_cardRequest (a descriptor); no code reads it
 src/sdk/memory_card_client.cpp:CardInfoRequest.f18	no reader	word 0x18 of the info request: GetCardInfo never sets it, so it goes to the IOP holding what an earlier request left (a read's buffer or a write's rest address); no code reads it
 src/sdk/pad.c:PadFrame.f67	no reader	OpenPadPort clears it in both frames of a slot's buffer before the IOP's pad module writes them; no EE code reads the byte
 src/sdk/pad.c:PadSlot.f14	no reader	ResetPadModule clears it in every slot of both ports; no other code writes or reads it (US, PAL)
 src/sdk/pad.c:PadSlot.f18	no reader	the same as f14
 src/sdk/remote_call.cpp:IopCallPacket.f2C	role not shown	AnswerServiceLookup sends a found record's word 0x14 (ServiceRecord.f14), or 0, as the lookup reply's third word; no code reads this word of a packet from the IOP, and the EE's own client stores it unread (RemoteCallClient.f18)
-src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	no code writes or reads it: 0 in every reply AnswerIopCall and AnswerServiceLookup send (the ring is .bss), not read in an IOP call or lookup packet
+src/sdk/remote_call.cpp:IopCallPacket.f30	no reader	no code writes or reads it: 0 in every reply AnswerMemoryRead and AnswerServiceLookup send (the ring is .bss), not read in an IOP call or lookup packet
 src/sdk/remote_call.cpp:IopCallPacket.f34	no reader	the same as f30
 src/sdk/remote_call.cpp:IopCallPacket.f38	no reader	the same as f30
 src/sdk/remote_call.cpp:IopCallPacket.f3C	no reader	the same as f30
@@ -53,9 +53,9 @@ src/sdk/remote_call.cpp:RemoteCallPacket.f38	no reader	no code writes or reads i
 src/sdk/remote_call.cpp:RemoteCallPacket.f3C	no reader	the same as f38
 src/sdk/remote_call.cpp:RemoteCallState.f10	no reader	cleared by InitRemoteCalls; no code reads it (g_remoteCallState is static; its address goes only to this file's functions and to SetCommandHandler, which hands it back to the four handlers as their argument)
 src/sdk/remote_call.cpp:RemoteCallState.fC	no reader	the same as f10
-src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	word 0x10 of a service record: FindRemoteService, AnswerServiceLookup and QueueServerRequest, the only code that takes a record, neither write nor read it; no record exists in retail (nothing writes g_remoteCallState.serviceGroups)
-src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); QueueServerRequest does not touch it, nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
-src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued call's words (client, 0x1C on): QueueServerRequest does not copy the call's id (the packet's 0x18) or write this word, and no code reads it; no record exists in retail
+src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	word 0x10 of a service record: FindRemoteService, AnswerServiceLookup and QueueServiceCall, the only code that takes a record, neither write nor read it; no record exists in retail (nothing writes g_remoteCallState.serviceGroups)
+src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); QueueServiceCall does not touch it, nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
+src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued call's words (client, 0x1C on): QueueServiceCall does not copy the call's id (the packet's 0x18) or write this word, and no code reads it; no record exists in retail
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	the same as f10, for word 0x04
 src/game/font.cpp:FontHeader.b4	no reader	copied by LoadFont into FontBase.f00, which only CopyFontMetrics reads, to copy it to another font
 src/game/player.cpp:SpinRamp.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats

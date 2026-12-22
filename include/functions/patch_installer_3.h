@@ -6,9 +6,9 @@
 
 #include "common.h"
 
-s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes);
-void InstallThirdKernelPatch();
-extern u32 g_thirdKernelPatchCode[];
-extern u32 g_thirdKernelPatchHandlers[];
+s32 CopyWordsForTlbPatch(s32* dst, s32* src, u32 bytes);
+void InstallTlbPatch();
+extern u32 g_tlbPatchCode[];
+extern u32 g_tlbPatchCalls[];
 
 #endif

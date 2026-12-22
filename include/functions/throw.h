@@ -17,9 +17,9 @@ extern "C" {
 #endif
 void AbortOnTerminate(void);
 void RunTerminateHook(void);
-s32 SelectArgumentIfTypeNamesEqual(const char* typeName, const char* name, s32 fallback);
-void DoNothingForExceptionRuntime(void);
-struct ExceptionBlock* AllocateZeroedNodeOrTerminate(void);
+s32 MatchTypeNames(const char* typeName, const char* name, s32 fallback);
+void DoNothingInExceptionRuntime(void);
+struct ExceptionBlock* AllocateExceptionContext(void);
 s32 GetExceptionContext(void);
 struct ExceptionRecordHeader** GetActiveExceptionSlot(void);
 void InstallExceptionContextGetter(void);
@@ -28,16 +28,16 @@ u8* GetHandlerChainSlot(void);
 void ThrowToTopHandler(void) __attribute__((noreturn));
 void PopHandlerAndThrow(void);
 s32 ActiveExceptionMatches(void* type);
-s16 GetExceptionRecordSubkind(void* object);
-s16 GetExceptionRecordKind(void* object);
-s32 FindInnermostRangeValue(u32 key, struct UnwindRange* ranges);
+s16 GetExceptionRecordVersion(void* object);
+s16 GetExceptionRecordLanguage(void* object);
+s32 FindInnermostRangeHandler(u32 key, struct UnwindRange* ranges);
 s32 FindHandlerInSpanTable(s32 where, void* table, struct ExceptionRecordHeader* exception, s32 resuming, s32* cleanupOnly);
 u8* ResolveSavedRegisterSlot(u32 idx, struct UnwindFrame* self, struct UnwindFrame* other);
 void* CopySavedRegister(s32 reg, struct UnwindFrame* fromFrame, struct UnwindFrame* toFrame);
-void NoteCleanupOnlyHandler(void);
+void StopBeforeUncaughtException(void);
 void* FindHandlerAndRestoreRegisters(struct EhContext* context, void* startAddress, struct UnwindFrame* registerFrame, struct UnwindFrame** outFrame);
-void RethrowActiveException(void);
-void ThrowException(void* index);
+void ThrowActiveException(void);
+void ResumeThrow(void* index);
 #ifdef __cplusplus
 }
 #endif

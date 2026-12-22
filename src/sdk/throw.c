@@ -8,7 +8,7 @@
 #include "exception_record.h"
 #include "handler_span_table.h"
 
-/* The end marker of a range table (FindInnermostRangeValue) and of a handler span table. */
+/* The end marker of a range table (FindInnermostRangeHandler) and of a handler span table. */
 #define UNWIND_TABLE_END 0xFFFFFFFFu
 /* An unwind table entry's first word when the entry is a handler span table
  * (FindHandlerInSpanTable); a range table starts with its first range instead. */
@@ -107,7 +107,7 @@ void RunTerminateHook(void)
 /* Compares a type's name with a given one through CompareStrings: returns its
  * third argument when they are equal, 0 otherwise; it sits in the exception runtime's unwind
  * table with no direct caller. */
-s32 SelectArgumentIfTypeNamesEqual(const char* typeName, const char* name, s32 fallback)
+s32 MatchTypeNames(const char* typeName, const char* name, s32 fallback)
 {
     s32 result = fallback;
     if (CompareStrings(typeName, name) != 0) {
@@ -117,7 +117,7 @@ s32 SelectArgumentIfTypeNamesEqual(const char* typeName, const char* name, s32 f
 }
 
 /* Empty, with no caller: only the exception runtime's unwind table names it. */
-void DoNothingForExceptionRuntime(void) {}
+void DoNothingInExceptionRuntime(void) {}
 
 /* The 0x18-byte block the runtime allocates zeroed, its storage pointing to its own last 8
  * bytes. */
@@ -133,7 +133,7 @@ typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 /* Allocates a 0x18-byte node with AllocateRuntimeMemory, calls RunTerminateHook when that fails,
  * zeroes it and points its storage to its own inlineStorage; it sits in the exception runtime's
  * unwind table with no direct caller. */
-ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
+ExceptionBlock* AllocateExceptionContext(void)
 {
     ExceptionBlock* block = (ExceptionBlock*)AllocateRuntimeMemory(sizeof(ExceptionBlock));
     if (!block) {
@@ -273,13 +273,13 @@ s32 ActiveExceptionMatches(void* type)
 }
 
 /* Reads an exception record's subkind. */
-s16 GetExceptionRecordSubkind(void* object)
+s16 GetExceptionRecordVersion(void* object)
 {
     return ((ExceptionRecordHeader*)object)->subkind;
 }
 
 /* Reads an exception record's kind. */
-s16 GetExceptionRecordKind(void* object)
+s16 GetExceptionRecordLanguage(void* object)
 {
     return ((ExceptionRecordHeader*)object)->kind;
 }
@@ -293,7 +293,7 @@ typedef struct UnwindRange {
 
 /* Looks a code address up in a table of (low, high, value) ranges ended by 0xFFFFFFFF and returns
  * the value of the narrowest range holding it, else 0; FindHandlerAndRestoreRegisters calls it. */
-s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
+s32 FindInnermostRangeHandler(u32 key, UnwindRange* ranges)
 {
     s32 best, i;
     if (ranges) {
@@ -421,7 +421,7 @@ UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* bu
 
 /* Does nothing: the search calls it when the only handler found is a cleanup. [inference] A hook
  * for a debugger's breakpoint. */
-void NoteCleanupOnlyHandler(void) {}
+void StopBeforeUncaughtException(void) {}
 
 /* The return address of an unwind frame: the 8-byte saved value of its return register, followed
  * through the unwind state's redirections (ResolveSavedRegisterSlot), narrowed to an address. */
@@ -484,7 +484,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
         } else if (isNew) {
             res = FindHandlerInSpanTable((s32)pc, frame->entry, exception, 0, &cleanup);
         } else {
-            res = FindInnermostRangeValue((u32)pc, (UnwindRange*)frame->entry);
+            res = FindInnermostRangeHandler((u32)pc, (UnwindRange*)frame->entry);
         }
         if (res != 0) {
             if (cleanup != 0) {
@@ -508,7 +508,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
         res = savedRes;
         pc = savedPc;
         if (onlyCleanup != 0) {
-            NoteCleanupOnlyHandler();
+            StopBeforeUncaughtException();
         }
     }
     if (res == 0) {
@@ -546,7 +546,7 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
 }
 
 /* Rethrow: unwind from the caller to the handler of the exception being handled. */
-void RethrowActiveException(void)
+void ThrowActiveException(void)
 {
     EhContext* ctx = (*g_exceptionContextGetter)();
     UnwindFrame mine, copy;
@@ -571,7 +571,7 @@ here:
 }
 
 /* Throw: the same, after recording the index the thrower passes. */
-void ThrowException(void* index)
+void ResumeThrow(void* index)
 {
     EhContext* ctx = (*g_exceptionContextGetter)();
     UnwindFrame mine, copy;

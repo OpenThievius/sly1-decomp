@@ -605,9 +605,9 @@ D_0024EBE8	g_ttyReceiveErrorText	string "TTY: receive error", unread like the ot
 D_0024EC00	g_ttySendErrorText	string "TTY: send err %d\n", unread like the other TTY messages
 D_0024EC18	g_ttyWordLengthErrorText	string "TTY: err ti->wlen=%08x\n", unread like the other TTY messages
 D_0024EC30	g_tlbReportFormat	"# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d" format SetUpTlbEntries prints with the entry counts of g_tlbSetup
-D_0024EC68	g_tlbOverflowMessage1	"# TLB over flow (1)" printed by SetUpTlbEntries when the first table overflows
-D_0024EC80	g_tlbOverflowMessage2	"# TLB over flow (2)" printed by SetUpTlbEntries when the second table overflows
-D_0024EC98	g_tlbOverflowMessage3	"# TLB over flow (3)" printed by SetUpTlbEntries when the third table overflows
+D_0024EC68	g_tlbKernelOverflowText	"# TLB over flow (1)" printed by SetUpTlbEntries when the first table overflows
+D_0024EC80	g_tlbDefaultOverflowText	"# TLB over flow (2)" printed by SetUpTlbEntries when the second table overflows
+D_0024EC98	g_tlbExtendedOverflowText	"# TLB over flow (3)" printed by SetUpTlbEntries when the third table overflows
 D_0024F1F0	g_noThrow	the empty NoThrow object the new operator's nothrow overload takes (new_handler.cpp)
 D_0024F560	g_discCallbackReportFormat	the format string "sceCdCbfunc= %d sceCdCbfunc_num= %d\n" that begins cdvd.c's .rodata, a report of the disc callback and its number; no code or data of US or PAL reads it [inference: a message of a function the linker stripped, like the five after it]
 D_0024F588	g_discSearchBindErrorText	the string "Libcdvd bind err CdSearchFile\n", the disc library's file search failing to bind to the IOP; no code or data of US or PAL reads it [inference: a message of the stripped file search]
@@ -1871,30 +1871,30 @@ D_00276670	g_buildStampText	the string "0824.2206" (PAL's "1121.2105"): the date
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
 D_0027696C	g_libraryState	the C library's state record: its first word is the error number (GetErrorNumberAddress returns it), +0x58 the random seed SeedRandom and NextRandom use, +0x1D4 the signal table MakeSignalTable allocates
 D_00276970	g_kernelLibraryId	the kernel library identification string "PsIIlibkernl2430" system_calls.cpp defines; IsModuleLoaderMismatched compares its version digits with the IOP module loader version
-D_00276980	g_firstKernelPatchCode	464 words of code InstallFirstKernelPatch copies to 0x80076000 (0x740 bytes)
-D_002770C0	g_firstKernelPatchStub	10 words of code InstallFirstKernelPatch copies to 0x82000 (0x28 bytes) beside g_firstKernelPatchCode: they set the stack pointer to 0x81FC0, call the function whose address is in $v1, then make system call -8 (lui/jalr/addiu/li/syscall)
-D_002770E8	g_firstKernelPatchHandlers	the table of eight (call number, handler) pairs InstallFirstKernelPatch installs: 0x5A to CopyKernelWords, 0x5B to the start of g_firstKernelPatchCode at 0x80076000, then 0xFC, 0xFE, 0xFD, 0xFF, 0x12C and 8 to what FindPatchedHandlerFirstPatch returns for each
+D_00276980	g_alarmPatchCode	464 words of code InstallAlarmPatch copies to 0x80076000 (0x740 bytes)
+D_002770C0	g_alarmHandlerCallerCode	10 words of code InstallAlarmPatch copies to 0x82000 (0x28 bytes) beside g_alarmPatchCode: they set the stack pointer to 0x81FC0, call the function whose address is in $v1, then make system call -8 (lui/jalr/addiu/li/syscall)
+D_002770E8	g_alarmPatchCalls	the table of eight (call number, handler) pairs InstallAlarmPatch installs: 0x5A to CopyWordsForAlarmPatch, 0x5B to the start of g_alarmPatchCode at 0x80076000, then 0xFC, 0xFE, 0xFD, 0xFF, 0x12C and 8 to what FindHandlerForAlarmPatch returns for each
 D_00277128	g_requestThreadId	the request thread's id; StartRequestThread returns early when it is already positive
 D_0027712C	g_outputLineLength	the number of characters BufferOutputChar has in g_outputLine
 D_00277130	g_outputHook	the character function PrintToOutputHook formats to: WriteConsoleChar by default
 D_00277134	g_remoteCallsReady	set once InitRemoteCalls has run, cleared by ShutDownRemoteCalls
-D_00277138	g_semaphoreSlots	a table of 32 semaphore ids, -1 when free: the reply handler clears the slot holding the finished id and the status query scans for a non-free slot.
+D_00277138	g_filePendingSemaphores	a table of 32 semaphore ids, -1 when free: the reply handler clears the slot holding the finished id and the status query scans for a non-free slot.
 D_002771B8	g_fileClientOpen	set by OpenFileClient, cleared by ForgetFileClient; the file requests open the client when it is 0
-D_002771BC	g_fileRequestSemaphore	created by the lock function (iop_file_client.cpp 219-224), awaited to take the file requests and posted by UnlockFileRequests (235)
-D_002771C0	g_fileHandleTableSemaphore	created with g_fileReplySemaphore by the init, awaited and posted around every access of the handle table (103-124, 265-267)
-D_002771C4	g_fileReplySemaphore	the second semaphore created with the handle-table one, awaited by the read at 382 while a request is in flight; inferred from its single use
-D_002771C8	g_fileClientAnyVersion	points to the version string "...." that PAL's IsFileServiceVersionUnknown accepts besides the kernel library's own version digits, as IsModuleLoaderMismatched does with g_moduleLoaderAnyVersion; no US code reads it
+D_002771BC	g_fileRequestLock	created by the lock function (iop_file_client.cpp 219-224), awaited to take the file requests and posted by UnlockFileRequests (235)
+D_002771C0	g_fileHandleTableLock	created with g_filePendingLock by the init, awaited and posted around every access of the handle table (103-124, 265-267)
+D_002771C4	g_filePendingLock	the second semaphore created with the handle-table one, awaited by the read at 382 while a request is in flight; inferred from its single use
+D_002771C8	g_fileClientAnyVersion	points to the version string "...." that PAL's IsFileServiceMismatched accepts besides the kernel library's own version digits, as IsModuleLoaderMismatched does with g_moduleLoaderAnyVersion; no US code reads it
 D_002771CC	g_moduleLoaderBound	-1 until BindModuleLoader has bound the module loader's client, 0 after
 D_002771D0	g_moduleLoaderAnyVersion	points to the version string "...." IsModuleLoaderMismatched accepts besides the kernel library's own version digits
 D_002771D8	g_kernelWordSearchCall	system call record {0x83, FindKernelWord, 0} FindSystemCallTable passes to SetSystemCallHandlerForWordSearch
 D_002771E4	g_librarySemaphore0	first semaphore (initial count 1, maximum 1) CreateLibrarySemaphores creates with NewSemaphore in the kernel library set-up
 D_002771E8	g_librarySemaphore1	second semaphore (initial count 1, maximum 1) CreateLibrarySemaphores creates with NewSemaphore from its own parameter pair
-D_002771F0	g_secondKernelPatchCode	490 words of code InstallSecondKernelPatch copies (0x7A8 bytes) to 0x80074000 when IsSecondKernelPatchNeeded passes; system call 0x5B is pointed at its start
-D_00277998	g_secondKernelPatchHandlers	three {key, value} records InstallSecondKernelPatch uses to install the system call handlers (0x5A to the word copy, 0x5B to 0x80074000, then 0xFFFFC402)
+D_002771F0	g_launchPatchCode	490 words of code InstallLaunchPatch copies (0x7A8 bytes) to 0x80074000 when IsLaunchPatchNeeded passes; system call 0x5B is pointed at its start
+D_00277998	g_launchPatchCalls	three {key, value} records InstallLaunchPatch uses to install the system call handlers (0x5A to the word copy, 0x5B to 0x80074000, then 0xFFFFC402)
 D_002779B0	g_heapBaseRecord	record {word, pointer to g_heapBase} ClearHeapBaseRecordWord zeroes the word of; nothing else in the file reads it
 D_002779B8	g_commandChannelReady	flag InitCommandChannel tests and sets so the command channel is set up once; ShutDownCommandChannel clears it
-D_002779C0	g_thirdKernelPatchCode	220 words of code InstallThirdKernelPatch copies (0x328 bytes) to 0x80075000
-D_00277D30	g_thirdKernelPatchHandlers	16-word table of (call number, handler) pairs InstallThirdKernelPatch installs: 0x5A to the word copy, 0x5B to 0x80075000, 0x54 and 0x55 to 0x59 and others
+D_002779C0	g_tlbPatchCode	220 words of code InstallTlbPatch copies (0x328 bytes) to 0x80075000
+D_00277D30	g_tlbPatchCalls	16-word table of (call number, handler) pairs InstallTlbPatch installs: 0x5A to the word copy, 0x5B to 0x80075000, 0x54 and 0x55 to 0x59 and others
 D_00277D70	g_tlbKernelEntries	the 13 TlbEntry records g_tlbSetup lists first (its kernelCount is 0xD)
 D_00277E40	g_tlbDefaultEntries	the 18 TlbEntry records g_tlbSetup lists second (count 0x12)
 D_00277F60	g_tlbExtendedEntries	the 8 TlbEntry records g_tlbSetup lists third (count 8)
@@ -1933,9 +1933,9 @@ D_00279330	g_videoModeSettings	the GS parameters ResetGs records: interlacing, v
 D_00279340	g_dmaChannels	the register blocks of the EE's ten DMA channels (0x10008000 to 0x1000D400) GetDmaChannel returns
 D_00279370	g_dmaLibraryVersion	16-byte string "PsIIlibdma  2400" in the DMA library's data: no code reads it, it names the library's version
 D_00279380	g_dmaChannelsToReset	which channels ResetDmaController clears
-D_002793A8	g_dmaReleaseBits	lookup table SetDmaSettings indexes with the release setting; the value shifted left by 4 goes into bits 4-5 (mask 0x30) of the DMA control register 0x1000E000
-D_002793B8	g_dmaMfifoBits	lookup table SetDmaSettings indexes with the mfifo setting; the value shifted left by 6 goes into bits 6-7 (mask 0xC0) of the DMA control register
-D_002793C8	g_dmaStallBits	lookup table SetDmaSettings indexes with the stall setting; the value shifted left by 2 goes into bits 2-3 (mask 0xC) of the DMA control register
+D_002793A8	g_dmaStallSourceCodes	lookup table SetDmaSettings indexes with the release setting; the value shifted left by 4 goes into bits 4-5 (mask 0x30) of the DMA control register 0x1000E000
+D_002793B8	g_dmaStallDrainCodes	lookup table SetDmaSettings indexes with the mfifo setting; the value shifted left by 6 goes into bits 6-7 (mask 0xC0) of the DMA control register
+D_002793C8	g_dmaFifoDrainCodes	lookup table SetDmaSettings indexes with the stall setting; the value shifted left by 2 goes into bits 2-3 (mask 0xC) of the DMA control register
 D_002793D8	g_dmaSettings	the controller's last settings SetDmaSettings wrote
 D_00279400	g_discLibraryIdentification	the string "PsIIlibcdvd 2420" that begins the library's .data (cdvd.c 31); no code reads it
 D_00279410	g_discMessagesEnabled	the library prints its failure messages only while it is above 0; set to 1 at the end of the init (cdvd.c 240, 292)
@@ -2053,28 +2053,28 @@ D_00625B78	g_requestRing	the ring of 0x200 two-byte requests (kind, argument) wi
 D_00625F80	g_outputLine	the 0x80-byte line BufferOutputChar gathers characters in before it hands it to PrintToDebugConsole
 D_00626000	g_remoteRequestPackets	the 0x800-byte .bss pool of 0x40-byte request packets InitRemoteCalls gives g_remoteCallState as packets (TakeRequestPacket takes from it); its second packet carries the EE-ready announcement
 D_00626800	g_remoteReplyPackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as replies (the reply ring NextReplyPacket walks)
-D_00627000	g_remoteThirdPackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as thirdPool
+D_00627000	g_remoteSparePackets	the 0x800-byte .bss pool InitRemoteCalls gives g_remoteCallState as thirdPool
 D_00627800	g_remoteCallState	the remote call state: the next packet id, the request pool, the reply ring and the list of services (InitRemoteCalls sets it up)
-D_00627840	g_fileReplyBufferAddress	holds the address of the reply buffer g_fileReplyBuffer, sent to the IOP in the 0xFF bind call (iop_file_client.cpp 268-269)
+D_00627840	g_fileReplyAddress	holds the address of the reply buffer g_fileReply, sent to the IOP in the 0xFF bind call (iop_file_client.cpp 268-269)
 D_00627844	g_fileControlOutput	ControlFile stores its out pointer here and writes the reply result (0 or 1) through it
-D_00627880	g_fileRequestBuffer	the 0xC40-byte area the close and read requests are built in (Close_1F84D8 / Read_1F8DB8 casts, 291, 351)
+D_00627880	g_fileRequest	the 0xC40-byte area the close and read requests are built in (Close_1F84D8 / Read_1F8DB8 casts, 291, 351)
 D_006284C0	g_fileCallResult	the 4-byte area the IOP's answers to the bind and close calls are received into (269, 317)
-D_00628500	g_fileReplyBuffer	the 0x440-byte buffer the reply handler reads the semaphore slot, type, destination and size from (159-199)
+D_00628500	g_fileReply	the 0x440-byte buffer the reply handler reads the semaphore slot, type, destination and size from (159-199)
 D_00628940	g_fileHandleTable	the table of 32 open handles of 16 bytes (the IOP's handle and an in-use word), cleared at init and indexed by (p - table) >> 4
 D_00628B40	g_fileClient	the remote call client OpenFileClient binds to the IOP's file service, which the file requests call
-D_00628B68	g_fileClientResult	word the init fills from the IOP's answer to the bind call (270) and clears at 280
+D_00628B68	g_fileServiceVersion	word the init fills from the IOP's answer to the bind call (270) and clears at 280
 D_00628B80	g_fileReplyHandlerArgument	the argument given with HandleFileReply to SetCommandHandler(0x80000011, ...) (255)
-D_00628BC0	g_fileCommandCallback	the callback record the init clears and sets up for the command handlers (250-252)
-D_00628C00	g_moduleLoaderBuffer	the 64-byte aligned buffer SendModuleLoadRequest sends and receives through
+D_00628BC0	g_fileCallback	the callback record the init clears and sets up for the command handlers (250-252)
+D_00628C00	g_moduleLoadBuffer	the 64-byte aligned buffer SendModuleLoadRequest sends and receives through
 D_00628E00	g_moduleLoaderClient	the remote call client BindModuleLoader binds to the IOP's service 0x80000006
 D_00628E28	g_moduleLoaderVersion	the module loader's version word that BindModuleLoader keeps and IsModuleLoaderMismatched compares
 D_00628E40	g_iopResetPacket	64-byte aligned reset command SendIopReset fills (the reset text, its length, command 0x80000003) and sends to the IOP, writing back the first 0x68 bytes of the data cache
 D_006292C0	g_commandReceiveBuffer	0x80-byte buffer, accessed uncached (| 0x20000000), that InitCommandChannel gives the control record as its first receive buffer and the IOP set-up requests as their buffer
-D_00629340	g_commandReceiveBuffer2	0x40-byte buffer, accessed uncached, the control record's second receive buffer (buffer2)
-D_00629380	g_commandRequest	the request record InitCommandChannel fills (buffer, senderWord) and sends with SendCommand to set the channel up with the IOP
+D_00629340	g_unusedCommandBuffer	0x40-byte buffer, accessed uncached, the control record's second receive buffer (buffer2)
+D_00629380	g_channelAddressPacket	the request record InitCommandChannel fills (buffer, senderWord) and sends with SendCommand to set the channel up with the IOP
 D_00629394	g_commandDmaHandlerId	the id AddDmaHandler(5, HandleCommandInterrupt, 0) returned in InitCommandChannel; ShutDownCommandChannel removes the handler with it
 D_00629398	g_commandChannel	the control record of the command channel to the IOP (buffers, the IOP's address, the system and user handler tables and the word table); its address is written to the IOP register 0x80000001
-D_006293C0	g_commandSystemSlots	32 handler slots (handler, arg) of the channel's system commands; slots 0 and 1 are StoreIopChannelAddress and StoreChannelWord
+D_006293C0	g_commandSystemHandlers	32 handler slots (handler, arg) of the channel's system commands; slots 0 and 1 are StoreIopChannelAddress and StoreChannelWord
 D_006294C0	g_commandChannelWords	32 words the channel stores values the IOP sends in; GetChannelWord returns one by index
 D_0062A540	g_constructorSavedRegisters	the 0x200-byte area of the constructor-runner's saved registers (global_constructors.cpp comment at lines 6-8: .bss is the saved registers and the flag); inferred from that comment, not from a reader
 D_0062A740	g_constructorSavedHi	ResumeFromSavedContext loads it into HI (mthi) when it returns from the exception, after the saved status and EPC
@@ -2107,11 +2107,11 @@ D_0062AD40	g_cardClient	the remote call client InitMemoryCardClient binds to the
 D_0062AD68	g_cardInfoTypeOut	where CopyCardInfoReply stores the card information's first word (the reply's word 0): GetCardInfo's first output, which PollMemoryCard and GetMemoryCardFreeBytes point at MemoryCard::cardType and PAL's PollMemoryCard tests against card type 2
 D_0062AD6C	g_cardInfoFreeBlocksOut	where CopyCardInfoReply stores the card information's word 1: GetCardInfo's second output, MemoryCard::freeBlocks, which GetMemoryCardFreeBytes multiplies by 1024 and CreateMemoryCardSaveFiles compares with the blocks a save needs
 D_0062AD70	g_cardInfoFormattedOut	where CopyCardInfoReply stores the card information's word 0x24: GetCardInfo's third output, MemoryCard::formatted, nonzero for which PollMemoryCard asks for the formatted state and zero for the unformatted one
-D_0062AD80	g_cardUnusedBuffer	64 bytes of memory_card_client.cpp's .bss, aligned to 64, between g_cardInfoFormattedOut and g_cardRequestBuffer; no code or data of US or PAL refers to them [inference: a buffer of a function the linker stripped] (no reader)
-D_0062ADC0	g_cardRequestBuffer	the 0x30-byte request every memory card call builds its arguments in before CallRemoteService (180, 239, 270-289, 371-393, 463)
-D_0062ADF0	g_cardPathRequestBuffer	the 0x414-byte request holding the path name at +0x14 for the file calls (138, 425, 504)
-D_0062B240	g_cardTransferBuffer	the 0x10C0-byte buffer the server leaves completion data in: ReadCardFile passes it as the read's reply table (the unaligned head and tail bytes CopyCardReadReply copies) and GetCardInfo as the information table CopyCardInfoReply reads
-D_0062C300	g_cardReplyBuffer	the area every memory card call receives its reply word in (94-110, 145, 340)
+D_0062AD80	g_cardUnusedBuffer	64 bytes of memory_card_client.cpp's .bss, aligned to 64, between g_cardInfoFormattedOut and g_cardRequest; no code or data of US or PAL refers to them [inference: a buffer of a function the linker stripped] (no reader)
+D_0062ADC0	g_cardRequest	the 0x30-byte request every memory card call builds its arguments in before CallRemoteService (180, 239, 270-289, 371-393, 463)
+D_0062ADF0	g_cardNameRequest	the 0x414-byte request holding the path name at +0x14 for the file calls (138, 425, 504)
+D_0062B240	g_cardTransfer	the 0x10C0-byte buffer the server leaves completion data in: ReadCardFile passes it as the read's reply table (the unaligned head and tail bytes CopyCardReadReply copies) and GetCardInfo as the information table CopyCardInfoReply reads
+D_0062C300	g_cardReply	the area every memory card call receives its reply word in (94-110, 145, 340)
 D_0062C340	g_blockChainTags	the 0x200-byte area StartBlockChainToScratchpad builds its DMA tags in and hands to channel 9 (1619-1660)
 D_0062C540	g_programFrameTable	the 0x18-byte FrameTable RegisterProgramFrameInfo registers g_frameInfoList in
 D_0062C558	g_vectorPayloadPool	the pool of 16-byte tag 0x16 blocks (AcquireVectorPayload)
@@ -2143,6 +2143,6 @@ D_eu_0027EE8C	g_textTableCount	PAL only: the number of text table entries LoadTe
 D_eu_0027EEA0	g_loadedKeyRecords	PAL only: the 14 key records PAL's LoadWorld reads from the world's stream (ReadOptionalKeyRecord) after the level music; GetLoadedKeyRecord returns record i
 D_eu_0027F0B0	g_emptyText	PAL only: the empty string GetTextTableEntry returns for an entry out of range, GetLevelName for a missing level and GetMovieTitle for a movie out of range
 D_eu_00284638	g_systemConfigLibraryVersion	PAL only: the 16-byte string "PsIIlibscf  2400" that begins the .data of PAL's own system_configuration.c (GetSystemLanguage, ReadRomVersion); no code reads it, it names the library's version
-D_eu_00284648	g_systemConfigUnusedWord	PAL only: the word 0x21C in system_configuration.c's .data, between g_systemConfigLibraryVersion and g_toolRomLanguage; no code or data of PAL refers to it [inference: a stripped function's] (no reader)
-D_eu_0028464C	g_toolRomLanguage	PAL only: the byte GetSystemLanguage returns as the console's language when IsRomVersionRegionT finds a tool's ROM, instead of reading the system configuration
-D_eu_00284650	g_romVersion	PAL only: the ROM version string ReadRomVersion reads from "rom0:ROMVER" on first use (its first byte 0 until then) and returns; IsRomVersionRegionT tests its fifth byte
+D_eu_00284648	g_systemConfigUnusedWord	PAL only: the word 0x21C in system_configuration.c's .data, between g_systemConfigLibraryVersion and g_developerConsoleLanguage; no code or data of PAL refers to it [inference: a stripped function's] (no reader)
+D_eu_0028464C	g_developerConsoleLanguage	PAL only: the byte GetSystemLanguage returns as the console's language when IsDeveloperConsole finds a tool's ROM, instead of reading the system configuration
+D_eu_00284650	g_romVersion	PAL only: the ROM version string ReadRomVersion reads from "rom0:ROMVER" on first use (its first byte 0 until then) and returns; IsDeveloperConsole tests its fifth byte

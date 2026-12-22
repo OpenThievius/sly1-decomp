@@ -2629,7 +2629,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     counts.queuedCount = 0;
     Collider** locked = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
     counts.flaggedCount = 0;
-    SyncDataCache(0);
+    SyncCache(0);
     if (flags & SOLVE_HALF_STEP) {
         BeginListWalk(&fr, &self->activeRoots);
         for (Collider* node = NextInList<Collider>(&fr); node; node = NextInList<Collider>(&fr)) {

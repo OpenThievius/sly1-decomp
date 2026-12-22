@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
 // The kernel library's third patch installer: file-local copies of the system call stubs 0x5A,
-// 0x5B and 0x74 (CopyKernelWordsSyscallThirdPatch, FindPatchedHandlerThirdPatch,
-// SetSystemCallHandlerThirdPatch, in assembly), which only InstallThirdKernelPatch calls; the word
-// copy CopyKernelWordsThirdPatch that the table g_thirdKernelPatchHandlers hands the kernel; and
-// the installer InstallThirdKernelPatch, which copies the code g_thirdKernelPatchCode to
-// 0x80075000 and sets the handlers g_thirdKernelPatchHandlers lists. Its data is the code and the
+// 0x5B and 0x74 (CopyIntoKernelForTlbPatch, FindHandlerForTlbPatch,
+// SetSystemCallHandlerForTlbPatch, in assembly), which only InstallTlbPatch calls; the word
+// copy CopyWordsForTlbPatch that the table g_tlbPatchCalls hands the kernel; and
+// the installer InstallTlbPatch, which copies the code g_tlbPatchCode to
+// 0x80075000 and sets the handlers g_tlbPatchCalls lists. Its data is the code and the
 // table.
 #include "common.h"
 #include "syscall_patch_slot.h"
 #include "kernel_calls.h"
 
 // The file's system call stubs (assembly), and the cache flush it calls.
-extern "C" void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
-extern "C" u32 FindPatchedHandlerThirdPatch(u32 call);
-extern "C" void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
+extern "C" void CopyIntoKernelForTlbPatch(u32 dst, void* src, s32 bytes);
+extern "C" u32 FindHandlerForTlbPatch(u32 call);
+extern "C" void SetSystemCallHandlerForTlbPatch(u32 call, u32 handler);
 // Assembly in global_constructors.cpp; the restoring half is the handler of
 // system call 0x54.
 extern "C" void ResumeFromSavedContext(void);
-// The TLB calls the patch's code handles (see g_thirdKernelPatchCode): write an entry at a random
+// The TLB calls the patch's code handles (see g_tlbPatchCode): write an entry at a random
 // index, write one at an index, read one, find a page's entry and read it.
 #define SYSCALL_TLB_WRITE_RANDOM 0x55
 #define SYSCALL_TLB_WRITE_INDEXED 0x56
@@ -25,12 +25,12 @@ extern "C" void ResumeFromSavedContext(void);
 #define SYSCALL_TLB_PROBE 0x58
 
 #define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
-#define THIRD_PATCH_CODE_BYTES 808          // the code part of g_thirdKernelPatchCode
-#define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
+#define THIRD_PATCH_CODE_BYTES 808          // the code part of g_tlbPatchCode
+#define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_tlbPatchCalls
 
 // Copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as
 // system call 0x5A and copies its code through it.
-s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
+s32 CopyWordsForTlbPatch(s32* dst, s32* src, u32 bytes)
 {
     u32 words = bytes >> 2;
     for (u32 i = 0; i < words; i++) {
@@ -49,7 +49,7 @@ s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
 // SetUpTlbEntries make; 0x57 reads the entry at an index (tlbr) into four words; 0x58 finds the
 // entry of a virtual page (tlbp) and reads it; 0x59, a longer routine, calls 0x58's and writes
 // entries with tlbwi.
-u32 g_thirdKernelPatchCode[] = {
+u32 g_tlbPatchCode[] = {
     0x3C028007, 0x0000282D, 0x24435300, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20005, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00051602, 0x304300F0,
     0x24020030, 0x10620014, 0x2C620031, 0x10400009, 0x24020010, 0x1062000E, 0x2C620011, 0x1040000A,
@@ -81,28 +81,28 @@ u32 g_thirdKernelPatchCode[] = {
 };
 
 // Its handlers by address, so that they follow the code wherever it is linked.
-u32 g_thirdKernelPatchHandlers[] = {
-    SYSCALL_COPY_KERNEL_WORDS, (u32)CopyKernelWordsThirdPatch, SYSCALL_FIND_PATCHED_HANDLER, THIRD_PATCH_CODE_ADDRESS,
+u32 g_tlbPatchCalls[] = {
+    SYSCALL_COPY_KERNEL_WORDS, (u32)CopyWordsForTlbPatch, SYSCALL_FIND_PATCHED_HANDLER, THIRD_PATCH_CODE_ADDRESS,
     SYSCALL_RESUME_SAVED_CONTEXT, (u32)ResumeFromSavedContext + RESUME_FROM_SAVED_CONTEXT_RESTORE,
     SYSCALL_TLB_WRITE_RANDOM, 0, SYSCALL_TLB_WRITE_INDEXED, 0, SYSCALL_TLB_READ, 0, SYSCALL_TLB_PROBE, 0, 0x59, 0,
 };
 
-// Copies g_thirdKernelPatchCode to THIRD_PATCH_CODE_ADDRESS and sets the system calls that
-// g_thirdKernelPatchHandlers lists; InitKernelLibrary calls it.
-void InstallThirdKernelPatch()
+// Copies g_tlbPatchCode to THIRD_PATCH_CODE_ADDRESS and sets the system calls that
+// g_tlbPatchCalls lists; InitKernelLibrary calls it.
+void InstallTlbPatch()
 {
-    u32* handlers = g_thirdKernelPatchHandlers;
+    u32* handlers = g_tlbPatchCalls;
     // The word copy first, as system call 0x5A, to copy the code into the kernel.
-    SetSystemCallHandlerThirdPatch(handlers[0], handlers[1]);
-    CopyKernelWordsSyscallThirdPatch(THIRD_PATCH_CODE_ADDRESS, g_thirdKernelPatchCode, THIRD_PATCH_CODE_BYTES);
-    SyncDataCache(CACHE_WRITE_BACK_DATA);
-    SyncDataCache(CACHE_INVALIDATE_INSTRUCTIONS);
-    SetSystemCallHandlerThirdPatch(handlers[2], handlers[3]);
-    SetSystemCallHandlerThirdPatch(handlers[4], handlers[5]);
+    SetSystemCallHandlerForTlbPatch(handlers[0], handlers[1]);
+    CopyIntoKernelForTlbPatch(THIRD_PATCH_CODE_ADDRESS, g_tlbPatchCode, THIRD_PATCH_CODE_BYTES);
+    SyncCache(CACHE_WRITE_BACK_DATA);
+    SyncCache(CACHE_INVALIDATE_INSTRUCTIONS);
+    SetSystemCallHandlerForTlbPatch(handlers[2], handlers[3]);
+    SetSystemCallHandlerForTlbPatch(handlers[4], handlers[5]);
     // Each remaining call (0x55 to 0x59) gets the handler system call 0x5B finds for it in the
     // copied code's table.
     u32* pair = handlers + 6;
     for (u32 slot = 3; slot < THIRD_PATCH_HANDLER_SLOTS; slot++, pair += 2) {
-        SetSystemCallHandlerThirdPatch(pair[0], FindPatchedHandlerThirdPatch(pair[0]));
+        SetSystemCallHandlerForTlbPatch(pair[0], FindHandlerForTlbPatch(pair[0]));
     }
 }

@@ -25,6 +25,6 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB SetSystemCallHandlerFirstPatch, 0x74
-	SYSCALL_STUB CopyKernelWordsSyscallFirstPatch, 0x5A
-	SYSCALL_STUB FindPatchedHandlerFirstPatch, 0x5B
+	SYSCALL_STUB SetSystemCallHandlerForAlarmPatch, 0x74
+	SYSCALL_STUB CopyIntoKernelForAlarmPatch, 0x5A
+	SYSCALL_STUB FindHandlerForAlarmPatch, 0x5B

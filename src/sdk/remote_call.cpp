@@ -2,10 +2,10 @@
 // The kernel library's remote calls: a client of the command channel to the IOP. InitRemoteCalls
 // sets it up once (the flag g_remoteCallsReady, cleared again by ShutDownRemoteCalls): the record
 // g_remoteCallState with its three pools of 0x40-byte packets (g_remoteRequestPackets,
-// g_remoteReplyPackets, g_remoteThirdPackets, used through their uncached addresses) and the
+// g_remoteReplyPackets, g_remoteSparePackets, used through their uncached addresses) and the
 // handlers of the commands 0x80000008 to 0x8000000C. TakeRequestPacket takes a free packet of the
 // first pool and FreeRequestPacket frees it; NextReplyPacket takes the next packet of the reply
-// ring; HandleRemoteCallReply, AnswerIopCall, AnswerServiceLookup and QueueServerRequest are the
+// ring; HandleRemoteCallReply, AnswerMemoryRead, AnswerServiceLookup and QueueServiceCall are the
 // command handlers; BindRemoteService and CallRemoteService open a client and send its request;
 // IsRemoteCallPending checks that a client's packet is still its own.
 #include "common.h"
@@ -87,7 +87,7 @@ struct ServiceGroup;
 // writes g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered
 // with zeros. A record is also what a call from the IOP (REMOTE_CMD_CALL) is queued on: a lookup
 // reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that address
-// in serverRecord, as CallRemoteService sends the record its own lookup got. QueueServerRequest
+// in serverRecord, as CallRemoteService sends the record its own lookup got. QueueServiceCall
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
     u32 key;                // the service id a lookup asks for (FindRemoteService)
@@ -105,17 +105,17 @@ struct ServiceRecord {
     s32 wantsReply;
     s32 flags;              // the queued call's flags word
     ServiceRecord* next;    // the next record of its group (FindRemoteService)
-    s32 nextQueued;         // the next record queued after it (QueueServerRequest)
-    ServiceGroup* group;    // the queue QueueServerRequest uses, its group [inference: see ServiceGroup]
+    s32 nextQueued;         // the next record queued after it (QueueServiceCall)
+    ServiceGroup* group;    // the queue QueueServiceCall uses, its group [inference: see ServiceGroup]
 };
 
 // A group of service records and the thread that serves their calls. FindRemoteService reads its
-// records and its link; QueueServerRequest queues a call on the group a record's group points
+// records and its link; QueueServiceCall queues a call on the group a record's group points
 // to and wakes its thread. [inference: that both are one record rests on their layout: the words
-// QueueServerRequest uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
+// QueueServiceCall uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
 // fill 0x00 to 0x17 without overlapping, and no code of the game makes either.]
 struct ServiceGroup {
-    s32 threadId;           // the thread QueueServerRequest wakes, negative for none
+    s32 threadId;           // the thread QueueServiceCall wakes, negative for none
     s32 threadBusy;         // set while the thread is busy, which is then not woken
     ServiceRecord* entries; // the group's first record (FindRemoteService)
     s32 firstQueued;        // the first record with a queued call, 0 when none
@@ -139,7 +139,7 @@ struct RemoteCallState {
     u8 reserved[20];
 };
 
-// The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service
+// The request packet QueueServiceCall handles: RemoteCallPacket's layout, with the service
 // record it calls in serverRecord.
 struct ServerRequestPacket {
     CommandPacketHeader header;
@@ -159,7 +159,7 @@ s32 g_remoteCallsReady = 0;
 
 static u8 g_remoteRequestPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
 static u8 g_remoteReplyPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
-static u8 g_remoteThirdPackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
+static u8 g_remoteSparePackets[REMOTE_POOL_PACKETS * REMOTE_PACKET_SIZE];
 static RemoteCallState g_remoteCallState;
 
 // Sets the remote calls up once: the command channel, the three packet pools (32 packets of 0x40
@@ -183,14 +183,14 @@ extern "C" void InitRemoteCalls(s32 mode)
     state->reservedAfterPackets[1] = 0;
     state->replies = (IopCallPacket*)((u32)g_remoteReplyPackets | EE_UNCACHED);
     state->replyCount = REMOTE_POOL_PACKETS;
-    state->thirdPool = (RemoteCallPacket*)((u32)g_remoteThirdPackets | EE_UNCACHED);
+    state->thirdPool = (RemoteCallPacket*)((u32)g_remoteSparePackets | EE_UNCACHED);
     state->thirdPoolCount = REMOTE_POOL_PACKETS;
     state->replyCursor = 0;
     state->nextId = 1;
     SetCommandHandler(REMOTE_CMD_REPLY, (CommandHandler)HandleRemoteCallReply, state);
     SetCommandHandler(REMOTE_CMD_BIND, (CommandHandler)AnswerServiceLookup, state);
-    SetCommandHandler(REMOTE_CMD_CALL, (CommandHandler)QueueServerRequest, state);
-    SetCommandHandler(REMOTE_CMD_IOP_CALL, (CommandHandler)AnswerIopCall, state);
+    SetCommandHandler(REMOTE_CMD_CALL, (CommandHandler)QueueServiceCall, state);
+    SetCommandHandler(REMOTE_CMD_IOP_CALL, (CommandHandler)AnswerMemoryRead, state);
     EnableInterrupts();
     // First time since the IOP started: announce, and wait for its answer.
     if (ReadIopRegister(REMOTE_CMD_EE_READY) != 0) {
@@ -294,7 +294,7 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
 // The handler of REMOTE_CMD_IOP_CALL: answers the IOP's call with a packet from the reply ring,
 // sent from the interrupt together with the block the call names (countOrCallAddr bytes at the
 // address in cmd here, to iopAddrOrRecord on the IOP).
-void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools)
+void AnswerMemoryRead(IopCallPacket* src, RemoteCallState* pools)
 {
     IopCallPacket* reply = NextReplyPacket(pools);
     u32 sender = src->self;
@@ -388,7 +388,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 
 // Queues an incoming call on its service record's group and, when the group's thread is idle,
 // wakes it with WakeThreadOrQueueWake.
-void QueueServerRequest(ServerRequestPacket* self)
+void QueueServiceCall(ServerRequestPacket* self)
 {
     ServiceRecord* entry = self->serverRecord;
     ServiceGroup* group = entry->group;

@@ -805,7 +805,7 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
     span.dst = self->iopBase + position;
     span.size = size;
     span.mode = 0;
-    SyncDataCache(0);
+    SyncCache(0);
     s32 transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
@@ -860,7 +860,7 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
     span.dst = sink->iopBase + sink->writePosition;
     span.size = size;
     span.mode = 0;
-    SyncDataCache(0);
+    SyncCache(0);
     s32 transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
@@ -1437,7 +1437,7 @@ void StepMovieFrame(MoviePlayer* self)
     if (self->decoder.pictureIndex == 0) {
         UploadMovieFrame(self->uploadPacket, self->picture, self->decoder.pictureWidth, self->decoder.pictureHeight);
         DrawMovieFrame(self->drawPacket, self->decoder.pictureWidth, self->decoder.pictureHeight);
-        SyncDataCache(0);
+        SyncCache(0);
     }
     while (self->threadStep != MOVIE_THREAD_IDLE) {
         FeedMovieDecoder(self, 0);
@@ -1486,7 +1486,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         count = self->reader->readyLength - self->reader->usedLength;
         if (count == 0 && !wait) return PAL_MOVIE_FEED_TAKEN;
     }
-    SyncDataCache(0);
+    SyncCache(0);
     StreamReader* window = self->reader;
     s32 taken = DemultiplexBuffer(&self->decoder, window->readyStart + window->usedLength, count);
     ConsumeStreamBytes(self->reader, taken);
@@ -1503,7 +1503,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         PumpStreamReader(self->reader);
         if (ReaderEmpty(self->reader) && !wait) return 0;
     }
-    SyncDataCache(0);
+    SyncCache(0);
     StreamReader* window = self->reader;
     s32 count = window->readyLength - window->usedLength;
     s32 taken = DemultiplexBuffer(&self->decoder, window->readyStart + window->usedLength, count);

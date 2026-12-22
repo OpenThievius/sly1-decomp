@@ -129,7 +129,7 @@ extern "C" void RunProgram(void)
     ZeroRange(_end, _end + BOOT_STACK_SIZE);
     KernelSetUpHeap(_end, -1);
     InitKernelLibrary();
-    SyncDataCache(0);
+    SyncCache(0);
     EnableInterrupts();
     RunMainLoop(g_programArguments.count, (s32)g_programArguments.words);
     TerminateProgram(0);

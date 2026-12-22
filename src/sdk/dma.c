@@ -48,9 +48,9 @@ typedef struct DmaChannel {
 
 /* The controller's settings, as the reset gives them and the last set keeps them. */
 typedef struct DmaSettings {
-    u8 release;           /* a channel, mapped by g_dmaReleaseBits into D_CTRL's STS (the stall source) */
-    u8 mfifo;             /* a channel, mapped by g_dmaMfifoBits into D_CTRL's STD (the stall drain) */
-    u8 stall;             /* a channel, mapped by g_dmaStallBits into D_CTRL's MFD (the memory FIFO drain) */
+    u8 release;           /* a channel, mapped by g_dmaStallSourceCodes into D_CTRL's STS (the stall source) */
+    u8 mfifo;             /* a channel, mapped by g_dmaStallDrainCodes into D_CTRL's STD (the stall drain) */
+    u8 stall;             /* a channel, mapped by g_dmaFifoDrainCodes into D_CTRL's MFD (the memory FIFO drain) */
     u8 stall_drain;       /* 0: no cycle stealing; else D_CTRL's RCYC (the release cycle) plus 1 */
     u16 channelEnables;   /* D_PCR's high half: the channels priority control enables */
     u16 copControl;       /* D_PCR's low half: the channels that drive COP0's condition */
@@ -71,9 +71,9 @@ DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
 /* The library's identification string, on 16 bytes. */
 char g_dmaLibraryVersion[16] __attribute__((aligned(16))) = "PsIIlibdma  2400";
 s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
-u8 g_dmaReleaseBits[] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
-u8 g_dmaMfifoBits[] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-u8 g_dmaStallBits[] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaStallSourceCodes[] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaStallDrainCodes[] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaFifoDrainCodes[] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 DmaSettings g_dmaSettings = { 0 };
 
 /* Sets count bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings
@@ -150,9 +150,9 @@ s32 SetDmaSettings(DmaSettings* settings)
     if (settings->stall_drain >= 7) return -4;
     /* D_CTRL's stall source channel, stall drain channel, memory FIFO drain channel, and cycle
      * stealing with its release cycle */
-    ctrl = (ctrl & ~DMA_CTRL_STS_MASK) | (g_dmaReleaseBits[settings->release] << DMA_CTRL_STS_SHIFT);
-    ctrl = (ctrl & ~DMA_CTRL_STD_MASK) | (g_dmaMfifoBits[settings->mfifo] << DMA_CTRL_STD_SHIFT);
-    ctrl = (ctrl & ~DMA_CTRL_MFD_MASK) | (g_dmaStallBits[settings->stall] << DMA_CTRL_MFD_SHIFT);
+    ctrl = (ctrl & ~DMA_CTRL_STS_MASK) | (g_dmaStallSourceCodes[settings->release] << DMA_CTRL_STS_SHIFT);
+    ctrl = (ctrl & ~DMA_CTRL_STD_MASK) | (g_dmaStallDrainCodes[settings->mfifo] << DMA_CTRL_STD_SHIFT);
+    ctrl = (ctrl & ~DMA_CTRL_MFD_MASK) | (g_dmaFifoDrainCodes[settings->stall] << DMA_CTRL_MFD_SHIFT);
     if (settings->stall_drain) {
         ctrl |= DMA_CTRL_RELE;
         ctrl = (ctrl & ~DMA_CTRL_RCYC_CLEARED) | ((settings->stall_drain - 1) << DMA_CTRL_RCYC_SHIFT);

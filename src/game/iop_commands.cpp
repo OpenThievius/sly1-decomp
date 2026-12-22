@@ -321,7 +321,7 @@ s32 PollIopCommands(void)
     }
     // A bank load whose result is in: call its callback and free the load.
     if (g_soundBankLoadBusy.busy != 0) {
-        SyncDataCache(0);
+        SyncCache(0);
         bankResult = g_soundBankLoadResult.result;
         if ((u32)bankResult != IOP_RESULT_PENDING) {
             if (g_soundBankLoadCallback.fn) {
@@ -362,7 +362,7 @@ s32 PollIopCommands(void)
 s32 IsIopReplyReady(void)
 {
 
-    SyncDataCache(0);
+    SyncCache(0);
     if (!g_iopReplyBuffer) {
         return 1;
     }
@@ -412,7 +412,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
         PollIopCommands();
-        SyncDataCache(0);
+        SyncCache(0);
     }
     s32 callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
                                    2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), NULL, NULL);
@@ -424,7 +424,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
     }
     if ((u32)result == IOP_RESULT_PENDING) {
         do {
-            SyncDataCache(0);
+            SyncCache(0);
         } while (g_soundBankLoadResult.result == IOP_RESULT_PENDING);
     }
     return g_soundBankLoadResult.result;
@@ -452,7 +452,7 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
     while (IsRemoteCallPending(&g_iopBankLoadRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
         PollIopCommands();
-        SyncDataCache(0);
+        SyncCache(0);
     }
     g_soundBankLoadBusy.busy = 1;
     CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs, 2 * sizeof(s32),
@@ -672,13 +672,13 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         g_iopCommandArgs[i] = ((u8*)data)[i];
     while (g_iopReplyBuffer) {
         PollIopCommands();
-        SyncDataCache(0);
+        SyncCache(0);
     }
     ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
         PollIopCommands();
-        SyncDataCache(0);
+        SyncCache(0);
     }
     if (size != 0)
         CallRemoteService(&g_iopCommandRpc, id, REMOTE_CALL_NO_WAIT, g_iopCommandArgs, size, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, NULL, NULL);
@@ -706,7 +706,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
         while (IsRemoteCallPending(&g_iopCommandRpc)) {
             PRINT_IOP_DEBUG(g_rpcCollisionMessage);
             PollIopCommands();
-            SyncDataCache(0);
+            SyncCache(0);
         }
         CallRemoteService(&g_iopCommandRpc, cmd, REMOTE_CALL_NO_WAIT, NULL, 0, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, NULL, NULL);
         return;
@@ -767,7 +767,7 @@ void FlushIopCommandBuffer(void)
     ArmIopReplyBuffer(g_iopReplyTables[g_iopBufferIndex], *g_iopCommandBuffers[g_iopBufferIndex]);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
-        SyncDataCache(0);
+        SyncCache(0);
     }
     CallRemoteService(&g_iopCommandRpc, IOP_CMD_RUN_BUFFER, REMOTE_CALL_NO_WAIT, g_iopCommandBuffers[g_iopBufferIndex],
                       IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex], g_iopReplyTables[g_iopBufferIndex],
@@ -900,7 +900,7 @@ s32 SyncDiscRead(s32 pollOnly)
     if (g_iopDiscAccess == 0) {
         return SyncDiscNCommand(pollOnly);
     }
-    SyncDataCache(0);
+    SyncCache(0);
     u32 done = g_iopSharedPacket.busy == 0;
     g_discReadDone = done;
     if (done == 1) {
@@ -911,7 +911,7 @@ s32 SyncDiscRead(s32 pollOnly)
     }
     while (g_discReadDone == 0) {
         PollIopCommands();
-        SyncDataCache(0);
+        SyncCache(0);
         g_discReadDone = g_iopSharedPacket.busy == 0;
     }
     return 0;

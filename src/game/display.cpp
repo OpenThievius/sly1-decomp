@@ -149,7 +149,7 @@ static inline void FlipToNextDrawBuffer(void)
         packet = &g_displayDoubleBuffer.draw1;
     }
     SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-    SyncDataCache(0);
+    SyncCache(0);
     g_displayFrameCounter++;
     FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
 }
@@ -201,7 +201,7 @@ void ApplyPendingDisplayFlip(void)
             packet = &g_displayDoubleBuffer.draw0.writes;
         }
         SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-        SyncDataCache(0);
+        SyncCache(0);
         GifTag* drawEnv;
         if (g_displayFrameCounter & 1) {
             drawEnv = &g_displayDoubleBuffer.drawTag1;
@@ -252,7 +252,7 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
     *(volatile u64*)GS_REG_CSR |= GS_CSR_FINISH;
     s32 mask = GetGsInterruptMask();
     SwapGsInterruptMask(mask & ~GS_IMR_FINISH_MASK);
-    SyncDataCache(0);
+    SyncCache(0);
     StartDmaChain(channel, chain);
     AwaitSemaphore(g_gsFinishSemaphore);
 }
@@ -333,7 +333,7 @@ void InitDisplay(void)
 void SendPacketToBothBuffers(void* chain)
 {
     s32 i = 0;
-    SyncDataCache(0);
+    SyncCache(0);
     do {
         GifTag* drawEnv;
         if (((i + g_displayFrameCounter) & 1) != 0) {

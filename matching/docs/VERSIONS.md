@@ -331,15 +331,15 @@ version:
 
 PAL has one: `src/eu/only/sdk/system_configuration.c`, between libm's copy_sign.c and
 memory_card_client.cpp in every section, whose identification string reads `PsIIlibscf  2400`. Its
-`.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsRomVersionRegionT and GetSystemLanguage,
+`.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsDeveloperConsole and GetSystemLanguage,
 then func_eu_0020A870, the leftover words (`insn; nop` pairs) of a function the linker stripped,
 marked `LINKER_REMNANT`; its `.rodata` (0x251270, 76 bytes) the three strings ReadRomVersion
 prints and opens and a table of the days of each month no PAL code reads; its `.data` (0x284638,
 40 bytes) the identification string, which fills its 16 bytes with no terminator (only C accepts
-that), a word no code reads, g_toolRomLanguage and g_romVersion. It is C built by the cc1 of
+that), a word no code reads, g_developerConsoleLanguage and g_romVersion. It is C built by the cc1 of
 2.9-ee-991111, as Sony's other C libraries are: the code matches with it (and with its Linux build,
 which the math library uses), not with the game's 2.95.3. Its three functions were defined in
 memory_card_client.cpp's unit before (a function only PAL has after a `.c` file's last cannot be
 built in that file's unit), which left its data uncounted.
 
-    python3 matching/tools/check.py src/eu/only/sdk/system_configuration.c ReadRomVersion IsRomVersionRegionT GetSystemLanguage
+    python3 matching/tools/check.py src/eu/only/sdk/system_configuration.c ReadRomVersion IsDeveloperConsole GetSystemLanguage

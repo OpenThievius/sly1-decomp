@@ -76,7 +76,7 @@ s32 SetUpTlbEntries(void)
     index = 0;
     s32 end = g_tlbSetup.kernelCount;
     if (end > TLB_ENTRY_COUNT) {
-        PrintToOutputHook(g_tlbOverflowMessage1);
+        PrintToOutputHook(g_tlbKernelOverflowText);
         TerminateProgram(1);
     }
     for (entry = g_tlbSetup.kernel; index < end; index++, entry++) {
@@ -84,7 +84,7 @@ s32 SetUpTlbEntries(void)
     }
     end = index + g_tlbSetup.defaultCount;
     if (end > TLB_ENTRY_COUNT) {
-        PrintToOutputHook(g_tlbOverflowMessage2);
+        PrintToOutputHook(g_tlbDefaultOverflowText);
         TerminateProgram(1);
     }
     for (entry = g_tlbSetup.defaults; index < end; index++, entry++) {
@@ -96,7 +96,7 @@ s32 SetUpTlbEntries(void)
     if (g_tlbSetup.extendedCount > 0) {
         end = index + g_tlbSetup.extendedCount;
         if (end > TLB_ENTRY_COUNT) {
-            PrintToOutputHook(g_tlbOverflowMessage3);
+            PrintToOutputHook(g_tlbExtendedOverflowText);
             TerminateProgram(1);
         }
         for (entry = g_tlbSetup.extended; index < end; index++, entry++) {
@@ -111,9 +111,9 @@ s32 SetUpTlbEntries(void)
 }
 
 extern const char g_tlbReportFormat[] = "# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n";
-extern const char g_tlbOverflowMessage1[] = "# TLB over flow (1)";
-extern const char g_tlbOverflowMessage2[] = "# TLB over flow (2)";
-extern const char g_tlbOverflowMessage3[] = "# TLB over flow (3)";
+extern const char g_tlbKernelOverflowText[] = "# TLB over flow (1)";
+extern const char g_tlbDefaultOverflowText[] = "# TLB over flow (2)";
+extern const char g_tlbExtendedOverflowText[] = "# TLB over flow (3)";
 
 // The three tables' fields, as public MIPS and EE documentation reads them. A page mask by its page
 // size (each entry maps an even and an odd page of that size):

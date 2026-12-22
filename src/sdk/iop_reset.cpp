@@ -232,8 +232,8 @@ extern "C" void InitKernelLibrary()
 {
     CreateLibrarySemaphores();
     FindSystemCallTable();
-    InstallFirstKernelPatch();
+    InstallAlarmPatch();
     StartRequestThread();
-    InstallSecondKernelPatch();
-    InstallThirdKernelPatch();
+    InstallLaunchPatch();
+    InstallTlbPatch();
 }

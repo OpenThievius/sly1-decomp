@@ -6,13 +6,13 @@
 
 #include "common.h"
 
-s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes);
-void InstallFirstKernelPatch(void);
+s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 bytes);
+void InstallAlarmPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_firstKernelPatchCode[];
-extern u32 g_firstKernelPatchStub[];
-extern SyscallPatchSlot g_firstKernelPatchHandlers[];
+extern u32 g_alarmPatchCode[];
+extern u32 g_alarmHandlerCallerCode[];
+extern SyscallPatchSlot g_alarmPatchCalls[];
 
 #endif

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* Only in PAL: a library object US does not link, which reads the console's configuration: the ROM
  * version string (ReadRomVersion, from the file "rom0:ROMVER"), whether that ROM is a tool's
- * (IsRomVersionRegionT) and the console's language setting (GetSystemLanguage, which PAL's reset of
+ * (IsDeveloperConsole) and the console's language setting (GetSystemLanguage, which PAL's reset of
  * the game session passes to SelectLanguageFromSystem). It also holds the library's identification
  * string, a word and a table of the days of each month that no code of PAL reads, the byte
  * GetSystemLanguage returns for a tool's ROM and the ROM version buffer. C, built by the cc1 of
@@ -42,7 +42,7 @@ char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
 /* A word no code of PAL reads. */
 s32 g_systemConfigUnusedWord = 0x21C;
 /* The language GetSystemLanguage returns for a tool's ROM. */
-u8 g_toolRomLanguage = 0;
+u8 g_developerConsoleLanguage = 0;
 /* The ROM version, read on first use: its first byte stays 0 until then. Its 16 bytes reach
  * memory_card_client's .data. */
 char g_romVersion[16] = { 0 };
@@ -66,7 +66,7 @@ char* ReadRomVersion(void)
 
 /* Reads the ROM version on first use, then tells whether its fifth byte (the region letter) is
  * 'T'. */
-s32 IsRomVersionRegionT(void)
+s32 IsDeveloperConsole(void)
 {
     if (g_romVersion[0] == 0) {
         ReadRomVersion();
@@ -75,14 +75,14 @@ s32 IsRomVersionRegionT(void)
 }
 
 /* The console's language from the system configuration word, or for a console whose ROM version
- * is a tool's the byte g_toolRomLanguage. */
+ * is a tool's the byte g_developerConsoleLanguage. */
 u32 GetSystemLanguage(void)
 {
     SystemConfig config;
     u32 language;
     ReadSystemConfig(&config.word);
-    if (IsRomVersionRegionT()) {
-        language = g_toolRomLanguage;
+    if (IsDeveloperConsole()) {
+        language = g_developerConsoleLanguage;
     } else {
         u32 word;
         ReadSystemConfig(&config.word);

@@ -125,7 +125,7 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** cop
 void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma)
 {
     CloseDmaTag(self);
-    SyncDataCache(0);
+    SyncCache(0);
     StartDmaChain(dma, self->begin);
     self->cur = self->begin;
 }

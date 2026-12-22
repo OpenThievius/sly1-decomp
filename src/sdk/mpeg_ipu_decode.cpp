@@ -1496,7 +1496,7 @@ void ConvertLargePictureColors(MpegDecoder* self, s32 output, s32 macroblocks)
     transfer.error = 0;
     transfer.done = 0;
     WaitIpuIdle();
-    s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_FROM_IPU, ContinueColorConversionOutput, 0, &transfer);
+    s32 handlerId = AddDmaHandlerWithArgument(DMA_CHANNEL_FROM_IPU, ContinueColorConversionOutput, 0, &transfer);
     EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_FROM_IPU;
     EnableDmaInterrupt(DMA_CHANNEL_FROM_IPU);
     START_DMA_FROM_IPU(output & EE_PHYSICAL_MASK, chunk * MPEG_MACROBLOCK_RGBA32_QWC);
@@ -1555,7 +1555,7 @@ void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture)
     input.size = macroblocks * MPEG_MACROBLOCK_RAW8_QWC;
     input.addr = address & EE_PHYSICAL_MASK;
     if (input.size > DMA_MAX_QWC) {
-        s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_TO_IPU, ContinueColorConversionInput, 0, &input);
+        s32 handlerId = AddDmaHandlerWithArgument(DMA_CHANNEL_TO_IPU, ContinueColorConversionInput, 0, &input);
         EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_TO_IPU;
         EnableDmaInterrupt(DMA_CHANNEL_TO_IPU);
         START_DMA_TO_IPU(input.addr, DMA_MAX_QWC);

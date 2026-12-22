@@ -177,7 +177,7 @@ void PopBackMemoryMark(void)
 
 // The C++ runtime's allocation hook (throw.c, unwind.c, exception.cpp): a size in, nothing
 // allocated. Every runtime allocation fails, and those that check it terminate the program
-// (AllocateZeroedNodeOrTerminate, AllocateRuntimeBlockOrTerminate; PushThrownException takes the
+// (AllocateExceptionContext, AllocateRuntimeBlockOrTerminate; PushThrownException takes the
 // record of a thrown exception from the latter).
 extern "C" void* AllocateRuntimeMemory(u32 size)
 {

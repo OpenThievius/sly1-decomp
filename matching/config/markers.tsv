@@ -154,12 +154,12 @@ src/sdk/pad.c	}	22	s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 k
 src/sdk/pad.c	}	24	s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)	\nLINKER_REMNANT(func_002047F0);\n\n	\n
 src/sdk/pad.c	}	35	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
 src/sdk/pad.c	}	37	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
-src/sdk/patch_installer_1.cpp	extern "C" s32 FindPatchedHandlerFirstPatch(s32 key);	1	s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
-src/sdk/patch_installer_1.cpp	}	2	u32 g_firstKernelPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
-src/sdk/patch_installer_2.cpp	extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);	1	s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
+src/sdk/patch_installer_1.cpp	extern "C" s32 FindHandlerForAlarmPatch(s32 key);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 bytes)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
+src/sdk/patch_installer_1.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
+src/sdk/patch_installer_2.cpp	extern "C" s32 FindHandlerForLaunchPatch(s32 key);	1	s32 CopyWordsForLaunchPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
 src/sdk/patch_installer_2.cpp	}	2	#define CONFIG_PROBED_FIELD_SHIFT 13	\nASM_FUNC(func_001F9F40);\n\n	\n
-src/sdk/patch_installer_3.cpp	#define THIRD_PATCH_HANDLER_SLOTS 8	1	s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001FA890);\n\n	\n
-src/sdk/patch_installer_3.cpp	}	2	u32 g_thirdKernelPatchCode[] = {	\nASM_FUNC(func_001FA8D8);\n\nASM_FUNC(func_001FA8E8);\n\n	\n
+src/sdk/patch_installer_3.cpp	#define THIRD_PATCH_HANDLER_SLOTS 8	1	s32 CopyWordsForTlbPatch(s32* dst, s32* src, u32 bytes)	\nASM_FUNC(func_001FA890);\n\n	\n
+src/sdk/patch_installer_3.cpp	}	2	u32 g_tlbPatchCode[] = {	\nASM_FUNC(func_001FA8D8);\n\nASM_FUNC(func_001FA8E8);\n\n	\n
 src/sdk/remote_call.cpp	}	39		\nLINKER_REMNANT(func_001F84C0);\n	
 src/sdk/request_thread.cpp	}	10		\nLINKER_REMNANT(func_001F7268);\n	
 src/sdk/signal.c	}	2	s32 RaiseSignalFor(LibraryState* state, s32 sig)	\nLINKER_REMNANT(func_00201570);\n\n	\n

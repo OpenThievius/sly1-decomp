@@ -25,6 +25,6 @@
 	.size \name, . - \name
 	.endm
 
-	SYSCALL_STUB SetSystemCallHandlerSecondPatch, 0x74
-	SYSCALL_STUB CopyKernelWordsSyscallSecondPatch, 0x5A
-	SYSCALL_STUB FindPatchedHandlerSecondPatch, 0x5B
+	SYSCALL_STUB SetSystemCallHandlerForLaunchPatch, 0x74
+	SYSCALL_STUB CopyIntoKernelForLaunchPatch, 0x5A
+	SYSCALL_STUB FindHandlerForLaunchPatch, 0x5B

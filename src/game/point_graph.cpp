@@ -721,7 +721,7 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
 void SetScreenOwner(s32 value)
 {
     if (g_screenOwner != value) {
-        SyncDataCache(0);
+        SyncCache(0);
         g_screenOwner = value;
     }
 }

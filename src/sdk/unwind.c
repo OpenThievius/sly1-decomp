@@ -249,7 +249,7 @@ static inline void SortFrames(KeyedArray* erratic)
 
 /* The end of a table's sort: the records in order split from those out of it, these sorted and
  * merged back; the second list is freed. */
-FrameDesc** FinishFrameTableSort(FrameList* list, s32 count)
+FrameDesc** SortCollectedFrames(FrameList* list, s32 count)
 {
     if (list->count != count)
         AbortProgram();
@@ -308,7 +308,7 @@ void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
 
 /* Counts and collects a registered block's frame descriptions, sorts them and stores the sorted
  * table with the code range it covers. */
-void BuildFrameTableIndex(FrameTable* self)
+void SortFrameTable(FrameTable* self)
 {
     s32 count;
     FrameDesc** block;
@@ -340,7 +340,7 @@ void BuildFrameTableIndex(FrameTable* self)
     } else {
         CollectFrameDescriptions(self->records, &list, (s32*)&list.lo, &list.hi);
     }
-    self->sorted = FinishFrameTableSort(&list, count);
+    self->sorted = SortCollectedFrames(&list, count);
     self->start = list.lo;
     self->end = list.hi;
 }
@@ -356,7 +356,7 @@ FrameDesc* FindFrameDescription(void* pc)
     LockFrameTables(&g_frameTableLock);
     for (table = g_frameTableList; table; table = table->next) {
         if (table->start == 0)
-            BuildFrameTableIndex(table);
+            SortFrameTable(table);
         if ((u32)pc >= table->start && (u32)pc < table->end)
             break;
     }

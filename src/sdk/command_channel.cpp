@@ -3,8 +3,8 @@
 // set-up SetUpTlbForMemory through SetUpTlb, then the system call stub 4, ExitProgramSyscall) and
 // the request PrintToDebugConsole, then the command channel to the IOP: InitCommandChannel sets it
 // up once (the flag g_commandChannelReady: the control record g_commandChannel, the table of 32
-// handler slots g_commandSystemSlots and the 32 words g_commandChannelWords, the receive buffers
-// g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler
+// handler slots g_commandSystemHandlers and the 32 words g_commandChannelWords, the receive buffers
+// g_commandReceiveBuffer and g_unusedCommandBuffer, the interrupt handler
 // HandleCommandInterrupt), SetCommandHandler and ClearCommandHandler set and clear a command's
 // handler, and SendCommandPacket (through SendCommand and SendCommandFromInterrupt) sends a packet
 // by DMA. WriteBackDataCacheRange is written in assembly.
@@ -89,11 +89,11 @@ static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady[] = { 0, 0 };
 
 static u8 g_commandReceiveBuffer[128];
-static u8 g_commandReceiveBuffer2[64];
-static ChannelRequest g_commandRequest;
+static u8 g_unusedCommandBuffer[64];
+static ChannelRequest g_channelAddressPacket;
 static s32 g_commandDmaHandlerId;
 static CommandChannel g_commandChannel;
-static HandlerSlot g_commandSystemSlots[32];
+static HandlerSlot g_commandSystemHandlers[32];
 static s32 g_commandChannelWords[32];
 
 // Runs the kernel's TLB set-up (SetUpTlbForMemory); TerminateProgram and the exit path call it
@@ -183,28 +183,28 @@ void InitCommandChannel(void)
     // The control record, with uncached addresses of the receive buffers, and the system handlers
     // for commands 0 and 1.
     g_commandChannel.buffer = (u32)g_commandReceiveBuffer | EE_UNCACHED;
-    g_commandChannel.buffer2 = (u32)g_commandReceiveBuffer2 | EE_UNCACHED;
+    g_commandChannel.buffer2 = (u32)g_unusedCommandBuffer | EE_UNCACHED;
     g_commandChannel.systemCount = COMMAND_SYSTEM_SLOT_COUNT;
     g_commandChannel.iop = 0;
-    g_commandChannel.system = g_commandSystemSlots;
+    g_commandChannel.system = g_commandSystemHandlers;
     g_commandChannel.user = NULL;
     g_commandChannel.userCount = 0;
     g_commandChannel.words = g_commandChannelWords;
     for (i = 0; i < COMMAND_SYSTEM_SLOT_COUNT; i++) {
-        g_commandSystemSlots[i].handler = NULL;
-        g_commandSystemSlots[i].arg = NULL;
+        g_commandSystemHandlers[i].handler = NULL;
+        g_commandSystemHandlers[i].arg = NULL;
     }
     for (i = 0; i < COMMAND_CHANNEL_WORD_COUNT; i++) {
         g_commandChannelWords[i] = 0;
     }
-    g_commandSystemSlots[COMMAND_SYSTEM_SET_IOP_ADDRESS].handler = StoreIopChannelAddress;
-    g_commandSystemSlots[COMMAND_SYSTEM_SET_WORD].handler = StoreChannelWord;
-    g_commandSystemSlots[COMMAND_SYSTEM_SET_IOP_ADDRESS].arg = &g_commandChannel;
-    g_commandSystemSlots[COMMAND_SYSTEM_SET_WORD].arg = &g_commandChannel;
+    g_commandSystemHandlers[COMMAND_SYSTEM_SET_IOP_ADDRESS].handler = StoreIopChannelAddress;
+    g_commandSystemHandlers[COMMAND_SYSTEM_SET_WORD].handler = StoreChannelWord;
+    g_commandSystemHandlers[COMMAND_SYSTEM_SET_IOP_ADDRESS].arg = &g_commandChannel;
+    g_commandSystemHandlers[COMMAND_SYSTEM_SET_WORD].arg = &g_commandChannel;
     EnableInterrupts();
     // Clear the DMA channel's pending interrupt, arm the receive chain unless it is running, and
     // take its interrupt.
-    SyncDataCache(0);
+    SyncCache(0);
     if ((*(volatile u32*)DMA_STAT & (1 << DMA_CHANNEL_FROM_SIF0)) != 0) {
         *(volatile u32*)DMA_STAT = 1 << DMA_CHANNEL_FROM_SIF0;
     }
@@ -216,8 +216,8 @@ void InitCommandChannel(void)
     // When the IOP's address is already in its register, reuse it and announce ourselves...
     g_commandChannel.iop = ReadIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS);
     if (g_commandChannel.iop != 0) {
-        g_commandRequest.buffer = g_commandReceiveBuffer;
-        SendCommand(COMMAND_ANNOUNCE, &g_commandRequest, sizeof(g_commandRequest), NULL, 0, 0);
+        g_channelAddressPacket.buffer = g_commandReceiveBuffer;
+        SendCommand(COMMAND_ANNOUNCE, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
         return;
     }
     // ...otherwise wait for the IOP to publish it, and give it ours.
@@ -226,9 +226,9 @@ void InitCommandChannel(void)
     g_commandChannel.iop = ReadIopRegister(IOP_REGISTER_IOP_ADDRESS);
     WriteIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS, g_commandChannel.iop);
     WriteIopRegister(IOP_REGISTER_SAVED_EE_ADDRESS, (u32)&g_commandChannel);
-    g_commandRequest.buffer = g_commandReceiveBuffer;
-    g_commandRequest.header.option = 0;
-    SendCommand(COMMAND_INIT_CHANNEL, &g_commandRequest, sizeof(g_commandRequest), NULL, 0, 0);
+    g_channelAddressPacket.buffer = g_commandReceiveBuffer;
+    g_channelAddressPacket.header.option = 0;
+    SendCommand(COMMAND_INIT_CHANNEL, &g_channelAddressPacket, sizeof(g_channelAddressPacket), NULL, 0, 0);
 }
 
 // Disables the SIF0 channel's DMA interrupt, removes the channel's handler for it and clears the
@@ -325,7 +325,7 @@ s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count
 }
 
 // Sends a command packet from an interrupt handler (SendCommandPacket with SEND_FROM_INTERRUPT);
-// AnswerIopCall and AnswerServiceLookup send their replies through it.
+// AnswerMemoryRead and AnswerServiceLookup send their replies through it.
 s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count)
 {
     return SendCommandPacket(cmd, SEND_FROM_INTERRUPT, (CommandPacketHeader*)packet, size, data, addr, count);

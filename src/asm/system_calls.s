@@ -30,7 +30,7 @@
 	SYSCALL_STUB AddInterruptHandler, 0x10
 	SYSCALL_STUB RemoveInterruptHandler, 0x11
 	SYSCALL_STUB AddDmaHandler, 0x12
-	SYSCALL_STUB AddDmaHandlerAlt, 0x12
+	SYSCALL_STUB AddDmaHandlerWithArgument, 0x12
 	SYSCALL_STUB RemoveDmaHandler, 0x13
 	SYSCALL_STUB EnableInterruptCauseSyscall, 0x14
 	SYSCALL_STUB DisableInterruptCauseSyscall, 0x15
@@ -38,7 +38,7 @@
 	SYSCALL_STUB DisableDmaInterruptSyscall, 0x17
 	SYSCALL_STUB ScheduleAlarm, 0xFC
 	SYSCALL_STUB SyscallFromInterrupt1A, -0x1A
-	SYSCALL_STUB CancelAlarmFromInterrupt, -0xFE
+	SYSCALL_STUB ScheduleAlarmFromInterrupt, -0xFE
 	SYSCALL_STUB MakeThread, 0x20
 	SYSCALL_STUB RunThread, 0x22
 	SYSCALL_STUB EndOwnThread, 0x24
@@ -72,7 +72,7 @@
 	SYSCALL_STUB Syscall5D, 0x5D
 	SYSCALL_STUB Syscall5F, 0x5F
 	SYSCALL_STUB Syscall62, 0x62
-	SYSCALL_STUB SyncDataCache, 0x64
+	SYSCALL_STUB SyncCache, 0x64
 	SYSCALL_STUB SyscallFromInterrupt67, -0x67
 	SYSCALL_STUB StopIopDma, 0x6B
 	SYSCALL_STUB Syscall6C, 0x6C

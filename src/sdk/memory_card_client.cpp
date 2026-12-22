@@ -160,17 +160,17 @@ static u32* g_cardInfoFormattedOut;
 static u8 g_cardUnusedBuffer[64] __attribute__((aligned(64)));
 
 // The request sent to the server.
-static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));
+static CardRequest g_cardRequest __attribute__((aligned(64)));
 
 // The request that carries a name.
-static CardNameRequest g_cardPathRequestBuffer;
+static CardNameRequest g_cardNameRequest;
 
 // The transfer buffer the completion handlers read: a read's unaligned head and tail bytes
 // (CopyCardReadReply), the card information's words (CopyCardInfoReply).
-static u8 g_cardTransferBuffer[0x10C0] __attribute__((aligned(64)));
+static u8 g_cardTransfer[0x10C0] __attribute__((aligned(64)));
 
 // The server's reply.
-static CardReply g_cardReplyBuffer __attribute__((aligned(64)));
+static CardReply g_cardReply __attribute__((aligned(64)));
 
 // Binds the memory card client to the IOP's server and checks the server's and the card manager's
 // versions, printing its messages (InitMemoryCardSystem calls it). Gives the versions call's
@@ -202,23 +202,23 @@ s32 InitMemoryCardClient(void)
         }
     }
     // Ask the server and the card manager for their versions (a reply of three words).
-    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_VERSIONS, CARD_CALL_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, 3 * sizeof(s32), NULL, NULL);
+    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_VERSIONS, CARD_CALL_WAIT, &g_cardRequest, sizeof(CardRequest), &g_cardReply, 3 * sizeof(s32), NULL, NULL);
     PostSemaphore(g_cardSemaphore);
     if (result < 0) {
         g_cardClient.server = 0;
         return result - CARD_ERROR_CALL_FAILED_BASE;
     }
-    if (g_cardReplyBuffer.serverVersion < CARD_MIN_SERVER_VERSION) {
+    if (g_cardReply.serverVersion < CARD_MIN_SERVER_VERSION) {
         PrintFormatted("libmc: too old release of mcserv.irx\n");
         g_cardClient.server = 0;
         return CARD_ERROR_SERVER_TOO_OLD;
     }
-    if (g_cardReplyBuffer.managerVersion < CARD_MIN_MANAGER_VERSION) {
+    if (g_cardReply.managerVersion < CARD_MIN_MANAGER_VERSION) {
         PrintFormatted("libmc: too old release of mcman.irx\n");
         g_cardClient.server = 0;
         return CARD_ERROR_MANAGER_TOO_OLD;
     }
-    return g_cardReplyBuffer.result;
+    return g_cardReply.result;
 }
 
 // A message no code reads.
@@ -243,14 +243,14 @@ s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
         return CARD_ERROR_NO_NAME;
     }
     // Copy the name, then fill the five words before it.
-    char* name = g_cardPathRequestBuffer.name;
+    char* name = g_cardNameRequest.name;
     CopyStringBounded(name, path, CARD_NAME_MAX);
     CardNameRequest* request = (CardNameRequest*)(name - offsetof(CardNameRequest, name));
     request->port = port;
     request->openFlags = openFlags;
     request->slot = slot;
     request->name[CARD_NAME_MAX] = 0;
-    s32 result = CallRemoteService(client, CARD_OP_OPEN, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    s32 result = CallRemoteService(client, CARD_OP_OPEN, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_OPEN;
     } else {
@@ -281,8 +281,8 @@ s32 CloseCardFile(s32 fd)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    g_cardRequestBuffer.read.fd = fd;
-    s32 result = CallRemoteService(client, CARD_OP_CLOSE, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    g_cardRequest.read.fd = fd;
+    s32 result = CallRemoteService(client, CARD_OP_CLOSE, CARD_CALL_NO_WAIT, &g_cardRequest, sizeof(CardRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_CLOSE;
     } else {
@@ -323,8 +323,8 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    void* replyCopy = g_cardTransferBuffer;
-    CardReadRequest* request = &g_cardRequestBuffer.read;
+    void* replyCopy = g_cardTransfer;
+    CardReadRequest* request = &g_cardRequest.read;
     request->fd = fd;
     request->tab = replyCopy;
     request->buf = buf;
@@ -332,7 +332,7 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
     // Write the destination and the reply table back to memory before the IOP writes to them.
     WriteBackDataCacheRange(buf, size);
     WriteBackDataCacheRange(replyCopy, CARD_REPLY_COPY_SIZE);
-    s32 result = CallRemoteService(client, CARD_OP_READ, CARD_CALL_NO_WAIT, request, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), CopyCardReadReply, replyCopy);
+    s32 result = CallRemoteService(client, CARD_OP_READ, CARD_CALL_NO_WAIT, request, sizeof(CardRequest), &g_cardReply, sizeof(s32), CopyCardReadReply, replyCopy);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_READ;
     } else {
@@ -352,28 +352,28 @@ s32 WriteCardFile(s32 fd, const void* src, s32 size)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    g_cardRequestBuffer.write.fd = fd;
+    g_cardRequest.write.fd = fd;
     // Up to 16 bytes travel inside the request. A longer write puts the bytes up to the source's
     // next 16-byte boundary there and leaves the aligned rest for the IOP to read by address.
-    if (size <= (s32)sizeof(g_cardRequestBuffer.write.head)) {
-        g_cardRequestBuffer.write.headSize = size;
-        g_cardRequestBuffer.write.restSize = 0;
-        g_cardRequestBuffer.write.restAddr = 0;
+    if (size <= (s32)sizeof(g_cardRequest.write.head)) {
+        g_cardRequest.write.headSize = size;
+        g_cardRequest.write.restSize = 0;
+        g_cardRequest.write.restAddr = 0;
     } else {
         // The head runs from src to the next multiple of 16 above src - 1 (16 bytes when src is
         // aligned).
         u32 lo = (u32)src - 16;
         s32 headSize = (((u32)src - 1) & ~0xF) - lo;
-        g_cardRequestBuffer.write.restSize = size - headSize;
-        g_cardRequestBuffer.write.headSize = headSize;
-        g_cardRequestBuffer.write.restAddr = (u32)src + headSize;
+        g_cardRequest.write.restSize = size - headSize;
+        g_cardRequest.write.headSize = headSize;
+        g_cardRequest.write.restAddr = (u32)src + headSize;
     }
-    for (u32 i = 0; i < g_cardRequestBuffer.write.headSize; i++) {
-        g_cardRequestBuffer.write.head[i] = ((const u8*)src)[i];
+    for (u32 i = 0; i < g_cardRequest.write.headSize; i++) {
+        g_cardRequest.write.head[i] = ((const u8*)src)[i];
     }
     // Write the cache back so that the IOP reads the rest from memory.
-    SyncDataCache(0);
-    s32 result = CallRemoteService(&g_cardClient, CARD_OP_WRITE, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    SyncCache(0);
+    s32 result = CallRemoteService(&g_cardClient, CARD_OP_WRITE, CARD_CALL_NO_WAIT, &g_cardRequest, sizeof(CardRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_WRITE;
     } else {
@@ -419,7 +419,7 @@ s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
     if (done != 0) {
         g_cardRequestInFlight = CARD_OP_NONE;
         if (outResult) {
-            *outResult = g_cardReplyBuffer.result;
+            *outResult = g_cardReply.result;
         }
         PostSemaphore(g_cardSemaphore);
     }
@@ -449,29 +449,29 @@ extern "C" s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks,
         return CARD_ERROR_UNBOUND;
     }
     // Ask only for the results the caller has somewhere to put.
-    g_cardRequestBuffer.info.port = port;
-    g_cardRequestBuffer.info.slot = slot;
-    g_cardRequestBuffer.info.table = (s32)g_cardTransferBuffer;
+    g_cardRequest.info.port = port;
+    g_cardRequest.info.slot = slot;
+    g_cardRequest.info.table = (s32)g_cardTransfer;
     if (outType) {
-        g_cardRequestBuffer.info.wantType = 1;
+        g_cardRequest.info.wantType = 1;
     } else {
-        g_cardRequestBuffer.info.wantType = 0;
+        g_cardRequest.info.wantType = 0;
     }
     if (outFreeBlocks) {
-        g_cardRequestBuffer.info.wantFreeBlocks = 1;
+        g_cardRequest.info.wantFreeBlocks = 1;
     } else {
-        g_cardRequestBuffer.info.wantFreeBlocks = 0;
+        g_cardRequest.info.wantFreeBlocks = 0;
     }
     if (outFormatted) {
-        g_cardRequestBuffer.info.wantFormatted = 1;
+        g_cardRequest.info.wantFormatted = 1;
     } else {
-        g_cardRequestBuffer.info.wantFormatted = 0;
+        g_cardRequest.info.wantFormatted = 0;
     }
     g_cardInfoTypeOut = (u32*)outType;
     g_cardInfoFreeBlocksOut = (u32*)outFreeBlocks;
     g_cardInfoFormattedOut = (u32*)outFormatted;
-    WriteBackDataCacheRange(g_cardTransferBuffer, CARD_REPLY_COPY_SIZE);
-    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), CopyCardInfoReply, g_cardTransferBuffer);
+    WriteBackDataCacheRange(g_cardTransfer, CARD_REPLY_COPY_SIZE);
+    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, CARD_CALL_NO_WAIT, &g_cardRequest, sizeof(CardRequest), &g_cardReply, sizeof(s32), CopyCardInfoReply, g_cardTransfer);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_GET_INFO;
     } else {
@@ -498,7 +498,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing,
         return CARD_ERROR_NO_NAME;
     }
     // The request with its name; the entries are written back so the IOP fills them in memory.
-    CardNameRequest* request = &g_cardPathRequestBuffer;
+    CardNameRequest* request = &g_cardNameRequest;
     request->port = port;
     request->slot = slot;
     request->openFlags = continueListing;
@@ -509,7 +509,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing,
     if (entryCount >= 0) {
         WriteBackDataCacheRange(entries, entryCount << CARD_DIRECTORY_ENTRY_SHIFT);
     }
-    s32 result = CallRemoteService(client, CARD_OP_READ_DIRECTORY, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    s32 result = CallRemoteService(client, CARD_OP_READ_DIRECTORY, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_READ_DIRECTORY;
     } else {
@@ -528,9 +528,9 @@ s32 RequestCardFormat(s32 port, s32 slot)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    g_cardRequestBuffer.format.slot = slot;
-    g_cardRequestBuffer.format.port = port;
-    s32 result = CallRemoteService(&g_cardClient, CARD_OP_FORMAT, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    g_cardRequest.format.slot = slot;
+    g_cardRequest.format.port = port;
+    s32 result = CallRemoteService(&g_cardClient, CARD_OP_FORMAT, CARD_CALL_NO_WAIT, &g_cardRequest, sizeof(CardRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_FORMAT;
     } else {
@@ -556,12 +556,12 @@ s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
         return CARD_ERROR_NO_NAME;
     }
     // The request with its name, cut at CARD_NAME_MAX characters.
-    CardNameRequest* request = &g_cardPathRequestBuffer;
+    CardNameRequest* request = &g_cardNameRequest;
     request->port = port;
     request->slot = slot;
     CopyStringBounded(request->name, path, CARD_NAME_MAX);
     request->name[CARD_NAME_MAX] = 0;
-    s32 result = CallRemoteService(client, CARD_OP_GET_SPACE, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReplyBuffer, sizeof(s32), NULL, NULL);
+    s32 result = CallRemoteService(client, CARD_OP_GET_SPACE, CARD_CALL_NO_WAIT, request, sizeof(CardNameRequest), &g_cardReply, sizeof(s32), NULL, NULL);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_GET_SPACE;
     } else {

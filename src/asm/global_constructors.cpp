@@ -100,7 +100,7 @@ static SavedContext s_savedContext;
 // because it is the restore's caller: whether system call -0x54 reaches the restore as its
 // handler or returns, it runs the restore (it falls through the zeros, nops, before it).
 //
-// Offset 0x40, the restore: the handler of system call 0x54 (InstallThirdKernelPatch installs
+// Offset 0x40, the restore: the handler of system call 0x54 (InstallTlbPatch installs
 // ResumeFromSavedContext + 0x40, src/sdk/patch_installer_3.cpp), so it must stay exactly at
 // that offset. Running in kernel mode, it
 //   1. clears Status's IE, EXL and KSU: interrupts off and kernel mode while it restores. This

@@ -22,9 +22,9 @@ void StartDmaChainToMemory(struct DmaChannel* channel);
 s32 WaitDmaChannel(struct DmaChannel* channel, s32 mode, s32 timeout);
 extern char g_dmaLibraryVersion[16] __attribute__((aligned(16)));
 extern s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT];
-extern u8 g_dmaReleaseBits[];
-extern u8 g_dmaMfifoBits[];
-extern u8 g_dmaStallBits[];
+extern u8 g_dmaStallSourceCodes[];
+extern u8 g_dmaStallDrainCodes[];
+extern u8 g_dmaFifoDrainCodes[];
 #ifdef __cplusplus
 }
 #endif

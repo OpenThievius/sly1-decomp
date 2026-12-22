@@ -522,7 +522,7 @@ void LoadIopModules()
 void SendVif0StartupPacket(void)
 {
     g_vif0Channel->chcr |= DMA_CHCR_TTE;
-    SyncDataCache(0);
+    SyncCache(0);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
     WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
@@ -532,7 +532,7 @@ void SendVif0StartupPacket(void)
 void SendVif1StartupPacket()
 {
     g_vif1Channel->chcr |= DMA_CHCR_TTE;
-    SyncDataCache(0);
+    SyncCache(0);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
     WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
     g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
