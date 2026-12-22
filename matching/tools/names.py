@@ -32,6 +32,7 @@ and the objects are byte for byte the same. The tools find a definition under ei
 
 import argparse
 import bisect
+import functools
 import re
 import sys
 from pathlib import Path
@@ -265,38 +266,56 @@ def problems(rows, functions=None, idents=None, header=None, files=None, own=Non
             errs.append("%s: %s belongs in %s: run python3 matching/tools/names.py header"
                         % (where, sym, table_for(sym, files, own)))
     if idents is not None:
+        code_of = functools.lru_cache(maxsize=None)(_source_code)
         for r in rows:
             other = idents.get(r["name"])
-            if other is not None and not _is_use(r, other):
+            if other is not None and not _is_use(r, other, code_of):
                 errs.append("%s: %s is already an identifier in %s" % (_where(r), r["name"], other))
     if header is not None and header != header_text(rows):
         errs.append("matching/include/names.h is not what matching/config/names/ gives: run python3 matching/tools/names.py header")
     return errs
 
 
-def _is_use(row, path):
+def _source_code(path):
+    return code_only((ROOT / path).read_text(errors="replace"))
+
+
+def _is_use(row, path, code_of=_source_code):
     """Whether the readable name's appearance in `path` is a use of the macro, not another identifier.
     A source that uses a name includes names.h through common.h; a name the source defines as a
     struct, a field or a local would shadow the macro, so the check looks for its definition forms.
     A global's name (g_) is never a type, and a type's name never reaches past a cast's bracket."""
-    return not declares_name(row["name"], code_only((ROOT / path).read_text(errors="replace")))
+    return not declares_name(row["name"], code_of(path))
 
 
 def declares_name(name, text):
     """Whether `text` declares `name` as a type, field, local or parameter (so the macro would
     rewrite that declaration too). A declaration of the symbol itself, which starts in the first
     column (`extern u8 g_movieDecodeThreadStack[];`, `EntryPool g_pool;`), is not one. A `*` with a space on both
-    sides is a product (`radius * g_scale)`), never a declaration's pointer."""
+    sides is a product (`radius * g_scale)`), never a declaration's pointer. Only the statement around
+    each occurrence is matched: neither pattern crosses the delimiter before it."""
+    spots = [m.span() for m in re.finditer(r"%s\b" % re.escape(name), text)
+             if m.start() == 0 or not (text[m.start() - 1].isalnum() or text[m.start() - 1] == "_")]
     name = re.escape(name)
     declares = re.compile(r"(?:^|[;{}(,])\s*(?P<decl>(?!(?:return|case|goto|else|delete|throw|sizeof)\b)"
                           r"(?:(?:extern|static|const|volatile|unsigned|signed|struct)\s+)*(?!g_)[A-Za-z_]\w*"
                           r"(?:[\*&]+\s+|\s+[\*&]*)%s)\s*[;=\[,)]" % name, re.M)
-    for m in declares.finditer(text):
-        at = m.start("decl")
-        if at == 0 or text[at - 1] == "\n":
-            continue
-        return True
-    return re.search(r"\b(struct|class|union|enum|typedef)\s+[^;{()]*\b%s\b" % name, text, re.M) is not None
+    for start, end in spots:
+        after = NOT_SPACE.search(text, end)
+        for m in declares.finditer(text, _last(text, ";{}(,", start), after.end() if after else end):
+            at = m.start("decl")
+            if at != 0 and text[at - 1] != "\n":
+                return True
+    keyword = re.compile(r"\b(struct|class|union|enum|typedef)\s+[^;{()]*\b%s\b" % name)
+    return any(keyword.search(text, _last(text, ";{()", start), end) for start, end in spots)
+
+
+NOT_SPACE = re.compile(r"\S")
+
+
+def _last(text, chars, end):
+    """Where the last of `chars` before `end` is, or 0."""
+    return max(0, *(text.rfind(c, 0, end) for c in chars))
 
 
 # ---- apply: the address names of named symbols become their readable names ----
