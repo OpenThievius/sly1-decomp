@@ -30,8 +30,8 @@ src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(void* point, void* liq
 src/game/effect_spawner.cpp	}	279	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
 src/game/effect_spawner.cpp	}	373	void InitFlashlightBeam(FlashlightBeam* self)	\nLINKER_REMNANT(func_0015A8B0);\n\n	\n
 src/game/explosive_hat.cpp	}	15		\nLINKER_REMNANT(func_001D70E8);\n	
-src/game/font.cpp	#endif	5	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0015C630);\n\n	\n
-src/game/font.cpp	}	202	s8 g_fontEscapeKeys[] = "02134";	\nLINKER_REMNANT(func_0015E678);\n\n	\n
+src/game/font.cpp	#endif	3	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0015C630);\n\n	\n
+src/game/font.cpp	}	182	s8 g_fontEscapeKeys[] = "02134";	\nLINKER_REMNANT(func_0015E678);\n\n	\n
 src/game/game_progress.cpp	}	59	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160090);\n\n	\n
 src/game/game_progress.cpp	}	68	#endif	\nLINKER_REMNANT(func_eu_00160710);\n	\n
 src/game/game_progress.cpp	#endif	9	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160178);\n\n	\n
@@ -93,10 +93,10 @@ src/game/placed_object.cpp	}	751	union EventScratch {	\nLINKER_REMNANT(func_0012
 src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader* self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
 src/game/player.cpp	}	602		\nLINKER_REMNANT(func_001782A8);\n	
 src/game/ring_buffer.cpp	}	17		\nLINKER_REMNANT(func_0013CCF0);\n	
-src/game/screen_element.cpp	#endif	8	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
-src/game/screen_element.cpp	}	315	void ConstructScreenTextStylesAtStartup(void) __attribute__((constructor));	\nLINKER_REMNANT(func_001AEC80);\n\n	\n
-src/game/screen_fade.cpp	}	26	void SetScreenFadeMode(ScreenFade* self, s32 mode)	\nLINKER_REMNANT(func_001F0218);\n\n	\n
-src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	
+src/game/screen_element.cpp	}	36	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
+src/game/screen_element.cpp	}	267	void ConstructScreenTextStylesAtStartup(void) __attribute__((constructor));	\nLINKER_REMNANT(func_001AEC80);\n\n	\n
+src/game/screen_fade.cpp	}	22	void SetScreenFadeMode(ScreenFade* self, s32 mode)	\nLINKER_REMNANT(func_001F0218);\n\n	\n
+src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorFrame(FRAME_BOX_OUTLINED, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	
 src/game/sound_system.cpp	}	45	void StopStreamVoice(void)	\nLINKER_REMNANT(func_001BE990);\n\n	\n
 src/game/sound_system.cpp	}	91	s32 IsSoundEmitterUpdateDisabled(void) { return g_soundEmitterUpdateDisabled; }	\nLINKER_REMNANT(func_001BF1E8);\n\n	\n
 src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapAsciiToShiftJis(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
@@ -104,11 +104,11 @@ src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_RE
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
 src/game/switch.cpp	}	123	FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
 src/game/switched_collider.cpp	}	43	void SetControllableEnabled(Controllable* self, s32 enabled)	\nLINKER_REMNANT(func_00192988);\n\n	\n
-src/game/text_format.cpp	}	109	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
-src/game/text_format.cpp	}	110	extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }	\nLINKER_REMNANT(func_001E20F8);\n\n	\n
-src/game/text_format.cpp	}	114	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
-src/game/text_format.cpp	}	137	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
-src/game/text_format.cpp	}	142	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
+src/game/text_format.cpp	}	111	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
+src/game/text_format.cpp	}	112	extern "C" s32 GetStringLength(const char* s)	\nLINKER_REMNANT(func_001E20F8);\n\n	\n
+src/game/text_format.cpp	}	119	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
+src/game/text_format.cpp	}	141	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
+src/game/text_format.cpp	}	146	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
 src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* transform)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n
 src/game/value_pools.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
 src/game/value_pools.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n

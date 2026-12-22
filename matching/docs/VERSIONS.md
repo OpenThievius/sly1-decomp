@@ -73,7 +73,7 @@ the difference:
    the function does stays above the conditional; PAL's comment, saying what differs, and the
    helpers only PAL's text uses go inside its branch, before it. PAL's text keeps its statements;
    a cast that the folded types make a cast to the expression's own type
-   (`((PauseMenu*)&g_pauseMenuElement)->page`, `(CopiedTextCaption*)&g_copiedTextCaption`) is
+   (`((PauseMenu*)&g_pauseMenuElement)->page`, `(LocationCaption*)&g_locationCaption`) is
    dropped as the text moves. A function PAL defines for itself is declared in its file's header
    (`tools/headers.py`, include/functions/<file>.h): one only PAL has under `#ifdef VERSION_EU`,
    and one both have whose PAL definition takes other types with PAL's prototype under
@@ -89,8 +89,8 @@ the difference:
    function that takes its place, `matching/layout/eu/names.tsv`), the declaration stays outside the
    conditional. That works only from a file that does not define the replacement (other files'
    code, the method tables): in the defining file, PAL's code calls the replacement by its PAL
-   name, since the build would rename both names to the same symbol (SetElementModeFollowingFade
-   and InitPromptElement in screen_element.cpp).
+   name, since the build would rename both names to the same symbol (SetLetterboxElementMode
+   and InitTitlePromptElement in screen_element.cpp).
 6. **Another order.** Where PAL orders a run of functions differently, the run is written in each
    version's order: `#ifdef VERSION_EU`, PAL's run, `#else`, US's, `#endif`. GCC writes a
    function's literals as it compiles it, so PAL's `.rodata` follows its code only then. One run
@@ -172,11 +172,11 @@ data: all 464,563 bytes of PAL's data.
 ### PAL's own data
 
 The class descriptors (`D_00217380`, one row for the whole of src/game/class_descriptors.cpp) match
-through two tables written per version under `VERSION_EU`: `g_buttonHintElementMethods`, whose
-slot 8 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetCaptionTextAndSize` is
+through two tables written per version under `VERSION_EU`: `g_framedCaptionMethods`, whose
+slot 8 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetFramedCaptionText` is
 absent from PAL, as is `SetScreenElementText`, which the pairing already sends to the same
-function), and `g_promptElementMethods`, whose slot 16 holds the generic `SetScreenElementMode`
-where US has `SetElementModeRebuildingText`.
+function), and `g_titlePromptElementMethods`, whose slot 16 holds the generic `SetScreenElementMode`
+where US has `SetTitlePromptElementMode`.
 
 A global PAL holds differently (another value, a string id where US has a pointer, a table with
 other rows) is written the way a function is: its whole definition under `#ifdef VERSION_EU` with
@@ -219,7 +219,7 @@ at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`,
 US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
 credits the padding after it at that size. What US has and PAL lacks (a string, a global, a
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
-shared file, with a comment saying what PAL has instead: `SetElementModeRebuildingText` and three
+shared file, with a comment saying what PAL has instead: `SetTitlePromptElementMode` and three
 other screen element functions, the level names, the pause menu's label tables,
 `g_hideoutEnteredEpisodeSound`. Every function PAL lacks (no row of `matching/layout/eu/map.tsv` pairs it)
 is written so (rule 5 above), its declaration kept outside where PAL's code still calls by its US
@@ -264,7 +264,7 @@ Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and
 address alone (`matching/tools/check.py`); a `D_eu_` global with a role has a readable name in
 `matching/config/names/data.tsv` (docs/NAMING.md; `D_eu_00263710` is `g_languageIndex`). A datum both
 versions have is written under its US name in PAL's code too, its type laying it out per version
-(`g_binocucomScreen.state`, `g_copiedTextCaption.announce`). Where the tools cannot pair its PAL
+(`g_binocucomScreen.state`, `g_locationCaption.announcing`). Where the tools cannot pair its PAL
 address with the US one (no paired
 code names both, or it moved against the pairs around it), `matching/config/eu/data_map.tsv` pairs it by
 hand: the US address name, the PAL address and the evidence that the two are one datum (the same
@@ -284,7 +284,7 @@ PAL's own changes (fields moved for its wide text, an extra call) changed its by
 functions between the PAL copies of a US function's paired neighbors are scored by instruction
 similarity and shared callees, and a clear one-to-one match is paired. Such a counterpart is
 PAL's own text of the US function, written as any other (PAL's func_eu_001AD800, 780 bytes, is US
-DrawSlidingGlyphElement, func_001ACAA8, 760 bytes, with the fields 0x310 further on and
+DrawSlidingCaption, func_001ACAA8, 760 bytes, with the fields 0x310 further on and
 func_eu_001374E0 called on the frame's layout). A function the step still leaves unpaired and that
 PAL has no counterpart for stays `func_eu_`.
 

@@ -3,6 +3,7 @@
 // teardown, its load from the level file, its queued calls and records, the searches of its
 // colliders, and the built-ins scripts call on it.
 #include "common.h"
+#include "unaligned_word.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -359,9 +360,9 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
             s32 key;
             GetStateWalkerDestinationKey(walker, &key);
             if (key == RACE_KEY_RACING) {
-                if (g_firstTallyCaption.own >= g_vehicleTallyGoal) {
+                if (g_vanTallyCaption.ownCount >= g_vehicleTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_WON);
-                } else if (g_secondTallyCaption.own >= g_vehicleTallyGoal) {
+                } else if (g_fireSlugTallyCaption.ownCount >= g_vehicleTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_LOST);
                     RaiseAssistForFailure(&g_assistController, 1.0f);
                 }
@@ -408,11 +409,11 @@ void UpdateVehicleScreenElements(Vehicle* self)
         g_racePlaceCaption.vt->hide(&g_racePlaceCaption);
     }
     if (showTally != 0) {
-        g_firstTallyCaption.vt->show(&g_firstTallyCaption);
-        g_secondTallyCaption.vt->show(&g_secondTallyCaption);
+        g_vanTallyCaption.vt->show(&g_vanTallyCaption);
+        g_fireSlugTallyCaption.vt->show(&g_fireSlugTallyCaption);
     } else {
-        g_firstTallyCaption.vt->hide(&g_firstTallyCaption);
-        g_secondTallyCaption.vt->hide(&g_secondTallyCaption);
+        g_vanTallyCaption.vt->hide(&g_vanTallyCaption);
+        g_fireSlugTallyCaption.vt->hide(&g_fireSlugTallyCaption);
     }
 }
 
@@ -703,11 +704,11 @@ void HandleVehicleNotification(Vehicle* self, s32 kind, void* msg)
 {
     HandleControllableNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_BROKEN && ((ContactBreakable*)msg)->id == VEHICLE_TALLY_COLLIDER_ID) {
-        if (g_firstTallyCaption.own < g_vehicleTallyGoal && g_secondTallyCaption.own < g_vehicleTallyGoal) {
+        if (g_vanTallyCaption.ownCount < g_vehicleTallyGoal && g_fireSlugTallyCaption.ownCount < g_vehicleTallyGoal) {
             if (((ContactBreakable*)msg)->toucher->root == self) {
-                g_firstTallyCaption.own++;
+                g_vanTallyCaption.ownCount++;
             } else {
-                g_secondTallyCaption.own++;
+                g_fireSlugTallyCaption.ownCount++;
             }
         }
     }
@@ -958,8 +959,8 @@ void ResetWorldSubsystems(World* world)
         g_camera = NULL;
         g_raccoonLogo = NULL;
         g_stepScale = 1.0f;
-        ((S32P*)&coinCaption->onDone)->v = 0;
-        ((S32P*)&timer->onWarn)->v = 0;
+        STORE_POINTER(&coinCaption->onDone, NULL);
+        STORE_POINTER(&timer->onWarn, NULL);
         g_waitingSequenceCount = 0;
         coinCaption->doneArg = NULL;
         timer->onEnd = NULL;
@@ -1976,7 +1977,7 @@ void PopActiveSequenceElement(World* world)
 void ShowPauseMenuPageWith(void* unused, s32 page, s32 walker)
 {
     PauseMenu* menu = &g_pauseMenuElement;
-    ((S32P*)&menu->walker)->v = walker;
+    STORE_WORD(&menu->walker, walker);
     SetPauseMenuLayerPage(menu, PAUSE_MENU_LAYER_MENU, page);
 }
 

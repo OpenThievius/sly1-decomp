@@ -340,7 +340,7 @@ enum LevelDataId {
     RACCOON_LOGO_COLOR_RECORD = 0x48E,
 
     // The texture of the title screen's logo.
-    TITLE_LOGO_ANIM_RECORD = 0x493,
+    TITLE_LOGO_MATERIAL = 0x493,
 
     // The animation that stops when play goes on from the title screen.
     RESUME_ANIMATIONS_ID = 0x494,

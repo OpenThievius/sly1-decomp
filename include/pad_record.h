@@ -138,7 +138,7 @@ enum PadSelectFlag {
 };
 
 // The pad record's connection mode (g_padRecord.connectionMode) read as a variable of its own, a
-// name the linker script gives (link/aliases.ld): InitPromptElement reads it so.
+// name the linker script gives (link/aliases.ld): InitTitlePromptElement reads it so.
 extern s32 g_padConnectionMode;
 
 #endif

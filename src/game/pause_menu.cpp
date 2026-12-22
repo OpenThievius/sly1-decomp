@@ -428,7 +428,7 @@ ChoiceLabels g_choiceTextSets[] = {
 };
 #endif
 // The style of the menu's box, which the menu installs as its frame.
-BuiltFrameStyle g_pauseMenuBoxStyle(FRAME_LINE_SINGLE, 15, 0.6f);
+BuiltFrameStyle g_pauseMenuBoxStyle(FRAME_BOX_OUTLINED, 15, 0.6f);
 f32 g_screenAdjustRateX = 5.0f;
 ScreenAdjustRate g_screenAdjustRateY = { 2.0f, 0.0f };
 s32 g_pauseMenuItems[8] = { 0 };
@@ -820,7 +820,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             itemsWidth = MaxF(itemsWidth, labelWidth);
         } else {
             if (i != 0) {
-                itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
+                itemsWidth += (f32)self->font->spaceWidth * self->font->sx * 2.0f;
             }
             itemsWidth += labelWidth;
         }
@@ -1058,7 +1058,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         } else {
             // Side by side, two character widths apart.
             if (i != 0) {
-                itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
+                itemsWidth += (f32)self->font->spaceWidth * self->font->sx * 2.0f;
             }
             itemsWidth += labelWidth;
         }
@@ -1272,8 +1272,8 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     case PAUSE_MENU_PAGE_PAUSED:
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        g_completionPercentCaption.own = ComputeCompletionPercent(g_saveData);
-        g_completionPercentCaption.target = &g_completionPercentCaption.own;
+        g_completionPercentCaption.ownCount = ComputeCompletionPercent(g_saveData);
+        g_completionPercentCaption.target = &g_completionPercentCaption.ownCount;
         g_completionPercentCaption.vt->show(&g_completionPercentCaption);
         break;
     default:
@@ -1630,7 +1630,7 @@ void HidePauseMenu(PauseMenu* self)
 // The gap between two items of a row: two spaces at the font's scale.
 template <class F> static inline f32 PauseMenuItemGap(F* font)
 {
-    return (f32)font->advance * font->sx + (f32)font->advance * font->sx;
+    return (f32)font->spaceWidth * font->sx + (f32)font->spaceWidth * font->sx;
 }
 
 // The height of a line at the font's scale.

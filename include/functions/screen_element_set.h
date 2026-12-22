@@ -8,7 +8,7 @@
 
 struct ScreenElement;
 
-void InstallScreenElements();
+void InstallScreenElements(void);
 void InitScreenElements(void);
 void UpdateScreenElements(void);
 void HideScreenElements(void);
@@ -19,7 +19,7 @@ void InitScreenElement(ScreenElement* self, s32 index);
 
 #include <screen_element.h>
 
-extern ElementPlaceTable g_elementPlaces;
+extern ElementPlace g_elementPlaces[SCREEN_ELEMENT_COUNT];
 extern CounterCaption g_livesCaption;
 extern CounterCaption g_clueBottleCaption;
 extern CounterCaption g_keyCountCaption;
@@ -31,28 +31,28 @@ extern CounterCaption g_nitroCountCaption;
 extern CounterCaption g_racePlaceCaption;
 extern CounterCaption g_hackingCodeCaption;
 extern CounterCaption g_hackingHitsCaption;
-extern GaugeBar g_gaugeBarElement;
-extern CounterCaption g_swampSkiffFuelCaption;
+extern BossGauge g_bossGauge;
+extern CounterCaption g_piranhaCountCaption;
 extern TimerElement g_timerElement;
 extern SprintCaption g_sprintCaption;
-extern ButtonHintElement g_buttonHintElement;
-extern PointerTextCaption g_pointerTextCaption;
-extern CopiedTextCaption g_copiedTextCaption;
+extern FramedCaption g_buttonHintElement;
+extern SlidingCaption g_slidingCaption;
+extern LocationCaption g_locationCaption;
 extern ReplayPromptElement g_replayPromptElement;
 extern WarpPageList g_mapScreenList;
 extern HideoutCaption g_hideoutCaptionText;
 extern MovieSelector g_movieSelector;
 extern PauseMenu g_pauseMenuElement;
 extern BinocucomScreen g_binocucomScreen;
-extern AimReticle g_spinningSpriteElement;
+extern AimReticle g_aimReticle;
 extern PortraitWindow g_leftPortrait;
 extern PortraitWindow g_rightPortrait;
 extern LetterboxElement g_letterboxElement;
-extern CounterCaption g_firstTallyCaption;
-extern CounterCaption g_secondTallyCaption;
+extern CounterCaption g_vanTallyCaption;
+extern CounterCaption g_fireSlugTallyCaption;
 extern TitleElement g_titleElement;
-extern PromptElement g_promptElement;
-extern ItemColumn g_itemColumn;
+extern TitlePromptElement g_titlePromptElement;
+extern OpeningCredits g_openingCredits;
 extern BeatGlyphElement g_mzRubyCallGlyphElement;
 extern BeatGlyphElement g_mzRubyResponseGlyphElement;
 extern SavingIconElement g_savingIconElement;

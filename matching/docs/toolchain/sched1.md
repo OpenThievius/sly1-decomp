@@ -1608,7 +1608,7 @@ local-alloc's VU quantities) (2026-11-09):
 ### A store after the call makes the jump every insn's dependent (func_0017B8C0)
 
 Found from the `-dS -dR -fsched-verbose-6` dumps (2026-11-09). SetClockwerkHeadState's state-1
-block sets eight fields of g_gaugeBarElement, then calls SetWorldHudOwner. Two separate
+block sets eight fields of g_bossGauge, then calls SetWorldHudOwner. Two separate
 things decided its order:
 
 - **sched1: the stores by weight, then source order.** All eight stores are ready in the same

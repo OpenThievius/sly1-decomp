@@ -6,12 +6,10 @@
 // `#pragma implementation` (src/game/binocucom.cpp) writes them out, after its static
 // initializer; every other file refers to them by name.
 //
-// PAL's layout is a word longer: the word US keeps the horizontal alignment in holds a record of the
-// text's lines (lines, which PAL's DrawWrappedAlignedText reads), and the two alignments move one word on. The setters here are
-// the same bytes in both versions, so in PAL SetHorizontalAlign writes the line record and
-// SetVerticalAlign the horizontal alignment; PAL's own SetTextLayoutVerticalPlacement
-// writes the vertical one, the word PAL adds (verticalPlacement). PAL's code
-// says so where it uses them.
+// PAL's layout is a word longer: its text's line breaks (lines) come before the two alignments. The
+// setters write the same words in both versions, so in PAL SetHorizontalAlign sets the lines and
+// SetVerticalAlign the horizontal alignment, and SetTextLayoutVerticalPlacement, which only PAL has,
+// the vertical one. LayoutBuilder (layout_builder.h) hides the difference.
 #ifndef TEXT_BOX_LAYOUT_H
 #define TEXT_BOX_LAYOUT_H
 
@@ -39,17 +37,11 @@ struct TextBoxLayout {
     f32 x, y;
     f32 w, h;
     Rgba color;
-    union {
-        s32 horizontalAlign; // US: a TextAlign
-        PalTextLines* lines; // PAL: the record of the text's lines (BreakTextIntoLines) its wrapped
-                            // draw lays the text out by, NULL for one line of the whole text
-                            // (DrawWrappedAlignedText)
-    };
-    s32 verticalAlign;      // a TextAlign
 #ifdef VERSION_EU
-    s32 verticalPlacement;  // PAL 0x1C: PAL's vertical alignment (SetTextLayoutVerticalPlacement); the two
-                            // words before it hold PAL's line record and its horizontal alignment
+    PalTextLines* lines;    // the text's line breaks (BreakTextIntoLines), NULL for one line of the whole text
 #endif
+    s32 horizontalAlign;    // a TextAlign
+    s32 verticalAlign;      // a TextAlign
 
     void Pos(f32 x_, f32 y_);
     void Size(f32 w_, f32 h_);
@@ -59,7 +51,7 @@ struct TextBoxLayout {
 };
 
 #ifdef VERSION_EU
-// PAL's setter of its vertical alignment (verticalPlacement), a free function, written out like the
+// PAL's setter of its vertical alignment, a free function, written out like the
 // methods by binocucom.cpp.
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
 #endif

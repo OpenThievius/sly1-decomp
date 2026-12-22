@@ -193,7 +193,7 @@ s32 (*g_warpCursorTables[6])[4] = { NULL, (s32(*)[4])g_tideOfTerrorWarpCursors, 
 #ifndef VERSION_EU
 // PAL has no style here (its InitWarpMenu draws without one): its static initializer only
 // sets g_warpInnerCircleScale.
-BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
+BuiltFrameStyle g_warpTextStyle(FRAME_BOX_SHADED, 2, 1, 0.3f);
 #endif
 f32 g_warpKeyGlyphScale = 0.3f;
 f32 g_warpUnusedScale1 = 0.3f;   // unread
@@ -370,18 +370,18 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
 {
     if (entry == WARP_ENTRY_HIDEOUT) {
 #ifdef VERSION_EU
-        SetElementWideTextFromEntry(&g_copiedTextCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
+        SetElementWideTextToLevel(&g_locationCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
 #else
-        SetElementTextFromEntry(&g_copiedTextCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
+        SetElementTextToLevel(&g_locationCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
 #endif
     } else {
-        CopiedTextCaption* caption = &g_copiedTextCaption;
+        LocationCaption* caption = &g_locationCaption;
         s32 isLevel = entry < WARP_ENTRY_LEVEL_COUNT;
         s32 level = isLevel ? entry : -1;
 #ifdef VERSION_EU
-        SetElementWideTextFromEntry(caption, self->slot, level);
+        SetElementWideTextToLevel(caption, self->slot, level);
 #else
-        SetElementTextFromEntry(caption, self->slot, level);
+        SetElementTextToLevel(caption, self->slot, level);
 #endif
     }
     SetWarpPageSelectedEntry(self, entry);
@@ -405,15 +405,15 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
     SetScreenElementHoldTime(&g_letterboxElement, LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, SCREEN_ELEMENT_MODE_SHOWN);
-    CopiedTextCaption* caption = &g_copiedTextCaption;
+    LocationCaption* caption = &g_locationCaption;
     caption->pending = 0;
     caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
 #ifdef VERSION_EU
-    SetElementWideTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+    SetElementWideTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
 #else
-    SetElementTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+    SetElementTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
 #endif
-    caption->announce = 1;
+    caption->announcing = 1;
     SetScreenElementHoldTime(caption, 0.0f);
     caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
     // Hold the entry's animation where the warp left it (rate 0), and bring back what the close hides.
@@ -476,8 +476,8 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
         if (self->lastCursor != self->cursor) {
             if (self->warpChosen == 0) {
                 SelectWarpPageEntry(self, self->cursor);
-                SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+                SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+                g_locationCaption.vt->show(&g_locationCaption);
             }
             s64 cursor = self->cursor;
             s32 reverse = 0;
@@ -596,7 +596,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         break;
     case WARP_PAGE_BROWSING:
         if (self->warpChosen == 0) {
-            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+            g_locationCaption.vt->hide(&g_locationCaption);
         }
         for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
             self->entries[n].ringScaleTarget = 0;
@@ -671,8 +671,8 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             SetWarpPageSelectedEntry(self, self->cursor);
             self->smoothPoint = self->targetPoint;
             SelectWarpPageEntry(self, self->cursor);
-            SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-            g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+            SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+            g_locationCaption.vt->show(&g_locationCaption);
             StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             // Entries 0 and 2 to 7 get the bright rings.
             for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
@@ -700,7 +700,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     // level a warp reached and play the close animation.
     case WARP_PAGE_CLOSING: {
         if (self->warpChosen == 0) {
-            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+            g_locationCaption.vt->hide(&g_locationCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
                 StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
@@ -1125,7 +1125,7 @@ void DrawWarpMenu(WarpPageList* self)
             if (GetLevelGoals(LEVEL_ID(slot, i)) & LEVEL_FLAG_KEY) {
                 f32 scale = entry->ringScale;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
-                Font* font = GetFontById(FONT_ID_FALLBACK_A);
+                Font* font = GetFontById(FONT_ID_EPISODE_ICONS);
                 f32 fontScale = g_warpKeyGlyphScale * scale;
                 PushFontScale(font, fontScale, fontScale);
                 LayoutBuilder layout;

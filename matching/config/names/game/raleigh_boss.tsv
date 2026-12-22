@@ -10,5 +10,5 @@ func_001E8E08	LeapRaleighBossToPathPoint	slot 97 of class 0x0B: outside mode 0x2
 func_001E8E48	LandRaleighBossLeap	slot 96 of class 0x0B: in mode 0x2DA and state 12, when the nearest key (FindNearestRaleighPlatform) has changed, lowers the count at +0xC5C and points that key's state walker at 0x2E0; then runs LandAgentLeap
 func_001E8EF8	UpdateRaleighBossGoal	slot 94 of class 0x0B: in state 4 heads for +0x190 or the object at +0xC60, in state 8 for the object its slot 98 returns, else runs UpdateAgentGoal
 func_001E8FA8	UpdateRaleighBossState	slot 90 of class 0x0B: in state 8 runs FaceAgentTowardGoalPoint, else UpdateAgentState
-func_001E8FE8	ShowRaleighBossBar	slot 46 of class 0x0B: calls slot 14 (show) of the element g_gaugeBarElement when AreMenusAndFadeClear is true and slot 15 (hide) otherwise
+func_001E8FE8	ShowRaleighBossBar	slot 46 of class 0x0B: calls slot 14 (show) of the element g_bossGauge when AreMenusAndFadeClear is true and slot 15 (hide) otherwise
 func_001E9038	TestRaleighBossIgnoresContact	ignoresContact method of Raleigh: never ignores his six platforms, else TestAgentIgnoresContact

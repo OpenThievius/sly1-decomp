@@ -881,7 +881,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
 {
     if (state != self->state) {
         if (self->state == LEVEL_EXIT_STATE_ANNOUNCING && state != LEVEL_EXIT_STATE_LEAVING) {
-            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+            g_locationCaption.vt->hide(&g_locationCaption);
         }
         if (state == LEVEL_EXIT_STATE_LEAVING) {
             // Keep it running, and the controls with it, until the level is gone.
@@ -985,19 +985,15 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     case LEVEL_EXIT_STATE_ANNOUNCING:
         if (g_mapScreenList.open == 0) {
             // The pause menu and the Binocucom's texts are in the caption's place.
-#ifdef VERSION_EU
-            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
-                || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.wideText[0] != 0)) {
-#else
-            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
+                || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
                 || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
-#endif
-                g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+                g_locationCaption.vt->hide(&g_locationCaption);
             } else {
-                SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->destinationKey));
-                g_copiedTextCaption.announce = 0;
-                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+                SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+                SetElementTextToLevelId(&g_locationCaption, GetLevelIdByKey(self->destinationKey));
+                g_locationCaption.announcing = 0;
+                g_locationCaption.vt->show(&g_locationCaption);
             }
         }
         break;
@@ -1026,7 +1022,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
             StartLevelExitFinish(self);
         } else if (near != 0) {
             // Announce it once it is in view, unless another caption is still there.
-            if (g_copiedTextCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();

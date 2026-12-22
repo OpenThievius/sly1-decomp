@@ -317,7 +317,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
 // loses a segment of his gauge and retreats, or is beaten after the last.
 void AdvanceMuggshotBossPhase(MuggshotBoss* self)
 {
-    DecrementGaugeCount(&g_gaugeBarElement);
+    DecrementBossGauge(&g_bossGauge);
     s32 phase = self->phase;
     ChangeAgentState(self, g_muggshotBossPhaseEndStates[phase], self->phaseEndClips[phase]);
     self->pendingStage = g_muggshotBossRetreatStages[self->phase];
@@ -345,9 +345,9 @@ void ShowMuggshotBossBar(MuggshotBoss* self)
         break;
     }
     if (visible) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 

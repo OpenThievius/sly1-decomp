@@ -1173,11 +1173,11 @@ combine.c (try_combine, find_split_point) and cse.c (make_regs_eqv) with `-dc -d
   deletes the set, so nothing reaches the allocator, as with the dead `n = 0`). The product's
   temporary is an inline setter's own local, returned after its other statements:
   `s32 cells = g->f260 * g->f264; g->f26C = g->f260; g->f270 = g->f264; return cells;`.
-  `n = StartGaugeCount(self);` makes the inline's return target n itself (expand_inline_function
+  `n = FillBossGauge(self);` makes the inline's return target n itself (expand_inline_function
   maps the result to a register target of its mode), so the return is the copy `n = cells`, two
   stores after the mult; `self->f268 = n;` after the letter stores. Ruled out on the way: the
-  inline stored straight into the member (`self->f268 = StartGaugeCount(self);`, a fresh return
-  pseudo, mult3) and declared at its use (`s32 n = StartGaugeCount(self);`, no early reference,
+  inline stored straight into the member (`self->f268 = FillBossGauge(self);`, a fresh return
+  pseudo, mult3) and declared at its use (`s32 n = FillBossGauge(self);`, no early reference,
   mult3); the switch's value as n's first job (the tail matches, but n is global-alloc's and the
   head swaps v0/a0/v1). The prologue holds only two ints, the font id and the switch's value, so
   the font id is the one early job that leaves the registers alone.

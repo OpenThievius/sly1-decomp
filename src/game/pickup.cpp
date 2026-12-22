@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The conveyor belt (conveyor_belt.h) and the pickups (pickup.h).
 #include "common.h"
+#include "unaligned_word.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "shapes.h"
@@ -905,7 +906,7 @@ void CollectCoin(CoinPickup* coin)
         if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
             CounterCaption* caption = &g_coinCountCaption;
-            ((F32P*)&caption->rate)->v = 250.0f;
+            STORE_FLOAT(&caption->rate, 250.0f);
             caption->onDone = (void (*)(void*))AwardLuckyCharm;
             caption->doneArg = coin->world;
             return;

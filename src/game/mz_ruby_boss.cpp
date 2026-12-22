@@ -555,9 +555,9 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 nextState)
 // Starts the fight past its first round, as at the level's checkpoint: she has taken the first hit.
 void SkipMzRubyBossFirstRound(MzRubyBoss* self)
 {
-    DecrementGaugeCount(&g_gaugeBarElement);
+    DecrementBossGauge(&g_bossGauge);
     self->hitsLeft = 2;
-    g_gaugeBarElement.fill = g_gaugeBarElement.fillTarget;
+    g_bossGauge.fill = g_bossGauge.fillTarget;
 }
 
 // Casting, she plays the clip of the note due. Her slams and her idle clip keep to the beat.
@@ -580,10 +580,10 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
         }
         break;
     case AGENT_STATE_HURT:
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         break;
     case AGENT_STATE_DEFEATED:
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         MarkBossBeaten(EPISODE_VICIOUS_VOODOO);
         StartMemoryCardSave(&g_memoryCard);
         break;
@@ -848,9 +848,9 @@ void ShowMzRubyBossGauge(MzRubyBoss* self)
         break;
     }
     if (shown) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 

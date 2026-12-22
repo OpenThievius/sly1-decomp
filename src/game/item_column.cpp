@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The item column: a screen element (its method table g_itemColumnMethods) that stacks four items,
-// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry.
+// The opening credits (g_openingCredits): the lines of text the opening scene in Paris posts over
+// its picture.
 #include "common.h"
 #include "screen_element.h"
 #include "element_stack.h"
@@ -13,150 +13,138 @@
 #include "functions/screen_element_set.h"
 #include "scalar_math.h"
 
-// The shortest hold an item is shown for: one frame (PAL's display runs at 50 Hz).
+// The shortest time a line holds: one frame.
 #ifdef VERSION_EU
-#define ITEM_COLUMN_MIN_HOLD (1.0f / 50.0f)
+#define OPENING_CREDITS_MIN_HOLD (1.0f / 50.0f)
 #else
-#define ITEM_COLUMN_MIN_HOLD (1.0f / 60.0f)
+#define OPENING_CREDITS_MIN_HOLD (1.0f / 60.0f)
 #endif
 
-// Initializer of the item column (its init method): the screen element SCREEN_ELEMENT_ITEM_COLUMN,
-// owning four items with the base table g_buttonHintElementMethods, each initialized in turn.
-void InitItemColumn(ItemColumn* self, s32 index)
+// Initializes the element and its four lines, each a framed caption.
+void InitOpeningCredits(OpeningCredits* self, s32 index)
 {
-
-    InitScreenElement(self, SCREEN_ELEMENT_ITEM_COLUMN);
-    ButtonHintElement* item = self->items;
-    for (u32 i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
-        item->vt = &g_buttonHintElementMethods;
-        item->vt->init(item, SCREEN_ELEMENT_BUTTON_HINT);
-        item++;
+    InitScreenElement(self, SCREEN_ELEMENT_OPENING_CREDITS);
+    for (u32 i = 0; i < OPENING_CREDITS_LINE_COUNT; i++) {
+        FramedCaption* line = &self->lineCaptions[i];
+        line->vt = &g_framedCaptionMethods;
+        line->vt->init(line, SCREEN_ELEMENT_BUTTON_HINT);
     }
 }
 
-// Sets the column up: its text, then each of its four items (font scale 0.8, PAL's element scale
-// 0.5, one second to slide in and out, no hold time).
-void SetupItemColumn(ItemColumn* self)
+// Sets up the four lines: no frame, smaller than the default text, a second to slide in and out.
+void SetupOpeningCredits(OpeningCredits* self)
 {
-
     SetupScreenElementText(self);
-    ButtonHintElement* item = self->items;
-    for (u32 i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
-        item->vt->setUp(item);
-        item->frame = NULL;
+    for (u32 i = 0; i < OPENING_CREDITS_LINE_COUNT; i++) {
+        FramedCaption* line = &self->lineCaptions[i];
+        line->vt->setUp(line);
+        line->frame = NULL;
 #ifdef VERSION_EU
-        SetScreenElementScale(item, 0.5f);
+        SetScreenElementScale(line, 0.5f);
 #else
-        item->font->sx = 0.8f;
-        item->font->sy = 0.8f;
+        line->font->sx = 0.8f;
+        line->font->sy = 0.8f;
 #endif
-        SetScreenElementSlideInTime(item, 1.0f);
-        SetScreenElementSlideOutTime(item, 1.0f);
-        SetScreenElementHoldTime(item, 0.0f);
-        item++;
+        SetScreenElementSlideInTime(line, 1.0f);
+        SetScreenElementSlideOutTime(line, 1.0f);
+        SetScreenElementHoldTime(line, 0.0f);
     }
 }
 
-// Gives the column and each of its four items the new clock (setClock): the animation
-// that posts the lines runs them on its own time (ANIM_EVENT_SHOW_CREDITS).
-void SetItemColumnClock(ItemColumn* self, f32* clock)
+// Runs the credits and their lines on another clock: that of the animation that posts them.
+void SetOpeningCreditsClock(OpeningCredits* self, f32* clock)
 {
     SetScreenElementClock(self, clock);
-    ButtonHintElement* item = self->items;
-    for (u32 i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
-        item->vt->setClock(item, clock);
-        item++;
+    for (u32 i = 0; i < OPENING_CREDITS_LINE_COUNT; i++) {
+        FramedCaption* line = &self->lineCaptions[i];
+        line->vt->setClock(line, clock);
     }
 }
 
-// Updates the column's slide and then that of each item shown.
-void UpdateItemColumnSlide(ItemColumn* self)
+// Updates the slide of the credits and of each line in use.
+void UpdateOpeningCredits(OpeningCredits* self)
 {
     UpdateScreenElementSlide(self);
-    for (s32 i = 0; i < self->count; i++) {
-        ButtonHintElement* item = &self->items[i];
-        item->vt->updateSlide(item);
+    for (s32 i = 0; i < self->lineCount; i++) {
+        FramedCaption* line = &self->lineCaptions[i];
+        line->vt->updateSlide(line);
     }
 }
 
-// Draws the column's items stacked downward from its position (each placed at the column's x and
-// below the previous one), each with its blend scaled by g_timeScale for the draw only; drawn only
-// while g_elementStack.count is 1 (no menu pushed over the game [inference]).
-void DrawItemColumn(ItemColumn* self)
+// Draws the lines stacked downward from the credits' place, faded with the game's speed as it slows
+// to a pause; nothing while a menu is up.
+void DrawOpeningCredits(OpeningCredits* self)
 {
     if (g_elementStack.count == 1) {
-        f32 itemTop = self->y;
-        for (s32 i = 0; i < self->count; i++) {
-            ButtonHintElement* item = &self->items[i];
-            f32 savedBlend = item->blend;
-            f32 columnX = self->x;
-            item->y = itemTop;
-            item->x = columnX;
-            item->blend = savedBlend * g_timeScale;
-            item->vt->draw(item);
-            item->blend = savedBlend;
-            itemTop += item->h;
+        f32 lineTop = self->y;
+        for (s32 i = 0; i < self->lineCount; i++) {
+            FramedCaption* line = &self->lineCaptions[i];
+            f32 blend = line->blend;
+            line->x = self->x;
+            line->y = lineTop;
+            line->blend = blend * g_timeScale;
+            line->vt->draw(line);
+            line->blend = blend;
+            lineTop += line->h;
         }
     }
 }
 
-// Sets the column to show itemCount items, with the place offset (x, y), resizes it to itemCount
-// lines of the font's height (in PAL the first item's font) and shows it.
-void ResizeItemColumn(ItemColumn* self, s32 itemCount, f32 x, f32 y)
+// Shows the credits with lineCount lines at the margins (x, y).
+void ShowOpeningCredits(OpeningCredits* self, s32 lineCount, f32 x, f32 y)
 {
     self->place->dx = x;
     self->place->dy = y;
-    self->count = itemCount;
+    self->lineCount = lineCount;
 #ifdef VERSION_EU
-    Font* font = self->items[0].font;
+    Font* font = self->lineCaptions[0].font;
 #else
     Font* font = self->font;
 #endif
-    SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)itemCount);
+    SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)lineCount);
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
 }
 
-// Hides the column at once (its setMode slot with SCREEN_ELEMENT_MODE_HIDDEN, as ResetScreenElement
-// does; ANIM_EVENT_HIDE_CREDITS).
-void ResetItemColumn(ItemColumn* self)
+// Hides the credits at once.
+void HideOpeningCredits(OpeningCredits* self)
 {
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_HIDDEN);
 }
 
-// Sets the text of item index in a column of screen items (underscores become spaces; in PAL the
-// text is a text id, looked up), resizes the column to the widest item and a line's height times
-// the number of items and, with a hold time, shows the item for that time less its own slide-in
-// and slide-out time (at least one frame, ITEM_COLUMN_MIN_HOLD).
-void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold)
+// Sets the text of a line (in US its underscores stand for spaces; in PAL it is a text id) and, with
+// a time to show it for, shows it: the time counts the slides in and out, and with none the line
+// only holds its width. The credits are as wide as their widest line.
+void PostOpeningCreditsLine(OpeningCredits* self, s32 index, char* text, f32 showTime)
 {
-    ButtonHintElement* item = &self->items[index];
+    FramedCaption* line = &self->lineCaptions[index];
 #ifdef VERSION_EU
-    item->vt->setText(item, GetTextTableEntry((s32)text));
+    line->vt->setText(line, GetTextTableEntry((s32)text));
 #else
     for (char* cursor = text; *cursor != 0; cursor++) {
         if (*cursor == '_') {
             *cursor = ' ';
         }
     }
-    item->vt->setText(item, text);
+    line->vt->setText(line, text);
 #endif
     f32 width = 0.0f;
-    for (s32 i = 0; i < self->count; i++) {
-        width = MaxF(self->items[i].w, width);
+    for (s32 i = 0; i < self->lineCount; i++) {
+        width = MaxF(self->lineCaptions[i].w, width);
     }
 #ifdef VERSION_EU
-    Font* font = self->items[0].font;
+    Font* font = self->lineCaptions[0].font;
 #else
     Font* font = self->font;
 #endif
-    SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->count);
-    if (hold != 0.0f) {
-        item = &self->items[index];
-        hold -= item->vt->slideInTime(item) + item->vt->slideOutTime(item);
-        if (hold <= 0.0f) {
-            hold = ITEM_COLUMN_MIN_HOLD;
+    SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->lineCount);
+    if (showTime != 0.0f) {
+        // The line holds for what its slides leave of the time.
+        line = &self->lineCaptions[index];
+        showTime -= line->vt->slideInTime(line) + line->vt->slideOutTime(line);
+        if (showTime <= 0.0f) {
+            showTime = OPENING_CREDITS_MIN_HOLD;
         }
-        SetScreenElementHoldTime(item, hold);
-        item->vt->show(item);
+        SetScreenElementHoldTime(line, showTime);
+        line->vt->show(line);
     }
 }

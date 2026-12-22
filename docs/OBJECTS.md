@@ -228,9 +228,9 @@ and 19/20 invert their on/off then. Role words marked (inf) are inference.
 | 0x31 | none | Shows the letterbox bars (one more hold) | ShowLetterbox |
 | 0x32 | none | Drops a hold on the letterbox bars, hiding them at none | HideLetterbox |
 | 0x33 | optional 0x20-byte block (key) | Queues a movie by that key | QueueMovie |
-| 0x34 | s16, s16, s16 | Resizes the item column (g_itemColumn) (slot 17, 0x11, given the player's time). The item column is the group of caption/text lines: lines of text (underscores become spaces) shown with a hold time less slide-in/out time (min 1/60 s), sized to the widest line (inf: subtitle or hint lines). | ResizeItemColumn |
-| 0x35 | none | Clears the item column (slot 17, 0x11, with 0) | ResetItemColumn |
-| 0x36 | s16, s16, string (s16 length + bytes) | Posts an entry (text, id, value/256) to the item column | ReadStreamString; PostItemColumnEntry |
+| 0x34 | s16, s16, s16 | Shows the opening credits (g_openingCredits) on the animation's clock (slot 17, 0x11). They are a group of text lines: lines of text (underscores become spaces) shown with a hold time less slide-in/out time (min 1/60 s), sized to the widest line (inf: subtitle or hint lines). | ShowOpeningCredits |
+| 0x35 | none | Hides the opening credits (slot 17, 0x11, with 0) | HideOpeningCredits |
+| 0x36 | s16, s16, string (s16 length + bytes) | Posts an entry (text, id, value/256) to the opening credits | ReadStreamString; PostOpeningCreditsLine |
 | 0x37 | none | Sets the element stack's field 0x30 to 0 and its state to 0 | SetElementStackState |
 | 0x38 | none | Sets field 0x30 to 1 and the state to 1 | SetElementStackState |
 | 0x39 | f32 | Sets the world's brightness and its target | SetWorldBrightness |

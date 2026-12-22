@@ -1,28 +1,29 @@
 // SPDX-License-Identifier: CC0-1.0
-// The parameters a thread is made from (MakeThread): its entry, stack, stack size, global pointer
-// and priority. memory_card.cpp's background job (StartBackgroundJob), movie_player.cpp's decode
-// thread and the render thread (CreateRenderThread) clear 0x30 bytes of one on the stack and fill
-// these; the kernel library's request thread (StartRequestThread, src/sdk/request_thread.cpp) fills
-// them without the clear.
+// What a thread is made from, and the ids of the game's threads.
 #ifndef THREAD_PARAMS_H
 #define THREAD_PARAMS_H
 
 #include "common.h"
 
+// The kernel's record (MakeThread).
 struct ThreadParams {
-    s32 reserved;           // never set (0 from the clear, where there is one); only the kernel reads the record
+    s32 reserved;
     void (*entry)();        // the thread's function
-    u8* stack;              // its stack
+    u8* stack;
     s32 stackSize;
     u8* gp;                 // the global pointer it runs with
-    s32 priority;
-    u8 kernelReserved[24];   // never set; only the kernel reads it
+    s32 priority;           // a lower number runs first
+    u8 kernelReserved[24];
 };
 
 typedef char check_ThreadParams[sizeof(ThreadParams) == 0x30 ? 1 : -1];
 
-// The ids of the main thread and of the render thread CreateRenderThread makes (text_format.cpp
-// defines it; InitRenderFrames starts the render thread).
-struct ThreadIds { s32 main; s32 render; };
+// The ids of the game's threads.
+struct ThreadIds {
+    s32 main;
+    s32 render;             // CreateRenderThread
+    s32 backgroundJob;      // StartBackgroundJob, for the memory card
+    s32 movieDecode;        // the movie player's
+};
 
 #endif

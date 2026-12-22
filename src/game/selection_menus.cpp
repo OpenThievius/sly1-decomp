@@ -350,24 +350,24 @@ void ShowHideoutCaptions(Hideout* self)
 
     // The name caption, once the walker has arrived.
     if (walker->currentState != walker->targetState) {
-        SetScreenElementByteText(&g_copiedTextCaption, "");
+        SetScreenElementByteText(&g_locationCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
-        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(PAL_TEXT_BENTLEY));
+        g_locationCaption.vt->setText(&g_locationCaption, GetTextTableEntry(PAL_TEXT_BENTLEY));
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
-            SetEpisodeSummaryWideText(&g_copiedTextCaption, self->choice);
+            SetEpisodeSummaryWideText(&g_locationCaption, self->choice);
         } else if (self->choice == self->murrayChoice) {
-            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(PAL_TEXT_MURRAY));
+            g_locationCaption.vt->setText(&g_locationCaption, GetTextTableEntry(PAL_TEXT_MURRAY));
         } else {
             canStart = 1;
-            SetScreenElementByteText(&g_copiedTextCaption, "");
+            SetScreenElementByteText(&g_locationCaption, "");
         }
     }
 
-    SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-    g_copiedTextCaption.announce = 0;
-    g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+    SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+    g_locationCaption.announcing = 0;
+    g_locationCaption.vt->show(&g_locationCaption);
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
@@ -385,24 +385,24 @@ void ShowHideoutCaptions(Hideout* self)
 
     // The name caption, once the walker has arrived.
     if (walker->currentState != walker->targetState) {
-        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
+        g_locationCaption.vt->setText(&g_locationCaption, "");
     } else if (self->choice == CHOICE_MOVIES) {
-        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
+        g_locationCaption.vt->setText(&g_locationCaption, "Bentley");
     } else {
         s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & EPISODE_FLAG_VISITED) {
-            SetEpisodeSummaryText(&g_copiedTextCaption, self->choice);
+            SetEpisodeSummaryText(&g_locationCaption, self->choice);
         } else if (self->choice == self->murrayChoice) {
-            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
+            g_locationCaption.vt->setText(&g_locationCaption, "Murray");
         } else {
             canStart = 1;
-            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
+            g_locationCaption.vt->setText(&g_locationCaption, "");
         }
     }
 
-    SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-    g_copiedTextCaption.announce = 0;
-    g_copiedTextCaption.vt->show(&g_copiedTextCaption);
+    SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+    g_locationCaption.announcing = 0;
+    g_locationCaption.vt->show(&g_locationCaption);
 
     // The start prompt, for an episode that can be started.
     if (canStart != 0) {
@@ -717,7 +717,7 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
         }
         ClearPadSelectFlags(PAD_SELECT_MENU);
         self->vt->hide(self);
-        g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+        g_locationCaption.vt->hide(&g_locationCaption);
     }
     self->open = open;
 }
@@ -738,7 +738,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     PalCaptionLayout layout;
     Rgba color;
 
-    if (self->hideout && self->wideText[0] != 0) {
+    if (self->hideout && self->text[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->color;
         FadeColorAlpha(&boxColor, self->blend);
@@ -768,7 +768,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         f32 factor = (1.0f - pulse) * 0.9f + pulse;
         f32 scale = self->scale * factor;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader(self->wideText, self->font, 0);
+        PalTextReader reader(self->text, self->font, 0);
         layout.Draw(&reader, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
@@ -832,7 +832,7 @@ void InitMovieSelector(MovieSelector* self)
     self->font = titleFont;
     self->color.word = TEXT_COLOR_TRANSLUCENT;
     height = (f32)titleFont->height * titleFont->sy + height;
-    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
+    Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
     width = cellFont->Width('_') * MOVIE_GRID_SIDE + width;
     height += (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
@@ -983,7 +983,7 @@ void DrawMovieSelector(MovieSelector* self)
     textLayout->Draw(&reader, 0, &g_gsPacketWriter);
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
-    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
+    Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
@@ -993,8 +993,8 @@ void DrawMovieSelector(MovieSelector* self)
     f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
     layout.w = 0;
     layout.h = 0;
+    textLayout->horizontalAlign = TEXT_ALIGN_CENTER;
     textLayout->verticalAlign = TEXT_ALIGN_CENTER;
-    textLayout->verticalPlacement = TEXT_ALIGN_CENTER;
     for (s32 row = 0; row < MOVIE_GRID_SIDE; row++) {
         f32 y = firstRowY + (f32)row * rowPitch;
         for (s32 column = 0; column < MOVIE_GRID_SIDE; column++) {
@@ -1058,7 +1058,7 @@ void DrawMovieSelector(MovieSelector* self)
     // down, starting under the title; each letter is centered on its cell.
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
-    Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
+    Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
@@ -1164,6 +1164,6 @@ f32 g_hideoutChoiceUnusedFloat2 = 2.0f;
 f32 g_hideoutChoiceUnusedFloat3 = 0.0f;
 f32 g_hideoutChoiceUnusedFloat4 = 0.1f;
 f32 g_hideoutChoiceUnusedFloat5 = 0.0f;
-BuiltFrameStyle g_hideoutCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
+BuiltFrameStyle g_hideoutCaptionFrame(FRAME_BOX_OUTLINED, 2, 1, 0.3f);
 f32 g_hideoutCaptionUnusedFloat = 0.5f;
-BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its color
+BuiltFrameStyle g_movieSelectorFrame(FRAME_BOX_OUTLINED, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its color

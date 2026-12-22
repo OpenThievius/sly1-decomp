@@ -864,7 +864,7 @@ void ResumeAtSavedLevel(void)
                     StopAnimationPlayer(player);
                 }
             }
-            g_elementStack.resumeState = ELEMENT_STACK_NO_RESUME;
+            g_elementStack.resumeState = ELEMENT_STACK_NONE;
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         }
     }

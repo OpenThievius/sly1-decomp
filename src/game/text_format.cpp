@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The text formatter (ParseFormatSpec to FormatToStringBounded, its digits g_hexDigits, its jump
-// tables and strings), the string functions, the recursive lock and the render thread.
+// Formatted text (a printf of our own), the string functions, the recursive lock and the render thread.
 #include "common.h"
 #include "output_buffer.h"
+#include "glyph_char.h"
 #include "semaphore_params.h"
 #include "thread_params.h"
 #include "functions/heap.h"
@@ -25,54 +25,57 @@
 #include "varargs.h"
 #include "libc.h"
 
-// An output buffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
+// The file handle of an output buffer that goes to the debug output.
 #define OUTPUT_BUFFER_NO_FILE -1
 
 // Whether the character is an upper-case letter.
 static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
 
-// The character with an upper-case letter turned into lower case.
 static inline s32 ToLowerChar(s32 ch) { return IsUpperChar(ch) ? ch + CHAR_CASE_OFFSET : ch; }
 
-// The steps of ParseFormatSpec's state machine, in the order a conversion is written.
+// Turns a string into upper case in place.
+#ifdef VERSION_EU
+#define UppercaseText(text) UppercaseByteString(text)
+#else
+#define UppercaseText(text) UppercaseString(text)
+#endif
+
+// The parts of a conversion, in the order they are written.
 enum FormatParseState {
-    FORMAT_PARSE_PERCENT,       // the '%'
-    FORMAT_PARSE_FLAGS,         // - + space # 0
-    FORMAT_PARSE_WIDTH,         // the width and an optional '.'
-    FORMAT_PARSE_PRECISION,     // the precision after the '.'
-    FORMAT_PARSE_LENGTH,        // h, l, ll, L, q, v, V, m, M
-    FORMAT_PARSE_CONVERSION,    // the conversion letter
-    FORMAT_PARSE_DONE,
+    FORMAT_PARSE_PERCENT,
+    FORMAT_PARSE_FLAGS,
+    FORMAT_PARSE_WIDTH,
+    FORMAT_PARSE_PRECISION,
+    FORMAT_PARSE_LENGTH,
+    FORMAT_PARSE_CONVERSION,
+    FORMAT_PARSE_DONE
 };
 
-// FormatSpec::length: the size of an integer argument.
+// The size of an integer argument.
 enum FormatLength {
-    FORMAT_LENGTH_INT,      // 32 bits (no modifier)
-    FORMAT_LENGTH_SHORT,    // 16 bits (h)
-    FORMAT_LENGTH_LONG,     // 64 bits (l, ll, L, q)
+    FORMAT_LENGTH_INT,
+    FORMAT_LENGTH_SHORT,    // h
+    FORMAT_LENGTH_LONG      // l, ll, L, q: 64 bits
 };
 
-// A conversion of the formatter (FormatToOutputBuffer): ParseFormatSpec parses it from a '%' on, and
-// FormatConversionArg hands it to the writer of its kind (FormatStringArg strings, FormatIntegerArg
-// integers, FormatFloatArg floats).
+// A conversion of a format string: "%-+ #0width.precision", the argument's size and the letter.
 struct FormatSpec {
-    s32 left;       // '-'
-    s32 plus;       // '+'
-    s32 space;      // ' '
-    s32 alt;        // '#'
-    s32 zero;       // '0'
-    s32 noprec;     // the precision given as zero
+    s32 leftAlign;          // '-'
+    s32 plus;               // '+'
+    s32 space;              // ' '
+    s32 alternate;          // '#'
+    s32 zeroPad;            // '0'
+    s32 zeroPrecision;      // the precision was given as 0
     s32 width;
-    s32 prec;
-    s32 length;     // 1 'h', 2 'l' or 'L'
-    s32 vectorCount; // a vector's count (3, or 4 for an upper-case letter)
-    s32 matrixRows; // a matrix's rows ('v' for one)
-    u8 conv;        // the conversion letter, in lower case
-    s32 upper;      // the letter was upper case
+    s32 precision;
+    s32 length;             // a FormatLength
+    s32 vectorCount;        // the floats of a vector (v 3, V 4) or of a matrix's row, 0 for a lone number
+    s32 matrixRows;         // the rows of a matrix (m 3, M 4), 1 for a vector
+    u8 conversion;          // the letter, in lower case
+    s32 upper;              // the letter was in upper case
 };
 
-// Writes count copies of ch to the buffer, stopping early when one is not taken (FormatStringArg's
-// padding).
+// Writes a character count times, or until the sink is full.
 static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
 {
     u8 buf = ch;
@@ -83,35 +86,25 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
     }
 }
 
-u8 g_renderThreadStack[0x20000] __attribute__((aligned(16)));
+#define RENDER_THREAD_STACK_SIZE 0x20000
+u8 g_renderThreadStack[RENDER_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
-// A character as the formatter and the string functions read it: PAL reads it as an unsigned byte.
-#ifdef VERSION_EU
-typedef u8 FormatChar;
-#else
-typedef s8 FormatChar;
-#endif
+s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va);
+s32 ParseSignedDecimal(GlyphChar* text, s32* out);
+s32 GetConversionRadix(GlyphChar conversion);
 
-s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va);
-s32 ParseSignedDecimal(FormatChar* text, s32* out);
-s32 GetConversionRadix(FormatChar conv);
-
-// The file's globals.
 u8 g_hexDigits[] = "0123456789abcdef";
-ThreadIds g_mainAndRenderThreads = { 0, 0 };
-s32 g_backgroundJobThread[] = { 0 };
-s32 g_movieDecodeThread = 0;
+ThreadIds g_threadIds = { 0, 0, 0, 0 };
 
-// Takes the next int argument of the format's argument list, whose slots are 8 bytes.
-static inline s32 TakeIntArg(s32** va)
+// Takes an argument from a list, where each has a slot of 8 bytes.
+static inline u8* TakeArgSlot(u8** va)
 {
-    s32* arg = *va;
-    *va = arg + 2;
-    return *arg;
+    u8* slot = *va;
+    *va = slot + 8;
+    return slot;
 }
 
-// Appends count copies of ch to the sink one at a time through scratch, stopping when the sink
-// takes no more.
+// Writes a character count times, or until the sink is full, by way of a buffer.
 static inline void AppendRepeated(OutputBuffer* sink, char* scratch, char ch, s32 count)
 {
     scratch[0] = ch;
@@ -122,19 +115,8 @@ static inline void AppendRepeated(OutputBuffer* sink, char* scratch, char ch, s3
     }
 }
 
-// Takes the next 8-byte slot of the format's argument list and gives its address.
-static inline u8* TakeArgSlot(u8** va)
-{
-    u8* slot = *va;
-    *va = slot + 8;
-    return slot;
-}
-
-// Reads an optional minus sign and decimal digits from text into *out and gives how many characters
-// were read (a width or precision of a conversion).
-#ifdef VERSION_EU
-// PAL reads the characters as unsigned bytes.
-s32 ParseSignedDecimal(FormatChar* text, s32* out)
+// Reads a decimal number with an optional minus sign and returns the number of characters read.
+s32 ParseSignedDecimal(GlyphChar* text, s32* out)
 {
     s32 sign = 1;
     s32 value = 0;
@@ -147,50 +129,21 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out)
         text++;
         count = 1;
     }
-    if ('0' <= *text && *text <= '9') {
-        do {
-            value = value * 10 + (*text - '0');
-            text++;
-            count++;
-        } while ('0' <= *text && *text <= '9');
-    }
-    *out = value * sign;
-    return count;
-}
-#else
-s32 ParseSignedDecimal(FormatChar* text, s32* out)
-{
-    s32 sign = 1;
-    s32 value = 0;
-    s32 count = 0;
-
-    if (*text == '-') {
-        sign = -1;
-    }
-    if (sign == -1) {
+    while ('0' <= *text && *text <= '9') {
+        value = value * 10 + (*text - '0');
         text++;
-        count = 1;
-    }
-    u8 ch = *text;
-    while ('0' <= ch && ch <= '9') {
-        value = value * 10 + ((s8)ch - '0');
-        text++;
-        ch = *text;
         count++;
     }
     *out = value * sign;
     return count;
 }
-#endif
 
-// Parses the format conversion starting at the '%' into spec and returns how many characters it
-// used. A small state machine reads the flags (- + space # 0), width and precision (a number or *
-// from the arguments), the length modifier (including vector and matrix counts) and the conversion
-// letter, whose upper case sets the upper flag.
-s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
+// Parses a conversion of a format string, from its '%' on, and returns the number of characters read.
+// A width or precision of '*' is taken from the arguments.
+s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va)
 {
     s32 state = FORMAT_PARSE_PERCENT;
-    FormatChar* p = at;
+    GlyphChar* p = at;
     s32 next;
 
     FillMemory(spec, 0, sizeof(FormatSpec));
@@ -199,16 +152,15 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
             s32 advance = 0;
             next = state;
             switch (state) {
-            // The '%' (a "%%" is complete at once)
             case FORMAT_PARSE_PERCENT: {
-                FormatChar percent = *p;
+                GlyphChar percent = *p;
                 if (percent != '%') {
                     next = FORMAT_PARSE_DONE;
                 } else {
-                    FormatChar following = p[1];
+                    GlyphChar following = p[1];
                     next = FORMAT_PARSE_FLAGS;
                     if (following == percent) {
-                        spec->conv = following;
+                        spec->conversion = following;
                         next = FORMAT_PARSE_DONE;
                         advance = 2;
                     } else {
@@ -217,11 +169,10 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                 }
                 break;
             }
-            // The flags: - + space # 0
             case FORMAT_PARSE_FLAGS:
                 switch (*p) {
                 case '-':
-                    spec->left = 1;
+                    spec->leftAlign = 1;
                     advance = 1;
                     break;
                 case '+':
@@ -233,11 +184,11 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                     advance = 1;
                     break;
                 case '#':
-                    spec->alt = 1;
+                    spec->alternate = 1;
                     advance = 1;
                     break;
                 case '0':
-                    spec->zero = 1;
+                    spec->zeroPad = 1;
                     advance = 1;
                     break;
                 default:
@@ -245,14 +196,12 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                     break;
                 }
                 break;
-            // The width (a number, or '*' from the arguments, negative meaning left-aligned),
-            // and a '.' that announces a precision
             case FORMAT_PARSE_WIDTH:
                 if (*p == '*') {
-                    s32 width = TakeIntArg(va);
+                    s32 width = *(s32*)TakeArgSlot(va);
                     spec->width = width;
                     if (width < 0) {
-                        spec->left = 1;
+                        spec->leftAlign = 1;
                         spec->width = abs(width);
                     }
                     advance = 1;
@@ -266,20 +215,17 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                     next = FORMAT_PARSE_LENGTH;
                 }
                 break;
-            // The precision; an explicit 0 is remembered as noprec
             case FORMAT_PARSE_PRECISION:
                 if (*p == '*') {
-                    s32 precision = TakeIntArg(va);
+                    s32 precision = *(s32*)TakeArgSlot(va);
                     advance = 1;
-                    spec->prec = (precision < 0) ? -precision : precision;
+                    spec->precision = (precision < 0) ? -precision : precision;
                 } else {
-                    advance = ParseSignedDecimal(p, &spec->prec);
+                    advance = ParseSignedDecimal(p, &spec->precision);
                 }
-                spec->noprec = spec->prec == 0;
+                spec->zeroPrecision = spec->precision == 0;
                 next = FORMAT_PARSE_LENGTH;
                 break;
-            // The length: h is 16 bits, l, ll, L and q are 64; v and V a vector of 3 or 4 floats,
-            // m and M a 3 by 3 or 4 by 4 matrix
             case FORMAT_PARSE_LENGTH: {
                 switch (*p) {
                 case 'h':
@@ -292,7 +238,7 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                         spec->length = FORMAT_LENGTH_LONG;
                         break;
                     }
-                    // "ll": fall through to take the second 'l' too
+                    // fall through
                 case 'L':
                 case 'q':
                     spec->length = FORMAT_LENGTH_LONG;
@@ -302,7 +248,6 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                 case 'V':
                 case 'm':
                 case 'v': {
-                    // Upper case is the 4-wide form; a vector is a matrix of one row
                     s32 count = 3;
                     s32 rows = 1;
                     if (IsUpperChar(*p)) {
@@ -322,11 +267,10 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                 next = FORMAT_PARSE_CONVERSION;
                 break;
             }
-            // The conversion letter, lower-cased, an upper-case one setting the upper flag
             case FORMAT_PARSE_CONVERSION:
                 if (*p != '%') {
                     spec->upper = IsUpperChar(*p);
-                    spec->conv = ToLowerChar(*p);
+                    spec->conversion = ToLowerChar(*p);
                 }
                 advance = 1;
                 next = FORMAT_PARSE_DONE;
@@ -344,8 +288,7 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
     return p - at;
 }
 
-// Writes a %s argument: "(null)" for a null pointer, truncated to the precision, padded to the
-// width on the left (zeros if the zero flag is set) or on the right.
+// Writes a %s argument, cut to the precision and padded to the width.
 void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
 {
     u8 padChar;
@@ -356,15 +299,15 @@ void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
     s32 trailing = 0;
     s32 length = GetStringLength(str);
     s32 leading = 0;
-    if (spec->prec != 0 && spec->prec < length) {
-        length = spec->prec;
-    } else if (spec->noprec != 0) {
+    if (spec->precision && spec->precision < length) {
+        length = spec->precision;
+    } else if (spec->zeroPrecision) {
         length = 0;
     }
     if (length < spec->width) {
-        padChar = (spec->zero != 0) ? '0' : ' ';
+        padChar = spec->zeroPad ? '0' : ' ';
         s32 padding = spec->width - length;
-        if (spec->left != 0) {
+        if (spec->leftAlign) {
             trailing = padding;
         } else {
             leading = padding;
@@ -375,13 +318,11 @@ void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
     PadOutputBuffer(sink, ' ', trailing);
 }
 
-// Prepares an integer argument for printing as an unsigned number: for the short length it
-// zero-extends the low 16 bits, and for d and i of the three lengths (16, 32, 64 bits) it negates a
-// negative value in place. Gives 1 if it was negative.
+// Turns an integer argument into its magnitude in 64 bits, as the conversion and the size say, and
+// returns whether it was negative.
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
 {
     s32 negative = 0;
-    // Widen the argument to 64 bits: a short's low 16 bits, an int's high word cleared
     if (spec->length != FORMAT_LENGTH_SHORT) {
         if (spec->length < FORMAT_LENGTH_LONG) {
             if (spec->length == FORMAT_LENGTH_INT) {
@@ -391,8 +332,7 @@ s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
     } else {
         *(u64*)arg = *(u16*)arg;
     }
-    // Signed conversions print the magnitude
-    if (spec->conv == 'd' || spec->conv == 'i') {
+    if (spec->conversion == 'd' || spec->conversion == 'i') {
         switch (spec->length) {
         case FORMAT_LENGTH_INT:
             if (*(s32*)arg < 0) {
@@ -417,11 +357,9 @@ s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
     return negative;
 }
 
-// Gives the radix a format conversion letter stands for: 2 for b or B, 8 for o, 16 for x, and 10
-// for d, i, u and anything else.
-s32 GetConversionRadix(FormatChar conv)
+s32 GetConversionRadix(GlyphChar conversion)
 {
-    switch (conv) {
+    switch (conversion) {
     case 'd':
     case 'i':
     case 'u':
@@ -437,18 +375,16 @@ s32 GetConversionRadix(FormatChar conv)
     return 10;
 }
 
-// Writes value in the given radix into buf, most significant digit first, and gives the digit
-// count. The digits are produced from the end of the buffer backwards and then moved to the front.
+// Writes a number's digits in a radix to buf, which holds capacity of them, and returns how many.
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg)
 {
     u64 radix = radixArg;
-    u8* first = buf + capacity;
-    u8* end = first;
+    u8* end = buf + capacity;
+    u8* first = end;
     u64 rest = value;
     do {
         s64 digit = RemainderUnsigned64(rest, radix);
-        first--;
-        *first = g_hexDigits[(s32)digit];
+        *--first = g_hexDigits[(s32)digit];
         rest = DivideUnsigned64(rest, radix);
     } while (rest != 0 && first >= buf);
     s32 count = end - first;
@@ -458,9 +394,8 @@ s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg)
     return count;
 }
 
-// Writes one integer conversion into the sink, honoring the spec: sign (d, i), the alternate
-// prefix (0b, 0, 0x), precision as minimum digits, width with left, zero or space padding, upper
-// case, and the case of a zero value with an explicit precision of zero printing nothing.
+// Writes an integer: padding, the sign or the alternate form's prefix, zeros up to the precision, the
+// digits.
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 {
     char digits[80];
@@ -470,20 +405,19 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     s32 prefixLength;
     s32 digitCount;
 
-    // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
-    if (spec->noprec != 0 || spec->prec != 0) {
-        spec->zero = 0;
+    // A precision takes the place of zero padding; with one of 0, zero has no digits
+    if (spec->zeroPrecision || spec->precision) {
+        spec->zeroPad = 0;
     }
-    if (spec->noprec != 0 && value == 0) {
+    if (spec->zeroPrecision && value == 0) {
         prefixLength = 0;
         zeros = 0;
         digitCount = 0;
     } else {
-        // The sign or the alternate prefix, then the digits; zeros make up the precision
         s32 negative = ExtractIntegerSign(spec, &value);
-        zeros = spec->prec;
+        zeros = spec->precision;
         prefix[0] = 0;
-        switch (spec->conv) {
+        switch (spec->conversion) {
         case 'd':
         case 'i':
             if (negative) {
@@ -496,54 +430,44 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
             zeros -= GetStringLength(prefix);
             break;
         case 'b':
-            if (spec->alt) {
+            if (spec->alternate) {
                 strcpy(prefix, "0b");
             }
             break;
         case 'o':
-            if (spec->alt) {
+            if (spec->alternate) {
                 strcpy(prefix, "0");
             }
             break;
         case 'x':
-            if (spec->alt) {
+            if (spec->alternate) {
                 strcpy(prefix, "0x");
             }
             break;
         }
         prefixLength = GetStringLength(prefix);
-        // At most 64 digits, a u64 in binary
-        digitCount = WriteIntegerDigits((u8*)digits, 64, value, GetConversionRadix(spec->conv));
+        digitCount = WriteIntegerDigits((u8*)digits, 64, value, GetConversionRadix(spec->conversion));
         zeros -= digitCount;
         zeros = zeros >= 0 ? zeros : 0;
     }
     digits[digitCount] = 0;
     if (spec->upper) {
-#ifdef VERSION_EU
-        UppercaseByteString(prefix);
-        UppercaseByteString(digits);
-#else
-        UppercaseString(prefix);
-        UppercaseString(digits);
-#endif
+        UppercaseText(prefix);
+        UppercaseText(digits);
     }
-    // Pad to the width: spaces before or after, or zeros between the prefix and the digits
     s32 total = prefixLength + zeros + digitCount;
     s32 leading = 0;
     s32 trailing = 0;
     if (total < spec->width) {
         s32 padding = spec->width - total;
-        if (spec->left) {
+        if (spec->leftAlign) {
             trailing = padding;
-        } else if (spec->zero == 0) {
-            leading = padding;
-        } else if (digitCount != 0) {
+        } else if (spec->zeroPad && digitCount != 0) {
             zeros += padding;
         } else {
             leading = padding;
         }
     }
-    // Spaces, prefix, zeros, digits, spaces
     AppendRepeated(sink, padScratch, ' ', leading);
     AppendToOutputBuffer(sink, prefix, prefixLength);
     AppendRepeated(sink, padScratch, '0', zeros);
@@ -551,76 +475,70 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     AppendRepeated(sink, padScratch, ' ', trailing);
 }
 
-// Gives the decimal exponent of value, the floor of its base 10 logarithm; 0 for a value that is not
-// positive.
+// The power of ten of a number's first digit; 0 for a number that is not positive.
 s32 GetDecimalExponent(double value)
 {
     s32 exponent;
-    if (CompareDoubles(value, 0.0) > 0) {
-        double logarithm = ConvertFloatToDouble(LogarithmBase10(ConvertDoubleToFloat(value)));
-        // The conversion truncates toward zero; a negative fraction rounds down one more
+    if (value > 0.0) {
+        double logarithm = LogarithmBase10(value);
+        // The conversion truncates: round a negative logarithm down
         exponent = ConvertDoubleToS32(logarithm);
-        if (CompareDoubles(logarithm, 0.0) < 0
-            && CompareDoubles(logarithm, ConvertS32ToDouble(exponent)) != 0)
+        if (logarithm < 0.0 && logarithm != exponent) {
             exponent--;
+        }
     } else {
         exponent = 0;
     }
     return exponent;
 }
 
-// Gives the character of value's decimal digit at the given place (the power of ten it counts),
-// valueExponent being value's decimal exponent: '0' outside the 15 places that follow the first
-// digit, else value scaled by 10^-place, truncated, modulo 10.
-FormatChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
+// The digit of a number at a place (a power of ten); '0' beyond the 15 digits a double has. valueExponent
+// is the place of its first digit.
+GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
 {
     s32 digit;
     if (valueExponent < place || valueExponent - 15 >= place) {
         digit = 0;
     } else {
-        double scaled = TruncateDouble(MultiplyDoubles(value, ConvertFloatToDouble(Power(10.0f, (f32)(-place)))));
-        // scaled - floor(scaled / 10) * 10
-        double tens = MultiplyDoubles(TruncateDouble(MultiplyDoubles(scaled, 0.1)), 10.0);
-        digit = ConvertDoubleToS32(SubtractDoubles(scaled, tens));
+        double scaled = TruncateDouble(value * Power(10.0f, (f32)(-place)));
+        digit = ConvertDoubleToS32(scaled - TruncateDouble(scaled * 0.1) * 10.0);
     }
     return g_hexDigits[digit];
 }
 
-// A double's exponent bits (all set for infinity and NaN) and its mantissa bits (nonzero for NaN).
+// The parts of a double's bits. The exponent's are all set for infinity and for NaN, which has a mantissa.
 #define DOUBLE_EXPONENT_MASK 0x7FF0000000000000UL
 #define DOUBLE_MANTISSA_MASK 0x000FFFFFFFFFFFFFUL
 
-// Writes the digits of a float conversion (e, f or g, per spec) into buf, rounding by adding half a
-// unit of the last digit, and returns the length. Gives "(nan)" or "(inf)" for those values. For g
-// it picks exponent form when the exponent is below -4 or at least the precision and strips
-// trailing zeros.
+// Writes the digits of a positive number to buf in the form the conversion asks for (e, f or g), rounded
+// to the precision, and returns their count. The g form uses an exponent below 1e-4 or past the
+// precision, and drops trailing zeros. The capacity is not checked.
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
 {
     DoubleBits bits;
     bits.d = value;
-    // Infinity and NaN
     if ((bits.u & DOUBLE_EXPONENT_MASK) == DOUBLE_EXPONENT_MASK) {
-        const char* name = (bits.u & DOUBLE_MANTISSA_MASK) ? "(nan)" : "(inf)";
-        CopyString(buf, name);
+        CopyString(buf, (bits.u & DOUBLE_MANTISSA_MASK) ? "(nan)" : "(inf)");
         return GetStringLength(buf);
     }
     char* out = buf;
-    // Exponent form for e, and for g when the exponent is out of the precision's range
     s32 exponent = GetDecimalExponent(value);
-    s32 exponentForm = spec->conv == 'e';
-    if (spec->conv == 'g' && (exponent < -4 || exponent >= spec->prec)) {
+    s32 exponentForm = spec->conversion == 'e';
+    if (spec->conversion == 'g' && (exponent < -4 || exponent >= spec->precision)) {
         exponentForm = 1;
-        spec->prec--;
+        spec->precision--;
     }
-    s32 firstPlace = 0;
-    if (exponentForm) firstPlace = exponent;
-    // Round by half a unit of the last digit kept, which may carry the exponent up
-    f32 lastUnit = Power(10.0f, (f32)(firstPlace - spec->prec));
-    double rounded = AddDoubles(value, MultiplyDoubles(ConvertFloatToDouble(lastUnit), 0.5));
+    s32 firstPlace = exponentForm ? exponent : 0;
+    // Rounding up may add a digit
+    f32 lastUnit = Power(10.0f, (f32)(firstPlace - spec->precision));
+    double rounded = value + lastUnit * 0.5;
     s32 roundedExponent = GetDecimalExponent(rounded);
-    if (exponent < GetDecimalExponent(rounded)) exponent = roundedExponent;
-    s32 count, place;
-    // The digits before the point: one in exponent form, else the integer part
+    if (exponent < GetDecimalExponent(rounded)) {
+        exponent = roundedExponent;
+    }
+    s32 count;
+    s32 place;
+    // The digits before the point
     if (exponentForm) {
         count = 1;
         place = exponent;
@@ -634,25 +552,22 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     while (count-- > 0) {
         *out++ = GetDecimalDigit(rounded, exponent, place--);
     }
-    // The point and the precision's digits (g strips trailing zeros and a bare point)
-    if (spec->noprec == 0) {
+    if (!spec->zeroPrecision) {
         *out++ = '.';
-        count = spec->prec;
+        count = spec->precision;
         while (count-- > 0) {
             *out++ = GetDecimalDigit(rounded, exponent, place--);
         }
-        if (spec->conv == 'g' && buf < out) {
-#ifdef VERSION_EU
-            // PAL reads the trailing '0' and '.' as unsigned bytes
-            while (buf < out && ((u8*)out)[-1] == '0') out--;
-            if (buf < out && ((u8*)out)[-1] == '.') out--;
-#else
-            while (buf < out && out[-1] == '0') out--;
-            if (buf < out && out[-1] == '.') out--;
-#endif
+        if (spec->conversion == 'g' && buf < out) {
+            while (buf < out && ((GlyphChar*)out)[-1] == '0') {
+                out--;
+            }
+            if (buf < out && ((GlyphChar*)out)[-1] == '.') {
+                out--;
+            }
         }
     }
-    // The exponent: e, its sign and three digits
+    // The exponent, in three digits
     if (exponentForm) {
         *out++ = 'e';
         if (exponent < 0) {
@@ -670,49 +585,49 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     return out - buf;
 }
 
-// Writes one floating-point conversion into the sink: default precision 6 (1 for g without one),
-// the sign (- + or space), the digits from FormatFloatDigits, then padding to the width with spaces
-// or zeros, or to the right when left-aligned.
+// Writes a number: padding, its sign, zeros up to the width, its digits.
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
 {
     char digits[448];
     char sign[16];
     char padScratch[16];
     s32 zeros = 0;
-    // The default precision, 6 (1 for g with an explicit 0)
-    if (spec->prec == 0 && spec->noprec == 0) {
-        spec->prec = 6;
-    } else if (spec->noprec != 0 && spec->conv == 'g') {
-        spec->prec = 1;
+    if (spec->precision == 0 && !spec->zeroPrecision) {
+        spec->precision = 6;
+    } else if (spec->zeroPrecision && spec->conversion == 'g') {
+        spec->precision = 1;
     }
-    // The sign, then the digits
     s32 negative = value < 0.0;
-    if (negative) value = -value;
+    if (negative) {
+        value = -value;
+    }
     sign[0] = 0;
-    if (negative) strcpy(sign, "-");
-    else if (spec->plus) strcpy(sign, "+");
-    else if (spec->space) strcpy(sign, " ");
+    if (negative) {
+        strcpy(sign, "-");
+    } else if (spec->plus) {
+        strcpy(sign, "+");
+    } else if (spec->space) {
+        strcpy(sign, " ");
+    }
     s32 signLength = GetStringLength(sign);
-    // (The capacity, 437, is passed but FormatFloatDigits does not check it.)
     s32 digitCount = FormatFloatDigits(digits, 437, spec, value);
     digits[digitCount] = 0;
-#ifdef VERSION_EU
-    if (spec->upper) UppercaseByteString(digits);
-#else
-    if (spec->upper) UppercaseString(digits);
-#endif
-    // Pad to the width: spaces before or after, or zeros after the sign
-    s32 width = spec->width;
+    if (spec->upper) {
+        UppercaseText(digits);
+    }
     s32 total = signLength + digitCount;
     s32 leading = 0;
     s32 trailing = 0;
-    if (total < width) {
-        s32 padding = width - total;
-        if (spec->left) trailing = padding;
-        else if (spec->zero && digitCount != 0) zeros = padding;
-        else leading = padding;
+    if (total < spec->width) {
+        s32 padding = spec->width - total;
+        if (spec->leftAlign) {
+            trailing = padding;
+        } else if (spec->zeroPad && digitCount != 0) {
+            zeros = padding;
+        } else {
+            leading = padding;
+        }
     }
-    // Spaces, sign, zeros, digits, spaces
     AppendRepeated(sink, padScratch, ' ', leading);
     AppendToOutputBuffer(sink, sign, signLength);
     AppendRepeated(sink, padScratch, '0', zeros);
@@ -720,35 +635,30 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     AppendRepeated(sink, padScratch, ' ', trailing);
 }
 
-// Writes one parsed conversion of a printf-style format: %% and %c directly, %s via
-// FormatStringArg, %p as hex with precision 8, b d i o u x via FormatIntegerArg, e f g via
-// FormatFloatArg (vectors and matrices as braces, one row per line, where vectorCount is set), %n
-// stores the count, an unknown conversion is copied as text. Arguments are 8-byte slots.
-void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength)
+// Writes a conversion, taking its argument from the list; one the formatter does not know is copied as it
+// was written. A vector or a matrix is a pointer to floats, written as rows in braces.
+void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion,
+                         s32 conversionLength)
 {
     u64 integer;
-    switch (spec->conv) {
+    switch (spec->conversion) {
     case '%':
-        AppendToOutputBuffer(sink, (void*)&spec->conv, 1);
+        AppendToOutputBuffer(sink, &spec->conversion, 1);
         return;
     case 'c': {
-        signed char scratch[16];
-        s32 ch = *(FormatChar*)TakeArgSlot(va);
-        scratch[0] = ch;
-        AppendToOutputBuffer(sink, (void*)scratch, 1);
+        GlyphChar ch = *(GlyphChar*)TakeArgSlot(va);
+        AppendToOutputBuffer(sink, &ch, 1);
         return;
     }
     case 's':
         FormatStringArg(spec, sink, *(const char**)TakeArgSlot(va));
         return;
-    // A pointer prints as 8 hex digits
     case 'p':
-        spec->prec = 8;
-        spec->conv = 'x';
+        spec->precision = 8;
+        spec->conversion = 'x';
         spec->length = FORMAT_LENGTH_INT;
         // fall through
     case 'b': case 'd': case 'i': case 'o': case 'u': case 'x':
-        // A short is read as its whole 32-bit slot; ExtractIntegerSign narrows it
         switch (spec->length) {
         case FORMAT_LENGTH_INT:
         case FORMAT_LENGTH_SHORT:
@@ -761,15 +671,13 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
         FormatIntegerArg(spec, sink, integer);
         return;
     case 'e': case 'f': case 'g':
-        // A vector or matrix: a pointer to floats, printed as rows in braces
-        if (spec->vectorCount != 0) {
+        if (spec->vectorCount) {
             const char* newline = "\n";
-            u8* slot = TakeArgSlot(va);
             const char* rowSeparator = ",\n";
             const char* rowOpen = "{ ";
             const char* separator = ", ";
             const char* rowClose = " }";
-            f32* element = *(f32**)slot;
+            f32* element = *(f32**)TakeArgSlot(va);
             if (spec->matrixRows >= 2) {
                 AppendToOutputBuffer(sink, (void*)newline, GetStringLength(newline));
             }
@@ -782,7 +690,7 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
                     if (column != 0) {
                         AppendToOutputBuffer(sink, (void*)separator, GetStringLength(separator));
                     }
-                    FormatFloatArg(spec, sink, ConvertFloatToDouble(*element++));
+                    FormatFloatArg(spec, sink, *element++);
                 }
                 AppendToOutputBuffer(sink, (void*)rowClose, GetStringLength(rowClose));
             }
@@ -790,11 +698,10 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
                 AppendToOutputBuffer(sink, (void*)newline, GetStringLength(newline));
             }
         } else {
-            u8* slot = TakeArgSlot(va);
-            FormatFloatArg(spec, sink, *(double*)slot);
+            FormatFloatArg(spec, sink, *(double*)TakeArgSlot(va));
         }
         return;
-    // Stores the count of characters written so far
+    // Stores the number of characters written so far
     case 'n':
         switch (spec->length) {
         case FORMAT_LENGTH_INT:
@@ -817,18 +724,14 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
     }
 }
 
-// The core of the formatted output: copies the plain text between conversions to the sink and
-// handles each '%' conversion with ParseFormatSpec and FormatConversionArg, stopping if the sink
-// fills; then flushes the sink and gives back the character count.
+// Writes a format string and its arguments to the sink, and returns the number of characters written.
 s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
 {
     FormatSpec spec;
-    void* va = args;
     const char* cursor = fmt;
 
-    if (*(const FormatChar*)cursor != 0) {
+    if (*(const GlyphChar*)cursor != 0) {
         do {
-            // Copy the text up to the next '%' (or the end), then format that conversion
             char* percent = FindCharInString(cursor, '%');
             s32 textLength = percent - cursor;
             if (!percent) {
@@ -841,32 +744,31 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
                 }
                 cursor = percent;
             }
-            if (*(const FormatChar*)cursor == '%') {
-                s32 specLength = ParseFormatSpec((FormatChar*)cursor, &spec, (s32**)&va);
-                FormatConversionArg(&spec, sink, (u8**)&va, cursor, specLength);
+            if (*(const GlyphChar*)cursor == '%') {
+                s32 specLength = ParseFormatSpec((GlyphChar*)cursor, &spec, (u8**)&args);
+                FormatConversionArg(&spec, sink, (u8**)&args, cursor, specLength);
                 cursor += specLength;
             }
-        } while (*(const FormatChar*)cursor != 0);
+        } while (*(const GlyphChar*)cursor != 0);
     }
     FlushOutputBuffer(sink);
     return sink->count;
 }
 
-// Formats to the debug print (an output buffer with no file) and gives the character count.
+// Prints a format string to the debug output, and returns the number of characters printed.
 s32 PrintFormattedVa(const char* fmt, void* ap)
 {
     OutputBuffer storage(OUTPUT_BUFFER_NO_FILE);
     return FormatToOutputBuffer(&storage, fmt, ap);
 }
 
-// Prints with the arguments after fmt, through PrintFormattedVa.
 extern "C" s32 PrintFormatted(const char* fmt, ...)
 {
     void* ap = VA_START(fmt);
     return PrintFormattedVa(fmt, ap);
 }
 
-// Formats into dst (unbounded), terminates it and gives the length.
+// Formats into a string with no limit, and returns its length.
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap)
 {
     OutputBuffer storage((u8*)dst, 0);
@@ -876,15 +778,14 @@ s32 FormatToStringVa(char* dst, const char* fmt, void* ap)
     return length;
 }
 
-// Formats the arguments after fmt into dst, through FormatToStringVa.
 s32 FormatToString(char* dst, const char* fmt, ...)
 {
     void* ap = VA_START(fmt);
     return FormatToStringVa(dst, fmt, ap);
 }
 
-// Formats into dst at most cap bytes long, always terminated. Gives the length, or -1 when the
-// output did not fit.
+// Formats into a string that holds cap bytes, and returns its length, or -1 when it did not fit and was cut
+// off.
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
 {
     OutputBuffer storage((u8*)dst, cap);
@@ -898,17 +799,22 @@ s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
     return length;
 }
 
-// Formats the arguments after fmt into dst, at most cap bytes, through FormatToStringBoundedVa.
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
 {
     void* ap = VA_START(fmt);
     return FormatToStringBoundedVa(dst, cap, fmt, ap);
 }
 
-// The length of a zero-terminated string (strlen).
-extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }
+extern "C" s32 GetStringLength(const char* s)
+{
+    s32 length = 0;
+    while (*(const GlyphChar*)s) {
+        s++;
+        length++;
+    }
+    return length;
+}
 
-// Copies src, including its terminator, to dst and gives dst.
 void* CopyString(void* dst, const char* src)
 {
     s32 length = GetStringLength(src);
@@ -916,7 +822,6 @@ void* CopyString(void* dst, const char* src)
     return dst;
 }
 
-// Appends src to dst, including its terminator, and gives dst.
 void* AppendString(char* dst, const char* src)
 {
     s32 dstLength = GetStringLength(dst);
@@ -925,11 +830,11 @@ void* AppendString(char* dst, const char* src)
     return dst;
 }
 
-// Gives the first place ch occurs in s, or null.
+// The first place a character is in a string, or NULL.
 char* FindCharInString(const char* s, s32 ch)
 {
-    while (*(const FormatChar*)s != 0) {
-        if (*(const FormatChar*)s == ch) {
+    while (*(const GlyphChar*)s != 0) {
+        if (*(const GlyphChar*)s == ch) {
             return (char*)s;
         }
         s++;
@@ -938,42 +843,33 @@ char* FindCharInString(const char* s, s32 ch)
 }
 
 #ifdef VERSION_EU
-// PAL's own string functions, in place of UppercaseString: 16-bit strings (GetWideStringLength to
-// AppendStringToWide), the character classes of a 16-bit character, and the upper-casing of a byte
-// string read unsigned.
+// The string functions for 16-bit characters.
 
-// Only in PAL: returns the length of a 16-bit zero-terminated string.
 u32 GetWideStringLength(const u16* s)
 {
     s32 length = 0;
-    if (*s != 0) {
-        do {
-            s++;
-            length++;
-        } while (*s != 0);
+    while (*s != 0) {
+        s++;
+        length++;
     }
     return length;
 }
 
-// Only in PAL: copies the 16-bit zero-terminated string src to dst (its length and the terminator,
-// two bytes each, by CopyMemory) and returns dst.
 void* CopyWideString(void* dst, const u16* src)
 {
     CopyMemory(dst, (void*)src, (GetWideStringLength(src) + 1) * sizeof(u16));
     return dst;
 }
 
-// Only in PAL: appends the second zero-terminated u16 string to the first (strcat) and returns the
-// first.
 u16* AppendWideString(u16* dst, const u16* src)
 {
     s32 dstLength = GetWideStringLength(dst);
     s32 srcLength = GetWideStringLength(src);
-    CopyMemory(dst + dstLength, src, (srcLength + 1) * 2);
+    CopyMemory(dst + dstLength, src, (srcLength + 1) * sizeof(u16));
     return dst;
 }
 
-// Compares two zero-terminated u16 strings, returning the difference at the first unequal unit, or 0.
+// The difference between the first characters that differ in two strings; 0 for equal ones.
 s32 CompareWideStrings(const u16* a, const u16* b)
 {
     while (*a != 0 || *b != 0) {
@@ -987,41 +883,31 @@ s32 CompareWideStrings(const u16* a, const u16* b)
     return 0;
 }
 
-// Copies the bytes of src into dst as halfwords up to its NUL, writes a 0 halfword after them and returns dst.
 u16* CopyStringToWide(u16* dst, const char* src)
 {
     const u8* in = (const u8*)src;
     u16* out = dst;
-    if (*in != 0) {
-        do {
-            *out = *in;
-            out++;
-            in++;
-        } while (*in != 0);
+    while (*in != 0) {
+        *out++ = *in++;
     }
     *out = 0;
     return dst;
 }
 
-// Only in PAL: appends a byte string to a 16-bit string (each byte widened), returns the destination.
 u16* AppendStringToWide(u16* dst, const char* src)
 {
     const u8* in = (const u8*)src;
     u16* out = dst + GetWideStringLength(dst);
-    if (*in != 0) {
-        do {
-            *out++ = *in++;
-        } while (*in != 0);
+    while (*in != 0) {
+        *out++ = *in++;
     }
     *out = 0;
     return dst;
 }
 
-// The full-width (ideographic) space.
+// The full-width space.
 #define WIDE_IDEOGRAPHIC_SPACE 0x3000
 
-// Only in PAL: whether a 16-bit character is a space: below 0x80 by the character class table's
-// space flag (CHAR_CLASS_SPACE), otherwise only the ideographic space 0x3000.
 s32 IsWideCharSpace(s32 wide)
 {
     u16 c = (u16)wide;
@@ -1031,22 +917,16 @@ s32 IsWideCharSpace(s32 wide)
     return c == WIDE_IDEOGRAPHIC_SPACE;
 }
 
-// Only in PAL: whether a 16-bit character is a digit: below 0x80 by the character class table's
-// digit flag (CHAR_CLASS_DIGIT), otherwise the full-width digits 0xFF10 to 0xFF19 (the code plus
-// 0xF0 below 10).
+// Whether a character is a digit, plain or full-width (0xFF10 to 0xFF19).
 u32 IsWideCharDigit(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
         return (g_charClassTable + 1)[c] & CHAR_CLASS_DIGIT;
     }
-    // c - 0xFF10 in 16 bits: below 10 for the full-width digits
-    u16 digit = (u16)(c + 0xF0);
-    return digit < 10;
+    return (u16)(c - 0xFF10) < 10;
 }
 
-// Only in PAL, in place of UppercaseString: upper-cases a zero-terminated byte string in place: a
-// character the class table flags as lower case (CHAR_CLASS_LOWER) loses CHAR_CASE_OFFSET.
 void UppercaseByteString(char* text)
 {
     u8* s = (u8*)text;
@@ -1061,7 +941,6 @@ void UppercaseByteString(char* text)
     }
 }
 #else
-// Turns lower-case letters (as the character class table marks them) into upper case, in place.
 void UppercaseString(char* text)
 {
     while (*text != 0) {
@@ -1076,7 +955,6 @@ void UppercaseString(char* text)
 }
 #endif
 
-// Creates a system semaphore with the given initial and maximum counts and gives its id.
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
 {
     SemaphoreParams params;
@@ -1087,15 +965,13 @@ s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
     return NewSemaphore(&params);
 }
 
-// Sets up a lock with no holder and a binary semaphore.
 void InitRecursiveLock(RecursiveLock* self)
 {
     self->holder = RECURSIVE_LOCK_NO_HOLDER;
     self->sema = CreateLockSemaphore(1, 1);
 }
 
-// Takes the lock: a thread that already holds it just counts one more entry, any other waits on the
-// semaphore and becomes the holder.
+// Takes the lock, or takes it once more when this thread already holds it.
 void EnterRecursiveLock(RecursiveLock* self)
 {
     s32 thread = GetCurrentThreadId();
@@ -1108,7 +984,7 @@ void EnterRecursiveLock(RecursiveLock* self)
     }
 }
 
-// Gives up one entry; the last one clears the holder and posts the semaphore.
+// Gives the lock up once; it is free when the thread has done so as often as it took it.
 void LeaveRecursiveLock(RecursiveLock* self)
 {
     if (--self->count == 0) {
@@ -1117,24 +993,22 @@ void LeaveRecursiveLock(RecursiveLock* self)
     }
 }
 
-// The threads' priorities (a lower number runs first) and the render thread's stack size.
+// The lower number runs first.
 #define MAIN_THREAD_PRIORITY 4
 #define RENDER_THREAD_PRIORITY 2
-#define RENDER_THREAD_STACK_SIZE 0x20000
 
-// Raises the calling thread to the main thread's priority, remembers it as the main thread, and
-// creates (without starting) the render thread, which runs RunRenderThread.
+// Makes the calling thread the main one and creates the render thread, which InitRenderFrames starts.
 void CreateRenderThread(void)
 {
     ThreadParams params;
 
-    g_mainAndRenderThreads.main = GetCurrentThreadId();
-    SetThreadPriority(g_mainAndRenderThreads.main, MAIN_THREAD_PRIORITY);
+    g_threadIds.main = GetCurrentThreadId();
+    SetThreadPriority(g_threadIds.main, MAIN_THREAD_PRIORITY);
     FillMemory(&params, 0, sizeof(params));
-    params.stackSize = RENDER_THREAD_STACK_SIZE;
+    params.stackSize = sizeof(g_renderThreadStack);
     params.stack = g_renderThreadStack;
     params.priority = RENDER_THREAD_PRIORITY;
     params.gp = g_globalPointer;
     params.entry = RunRenderThread;
-    g_mainAndRenderThreads.render = MakeThread(&params);
+    g_threadIds.render = MakeThread(&params);
 }

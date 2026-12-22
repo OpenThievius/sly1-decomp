@@ -185,12 +185,12 @@ void StartVehicle(Vehicle* self)
         for (s32 i = 0; i < count; i++) {
             tallyColliders[i]->desc->addListener(tallyColliders[i], self);
         }
-        CounterCaption* firstCaption = &g_firstTallyCaption;
-        CounterCaption* secondCaption = &g_secondTallyCaption;
-        STORE_WORD(&firstCaption->own, 0);
-        STORE_WORD(&secondCaption->own, 0);
-        firstCaption->target = &firstCaption->own;
-        secondCaption->target = &secondCaption->own;
+        CounterCaption* firstCaption = &g_vanTallyCaption;
+        CounterCaption* secondCaption = &g_fireSlugTallyCaption;
+        STORE_WORD(&firstCaption->ownCount, 0);
+        STORE_WORD(&secondCaption->ownCount, 0);
+        firstCaption->target = &firstCaption->ownCount;
+        secondCaption->target = &secondCaption->ownCount;
     }
     for (s32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];

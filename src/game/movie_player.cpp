@@ -606,8 +606,8 @@ void CreateMovieDecodeThread(void)
     params.gp = g_globalPointer;
     params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
     params.priority = MOVIE_DECODE_THREAD_PRIORITY;
-    g_movieDecodeThread = MakeThread(&params);
-    RunThread(g_movieDecodeThread, NULL);
+    g_threadIds.movieDecode = MakeThread(&params);
+    RunThread(g_threadIds.movieDecode, NULL);
 }
 
 #ifdef VERSION_EU

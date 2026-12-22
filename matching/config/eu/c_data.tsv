@@ -215,7 +215,7 @@ D_0026C020	0026C020	2368	.data	src/game/group_marker.cpp
 D_0026C960	0026C960	584	.data	src/game/effect.cpp
 D_0026CBA8	0026CBA8	3176	.data	src/game/chest_hunt.cpp
 D_0026D810	0026D810	66272	.data	src/game/screen_element_set.cpp
-D_0027DAF0	0027DAF0	280	.data	src/game/screen_element.cpp
+D_0027DAF0	0027DAF0	276	.data	src/game/screen_element.cpp
 D_0027DC08	0027DC08	56	.data	src/game/security_device.cpp
 D_0027DC40	0027DC40	4	.data	src/game/range_record.cpp
 D_0027DC48	0027DC48	80	.data	src/game/anim_record.cpp

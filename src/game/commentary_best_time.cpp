@@ -94,7 +94,7 @@ extern const char g_levelCredits0504[] = "Matthew Morgaine\nMatt Olsen\nChris Be
 extern const char g_levelCredits0505[] = "Suzanne Kaufmann\nChris Bentzel";
 extern const char g_levelCredits0506[] = "Rob McDaniel\nDev Madan\nTravis Kotzesbue";
 
-BuiltFrameStyle g_sprintCaptionStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
+BuiltFrameStyle g_sprintCaptionStyle(FRAME_BOX_OUTLINED, 2, 1, 0.3f);
 
 #ifndef VERSION_EU
 // The caption's text while it shows the best time.
@@ -367,7 +367,7 @@ void DrawSprintCaption(SprintCaption* self)
     LayoutBuilder layout;
     Rgba savedColor;
 
-    if (self->wideText[0] != 0) {
+    if (self->text[0] != 0) {
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
         color = self->color;
@@ -390,7 +390,7 @@ void DrawSprintCaption(SprintCaption* self)
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }
-        PalTextReader reader(self->wideText, self->font, 0);
+        PalTextReader reader(self->text, self->font, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

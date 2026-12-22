@@ -131,7 +131,7 @@ void InitRenderFrames(void)
         }
         *(u32*)((u8*)table + offset) = crc;
     }
-    RunThread(g_mainAndRenderThreads.render, NULL);
+    RunThread(g_threadIds.render, NULL);
 }
 
 // Starts building a frame, once the render thread has drawn it: everything drawn from here to SubmitRenderFrame

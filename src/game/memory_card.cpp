@@ -5,6 +5,7 @@
 // with the game's save directory has its three slots read into memory. Every call of the card library
 // is finished through FinishMemoryCardCall, which waits for its result.
 #include "common.h"
+#include "unaligned_word.h"
 #include "pause_menu_page.h"
 #include "memory_card.h"
 #include "thread_params.h"
@@ -257,7 +258,7 @@ void RunBackgroundJob()
     AwaitSemaphore(g_backgroundJob.semaphore);
     BackgroundJob* job = &g_backgroundJob;
     job->result = job->run(job->card);
-    g_backgroundJobThread[0] = NO_THREAD;
+    g_threadIds.backgroundJob = NO_THREAD;
     job->thread = NO_THREAD;
     job->card = NULL;
     job->run = NULL;
@@ -280,7 +281,7 @@ void StartBackgroundJob(BackgroundJob* job, MemoryCardJob run, MemoryCard* card)
     param.gp = g_globalPointer;
     param.priority = BACKGROUND_JOB_PRIORITY;
     job->thread = MakeThread(&param);
-    g_backgroundJobThread[0] = job->thread;
+    g_threadIds.backgroundJob = job->thread;
     RunThread(job->thread, job);
 }
 

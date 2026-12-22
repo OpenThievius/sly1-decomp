@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The screen fade (its reset, update, draw, start, skip and modes, with the fade's state
-// g_screenFade) and StartLevelFade, which starts one.
+// The screen fade between levels (g_screenFade, screen_fade.h): its start, skip, update and draw.
 #include "common.h"
 #include "screen_element.h"
 #include "element_stack.h"
@@ -26,55 +25,49 @@
 #include "functions/screen_element_set.h"
 #include "screen_to_gs.h"
 #include "scalar_math.h"
+#include "unaligned_word.h"
 
-// The screen fade element.
 ScreenFade g_screenFade = { 0 };
 
-// Puts the fade's mode to RESET and back to IDLE so that it switches off.
+// Switches the fade off, whatever it was doing.
 void ResetScreenFade(ScreenFade* fade)
 {
     fade->mode = SCREEN_FADE_MODE_RESET;
     SetScreenFadeMode(fade, SCREEN_FADE_MODE_IDLE);
 }
 
-// Per-frame update of the screen fade by its mode: IDLE checks for a skip, FADING_OUT raises the
-// opacity (0.5 s, or 1.5 s for the slow style) and fades the sound out (SetWorldFadeVolume; the
-// music too unless the same level is reloaded), then goes to LOADING, which waits for the world load and goes to
-// FADING_IN, which lowers the opacity (0.25 s, or 1 s for the slow style) and ends at IDLE. The
-// map style leaves the timing to the warp page (HandleWarpPageNotification); the cut style ends
-// its fade in with another, quick one.
+// Per-frame update: fades the picture and the sound out, waits for the level to load and fades back
+// in. While idle, Start may skip a scene. The map style leaves the timing to the warp page
+// (HandleWarpPageNotification).
 void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
 {
     s32 mode = self->mode;
     f32 elapsed = g_gameClock.elapsed - self->modeStartTime;
-    f32 duration;
-    f32 progress;
     switch (mode) {
     case SCREEN_FADE_MODE_IDLE:
-        if (StartFadeSkip(self, pad, SCREEN_FADE_MODE_FADING_OUT) != 0) return;
+        if (StartFadeSkip(self, pad, SCREEN_FADE_MODE_FADING_OUT)) {
+            return;
+        }
         break;
     case SCREEN_FADE_MODE_FADING_OUT:
         if (self->style != SCREEN_FADE_STYLE_MAP) {
-            duration = 0.5f;
-            if (self->style == SCREEN_FADE_STYLE_SLOW) duration = 1.5f;
+            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? 1.5f : 0.5f;
             // The music fades with the picture unless the same level is reloaded.
             if (duration < elapsed) {
                 mode = SCREEN_FADE_MODE_LOADING;
                 SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 0.0f);
             } else {
-                progress = ClampBetween(elapsed / duration, 0.0f, 1.0f);
+                f32 progress = ClampBetween(elapsed / duration, 0.0f, 1.0f);
                 self->opacity = progress;
                 SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - progress);
             }
         }
         break;
-    case SCREEN_FADE_MODE_FADING_IN: {
-        s32 style = self->style;
-        if (style != SCREEN_FADE_STYLE_MAP) {
-            duration = 0.25f;
-            if (style == SCREEN_FADE_STYLE_SLOW) duration = 1.0f;
+    case SCREEN_FADE_MODE_FADING_IN:
+        if (self->style != SCREEN_FADE_STYLE_MAP) {
+            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? 1.0f : 0.25f;
             if (duration < elapsed) {
-                if (style == SCREEN_FADE_STYLE_CUT) {   // another, quick fade in
+                if (self->style == SCREEN_FADE_STYLE_CUT) {     // another, quick fade in
                     self->style = SCREEN_FADE_STYLE_QUICK;
                     self->modeStartTime = g_gameClock.elapsed;
                     self->opacity = 1.0f;
@@ -86,10 +79,9 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
             }
         }
         break;
-    }
     case SCREEN_FADE_MODE_LOADING:
-        // Wait while no request is left to hand over and the world load is still pending.
-        if (!(self->active.kind == FADE_REQUEST_KIND_NONE && g_worldLoadRequest.state != 0)) {
+        // Wait for the world load the request was handed to.
+        if (self->active.kind != FADE_REQUEST_KIND_NONE || g_worldLoadRequest.state == 0) {
             mode = SCREEN_FADE_MODE_FADING_IN;
         }
         break;
@@ -97,26 +89,22 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
     SetScreenFadeMode(self, mode);
 }
 
-// Draws the screen fade when one is active: the quick style is a black full-screen sprite with
-// alpha opacity * 255, the slow style draws the colored triangle set at that opacity (or the
-// sprite when there is none); the map and cut styles draw nothing.
+// Draws the fade over the screen: black for the quick style, a wipe through Sly's raccoon logo for the
+// slow one when the level has it; the map and cut styles draw nothing.
 void DrawScreenFade(ScreenFade* self)
 {
     if (g_currentWorld && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
-        // Only the quick and slow styles draw; the slow one uses the triangle set when there is one.
         switch (self->style) {
         case SCREEN_FADE_STYLE_SLOW:
             if (g_raccoonLogo) {
                 DrawRaccoonLogoWipe(g_raccoonLogo, self->opacity);
                 return;
             }
-            // without one, the quick style's sprite
-        case SCREEN_FADE_STYLE_QUICK: {
-            // A black sprite over the whole screen.
-            f32 alpha = self->opacity * 255.0f;
-            WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &g_gsPacketWriter);
+            // fall through: without the logo it is black too
+        case SCREEN_FADE_STYLE_QUICK:
+            WriteColoredSpritePacket(0, 0, 0, (s32)(self->opacity * 255.0f), 0.0f, 0.0f, SCREEN_WIDTH,
+                                     SCREEN_HEIGHT, &g_gsPacketWriter);
             break;
-        }
         case SCREEN_FADE_STYLE_MAP:
         case SCREEN_FADE_STYLE_CUT:
             break;
@@ -124,65 +112,62 @@ void DrawScreenFade(ScreenFade* self)
     }
 }
 
-// Starts a screen fade to the request (a level to load) in a style, only if no fade is running:
-// ends an active framed caption (PopActiveSequenceElement; a conversation ends on the fade-out in
-// UpdateStepSequence, a cutscene keeps running), flags whether the request reloads the level just
-// played, and begins FADING_OUT when a world exists, or LOADING straight away.
+// Marks whether the request loads the level just played again, which a request without a level does.
+static inline void FlagSameLevelRequest(FadeRequest* request)
+{
+    if (!request->key || IsSameDiscFile(&g_worldLoadRequest.current, request->key)) {
+        request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
+    } else {
+        request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
+    }
+}
+
+// Starts a fade in a style to the request's level, unless one is running. It ends the conversation
+// on screen, if any; a cutscene keeps running. Without a world there is nothing to fade out: the
+// load starts at once.
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
         if (g_binocucomScreen.sequence && g_binocucomScreen.sequence->mode != SEQUENCE_MODE_CUTSCENE) {
             PopActiveSequenceElement(g_currentWorld);
         }
-        if (!request->key || IsSameDiscFile(&g_worldLoadRequest.current, request->key)) {
-            request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
-        } else {
-            request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
-        }
+        FlagSameLevelRequest(request);
         self->active = *request;
         self->style = style;
         SetScreenFadeMode(self, g_currentWorld ? SCREEN_FADE_MODE_FADING_OUT : SCREEN_FADE_MODE_LOADING);
     }
 }
 
-// Stores a fade request and its style as the screen fade's skip request.
-void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style)
+// Stores the load that Start skips the current scene to, and the style of its fade.
+void SetFadeSkipRequest(ScreenFade* self, FadeRequest* request, s32 style)
 {
-    dst->skipRequest = *request;
-    dst->skipStyle = style;
+    self->skipRequest = *request;
+    self->skipStyle = style;
 }
 
-// While the player has no control (the pad select flag is held) and a skip request is stored,
-// Start copies it into the active one (flagging whether it reloads the level just played),
-// switches the fade to the mode and gives 1; otherwise gives 0.
+// During a scene that holds the pad and has a skip request, Start carries the request out and
+// switches the fade to the mode. Returns whether it did.
 s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
 {
-    if (IsPadSelectFlagHeld(g_currentWorld) && self->skipRequest.kind != FADE_REQUEST_KIND_NONE && (pad->pressed & PAD_BUTTON_START) != 0) {
+    if (IsPadSelectFlagHeld(g_currentWorld) && self->skipRequest.kind != FADE_REQUEST_KIND_NONE
+        && (pad->pressed & PAD_BUTTON_START)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         self->active = self->skipRequest;
         self->style = self->skipStyle;
-        FadeRequest* request = &self->active;
-        const DiscFileKey* levelKey = request->key;
-        if (!levelKey || IsSameDiscFile(&g_worldLoadRequest.current, levelKey)) {
-            request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
-        } else {
-            request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
-        }
+        FlagSameLevelRequest(&self->active);
         SetScreenFadeMode(self, mode);
         return 1;
     }
     return 0;
 }
 
-// Switches the screen fade to a mode (nothing if unchanged): leaving LOADING closes the warp page,
-// IDLE clears the opacity, FADING_OUT sets up the fade out (for the map style the warp cursor of
-// the destination entry, so the page plays the warp; the cut style goes straight to LOADING),
-// LOADING queues the request's world load (and sets the opacity to 1), FADING_IN starts fading
-// back in (for the map style the new level's map page closes over it, the cut style fades in from
-// black).
+// Switches the fade to a mode and does the mode's set-up. Leaving LOADING closes the map page the
+// map style showed over the load.
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
-    if (self->mode == mode) return;
+    if (self->mode == mode) {
+        return;
+    }
     if (self->mode == SCREEN_FADE_MODE_LOADING && g_mapScreenList.current) {
         SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSED);
     }
@@ -191,21 +176,21 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->opacity = 0.0f;
         break;
 
-    // LOADING: hand the fade's request to the world loader; the screen stays black.
+    // Hand the request to the world loader; the screen stays black.
     case SCREEN_FADE_MODE_LOADING:
     loading:
         if (self->active.kind != FADE_REQUEST_KIND_NONE) {
             FadeRequest* request = &self->active;
-            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalPointId, request->arrivalScopeId, request->flags);
+            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalPointId, request->arrivalScopeId,
+                           request->flags);
         }
         self->active.kind = FADE_REQUEST_KIND_NONE;
         self->opacity = 1.0f;
         self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
         break;
 
-    // FADING_OUT: the map style first puts the warp cursor on the destination (its level, or the
-    // hideout's entry for episode 0), which opens the page or starts its WARPING; without a page or
-    // a known level it falls back to the quick style. The cut style skips to LOADING.
+    // The map style puts the warp cursor on the destination, which opens the map page or starts its
+    // warp; without a page or a known level it falls back to the quick style.
     case SCREEN_FADE_MODE_FADING_OUT:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP: {
@@ -213,8 +198,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             s32 episode = levelId >> 8;
             s32 level = levelId & 0xFF;
             if (g_mapScreenList.current && levelId != -1) {
-                s32 cursor = WARP_ENTRY_HIDEOUT;
-                if (episode != 0) cursor = level;
+                s32 cursor = episode != EPISODE_PROLOGUE ? level : WARP_ENTRY_HIDEOUT;
                 SetWarpCursor(g_mapScreenList.current, cursor, WARP_OPEN_FROM_FADE);
                 ShowLetterbox(g_currentWorld);
             } else {
@@ -229,26 +213,19 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         {
             ElementStack* stack = &g_elementStack;
 #ifdef VERSION_EU
-            // PAL also makes the fade the stack's resume state.
-            ((S32P*)&stack->resumeState)->v = ELEMENT_STACK_SCREEN_FADE;
+            STORE_WORD(&stack->resumeState, ELEMENT_STACK_SCREEN_FADE);
 #endif
             SetElementStackState(stack, ELEMENT_STACK_SCREEN_FADE);
         }
         break;
 
-    // FADING_IN: the map style closes the map page over the new level (CLOSING, which announces the
-    // level), or turns into the cut style without one; the cut style fades up from black. The test
-    // against the stack's resume state is a test for the hideout: ELEMENT_STACK_HIDEOUT has the map
-    // style's number, 2, and StartHideout has just set it. The hideout's pages are not made current
-    // by StartWarpPage (episode 0), so the page of the episode just left is taken.
+    // The map style closes the map page over the new level, or turns into the cut style without one.
+    // The hideout has no page of its own, so there it is the page of the episode just left.
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
-            if (self->style == g_elementStack.resumeState) {
-                s32 episodeIndex = g_previousEpisodeIndex;
-                if (episodeIndex != -1) {
-                    g_mapScreenList.current = g_mapScreenList.nodes[episodeIndex];
-                }
+            if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != -1) {
+                g_mapScreenList.current = g_mapScreenList.nodes[g_previousEpisodeIndex];
             }
             if (g_mapScreenList.current) {
                 g_mapScreenList.current->openKind = WARP_OPEN_FROM_FADE;
@@ -269,15 +246,14 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 }
 
 // Starts the screen fade, in a style, to load a level and arrive at an arrival point.
-// The request's arrivalScopeId (the second arrival key QueueWorldLoad passes on) is never set: it is
-// whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
-// (FindArrivalPoint then ignores the second); nothing may rely on its value.
-void StartLevelFade(const DiscFileKey* levelKey, s32 arrivalKey, s32 style)
+// The request's arrivalScopeId is left unset, which only an arrivalPointId of OBJECT_ID_NONE makes
+// harmless (FindArrivalPoint then ignores the scope).
+void StartLevelFade(const DiscFileKey* levelKey, s32 arrivalPointId, s32 style)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     request.key = levelKey;
-    request.arrivalPointId = arrivalKey;
+    request.arrivalPointId = arrivalPointId;
     request.flags = 0;
     StartScreenFade(&g_screenFade, &request, style);
 }

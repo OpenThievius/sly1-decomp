@@ -2,6 +2,7 @@
 // The Cooper Van with its roof turret, in A Hazardous Path: Sly aims and fires the turret while the van drives
 // itself, and is thrown off when he is hit without a lucky charm.
 #include "common.h"
+#include "unaligned_word.h"
 #include "pad_record.h"
 #include "game_clock.h"
 #include "hit_request.h"
@@ -104,8 +105,8 @@ void StartTurretVan(TurretVan* self)
     TransformPointBetweenFrames(NULL, self->gun, &self->riderBody->worldPos, &self->riderOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
     self->paceChangeTime = F32_MAX;
-    AimReticle* reticle = &g_spinningSpriteElement;
-    ((F32P*)&reticle->alphaScale)->v = 0.0f;
+    AimReticle* reticle = &g_aimReticle;
+    STORE_FLOAT(&reticle->alphaScale, 0.0f);
     reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
@@ -152,7 +153,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             if (self->turretMode == TURRET_VAN_MODE_HIT) {
                 pad = &g_blankPadRecord;
             }
-            SteerTurretVanReticle(&g_spinningSpriteElement, pad);
+            SteerTurretVanReticle(&g_aimReticle, pad);
             // The turret turns about the van's up axis with the camera
             rot.r[2] = self->worldRot.r[2];
             u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->forward)), Vu0::Q(self->worldRot.r[1]));
@@ -162,7 +163,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             ApproachRotationWithRamp(&self->turretMount->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
             self->turretMount->descriptor()->setRotation(self->turretMount, &rot);
             // The gun points at the reticle
-            UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);
+            UnprojectCameraPoint(g_camera, &g_aimReticle.aim.x, &aimPoint);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->gun->worldPos));
             BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
             TransformRotationBetweenFrames(NULL, self->gun->parent, &rot, &rot);
@@ -245,11 +246,11 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
 {
     HandleVehicleActivation(self, active);
     if (active) {
-        AimReticle* reticle = &g_spinningSpriteElement;
+        AimReticle* reticle = &g_aimReticle;
         reticle->vt->setMode(reticle, SCREEN_ELEMENT_MODE_SHOWN);
         Vu0::Q(reticle->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;
     }
 }

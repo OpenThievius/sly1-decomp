@@ -5157,15 +5157,15 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         QueueMovie(&g_moviePlayer, event->firstArg.fileKey);
         break;
     case ANIM_EVENT_SHOW_CREDITS:
-        g_itemColumn.vt->setClock(&g_itemColumn, &self->time);
-        ResizeItemColumn(&g_itemColumn, event->secondArg.h.lo, (f32)event->firstArg.h.lo, (f32)event->firstArg.h.hi);
+        g_openingCredits.vt->setClock(&g_openingCredits, &self->time);
+        ShowOpeningCredits(&g_openingCredits, event->secondArg.h.lo, (f32)event->firstArg.h.lo, (f32)event->firstArg.h.hi);
         break;
     case ANIM_EVENT_HIDE_CREDITS:
-        g_itemColumn.vt->setClock(&g_itemColumn, NULL);
-        ResetItemColumn(&g_itemColumn);
+        g_openingCredits.vt->setClock(&g_openingCredits, NULL);
+        HideOpeningCredits(&g_openingCredits);
         break;
     case ANIM_EVENT_POST_CREDIT_LINE:
-        PostItemColumnEntry(&g_itemColumn, event->firstArg.h.lo, event->secondArg.caption, (f32)event->firstArg.h.hi / 256.0f);
+        PostOpeningCreditsLine(&g_openingCredits, event->firstArg.h.lo, event->secondArg.caption, (f32)event->firstArg.h.hi / 256.0f);
         break;
     case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK: {
         ElementStack* stack = &g_elementStack;

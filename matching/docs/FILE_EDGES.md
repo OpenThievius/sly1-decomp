@@ -56,8 +56,8 @@ It is cut by role, and every cut inside it is a choice:
   the functions between read no .rodata or .data of either file, and the one .bss they use,
   g_chickenCounter, can be a file's whole .bss. Built whole, the cuts at 0x14A7B8, 0x14A888,
   0x14ABD0, 0x14B608 and 0x14B6A8 all printed `MATCH`. The functions between are three files cut
-  by role: camera_controller.cpp ends at 0x14ABD0, where the item column begins (its start could
-  lie from 0x14A7B8 to 0x14ABD0); the item column's end and the symmetric solve's start could lie
+  by role: camera_controller.cpp ends at 0x14ABD0, where the opening credits begin (its start could
+  lie from 0x14A7B8 to 0x14ABD0); the opening credits' end and the symmetric solve's start could lie
   from 0x14AF38 to 0x14B0C0; the symmetric solve's end, at 0x14B550, could lie up to 0x14B6A8.
   agent_registration.cpp (0x14B550 to 0x14B6A8) could as well open chicken_hunt.cpp.
 - **src/game/aim_blend_grid.cpp, src/game/rat.cpp, src/game/rail.cpp, src/game/vault.cpp,
@@ -103,12 +103,12 @@ It is cut by role, and every cut inside it is a choice:
   0x139C38. particle_system.cpp ends at explosive.cpp's proved start.
 - **src/game/camera_zone.cpp, src/game/text_format.cpp.** text_format.cpp starts at
   commentary_best_time.cpp's end and could itself be several files. camera_zone.cpp's .data
-  provably starts at 0x275970: g_movieDecodeThread ends at 0x275968, where
+  provably starts at 0x275970: g_threadIds ends at 0x275968, where
   g_followCameraSightCheckDelay (aligned to 4) would follow in one file; retail has 8 bytes of zeros
   and puts it on 16. text_format.cpp's .rodata ends with FormatConversionArg's jump table
   (0x24E4A0), and no function from 0x1E1DB8 to 0x1E2420 reads the next file's data, so the cut
   could be any function start in that range; it is at 0x1E2420, after CreateRenderThread (the
-  last reader of g_mainAndRenderThreads), where the camera zones begin. camera_zone.cpp's
+  last reader of g_threadIds), where the camera zones begin. camera_zone.cpp's
   static initializer ends it; turret.cpp starts there.
 - **src/game/chest_hunt.cpp, src/game/effect.cpp.** effect.cpp starts at group_marker.cpp's end;
   chest_hunt.cpp ends at object_pool.cpp's start. The cut between them at 0x1A3AE0 follows the

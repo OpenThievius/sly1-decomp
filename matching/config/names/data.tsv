@@ -63,35 +63,35 @@ D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp
 D_00217A90	g_cameraShotClass	class descriptor of CameraShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraShot methods and its parent chain is read from the descriptor). Identified as a placed camera: StartCameraShotView pushes the camera's value controller with it under CAMERA_PRIORITY_SHOT, and UpdateShotCameraController then places the camera at its worldPos, aimed at its lookObject or lookPoint or along its forward and up hints
 D_00217B60	g_lightClass	class descriptor of Light (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Light methods and its parent chain is read from the descriptor). Its objects are the scene's lights: World::lights holds them, UploadLightVolumes groups them by kind for VU0, and CollectLightsForSphere gives them to DrawModelPart and SelectVertexBatchLights, whose VU1 packets reference each light's packet (RebuildLightPacket)
 D_00217C30	g_controllableClass	class descriptor of Controllable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Controllable methods and its parent chain is read from the descriptor)
-D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
+D_00217E30	g_livesCaptionMethods	counter table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
 D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_clueBottleCaption
 D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_keyCountCaption
 D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_coinCountCaption
-D_00217F70	g_chestCountCaptionMethods	plain-caption table InstallScreenElements stores in g_chestCountCaption
-D_00217FC0	g_minigameCountCaptionMethods	plain-caption table screen_element_set.cpp stores in g_minigameCountCaption
+D_00217F70	g_chestCountCaptionMethods	counter table InstallScreenElements stores in g_chestCountCaption
+D_00217FC0	g_minigameCountCaptionMethods	counter table screen_element_set.cpp stores in g_minigameCountCaption
 D_00218010	g_nitroCountCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_nitroCountCaption
-D_00218060	g_racePlaceCaptionMethods	plain-caption table InstallScreenElements stores in g_racePlaceCaption
-D_002180B0	g_raceLapCaptionMethods	plain-caption table InstallScreenElements stores in g_raceLapCaption
-D_00218100	g_hackingCodeCaptionMethods	plain-caption table InstallScreenElements stores in g_hackingCodeCaption
-D_00218150	g_hackingHitsCaptionMethods	plain-caption table InstallScreenElements stores in g_hackingHitsCaption
-D_002181A0	g_swampSkiffFuelCaptionMethods	plain-caption table InstallScreenElements stores in g_swampSkiffFuelCaption
-D_002181F0	g_completionPercentCaptionMethods	plain-caption table InstallScreenElements stores in g_completionPercentCaption
-D_00218240	g_firstTallyCaptionMethods	plain-caption table InstallScreenElements stores in g_firstTallyCaption
-D_00218290	g_secondTallyCaptionMethods	plain-caption table InstallScreenElements stores in g_secondTallyCaption
-D_002182E0	g_gaugeBarElementMethods	screen-element table (InitGauge, DrawGauge) screen_element_set.cpp stores in g_gaugeBarElement
-D_00218330	g_buttonHintElementMethods	base screen-element table (no fields of its own, screen_element.h) InstallScreenElements stores in g_buttonHintElement; item_column.cpp also gives it to its sub-elements and calls its slot 0 with 0x12
-D_00218380	g_pointerTextCaptionMethods	screen-element table (InitPointerTextCaption, SetElementTextAfterSlideOut) for the caption at g_pointerTextCaption
-D_002183D0	g_copiedTextCaptionMethods	screen-element table (InitCopiedTextCaption, SetElementTextCopiedAfterSlideOut) for the caption at g_copiedTextCaption
+D_00218060	g_racePlaceCaptionMethods	counter table InstallScreenElements stores in g_racePlaceCaption
+D_002180B0	g_raceLapCaptionMethods	counter table InstallScreenElements stores in g_raceLapCaption
+D_00218100	g_hackingCodeCaptionMethods	counter table InstallScreenElements stores in g_hackingCodeCaption
+D_00218150	g_hackingHitsCaptionMethods	counter table InstallScreenElements stores in g_hackingHitsCaption
+D_002181A0	g_piranhaCountCaptionMethods	screen-element table of a counter (InitCounterCaption, DrawCounterCaption) InstallScreenElements stores in g_piranhaCountCaption
+D_002181F0	g_completionPercentCaptionMethods	counter table InstallScreenElements stores in g_completionPercentCaption
+D_00218240	g_vanTallyCaptionMethods	screen-element table of a counter (InitCounterCaption, DrawCounterCaption) InstallScreenElements stores in g_vanTallyCaption
+D_00218290	g_fireSlugTallyCaptionMethods	screen-element table of a counter (InitCounterCaption, DrawCounterCaption) InstallScreenElements stores in g_fireSlugTallyCaption
+D_002182E0	g_bossGaugeMethods	screen-element table (InitBossGauge, DrawBossGauge) screen_element_set.cpp stores in g_bossGauge
+D_00218330	g_framedCaptionMethods	screen-element table (InitFramedCaption, DrawFramedCaption: text faded with its frame) InstallScreenElements stores in g_buttonHintElement and InitOpeningCredits in the credits' lines, calling its slot 0 with 0x12
+D_00218380	g_slidingCaptionMethods	screen-element table (InitSlidingCaption, SetSlidingCaptionText) for the caption at g_slidingCaption
+D_002183D0	g_locationCaptionMethods	screen-element table (InitLocationCaption, SetLocationCaptionText) for the caption at g_locationCaption
 D_00218420	g_replayPromptElementMethods	screen-element table (InitReplayPromptElement, UpdateReplayPromptElement, DrawReplayPromptElement)
 D_00218470	g_titleElementMethods	screen-element table (InitTitleElement, DrawTitleElement)
-D_002184C0	g_promptElementMethods	screen-element table (InitPromptElement, UpdatePromptElement, DrawPromptElement)
+D_002184C0	g_titlePromptElementMethods	screen-element table (InitTitlePromptElement, UpdateTitlePromptElement, DrawTitlePromptElement)
 D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateTimerElement, DrawTimerElement) screen_element_set.cpp stores in g_timerElement
 D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement, DrawLetterboxElement)
-D_002185B0	g_letterGlyphElementMethods	screen-element table (InitLetterGlyphElement, DrawLetterGlyphElement), used by two elements
+D_002185B0	g_beatGlyphElementMethods	screen-element table (InitBeatGlyphElement, DrawBeatGlyphElement), used by two elements; g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement
 D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
 D_00218650	g_raccoonLogoClass	class descriptor of RaccoonLogo (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors); the lists draw a raccoon's head, Sly's calling card
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
-D_00218720	g_itemColumnMethods	screen-element table of the item column (InitItemColumn, SetupItemColumn, UpdateItemColumnSlide, DrawItemColumn, SetItemColumnClock) that screen_element_set.cpp stores in g_itemColumn
+D_00218720	g_openingCreditsMethods	screen-element table of the opening credits (InitOpeningCredits, SetupOpeningCredits, UpdateOpeningCredits, DrawOpeningCredits, SetOpeningCreditsClock) that InstallScreenElements stores in g_openingCredits
 D_00218770	g_liquidVolumeClass	class descriptor of LiquidVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LiquidVolume methods and its parent chain is read from the descriptor)
 D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraZone methods and its parent chain is read from the descriptor); a camera zone: on while the active switched collider is inside its face tree, it pushes the camera's follow controller with its settings (SetCameraZoneState)
 D_00218970	g_breakableClass	class descriptor of Breakable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Breakable methods and its parent chain is read from the descriptor)
@@ -278,7 +278,7 @@ D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descrip
 D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the boss of world 5 (Clockwerk): SetClockwerkHeadState is one of the five calls of MarkBossBeaten, with world 5, and the class's only object in retail's levels is in level 0x508, the last of world 5
 D_00220958	g_roboFalconClass	class descriptor of RoboFalcon, class 0x24 (class_descriptors.cpp defines it; its method table holds InitRoboFalcon, StartRoboFalcon, UpdateRoboFalcon and MoveRoboFalcon). Identified as the robo-falcons: the levels place the class only in A Hazardous Path, where an object pool of ten is the template the level's script sends out in waves at the van, and A Temporary Truce, the two levels whose robo-falcons swarm and dive-bomb and are only ever shot; it flies a path in a set time and then strikes (UpdateRoboFalcon)
 D_00220A90	g_turretVanClass	class descriptor of TurretVan (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are TurretVan methods and its parent chain is read from the descriptor). Identified as the van's roof turret of A Hazardous Path, the one level that holds it
-D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
+D_00220BF0	g_aimReticleMethods	screen-element table (SetupScreenElementText, DrawAimReticle); stored in g_aimReticle
 D_00220C40	g_screenFlashClass	class descriptor of ScreenFlash, class 0x91 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ScreenFlash methods and its parent chain is read from the descriptor). Named for what it does in the levels: a full-screen color that fades in, holds and fades out within a fraction of a second to about a second, as the checkpoint's photo flash, the Stun power-up's flash bang and explosion flashes (include/screen_flash.h)
 D_00220CC0	g_hackingAvatarClass	class descriptor of HackingAvatar (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HackingAvatar methods and its parent chain is read from the descriptor). Identified as Bentley's hacking avatar of Bentley Comes Through, the one level that holds it
 D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descriptors.cpp defines it; matching/config/us/classes.tsv gives its parent, Collider, and its one own method, QueueModelPartDraws, slot 38: a draw request per visible model part culled against the camera planes) [inference: static level geometry, docs/OBJECTS.md]
@@ -864,8 +864,8 @@ D_00262240	g_beeFadeInCurve	quadratic curve (0, 2, 0) DrawBee evaluates at the s
 D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': FindFontByKeyChar maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
-D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadStreamU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages (effect_spawner.cpp)
-D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts
+D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadStreamU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages
+D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts; UploadAllFontImages loops over it
 D_00262268	g_fonts	five font pointers by id, filled by LoadFont and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from GetFontById(0) and read by screen_element.cpp as the default font
 D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawRaccoonLogoWipe emit GS packets into; BeginRenderFrame points it at the build frame's gsPacket (0x8000 quadwords)
@@ -956,7 +956,7 @@ D_00262C64	g_buttonCodeFlags	flag word the button-code callbacks SetButtonCodeFl
 D_00262C68	g_padRouting	the mask of which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4, tested by the camera, the step sequence and others); UpdatePadRouting sets it
 D_00262C6C	g_padSelectFlags	the flags SetPadSelectFlags sets and ClearPadSelectFlags clears, from which UpdatePadRouting sets g_padRouting
 D_00262C70	g_padRecord	the pad record InitPadSystem initializes with InitPadRecord and readers pick when the selection bit is set
-D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (+0x14, 3 once the controller is connected, SetPadConnectionState); InitPromptElement and UpdatePromptElement read it as a word of its own to choose between the start prompts and the no-controller text
+D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (+0x14, 3 once the controller is connected, SetPadConnectionState); InitTitlePromptElement and UpdateTitlePromptElement read it as a word of its own to choose between the start prompts and the no-controller text
 D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (+0x7C, 0x68 after g_padConnectionMode at +0x14); DrawPauseMenu fades the paused page's menu by it (1 - it)
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
@@ -1147,10 +1147,10 @@ D_00264190	g_turretVanThrowApexHeight	150: ThrowPlayerFromTurretVan gives it to 
 D_00264198	g_turretVanAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
 D_002641A4	g_turretVanAimRateScale	1.5: rateX and rateY times dt times it are added to aim[0], aim[1]
 D_002641A8	g_turretVanAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
-D_002641B8	g_turretVanReticleAlphaRamp	RampProfile that moves alphaScale toward its target
-D_002641C4	g_turretVanReticleSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the walker's quad corners
-D_002641C8	g_turretVanReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
-D_002641F0	g_turretVanReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
+D_002641B8	g_aimReticleAlphaRamp	RampProfile that moves alphaScale toward its target
+D_002641C4	g_aimReticleSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the reticle's corners
+D_002641C8	g_aimReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
+D_002641F0	g_aimReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_roboFalconLinks	the two ObjectLink entries StartRoboFalcon passes to ResolveObjectLinks
 D_00264248	g_roboFalconNearEndTime	UpdateRoboFalcon sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
 D_0026424C	g_roboFalconHitRange	UpdateRoboFalcon hits the player within this distance while the walker is at its near-end key (300)
@@ -1187,7 +1187,7 @@ D_00264A30	g_muggshotBossUnusedTime	0.1 between the turn blend curve and the sho
 D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_FIGHT_1 and FIGHT_2 sets the launched pool object's target z to the boss's z plus it
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
-D_00269988	g_memoryCardNewestSlot	g_memoryCard.newestSlot (0x264A40 + 0x4F48) by its own address: InitPromptElement and UpdatePromptElement read it there and offer Resume Game rather than New Game while its image's total time (+0xC) is nonzero; SetMemoryCardState sets the field on loading the slots
+D_00269988	g_memoryCardNewestSlot	g_memoryCard.newestSlot (0x264A40 + 0x4F48) by its own address: InitTitlePromptElement and UpdateTitlePromptElement read it there and offer Resume Game rather than New Game while its image's total time (+0xC) is nonzero; SetMemoryCardState sets the field on loading the slots
 D_00269990	g_backgroundJob	the one BackgroundJob record: InitBackgroundJob sets it up, StartBackgroundJob starts a job on it and IsBackgroundJobRunning asks whether its thread still runs; the memory-card code is its only user
 D_002699A4	g_heapStart	InitHeap sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	InitHeap sets it to 0x2000000 and copies it into the heap's back pointer g_backCursor and g_heapTop
@@ -1373,18 +1373,18 @@ D_0026DAC8	g_racePlaceCaption	screen element 11: HandleVehicleActivation points 
 D_0026DD48	g_hackingCodeCaption	caption StartHackingAvatar points at self+0x690 (codes collected) with limit g_hackingCodeTotal; shown by hacking_avatar.cpp
 D_0026DFC8	g_hackingHitsCaption	caption StartHackingAvatar points at self+0x694 with rate 4.0; shown with g_hackingCodeCaption
 D_0026E228	g_hackingHitsCaptionShown	g_hackingHitsCaption's shown word (CounterCaption::shown at +0x260, given its own label by the split); hacking_avatar.cpp sets it to -1 so the caption redraws at once
-D_0026E248	g_gaugeBarElement	the bosses' health gauge (GaugeBar, screen_element.h): a vertical bar each of the five bosses shows and hides and takes a cell off with DecrementGaugeCount; InitGauge picks its segments by episode
-D_0026E4E0	g_swampSkiffFuelCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3
-D_0026E744	g_swampSkiffFuelCaptionTarget	the address of g_swampSkiffFuelCaption's target field (0x26E4E0 + 0x264, CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
+D_0026E248	g_bossGauge	the bosses' health gauge (BossGauge, screen_element.h): a vertical bar each of the five bosses shows and hides and takes a cell off with DecrementBossGauge; InitBossGauge picks its segments by episode
+D_0026E4E0	g_piranhaCountCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3; its format is "%c%d/5" with icon 'F', which font 4 of the skiff level 0x0304 draws as a piranha; it follows SwampSkiff::fuelShots
+D_0026E744	g_piranhaCountCaptionTarget	the address of g_piranhaCountCaption's target field (0x26E4E0 + 0x264, CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
 D_0026E760	g_timerElement	the on-screen timer (TimerElement, screen_element.h: counts up or down, minutes and seconds); UpdateSprintCaption reads its time
 D_0026E9F8	g_sprintCaption	the screen element above the timer (SprintCaption, screen_element.h): the bonus commentary's prompt and credits, and the Master Thief Sprint's start message and best time (SetSprintCaptionState)
 D_0026EC58	g_sprintCaptionState	g_sprintCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetSprintCaptionState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateSignalRepeater) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
 D_0026EC60	g_sprintCaptionActive	g_sprintCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
 D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; SetCameraControllerOwner's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
-D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (screen_element_set.cpp)
-D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
-D_0026F388	g_copiedTextCaptionMode	a label at g_copiedTextCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
+D_0026EED0	g_slidingCaption	screen element whose table is g_slidingCaptionMethods (screen_element_set.cpp); DrawSlidingCaption slides its letters in one by one
+D_0026F138	g_locationCaption	screen element whose table is g_locationCaptionMethods; the selection menus set its text with SetScreenElementByteText; SetLetterboxElementMode names the level just entered on it
+D_0026F388	g_locationCaptionMode	a label at g_locationCaption's mode (+0x250, ScreenElement::mode); UpdateLevelExit waits for it to be hidden (0)
 D_0026F5A0	g_replayPromptElement	the screen element (ReplayPromptElement, g_replayPromptElementMethods) that shows a pulsing "L" glyph while its owner, a played step sequence in SEQUENCE_STATE_REPLAY_OFFERED, may be replayed with L1 (SetStepSequenceState, ControlPlayer); the manual's bottom-left icon of a repeatable Bentley report, which L1 replays [inference: the glyph's look]
 D_0026F800	g_replayPromptSequence	a label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): ControlPlayer sets it to SEQUENCE_STATE_WAITING on L1, HandleStepSequenceSkipButtons on L1 or R1; a pointer defined in assembly data
 D_0026F808	g_mapScreenList	the warp menu (WarpPageList, table g_mapScreenListMethods): the warp pages of class 0x67 by slot (nodes, StartWarpPage) and the one on view (current); Select in play, the pause menu's View Map and HandleHideoutCaptionInput push it on the element stack, and AreMenusAndFadeClear tests its open and mode fields
@@ -1400,54 +1400,54 @@ D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, Sc
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdatePortraitWindow reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); OpenVault tests it
-D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of g_binocucomScreen, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetPortraitWindowMode, WritePortraitWindowShape, ShowPortraitSpeaker), AreMenusAndFadeClear refuses states 1, 2 and 4, IsPortraitWindowDrawAllowed states 1 and 4, UpdateScreenFlash pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
+D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of g_binocucomScreen, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetPortraitWindowMode, WritePortraitWindowShape, ShowPortraitSpeaker), AreMenusAndFadeClear refuses states 1, 2 and 4, IsPortraitWindowDrawAllowed states 1 and 4, UpdateScreenFlash pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the boss gauge is covered in state 3 while a portrait arc shows a speaker
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the arc's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of g_binocucomScreen, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ShowSequenceToPlayer sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, collectible.cpp before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
-D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
+D_00270650	g_aimReticle	screen element whose table is g_aimReticleMethods (screen_element_set.cpp); SteerTurretVanReticle steers it by the pad stick and Sly's jetpack aims with it
 D_002708C0	g_turretVanScreenPoint	the screen point the turret van unprojects to place its look target
 D_002708E0	g_leftPortrait	the left speaker's portrait window (PortraitWindow, SCREEN_ELEMENT_LEFT_PORTRAIT): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetPortraitSpeaker, SetPortraitSpeakerBody and SetPortraitSpeaking; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its speaking flag and speaker body
 D_00270B30	g_leftPortraitMode	a label at g_leftPortrait's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both windows to be hidden (0)
-D_00270B54	g_leftPortraitSpeaker	a label at g_leftPortrait's shownSpeaker (+0x274); the gauge bar is covered while a window shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
+D_00270B54	g_leftPortraitSpeaker	a label at g_leftPortrait's shownSpeaker (+0x274); the boss gauge is covered while a window shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
 D_00271558	g_rightPortrait	the right speaker's portrait window (PortraitWindow, SCREEN_ELEMENT_RIGHT_PORTRAIT), the same for StepSequence::rightSpeaker
 D_002717A8	g_rightPortraitMode	a label at g_rightPortrait's mode (+0x250); UpdateStepSequence waits for both windows to be hidden (0)
 D_002717CC	g_rightPortraitSpeaker	a label at g_rightPortrait's shownSpeaker (+0x274); see g_leftPortraitSpeaker
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
-D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the sprint caption move up by (1 - it) or it times 66.4 while the letterbox shows
+D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the location caption, the saving icon and the sprint caption move up by (1 - it) or it times 66.4 while the letterbox shows
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the saving icon, shown (mode 2) while the letterbox is too, keeps withLetterbox for its first 2 seconds
-D_00272430	g_firstTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x432
-D_002726B0	g_secondTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x431
+D_00272430	g_vanTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x432; its format is "%d/%d%c" with icon 'V', which font 4 of level 0x0502 (Burning Rubber) draws as the Cooper van
+D_002726B0	g_fireSlugTallyCaption	caption whose own count HandleVehicle resets to 0 and world.cpp compares with g_vehicleTallyGoal to pick the walker target 0x431; its format is "%c%d/%d" with icon 'N', which font 4 of level 0x0502 (Burning Rubber) draws as a fire slug
 D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (screen_element_set.cpp); the warp menu hides it with vt->m15
 D_00272B6C	g_elementBlendLimit	an element's blend is limited to it (t = limit <? blend) before it is drawn
-D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods; the warp menu hides it with vt->m15
-D_00272E08	g_itemColumn	the item column (ItemColumn, screen_element.h): four base elements stacked downward that an animation fills line by line (ANIM_EVENT_SHOW_CREDITS, ANIM_EVENT_POST_CREDIT_LINE; item_column.cpp)
-D_002739F0	g_mzRubyCallGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off)
-D_00273C50	g_mzRubyResponseGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off)
+D_00272B98	g_titlePromptElement	screen element whose table is g_titlePromptElementMethods; the warp menu hides it with vt->m15; its text is "Press START button for New Game" and the like
+D_00272E08	g_openingCredits	the credits over the opening (OpeningCredits, screen_element.h), four captions stacked downward that an animation fills line by line: the lines the event kinds 52 to 54 give it occur only in level 0x0003 ("Paris, France"): animation 1173 posts "Sony_Computer_Entertainment_America", "__Presents", "A_Sucker_Punch_Production" ... "And_Introducing __Carmelita_Montoya_Fox", animation 2469 "Paris, France" and "  4:20 am"
+D_002739F0	g_mzRubyCallGlyphElement	element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off); it pops up (DrawBeatGlyphElement) on the beat of the notes she calls
+D_00273C50	g_mzRubyResponseGlyphElement	element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off); its glyph 'L' is Sly's head, on the beat the player is to answer
 D_00273EB0	g_savingIconElement	the saving icon: StartMemoryCardSave and the autosave notice's choice show it as a save starts as a background job; its glyphs are the icons font's "a" and "b" (g_savingIconGlyphs), the icon the autosave notice's text "When the following icon appears, your progress is being saved" shows as "&2a&."; it hides once the job has ended (DrawSavingIconElement)
 D_00274118	g_completionPercentCaption	caption whose own count is set to ComputeCompletionPercent(g_saveData) and shown by the pause menu pages 0, 11, 17 (pause_menu.cpp)
 D_002743A0	g_slideEaseOutCoefficients	quadratic (0 + 2p - p*p) UpdateScreenElementSlide evaluates at the slide progress p; an ease-out curve
-D_002743B0	g_gaugeBarX	bar x at scale 1 (18): InitGauge stores it times the scale in barX
-D_002743B4	g_gaugeBarY	bar y at scale 1 (8): InitGauge stores it times the scale in barY
-D_002743B8	g_gaugeBarWidth	bar width at scale 1 (26): InitGauge stores it times the scale in barW
-D_002743BC	g_gaugeBarHeight	bar height at scale 1 (340): InitGauge stores it times the scale in barH
-D_002743C0	g_gaugeFillRamp	RampProfile DrawGauge approaches the fill level fillTarget with (ApproachValueWithRamp on self->fill)
-D_002743D0	g_framedElementStyle	the frame style (FrameStyle) InitFramedElement stores as the frame of its element (and DrawGauge uses); built by ConstructScreenTextStyles
-D_002743F0	g_pointerCaptionStyle	the frame style (FrameStyle) InitPointerTextCaption stores as its frame; built by ConstructScreenTextStyles
-D_00274410	g_copiedCaptionStyle	the frame style (FrameStyle) InitCopiedTextCaption stores as its frame; built by ConstructScreenTextStyles
+D_002743B0	g_bossGaugeBarX	bar x at scale 1 (18): InitBossGauge stores it times the scale in barX
+D_002743B4	g_bossGaugeBarY	bar y at scale 1 (8): InitBossGauge stores it times the scale in barY
+D_002743B8	g_bossGaugeBarWidth	bar width at scale 1 (26): InitBossGauge stores it times the scale in barW
+D_002743BC	g_bossGaugeBarHeight	bar height at scale 1 (340): InitBossGauge stores it times the scale in barH
+D_002743C0	g_bossGaugeFillRamp	RampProfile DrawBossGauge approaches the fill level fillTarget with (ApproachValueWithRamp on self->fill)
+D_002743D0	g_framedCaptionStyle	the frame style (FrameStyle) InitFramedCaption stores as the frame of its element (and DrawBossGauge uses); built by ConstructScreenTextStyles
+D_002743F0	g_slidingCaptionStyle	the frame style (FrameStyle) InitSlidingCaption stores as its frame; built by ConstructScreenTextStyles
+D_00274410	g_locationCaptionStyle	the frame style (FrameStyle) InitLocationCaption stores as its frame; built by ConstructScreenTextStyles
 D_00274430	g_episodeTitles	the six episode titles ("", "Tide of Terror", ... "The Cold Heart of Hate") SetEpisodeSummaryText starts its text with
 D_00274448	g_titleFontScaleX	0.9: horizontal scale of the font clone InitTitleElement makes
 D_0027444C	g_titleFontScaleY	0.9: vertical scale of the font clone InitTitleElement makes
 D_00274450	g_titleStyle	the frame style (FrameStyle) InitTitleElement stores as its frame; built by ConstructScreenTextStyles
-D_0027446C	g_promptFontScaleX	InitPromptElement clones its font with this x scale (0.7)
-D_00274470	g_promptFontScaleY	InitPromptElement clones its font with [0] (0.6) as the y scale
-D_00274478	g_promptTexts	the three prompt lines ("Press START ... New Game", "... Resume Game", "Press SELECT ... Menu") RebuildPromptText formats two of with "%s\n%s"
-D_00274484	g_noControllerText	the "No Controller" text RebuildPromptText copies when no controller is connected
-D_00274488	g_promptStyle	the frame style (FrameStyle) InitPromptElement stores as its frame; built by ConstructScreenTextStyles
-D_002744A4	g_letterPopDuration	the letter glyph's size curve: k = (1 - start)/(it^2), and the pop lasts peak + it seconds
-D_002744A8	g_letterGlyphScale	1.3: the font scale InitLetterGlyphElement and its draw push for the glyph
-D_002744AC	g_savingIconElementScale	InitSavingIconElement passes it to SetScreenElementScale
-D_002744B0	g_savingIconGlyphs	GlyphCycleTable whose string ("ab") DrawSavingIconElement takes the length of as the glyph count and cycles through
+D_0027446C	g_titlePromptFontScaleX	InitTitlePromptElement clones its font with this x scale (0.7)
+D_00274470	g_titlePromptFontScaleY	InitTitlePromptElement clones its font with this y scale (0.6)
+D_00274478	g_titlePromptLines	the three prompt lines ("Press START ... New Game", "... Resume Game", "Press SELECT ... Menu") RebuildTitlePromptText formats two of with "%s\n%s"
+D_00274484	g_noControllerText	the "No Controller" text RebuildTitlePromptText copies when no controller is connected
+D_00274488	g_titlePromptStyle	the frame style (FrameStyle) InitTitlePromptElement stores as its frame; built by ConstructScreenTextStyles
+D_002744A4	g_beatGlyphSettleTime	the beat glyph's size curve: k = (1 - peak) / (settle time squared), and the pop lasts the time to the peak and this many seconds more
+D_002744A8	g_beatGlyphPeakScale	1.3: the font scale InitBeatGlyphElement and its draw push for the glyph
+D_002744AC	g_savingIconScale	InitSavingIconElement passes it to SetScreenElementScale
+D_002744B0	g_savingIconGlyphs	the glyphs of the saving icon ("ab"): GetSavingIconGlyph takes its length as the glyph count and cycles through them, five a second; font 1 draws them as Sly's mask with its eyes lit and unlit
 D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveObjectLinks: a laser's beam objects for idle mode (+0xAE4, id 0x28A) and alarm mode (+0xAE8, id 0x28B), which DrawLaser picks by state
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserTraces, which spreads the lasers' beam traces again; only security_device.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
@@ -1794,9 +1794,7 @@ D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's att
 D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer ConstructSprintCaptionStyle builds, which InitSprintCaption installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetSprintCaptionState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write
-D_00275958	g_mainAndRenderThreads	CreateRenderThread stores the current thread id in word 0 and the id of the thread it creates (entry RunRenderThread, stack g_renderThreadStack) in word 1; InitRenderFrames starts word 1.
-D_00275960	g_backgroundJobThread	word set to -1 when the background job finishes and to the new thread's id in StartBackgroundJob
-D_00275964	g_movieDecodeThread	CreateMovieDecodeThread stores the id returned by the thread-create call (entry RunMovieDecodeThread) there and then starts it.
+D_00275958	g_threadIds	CreateRenderThread stores the current thread's id in word 0 and the id of the thread it creates (entry RunRenderThread) in word 1, which InitRenderFrames starts; StartBackgroundJob stores its thread's id in word 2, which RunBackgroundJob sets to -1 at its end; CreateMovieDecodeThread stores its thread's id in word 3. One record: StartBackgroundJob loads job->thread again after the store to word 2, as GCC does after a store to a member, not to a variable of its own
 D_00275970	g_followCameraSightCheckDelay	0.5 s: CheckFollowCameraTargetInSight does nothing while less than this has passed since lastSeenTime
 D_00275974	g_followCameraOutOfSightDelay	2.0 s: CheckFollowCameraTargetInSight queues a camera snap when lastSeenTime is longer ago than this
 D_00275978	g_followCameraPushDisabled	defined 0; while it is nonzero UpdateFollowCameraController does not push the camera out of the geometry (PushCameraOutOfGeometry) and CheckFollowCameraTargetInSight returns at once
@@ -1822,9 +1820,9 @@ D_00275B58	g_portraitLightRange	pair (500, 2500) CreatePortraitLight gives the t
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (raleigh_boss.cpp)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, HandleHideoutCaptionInput, HandleMovieSelectorInput, SetPauseMenuOpen and ResetWorldSubsystems pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateScreenFlash and GetPlayerSequencePermissions read it through this label
-D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label
-D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the prompt element, the screen fade and the warp page read it through this label
-D_00275BF8	g_elementStackUnusedWords	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's (no reader)
+D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawOpeningCredits and DrawPauseMenu read it through this label
+D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the title prompt, the screen fade and the warp page read it through this label
+D_00275BF8	g_unusedLzssFormats	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's (no reader); they read as the two LZSS formats' minimum match length, offset bits, length bits and length mask for 16-bit copies (10 + 6, 11 + 5 bits); the level loader's UnpackBufferedStream uses 13 and 3
 D_00275C18	g_brightnessFallRamp	UpdateWorldBrightness ramp when the target is below the world's brightness
 D_00275C28	g_brightnessRiseRamp	UpdateWorldBrightness ramp when the target is above the world's brightness
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
@@ -2048,7 +2046,7 @@ D_006053E0	g_musicParams	the parameters of the level music's voice as last set o
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached
 D_006054C0	g_sprChainTagsB	the 8 DMA tags of the second scratchpad transfer's chain (MakeSprTransfer(1)), read uncached
 D_00605548	g_lastFootstepSoundId	the sound id (0x47-0x4A) PlayFootstepSound last played; a repeat is replaced by the next id
-D_006056D0	g_renderThreadStack	CreateRenderThread passes it as the stack (size 0x20000) in the record that creates the render thread stored in g_mainAndRenderThreads.
+D_006056D0	g_renderThreadStack	CreateRenderThread passes it as the stack (size 0x20000) in the record that creates the render thread stored in g_threadIds.
 D_006256D0	g_memoryChecksumCursor	StepMemoryChecksum starts it at 0x100004 and advances it a word at a time as the next address to sum.
 D_006256D4	g_memoryChecksumRemaining	StepMemoryChecksum loads it with the byte count, subtracts 4 per word summed and finishes when it reaches 0.
 D_006256D8	g_memoryChecksumValue	StepMemoryChecksum starts it at 0xFFFFFFFF and keeps the running CRC in it; a nonzero value at the end sets g_memoryChecksumFailed.

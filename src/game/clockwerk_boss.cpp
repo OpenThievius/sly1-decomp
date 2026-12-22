@@ -3,6 +3,7 @@
 // (ClockwerkBoss) and his head once he is brought down (ClockwerkHead). The level's script runs the
 // fight; these are its pieces.
 #include "common.h"
+#include "unaligned_word.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "boss_stage.h"
@@ -170,8 +171,8 @@ void StartJetpack(Jetpack* self)
     self->leanItems[JETPACK_LEAN_REST].weight = 1.0f;
     SetBlendItemWeights(self->leanBlend, sizeof(BlendItemSlot), JETPACK_LEAN_CLIP_COUNT, self->leanItems);
     SetJetpackMode(self, JETPACK_MODE_FLY);
-    AimReticle* reticle = &g_spinningSpriteElement;
-    ((F32P*)&reticle->alphaScale)->v = 0.0f;
+    AimReticle* reticle = &g_aimReticle;
+    STORE_FLOAT(&reticle->alphaScale, 0.0f);
     reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
@@ -247,9 +248,9 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         }
     }
     if (self == GetActiveControllable() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_SHOWN);
     } else {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_HIDDEN);
     }
     Vec4 anchorMotion;
     Vec4 relVel;
@@ -372,7 +373,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(reticlePos) = Vu0::FromFloats(centerInAim.x, g_jetpackAimMapY.Eval(self->aimX), g_jetpackAimMapZ.Eval(self->aimY));
         TransformPointBetweenFrames(self->aimFrame, NULL, &reticlePos, &reticlePos);
         TransformPointBetweenFrames(NULL, self->aimFrame, &reticlePos, &self->rocketPool->target.point);
-        ProjectPointToCamera(g_camera, &reticlePos, (Vec4*)g_spinningSpriteElement.aim);
+        ProjectPointToCamera(g_camera, &reticlePos, &g_aimReticle.aim);
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;
             Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->rocketLaunchers[i]->worldPos)).q;
@@ -474,9 +475,9 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
 {
     HandleControllableActivation(self, active);
     if (active) {
-        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
+        Vu0::Q(g_aimReticle.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
     } else {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;
     }
 }
@@ -598,9 +599,9 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     Animation* clip = NULL;
     switch (mode) {
     case JETPACK_MODE_FLY:
-        Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
-        Vu0::Q(g_spinningSpriteElement.rate) = Vu0::Q(g_zeroVector);
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
+        Vu0::Q(g_aimReticle.aim) = Vu0::FromFloats(0.0f, 0.0f, JETPACK_RETICLE_START_DEPTH);
+        Vu0::Q(g_aimReticle.aimRate) = Vu0::Q(g_zeroVector);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_SHOWN);
         clip = self->leanBlend;
         break;
     case JETPACK_MODE_UNUSED:
@@ -754,9 +755,9 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
         break;
     }
     if (shown) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 
@@ -764,7 +765,7 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
 {
     if (event->attackMask & ATTACK_KIND_PROJECTILE && event->target == self->weakPoint) {
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         PlayClockwerkBossHitAnimation(self);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
@@ -789,7 +790,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     switch (mode) {
     case CLOCKWERK_BOSS_MODE_FLY:
     case CLOCKWERK_BOSS_MODE_HOVER: {
-        GaugeBar* bar = &g_gaugeBarElement;
+        BossGauge* bar = &g_bossGauge;
         bar->fillTarget = 1.0f;
         bar->segmentsLeft = bar->segmentCount;
         bar->cellsLeft = bar->cellsPerSegment;
@@ -799,7 +800,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     }
     case CLOCKWERK_BOSS_MODE_UNUSED:
     case CLOCKWERK_BOSS_MODE_DOWN:
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
         SetWorldHudOwner(self->world, NULL);
         break;
     }
@@ -880,9 +881,9 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
         }
     }
     if (shown) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 
@@ -892,7 +893,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
     Animation* animation;
     if (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         self->hitsLeft = MaxInt(0, self->hitsLeft - 1);
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         if (self->hitsLeft == 0) {
             g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_DEFEATED;
             animation = NULL;
@@ -931,7 +932,7 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
     g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
     switch (state) {
     case CLOCKWERK_HEAD_STATE_FIGHT: {
-        GaugeBar* bar = &g_gaugeBarElement;
+        BossGauge* bar = &g_bossGauge;
         bar->segmentsLeft = bar->segmentCount = CLOCKWERK_HEAD_METER_SEGMENTS;
         bar->cellsLeft = bar->cellsPerSegment = CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT;
         bar->cellCount = CLOCKWERK_HEAD_HITS;

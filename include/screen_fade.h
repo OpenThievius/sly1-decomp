@@ -1,75 +1,62 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x40-byte record at g_screenFade (.data) and the 0x14-byte request it holds twice.
-//
-// g_screenFade is not an object of WarpPage (0x570 bytes): its label is a word, the next one
-// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside
-// those 0x40 bytes. screen_fade.cpp defines it whole, as zeros, with its functions:
-// ResetScreenFade, UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest,
-// StartFadeSkip and SetScreenFadeMode.
-//
-// The fade between levels: the screen fades out (opacity 0 to 1 over the time since
-// modeStartTime), the level of the request is loaded, and it fades back in. The skip request is
-// a second one a scene stores (placed-object message 26) and Start carries out while the player
-// has no control [inference: the skip of an in-engine scene or a watched movie]. The opening
-// before the title screen stores none: Start there is the entry queue's skip (ControlPlayer).
+// The fade from one level to the next (g_screenFade): the screen fades out, the level is loaded and the
+// screen fades back in. A scene can leave it a second request, which START carries out while the player
+// has no control: the level to skip to.
 #ifndef SCREEN_FADE_H
 #define SCREEN_FADE_H
 
 #include "common.h"
 #include "identity_key.h"
 
-// The flags of a level load (FadeRequest::flags, WorldLoadRequest::flags; EnterLevel and
-// RunPendingWorldLoad act on them).
+// The flags of a level load.
 enum WorldLoadFlag {
-    WORLD_LOAD_FLAG_RESTORE_CHECKPOINT = 0x1,   // the flag table of the last checkpoint is restored
-    WORLD_LOAD_FLAG_RESET_LIVES = 0x2,          // lives and charms are reset (as after a game over)
-    WORLD_LOAD_FLAG_NEW_SESSION = 0x4,          // the whole session is reset (leaving to the title)
-    WORLD_LOAD_FLAG_SAME_LEVEL = 0x8,           // the level just played is loaded again (StartScreenFade sets it)
-    WORLD_LOAD_FLAG_SHOW_LIVES = 0x10,          // the lives counter is shown once the level is in
+    WORLD_LOAD_FLAG_RESTORE_CHECKPOINT = 0x1,   // return to the last checkpoint
+    WORLD_LOAD_FLAG_RESET_LIVES = 0x2,          // new lives and no charms, as after a game over
+    WORLD_LOAD_FLAG_NEW_SESSION = 0x4,          // start over from the title screen
+    WORLD_LOAD_FLAG_SAME_LEVEL = 0x8,           // it is the level just played
+    WORLD_LOAD_FLAG_SHOW_LIVES = 0x10           // show the lives counter once the level is in
 };
 
-// ScreenFade::mode, by SetScreenFadeMode.
+// What the fade is doing (SetScreenFadeMode).
 enum ScreenFadeMode {
-    SCREEN_FADE_MODE_RESET = -1,        // ResetScreenFade only: makes the switch to IDLE act
+    SCREEN_FADE_MODE_RESET = -1,        // before its first mode
     SCREEN_FADE_MODE_IDLE = 0,
     SCREEN_FADE_MODE_FADING_OUT = 1,
-    SCREEN_FADE_MODE_LOADING = 2,       // the request's level is loaded (QueueWorldLoad) and awaited
-    SCREEN_FADE_MODE_FADING_IN = 3,
+    SCREEN_FADE_MODE_LOADING = 2,
+    SCREEN_FADE_MODE_FADING_IN = 3
 };
 
-// ScreenFade::style: how the screen fades.
+// How the screen fades.
 enum ScreenFadeStyle {
     SCREEN_FADE_STYLE_QUICK = 0,        // black, 0.5 s out and 0.25 s in
-    SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, drawn with g_raccoonLogo when there is one
-    SCREEN_FADE_STYLE_MAP = 2,          // the warp page's map is shown over the load instead of black
-    SCREEN_FADE_STYLE_CUT = 3,          // no fade out: the load starts at once
+    SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, wiping through the raccoon logo when there is one
+    SCREEN_FADE_STYLE_MAP = 2,          // the map stays on the screen
+    SCREEN_FADE_STYLE_CUT = 3           // no fade out
 };
 
-// FadeRequest::kind.
 enum FadeRequestKind {
     FADE_REQUEST_KIND_NONE = 0,
-    FADE_REQUEST_KIND_LOAD_LEVEL = 1,   // the only kind any sender stores
+    FADE_REQUEST_KIND_LOAD_LEVEL = 1
 };
 
-// A level load the fade carries out: StartScreenFade copies one into the record from its
-// callers' stacks; StartFadeSkip copies the skip request over the active one.
+// A level to load.
 struct FadeRequest {
-    s32 kind;               // FadeRequestKind
-    const DiscFileKey* key; // the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
-    s32 arrivalPointId;        // where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
-    s32 arrivalScopeId;        // SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
-    s32 flags;              // WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_worldLoadRequest.current
+    s32 kind;                   // a FadeRequestKind
+    const DiscFileKey* key;     // the level, NULL for the one being played
+    s32 arrivalPointId;              // where the player arrives (FindArrivalPoint), -1 for the level's start
+    s32 arrivalScopeId;         // the object the arrival point is looked for under, -1 for none
+    s32 flags;                  // WorldLoadFlag bits
 };
 
 struct ScreenFade {
-    u8 reserved[4];         // read or written by nothing
-    s32 mode;               // ScreenFadeMode (g_screenFade.mode)
-    f32 modeStartTime;      // the clock when mode was set
-    f32 opacity;            // 0 clear to 1 black
-    FadeRequest active;     // the load under way
-    s32 style;              // ScreenFadeStyle
-    FadeRequest skipRequest; // the load Start skips to (SetFadeSkipRequest, StartFadeSkip)
-    s32 skipStyle;          // its style
+    u8 reserved[4];
+    s32 mode;                   // a ScreenFadeMode
+    f32 modeStartTime;          // the clock when the mode was set
+    f32 opacity;                // 0 clear to 1 covered
+    FadeRequest active;         // the load under way
+    s32 style;                  // a ScreenFadeStyle
+    FadeRequest skipRequest;    // the load START skips to (SetFadeSkipRequest)
+    s32 skipStyle;              // its style
 };
 
 typedef char check_FadeRequest[sizeof(FadeRequest) == 0x14 ? 1 : -1];

@@ -13,16 +13,21 @@ s32 PrintFormatted(const char* fmt, ...);
 s32 GetStringLength(const char* s);
 #ifdef __cplusplus
 }
+#include <glyph_char.h>
 
 struct FormatSpec;
 struct OutputBuffer;
 struct RecursiveLock;
 
+s32 ParseSignedDecimal(GlyphChar* text, s32* out);
+s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va);
 void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str);
 s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
+s32 GetConversionRadix(GlyphChar conversion);
 s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);
 s32 GetDecimalExponent(double value);
+GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place);
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value);
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value);
 void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength);
@@ -44,11 +49,9 @@ void CreateRenderThread(void);
 
 #include <thread_params.h>
 
-extern u8 g_renderThreadStack[0x20000] __attribute__((aligned(16)));
+extern u8 g_renderThreadStack[] __attribute__((aligned(16)));
 extern u8 g_hexDigits[];
-extern ThreadIds g_mainAndRenderThreads;
-extern s32 g_backgroundJobThread[];
-extern s32 g_movieDecodeThread;
+extern ThreadIds g_threadIds;
 
 #ifdef VERSION_EU
 u32 GetWideStringLength(const u16* s);

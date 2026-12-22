@@ -6,15 +6,15 @@
 
 #include "common.h"
 
-struct ItemColumn;
+struct OpeningCredits;
 
-void InitItemColumn(ItemColumn* self, s32 index);
-void SetupItemColumn(ItemColumn* self);
-void SetItemColumnClock(ItemColumn* self, f32* clock);
-void UpdateItemColumnSlide(ItemColumn* self);
-void DrawItemColumn(ItemColumn* self);
-void ResizeItemColumn(ItemColumn* self, s32 itemCount, f32 x, f32 y);
-void ResetItemColumn(ItemColumn* self);
-void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold);
+void InitOpeningCredits(OpeningCredits* self, s32 index);
+void SetupOpeningCredits(OpeningCredits* self);
+void SetOpeningCreditsClock(OpeningCredits* self, f32* clock);
+void UpdateOpeningCredits(OpeningCredits* self);
+void DrawOpeningCredits(OpeningCredits* self);
+void ShowOpeningCredits(OpeningCredits* self, s32 lineCount, f32 x, f32 y);
+void HideOpeningCredits(OpeningCredits* self);
+void PostOpeningCreditsLine(OpeningCredits* self, s32 index, char* text, f32 showTime);
 
 #endif

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The letter GetSavingIconGlyph (src/game/screen_element.cpp) picks: PAL reads the table's bytes
-// unsigned.
+// A character of a byte string as the text functions read it: PAL reads the bytes unsigned, for the
+// accented letters above 0x7F.
 #ifndef GLYPH_CHAR_H
 #define GLYPH_CHAR_H
 

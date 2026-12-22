@@ -10,7 +10,7 @@
 #define PAL_TEXT_H
 
 enum PalText {
-    // The title screen's prompt (RebuildPromptWideText, g_promptTexts). Text 2, "Press L3 for
+    // The title screen's prompt (RebuildTitlePromptWideText, g_titlePromptLines). Text 2, "Press L3 for
     // Menu", is in every table but no code names it.
     PAL_TEXT_PROMPT_NEW_GAME = 0x00,        // "Press START button for New Game"
     PAL_TEXT_PROMPT_RESUME_GAME = 0x01,     // "Press START button to Resume Game"

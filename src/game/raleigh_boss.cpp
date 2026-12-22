@@ -163,7 +163,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
         }
         SetFlagTableBit(&g_flagTable, self->hitFlagIndices[hit]);
         self->phasesLeft = RALEIGH_HIT_COUNT - 1 - hit;
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         break;
     case AGENT_STATE_DEFEATED:
         if (self->stateWalker) {
@@ -176,7 +176,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
             }
         }
         self->phasesLeft = 0;
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         MarkBossBeaten(EPISODE_TIDE_OF_TERROR);
         StartMemoryCardSave(&g_memoryCard);
         break;
@@ -294,9 +294,9 @@ void UpdateRaleighBossState(RaleighBoss* self)
 void ShowRaleighBossBar(RaleighBoss* self)
 {
     if (AreMenusAndFadeClear()) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 

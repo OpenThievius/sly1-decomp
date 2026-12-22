@@ -79,9 +79,9 @@ void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 void ShowPandaKingBossBar(PandaKingBoss* self)
 {
     if (AreMenusAndFadeClear()) {
-        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+        g_bossGauge.vt->show(&g_bossGauge);
     } else {
-        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
+        g_bossGauge.vt->hide(&g_bossGauge);
     }
 }
 
@@ -91,7 +91,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
 {
     if (self->hitAnimation && (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
         self->hitCount++;
-        DecrementGaugeCount(&g_gaugeBarElement);
+        DecrementBossGauge(&g_bossGauge);
         if (self->memberGroup) {
             SlotMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;

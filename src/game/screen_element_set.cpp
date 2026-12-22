@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 37 screen elements as a set (g_screenElements): their installation (InstallScreenElements,
-// once at start-up), their set-up, update, hiding, reset and drawing in turn, and the set-up of one
-// from its placement record (InitScreenElement), with the objects themselves: the placement table
-// g_elementPlaces, then the 37 screen objects.
+// The screen elements as a set (g_screenElements): the objects, where each goes on the screen, and
+// the passes over all of them: installation at start-up, set-up for a level, update, draw and reset.
 #include "common.h"
 #include "screen_element.h"
 #include "game_clock.h"
@@ -16,10 +14,8 @@
 #include "functions/pad_input.h"
 #include "functions/screen_element_set.h"
 
-// Data defined by this file.
-// The elements' vertical margin (ElementPlace::dy): how far an element sits from the screen's top
-// or bottom edge, or from the edge of the element it is anchored to (PAL's screen is 468.6 units
-// high to US's 492.8); and the saving icon's from the screen's bottom edge.
+// The elements' margin from the screen's top or bottom edge, or from the element they are anchored
+// to, and the saving icon's from the bottom edge.
 #ifdef VERSION_EU
 #define ELEMENT_MARGIN_Y 14.0f
 #define SAVING_ICON_MARGIN_Y 7.0f
@@ -27,57 +23,52 @@
 #define ELEMENT_MARGIN_Y 20.0f
 #define SAVING_ICON_MARGIN_Y 20.0f
 #endif
-// Where each element goes (ElementPlace, PlaceScreenElement). The HUD's counters sit along the top:
-// lives in the middle (the nitro count below it), the clue bottles at the right with the keys below
-// them and the chest, race-place and hacking-code counts below the keys, the minigame count alone at
-// the top right, the coins at the left with the race lap and the hacking hits below; the boss gauge and the swamp skiff's fuel at the left; the timer at the bottom left with
-// the sprint caption above it; the captions at the bottom right; the title at the top left and its
-// prompt at the bottom right; the saving icon and the completion percent at the bottom.
-ElementPlaceTable g_elementPlaces = {
-    {
-        { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_LETTERBOX
-        { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_BINOCUCOM
-        { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SPINNING_SPRITE
-        { 0.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_LIVES
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_CLUE_BOTTLES
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_CLUE_BOTTLES, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_KEYS
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_COINS
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_KEYS, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_CHEST_COUNT
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MINIGAME_COUNT
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_COINS, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_RACE_LAP
-        { 0.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_LIVES, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_NITRO_COUNT
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_KEYS, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_RACE_PLACE
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_KEYS, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_HACKING_CODES
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_COINS, ELEMENT_RELATION_BELOW },     // SCREEN_ELEMENT_HACKING_HITS
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_GAUGE_BAR
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SWAMP_SKIFF_FUEL
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_TIMER
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_TIMER, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_SPRINT_CAPTION
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_BUTTON_HINT
-        { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_POINTER_TEXT
-        { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_POINTER_TEXT, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_COPIED_TEXT
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_BUTTON_HINT, ELEMENT_RELATION_ABOVE },     // SCREEN_ELEMENT_REPLAY_PROMPT
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MAP_SCREEN
-        { 0.0f, -2 * ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_HIDEOUT_CAPTION
-        { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MOVIE_SELECTOR
-        { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_PAUSE_MENU
-        { 1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_LEFT_PORTRAIT
-        { -1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_RIGHT_PORTRAIT
-        { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_FIRST_TALLY
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SECOND_TALLY
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_TITLE
-        { -18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_PROMPT
-        { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_ITEM_COLUMN
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_CALL
-        { 18.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MZ_RUBY_RESPONSE
-        { 18.0f, -SAVING_ICON_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SAVING_ICON
-        { 0.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_COMPLETION_PERCENT
-    },
-    0,
+// Where each element goes, by ScreenElementIndex. Along the top: the coins at the left with the race's
+// lap and the hacking hits below them, the lives in the middle with the nitros below them, and the
+// clue bottles at the right with the keys and then the chests, the race's place or the security
+// codes below them. The boss gauge or the skiff's piranhas are at the left; the timer is at the bottom left
+// with the sprint's caption above it, the places' names at the bottom right.
+ElementPlace g_elementPlaces[SCREEN_ELEMENT_COUNT] = {
+    { 0.0f,   0.0f,                  SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // LETTERBOX
+    { 0.0f,   0.0f,                  SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // BINOCUCOM
+    { 0.0f,   0.0f,                  SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // AIM_RETICLE
+    { 0.0f,   ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // LIVES
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // CLUE_BOTTLES
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_CLUE_BOTTLES,    ELEMENT_RELATION_BELOW },  // KEYS
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // COINS
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_KEYS,            ELEMENT_RELATION_BELOW },  // CHEST_COUNT
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // MINIGAME_COUNT
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_COINS,           ELEMENT_RELATION_BELOW },  // RACE_LAP
+    { 0.0f,   ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_LIVES,           ELEMENT_RELATION_BELOW },  // NITRO_COUNT
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_KEYS,            ELEMENT_RELATION_BELOW },  // RACE_PLACE
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_KEYS,            ELEMENT_RELATION_BELOW },  // HACKING_CODES
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_COINS,           ELEMENT_RELATION_BELOW },  // HACKING_HITS
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // BOSS_GAUGE
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // PIRANHA_COUNT
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // TIMER
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_TIMER,           ELEMENT_RELATION_ABOVE },  // SPRINT_CAPTION
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // BUTTON_HINT
+    { -18.0f, -ELEMENT_MARGIN_Y,     SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // SLIDING_CAPTION
+    { -18.0f, -ELEMENT_MARGIN_Y,     SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_SLIDING_CAPTION, ELEMENT_RELATION_ABOVE },  // LOCATION_CAPTION
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_BUTTON_HINT,     ELEMENT_RELATION_ABOVE },  // REPLAY_PROMPT
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // MAP_SCREEN
+    { 0.0f,   -2 * ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // HIDEOUT_CAPTION
+    { 0.0f,   0.0f,                  SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // MOVIE_SELECTOR
+    { 0.0f,   0.0f,                  SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // PAUSE_MENU
+    { 1.0f,   -ELEMENT_MARGIN_Y,     SCREEN_EDGE_LEFT,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // LEFT_PORTRAIT
+    { -1.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_RIGHT,  SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // RIGHT_PORTRAIT
+    { -18.0f, ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // VAN_TALLY
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // FIRE_SLUG_TALLY
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // TITLE
+    { -18.0f, -ELEMENT_MARGIN_Y,     SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // TITLE_PROMPT
+    { 18.0f,  ELEMENT_MARGIN_Y,      SCREEN_EDGE_NONE,   SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // OPENING_CREDITS
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // MZ_RUBY_CALL
+    { 18.0f,  -ELEMENT_MARGIN_Y,     SCREEN_EDGE_TOP,    SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // MZ_RUBY_RESPONSE
+    { 18.0f,  -SAVING_ICON_MARGIN_Y, SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // SAVING_ICON
+    { 0.0f,   -ELEMENT_MARGIN_Y,     SCREEN_EDGE_BOTTOM, SCREEN_ELEMENT_NONE,            ELEMENT_RELATION_NONE  },  // COMPLETION_PERCENT
 };
 
-// The 37 screen objects, in address order (g_screenElements lists them in another order). They have
-// no initializer: InstallScreenElements installs their tables at run time.
+// The elements. InstallScreenElements installs their methods.
 CounterCaption g_livesCaption;
 CounterCaption g_clueBottleCaption;
 CounterCaption g_keyCountCaption;
@@ -89,37 +80,36 @@ CounterCaption g_nitroCountCaption;
 CounterCaption g_racePlaceCaption;
 CounterCaption g_hackingCodeCaption;
 CounterCaption g_hackingHitsCaption;
-GaugeBar g_gaugeBarElement;
-CounterCaption g_swampSkiffFuelCaption;
+BossGauge g_bossGauge;
+CounterCaption g_piranhaCountCaption;
 TimerElement g_timerElement;
 SprintCaption g_sprintCaption;
-ButtonHintElement g_buttonHintElement;
-PointerTextCaption g_pointerTextCaption;
-CopiedTextCaption g_copiedTextCaption;
+FramedCaption g_buttonHintElement;
+SlidingCaption g_slidingCaption;
+LocationCaption g_locationCaption;
 ReplayPromptElement g_replayPromptElement;
 WarpPageList g_mapScreenList;
 HideoutCaption g_hideoutCaptionText;
 MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
 BinocucomScreen g_binocucomScreen;
-AimReticle g_spinningSpriteElement;
+AimReticle g_aimReticle;
 PortraitWindow g_leftPortrait;
 PortraitWindow g_rightPortrait;
 LetterboxElement g_letterboxElement;
-CounterCaption g_firstTallyCaption;
-CounterCaption g_secondTallyCaption;
+CounterCaption g_vanTallyCaption;
+CounterCaption g_fireSlugTallyCaption;
 TitleElement g_titleElement;
-PromptElement g_promptElement;
-ItemColumn g_itemColumn;
+TitlePromptElement g_titlePromptElement;
+OpeningCredits g_openingCredits;
 BeatGlyphElement g_mzRubyCallGlyphElement;
 BeatGlyphElement g_mzRubyResponseGlyphElement;
 SavingIconElement g_savingIconElement;
 CounterCaption g_completionPercentCaption;
 
-// Sets the method table of each screen element (captions, gauges, timer, prompts, menus,
-// letterbox, glyph elements), runs each of the 37's init method with its index and resets the
-// screen fade. Runs once at start-up.
-void InstallScreenElements()
+// Installs each element's methods, initializes the elements, last to first, and resets the screen
+// fade. Runs once at start-up.
+void InstallScreenElements(void)
 {
     g_livesCaption.vt = &g_livesCaptionMethods;
     g_clueBottleCaption.vt = &g_clueBottleCaptionMethods;
@@ -132,40 +122,39 @@ void InstallScreenElements()
     g_racePlaceCaption.vt = &g_racePlaceCaptionMethods;
     g_hackingCodeCaption.vt = &g_hackingCodeCaptionMethods;
     g_hackingHitsCaption.vt = &g_hackingHitsCaptionMethods;
-    g_gaugeBarElement.vt = &g_gaugeBarElementMethods;
-    g_swampSkiffFuelCaption.vt = &g_swampSkiffFuelCaptionMethods;
+    g_bossGauge.vt = &g_bossGaugeMethods;
+    g_piranhaCountCaption.vt = &g_piranhaCountCaptionMethods;
     g_timerElement.vt = &g_timerElementMethods;
     g_sprintCaption.vt = &g_sprintCaptionMethods;
-    g_buttonHintElement.vt = &g_buttonHintElementMethods;
-    g_pointerTextCaption.vt = &g_pointerTextCaptionMethods;
-    g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
+    g_buttonHintElement.vt = &g_framedCaptionMethods;
+    g_slidingCaption.vt = &g_slidingCaptionMethods;
+    g_locationCaption.vt = &g_locationCaptionMethods;
     g_replayPromptElement.vt = &g_replayPromptElementMethods;
     g_mapScreenList.vt = &g_mapScreenListMethods;
     g_hideoutCaptionText.vt = &g_hideoutCaptionMethods;
     g_movieSelector.vt = &g_movieSelectorMethods;
     g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
     g_binocucomScreen.vt = &g_binocucomScreenMethods;
-    g_spinningSpriteElement.vt = &g_spinningSpriteElementMethods;
+    g_aimReticle.vt = &g_aimReticleMethods;
     g_leftPortrait.vt = &g_portraitWindowMethods;
     g_rightPortrait.vt = &g_portraitWindowMethods;
-    g_firstTallyCaption.vt = &g_firstTallyCaptionMethods;
-    g_secondTallyCaption.vt = &g_secondTallyCaptionMethods;
+    g_vanTallyCaption.vt = &g_vanTallyCaptionMethods;
+    g_fireSlugTallyCaption.vt = &g_fireSlugTallyCaptionMethods;
     g_titleElement.vt = &g_titleElementMethods;
-    g_promptElement.vt = &g_promptElementMethods;
+    g_titlePromptElement.vt = &g_titlePromptElementMethods;
     g_letterboxElement.vt = &g_letterboxElementMethods;
-    g_itemColumn.vt = &g_itemColumnMethods;
-    g_mzRubyCallGlyphElement.vt = &g_letterGlyphElementMethods;
-    g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
+    g_openingCredits.vt = &g_openingCreditsMethods;
+    g_mzRubyCallGlyphElement.vt = &g_beatGlyphElementMethods;
+    g_mzRubyResponseGlyphElement.vt = &g_beatGlyphElementMethods;
     g_savingIconElement.vt = &g_savingIconElementMethods;
     g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
-    // Then each element's init method with its index, last to first
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         g_screenElements[i]->vt->init(g_screenElements[i], i);
     }
     ResetScreenFade(&g_screenFade);
 }
 
-// Sets up every screen element for the level (their setUp methods, last to first).
+// Sets up every screen element for the level, last to first.
 void InitScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -173,25 +162,18 @@ void InitScreenElements(void)
     }
 }
 
-// Updates every screen element (their updateSlide methods, the slide in and out, last to first),
-// then the screen fade with the live pad record or a blank one depending on the pad routing bit.
+// Updates every screen element, last to first, then the screen fade, which reads the pad (a blank
+// one while the menus may not have it).
 void UpdateScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         ScreenElement* element = g_screenElements[i];
         element->vt->updateSlide(element);
     }
-    ScreenFade* fade = &g_screenFade;
-    PadRecord* pad;
-    if (g_padRouting & PAD_ROUTING_SCREENS) {
-        pad = &g_padRecord;
-    } else {
-        pad = &g_blankPadRecord;
-    }
-    UpdateScreenFade(fade, pad);
+    UpdateScreenFade(&g_screenFade, (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord);
 }
 
-// Hides every screen element (their setMode methods with mode 0, last to first).
+// Hides every screen element at once, last to first.
 void HideScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -200,7 +182,7 @@ void HideScreenElements(void)
     }
 }
 
-// Resets every screen element (their reset methods).
+// Resets every screen element.
 void ResetScreenElements(void)
 {
     for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
@@ -209,28 +191,23 @@ void ResetScreenElements(void)
     }
 }
 
-// Lets each shown screen element that has a queueing slot (10) queue its draw;
-// QueueScreenElementDraws calls it.
+// Lets each element on screen that draws with the world queue its draw (the portrait windows).
 void QueueEachScreenElementDraw(void)
 {
     for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
         ScreenElement* element = g_screenElements[i];
-        if (element->mode != 0) {
-            void (*queueDraw)(ScreenElement*) = element->vt->queueDraw;
-            if (queueDraw) {
-                queueDraw(element);
-            }
+        if (element->mode != SCREEN_ELEMENT_MODE_HIDDEN && element->vt->queueDraw) {
+            element->vt->queueDraw(element);
         }
     }
 }
 
-// Draws every shown screen element (their draw methods), then the screen fade and the saving icon
-// over them.
+// Draws every element on screen, then the screen fade and the saving icon over them.
 void DrawScreenElements(void)
 {
     for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++) {
         ScreenElement* element = g_screenElements[i];
-        if (element->mode != 0) {
+        if (element->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
             element->vt->draw(element);
         }
     }
@@ -238,11 +215,11 @@ void DrawScreenElements(void)
     DrawSavingIconElement(&g_savingIconElement);
 }
 
-// Sets up a screen element from its placement record number: slide times of 0.25, the default
-// clock, its size, and its position at the hidden spot.
+// Initializes a screen element: its place, slides of a quarter of a second and the default clock, at
+// its hidden place.
 void InitScreenElement(ScreenElement* self, s32 index)
 {
-    self->place = &g_elementPlaces.e[index];
+    self->place = &g_elementPlaces[index];
     self->outTime = 0.25f;
     self->inTime = 0.25f;
     self->clock = &g_gameClock.elapsed;

@@ -38,7 +38,7 @@ the file that defines them: a shared file, under `VERSION_EU`, or a whole file o
 (`matching/config/names/eu/only/`). Where a PAL-only function is PAL's version of something US
 does another way, its evidence says so. Only PAL's own data takes such a row: a datum PAL has as
 a copy of a US global is written under the US global's name, its type laying it out per version
-(`g_copiedTextCaption.announce`). Where PAL keeps a table of another kind in place of a US one
+(`g_locationCaption.announcing`). Where PAL keeps a table of another kind in place of a US one
 (text ids where US has records), the PAL table has its own name and its evidence names the US
 table. matching/AGENTS.md has the rules `check` applies to these rows.
 

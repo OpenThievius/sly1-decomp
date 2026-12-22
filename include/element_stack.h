@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The element stack, one object at g_elementStack (0x34 bytes): the menus push and pop
-// screen elements on it, and the world load reads its resume state. Split out of screen_element.h so
-// that the files that only set or test its state need not take the whole element header.
+// The element stack (g_elementStack): what the game is doing, on the title screen, playing or paused,
+// and the menus open one over the other, the top of which gets the pad.
 #ifndef ELEMENT_STACK_H
 #define ELEMENT_STACK_H
 
@@ -9,32 +8,30 @@
 
 struct ScreenElement;
 
-// ElementStack::state, set by SetElementStackState (element_stack.cpp).
+// What the game is doing (SetElementStackState).
 enum ElementStackState {
-    ELEMENT_STACK_NO_RESUME = -1,       // resumeState: state 3 stands for itself
-    ELEMENT_STACK_MEMORY_CARD = 0,      // the boot memory card check: the front end's level enters it at boot (ANIM_EVENT_ENTER_MEMORY_CARD_CHECK)
-    ELEMENT_STACK_TITLE = 1,            // the title screen
-    ELEMENT_STACK_HIDEOUT = 2,          // the hideout's episode choice is current (StartHideout); warps count from the hideout
-    ELEMENT_STACK_PLAY = 3,             // play, or the resume state when one is set
-    ELEMENT_STACK_PAUSING = 4,          // the game slows to a stop
+    ELEMENT_STACK_NONE = -1,        // ElementStack::resumeState only: none, play resumes
+    ELEMENT_STACK_MEMORY_CARD = 0,  // the memory card check at boot
+    ELEMENT_STACK_TITLE = 1,
+    ELEMENT_STACK_HIDEOUT = 2,      // choosing an episode in the hideout
+    ELEMENT_STACK_PLAY = 3,
+    ELEMENT_STACK_PAUSING = 4,      // time slows to a stop
     ELEMENT_STACK_PAUSED = 5,
-    ELEMENT_STACK_UNPAUSING = 6,        // the game speeds back up after the pause menu
-    ELEMENT_STACK_WARP_MENU = 7,        // the warp menu is open (SetWarpMenuOpen); the game stands still
-    ELEMENT_STACK_SCREEN_FADE = 8,      // a level fade (SetScreenFadeMode); the counter captions hide
+    ELEMENT_STACK_UNPAUSING = 6,    // time picks up again
+    ELEMENT_STACK_WARP_MENU = 7,    // the map is open; time stands still
+    ELEMENT_STACK_SCREEN_FADE = 8   // fading from one level to the next; the counters hide
 };
 
-// The stack of screen elements the menus push and pop (g_elementStack): its state
-// (SetElementStackState), and the elements, whose top gets the pad each frame
-// (UpdateElementStack, element_stack.cpp).
-#define ELEMENT_STACK_CAPACITY 8            // ElementStack::items
+// The most elements the stack holds.
+#define ELEMENT_STACK_CAPACITY 8
 
 struct ElementStack {
     u8 reserved[4];
-    s32 state;              // 0 .. 8 (SetElementStackState)
+    s32 state;              // an ElementStackState
     f32 stateTime;          // the clock when the state was set
-    ScreenElement* items[ELEMENT_STACK_CAPACITY]; // items[count - 1] is the top
-    s32 count;              // 1 for the base element alone
-    s32 resumeState;        // the state that state 3 stands for, -1 for 3 itself
+    ScreenElement* items[ELEMENT_STACK_CAPACITY];   // the first is always NULL, for the game itself
+    s32 count;
+    s32 resumeState;        // the state that takes the place of play, as the title's does, or ELEMENT_STACK_NONE
 };
 
 #endif

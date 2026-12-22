@@ -105,6 +105,7 @@ address	size	align	before
 0026AC0C	4	8	src/game/movie_player.cpp .data
 0026AE24	12	16	src/game/switched_collider.cpp .data
 0026BD38	8	16	src/game/collectible.cpp .data
+0027DC04	4	8	src/game/security_device.cpp .data
 0027DC44	4	8	src/game/anim_record.cpp .data
 0027E0E4	4	8	src/game/trail_ribbon.cpp .data
 0027E2DC	4	16	src/game/player_aim.cpp .data

@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// A lock one thread may take again (InitRecursiveLock, EnterRecursiveLock, LeaveRecursiveLock,
-// text_format.cpp): how many times its holder took it, the holder's thread id and the semaphore.
-// The heap's lock (g_heapLock, heap.cpp) is one.
+// A lock that the thread holding it may take again (text_format.cpp).
 #ifndef RECURSIVE_LOCK_H
 #define RECURSIVE_LOCK_H
 
 #include "common.h"
 
 struct RecursiveLock {
-    s32 count;              // how many times the holder took it
-    s32 holder;             // the holder's thread id, or RECURSIVE_LOCK_NO_HOLDER
-    s32 sema;               // the semaphore a thread that is not the holder waits on
+    s32 count;              // how many times its holder has taken it
+    s32 holder;             // the thread that holds it, or RECURSIVE_LOCK_NO_HOLDER
+    s32 sema;               // the semaphore the other threads wait on
 };
 
 typedef char check_RecursiveLock[sizeof(RecursiveLock) == 0xC ? 1 : -1];
 
-// RecursiveLock::holder when no thread holds the lock.
 #define RECURSIVE_LOCK_NO_HOLDER -1
 
 #endif

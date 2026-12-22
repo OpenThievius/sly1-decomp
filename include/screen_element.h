@@ -1,26 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// The screen elements: every piece of the game's on-screen interface (the HUD's counters, the
-// timer, the boss gauge, captions and prompts, the title screen's logo and prompt, the pause menu,
-// the map list, the hideout's choice and movie selector, the Binocucom, the letterbox, the saving
-// icon): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
-// g_screenElements in ScreenElementIndex order), each with a 20-slot table of functions
-// (ScreenElementMethods; g_livesCaptionMethods ... g_sprintCaptionMethods).
+// The screen elements: every piece of the game's on-screen interface. The HUD's counters, the timer,
+// the boss gauge, the captions and prompts, the title screen's logo and prompt, the pause menu, the
+// map, the hideout's choice and movie selector, the Binocucom, the letterbox and the saving icon
+// are 37 objects (screen_element_set.cpp), each with a table of methods (class_descriptors.cpp).
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
 //   InitScreenElements calls setUp on each as a level starts.
 // - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (handlePad)
-//   and then UpdateScreenElements calls updateSlide on all 37 and steps g_screenFade.
+//   and then UpdateScreenElements calls updateSlide on all of them and steps g_screenFade.
 // - QueueScreenElementDraws (queueDraw) runs before the world is drawn, DrawAllScreenElements
 //   (draw of each element not hidden, then the fade and the saving icon) after it.
 // - Owners show and hide them through their show and hide methods; an element slides in from a
 //   screen edge (ScreenElementMode), stays its hold time (0: until hidden) and slides out, its
 //   place worked out from its ElementPlace record against the screen or another element.
-//
-// ScreenElement is the base: the fields the generic slots (InitScreenElement ...
-// SetScreenElementClock) use, up to 0x260; the derived elements add their own from 0x260 on. The
-// globals' sizes are not all known (the labels in .data are 0x23C to 0x298 apart, and some labels
-// sit inside an object): no sizeof check is made for most variants.
 #ifndef SCREEN_ELEMENT_H
 #define SCREEN_ELEMENT_H
 
@@ -29,38 +22,31 @@
 #include "ramp_profile.h"
 #include "pause_menu_page.h"   // PAUSE_MENU_LAYER_COUNT
 #include "game_progress.h"     // EPISODE_COUNT
+#include "placed_object.h"     // Vec4
 #ifdef VERSION_EU
 #include "pal_text_lines.h"
 #endif
-struct World;           // world.h
-
 struct AimSpot;         // transform_object.h
-struct Material;      // cursor_animator.h
-struct Light;           // light.h
-struct Hideout;         // hideout.h
-struct Effect;          // effect.h
-struct Collider;        // collider.h
+struct Material;        // cursor_animator.h
 struct CaptionSpeaker;  // caption_speaker.h
-struct PlacedObject;    // placed_object.h
-struct BaseObject;
+struct Collider;        // collider.h
+struct Effect;          // effect.h
+struct Font;            // font.h
+struct FrameStyle;      // font_frame.h
+struct Hideout;         // hideout.h
+struct Light;           // light.h
+struct PadRecord;       // pad_record.h
 struct SprintHourglass; // pickup.h
-
-struct Font;        // the font (include/font.h): a game object with a vtable at +0x4C
-struct FrameStyle;  // a text frame's style (include/font_frame.h)
-struct WarpPage;    // a warp page (include/warp_page.h)
-struct PadRecord;   // the pad's state (include/pad_record.h)
-
-// A four-byte word that may sit at any address.
-struct __attribute__((packed)) S32P { s32 v; };
-// A float that may sit at any address.
-struct __attribute__((packed)) F32P { f32 v; };
+struct StepSequence;    // step_sequence.h
+struct WarpPage;        // warp_page.h
+struct World;           // world.h
 
 // The elements' indices in g_screenElements (ScreenElement::index, ElementPlace::anchor).
 enum ScreenElementIndex {
     SCREEN_ELEMENT_NONE = -1,       // ElementPlace::anchor: placed against the screen alone
     SCREEN_ELEMENT_LETTERBOX = 0,
     SCREEN_ELEMENT_BINOCUCOM = 1,
-    SCREEN_ELEMENT_SPINNING_SPRITE = 2,
+    SCREEN_ELEMENT_AIM_RETICLE = 2,
     SCREEN_ELEMENT_LIVES = 3,
     SCREEN_ELEMENT_CLUE_BOTTLES = 4,
     SCREEN_ELEMENT_KEYS = 5,
@@ -72,13 +58,13 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_RACE_PLACE = 11,
     SCREEN_ELEMENT_HACKING_CODES = 12,
     SCREEN_ELEMENT_HACKING_HITS = 13,
-    SCREEN_ELEMENT_GAUGE_BAR = 14,
-    SCREEN_ELEMENT_SWAMP_SKIFF_FUEL = 15,
+    SCREEN_ELEMENT_BOSS_GAUGE = 14,
+    SCREEN_ELEMENT_PIRANHA_COUNT = 15,
     SCREEN_ELEMENT_TIMER = 16,
     SCREEN_ELEMENT_SPRINT_CAPTION = 17,
     SCREEN_ELEMENT_BUTTON_HINT = 18,
-    SCREEN_ELEMENT_POINTER_TEXT = 19,
-    SCREEN_ELEMENT_COPIED_TEXT = 20,
+    SCREEN_ELEMENT_SLIDING_CAPTION = 19,
+    SCREEN_ELEMENT_LOCATION_CAPTION = 20,
     SCREEN_ELEMENT_REPLAY_PROMPT = 21,
     SCREEN_ELEMENT_MAP_SCREEN = 22,
     SCREEN_ELEMENT_HIDEOUT_CAPTION = 23,
@@ -86,11 +72,11 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_PAUSE_MENU = 25,
     SCREEN_ELEMENT_LEFT_PORTRAIT = 26,
     SCREEN_ELEMENT_RIGHT_PORTRAIT = 27,
-    SCREEN_ELEMENT_FIRST_TALLY = 28,
-    SCREEN_ELEMENT_SECOND_TALLY = 29,
+    SCREEN_ELEMENT_VAN_TALLY = 28,
+    SCREEN_ELEMENT_FIRE_SLUG_TALLY = 29,
     SCREEN_ELEMENT_TITLE = 30,
-    SCREEN_ELEMENT_PROMPT = 31,
-    SCREEN_ELEMENT_ITEM_COLUMN = 32,
+    SCREEN_ELEMENT_TITLE_PROMPT = 31,
+    SCREEN_ELEMENT_OPENING_CREDITS = 32,
     SCREEN_ELEMENT_MZ_RUBY_CALL = 33,
     SCREEN_ELEMENT_MZ_RUBY_RESPONSE = 34,
     SCREEN_ELEMENT_SAVING_ICON = 35,
@@ -106,10 +92,10 @@ enum ScreenElementMode {
     SCREEN_ELEMENT_MODE_SLIDING_OUT = 3
 };
 
-// The screen edge an element slides in from (ElementPlace::from).
+// The screen edge an element slides in from (ElementPlace::slideEdge).
 enum ScreenEdge {
-    SCREEN_EDGE_NONE = -1,      // no slide: the hidden place is the shown place (the letterbox, the Binocucom, the menus and the
-                                // others that draw their own entrance by the blend)
+    SCREEN_EDGE_NONE = -1,      // no slide: the letterbox, the Binocucom, the menus and the others that draw their own
+                                // entrance by the blend
     SCREEN_EDGE_LEFT = 0,
     SCREEN_EDGE_RIGHT = 1,
     SCREEN_EDGE_TOP = 2,
@@ -125,30 +111,19 @@ enum ElementRelation {
     ELEMENT_RELATION_ABOVE = 3
 };
 
-// Where an element goes: one 20-byte record of g_elementPlaces per element, in the order of
-// g_screenElements (PlaceScreenElement reads them, InitScreenElement picks the element's). The
-// free area is the screen, less the first element along the anchor chain that is on screen with
-// this one (AreScreenElementsTogether): an anchored element moves aside while its anchor shows
-// (the keys below the clue bottles) and takes the place back when the anchor goes.
+// Where an element goes (g_elementPlaces, by ScreenElementIndex). It is placed in the free area: the
+// screen, less the first element along the anchor chain that is on the screen with it
+// (AreScreenElementsTogether). So an anchored element moves aside while its anchor shows (the keys
+// below the clue bottles) and takes the place back when the anchor goes.
 struct ElementPlace {
-    f32 dx;         // distance from the free area's edge: > 0 from the left, < 0 from the right; 0 puts the
-                    //       element at (right - left - w) / 2, the center of the screen when nothing narrows it
+    f32 dx;         // margin from the free area's left edge (> 0) or right edge (< 0); 0 centers the element
     f32 dy;         // the same from the top (> 0) or the bottom (< 0)
-    s32 from;       // the side the element slides in from (ScreenEdge)
-    s32 anchor;     // the index of the element it is placed against, SCREEN_ELEMENT_NONE for the screen
+    s32 slideEdge;  // the side of the screen it slides in from (ScreenEdge)
+    s32 anchor;     // the element it is placed against (ScreenElementIndex), SCREEN_ELEMENT_NONE for the screen
     s32 relation;   // which side of that element (ElementRelation)
 };
 
-typedef char check_ElementPlace[sizeof(ElementPlace) == 20 ? 1 : -1];   // InitScreenElement steps 20 bytes
-
-// g_elementPlaces: the 37 elements' places and a word after them.
-struct ElementPlaceTable {
-    ElementPlace e[SCREEN_ELEMENT_COUNT];
-    s32 end;
-};
-
 struct ScreenElement;
-struct StepSequence;    // include/step_sequence.h
 
 // A character of an element's text (the setText slot's): PAL's text is 16-bit.
 #ifdef VERSION_EU
@@ -157,17 +132,16 @@ typedef u16 ElementChar;
 typedef char ElementChar;
 #endif
 
-// A screen element's method table: 20 slots. Those the base fills are the generic ones; the
-// derived tables replace init, setUp, updateSlide, setText, draw, show, hide, setMode and so on
-// with their own.
+// A screen element's methods. The base's are named beside them; an element's own table replaces
+// those it does its own way.
 struct ScreenElementMethods {
     void (*init)(ScreenElement* self, s32 index);                  // InitScreenElement
     void (*setUp)(ScreenElement* self);                            // SetupScreenElementText in the base
-    void (*updateSlide)(ScreenElement* self);                      // UpdateScreenElementSlide
-    void (*setTopOfStack)(ScreenElement* self, s32 top);           // told it is (1) or is no longer (0) the top of a stack (PushStackElement)
+    void (*updateSlide)(ScreenElement* self);                      // each frame: slide, count, step (UpdateScreenElementSlide)
+    void (*setTopOfStack)(ScreenElement* self, s32 top);           // it became the top of the element stack (1) or is no longer (0)
     void (*handlePad)(ScreenElement* self, PadRecord* pad);        // the pad, while the top of the stack (UpdateElementStack)
-    void (*reset)(ScreenElement* self);                            // setMode(self, 0) (ResetScreenElement)
-    void (*pushed)(ScreenElement* self);                           // it was pushed on an element stack (PushStackElement)
+    void (*reset)(ScreenElement* self);                            // hide at once (ResetScreenElement)
+    void (*pushed)(ScreenElement* self);                           // it was pushed on the element stack (PushStackElement)
     void (*popped)(ScreenElement* self);                           // it was popped off it (PopStackElement)
     void (*setText)(ScreenElement* self, const ElementChar* text); // SetScreenElementText (PAL: SetScreenElementWideText)
     void (*draw)(ScreenElement* self);                             // DrawScreenElementText
@@ -195,78 +169,69 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 // The characters an element's text holds, its terminator included (ScreenElement::text).
 #define SCREEN_ELEMENT_TEXT_CAPACITY 512
 
-// A text's color with no tint (the top byte is the alpha).
+// A text's color with no tint: opaque, every channel at the GS's 1.0.
 #define TEXT_COLOR_NO_TINT 0xFF808080
-// A text's color with no tint (0x7F, about the GS's 1.0) at alpha 0xDF: the captions' translucent
-// text (InitPointerTextCaption, InitWarpMenu).
+// The same, slightly translucent.
 #define TEXT_COLOR_TRANSLUCENT 0xDF7F7F7F
 
-// The base element, 0x260 bytes (the four items of g_itemColumn are this big).
+// The base element: a line or more of text that slides in from an edge of the screen.
 struct ScreenElement {
     const ScreenElementMethods* vt;
-    Font* font;                             // the font object (GetFontById) the text is drawn with
+    Font* font;                 // the font the text is drawn with
+    ElementChar text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; an empty one hides the element
 #ifdef VERSION_EU
-    // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
-    // `color` and every field after it sit 0x310 bytes later than in US
-    u16 wideText[SCREEN_ELEMENT_TEXT_CAPACITY]; // its first character is the visible flag
-    PalTextLines lines;                     // the text's line breaks
-#else
-    char text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; its first byte is the element's visible flag
+    PalTextLines lines;         // the text's line breaks
 #endif
-    Rgba color;                 // TEXT_COLOR_NO_TINT is "no tint"
-    f32 scale;                  // text size
-    FrameStyle* frame;          // the style of the frame drawn behind the text (its font first), or 0
-    s32 index;                  // position in g_screenElements
+    Rgba color;                 // the text's color, its alpha 0 to 255
+    f32 scale;                  // the text's size
+    FrameStyle* frame;          // the frame drawn behind the text, or 0
+    s32 index;                  // its ScreenElementIndex
     ElementPlace* place;        // its record of g_elementPlaces
     f32 x;                      // where it is now
     f32 y;
     f32 shownX;                 // where it rests when shown
     f32 shownY;
-    f32 hiddenX;                // where it is when hidden (off the screen)
+    f32 hiddenX;                // where it is when hidden, off the screen
     f32 hiddenY;
     f32 w;                      // size
     f32 h;
     f32 blend;                  // 0 hidden to 1 shown
-    f32 inTime;                 // seconds to slide in (slideInTime)
-    f32 holdTime;               // seconds to stay (holdTime), 0 for always
-    f32 outTime;                // seconds to slide out (slideOutTime)
-    f32 offset;                 // how far into the slide it was when the mode began
+    f32 inTime;                 // seconds to slide in
+    f32 holdTime;               // seconds to stay, 0 for always
+    f32 outTime;                // seconds to slide out
+    f32 offset;                 // seconds into the slide it already was when the mode began
     s32 mode;                   // a ScreenElementMode
     f32 since;                  // the clock when the mode began
     f32* clock;                 // the clock it reads (g_gameClock.elapsed by default)
-    s32 open;                   // 1 while the menu screen is open (the menus' show and hide set it; the other elements leave it 0)
+    s32 open;                   // 1 while a menu is open; the menus alone use it
 };
 
-// The sixteen counter captions (g_livesCaptionMethods ... g_completionPercentCaptionMethods, one table
-// shape): a text that follows a counter, `index` telling which one (FormatCounterCaption), and counts
-// to it.
+// A counter of the HUD: the lives, clue bottles, keys, coins, a minigame's score ... (`index` says
+// which). It follows a counter kept elsewhere, counting up or down to it.
 struct CounterCaption : ScreenElement {
     s32 shown;                  // the value on the display, -1 before the first update
     s32* target;                // the counter it follows
-    s32* limit;                 // a second counter (the "of" in "3/5")
-    f32 rate;                   // counts per second (6000.0 at the start)
+    s32* limit;                 // the total beside it (the 5 of "3/5"), for those that have one
+    f32 rate;                   // counts per second
     f32 fraction;               // the part of a count not yet taken
-    void (*onDone)(void* arg);  // called once with doneArg when it reaches the counter; its installers disagree
-                                //        (AwardLuckyCharm takes the World, AddLife nothing), so each is cast to this
+    void (*onDone)(void* arg);  // called once with doneArg when it reaches the counter
     World* doneArg;
-    s32 own;                    // g_completionPercentCaption only: a count of its own that `target` points at (UpdatePauseMenu)
+    s32 ownCount;               // the counter of a caption that nothing else counts for (`target` points here)
 };
 
 // What a timer is doing (TimerElement::state, SetTimerState).
 enum TimerState {
-    TIMER_STATE_STOPPED = 0,    // hides itself a second later in modes 1 and 2 (UpdateTimerElement)
+    TIMER_STATE_STOPPED = 0,    // slides out by itself
     TIMER_STATE_SHOWN = 1,      // on screen at its start time, not yet counting (StartTimer)
     TIMER_STATE_COUNTING = 2,   // counts at its rate, ticking (StepTimer)
 };
 
-// The timer's warnAt when it has no warning time (FLT_MAX: never reached).
+// TimerElement::warnAt for no warning.
 #define TIMER_NO_WARNING 3.4028235e+38f
-// The timer's color after StartTimer: opaque mid gray.
-#define TIMER_COLOR_GRAY 0xFF808080
-// The timer font's clock icon, drawn as the first character of the timer's text.
+// The stopwatch of the counters' font, the first character of the timer's text.
 #define TIMER_GLYPH_CLOCK 'T'
-// The timer's sounds (StepTimer): the tick of each odd and even second, the two ticks per second
-// of the last ten seconds of a countdown (at tenths 9 and 4), and the sound at the limit.
+// The timer's sounds: the end, the tick of each odd and even second, and the two ticks a second of a
+// countdown's last ten seconds.
 #define TIMER_SOUND_END 1
 #define TIMER_SOUND_TICK_ODD 0x72
 #define TIMER_SOUND_TICK_EVEN 0x73
@@ -274,121 +239,108 @@ enum TimerState {
 #define TIMER_SOUND_COUNTDOWN_TOCK 0x7F
 
 struct TimerElement;
-// What a timer's callback (TimerElementFn) is called for: the argument StepTimer passes.
+
+// What a timer's callback (TimerElementFn) is called for.
 enum TimerEvent {
     TIMER_EVENT_WARNED = 0,     // the time passed warnAt (onWarn)
     TIMER_EVENT_EXPIRED = 1,    // the time reached the limit (onEnd)
 };
 typedef void (*TimerElementFn)(TimerElement* self, s32 event);
 
-// The timer (g_timerElementMethods): counts up or down and shows minutes and seconds.
+// The timer (g_timerElement): the clock of the minigames and Master Thief Sprints, at the bottom
+// left. It counts up or down and shows minutes and seconds, or seconds and tenths below ten.
 struct TimerElement : ScreenElement {
     s32 state;                  // a TimerState (SetTimerState)
     f32 stateSince;             // the clock when the state began
     f32 time;                   // seconds on the timer
     f32 rate;                   // seconds per second, negative to count down
-    s32 lastSecond;             // the whole second StepTimer last saw (a tick plays when it changes), -1 at the start
-    s32 lastTenth;              // the tenth of that second last seen (the countdown's two ticks a second), -1 at the start
-    f32 warnAt;                 // the time to warn at, FLT_MAX for none
-    Rgba warnColor;             // the color shown once warned
-    TimerElementFn onWarn;      // called once (with TIMER_EVENT_WARNED) when the time passes warnAt
-    s32 warned;                 // 1 once warnAt is passed: the time is drawn in warnColor
+    s32 lastSecond;             // the whole second last ticked, -1 at the start
+    s32 lastTenth;              // the tenth of a second last seen, -1 at the start
+    f32 warnAt;                 // the time to warn at, or TIMER_NO_WARNING
+    Rgba warnColor;             // the color of the time once warned
+    TimerElementFn onWarn;      // called once, with TIMER_EVENT_WARNED, when the time passes warnAt
+    s32 warned;                 // 1 once warnAt is passed
     f32 limit;                  // the time it stops at
-    TimerElementFn onEnd;       // called (with TIMER_EVENT_EXPIRED) when the time reaches the limit
-    s32 hideWhenStopped;        // set by InitTimerElement and StopTimer, 0 by StartTimer
+    TimerElementFn onEnd;       // called, with TIMER_EVENT_EXPIRED, when the time reaches the limit
+    s32 hideWhenStopped;        // slide out as soon as it stops, rather than a second later
 };
 
-// The bosses' health gauge (g_gaugeBarElementMethods, g_gaugeBarElement): a vertical bar at the left
-// edge, the icon 'z' above it and a glyph for the segments left below the icon, that each boss
-// (raleigh_boss.cpp, muggshot_boss.cpp, mz_ruby_boss.cpp, panda_king_boss.cpp, clockwerk_boss.cpp)
-// shows and takes a cell off with DecrementGaugeCount. InitGauge picks the segments by episode:
-// 4 x 1 (episode 1), 3 x 1 and 4 x 1 starting full (2 and 3), 5 x 10 (4), 4 x 5 (5).
-struct GaugeBar : ScreenElement {
-    s32 segmentCount;       // segments of the whole bar; copied into segmentsLeft when a count starts (InitGauge, SetClockwerkBossMode)
-    s32 cellsPerSegment;    // copied into cellsLeft then
-    s32 cellCount;          // the cells of the whole bar
-    union {
-        u8 letter;          // segmentsLeft's low byte: DrawGauge draws the glyph 'r' + letter
-        s32 segmentsLeft;   // counted down by DecrementGaugeCount
-    };
-    s32 cellsLeft;          // the cells left of the current segment
-    f32 fill;               // the filled part of the bar
-    f32 fillTarget;         // the cells left over cellCount (DecrementGaugeCount); `fill` eases toward it
-    f32 changedAt;          // the clock when the value last changed, 0 for never
-    f32 barX;               // the bar's place inside the element
+// The bosses' health gauge (g_bossGauge), down the left side of the screen: an outlined bar and
+// below it the boss's face, which looks the worse the fewer segments are left. Each hit takes a
+// cell off the bar (DecrementBossGauge). InitBossGauge sets its segments up by episode.
+struct BossGauge : ScreenElement {
+    s32 segmentCount;       // segments of the whole bar
+    s32 cellsPerSegment;    // hits a segment takes
+    s32 cellCount;          // cells of the whole bar
+    s32 segmentsLeft;       // it picks the boss's face too
+    s32 cellsLeft;          // cells left of the current segment
+    f32 fill;               // the filled part of the bar, 0 to 1, eased toward fillTarget
+    f32 fillTarget;         // the cells left over cellCount
+    f32 changedAt;          // the clock when a cell was last taken, 0 for never
+    f32 barX;               // the bar inside its outline, from the element's corner
     f32 barY;
     f32 barW;
     f32 barH;
-    f32 letterX;            // the segment glyph's center inside the element
-    f32 letterY;
+    f32 faceX;              // the center of the boss's face, from the element's corner
+    f32 faceY;
 };
 
-// g_buttonHintElementMethods: the base without any field of its own.
-struct ButtonHintElement : ScreenElement {
+// A caption that fades in and out with its frame: the button hint at the bottom left
+// (g_buttonHintElement: the thief move just selected, a cheat's message, the save pages' buttons) and
+// the lines of the opening credits.
+struct FramedCaption : ScreenElement {
 };
 
-// A caption that can be told a new text while it is on screen (g_pointerTextCaptionMethods): the new one waits
-// in `pendingText` until the element has slid out.
-struct PointerTextCaption : ScreenElement {
+// A caption whose letters slide in one by one (g_slidingCaption). A new text waits, by its pointer,
+// until the caption has slid out. Unused: nothing in the game shows it.
+struct SlidingCaption : ScreenElement {
     s32 pending;                // a new text waits
     const ElementChar* pendingText;
 };
 
-// The same with the text copied (g_copiedTextCaptionMethods).
-struct CopiedTextCaption : ScreenElement {
-    s32 pending;
-#ifdef VERSION_EU
-    u16 pendingText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL: 16-bit, as the base's text (announce follows it: UpdateLevelExit's PAL definition)
-#else
-    char pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
-#endif
-    s32 announce;               // 1 while the announcement is shown in the middle
+// The caption of a place, at the bottom right (g_locationCaption): the level just entered, the level
+// an entrance or an entry of the map leads to, or the episode chosen in the hideout, with the icons
+// of its goals. A new text waits, copied, until the caption has slid out.
+struct LocationCaption : ScreenElement {
+    s32 pending;                // a new text waits
+    ElementChar pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
+    s32 announcing;             // 1 while it names the level just entered, on the letterbox's bar
 };
 
-// g_replayPromptElementMethods: the prompt that a played step sequence may be replayed (its text
-// "B" and a pulsing "L" glyph, DrawReplayPromptElement); L1 replays the owner (ControlPlayer). The
-// manual's bottom-left icon of a repeatable Bentley report [inference: the glyphs' look].
+// Bentley's icon with a pulsing L1 button beside it, at the bottom left: his last briefing can be
+// heard again (g_replayPromptElement).
 struct ReplayPromptElement : ScreenElement {
-    StepSequence* owner;        // the sequence in SEQUENCE_STATE_REPLAY_OFFERED it offers, 0 for none: the prompt shows while
-                                //        there is one (UpdateReplayPromptElement; SetStepSequenceState sets it, its label is
-                                //        g_replayPromptElement.owner)
+    StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or 0
 };
 
-// g_titleElementMethods (g_titleElement): the title screen's logo, or the game's name as text
-// without it.
+// The title screen's logo, or the game's name as text without it (g_titleElement).
 struct TitleElement : ScreenElement {
-    Material* icon;           // the logo's record (FindMaterial), or 0
+    Material* logo;             // the logo's picture, or 0
 };
 
-// g_promptElementMethods (g_promptElement): the title screen's prompt under the logo ("Press START
-// button for New Game" or "... to Resume Game", "Press SELECT button for Menu"; "No Controller").
-struct PromptElement : ScreenElement {
-    s32 controllerConnected;                  // g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
-    s32 offersResume;                         // the newest save slot has time played (g_memoryCardNewestSlot); RebuildPromptText then offers Resume Game rather than New Game
+// The title screen's prompt (g_titlePromptElement): "Press START button for New Game" or "... to
+// Resume Game" over "Press SELECT button for Menu", or "No Controller".
+struct TitlePromptElement : ScreenElement {
+    s32 controllerConnected;
+    s32 offersResume;           // the newest save has been played: START resumes it
 #ifndef VERSION_EU
-    s32 pending;                              // a rebuild waits for the slide out (SetElementModeRebuildingText reads and clears it; no code sets it)
-                                              // (PAL has no such word: its g_promptElement is 0x578 bytes)
+    s32 pending;                // rebuild the text once hidden; nothing sets it
 #endif
 };
 
-// g_letterboxElementMethods (the cutscene bars) and g_letterGlyphElementMethods (the two glyphs of
-// the Mz. Ruby beat game, g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement) have no field
-// of their own.
+// The cutscenes' black bars (g_letterboxElement).
 struct LetterboxElement : ScreenElement {
 };
 
+// An icon that pops up on the beat of Mz. Ruby's game (g_mzRubyCallGlyphElement as she calls,
+// g_mzRubyResponseGlyphElement as Sly answers).
 struct BeatGlyphElement : ScreenElement {
 };
 
-// The saving icon (g_savingIconElementMethods, g_savingIconElement): shown at the bottom while a
-// save runs as a background job (StartMemoryCardSave, the autosave notice's choice), its glyph
-// cycling through 'a' and 'b' of the icons' font with the completion percent after it
-// (DrawSavingIconElement). The autosave notice's text names it: "When the following icon appears,
-// your progress is being saved" over the same glyph.
+// The saving icon (g_savingIconElement): Sly's mask blinking at the bottom left, with the completion
+// percent after it, while the game saves by itself.
 struct SavingIconElement : ScreenElement {
-    s32 withLetterbox;          // 1 while it rides down with the letterbox's bar: its first 2 s while the letterbox is shown
-                                //        (DrawSavingIconElement); cleared by StartMemoryCardSave and when hidden; hiding the
-                                //        letterbox hides it while set (SetElementModeFollowingFade)
+    s32 withLetterbox;          // 1 while it drops with the letterbox's bar, whose first 2 s it is shown with
 };
 
 // The scan lines a portrait window shows from top to bottom (PortraitWindow::lines).
@@ -628,36 +580,32 @@ struct SprintCaption : ScreenElement {
     SprintHourglass* hourglass; // the sprint's hourglass pickup once it starts (StartSprintHourglass); cleared by InitSprintCaption; never read
 };
 
-// g_spinningSpriteElementMethods (g_spinningSpriteElement).
+// The aim reticle (g_aimReticle): the spinning sprite the turret van and Sly's jetpack aim with.
 struct AimReticle : ScreenElement {
-    f32 rate[4];                // the aim's x and y speeds, eased to the stick (SteerTurretVanReticle);
-                                //       cleared as one quadword with the two unused words after them (SetJetpackMode)
-    f32 aim[4];                 // the aim, x and y in -1..1, and the zoom (SteerTurretVanReticle); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
-    AimSpot* target;            // the AimSpot object the aim chose last (SteerTurretVanReticle)
-    Material* icon;           // FindMaterial(0x36A) (StartTurretVan)
-    f32 alphaScale;             // 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
+    Vec4 aimRate;               // the speed of aim's x and y, eased to the stick (SteerTurretVanReticle)
+    Vec4 aim;                   // the point aimed at: x and y on the screen, -1 to 1, and its depth
+    AimSpot* target;            // the spot under the reticle, or 0 (SteerTurretVanReticle)
+    Material* icon;             // the sprite (RETICLE_ICON)
+    f32 alphaScale;             // 0 to 1, eased as the menus and fades come and go (DrawAimReticle)
 };
 
-// The number of items a column owns (ItemColumn::items).
-#define ITEM_COLUMN_ITEM_COUNT 4
+// The lines of credits on screen at most (OpeningCredits::lineCaptions).
+#define OPENING_CREDITS_LINE_COUNT 4
 
-// g_itemColumnMethods (g_itemColumn): the item column, up to four lines of text
-// an animation posts and stacks downward (ANIM_EVENT_SHOW_CREDITS, ANIM_EVENT_POST_CREDIT_LINE;
-// item_column.cpp), each its own base element sliding in and out on the animation's clock.
-struct ItemColumn : ScreenElement {
-    s32 count;                  // how many of `items` are in use (ResizeItemColumn)
-    ButtonHintElement items[ITEM_COLUMN_ITEM_COUNT]; // 0x260 bytes each (InitItemColumn)
+// The credits over the opening scene in Paris ("Sony Computer Entertainment America Presents" ...
+// "And Introducing Carmelita Montoya Fox") and the caption of the place and time that ends it
+// ("Paris, France, 4:20 am"): lines the scene's animation posts one by one (ANIM_EVENT_SHOW_CREDITS,
+// ANIM_EVENT_POST_CREDIT_LINE), stacked downward, each a caption that fades in and out on the
+// animation's clock (item_column.cpp).
+struct OpeningCredits : ScreenElement {
+    s32 lineCount;              // how many of lineCaptions are in use
+    FramedCaption lineCaptions[OPENING_CREDITS_LINE_COUNT];
 };
 
 #ifdef VERSION_EU
-// PAL's base is 0x570 bytes: every PAL element object is
-// 0x310 bytes longer than US's (PAL's labels), and g_itemColumn's sub-elements with it.
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x570 ? 1 : -1];
-typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x570 ? 1 : -1];
 #else
-// The base is the stride of g_itemColumnMethods's four sub-elements (InitItemColumn steps 0x260 bytes).
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
-typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
 #endif
 
 #endif

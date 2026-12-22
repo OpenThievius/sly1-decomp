@@ -1,9 +1,9 @@
 symbol	name	evidence
-func_0014ABD0	InitItemColumn	slot 0 of the item column's table g_itemColumnMethods: InitScreenElement with SCREEN_ELEMENT_ITEM_COLUMN, then sets each of its four items' table to g_buttonHintElementMethods and calls its slot 0 with 0x12
-func_0014AC48	SetupItemColumn	slot 1 of the item column table g_itemColumnMethods: sets up its text (SetupScreenElementText), then each of its four items' slot 1, font scale 0.8 and slide times 1, 1 and 0
-func_0014AD00	SetItemColumnClock	slot 17 (setClock) of g_itemColumnMethods: SetScreenElementClock on the column, then slot 17 of each of its four items with the same clock; RunAnimationEvent gives it the animation's time (ANIM_EVENT_SHOW_CREDITS) and 0 again (ANIM_EVENT_HIDE_CREDITS)
-func_0014AD70	UpdateItemColumnSlide	slot 2 of the item column table g_itemColumnMethods: runs UpdateScreenElementSlide, then slot 2 of each of its items up to its count
-func_0014ADE0	DrawItemColumn	slot 9 of g_itemColumnMethods: when g_elementStack.count (g_elementStackCount) is 1, stacks its items downward from y, setting each one's x, y and a blend scaled by g_timeScale, calling its slot 9 and restoring the blend
-func_0014AEA0	ResizeItemColumn	stores an offset and a count n and sizes the column to the font height times scale times n
-func_0014AF10	ResetItemColumn	calls the item column's slot 16 with mode 0, as ResetScreenElement does (RunAnimationEvent calls it on g_itemColumn)
-func_0014AF38	PostItemColumnEntry	original assembly: RunAnimationEvent passes it g_itemColumn, two words of its event and a fraction (a byte times 1/256)
+func_0014ABD0	InitOpeningCredits	slot 0 of the opening credits' table g_openingCreditsMethods: InitScreenElement with SCREEN_ELEMENT_OPENING_CREDITS, then sets each of its four line captions' table to g_framedCaptionMethods and calls its slot 0 with 0x12
+func_0014AC48	SetupOpeningCredits	slot 1 of the opening credits' table g_openingCreditsMethods: sets up its text (SetupScreenElementText), then each of its four line captions' slot 1, font scale 0.8 and slide times 1, 1 and 0; the lines the event kinds 52 to 54 give it occur only in level 0x0003 ("Paris, France"): animation 1173 posts "Sony_Computer_Entertainment_America", "__Presents", "A_Sucker_Punch_Production" ... "And_Introducing __Carmelita_Montoya_Fox", animation 2469 "Paris, France" and "  4:20 am"
+func_0014AD00	SetOpeningCreditsClock	slot 17 (setClock) of g_openingCreditsMethods: SetScreenElementClock on the element, then slot 17 of each of its four line captions with the same clock; RunAnimationEvent gives it the animation's time (ANIM_EVENT_SHOW_CREDITS) and 0 again (ANIM_EVENT_HIDE_CREDITS)
+func_0014AD70	UpdateOpeningCredits	slot 2 of the opening credits' table g_openingCreditsMethods: runs UpdateScreenElementSlide, then slot 2 of each of its line captions up to its count
+func_0014ADE0	DrawOpeningCredits	slot 9 of g_openingCreditsMethods: when g_elementStack.count (g_elementStackCount) is 1, stacks its line captions downward from y, setting each one's x, y and a blend scaled by g_timeScale, calling its slot 9 and restoring the blend
+func_0014AEA0	ShowOpeningCredits	stores an offset and a count n and sizes the element to the font height times scale times n
+func_0014AF10	HideOpeningCredits	calls the opening credits's slot 16 with mode 0, as ResetScreenElement does (RunAnimationEvent calls it on g_openingCredits)
+func_0014AF38	PostOpeningCreditsLine	original assembly: RunAnimationEvent passes it g_openingCredits, two words of its event and a fraction (a byte times 1/256)

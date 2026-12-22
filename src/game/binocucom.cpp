@@ -5,6 +5,7 @@
 // labels), the text box the step sequences' conversations type their messages into, and the
 // turret sight's reticle. At its end, the text layout's setters (text_box_layout.h).
 #include "common.h"
+#include "unaligned_word.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"
 #include "class_id.h"
@@ -229,8 +230,8 @@ const char* g_binocucomCompassPoints[] = {
 #else
 const char* g_binocucomCompassPoints[] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
 #endif
-BuiltFrameStyle g_binocucomTextFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
-BuiltFrameStyle g_binocucomPointLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);
+BuiltFrameStyle g_binocucomTextFrameStyle(FRAME_BOX_OUTLINED, 2, 0.3f);
+BuiltFrameStyle g_binocucomPointLabelStyle(FRAME_BOX_OUTLINED, 32, 16, 0.3f);
 f32 g_pointLabelNearestScale = 1.0f;
 f32 g_pointLabelOtherScale = 0.5f;
 f32 g_pointLabelFocusPoint[] = { 0.0f, 0.3f, 0.0f, 0.0f };
@@ -701,7 +702,7 @@ enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 #ifdef VERSION_EU
 // PAL: the Binocucom screen's open flag and state sit 0x310 later (open, state); the gauge's top
 // and the label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the
-// layout has a fourth word (verticalPlacement, SetTextLayoutVerticalPlacement), and the words US
+// layout has a fourth word (SetTextLayoutVerticalPlacement), and the words US
 // writes to the alignments move one word down, after the line record; and "Move" and "Zoom" are text ids (0x4F, 0x50)
 // read into text readers (0xC0 bytes, InitTextReaderFromTextTable) and drawn with
 // DrawWrappedAlignedText, in the player's language.
@@ -758,12 +759,12 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     f32 rowY = CONTROL_LABELS_Y;
     ResetControlLabelsLayout(&layout, TEXT_BOX_GRAY);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
-    Font* glyphFont = GetFontById(FONT_ID_ICONS);
+    Font* glyphFont = GetFontById(FONT_ID_BUTTON_ICONS);
     Font* textFont = GetFontById(FONT_ID_DEFAULT);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     TextBoxLayout* centered = &layout;
-    centered->verticalAlign = TEXT_ALIGN_CENTER;    // PAL's horizontal alignment (text_box_layout.h)
-    centered->verticalPlacement = TEXT_ALIGN_CENTER;
+    centered->horizontalAlign = TEXT_ALIGN_CENTER;
+    centered->verticalAlign = TEXT_ALIGN_CENTER;
     layout.w = 0.0f;
     layout.h = 0.0f;
     f32 glyphScale = 0.4f;
@@ -788,12 +789,12 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
     TextBoxLayout& moveLabel = layout;
-    moveLabel.verticalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
+    moveLabel.horizontalAlign = TEXT_ALIGN_END;       // right-aligned, ending at its x
     layout.x = (f32)((s32)SCREEN_CENTER_X - g_binocucomStickLabelOffset[0]);
     layout.y = rowY;
     PalTextReader moveText(PAL_TEXT_BINOCUCOM_MOVE, textFont, 0);
     DrawWrappedAlignedText(&moveText, &layout, NULL, gs);
-    layout.verticalAlign = TEXT_ALIGN_START;
+    layout.horizontalAlign = TEXT_ALIGN_START;
     layout.x = (f32)(g_binocucomStickLabelOffset[0] + (s32)SCREEN_CENTER_X);
     layout.y = rowY;
     PalTextReader zoomText(PAL_TEXT_BINOCUCOM_ZOOM, textFont, 0);
@@ -845,7 +846,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     f32 rowY = CONTROL_LABELS_Y;
     ResetScreenLayout(&layout, TEXT_BOX_GRAY);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
-    Font* glyphFont = GetFontById(FONT_ID_ICONS);
+    Font* glyphFont = GetFontById(FONT_ID_BUTTON_ICONS);
     Font* textFont = GetFontById(FONT_ID_DEFAULT);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
     CenterScreenLayout(&layout);
@@ -1520,8 +1521,8 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
     {
         // The caption no longer announces itself.
-        CopiedTextCaption* caption = &g_copiedTextCaption;
-        ((S32P*)&caption->announce)->v = 0;
+        LocationCaption* caption = &g_locationCaption;
+        STORE_WORD(&caption->announcing, 0);
         caption->vt->hide(caption);
         self->state = state;
         break;
@@ -1856,18 +1857,18 @@ void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
     f32 width;
 
     if (text && GetWideStringLength(text) != 0) {
-        CopyWideString(self->wideText, text);
+        CopyWideString(self->text, text);
         // Wrap it at the size it is drawn at, into the line record.
         scale = 1.0f;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;
         PushFontScale(self->font, scale, scale);
-        PalTextReader reader(self->wideText, self->font, 0);
+        PalTextReader reader(self->text, self->font, 0);
         width = TEXT_WIDTH;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) width = TEXT_WIDTH_CUTSCENE;
         BreakTextIntoLines(&reader, &self->lines, width);
         PopFontScale(self->font);
     } else {
-        self->wideText[0] = 0;
+        self->text[0] = 0;
     }
     self->textSince = g_gameClock.time;
 }
@@ -1913,11 +1914,11 @@ s32 IsBinocucomTextTyped(BinocucomScreen* self)
 {
 #ifdef VERSION_EU
     // PAL's text is 16-bit, read by a text reader of its own.
-    if (self->wideText[0] == 0) {
+    if (self->text[0] == 0) {
         return 1;
     }
-    PalTextReader reader(self->wideText, self->font, 0);
-    s32 length = CountTextChars((TextReader*)&reader);
+    PalTextReader reader(self->text, self->font, 0);
+    s32 length = CountTextChars(&reader);
 #else
     if (self->text[0] == 0) {
         return 1;
@@ -2066,7 +2067,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         scale = TEXT_SCALE_CUTSCENE;
     }
-    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->wideText[0] == 0) {
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->text[0] == 0) {
         return;
     }
     PushFontScale(self->font, scale, scale);
@@ -2124,9 +2125,9 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     }
     // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
     // end (blinking once all is typed).
-    if (self->wideText[0] != 0) {
-        PalTextReader all(self->wideText, self->font, 0);
-        s32 total = CountTextChars((TextReader*)&all);
+    if (self->text[0] != 0) {
+        PalTextReader all(self->text, self->font, 0);
+        s32 total = CountTextChars(&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[SCREEN_ELEMENT_TEXT_CAPACITY];
         PalTextLines lines = self->lines;
@@ -2134,9 +2135,9 @@ void DrawBinocucomScreen(BinocucomScreen* self)
             shown = total;
         }
         f32 lineTyped = 0.0f;
-        CopyWideString(text, self->wideText);
+        CopyWideString(text, self->text);
         PalTextReader typed(text, self->font, 0);
-        SeekTextReader(&typed, shown);
+        TruncateReaderText(&typed, shown);
         if (height < self->h) {
             s32 typedLength = GetTextReaderLength(&typed);
             PalTextLines* p = &lines;
@@ -2179,7 +2180,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
-        Font* font = GetFontById(FONT_ID_ICONS);
+        Font* font = GetFontById(FONT_ID_BUTTON_ICONS);
         f32 x;
         f32 y;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
@@ -2193,8 +2194,8 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         s32 glyphColor = TEXT_BOX_GRAY;
         TextBoxLayout at;
         TextBoxLayout* l = SetPalPlacedLayout(&at, x, y, 0.0f, 0.0f, glyphColor, NULL);
+        l->horizontalAlign = TEXT_ALIGN_CENTER;
         l->verticalAlign = TEXT_ALIGN_CENTER;
-        l->verticalPlacement = TEXT_ALIGN_CENTER;
         DrawFontString(font, glyph, l, NULL, &g_gsPacketWriter);
         PopFontScale(font);
     }
@@ -2316,7 +2317,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         CopyString(text, self->text);
         line++;     // the lines shown: those typed and the one being typed
         TextReader reader(text, self->font);
-        SeekTextReader(&reader, typed);
+        TruncateReaderText(&reader, typed);
         s32 cursor;
         if (typed < length) {
             cursor = 1;
@@ -2342,7 +2343,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         char glyph[2] = { self->buttonGlyph, 0 };
         f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
-        Font* font = GetFontById(FONT_ID_ICONS);
+        Font* font = GetFontById(FONT_ID_BUTTON_ICONS);
         f32 x;
         f32 y;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
@@ -2430,19 +2431,31 @@ inline void TextBoxLayout::Color(const Rgba* value)
     color = *value;
 }
 
-inline void TextBoxLayout::SetHorizontalAlign(s32 value) { horizontalAlign = value; }
+// Sets the horizontal alignment; PAL's text lines, which its layout keeps there.
+inline void TextBoxLayout::SetHorizontalAlign(s32 value)
+{
+#ifdef VERSION_EU
+    lines = (PalTextLines*)value;
+#else
+    horizontalAlign = value;
+#endif
+}
 
-// Sets the layout's vertical alignment.
+// Sets the vertical alignment; the horizontal one in PAL's layout.
 inline void TextBoxLayout::SetVerticalAlign(s32 value)
 {
+#ifdef VERSION_EU
+    horizontalAlign = value;
+#else
     verticalAlign = value;
+#endif
 }
 
 #ifdef VERSION_EU
 // Only in PAL: sets the vertical alignment of PAL's text layout, the word it adds
-// (verticalPlacement, text_box_layout.h). Inline, as the layout's setters are.
+// (text_box_layout.h). Inline, as the layout's setters are.
 inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
 {
-    self->verticalPlacement = v;
+    self->verticalAlign = v;
 }
 #endif

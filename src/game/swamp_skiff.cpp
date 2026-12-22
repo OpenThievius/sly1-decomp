@@ -616,11 +616,11 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
     }
     if (visible) {
         g_minigameCountCaption.vt->show(&g_minigameCountCaption);
-        g_swampSkiffFuelCaption.vt->show(&g_swampSkiffFuelCaption);
+        g_piranhaCountCaption.vt->show(&g_piranhaCountCaption);
         g_timerElement.vt->show(&g_timerElement);
     } else {
         g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
-        g_swampSkiffFuelCaption.vt->hide(&g_swampSkiffFuelCaption);
+        g_piranhaCountCaption.vt->hide(&g_piranhaCountCaption);
         g_timerElement.vt->hide(&g_timerElement);
     }
 }
@@ -770,7 +770,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
         GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
         switch (stageKey) {
         case SWAMP_SKIFF_STAGE_PLAYING:
-            g_swampSkiffFuelCaption.target = &self->fuelShots;
+            g_piranhaCountCaption.target = &self->fuelShots;
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldHudOwner(self->world, self);
@@ -782,7 +782,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
         case SWAMP_SKIFF_STAGE_TIMED_OUT:
             StopTimer(&g_timerElement);
             g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
-            g_swampSkiffFuelCaption.vt->hide(&g_swampSkiffFuelCaption);
+            g_piranhaCountCaption.vt->hide(&g_piranhaCountCaption);
             g_timerElement.vt->hide(&g_timerElement);
             SetWorldHudOwner(self->world, NULL);
             break;

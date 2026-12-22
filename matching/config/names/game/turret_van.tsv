@@ -4,7 +4,7 @@ func_00180F98	StartTurretVan	slot 16 of class 0x1A: resolves its links, creates 
 func_00181078	ControlTurretVan	slot 0x134 of class 0x1A, the control slot ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its state walkers (SetStateWalkerTarget, TeleportStateWalker) and turns the turret mount, the gun and Sly's body toward the reticle (SteerTurretVanReticle, BuildAxisAngleMatrix)
 func_00181448	UpdateTurretVan	slot 17 of class 0x1A: after the base update walks the contact list at 0xC04, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on the object at 0xBCC
 func_00181658	RecomputeTurretVan	original assembly: slot 0x58 of class 0x1A
-func_00181780	HandleTurretVanActivation	slot 0x130 of class 0x1A, the slot HandleControllableActivation fills for 0x05: runs HandleVehicleActivation, then updates g_spinningSpriteElement through its slots by the activation
+func_00181780	HandleTurretVanActivation	slot 0x130 of class 0x1A, the slot HandleControllableActivation fills for 0x05: runs HandleVehicleActivation, then updates g_aimReticle through its slots by the activation
 func_00181818	ApplyTurretVanTint	slot 36 of class 0x1A: blends the base color with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to SetObjectTreeOutlineColor and runs ApplyPlacedObjectTransform
 func_00181A58	CaptureTurretVanTarget	slot 0x124 of class 0x1A: runs CaptureVehiclePose and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
 func_00181A98	IsTurretVanImmuneToHit	slot 0x13C of class 0x1A (as IsJetpackImmuneToHit for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and IsPadSelectFlagHeld does not hold for the world

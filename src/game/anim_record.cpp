@@ -215,7 +215,7 @@ void LoadFonts(BufferedStream* stream)
     g_fontRecords = new Font[g_fontCount];
     for (s32 i = 0; i < g_fontCount; i++) {
         LoadFont(&g_fontRecords[i], stream);
-        g_fontRecords[i].mask = 1 << i;
+        g_fontRecords[i].uploadMask = 1 << i;
     }
     g_defaultFont = GetFontById(FONT_ID_DEFAULT);
 }

@@ -5,6 +5,8 @@
 #define FUNCTIONS_FONT_H
 
 #include "common.h"
+#include <font.h>
+#include <text_reader.h>
 
 struct BufferedStream;
 struct BumpAllocator;
@@ -37,42 +39,19 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);
 void LoadFont(Font* font, BufferedStream* stream);
 void UploadFontImages(Font* self, BumpAllocator* vram);
-#ifdef VERSION_EU
-FontGlyph* FindFontGlyph(Font* self, u16 key);
-#else
-FontGlyph* FindFontGlyph(Font* self, u8 key);
-#endif
-#ifdef VERSION_EU
-void RewindTextReader(PalTextReader* self);
-#else
-void RewindTextReader(TextReader* self);
-#endif
-#ifdef VERSION_EU
-void SetTextDefaultColor(PalTextReader* self, const Rgba* color);
-#else
-void SetTextDefaultColor(TextReader* self, const Rgba* color);
-#endif
+FontGlyph* FindFontGlyph(Font* self, GlyphKey key);
+void RewindTextReader(GameTextReader* self);
+void SetTextDefaultColor(GameTextReader* self, const Rgba* color);
 s32 ReadTextChar(TextReader* self);
-s32 CountTextChars(TextReader* self);
-#ifdef VERSION_EU
-void SeekTextReader(PalTextReader* self, s32 count);
-#else
-void SeekTextReader(TextReader* self, s32 count);
-#endif
-#ifdef VERSION_EU
-f32 SumTextWidth(PalTextReader* self);
-#else
-f32 SumTextWidth(TextReader* self);
-#endif
+s32 CountTextChars(GameTextReader* self);
+void TruncateReaderText(GameTextReader* self, s32 count);
+f32 SumTextWidth(GameTextReader* self);
 s32 WrapTextLines(TextReader* self, f32 limit);
 f32 MeasureTextHeight(TextReader* self, f32 limit);
 f32 MeasureTextWidth(TextReader* self);
 void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight);
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 void UploadAllFontImages(void);
-
-#include <font.h>
-
 extern s8 g_fontEscapeKeys[];
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
@@ -88,8 +67,8 @@ s32 PeekTextReaderChar(PalTextReader* self, s32 i);
 void StoreTextReaderChar(PalTextReader* self, u16 ch);
 u8* AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
-void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, GifWriter* writer);
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 extern u16 g_fontEscapeWideKeys[];
 #endif
 

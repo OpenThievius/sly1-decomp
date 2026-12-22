@@ -14,7 +14,7 @@ func_001973D8	RaiseAssistForSwampSkiffFailure	clamps litTorchCount / torchCount 
 func_00197458	EndSwampSkiffOnTimeout	the timer's callback HandleSwampSkiffNotification installs: when the time is up, unless the stage walker is at or heads for 0x3F4 (won), sends it to 0x3F5 and runs RaiseAssistForSwampSkiffFailure
 func_001974D8	HandleSwampSkiffActivation	slot 72 of class 0x18: only runs HandleControllableActivation
 func_001974F8	ControlSwampSkiff	slot 0x134 of class 0x18 (the control slot, as ControlSubmarine): reads the input against the camera (ComputeCameraRelativeStickHeading), moves its state walkers between 0x3DB/0x3DC and 0x3F3 to 0x3F5, stops the timer element and places objects (SpawnPiranhaAtRandomPoint)
-func_00197788	ShowSwampSkiffDisplays	slot 46 of class 0x18: shows g_minigameCountCaption, g_swampSkiffFuelCaption and g_timerElement while its walker is at 0x3F3 and AreMenusAndFadeClear, else hides them
+func_00197788	ShowSwampSkiffDisplays	slot 46 of class 0x18: shows g_minigameCountCaption, g_piranhaCountCaption and g_timerElement while its walker is at 0x3F3 and AreMenusAndFadeClear, else hides them
 func_00197848	SpawnPiranhaAtRandomPoint	once nextPiranhaSpawnTime has passed, takes the first piranha that is not in the world and a random free spawn point (class 0x44), moves the point to the used list, places the piranha there in state 0x10 and sets the next time
 func_00197A08	ReleasePiranhaSpawnPoint	moves the spawn point the piranha holds at 0xC14 from the used list 0x6A8 back to the free list 0x69C, sets it idle (SetSpawnPointState) and clears 0xC14
 func_00197A68	ComputeSwampSkiffContactMaterial	slot 0x100 of class 0x18: sets the contact's values at +0x98 and +0x94 from g_swampSkiffContactBounce and g_swampSkiffContactFriction
