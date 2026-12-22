@@ -77,15 +77,15 @@ s32 CompareRequestsByDepthDescending(void* a, void* b)
 }
 
 // Sorts one group of the list by depth, deepest first.
-static inline void SortGroupByDepth(void** out, s32* groupFirst, s32* groupEnd, s32 group)
+static inline void SortGroupByDepth(DeferredRequest** out, s32* groupFirst, s32* groupEnd, s32 group)
 {
     s32 groupCount = groupEnd[group] - groupFirst[group];
-    HeapSortRecords(&out[groupFirst[group]], groupCount, sizeof(void*), CompareRequestsByDepthDescending);
+    HeapSortRecords(&out[groupFirst[group]], groupCount, sizeof(DeferredRequest*), CompareRequestsByDepthDescending);
 }
 
 // Lists the requests by draw group in out, each group that has any behind its marker, and returns
 // how many entries that makes. Four of the groups are also sorted by depth, deepest first.
-s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, void** out)
+s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredRequest** out)
 {
     s32 nextSlot[DRAW_GROUP_COUNT];
     s32 groupFirst[DRAW_GROUP_COUNT];
@@ -206,7 +206,7 @@ void ClearFrameOnce(void)
 }
 
 // Textures drawn into: only the microprogram, since each brings its own constants.
-void PrepareBasicGroup(DeferredRequest* marker)
+void PrepareTextureTargetGroup(DeferredRequest* marker)
 {
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
 }
@@ -299,7 +299,7 @@ void SubmitDeferredRequests(World* world, Camera* unused)
     g_cameraUploadedThisFrame = 0;
     g_projectionConstantsUploaded = 0;
     g_vu1BufferBase = VU1_BUFFER_SECOND_BASE;
-    s32 count = SortRequestsIntoDrawGroups(queuedCount, g_sharedBuffers.render.deferredRequests, (void**)list);
+    s32 count = SortRequestsIntoDrawGroups(queuedCount, g_sharedBuffers.render.deferredRequests, list);
     g_vifPacketWriter.registerCount = 1;
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 i = 0; i < count; i++) {
@@ -338,19 +338,19 @@ void InitDrawGroupMarkers(void)
                          GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,
                          GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
 
-    g_drawGroupMarkers[DRAW_GROUP_TEXTURE_TARGETS].callback = PrepareBasicGroup;
+    g_drawGroupMarkers[DRAW_GROUP_TEXTURE_TARGETS].callback = PrepareTextureTargetGroup;
     g_drawGroupMarkers[DRAW_GROUP_BACKGROUND].callback = PrepareBackgroundGroup;
     g_drawGroupMarkers[DRAW_GROUP_PORTRAIT].callback = PreparePortraitGroup;
-    g_drawGroupMarkers[3].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_PARTS].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_SORTED_PARTS].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[5].callback = PrepareParticleOutlineGroup;
-    g_drawGroupMarkers[6].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[7].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_OUTLINES].callback = PrepareParticleOutlineGroup;
+    g_drawGroupMarkers[DRAW_GROUP_VOLUMES].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_PARTS_LATE].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_SORTED_PARTS_LATE].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[9].callback = PrepareParticleOutlineGroup;
-    g_drawGroupMarkers[12].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[11].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[10].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_OUTLINES_LATE].callback = PrepareParticleOutlineGroup;
+    g_drawGroupMarkers[DRAW_GROUP_DEST_ALPHA_SURFACES].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_BELOW_SURFACE_PARTS].callback = PrepareStandardGroup;
+    g_drawGroupMarkers[DRAW_GROUP_DEST_ALPHA_MASKS].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_TRANSLUCENT].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_TRANSLUCENT_ALTERNATE].callback = PrepareParticleOutlineGroup;
     g_drawGroupMarkers[DRAW_GROUP_PARTICLES].callback = PrepareParticleOutlineGroup;

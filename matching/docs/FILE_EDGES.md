@@ -122,7 +122,7 @@ It is cut by role, and every cut inside it is a choice:
   src/game/murray.cpp, src/game/model_part_collider.cpp.** model_part_collider.cpp starts
   at movie_player.cpp's `_GLOBAL_$I$`. From there to the controllable the .rodata and .data
   run on with no padding and no static initializer, so the cuts are by role:
-  - model part collider to murray.cpp: g_pointFadeRamp (the jump table at 0x24B5F0) is read
+  - model part collider to murray.cpp: g_partFadeRamp (the jump table at 0x24B5F0) is read
     by QueueModelPartDraws, which ends at 0x18FEF8, g_murrayStartLinks by
     StartMurray at 0x18FF28: at 0x18FEF8 or 0x18FF28; it is at 0x18FEF8, InitMurray,
     where class 0x0E's methods begin.

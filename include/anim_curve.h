@@ -69,17 +69,18 @@ enum ScalarCurveKind {
     SCALAR_CURVE_KIND_WEIGHT_BLEND = 4, // the same
 };
 
-// The methods of a kind of scalar curve. outValue, outRate and outTimes may be null.
-struct ScalarCurveMethods {
-    void (*evaluate)(ScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, f32* outValue, f32* outRate);
-    void (*read)(ScalarCurve* self, BufferedStream* stream);        // null for a blend
-    void (*getTimes)(ScalarCurve* self, s32* outCount, f32** outTimes); // the keys' times, in back memory
-    void* reserved;
-};
-
-typedef void (*ScalarCurveEvaluateFn)(ScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, f32* outValue, f32* outRate);
+typedef void (*ScalarCurveEvaluateFn)(ScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
+                                      f32* outValue, f32* outRate);
 typedef void (*ScalarCurveReadFn)(ScalarCurve* self, BufferedStream* stream);
 typedef void (*ScalarCurveGetTimesFn)(ScalarCurve* self, s32* outCount, f32** outTimes);
+
+// The methods of a kind of scalar curve. outValue, outRate and outTimes may be null.
+struct ScalarCurveMethods {
+    ScalarCurveEvaluateFn evaluate;
+    ScalarCurveReadFn read; // null for a blend
+    ScalarCurveGetTimesFn getTimes; // the keys' times, in back memory
+    void* reserved;
+};
 
 struct ScalarCurve {
     const ScalarCurveMethods* vt;
@@ -156,18 +157,19 @@ enum PositionCurveKind {
     POSITION_CURVE_KIND_BLEND = 2,      // made by code, not read
 };
 
-// The methods of a kind of position curve. outPosition, outVelocity and outTimes may be null; an owner is
-// given the sample to adjust (its adjustAttachedPosition method).
-struct PositionCurveMethods {
-    void (*evaluate)(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition, Vec4* outVelocity);
-    void (*read)(PositionCurve* self, BufferedStream* stream);
-    void (*getTimes)(PositionCurve* self, s32* outCount, f32** outTimes);
-    void* reserved;
-};
-
-typedef void (*PositionCurveEvaluateFn)(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition, Vec4* outVelocity);
+typedef void (*PositionCurveEvaluateFn)(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed,
+                                        s32 flags, Vec4* outPosition, Vec4* outVelocity);
 typedef void (*PositionCurveReadFn)(PositionCurve* self, BufferedStream* stream);
 typedef void (*PositionCurveGetTimesFn)(PositionCurve* self, s32* outCount, f32** outTimes);
+
+// The methods of a kind of position curve. outPosition, outVelocity and outTimes may be null; an owner is
+// given the sample to adjust (its adjustPosePosition method).
+struct PositionCurveMethods {
+    PositionCurveEvaluateFn evaluate;
+    PositionCurveReadFn read;
+    PositionCurveGetTimesFn getTimes;
+    void* reserved;
+};
 
 struct PositionCurve {
     const PositionCurveMethods* vt;
@@ -201,19 +203,21 @@ enum RotationCurveKind {
     ROTATION_CURVE_KIND_BLEND = 2,      // made by code, not read
 };
 
+typedef void (*RotationCurveEvaluateFn)(RotationCurve* self, PlacedObject* owner, s32 flags,
+                                        Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
+typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owner, s32 flags,
+                                         Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
+typedef void (*RotationCurveReadFn)(RotationCurve* self, BufferedStream* stream);
+typedef void (*RotationCurveGetTimesFn)(RotationCurve* self, s32* outCount, f32** outTimes);
+
 // The methods of a kind of rotation curve. The outputs may be null; an owner is given the rotation to
 // offset (its applyFrameOffsetToPose method).
 struct RotationCurveMethods {
-    void (*evaluate)(RotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
-    void (*getAngles)(RotationCurve* self, PlacedObject* owner, s32 flags, Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
-    void (*read)(RotationCurve* self, BufferedStream* stream);
-    void (*getTimes)(RotationCurve* self, s32* outCount, f32** outTimes);
+    RotationCurveEvaluateFn evaluate;
+    RotationCurveGetAnglesFn getAngles;
+    RotationCurveReadFn read;
+    RotationCurveGetTimesFn getTimes;
 };
-
-typedef void (*RotationCurveEvaluateFn)(RotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
-typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owner, s32 flags, Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
-typedef void (*RotationCurveReadFn)(RotationCurve* self, BufferedStream* stream);
-typedef void (*RotationCurveGetTimesFn)(RotationCurve* self, s32* outCount, f32** outTimes);
 
 struct RotationCurve {
     const RotationCurveMethods* vt;
@@ -247,16 +251,17 @@ enum ScaleCurveKind {
     SCALE_CURVE_KIND_KEYED = 1,
 };
 
-struct ScaleCurveMethods {
-    void (*evaluate)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale, f32 time);
-    void (*read)(ScaleCurve* self, BufferedStream* stream);
-    void (*getTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
-    void* reserved;
-};
-
-typedef void (*ScaleCurveEvaluateFn)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale, f32 time);
+typedef void (*ScaleCurveEvaluateFn)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale,
+                                     f32 time);
 typedef void (*ScaleCurveReadFn)(ScaleCurve* self, BufferedStream* stream);
 typedef void (*ScaleCurveGetTimesFn)(ScaleCurve* self, s32* outCount, f32** outTimes);
+
+struct ScaleCurveMethods {
+    ScaleCurveEvaluateFn evaluate;
+    ScaleCurveReadFn read;
+    ScaleCurveGetTimesFn getTimes;
+    void* reserved;
+};
 
 struct ScaleCurve {
     const ScaleCurveMethods* vt;

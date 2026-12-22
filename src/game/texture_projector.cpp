@@ -67,13 +67,6 @@ struct ProjectorUniforms {
 #define PROJECTOR_VU_UNIFORM_QUADWORDS 6
 #define PROJECTOR_VU_IMAGE 0x1C
 
-// Whether the image is loaded in the camera's current area: it is in every area, or in every one the
-// camera's mask names.
-static inline s32 IsProjectorImageInCameraArea(u32 imageMask, u32 areaMask)
-{
-    return (imageMask & IMAGE_MASK_RESIDENT) != 0 || (areaMask & imageMask) == areaMask;
-}
-
 // How far in front of its near end a projector still draws.
 f32 g_projectorClipMargin = 50.0f;
 
@@ -89,8 +82,8 @@ void InitTextureProjector(TextureProjector* self)
     Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
 }
 
-// Gives a projector the default image and size where it has none, and takes a mesh queue entry when
-// its image is loaded in some areas only, so that the packet follows the image's place in GS memory.
+// Gives a projector the default image and size where it has none, and a packet copy when its image is
+// loaded in some areas only, so that the packet follows the image's place in GS memory.
 void PrepareTextureProjector(TextureProjector* self)
 {
     if (!self->image) {
@@ -101,9 +94,9 @@ void PrepareTextureProjector(TextureProjector* self)
         SetTextureProjectorFarHalfWidth(self, PROJECTOR_DEFAULT_FAR_HALF_WIDTH);
     }
     if ((self->image->imageMask & IMAGE_MASK_RESIDENT) == 0) {
-        if (g_meshQueueCount < MESH_QUEUE_CAPACITY) {
-            self->meshQueueEntry = &g_meshQueueEntries[g_meshQueueCount++];
-            FillMemory(self->meshQueueEntry, 0, sizeof(MeshQueueEntry));
+        if (g_packetCopyCount < PACKET_COPY_CAPACITY) {
+            self->imageCopy = &g_packetCopies[g_packetCopyCount++];
+            FillMemory(self->imageCopy, 0, sizeof(PacketCopy));
         }
     }
 }
@@ -249,7 +242,7 @@ void SetTextureProjectorUp(TextureProjector* self, const Vec4* up)
 // Whether the image is loaded and the part receives its kind.
 s32 TextureProjectorAffectsPart(TextureProjector* self, u32 partFlags)
 {
-    return self->image && IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)
+    return self->image && IsMaterialInAreas(self->image, g_camera->areaMask)
         && (((partFlags & MODEL_PART_RECEIVES_SHADOWS) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_SHADOW)
             || ((partFlags & MODEL_PART_RECEIVES_PROJECTED_LIGHT) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_LIGHT));
 }
@@ -267,12 +260,15 @@ void UpdateTextureProjector(TextureProjector* self, f32 dt)
     s32 colliderCount;
     Collider** colliders;
     PushBackMemoryMark();
-    GatherCollidersInSphere(g_currentWorld, NULL, self->boundsRadius, &self->boundsCenter, IsTextureProjectorSurface, NULL, &colliderCount, &colliders);
+    GatherCollidersInSphere(g_currentWorld, NULL, self->boundsRadius, &self->boundsCenter, IsTextureProjectorSurface, NULL,
+                            &colliderCount, &colliders);
     Vec4 nearPoint;
     Vec4 farPoint;
     if (colliderCount != 0) {
-        Vu0::Q(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::LoadScalar(self->nearDistance)).q;
-        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::LoadScalar(self->farDistance));
+        Vu0::Q(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
+                                         Vu0::Vec::LoadScalar(self->nearDistance)).q;
+        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
+                                        Vu0::Vec::LoadScalar(self->farDistance));
     }
     ColliderSpan hit;
     for (s32 i = 0; i < colliderCount; i++) {
@@ -308,20 +304,21 @@ done:
 // other in perspective from the apex where its sides meet.
 void BuildTextureProjectorPacket(TextureProjector* self)
 {
-    if (!self->image || !IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
+    if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
         return;
     }
     VifWriter packet;
     ProjectorUniforms* uniforms;
-    MeshQueueEntry spareEntry;
-    MeshQueueEntry* meshEntry = self->meshQueueEntry ? self->meshQueueEntry : &spareEntry;
+    PacketCopy spareCopy;
+    PacketCopy* imageCopy = self->imageCopy ? self->imageCopy : &spareCopy;
     UsePacketBufferMemory(&packet, sizeof(self->packet) / 16, self->packet);
     ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, PROJECTOR_VU_UNIFORM_QUADWORDS, PROJECTOR_VU_UNIFORMS, NULL, &uniforms);
     MaterialPass* imageSetup = self->image->passes;
-    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->frameQuadwords, PROJECTOR_VU_IMAGE, &meshEntry->count, &meshEntry->dstAddr);
-    meshEntry->source = (u8*)imageSetup->frames;
-    meshEntry->flag = 0;
-    SubmitMeshQueueEntry(meshEntry);
+    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->frameQuadwords, PROJECTOR_VU_IMAGE, &imageCopy->size,
+                     &imageCopy->dstAddr);
+    imageCopy->source = (u8*)imageSetup->frames;
+    imageCopy->vertexCount = 0;
+    MakePacketCopy(imageCopy);
     WriteVifMscal(&packet, g_textureProjectorProgram);
     WriteVifFlushE(&packet);
     DetachPacketBuffer(&packet, &self->packetQuadwords, NULL);
@@ -345,11 +342,13 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     } else {
         // The apex lies behind the origin when the slab widens and ahead of it when it narrows,
         // which turns the depths negative and swaps them
-        f32 apexDistance = (self->farHalfWidth * self->nearDistance - self->nearHalfWidth * self->farDistance) / (self->farHalfWidth - self->nearHalfWidth);
+        f32 apexDistance = (self->farHalfWidth * self->nearDistance - self->nearHalfWidth * self->farDistance)
+                         / (self->farHalfWidth - self->nearHalfWidth);
         f32 nearDepth = self->nearDistance - apexDistance;
         Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
         f32 farDepth = self->farDistance - apexDistance;
-        BuildProjectionMatrix(&projection, 0.5f / (self->nearHalfWidth / nearDepth), 0.5f / (self->nearHalfWidth / nearDepth), 0.5f, 0.5f, nearDepth, farDepth);
+        BuildProjectionMatrix(&projection, 0.5f / (self->nearHalfWidth / nearDepth),
+                              0.5f / (self->nearHalfWidth / nearDepth), 0.5f, 0.5f, nearDepth, farDepth);
         if (nearDepth < farDepth) {
             uniforms->nearZ = nearDepth;
             uniforms->farZ = farDepth;
@@ -370,7 +369,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
 // frame's VIF packet to the projector's own, built first when something changed.
 void QueueTextureProjectorPacket(TextureProjector* self)
 {
-    if (self->image && IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
+    if (self->image && IsMaterialInAreas(self->image, g_camera->areaMask)) {
         if (self->packetQuadwords == 0) {
             BuildTextureProjectorPacket(self);
             if (self->packetQuadwords == 0) {
@@ -392,7 +391,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 // Whether the image is loaded and the projector's bounds touch the sphere.
 s32 TextureProjectorReachesSphere(TextureProjector* self, void* center, f32 radius)
 {
-    if (!self->image || !IsProjectorImageInCameraArea(self->image->imageMask, g_camera->areaMask)) {
+    if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;
@@ -445,7 +444,8 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
         oldFrame = g_identityMatrix4.m;
     }
     if (newParent) {
-        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)newParent)->worldPos, &((PlacedObject*)newParent)->worldRot, &newFrame);
+        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)newParent)->worldPos, &((PlacedObject*)newParent)->worldRot,
+                                              &newFrame);
     } else {
         newFrame = g_identityMatrix4.m;
     }

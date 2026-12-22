@@ -81,8 +81,8 @@ func_00128598	ComputeFollowSteering	gives heading, pitch and speed toward the po
 func_001288F0	ListObjectChildren	appends each child to a script list (AppendPropertyToScriptList) and returns 0 as soon as the list refuses one, else 1
 func_00128998	CreateTrackPoseSource	takes a pose source from the world's pool with the table g_trackPoseSourceMethods (the animation-track variant) for the item and does nothing else
 func_001289C0	LoadPlacedObject	slot 10 of class 0x02: reads from the stream the matrices at +0xD0 and +0x100, the placement bits, the floats at 0x80..0x88, then the property records and the child tables
-func_00128C10	LoadFollowRecord	reads a flag word from the stream; when non-zero allocates the 0xC0-byte record at +0x224 and fills its matrices, object ids and numbers by flag bits 1 to 0x80
-func_00128DB8	ResolveFollowRecordObjects	turns the ids in the +0x224 record into objects with FindNearestObjectById according to its flag bits 0x10, 0x20 and 0x40
+func_00128C10	LoadLinkRecord	reads a flag word from the stream; when non-zero allocates the 0xC0-byte record at +0x224 and fills its matrices, object ids and numbers by flag bits 1 to 0x80
+func_00128DB8	ResolveLinkRecordObjects	turns the ids in the +0x224 record into objects with FindNearestObjectById according to its flag bits 0x10, 0x20 and 0x40
 func_00128E88	ApplyObjectFrameOffsetToPose	descriptor slot: when the object's record has flag 1 or 2 set, multiplies the matrix by the record's rotation rows and rotates the vector by its second matrix
 func_00128FD0	RemoveObjectFrameOffsetFromPose	descriptor slot paired with ApplyObjectFrameOffsetToPose: multiplies the matrix by the transposes of the record's two rotations, undoing the offset
 func_001290B8	StorePlacedObjectLocalVelocity	rotates a vector by the object's matrix at +0xD0 into the velocity at +0x150 directly, without slot 32; RegisterObjectProperties registers it as a property setter
@@ -101,7 +101,7 @@ func_00129318	SetProjectorNearDistance	stores the distance from the object the p
 func_00129348	SetProjectorFarDistance	stores the distance from the object the projection ends at (SetTextureProjectorFarDistance, 400 at set-up)
 func_00129378	SetProjectorAngle	sets both half-widths from the full angle of the projection's cone (SetTextureProjectorAngle: the tangent of half the angle times each distance)
 func_001293A8	SetProjectorUp	stores the direction the projected image's top faces, the hint its basis is built from (SetTextureProjectorUp)
-func_001293D8	SetProjectorTextureObjectId	stores the id of the object StartPlacedObject looks up as the one whose rendered texture is projected (-1 at set-up)
+func_001293D8	SetProjectorShadowCasterId	stores the id of the object StartPlacedObject looks up as the one whose rendered texture is projected (-1 at set-up)
 func_00129400	GetProjector	the object's projector, or g_defaultProjector (set up with InitTextureProjector) when there is none
 func_00129440	GetProjectorPresent	stores whether the object has a projector (the getter beside SetProjectorPresent)
 func_00129450	GetProjectorImage	stores the key of the projector's image, -1 when there is no projector or no image
@@ -115,7 +115,7 @@ func_001295C8	GetRotationDegrees	copies the three rotation rows, calls slot 42 (
 func_00129648	SetRotationDegrees	converts three angles from degrees to radians, builds a matrix (BuildEulerRotationMatrix) and applies it through slots 41 and 30
 func_001296E0	EnsureRestPoseSource	when +0x1FC is empty takes a pose source from the pool with the table g_restPoseSourceMethods and inserts it into the object's list
 func_00129730	EnsureTargetAimSource	when +0x200 is empty takes a pose source from the pool with the table g_targetAimPoseSourceMethods and inserts it into the object's list
-func_00129780	ChooseActivePoseSources	slot 43 of class 0x02: scans pose sources for the first record with a set positionMode, rotationMode and scaleMode and fills the per-channel table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
+func_00129780	ChooseActivePoseSources	slot 43 of class 0x02: scans the pose sources for the first with a set positionMode, rotationMode and scaleMode and fills the per-channel table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
 func_001299E0	InsertPoseSource	walks pose sources past the records whose key (+0x14) is greater than the new one's, links it in there (InsertBeforeInList) and runs slot 43
 func_00129A58	SortPoseSources	unlinks every record of pose sources into a local array and re-links each in descending key (+0x14) order, then runs slot 43
 func_00129B98	FindObjectAnimationPlayer	walks the world's animation-player list (+0x1B64) for the first player owned by the object whose animation matches the key (-1 matches any)
@@ -140,13 +140,13 @@ func_0012A2C0	SetRotationRampAccelScale	copies the object's rotation ramp (+0x22
 func_0012A320	SetRotationRamp	gives the object its own rotation ramp profile at +0x220 (allocated while it still points at the default g_defaultRotationRamp) and copies the argument into it; ApplyPoseSourceRotation passes it to ApproachValueWithRamp
 func_0012A390	SetDefaultPositionMode	stores its argument in the byte at +0x2C9, the position mode ChoosePoseSourceModes takes for the object's pose sources
 func_0012A398	SetDefaultOrientationMode	stores its argument in the byte at +0x2CA, the orientation mode ChoosePoseSourceModes takes for the object's pose sources
-func_0012A3A0	SetPositionSourceEnabled	calls SetPositionSourceMode with 1 for a non-zero argument and -1 for zero
-func_0012A3C8	SetGroupActivityModeEnabled	calls SetGroupActivityMode with 1 for a non-zero argument and 0 for zero
+func_0012A3A0	SetRestPositionEnabled	calls SetRestPositionMode with 1 (the spring mode) for a non-zero argument and -1 (unset) for zero
+func_0012A3C8	SetGroupAlwaysActive	calls SetGroupActivityMode with 1, the mode that keeps the activation group running, for a non-zero argument and 0 for zero
 func_0012A3E8	SetGroupActivityMode	stores the low two bits of its argument in flag bits 40-41, the mode bits UpdateGroupsNearCamera reads to force a group active or inactive near the camera
 func_0012A418	GetGroupActivityMode	stores flag bits 40-41, the mode SetGroupActivityMode sets and UpdateGroupsNearCamera reads
-func_0012A430	SetPositionSourceMode	makes the rest pose source at +0x1FC (EnsureRestPoseSource) and stores its argument in mode0 (+0x10), then runs slot 43 refresh
-func_0012A478	SetOrientationSourceEnabled	calls SetOrientationSourceMode with 1 for a non-zero argument and -1 for zero
-func_0012A4A0	SetOrientationSourceMode	stores its argument in mode1 (+0x11) of the rest pose source at +0x1FC, then runs slot 43 refresh
+func_0012A430	SetRestPositionMode	makes the rest pose source at +0x1FC (EnsureRestPoseSource) and stores its argument in mode0 (+0x10), then runs slot 43 refresh
+func_0012A478	SetRestOrientationEnabled	calls SetRestOrientationMode with 1 (the spring mode) for a non-zero argument and -1 (unset) for zero
+func_0012A4A0	SetRestOrientationMode	stores its argument in mode1 (+0x11) of the rest pose source at +0x1FC, then runs slot 43 refresh
 func_0012A4E8	SetRestPoseSourceKey	stores its argument in the key word (+0x14) of the rest pose source at +0x1FC, then re-sorts the object's list with SortPoseSources
 func_0012A528	SetAimOrientationMode	makes the aim pose source, stores its argument (3 becomes 9) in mode1 (+0x11) and runs slot 43
 func_0012A580	SetAimRange	makes the aim pose source (EnsureTargetAimSource) and stores a float at +0x40, the distance whose square SwitchAimByTargetDistance compares with the squared distance to the target

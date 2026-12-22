@@ -412,7 +412,7 @@ void UpdateGroupsNearCamera(World* world)
                 goto decided;
             }
             if ((member->visibilityMask & camera->areaMask) == camera->areaMask) {
-                f32 reach = member->fadeDistanceFar + member->boundRadius;
+                f32 reach = member->outerFadeDistance + member->boundRadius;
                 u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(camera->position));
                 f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
                 if (!(reach * reach < distanceSquared)) {
@@ -1624,7 +1624,7 @@ void CollectModelAnimators(PlacedObjectModel* model)
 {
     model->animators = (MaterialAnimator**)AllocateFrontMemory(model->animatorCount * sizeof(MaterialAnimator*));
     s32 found = 0;
-    for (s32 i = 0; i < model->count; i++) {
+    for (s32 i = 0; i < model->partCount; i++) {
         MaterialAnimator* animator = model->parts[i].animator;
         if (animator) {
             model->animators[found++] = animator;

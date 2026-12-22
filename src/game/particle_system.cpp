@@ -171,7 +171,7 @@ ParticleSystem* AcquireParticleSystem(World* world)
         system->areaCullMode = PLACED_AREA_CULL_WHOLE;
         system->fadeCullMode = PLACED_FADE_CULL_WHOLE;
         system->spawner = NULL;
-        system->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
+        system->outerFadeDistance = PARTICLE_FADE_DISTANCE_NONE;
         system->particleCount = 0;
         system->desc->addToParent(system);
     }
@@ -189,7 +189,7 @@ void InitParticleSystem(ParticleSystem* self)
     flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
     flags |= PLACED_FLAG_FADE_CULL_WHOLE;
     flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
-    self->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
+    self->outerFadeDistance = PARTICLE_FADE_DISTANCE_NONE;
     flags |= PLACED_FLAG_GROUP_FORCE_ON;
     self->flags = flags;
 }
@@ -303,7 +303,8 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     }
     RemapQuadraticParameter((Vec3*)&settings->motion.opacityCurve, 1.0f / settings->motion.life, 0.0f, &self->opacityCurve);
     RemapQuadraticParameter(&settings->output.particles.sizeCurve, 1.0f / settings->motion.life, 0.0f, &self->sizeCurve);
-    RemapQuadraticParameter(&settings->output.particles.colorWeightCurve, 1.0f / settings->motion.life, 0.0f, &self->colorWeightCurve);
+    RemapQuadraticParameter(&settings->output.particles.colorWeightCurve, 1.0f / settings->motion.life, 0.0f,
+                            &self->colorWeightCurve);
     s32 motionMode = settings->output.particles.motionMode;
     self->motionMode = motionMode;
     s32 still = 0;
@@ -327,12 +328,6 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     }
 }
 
-// Whether a material is loaded in every one of the camera's areas.
-static inline s32 IsMaterialInAreas(Material* record, s32 areaMask)
-{
-    return (record->imageMask & IMAGE_MASK_RESIDENT) != 0 || (areaMask & record->imageMask) == areaMask;
-}
-
 // The particle system's update method: the system ends when its texture is not loaded in the camera's areas.
 void UpdateParticleSystem(ParticleSystem* self, f32 dt)
 {
@@ -352,10 +347,10 @@ void AddParticleSystemListener(ParticleSystem* self, BaseObject* listener)
     if (IsObjectOfKind(listener, CLASS_EFFECT_SPAWNER)) {
         EffectSpawner* spawner = (EffectSpawner*)listener;
         self->spawner = spawner;
-        self->fadeDistanceFar = spawner->fadeDistanceFar;
+        self->outerFadeDistance = spawner->outerFadeDistance;
         if (!IsListEmpty(&spawner->instances)) {
-            self->areaCullMode = 0;
-            self->fadeCullMode = 0;
+            self->areaCullMode = PLACED_AREA_CULL_NONE;
+            self->fadeCullMode = PLACED_FADE_CULL_NONE;
         }
     }
 }
@@ -370,8 +365,8 @@ s32 StepParticlesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel,
     s32 last = -1;
     s32 dropped = 0;
     f32 now = g_gameTime;
-    Vu0::ParticleFilter::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]), Vu0::Q(stepMatrix->m[3]), dtBits,
-                               *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
+    Vu0::ParticleFilter::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]),
+                               Vu0::Q(stepMatrix->m[3]), dtBits, *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
     for (s32 i = 0; i < count; i++) {
         if (vel[i].w <= now) {
             dropped++;
@@ -436,7 +431,8 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         }
         u128 dtBits = Vu0::ScalarInGpr(dt);
         s32 spriteKind = self->spriteKind;
-        s32 dropped = StepParticlesVu0(&stepMatrix, dtBits, (Vec4*)CurrentSprTransferAddress(0), (Vec4*)CurrentSprTransferAddress(1),
+        s32 dropped = StepParticlesVu0(&stepMatrix, dtBits, (Vec4*)CurrentSprTransferAddress(0),
+                                       (Vec4*)CurrentSprTransferAddress(1),
                                        (ParticleLook*)CurrentSprTransferAddress(2), chunk->count, spriteKind, &lo, &hi);
         s32 otherBank = (chunk->bank + 1) & 1;
         bank = &chunk->banks[otherBank];
@@ -492,7 +488,8 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             }
             case PARTICLE_MOTION_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, MinF(end, dt), 1.0f, pos, vel, &chunk->secondEnds[i].pos, &chunk->secondEnds[i].vel, newPos, newVel, NULL);
+                EvaluateHermiteVectorSegment(end, MinF(end, dt), 1.0f, pos, vel, &chunk->secondEnds[i].pos,
+                                             &chunk->secondEnds[i].vel, newPos, newVel, NULL);
                 if (kept != i) {
                     chunk->secondEnds[kept] = chunk->secondEnds[i];
                 }
@@ -534,9 +531,9 @@ void QueueParticleSystemDraw(ParticleSystem* self, Camera* camera, FadedTransfor
     request.callback = DrawParticleSystem;
     request.depth = 0.0f;
     if (transform) {
-        request.block.outerFade = transform->outerFade;
+        request.transform.outerFade = transform->outerFade;
     } else {
-        request.block.outerFade = 1.0f;
+        request.transform.outerFade = 1.0f;
     }
     request.particles = self;
     QueueDeferredRequest(&request);
@@ -561,7 +558,8 @@ void DrawParticleSystem(DeferredRequest* request)
         // A shared spawner's particles are drawn at each of its instances the camera sees.
         placementCount = 0;
         ListWalk walk(&self->spawner->instances);
-        placements = (ParticlePlacement*)AllocateBackMemory(CountListItems(&self->spawner->instances) * sizeof(ParticlePlacement));
+        placements =
+            (ParticlePlacement*)AllocateBackMemory(CountListItems(&self->spawner->instances) * sizeof(ParticlePlacement));
         ParticlePlacement* placement = placements;
         EffectSpawner* instance;
         while ((instance = (EffectSpawner*)walk.Next())) {
@@ -573,17 +571,20 @@ void DrawParticleSystem(DeferredRequest* request)
                     rot = instance->settings->shape.target->worldRot;
                 } else {
                     pos = instance->worldPos;
-                    if (instance->parent)
+                    if (instance->parent) {
                         rot = instance->parent->worldRot;
-                    else
+                    } else {
                         rot = g_identityMatrix;
+                    }
                 }
                 f32 radius = self->boundRadius;
                 Camera* camera = g_camera;
-                u128 toCenter = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->pos)), Vu0::Vec::Of(pos)), Vu0::Vec::Of(camera->position)).q;
+                u128 toCenter = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->pos)), Vu0::Vec::Of(pos)),
+                                         Vu0::Vec::Of(camera->position)).q;
                 u128 ones = Vu0::Ones();
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toCenter, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
-                    if (ComputeCameraDistanceFade(camera, toCenter, &placement->fade, radius, instance->fadeDistanceFar) != 0) {
+                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]),
+                                     toCenter, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+                    if (ComputeCameraDistanceFade(camera, toCenter, &placement->fade, radius, instance->outerFadeDistance) != 0) {
                         BuildMatrixFromRotationAndTranslation(&pos, &rot, &placement->matrix);
                         placement++;
                         placementCount++;
@@ -599,7 +600,7 @@ void DrawParticleSystem(DeferredRequest* request)
         placements = &inWorld;
         placementCount = 1;
         inWorld.matrix = g_identityMatrix4.m;
-        inWorld.fade = request->block.outerFade;
+        inWorld.fade = request->transform.outerFade;
     }
     s32 sentChunks = 0;
     BeginDmaTag(&g_vifPacketWriter);
@@ -619,19 +620,24 @@ void DrawParticleSystem(DeferredRequest* request)
             view->time = g_gameClock.time;
             ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_DRAW, NULL, &draw);
             draw->flags = 0;
-            if (self->pairedColors != 0)
+            if (self->pairedColors != 0) {
                 draw->flags |= PARTICLE_DRAW_PAIRED_COLORS;
+            }
             draw->colorCount = self->colorCount;
             draw->frameCount = self->frameCount;
             draw->timeStep = g_gameClock.step;
-            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->colorCount, self->colors, PARTICLE_VU_GS_STATE - self->colorCount);
+            WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->colorCount, self->colors,
+                           PARTICLE_VU_GS_STATE - self->colorCount);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, &self->opacityCurve, PARTICLE_VU_OPACITY_CURVE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, &self->sizeCurve, PARTICLE_VU_SIZE_CURVE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, &self->frameCurve, PARTICLE_VU_FRAME_CURVE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, &self->colorWeightCurve, PARTICLE_VU_COLOR_WEIGHT_CURVE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, PARTICLE_STATE_PACKET_QWORDS,
-                           (self->material->flags & MATERIAL_FLAG_ADDITIVE) != 0 ? g_additiveParticleStatePacket : g_blendedParticleStatePacket, PARTICLE_VU_GS_STATE);
-            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, self->frameCount, self->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);
+                           (self->material->flags & MATERIAL_FLAG_ADDITIVE) != 0 ? g_additiveParticleStatePacket
+                                                                                 : g_blendedParticleStatePacket,
+                           PARTICLE_VU_GS_STATE);
+            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, self->frameCount, self->frames,
+                              PARTICLE_VU_TEXTURE_FRAMES, NULL);
         }
         ParticleBank* bank = &chunk->banks[chunk->bank];
         u16 layout[3];
@@ -647,10 +653,14 @@ void DrawParticleSystem(DeferredRequest* request)
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, &fade, PARTICLE_VU_FADE);
             // Each array fills one quadword of every slot.
             WriteVifStcycl(&g_vifPacketWriter, 1, PARTICLE_SLOT_QWORDS);
-            if (self->spriteKind == PARTICLE_SPRITE_STRETCHED)
-                WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->vel, layout[0] + PARTICLE_SLOT_VELOCITY, NULL);
-            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->look, layout[0] + PARTICLE_SLOT_LOOK, NULL);
-            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->pos, layout[0] + PARTICLE_SLOT_POSITION, NULL);
+            if (self->spriteKind == PARTICLE_SPRITE_STRETCHED) {
+                WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->vel,
+                                  layout[0] + PARTICLE_SLOT_VELOCITY, NULL);
+            }
+            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->look,
+                              layout[0] + PARTICLE_SLOT_LOOK, NULL);
+            WriteVifUnpackRef(&g_vifPacketWriter, VIF_UNPACK_V4_32, chunk->count, bank->pos,
+                              layout[0] + PARTICLE_SLOT_POSITION, NULL);
             WriteVifStcycl(&g_vifPacketWriter, 1, 1);
             switch (self->spriteKind) {
             case PARTICLE_SPRITE_PLAIN:

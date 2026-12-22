@@ -107,7 +107,8 @@ Vec4 GetTargetCameraEyePoint(TargetCameraController* self)
 {
     Vec4 r;
     Mat3 m;
-    Vec4* offset = (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) ? &g_binocucomEyeOffset : &g_targetCameraEyeOffset;
+    Vec4* offset =
+        (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) ? &g_binocucomEyeOffset : &g_targetCameraEyeOffset;
     BuildYawPitchMatrix(self->yaw, self->pitch, &m);
     Vec4 target = GetTargetCameraAnchorPoint(self);
     Vu0::Q(r) = Vu0::Add(Vu0::Q(target), Vu0::Rotate(m, Vu0::Q(*offset)));
@@ -117,11 +118,13 @@ Vec4 GetTargetCameraEyePoint(TargetCameraController* self)
 // Starts the loops heard through the Binocucom; the zoom's stays paused until the zoom moves.
 void StartTargetCameraSounds(TargetCameraController* self)
 {
-    StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f,
+                     0.0f, 0.0f, NULL, NULL);
     if (self->zoomSound) {
         PauseIopVoice(self->zoomSound->voice);
     }
-    StartSoundEffect(CAMERA_SOUND_AMBIENT, &self->ambientSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(CAMERA_SOUND_AMBIENT, &self->ambientSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE,
+                     1.0f, 0.0f, 0.0f, NULL, NULL);
     self->zoomSoundPaused = 1;
 }
 
@@ -277,7 +280,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             zoom = 0.0f;
         }
         // A turret that has a target in its sight never zooms out
-        if ((g_binocucomScreen.reticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || self->zoomFraction - zoom > 0.025f))))
+        if ((g_binocucomScreen.reticlePalette != RETICLE_PALETTE_YELLOW
+             && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || self->zoomFraction - zoom > 0.025f))))
             || (self->zoomFraction < zoom && (self->zoomSpeed > 0.0f || zoom - self->zoomFraction > 0.035f))) {
             RampProfile* profile;
             RampProfile scaled;
@@ -294,7 +298,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             } else {
                 profile = &g_targetCameraZoomOutRamp;
             }
-            self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile, &self->zoomSpeed);
+            self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile,
+                                                               &self->zoomSpeed);
         } else {
             self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_targetCameraZoomDecayRamp.ramp, NULL);
             self->zoomFraction = ClampBetween(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
@@ -302,7 +307,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         break;
     }
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampBetween(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_targetCameraFixedZoomRamp.ramp, NULL), 0.0f, 1.0f);
+        f32 fraction = ClampBetween(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt,
+                                                          &g_targetCameraFixedZoomRamp.ramp, NULL), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -404,7 +410,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             row0.q = rows[0];
             row1.q = rows[1];
             row2.q = rows[2];
-            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
+            Vu0::Q(ahead) = Vu0::Add(
+                Vu0::Vec::Of(pt),
+                Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
             ProjectPointToCamera(g_camera, &ahead, &screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
@@ -413,7 +421,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
                 push.y = -pad->stickY;
             }
             push.z = 0.0f;
-            Vu0::Q(moved) = Vu0::MulAddX(Vu0::Vec::Of(screen), Vu0::Vec::Of(push), Vu0::Vec::Scalar(g_targetCameraAimStickSpeed * dt)).q;
+            Vu0::Q(moved) = Vu0::MulAddX(Vu0::Vec::Of(screen), Vu0::Vec::Of(push),
+                                         Vu0::Vec::Scalar(g_targetCameraAimStickSpeed * dt)).q;
             UnprojectCameraPoint(g_camera, &moved.x, &world);
             Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(world), Vu0::Vec::Of(pt)).q;
         }
@@ -439,7 +448,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
             self->yaw = ArctangentOfRatio(toObject.y, toObject.x);
-            Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(toObject), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_binocucomEyeOffset)))))).q;
+            Vu0::Q(eye) = Vu0::Add(
+                Vu0::Vec::Of(target),
+                Vu0::MulX(Vu0::Vec::Of(toObject),
+                          Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_binocucomEyeOffset)))))).q;
         } else {
             eye = GetTargetCameraEyePoint(self);
         }
@@ -470,7 +482,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         Vec4 pos = obj->worldPos;
         f32 screenY = portrait->speaker->closeUpScreenY * 2.0f - 1.0f;
         f32 screenX = portrait->speaker->closeUpScreenX * 2.0f - 1.0f;
-        f32 reach = portrait->speaker->portraitDistance * 0.22222222f;
+        f32 reach = portrait->speaker->portraitDistance * (2.0f / 9.0f);
         Vec4 dir;
         if (self->anchorObject) {
             ConvertPositionToWorld(self->anchorObject, &target);
@@ -481,7 +493,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
         CaptionSpeaker* speaker = portrait->speaker;
-        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
+        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))),
+                                  Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
         f32 length;
@@ -504,7 +517,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         return;
     }
     }
-    UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Lerp(blend, 20.0f, orbitStiffness), Lerp(blend, -7.0f, orbitDamping),
+    UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Lerp(blend, 20.0f, orbitStiffness),
+                               Lerp(blend, -7.0f, orbitDamping),
                   Lerp(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 
@@ -558,7 +572,8 @@ void UpdateMountedCameraController(MountedCameraController* self, CameraTargetPo
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset));
     f32 blend = ClampBetween(g_gameClock.time - cam->controllerSwitchTime, 0.0f, 1.0f);
     f32 rest = 1.0f - blend;
-    UpdateOrbitCameraPlacement(cam, CAMERA_ORBIT_EASED, &eye, &lookPoint, 0, blend * 100.0f + rest * 20.0f, blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
+    UpdateOrbitCameraPlacement(cam, CAMERA_ORBIT_EASED, &eye, &lookPoint, 0, blend * 100.0f + rest * 20.0f,
+                               blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
 }
 
 // Takes the view of the shot that pushed it.

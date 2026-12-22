@@ -117,7 +117,8 @@ void WriteVifStmask(VifWriter* self, s32 mask)
 s32 WriteVifUnpackHeader(VifWriter* self, s32 format, s32 count, s32 address)
 {
     u32* code = TakePacketWord(self);
-    *code = VIF_CODE_UNPACK | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED | (format << VIF_UNPACK_FORMAT_SHIFT) | (count << 16) | address;
+    *code = VIF_CODE_UNPACK | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED | (format << VIF_UNPACK_FORMAT_SHIFT) | (count << 16)
+          | address;
     if (self->mask != 0) {
         *code |= VIF_UNPACK_MASKED;
     }
@@ -129,13 +130,21 @@ s32 WriteVifUnpackHeader(VifWriter* self, s32 format, s32 count, s32 address)
 void ReserveVifUnpack(VifWriter* self, s32 format, s32 count, s32 address, s32* outSize, u8** outData)
 {
     if (count == 0) {
-        if (outData) *outData = NULL;
-        if (outSize) *outSize = 0;
+        if (outData) {
+            *outData = NULL;
+        }
+        if (outSize) {
+            *outSize = 0;
+        }
     } else {
         s32 size = WriteVifUnpackHeader(self, format, count, address);
-        if (outData) *outData = self->cur;
+        if (outData) {
+            *outData = self->cur;
+        }
         self->cur += ((size + 3) / 4) * 4;
-        if (outSize) *outSize = size;
+        if (outSize) {
+            *outSize = size;
+        }
     }
 }
 

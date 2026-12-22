@@ -104,7 +104,7 @@ static inline void DropFirst(T* window)
 // Bug: with no triangle crossed the coordinates are never set.
 void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
-    if (!self->cursor.material || drawn->fn != DrawModelPart) {
+    if (!self->cursor.material || drawn->callback != DrawModelPart) {
         return;
     }
     Vec4 segmentStart;

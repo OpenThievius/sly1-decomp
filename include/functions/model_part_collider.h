@@ -16,6 +16,6 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
 
 #include <ramp_profile.h>
 
-extern RampProfile g_pointFadeRamp;
+extern RampProfile g_partFadeRamp;
 
 #endif

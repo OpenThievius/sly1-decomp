@@ -9,7 +9,6 @@
 #define LIGHT_H
 
 #include "placed_object.h"
-
 #include "shapes.h"   // Quad16
 
 // The link in World::lights.

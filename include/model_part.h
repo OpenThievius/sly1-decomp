@@ -9,18 +9,21 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-struct Material;          // material.h
+struct Material;            // material.h
 struct StripUnpackHeader;   // placed_model_parts.h
 struct OutlineUnpackHeader; // placed_model_parts.h
 struct StripOscillation;    // model_build.h
 struct Oscillator;          // oscillator.h
-struct PortraitWindow;         // screen_element.h
+struct PortraitWindow;      // screen_element.h
 struct ModelPart;
 
 struct FadeCubic {
-    f32 c[4];
+    f32 c[4];               // constant first
+
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * (c[2] + t * c[3])); }
 };
+
+// A part's fade by how squarely the camera sees it.
 struct ModelPartAngleFade {
     Vec4 axis;              // the part's facing, turned by the object's transform
     FadeCubic cubic;        // its weight by how squarely the camera sees it
@@ -40,7 +43,7 @@ struct OscillatedPart {
     s32 movesPositions;     // set, each frame displaces the vertex positions
     s32 movesTexCoords;     // set, each frame displaces the texture coordinates
     u8 reserved[4];
-    s32 weightMode;         // how a vertex's distance is measured, an OscillatorPartMode: from the part's
+    s32 weightMode;         // how a vertex's distance is measured, an OscillatorWeightMode: from the part's
                             // frame with an axis left out, or along one axis; -1, every weight is 1
     // The vertex weight ramp, from startWeight to endWeight between the two distances.
     f32 endDistance;
@@ -70,10 +73,10 @@ struct ModelStrip {
     Vec4 pos;               // the center of its bounding sphere
     f32 radius;
     u32 litScale;           // 0 to 255, from the stream (StripUnpackHeader::litScale)
-    Material* material;       // its texture and blending; the kind picks the packet builder and the draw
+    Material* material;     // its texture and blending; the kind picks the packet builder and the draw
     StripUnpackHeader* unpack; // in its first packet
     StripOscillation* oscillation; // an oscillated part's pointers into the packets
-    s32 nbones;             // the bones it is skinned to
+    s32 boneCount;          // the bones it is skinned to
     s32 bones[MODEL_BONE_CAPACITY]; // their indices in PlacedObjectModel::bones
     s32 qwc[STRIP_PACKET_COUNT]; // the quadwords of each packet
     u8* packets[STRIP_PACKET_COUNT];
@@ -85,7 +88,7 @@ struct ModelStrip {
 // whose two faces turn opposite ways on screen (g_outlineEdgeProgram).
 struct ModelOutline {
     OutlineUnpackHeader* unpack; // in its packet
-    s32 nbones;
+    s32 boneCount;
     s32 bones[MODEL_BONE_CAPACITY];
     s32 qwc;                // the quadwords of its packet
     u8* packet;
@@ -95,8 +98,8 @@ struct ModelOutline {
 // optional fields follow.
 enum ModelPartReadFlag {
     MODEL_PART_COPIES_PART = 0x001,       // copy another part and pose by index, then read a matrix
-    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::mask)
-    MODEL_PART_HAS_SORT_DIST = 0x004,
+    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::areaMask)
+    MODEL_PART_HAS_SORT_DEPTH = 0x004,
     MODEL_PART_HAS_FOG_STRENGTH = 0x008,
     MODEL_PART_HAS_OUTER_FADE = 0x010,
     MODEL_PART_HAS_INNER_FADE = 0x020,
@@ -106,24 +109,27 @@ enum ModelPartReadFlag {
     MODEL_PART_HAS_RADIUS_SCALE = 0x200,
 };
 
-// ModelPart::flags: the kinds of projectors that reach the part (TextureProjectorAffectsPart), and what
-// it takes in place of the world's `value`.
+// ModelPart::flags: the kinds of projectors that reach the part (TextureProjectorAffectsPart), and whether
+// it ignores the world's brightness.
 enum ModelPartFlag {
     MODEL_PART_RECEIVES_SHADOWS = 0x1,  // projectors of a shadow image
     MODEL_PART_RECEIVES_PROJECTED_LIGHT = 0x2, // projectors of a light image
-    MODEL_PART_FULL_BRIGHT = 0x4,  // the header's last word is 1.0, not the world's value
+    MODEL_PART_FULL_BRIGHT = 0x4,       // drawn at brightness 1.0, not at World::brightness
 };
+
+// ModelPart::sortDepth: the part is sorted by its center's distance from the camera.
+#define MODEL_PART_SORT_BY_DISTANCE F32_MAX
 
 struct ModelPart {
     Vec4 pos;               // the center of its bounding sphere in the object
     f32 radius;
-    s32 kind;               // the DrawGroup it is drawn in; DRAW_GROUP_PORTRAIT once a portrait window shows it
+    s32 drawGroup;          // the DrawGroup it is drawn in; DRAW_GROUP_PORTRAIT once a portrait window shows it
     s32 lit;                // set by BuildLitStripMeshPacket: DrawModelPart collects lights for it
-    f32 outerFadeDistance;  // its draw distance, with fadeCullMode 1 and in a point graph: culled beyond it
-                            // (scaled by zoomedDistanceScale, plus the part's radius), its outerFade falling to 0 over
-                            // the last 400 scaled units (ComputeCameraDistanceFade)
+    f32 outerFadeDistance;  // its draw distance in a level's scenery and with PLACED_FADE_CULL_PER_PART: culled beyond
+                            // it (scaled by zoomedDistanceScale, plus the part's radius), its outerFade falling to 0
+                            // over the last 400 scaled units (ComputeCameraDistanceFade)
     f32 innerFadeDistance;  // the same for its outlines and their innerFade; at most the outer
-    f32 dist;               // the squared depth it is sorted at; F32_MAX takes its distance from the camera
+    f32 sortDepth;          // the squared depth it is sorted at in its group, or MODEL_PART_SORT_BY_DISTANCE
     s32 skinned;            // lit with its lights applied as directions for the whole part; set for one that
                             // is skinned or morphs, or by the model for every part
     u32 flags;              // ModelPartFlag bits
@@ -138,9 +144,9 @@ struct ModelPart {
     f32 radiusScale;        // scales each strip's radius when projectors are tested against it
     OscillatedPart* oscillated; // set when an oscillator moves the part: its strips' packets are then DMA chains
                             // to call, not data to reference
-    s32 nstrips;
+    s32 stripCount;
     ModelStrip* strips;
-    s32 noutlines;
+    s32 outlineCount;
     ModelOutline* outlines;
     Mat4A* matrix;          // the part's own transform in the object, or null
     PortraitWindow* portraitWindow; // the portrait window that shows its object: the window's light lights the part
@@ -173,14 +179,14 @@ typedef char check_StripDrawCache[sizeof(StripDrawCache) == 0x30 ? 1 : -1];
 
 // What a part keeps between frames (PlacedObjectModel::partStates).
 struct ModelPartState {
-    u32 mask;               // the camera areas it is drawn in: a part that lacks a bit of the camera's areaMask is
-                            // skipped in area cull mode 1 (MODEL_PART_HAS_AREA_MASK)
+    u32 areaMask;           // the camera areas it is drawn in: with PLACED_AREA_CULL_PER_PART, a part that lacks a
+                            // bit of the camera's areaMask is skipped
     StripDrawCache* strips; // one a strip
     s32 lightFrame;         // the frame its lights were last collected in: they are collected again when it is
                             // below g_lightingChangeFrame, which -1 forces
-    s32 brightestTone;     // the highest LightTone among the lights collected then
-    f32 fade;               // scales the part's outer fade: eased to 0.5 until `until`, then back to 1
-    f32 until;
+    s32 brightestTone;      // the highest LightTone among the lights collected then
+    f32 fade;               // scales the part's outer fade: eased to 0.5 until fadeUntil, then back to 1
+    f32 fadeUntil;
     s32 chainQwc[MODEL_PART_CHAIN_COUNT]; // the quadwords of each chain, 0 for none (BuildModelPartDmaChains)
     u8* chain[MODEL_PART_CHAIN_COUNT];
 };

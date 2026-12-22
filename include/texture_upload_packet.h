@@ -23,8 +23,14 @@ struct GsTex0 {
     u64 cld : 3;
 };
 
-// The start of a queued strip's packet: two GIF tags.
-struct QueuedGifTags {
+// GS memory in 256-byte blocks: the level's images from GS_IMAGE_BLOCK_START to the end, and below them the
+// uploads made during a frame, over the z buffer's pages, which are free then.
+#define GS_IMAGE_BLOCK_START 0x1E00
+#define GS_MEMORY_BLOCKS 0x4000
+#define TEXTURE_UPLOAD_BLOCK_START 0x1400
+
+// The start of a material pass's packet, as MakePacketCopy marks it: two GIF tags.
+struct PassGifTags {
     s32 firstTag;           // its first word
     u8 firstTagRest[12];
     s32 secondTag;

@@ -18,7 +18,7 @@ g_iopBankLoadRpc
 g_defaultProjector
 g_discCheckSectorBuffer
 g_saveDataBlock
-g_meshQueueEntries
+g_packetCopies
 g_frameClearPacket
 g_depthClearPacket
 g_blackClearPacket

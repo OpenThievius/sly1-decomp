@@ -9,7 +9,7 @@ func_001B2DF8	LoadFonts	reads a u16 count, allocates that many font records, loa
 func_001B2F00	ReadTextureSet	reads a material's 0x14-byte texture set: six bytes, then imageCount indexes into g_images and paletteCount indexes into g_palettes (0xFFFF for none), each table on front memory
 func_001B3040	LoadGraphics	reads the palettes, the images and the materials with their per-kind packet buffers, texture sets and animators, loads the fonts, binds the animators, places the resident images, uploads the fonts and initializes the screen elements
 func_001B3450	SendResidentImages	sends the images of mask 0x10000000 to the GIF from a bump allocator at 0x1E00 and forgets the active image mask (g_activeImageMask = 0)
-func_001B3488	SwitchActiveImageMask	flushes the cursors and, if the mask differs from g_activeImageMask, resets the bump allocator, places the mask's images, rebuilds the packets of its materials, flushes the mesh queue and rebuilds the texture frames of the particle systems drawn in its areas (RebuildParticleTexturesInAreas)
+func_001B3488	SwitchActiveImageMask	flushes the cursors and, if the mask differs from g_activeImageMask, resets the bump allocator, places the mask's images, rebuilds the packets of its materials, makes the packet copies again (RemakePacketCopies) and rebuilds the texture frames of the particle systems drawn in its areas (RebuildParticleTexturesInAreas)
 func_001B3510	BuildMaterialPackets	for every material whose imageMask has the mask, builds each frame's GIF packet of each of its kind's passes: TEST, ALPHA, FOGCOL and texture register writes into the pass's buffer, which the drawing code sends ahead of the vertices
 func_001B40C8	ResetGraphics	clears every count and table LoadGraphics fills (images, palettes, fonts, materials, animators, the pending cursors and the per-mask uploads)
 func_001B4188	ConvertRgbToHsv	clamps three color components to 0..1, takes their largest and smallest (max.s, min.s) and writes hue (degrees, -1 for none), saturation and value to its second argument
@@ -19,7 +19,7 @@ func_001B4600	ConvertRgb255ToHsv255	scales a 0..255 color by 1/255, runs Convert
 func_001B4688	FindMaterial	scans the g_materialCount records of g_materials for the one with the key; null for -1 or no match
 func_001B46E0	SetCursorFrame	clamps the frame to [0, the material's frameCount - 1], stores it in the cursor and links the cursor into g_pendingCursors when it changed
 func_001B4750	SetCursorCoords	stores a coordinate pair in the cursor if it changed and links the cursor into the list to flush
-func_001B47C0	FlushCursors	walks g_pendingCursors, points each of the cursor's links at the packet of its frame or at its coordinates and queues the copy (SubmitMeshQueueEntry), then empties the list
+func_001B47C0	FlushCursors	walks g_pendingCursors, points each of the cursor's links at the packet of its frame or at its coordinates and makes the link's copy (MakePacketCopy), then empties the list
 func_001B4878	StepAnimators	for each of the g_materialAnimatorCount animators in g_materialAnimators calls slot 2 with dt when ClaimAnimatorStep returns 1
 func_001B4920	GetAnimatorSize	maps the type 1 to 8 to the byte size of its variant, used as the allocation size by ReadAnimator
 func_001B4980	GetAnimatorMethods	maps the type 1 to 8 to the address of its method table, stored by ReadAnimator

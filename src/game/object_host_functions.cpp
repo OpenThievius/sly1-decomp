@@ -846,9 +846,9 @@ ScriptValue AddScriptEffectSpawnerSegment(EffectSpawner* obj, s32 count, ScriptV
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
     s32 fromId, toId;
-    f32 radiusStart, widthStart, radiusEnd, widthEnd;
-    result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AddEffectSpawnerSegment(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
+    f32 radiusStart, densityStart, radiusEnd, densityEnd;
+    result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &densityStart, &radiusEnd, &densityEnd);
+    AddEffectSpawnerSegment(obj, fromId, toId, radiusStart, densityStart, radiusEnd, densityEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -858,9 +858,9 @@ ScriptValue AddScriptEffectSourceSegment(EffectSource* obj, s32 count, ScriptVal
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
     s32 fromId, toId;
-    f32 radiusStart, widthStart, radiusEnd, widthEnd;
-    result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AddEffectSourceSegment(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
+    f32 radiusStart, densityStart, radiusEnd, densityEnd;
+    result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &densityStart, &radiusEnd, &densityEnd);
+    AddEffectSourceSegment(obj, fromId, toId, radiusStart, densityStart, radiusEnd, densityEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2571,18 +2571,18 @@ void RegisterObjectProperties()
         LOAD_FUNCTION(SetProjectorAngle));
     PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetProjectorUp), SET_FUNCTION(SetProjectorUp),
         LOAD_FUNCTION(SetProjectorUp));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetProjectorTextureObjectId));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetGroupActivityModeEnabled), LOAD_FUNCTION(SetGroupActivityModeEnabled));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetProjectorShadowCasterId));
+    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetGroupAlwaysActive), LOAD_FUNCTION(SetGroupAlwaysActive));
     PROPERTY_3(ARG_ENUM | ENUM_GROUP_ACTIVITY_MODE, GET_FUNCTION(GetGroupActivityMode),
         SET_FUNCTION(SetGroupActivityMode), LOAD_FUNCTION(SetGroupActivityMode));
-    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetPositionSourceEnabled));
-    PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetPositionSourceMode));
+    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetRestPositionEnabled));
+    PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetRestPositionMode));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledPositionSpring), LOAD_FUNCTION(SetScaledPositionSpring));
     PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetPositionSpring), LOAD_FUNCTION(SetPositionSpring));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledVelocitySpring), LOAD_FUNCTION(SetScaledVelocitySpring));
     PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetVelocitySpring), LOAD_FUNCTION(SetVelocitySpring));
-    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetOrientationSourceEnabled));
-    PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetOrientationSourceMode));
+    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetRestOrientationEnabled));
+    PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetRestOrientationMode));
     PROPERTY_2(ARG_INT, SET_FUNCTION(SetRestPoseSourceKey), LOAD_FUNCTION(SetRestPoseSourceKey));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledRotationSpring), LOAD_FUNCTION(SetScaledRotationSpring));
     PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetRotationSpring), LOAD_FUNCTION(SetRotationSpring));

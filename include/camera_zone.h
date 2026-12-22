@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// CameraZone (descriptor g_cameraZoneClass, 0x470 bytes): a volume that sets how the follow camera behaves
+// CameraZone (descriptor g_cameraZoneClass): a volume that sets how the follow camera behaves
 // while Sly, or whoever the player drives, is inside it. It pushes the camera's follow controller with itself
 // as the argument, and the controller takes its settings and keeps to its rail: a curve along the level's
 // path, a circle, or a fixed frame. Scripts and the player's states can also force one on, wherever Sly is:
@@ -11,8 +11,9 @@
 #include "path_curve.h"
 #include "value_range.h"
 #include "shapes.h"
+
 struct Camera;          // camera.h
-struct Controllable; // controllable.h
+struct Controllable;    // controllable.h
 struct FaceTreePlane;   // collider.h
 
 // CameraZone::state, and forcedState, which is CAMERA_ZONE_NOT_FORCED for a zone that follows its watched

@@ -122,7 +122,7 @@ def load_object_group(s, obj, ctx):
         if fade_mode == 2:
             target.fields["fadeCullMode"] = 2
             far = s.f32()
-            target.fields["fadeDistanceFar"] = 1.0e10 if far == 3.4028234663852886e38 else far
+            target.fields["outerFadeDistance"] = 1.0e10 if far == 3.4028234663852886e38 else far
         props.read_property_records(s, target, ctx)
     if member_count == 1:
         before = len(obj.children)

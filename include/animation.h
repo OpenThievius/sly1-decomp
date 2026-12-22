@@ -74,7 +74,7 @@ struct EventAnimationStart {
 struct EventSpawnMessage {
     s32 spawnerId;
     s32 targetId;
-    s32 linkedObjectId;     // SpawnMessage::linkedObject
+    s32 linkedObjectId;     // the message's linkedObject
     f32 scale;
 };
 
@@ -118,7 +118,7 @@ enum AnimEventKind {
     ANIM_EVENT_STOP_TIMER = 34,
     ANIM_EVENT_APPLY_TRACK_POSITION = 35,   // puts the object at its track's position at once
     ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
-    ANIM_EVENT_PAD_RECORD_PATTERN = 37,     // shakes the controller
+    ANIM_EVENT_VIBRATION = 37,     // shakes the controller
     ANIM_EVENT_NOTIFY_OBJECT = 38,          // OBJECT_NOTIFY_ANIMATION_MESSAGE; secondArg: its value
     ANIM_EVENT_MARKER = 39,                 // firstArg: its key; OBJECT_NOTIFY_ANIMATION_MARKER to the player's listeners
     ANIM_EVENT_SCRIPT_EVENT = 40,           // SCRIPT_EVENT_ANIMATION_SCRIPT

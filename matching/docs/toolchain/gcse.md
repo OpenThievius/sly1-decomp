@@ -79,7 +79,7 @@ func_001F0AE0):
   three Fix calls in the inner loop hoist `&strip->qwc[n]` and `&starts[n]` out of the loop;
   global-alloc then takes the one of higher priority first, and their priorities differ only
   by one insn of life: the one born first lives longer and is placed second. With the size before the start in
-  the helper's parameters (RebaseMeshQueueEntries's own order), the qwc address is computed
+  the helper's parameters (RebasePacketCopies's own order), the qwc address is computed
   first and the two take retail's registers.
 - **Bucket order also picks callee-saved registers, not only spill slots** (2026-11-08,
   func_001E4578). A call between two loops takes `&lo`, `&hi`, `&count` and `&list`; PRE finds

@@ -221,9 +221,9 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         s32 fadeMode = ReadStreamS8(stream);
         if (fadeMode == PLACED_FADE_CULL_WHOLE) {
             target->fadeCullMode = fadeMode;
-            target->fadeDistanceFar = ReadStreamFloat(stream);
-            if (target->fadeDistanceFar == F32_MAX) {
-                target->fadeDistanceFar = noFadeLimit;
+            target->outerFadeDistance = ReadStreamFloat(stream);
+            if (target->outerFadeDistance == F32_MAX) {
+                target->outerFadeDistance = noFadeLimit;
             }
         }
         ReadPropertyRecords(target, stream);

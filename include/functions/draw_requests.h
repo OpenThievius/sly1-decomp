@@ -13,12 +13,12 @@ struct World;
 
 void QueueDeferredRequest(DeferredRequest* request);
 s32 CompareRequestsByDepthDescending(void* a, void* b);
-s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, void** out);
+s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredRequest** out);
 void QueueWorldDraws(World* self, Camera* camera);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void ClearFrameOnce(void);
-void PrepareBasicGroup(DeferredRequest* marker);
+void PrepareTextureTargetGroup(DeferredRequest* marker);
 void PrepareBackgroundGroup(DeferredRequest* marker);
 void PreparePortraitGroup(DeferredRequest* marker);
 void PrepareStandardGroup(DeferredRequest* marker);

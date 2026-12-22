@@ -17,10 +17,10 @@ struct TrailRing;
 struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // draws it
     f32 depth;              // its distance ahead of the camera: a group's farthest are drawn first
-    s32 group;
-    FadedTransform block;  // where and how faded it is drawn; a particle system uses only its outerFade
+    s32 group;              // a DrawGroup (draw_requests.h)
+    FadedTransform transform; // where and how faded it is drawn; a particle system uses only its outerFade
     union {                 // what is drawn, by callback
-        AlignedRgba col;    // the color of a screen fill
+        AlignedRgba color;  // of a screen fill
         ShadowCaster* shadowCaster;
         Player* player;
         MuggshotBoss* muggshot;

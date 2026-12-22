@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PlacedObject (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every object with a place in
+// PlacedObject (descriptor g_placedObjectClass), the parent of every object with a place in
 // the world: a tree of frames with a model, pose sources that move it, a sound, a projector and a drop
 // shadow. LoadPlacedObject reads the block of level data every placed object has (docs/DISC.md,
 // "Objects").
@@ -13,13 +13,13 @@ struct ModelPartState;  // model_part.h
 struct ModelPart;       // model_part.h
 
 struct PlacedObject;
-struct PoseSource;          // an attachment (pose_source.h): a record of the world's pool at World::poseSourcePool
-struct MaterialAnimator;      // a model part's texture animator (material.h)
-struct LinkRecord;          // the 0xC0-byte record at linkRecord (pose_source.h)
-struct TargetAimPoseSource;       // the aim attachment at targetAimSource (pose_source.h)
-struct VelocityAimPoseSource; // the own-value attachment at velocityAimSource (pose_source.h)
-struct LinkedPoseSource; // the value-pointer attachment at morphPresetSource (pose_source.h)
-struct TextureProjector;         // texture_projector.h
+struct PoseSource;          // pose_source.h
+struct MaterialAnimator;    // material.h
+struct LinkRecord;          // pose_source.h
+struct TargetAimPoseSource; // pose_source.h
+struct VelocityAimPoseSource; // pose_source.h
+struct LinkedPoseSource;    // pose_source.h
+struct TextureProjector;    // texture_projector.h
 struct SoundParams;         // sound_params.h
 struct Animation;           // animation.h
 struct ObjectEvent;         // object_event.h
@@ -27,7 +27,7 @@ struct OscillatedPart;      // model_part.h
 struct ModelBone;           // placed_model_parts.h
 struct RampProfile;         // ramp_profile.h
 struct FaceTreeNode;        // collider.h
-struct FadedTransform;     // faded_transform.h
+struct FadedTransform;      // faded_transform.h
 struct Camera;              // camera.h
 struct ParentFrame;         // model_build.h
 
@@ -49,11 +49,11 @@ struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
 
-// A row of PlacedObject::morphPresets, read by LoadPlacedObject: a key and one value for each of the
-// object's values (morphWeightCount floats), which SelectMorphPreset hands to morphPresetSource.
+// A set of morph weights in the level data (PlacedObject::morphPresets), which SelectMorphPreset picks by
+// its key.
 struct MorphPreset {
     s32 key;
-    f32* values;
+    f32* values;            // a weight for each of the model's morph channels
 };
 
 // An object to start and take out of the tree when its owner starts (QueueObjectRemovalAtStart).
@@ -121,7 +121,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
 // not placed.
 #define PLACED_OBJECT_DESCRIPTOR_SLOTS \
     PlacedObjectMoveFn move;        /* move the object over a frame (MovePlacedObject) */ \
-    PlacedObjectStepFn stepBeforeMove; /* run by move before it moves the object: apply gravity and other forces (StepCollider) */ \
+    PlacedObjectStepFn stepBeforeMove; /* run by move first: apply gravity and other forces (StepCollider) */ \
     PlacedObjectVectorFn setPosition; /* (SetPlacedObjectPosition) */ \
     PlacedObjectRotationFn setRotation; /* (SetPlacedObjectRotation) */ \
     PlacedObjectPairFn copyFrameFrom; /* move to other's place, with its motion (CopyPlacedObjectFrame) */ \
@@ -129,20 +129,17 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectVectorFn setSpin;   /* (SetPlacedObjectSpin) */ \
     PlacedObjectPositionAtFn getPositionAt; /* the position and velocity at a time (GetPlacedObjectPositionAt) */ \
     PlacedObjectRotationAtFn getRotationAt; /* the rotation and spin at a time (GetPlacedObjectRotationAt) */ \
-    PlacedObjectDrawFn applyTransform; /* cull, fade and draw the object and its children with a transform, or null for its own frame (ApplyPlacedObjectTransform) */ \
-    PlacedObjectDrawFn draw;        /* draw the object itself with a transform, or null (DrawPlacedObject) */ \
+    PlacedObjectDrawFn applyTransform; /* cull, fade and draw the object and its children, as draw (ApplyPlacedObjectTransform) */ \
+    PlacedObjectDrawFn draw;        /* draw the object itself with a transform, null for its own frame (DrawPlacedObject) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model's parts, for draw (QueuePlacedObjectModelParts) */ \
-    PlacedObjectBoneMatricesFn updateBoneMatrices; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateModelBoneMatrices, UpdateVehicleBoneMatrices) */ \
-    /* 0 in every class: the attachments that give a position (GetStoredPosition */ \
-    /* and the other pose sources of pose_source.cpp) hand it what they give, as they hand */ \
-    /* applyFrameOffsetToPose the orientation. */ \
-    PlacedObjectPoseFn adjustAttachedPosition; \
-    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* turn the orientation a pose source gives by linkRecord's fixed rotations (ApplyObjectFrameOffsetToPose) */ \
+    PlacedObjectBoneMatricesFn updateBoneMatrices; /* the bones' matrices, in the frame it is drawn in (UpdateModelBoneMatrices) */ \
+    PlacedObjectPoseFn adjustPosePosition; /* 0 in every class: adjust the position and velocity a pose source gives */ \
+    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* turn a pose source's rotation by linkRecord's (ApplyObjectFrameOffsetToPose) */ \
     PlacedObjectMatrixFn removeFrameOffsetFromPose; /* undo applyFrameOffsetToPose (RemoveObjectFrameOffsetFromPose) */ \
-    PlacedObjectFn chooseActivePoseSources; /* pick the attachments that give the position, orientation and values (ChooseActivePoseSources) */ \
+    PlacedObjectFn chooseActivePoseSources; /* pick the source of each part of the pose (ChooseActivePoseSources) */ \
     PlacedObjectFn updateLinkConstraint; /* before drawing (UpdateLinkConstraint, SimulateChain) */ \
     PlacedObjectEventFn handleEvent; /* take an event, or refuse it (HasObjectEventFlags) */ \
-    PlacedObjectFn showScreenElements; /* show or hide the object's screen elements (ShowRaleighBossGauge), for the world's active follower; may be 0 */
+    PlacedObjectFn showScreenElements; /* for the active controllable: show or hide its screen elements (ShowRaleighBossGauge); may be 0 */
 
 // The descriptor of PlacedObject and of the placed classes with no slots of their own. The slot after
 // the placed object's is 0 there; colliders and pickups each have a method in it.
@@ -173,20 +170,18 @@ struct PlacedObjectModel {
     s32 boneCount;
     ModelBone* bones;       // the objects its strips and outlines are skinned to
     s32* boneIds;           // their ids, as read (BindModelBones finds them)
-    s32 count;              // the parts, which DrawPlacedObjectParts draws
-    ModelPart* parts;       // count parts of 0x70 bytes
-    ModelPartState* partStates; // count entries of 0x28 bytes (InvalidateObjectLighting clears their +8 to -1)
+    s32 partCount;
+    ModelPart* parts;
+    ModelPartState* partStates; // one a part
     u8 reserved[32];
     u32 outlineFlags;       // ModelOutlineFlag bits (DrawModelPart)
     union {
         u8 outlineColor[4]; // r, g, b, a: the outline color with MODEL_OUTLINE_OWN_COLOR
-        u32 outlineColorWord; // the same, as the outline color setters store it (the tinting
-                            // colliders set it every frame: UpdateOutlinePulse,
-                            // clockwerk_boss.cpp, hover_blaster.cpp ...)
+        u32 outlineColorWord; // the same, as the outline color setters store it
     };
-    s32 morphWeightCount;         // the number of the object's values, and of morphSources entries
-    f32* morphWeights;     // the object's value array, morphWeightCount floats
-    f32* defaultMorphWeights;     // the values morphWeights returns to, as read
+    s32 morphWeightCount;   // the model's morph channels
+    f32* morphWeights;      // the weight of each channel
+    f32* defaultMorphWeights; // the weights as read, which morphWeights returns to
     OscillatedPart* oscillatedParts; // the parts an oscillator moves; the first one's oscillator also
                             // displaces what floats or stands on the object
     s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyModelPart
@@ -217,10 +212,10 @@ struct PlacedObject : BaseObject {
                             // groups, linked at clusterLink; kept by one of them, the owner
     s32 activationGroupCount;
     ObjectSet* activationGroups[PLACED_OBJECT_GROUP_CAPACITY]; // the groups it is in (RegisterActivationGroup)
-    f32 fadeDistanceFar;    // the draw distance of an object that culls as a whole (scaled by the camera's
+    f32 outerFadeDistance;  // the draw distance of an object that culls as a whole (scaled by the camera's
                             // zoomedDistanceScale, plus boundRadius): it fades out over the last 400 units; its
                             // activation group runs while the camera is within it
-    f32 fadeDistanceNear;   // the same for its parts' outlines
+    f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
     FaceTreeNode* faceTree; // its shape, as TestPointAgainstObjectShape tests a point against it
     s32 savedLinearAnchorMode; // Collider::linearAnchor's and angularAnchor's kinds, kept while the
@@ -241,13 +236,14 @@ struct PlacedObject : BaseObject {
     Mat3 initialRot;        // rot then, without the link record's fixed rotations
     Vec4 initialAngles;     // its Euler angles
     ObjectList poseSources; // linked at PoseSource::link, highest key first
-    PoseSource* positionSource; // the attachment that gives the position (its getPosition)
-    PoseSource* orientationSource; // the one that gives the orientation (its getRotation)
+    PoseSource* positionSource; // the source that gives the position
+    PoseSource* orientationSource; // the one that gives the rotation and spin
     PoseSource* scaleSource;
-    PoseSource** morphSources; // morphWeightCount entries: the attachment that gives each value, or 0 (ChooseActivePoseSources fills it, QueuePlacedObjectModelParts applies it)
-    PoseSource* restPoseSource; // the base attachment (EnsureRestPoseSource, table g_restPoseSourceMethods)
-    TargetAimPoseSource* targetAimSource; // the aim attachment (EnsureTargetAimSource)
-    VelocityAimPoseSource* velocityAimSource; // the own-value attachment (SetVelocityAim)
+    PoseSource** morphSources; // the source of each morph channel's weight, or null (ChooseActivePoseSources);
+                            // QueuePlacedObjectModelParts applies them
+    PoseSource* restPoseSource; // gives the pose it was loaded with (EnsureRestPoseSource)
+    TargetAimPoseSource* targetAimSource; // turns it toward a target (EnsureTargetAimSource)
+    VelocityAimPoseSource* velocityAimSource; // turns it along its velocity (SetVelocityAim)
     u8 reserved[4];
     SpringGains* positionSpring; // what pulls it toward a pose source on a spring
     SpringGains* velocitySpring;
@@ -271,10 +267,11 @@ struct PlacedObject : BaseObject {
                             // sphereRadius
     f32 boundRadius;        // the radius for culling and ranges
     SoundParams* soundParams; // its own sound; null for none
-    u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // what each kind of attack does to it (AttackEventSlot): ObjectEventFlag bits
+    u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // what each kind of attack does to it, by AttackEventSlot:
+                            // ObjectEventFlag bits
     s32 morphPresetCount;
-    MorphPreset* morphPresets; // morphPresetCount rows (LoadPlacedObject); SelectMorphPreset looks a key up
-    LinkedPoseSource* morphPresetSource; // the attachment SelectMorphPreset points at the values of a key of morphPresets
+    MorphPreset* morphPresets;
+    LinkedPoseSource* morphPresetSource; // gives the weights of the preset SelectMorphPreset picked last
     StartRemovalNode* removedAtStart; // the objects to take out of the tree at its start
     union {
         u64 flags;
@@ -360,7 +357,7 @@ enum PlacedAreaCullMode {
 enum PlacedFadeCullMode {
     PLACED_FADE_CULL_NONE = 0,
     PLACED_FADE_CULL_PER_PART = 1,        // each model part, by its own draw distances
-    PLACED_FADE_CULL_WHOLE = 2,           // the object as a whole, by fadeDistanceFar and fadeDistanceNear
+    PLACED_FADE_CULL_WHOLE = 2,           // the object as a whole, by outerFadeDistance and innerFadeDistance
 };
 
 #define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)

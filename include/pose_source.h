@@ -27,21 +27,6 @@ struct AnimEvent;     // an animation event (animation.h)
 struct QueuedCall;    // a callback record (queued_call.h)
 struct PoseSource;
 
-// The methods of a kind of pose source. The poses are those lead seconds ahead of now.
-struct PoseSourceMethods {
-    void (*init)(PoseSource* self, PlacedObject* owner);
-    void (*copy)(PoseSource* self, PoseSource* src);    // copies src, keeping the owner and the list links
-    void (*release)(PoseSource* self, s32 flags);       // PoseSourceReleaseFlag bits
-    void (*update)(PoseSource* self, f32 dt);           // every frame (UpdatePlacedObject), or 0
-    void (*getPosition)(PoseSource* self, f32 lead, Vec4* outPosition, Vec4* outVelocity);
-    void (*getRotation)(PoseSource* self, f32 lead, Mat3* outRotation, Vec4* outSpin);
-    void (*getChainTwist)(PoseSource* self, f32* outTwist, f32* outRate);
-    void (*getScaleMatrix)(PoseSource* self, Mat3* out);
-    f32 (*getMorphWeight)(PoseSource* self, s32 channel);
-    void* reserved;                                     // 0 in every table
-};
-
-// The types of the table's methods, to define a table with.
 typedef void (*PoseSourceInitFn)(PoseSource* self, PlacedObject* owner);
 typedef void (*PoseSourceCopyFn)(PoseSource* self, PoseSource* src);
 typedef void (*PoseSourceReleaseFn)(PoseSource* self, s32 flags);
@@ -51,6 +36,20 @@ typedef void (*PoseSourceGetRotationFn)(PoseSource* self, f32 lead, Mat3* outRot
 typedef void (*PoseSourceGetChainTwistFn)(PoseSource* self, f32* outTwist, f32* outRate);
 typedef void (*PoseSourceGetScaleMatrixFn)(PoseSource* self, Mat3* out);
 typedef f32 (*PoseSourceGetMorphWeightFn)(PoseSource* self, s32 channel);
+
+// The methods of a kind of pose source. The poses are those lead seconds ahead of now.
+struct PoseSourceMethods {
+    PoseSourceInitFn init;
+    PoseSourceCopyFn copy;  // copies src, keeping the owner and the list links
+    PoseSourceReleaseFn release; // PoseSourceReleaseFlag bits
+    PoseSourceUpdateFn update; // every frame (UpdatePlacedObject), or 0
+    PoseSourceGetPositionFn getPosition;
+    PoseSourceGetRotationFn getRotation;
+    PoseSourceGetChainTwistFn getChainTwist;
+    PoseSourceGetScaleMatrixFn getScaleMatrix;
+    PoseSourceGetMorphWeightFn getMorphWeight;
+    void* reserved;         // 0 in every table
+};
 
 // The release method's flags: which of the owner's motions, once no source gives it any more, is brought in line
 // with its anchors, or stopped (ReleasePoseSource).
@@ -183,8 +182,8 @@ struct TargetAimPoseSource : PoseSource {
     AimAxis pitch;
 };
 
-// LinkRecord::flags: the parts of the record the level data holds (LoadFollowRecord reads them), and
-// LINK_RESOLVED once ResolveFollowRecordObjects has turned the stored ids into objects.
+// LinkRecord::flags: the parts of the record the level data holds (LoadLinkRecord reads them), and
+// LINK_RESOLVED once ResolveLinkRecordObjects has turned the stored ids into objects.
 enum LinkRecordFlag {
     LINK_INNER_ROTATION = 0x1,      // innerRotation
     LINK_OUTER_ROTATION = 0x2,      // outerRotation

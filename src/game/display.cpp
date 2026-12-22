@@ -42,9 +42,9 @@
 #define DISPLAY_FIELD_RATE 59.999996f
 #endif
 
-u8 g_blackClearPacket[704] __attribute__((aligned(16)));
-u8 g_frameClearPacket[704] __attribute__((aligned(16)));
-u8 g_depthClearPacket[704] __attribute__((aligned(16)));
+u8 g_blackClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
+u8 g_frameClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
+u8 g_depthClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
 
 // How many frames are still drawn for the even field, once the render thread is late.
 s32 g_evenFieldCountdownStart = 15;
@@ -106,12 +106,11 @@ s32 HandleVblankStart(s32 cause)
             ApplyFieldDisplayOffset();
         }
         break;
-    case DISPLAY_FIELD_MODE_FLIP_IN_VBLANK: {
+    case DISPLAY_FIELD_MODE_FLIP_IN_VBLANK:
         g_displayFlipPending = 1;
         g_displayFrameCounter++;
         WriteDisplayRegisters(&g_displayDoubleBuffer.display[g_displayFrameCounter & 1].words);
         break;
-    }
     }
     SyncAndEnableInterrupts();
     return 0;
@@ -167,7 +166,8 @@ void ApplyPendingDisplayFlip(void)
         u32 field = GS_SHOWN_FIELD();
         g_displayFlipPending = 0;
         g_drawFieldParity = (field == 0);
-        DrawRegisterWrites* packet = (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes;
+        DrawRegisterWrites* packet =
+            (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes;
         SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncCache(CACHE_WRITE_BACK_DATA);
         SendDrawRegisterWrites((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.drawTag1 : &g_displayDoubleBuffer.drawTag0);
@@ -226,9 +226,11 @@ void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
                         depthOnly != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
                                        : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     for (s32 x = 0; x < GS_FIELD_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
-        AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTER - GS_FIELD_HEIGHT / 2));
         AddGifRegisterWrite(&packet, GS_XYZ2,
-                            GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x, GS_DRAW_CENTER + GS_FIELD_HEIGHT / 2));
+                            GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTER - GS_FIELD_HEIGHT / 2));
+        AddGifRegisterWrite(&packet, GS_XYZ2,
+                            GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x,
+                                          GS_DRAW_CENTER + GS_FIELD_HEIGHT / 2));
     }
     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
     EndGifPacket(&packet);
@@ -270,7 +272,7 @@ void InitDisplay(void)
     EnableInterruptCause(INTC_CAUSE_VBLANK_START);
     AddInterruptHandler(INTC_CAUSE_GS, (void (*)(void))HandleGsFinish, 0);
     EnableInterruptCause(INTC_CAUSE_GS);
-    InitMeshQueue();
+    InitPacketCopies();
     ResetDisplayBuffers();
 }
 
@@ -279,7 +281,8 @@ void SendPacketToBothBuffers(void* chain)
 {
     SyncCache(CACHE_WRITE_BACK_DATA);
     for (s32 i = 0; i < 2; i++) {
-        SendDrawRegisterWrites(((i + g_displayFrameCounter) & 1) ? &g_displayDoubleBuffer.drawTag0 : &g_displayDoubleBuffer.drawTag1);
+        SendDrawRegisterWrites(((i + g_displayFrameCounter) & 1) ? &g_displayDoubleBuffer.drawTag0
+                                                                 : &g_displayDoubleBuffer.drawTag1);
         StartDmaChain(g_gifChannel, chain);
     }
     WaitDmaChannel(g_gifChannel, DMA_WAIT_BLOCK, 0);

@@ -26,7 +26,7 @@ D_00002088	g_litSkinWeightProgram	WriteVifMscal address of the lit strip-mesh bu
 D_000023B8	g_positionMorphProgram	WriteVifMscal address after each blend target's position deltas (vertex minus base) are written, in both strip-mesh builders
 D_000023D8	g_normalMorphProgram	WriteVifMscal address after each blend target's normal deltas are written in the lit strip-mesh builder
 D_000023F0	g_normalizeNormalsProgram	WriteVifMscal address sent once after the loop over the blend targets' normal deltas in the lit strip-mesh builder
-D_000027C0	g_texCoordOffsetProgram	WriteVifMscal address sent after QueueTexCoordOffset queues the animation node's link in both strip-mesh builders
+D_000027C0	g_texCoordOffsetProgram	WriteVifMscal address sent after AddTexCoordOffsetCopy queues the animation node's link in both strip-mesh builders
 D_000036D0	g_unlitFourPassBatchFinishProgram	the head program BuildStripMeshPacket picks for mesh kind 4 (MATERIAL_KIND_VOLUME) where kinds 1,5-8,10 take g_unlitBatchFinishProgram; it sends the strip's three frames and the outline fan (group_finish.vsm)
 D_00003A80	g_texCoordOscillationProgram	WriteVifMscal address after the first extra stream (link->f18) is unpacked, same in unlit and lit builders
 D_00003A90	g_unlitPositionOscillationProgram	WriteVifMscal address after the second extra stream (link->f14) in the unlit strip-mesh builder
@@ -38,7 +38,7 @@ D_00148D7C	g_memoryChecksumLength	a code address used only as a number: StepMemo
 D_0020DED0	g_macroblockClampMax	the quadword of eight halfwords 0x00FF that retail keeps in .text after ClampMacroblock's loop (original assembly): AddAndClampMacroblock and ClampMacroblock load it with lq as the upper bound of their pminh clamp of each halfword to 0..255 (PAL's copy is at 0x20F390, read by the same two routines); the game's build computes the value instead (src/asm/mpeg_motion_compensation.c, ClampRow's max)
 D_00211E10	g_vu0ProgramChain	start of the .vutext block, the DMA chain main_loop starts on the VIF0 channel (StartDmaChain) to load the VU0 microprogram
 D_00212110	g_vu1ProgramChain	the DMA chain main_loop starts on the VIF1 channel (StartDmaChain) to load the VU1 microprogram
-D_00212160	g_meshMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareBasicGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
+D_00212160	g_meshMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareTextureTargetGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
 D_00215C50	g_meshMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_meshMicroprogram, ...) call
 D_00215C60	g_particleOutlineMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareParticleOutlineGroup passes to AddDmaRefTagIfChanged
 D_00217348	g_particleOutlineMicroprogramEnd	end of that block: the range end PrepareParticleOutlineGroup passes to AddDmaRefTagIfChanged
@@ -675,7 +675,7 @@ D_00260E90	g_defaultRotationSpring	the rotation spring PlacedObject starts with 
 D_00260EA0	g_defaultSpinSpring	the spin spring PlacedObject starts with (spinSpring)
 D_00260EB0	g_defaultPositionRamp	the position ramp PlacedObject starts with (positionRamp); the setter scales its first, second and fourth values
 D_00260EC0	g_defaultRotationRamp	the rotation ramp PlacedObject starts with (rotationRamp); the setter scales its first, second and fourth values
-D_00260ED0	g_fadeRampProfile	three-float profile (2.0, 0, 0.1) passed to ApproachValueWithRamp for the fade value in pause_menu.cpp:1129
+D_00260ED0	g_fadeRampProfile	RampProfile (2.0, 0, 0.1) for ApproachValueWithRamp on a model part's fade (QueuePlacedObjectModelParts) and the pause menu's
 D_00260EE0	g_defaultFollowSpeedCurve	the coefficients (-50, 4, 0) ComputeFollowSteering uses when its curve argument is null: the pull speed toward the target as a + d*(b + d*c) of the distance d
 D_00260EF0	g_defaultFollowSpeedLimits	the range (0, 400) ComputeFollowSteering clamps that speed to when its limits argument is null
 D_00260F00	g_outlinePulsePresets	the six 64-byte outline pulses SetOutlinePulsePreset copies over an object's by index (each one's first word is its index); EnsureOutlinePulse starts a new pulse from preset 4
@@ -900,8 +900,8 @@ D_002626C0	g_displayFrameCounter	incremented in ResetDisplayBuffers and FlipDisp
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
 D_002626CC	g_displayFieldMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
-D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueTexCoordOffset append to g_meshQueueEntries; zeroed by InitMeshQueue
-D_002626D8	g_levelImageAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadGraphics
+D_002626D0	g_packetCopyCount	count of the entries AddMaterialPassCopy and AddTexCoordOffsetCopy add to g_packetCopies; zeroed by InitPacketCopies
+D_002626D8	g_levelImageAllocator	a bump allocator set to 0x1E00..0x4000 by InitPacketCopies, reset by ResetBumpAllocator and read by LoadGraphics
 D_002626E8	g_sneakCurveList	list RegisterSneakCurve appends class 0x6F objects to and UnregisterSneakCurve removes them from
 D_002626F8	g_sneakPointList	list RegisterSneakPoint appends class 0x7F objects to and UnregisterSneakPoint removes them from
 D_00262708	g_barrelList	list RegisterBarrel appends to and UnregisterBarrel removes from
@@ -1186,7 +1186,7 @@ D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns 
 D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDisplayThread, CreateMovieDisplayThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
 D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
-D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point graph state's fade
+D_00269B50	g_partFadeRamp	RampProfile (2.0, 0, 0.1) for ApproachValueWithRamp on ModelPartState::fade in the model part collider's draw (QueueModelPartDraws)
 D_00269B60	g_murrayStartLinks	the two ObjectLink entries StartMurray passes to ResolveObjectLinks after StartAgent: links 0x167 and 0x168 into PickupCollector::trailSources (+0x59C, +0x5A0)
 D_00269B78	g_turnAngleSearchOrder	0,.5,-.5,1,-1,... angles tried in order as the turn of the axis-angle matrix around z
 D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the screen (1 the startup loading screen, 2 a level load, 3 a rendered frame, 4 a movie); ClearScreenOwner sets it back to 0
@@ -1998,7 +1998,7 @@ D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartC
 D_0027C00C	g_chickenHuntManager	the level's ChickenHuntManager, set by InitChickenHuntManager and read by the chickens and bomb roosters (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
-D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyModelPart reads entries of it as MeshQueueEntry
+D_0027DC20	g_packetCopies	the PacketCopy entries: AddMaterialPassCopy (texture_upload.cpp) takes entry g_packetCopyCount, RemakePacketCopies makes each copy again and CopyModelPart reads them to add those of a copied model
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)
 D_002BDC20	g_frameClearPacket	0x2C-quadword GIF packet of BuildScreenClearPacket (alpha test off): sprites over the screen in a color with depth 0 under ZTEST ALWAYS, clearing color and depth; InitDisplay fills it black, the level loader (world.cpp) refills it with the world's fillColor; ClearFrameOnce sends it before the frame's first standard group, SubmitDeferredRequests when nothing is queued
 D_002BDEE0	g_depthClearPacket	0x2C-quadword GIF packet InitDisplay fills with BuildScreenClearPacket's alpha test on (ATST NEVER, AFAIL depth only): the same sprites write depth 0 and leave the color; ClearFrameOnce sends it, after a flush, when the background group (row 1) drew first

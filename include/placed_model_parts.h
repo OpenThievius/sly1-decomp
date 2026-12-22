@@ -11,9 +11,6 @@
 #include "model_part.h"
 #include "functions/memory_set.h"
 
-struct CopiedGifTags { u32 w[8]; };
-struct ByteSpan { u8 b[1]; };
-
 // A texture coordinate of a strip.
 struct MeshUv {
     f32 u;
@@ -34,6 +31,12 @@ struct VertexRefs {
 #define VERTEX_REF_TINT_MASK 0x7F
 #define VERTEX_REF_NO_TINT 0x7F
 #define VERTEX_REF_STRIP_START_SHIFT 7
+
+// An edge of an outline, as vertex indices: its two ends, and the corner of each of its faces across from it.
+struct OutlineEdge {
+    u8 ends[2];
+    u8 farCorners[2];
+};
 
 // A morph target of a strip or an outline: for each vertex, the index of its position and of its
 // normal among the morph positions and normals (an outline has no normals).
@@ -70,7 +73,7 @@ struct OutlineUnpackHeader {
 };
 typedef char check_OutlineUnpackHeader[sizeof(OutlineUnpackHeader) == 0x10 ? 1 : -1];
 
-// A bone of a skinned model (PlacedObjectModel::bones, 0x90 bytes): the object that moves it
+// A bone of a skinned model (PlacedObjectModel::bones): the object that moves it
 // (BindModelBones) and the matrix that takes a vertex from the model's rest pose to where the bone has it
 // (UpdateModelBoneMatrices).
 struct ModelBone {

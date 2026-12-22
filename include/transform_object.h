@@ -7,10 +7,11 @@
 #include "placed_object.h"
 #include "shapes.h"
 #include "walker_target.h"
+
 struct Animation;
 struct TriggeredEffectGroup;
-struct FaceTreePlane;  // collider.h
-struct ObjectMessage;    // object_message.h
+struct FaceTreePlane;   // collider.h
+struct ObjectMessage;     // object_message.h
 
 // A position and a rotation, in the parent's frame.
 struct TransformObject : BaseObject {
@@ -50,8 +51,6 @@ struct ArrivalPoint : TransformObject {
     s32 walkerTargetCount;
     WalkerTarget walkerTargets[ARRIVAL_POINT_WALKER_TARGET_CAPACITY]; // the states it sends state walkers to
 };
-
-struct TriggeredEffectGroup;
 
 // What is spawned when something happens: other objects trigger it with a spawn message (receiveMessage,
 // SpawnMessageFlag). This class spawns nothing itself.
@@ -123,10 +122,10 @@ enum SwingFacing {
 // A hook Sly can swing from by his cane.
 struct HookSpot : AimSpot {
     s32 swingFacing;        // SwingFacing
-    f32 unusedProperty;     // a level and script property no code reads
+    f32 unusedProperty;     // unused
     s32 grabSound;
     s32 releaseSound;
-    f32 tipOvershoot;         // how far from the hook the cane holds on, which shortens the swing by as much
+    f32 tipOvershoot;       // how far from the hook the cane holds on, which shortens the swing by as much
     f32 maxHeightAbove;     // how far above him it can be for him to reach it
     s32 isUnsafePlace;      // never one of the player's safe places (RecordPlayerSafePlace)
     u8 reserved[4];

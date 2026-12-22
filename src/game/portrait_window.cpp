@@ -230,7 +230,8 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
     f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + PORTRAIT_RADIUS;
     f32 edgeX = self->x + self->edgeOffsetX;
-    BeginGifTag(packet, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    BeginGifTag(packet, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
+                GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
         PortraitScanLine* line = &self->lines[i];
         f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
@@ -447,7 +448,8 @@ void UpdatePortraitWindow(PortraitWindow* self)
         if (self->shownSpeaker) {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
         } else if (self->speaker) {
-            mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN;
+            mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN ? SCREEN_ELEMENT_MODE_SLIDING_IN
+                                                                       : SCREEN_ELEMENT_MODE_HIDDEN;
         }
         break;
     case SCREEN_ELEMENT_MODE_SLIDING_OUT:
@@ -513,7 +515,8 @@ void UpdatePortraitWindow(PortraitWindow* self)
                     }
                     line->restBrightness = RandomFloatInRange(0.0f, 0.05f);
                 } else {
-                    line->brightness = ApproachValueWithRamp(line->brightness, line->restBrightness, g_gameClock.step, &line->ramp, NULL);
+                    line->brightness = ApproachValueWithRamp(line->brightness, line->restBrightness, g_gameClock.step,
+                                                             &line->ramp, NULL);
                 }
             }
         }
@@ -563,8 +566,10 @@ void QueuePortraitDraw(PortraitWindow* self)
         SnapCameraFieldOfView(g_camera, self->shownSpeaker->portraitFieldOfView);
     }
     CaptionSpeaker* speaker = self->shownSpeaker;
-    f32 screenX = ((1.0f - speaker->portraitPlace.x) * self->x + speaker->portraitPlace.x * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
-    f32 screenY = 1.0f - ((1.0f - speaker->portraitPlace.y) * self->y + speaker->portraitPlace.y * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
+    f32 screenX = ((1.0f - speaker->portraitPlace.x) * self->x + speaker->portraitPlace.x * (self->x + self->w))
+                    * SCREEN_TO_PROJECTION_X - 1.0f;
+    f32 screenY = 1.0f - ((1.0f - speaker->portraitPlace.y) * self->y + speaker->portraitPlace.y * (self->y + self->h))
+                           * SCREEN_TO_PROJECTION_Y;
     Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->portraitDistance);
     UnprojectCameraPoint(g_camera, &screen.x, &world);
     // The point it looks at, beside and above the camera; the stick's square keeps small moves fine
@@ -591,7 +596,8 @@ void QueuePortraitDraw(PortraitWindow* self)
         BuildBasisFromXAndZHint(&dir, &camera->up, &basis);
         BuildMatrixFromRotationAndTranslation(&world, &basis, &place.matrix);
         Vec4 lightPosition;
-        Vu0::Q(lightPosition) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->shownSpeaker->portraitLightOffset)));
+        Vu0::Q(lightPosition) = Vu0::Add(Vu0::Q(aim),
+                                         Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->shownSpeaker->portraitLightOffset)));
         self->light->descriptor()->setPosition(self->light, &lightPosition);
         break;
     }
@@ -732,7 +738,8 @@ void EndPortraitMask(DeferredRequest* request)
     AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_DEPTH_ONLY_MARKED);
     AddGifXyzfEntry(&packet, gsLeft, gsTop, GS_DEPTH_NEAREST, 0);
     AddGifXyzfEntry(&packet, gsRight, gsBottom, GS_DEPTH_NEAREST, 0);
-    BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5,
+                GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_COLOR_ONLY);
     AddGifRegisterWrite(&packet, GS_ALPHA_1, PORTRAIT_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&packet, PORTRAIT_OPAQUE_BLACK);
@@ -747,7 +754,7 @@ void EndPortraitMask(DeferredRequest* request)
 
 // Gives the window its next speaker, or none. A cutscene caption shows it at once; a window closes on the
 // speaker it shows first. The first speaker clears the caption box.
-void SetPortraitSpeaker(PortraitWindow* self, void* speaker)
+void SetPortraitSpeaker(PortraitWindow* self, CaptionSpeaker* speaker)
 {
     if (speaker == self->speaker) {
         return;
@@ -759,7 +766,7 @@ void SetPortraitSpeaker(PortraitWindow* self, void* speaker)
         g_binocucomScreen.vt->setText(&g_binocucomScreen, NULL);
 #endif
     }
-    self->speaker = (CaptionSpeaker*)speaker;
+    self->speaker = speaker;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ShowPortraitSpeaker(self);
         if (self->speaker) {

@@ -21,15 +21,15 @@
 
 // What the strength of the motion at a vertex depends on (OscillatedPart::weightMode): its distance from the
 // part's pivot, in space or in a plane, or its coordinate along an axis.
-enum OscillatorPartMode {
-    OSC_PART_MODE_NONE = -1,            // nothing: every vertex has weight 1
-    OSC_PART_MODE_DISTANCE = 0,
-    OSC_PART_MODE_DISTANCE_XY = 1,
-    OSC_PART_MODE_DISTANCE_XZ = 2,
-    OSC_PART_MODE_DISTANCE_YZ = 3,
-    OSC_PART_MODE_ALONG_X = 4,
-    OSC_PART_MODE_ALONG_Y = 5,
-    OSC_PART_MODE_ALONG_Z = 6
+enum OscillatorWeightMode {
+    OSC_WEIGHT_MODE_NONE = -1,            // nothing: every vertex has weight 1
+    OSC_WEIGHT_MODE_DISTANCE = 0,
+    OSC_WEIGHT_MODE_DISTANCE_XY = 1,
+    OSC_WEIGHT_MODE_DISTANCE_XZ = 2,
+    OSC_WEIGHT_MODE_DISTANCE_YZ = 3,
+    OSC_WEIGHT_MODE_ALONG_X = 4,
+    OSC_WEIGHT_MODE_ALONG_Y = 5,
+    OSC_WEIGHT_MODE_ALONG_Z = 6
 };
 
 enum OscillatorEntryKind {

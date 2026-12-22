@@ -34,10 +34,11 @@ void CheckEventsMatch(s32 countA, const AnimEvent* eventsA, s32 countB, const An
 
 // Makes a blend of count items, each a weight and a clip first (BlendEntry): an animation with one track
 // for every object that any of the clips moves, whose curves mix the clips' curves as it is played. The
-// owner then sets the weights with SetBlendItemWeights. With key sequences, the clips are kept in step by
+// owner then sets the weights with SetBlendItemWeights. With sequences, the clips are kept in step by
 // the markers whose ranges FillBlendItemKeyRanges put in the items: sequence i has rangeCounts[i] of them,
 // at rangeOffsets[i] of each item. *out is null when no item has a clip.
-void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out)
+void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* items, s32 sequenceCount, s32* rangeOffsets,
+                                 s32* rangeCounts, BlendAnimation** out)
 {
     s32 i;
     BlendEntry* entry;
@@ -49,7 +50,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
             return;
         }
         entry = GetBlendEntry(items, stride, i);
-        if (entry->clip) break;
+        if (entry->clip) {
+            break;
+        }
     }
     Animation* firstClip = entry->clip;
     PushBackMemoryMark();
@@ -70,21 +73,29 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
     s32 totalTracks = 0;
     for (i = 0; i < count; i++) {
         entry = GetBlendEntry(items, stride, i);
-        if (entry->clip) totalTracks += entry->clip->trackCount;
+        if (entry->clip) {
+            totalTracks += entry->clip->trackCount;
+        }
     }
     scratchTracks = (AnimationTrack*)AllocateZeroedBackMemory(totalTracks * sizeof(AnimationTrack));
     s32 usedTracks = 0;
     // Put each clip's curves in the combined tracks of their objects, as item i's target of a blend curve.
     for (i = 0; i < count; i++) {
         entry = GetBlendEntry(items, stride, i);
-        if (!entry->clip) continue;
+        if (!entry->clip) {
+            continue;
+        }
         for (s32 j = 0; j < entry->clip->trackCount; j++) {
             AnimationTrack* source = &entry->clip->tracks[j];
-            if (!source->pos && !source->rot && !source->chainTwist && !source->morphs) continue;
+            if (!source->pos && !source->rot && !source->chainTwist && !source->morphs) {
+                continue;
+            }
             AnimationTrack* combined;
             for (s32 m = 0; m < usedTracks; m++) {
                 combined = &scratchTracks[m];
-                if (source->targetId == combined->targetId) goto haveCombined;
+                if (source->targetId == combined->targetId) {
+                    goto haveCombined;
+                }
             }
             combined = &scratchTracks[usedTracks++];
             combined->targetId = source->targetId;
@@ -98,7 +109,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
                     curve->closed = 1;
                     combined->pos = curve;
                 }
-                if (!source->pos->closed) combined->pos->closed = 0;
+                if (!source->pos->closed) {
+                    combined->pos->closed = 0;
+                }
                 ((BlendedPositionCurve*)combined->pos)->targets[i] = source->pos;
             }
             if (source->rot) {
@@ -110,7 +123,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
                     curve->closed = 1;
                     combined->rot = curve;
                 }
-                if (!source->rot->closed) combined->rot->closed = 0;
+                if (!source->rot->closed) {
+                    combined->rot->closed = 0;
+                }
                 ((BlendedRotationCurve*)combined->rot)->targets[i] = source->rot;
             }
             if (source->chainTwist) {
@@ -133,7 +148,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
                     if (sourceCurve) {
                         ScalarCurve* combinedCurve = combined->morphs[channel];
                         if (!combinedCurve) {
-                            WeightBlendScalarCurve* curve = (WeightBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_WEIGHT_BLEND);
+                            WeightBlendScalarCurve* curve =
+                                (WeightBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_WEIGHT_BLEND);
                             curve->blend = blend;
                             curve->sequence = blend->sequences;
                             curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
@@ -166,7 +182,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
     PopBackMemoryMark();
 }
 
-// Puts in each item, at rangeOffset, the ranges its clip has between the given markers, for a key sequence
+// Puts in each item, at rangeOffset, the ranges its clip has between the given markers, for a sequence
 // of BuildCombinedBlendAnimation.
 void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset, s32 markerCount, s32* markers)
 {
@@ -194,14 +210,15 @@ void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset,
     }
 }
 
-// Works out how long a blend with these weights is, and for a key sequence its ranges. Each is the mean of
+// Works out how long a blend with these weights is, and for a sequence its ranges. Each is the mean of
 // the clips' by weight; the first range's start, taken as a fraction of the cycle, is a mean round the
 // circle: each clip's within half a cycle of the first one's.
-void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges, f32* outDuration)
+void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges,
+                            f32* outDuration)
 {
     f32 total = 0.0f;
     s32 itemIndex;
-    s32 keyIndex;
+    s32 rangeIndex;
     BlendEntry* entry;
 
     if (rangeCount == 0) {
@@ -217,15 +234,15 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
         *outDuration = total;
         return;
     }
-    for (keyIndex = 0; keyIndex < rangeCount; keyIndex++) {
-        ranges[keyIndex].length = 0.0f;
+    for (rangeIndex = 0; rangeIndex < rangeCount; rangeIndex++) {
+        ranges[rangeIndex].length = 0.0f;
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
             entry = GetBlendEntry(items, stride, itemIndex);
             if (entry->clip) {
-                ranges[keyIndex].length += GetEntryRanges(entry, rangeOffset)[keyIndex].length * entry->weight;
+                ranges[rangeIndex].length += GetEntryRanges(entry, rangeOffset)[rangeIndex].length * entry->weight;
             }
         }
-        total += ranges[keyIndex].length;
+        total += ranges[rangeIndex].length;
     }
     f32 phase;
     f32 firstPhase;
@@ -250,11 +267,11 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
         }
     }
     ranges[0].start = WrapModulo(phase, 1.0f) * total;
-    for (keyIndex = 1; keyIndex < rangeCount; keyIndex++) {
-        f32 start = ranges[keyIndex - 1].start + ranges[keyIndex - 1].length;
-        ranges[keyIndex].start = start;
+    for (rangeIndex = 1; rangeIndex < rangeCount; rangeIndex++) {
+        f32 start = ranges[rangeIndex - 1].start + ranges[rangeIndex - 1].length;
+        ranges[rangeIndex].start = start;
         if (total <= start) {
-            ranges[keyIndex].start = start - total;
+            ranges[rangeIndex].start = start - total;
         }
     }
     if (outDuration) {
@@ -303,7 +320,8 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
     } else {
         for (s32 i = 0; i < count; i++) {
             sequence = &self->sequences[i];
-            ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges, &self->length);
+            ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges,
+                                   &self->length);
         }
     }
     for (player = (AnimationPlayer*)self->players.head; player; player = player->animNext) {

@@ -106,7 +106,7 @@ void InitCameraModule(void)
 
 // Gives the point ahead of the target that its pose asks the camera to lead it by, as an offset from it. The
 // pose's heading is the camera's side of the target, so that ahead is the other way.
-void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraTargetPose* targetPose, Vec4* out)
+void ComputeTargetLookAheadOffset(Camera* camera, Collider* target, CameraTargetPose* targetPose, Vec4* out)
 {
     ComputePolarOffset(out, targetPose->pose.heading + PI, targetPose->pose.lookAheadDistance, 0.0f);
 }
@@ -129,7 +129,7 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, 
 
 // Gives the target's pose the point ahead of it that the camera looks at. The point is sprung, so that it lags
 // behind a turn; what Sly is doing sets how (his cameraSpringMode).
-void TrackCameraTarget(Camera* self, void* target, f32 dt, CameraTargetPose* targetPose)
+void TrackCameraTarget(Camera* self, Collider* target, f32 dt, CameraTargetPose* targetPose)
 {
     Vec4 lookAhead;
 
@@ -137,27 +137,34 @@ void TrackCameraTarget(Camera* self, void* target, f32 dt, CameraTargetPose* tar
     if (target == g_player) {
         switch (g_player->cameraSpringMode) {
         case CAMERA_SPRING_NORMAL:
-            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
-            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS,
+                               CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS,
+                               CAMERA_TRACK_DAMPING, dt);
             break;
         case CAMERA_SPRING_SLOW:
             // The look offset is its own target, so it only slows down
-            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_SLOW_TRACK_STIFFNESS, CAMERA_SLOW_TRACK_DAMPING, dt);
-            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &self->lookOffset, 0.0f, CAMERA_SLOW_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead,
+                               CAMERA_SLOW_TRACK_STIFFNESS, CAMERA_SLOW_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &self->lookOffset, 0.0f,
+                               CAMERA_SLOW_TRACK_DAMPING, dt);
             break;
         case CAMERA_SPRING_POSITION_ONLY:
-            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+            SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS,
+                               CAMERA_TRACK_DAMPING, dt);
             break;
         }
     } else {
-        SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
-        SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS, CAMERA_TRACK_DAMPING, dt);
+        SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS,
+                           CAMERA_TRACK_DAMPING, dt);
+        SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &g_zeroVector, CAMERA_TRACK_STIFFNESS,
+                           CAMERA_TRACK_DAMPING, dt);
     }
     Vu0::Q(targetPose->lookAheadPosition) = Vu0::Add(Vu0::Q(targetPose->pose.position), Vu0::Q(self->lookAheadOffset));
 }
 
 // Starts tracking a new target, with the springs at rest.
-void ResetCameraTracking(Camera* self, void* target, CameraTargetPose* targetPose)
+void ResetCameraTracking(Camera* self, Collider* target, CameraTargetPose* targetPose)
 {
     ComputeTargetLookAheadOffset(self, target, targetPose, &self->lookAheadOffset);
     Vu0::Q(self->lookAheadVelocity) = Vu0::Zero();
@@ -185,7 +192,8 @@ void GetCameraTargetPose(Camera* self, Collider* target, CameraTargetPose* out, 
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 {
     f32 strength = self->fogStrength * factor;
-    FitReciprocalThroughPoints(out, out + 1, 1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear, (1.0f - strength) * CAMERA_FOG_SCALE);
+    FitReciprocalThroughPoints(out, out + 1, 1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear,
+                               (1.0f - strength) * CAMERA_FOG_SCALE);
     out[0] += CAMERA_FOG_INTEGER_BIAS;
     out[2] = self->fogNear;
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
@@ -201,7 +209,9 @@ void UpdateCameraProjection(Camera* self)
     self->projectionScaleX = halfTan * aspect;
     self->zoomedDistanceScale = MaxF(1.0f, self->distanceScale * inverseZoom);
     self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + 1.0f) * self->nearDistance + 1.0f;
-    BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
+    BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT),
+                          GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance,
+                          self->farDistance);
     ComputeCameraFogTerms(self, self->fogTerms, 1.0f);
     UpdateCameraMatrices(self);
 }
@@ -388,7 +398,8 @@ void RemoveCameraTrackedObject(Camera* self, PlacedObject* object)
 {
     for (s32 i = 0; i < self->trackedObjectCount; i++) {
         if (object == self->trackedObjects[i]) {
-            CopyMemory(&self->trackedObjects[i], &self->trackedObjects[i + 1], (self->trackedObjectCount - i - 1) * sizeof(self->trackedObjects[0]));
+            CopyMemory(&self->trackedObjects[i], &self->trackedObjects[i + 1],
+                       (self->trackedObjectCount - i - 1) * sizeof(self->trackedObjects[0]));
             self->trackedObjectCount--;
             return;
         }
@@ -398,7 +409,8 @@ void RemoveCameraTrackedObject(Camera* self, PlacedObject* object)
 // Collider filter: what may stand between the camera and what it tracks.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeFadeGroups;
+    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE
+        || collider->nodeFadeGroups;
 }
 
 // Fades the model parts that stand between the camera and the objects it tracks.
@@ -426,7 +438,8 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(object->flags & PLACED_FLAG_IN_ACTIVE_LISTS)) {
                 continue;
             }
-            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeFadeGroups, ARRAY_COUNT(spans), spans);
+            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos,
+                                                 collider->nodeFadeGroups, ARRAY_COUNT(spans), spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
                 if (span->group < 0) {
@@ -438,7 +451,7 @@ void FadeCameraObstructingParts(Camera* self)
                     if (entry->group >= 0 && g != span->group) {
                         break;
                     }
-                    collider->model.partStates[entry->part].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+                    collider->model.partStates[entry->part].fadeUntil = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
                 }
             }
         }
@@ -479,7 +492,8 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
                     targetPose = NULL;
                 }
                 if (controller->vt->update) {
-                    controller->vt->update(controller, targetPose, (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord, dt);
+                    controller->vt->update(controller, targetPose,
+                                           (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord, dt);
                 }
                 previous = controller;
                 if (self->controllerCount <= 0) {
@@ -492,7 +506,8 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
     if (self->snapping != 0) {
         SnapCameraFieldOfView(self, self->fieldOfViewGoal);
     } else if (self->fieldOfView != self->fieldOfViewGoal) {
-        self->fieldOfView = ApproachValueClampingVelocity(self->fieldOfView, self->fieldOfViewSpeed, self->fieldOfViewGoal, dt, &self->fieldOfViewRamp, &self->fieldOfViewSpeed);
+        self->fieldOfView = ApproachValueClampingVelocity(self->fieldOfView, self->fieldOfViewSpeed, self->fieldOfViewGoal,
+                                                          dt, &self->fieldOfViewRamp, &self->fieldOfViewSpeed);
         UpdateCameraProjection(self);
     }
     if (endSnap != 0) {
@@ -593,10 +608,14 @@ static inline u128 Unit(u128 v)
 // of view.
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight)
 {
-    Vu0::Q(out[0]) = Vu0::Cross(Vu0::Q(axes->r[2]), Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(halfWidth))));
-    Vu0::Q(out[1]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(-halfWidth))), Vu0::Q(axes->r[2]));
-    Vu0::Q(out[2]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(halfHeight))), Vu0::Q(axes->r[1]));
-    Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(axes->r[1]), Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(-halfHeight))));
+    Vu0::Q(out[0]) = Vu0::Cross(Vu0::Q(axes->r[2]),
+                                Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(halfWidth))));
+    Vu0::Q(out[1]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(-halfWidth))),
+                                Vu0::Q(axes->r[2]));
+    Vu0::Q(out[2]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(halfHeight))),
+                                Vu0::Q(axes->r[1]));
+    Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(axes->r[1]),
+                                Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(-halfHeight))));
 }
 
 // Rebuilds the matrices and side planes of the view after the camera moved or turned. A shaking camera only
@@ -604,7 +623,7 @@ void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeigh
 void UpdateCameraMatrices(Camera* self)
 {
     Vec4 pos;
-    Vec4 dir;
+    Vec4 turn;
     Mat3 rotation;
     f32 elapsed = g_gameClock.time - self->shakeStartTime;
     if (g_cameraShakeDuration < elapsed) {
@@ -613,18 +632,20 @@ void UpdateCameraMatrices(Camera* self)
         f32 progress = elapsed / g_cameraShakeDuration;
         f32 amount = g_unitRange.Limit(g_cameraShakeFalloffCurve.Eval(progress));
         f32 shake = Sine(elapsed * g_cameraShakeAngularFrequency) * amount;
-        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(g_cameraShakeOffset));
-        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(shake));
-        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(g_cameraShakeRotation), Vu0::Scalar(shake));
-        BuildRotationFromVector(&dir, &rotation);
+        u128 offset = Vu0::Rotate(self->rotationMatrix, Vu0::Q(g_cameraShakeOffset));
+        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), offset, Vu0::Scalar(shake));
+        Vu0::Q(turn) = Vu0::MulX(Vu0::Q(g_cameraShakeRotation), Vu0::Scalar(shake));
+        BuildRotationFromVector(&turn, &rotation);
         rotation = MulRotation(self->rotationMatrix, rotation);
-        Vec4 corner;
-        Vec4 tilt;
-        Mat4A proj;
-        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(g_cameraShakeProjectionScale), Vu0::Scalar(shake));
-        Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(g_cameraShakeProjectionShift), Vu0::Scalar(shake));
-        BuildProjectionMatrix(&proj, corner.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
-        BuildViewProjectionMatrix(&pos, &rotation, &proj, &self->viewProjection);
+        Vec4 scale;
+        Vec4 shift;
+        Mat4A projection;
+        Vu0::Q(scale) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(g_cameraShakeProjectionScale), Vu0::Scalar(shake));
+        Vu0::Q(shift) = Vu0::MulX(Vu0::Q(g_cameraShakeProjectionShift), Vu0::Scalar(shake));
+        BuildProjectionMatrix(&projection, scale.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT),
+                              scale.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), shift.x, shift.y,
+                              self->nearDistance, self->farDistance);
+        BuildViewProjectionMatrix(&pos, &rotation, &projection, &self->viewProjection);
     }
     InvertMatrix4x4(&self->viewProjection, &self->inverseViewProjection);
     BuildFrustumSideNormals(&self->rotationMatrix, self->sideNormals, self->projectionScaleX, self->projectionScaleY);
@@ -676,7 +697,8 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* eye, const Vec4* focus)
 
 // Gives a velocity at eye as the rates of an orbit around focus: of its heading, its pitch and its distance.
 // Near the focus the angles' rates are held down.
-void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity, f32* headingRate, f32* pitchRate, f32* distanceRate)
+void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity, f32* headingRate, f32* pitchRate,
+                       f32* distanceRate)
 {
     Mat3 m;
     Vec4 d;
@@ -855,7 +877,8 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
             break;
         }
     }
-    MoveControllerEntries(&self->controllers[i + 1], &self->controllers[i], (self->controllerCount - i) * sizeof(CameraControllerEntry));
+    MoveControllerEntries(&self->controllers[i + 1], &self->controllers[i],
+                          (self->controllerCount - i) * sizeof(CameraControllerEntry));
     self->controllers[i].priority = priority;
     self->controllers[i].controller = controller;
     self->controllers[i].target = (Collider*)target;
@@ -1033,7 +1056,8 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* eye, f32 scree
     f32 dist;
 
     self->position = *eye;
-    SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, &g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
+    SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, &g_zeroVector, g_cameraAimSpringStiffness,
+                       g_cameraAimSpringDamping, g_gameClock.dt);
     Vu0::Q(aimed) = Vu0::Add(Vu0::Q(*target), Vu0::Q(self->aimOffset));
     ConvertOffsetToSpherical(&aimed, eye, &yaw, &pitch, &dist);
     yaw += Arctangent(screenX * self->projectionScaleX);
@@ -1108,7 +1132,8 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
                 }
                 if (gapStart < nearest) {
                     nearest = gapStart;
-                    Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(*origin), Vu0::Scalar(1.0f - nearest), Vu0::Q(candidate), Vu0::Scalar(nearest));
+                    Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(*origin), Vu0::Scalar(1.0f - nearest), Vu0::Q(candidate),
+                                                Vu0::Scalar(nearest));
                 }
             }
         }
@@ -1118,7 +1143,8 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
 
 // Moves origin out of the colliders' meshes near center, by as little as gives each hit what weigh asks of it,
 // and no farther than limit. context and center go to weigh.
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out)
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit,
+                               void* center, Vec4* origin, Vec4* out)
 {
     MeshHitEntry hits[64];
     Vec4 sum;
@@ -1128,7 +1154,9 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->cameraTree.nodes) {
-            total += CollectSphereMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, ARRAY_COUNT(hits) - total, &hits[total]);
+            total += CollectSphereMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity,
+                                           collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy,
+                                           ARRAY_COUNT(hits) - total, &hits[total]);
         }
     }
     if (total == 0) {
@@ -1173,7 +1201,8 @@ s32 HasCameraTree(void* context, Collider* collider)
 f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit)
 {
     f32 wantedSpeed;
-    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step, &g_cameraClearanceRamp.ramp, &wantedSpeed);
+    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step,
+                          &g_cameraClearanceRamp.ramp, &wantedSpeed);
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*velocity), Vu0::Q(hit->normal))) - wantedSpeed;
 }
 
@@ -1193,7 +1222,8 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasCameraTree, NULL, &colliderCount, &colliders);
     ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius,
-                              Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin, &velocity, &push);
+                              Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin,
+                              &velocity, &push);
     Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::LoadScalar(clock->step));
     PopBackMemoryMark();
 }
@@ -1240,7 +1270,8 @@ s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistanc
     u128 offset = Vu0::Sub(Vu0::Q(*center), Vu0::Q(self->position));
     u128 ones = Vu0::Ones();
     Vu0::Q(radiusVector) = Vu0::FromFloat(radius);
-    if ((Vu0::PlaneSigns(Vu0::Q(self->planes[0]), Vu0::Q(self->planes[1]), Vu0::Q(self->planes[2]), offset, ones, Vu0::Q(radiusVector)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+    if ((Vu0::PlaneSigns(Vu0::Q(self->planes[0]), Vu0::Q(self->planes[1]), Vu0::Q(self->planes[2]), offset, ones,
+                         Vu0::Q(radiusVector)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
         inView = ComputeCameraDistanceFade(self, offset, &fade, radius, fadeDistance) != 0;
     }
     return inView;

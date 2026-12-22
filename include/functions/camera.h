@@ -21,10 +21,10 @@ struct Rgba;
 struct Vec4;
 
 void InitCameraModule(void);
-void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraTargetPose* targetPose, Vec4* out);
+void ComputeTargetLookAheadOffset(Camera* camera, Collider* target, CameraTargetPose* targetPose, Vec4* out);
 void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, f32 stiffness, f32 damping, f32 dt);
-void TrackCameraTarget(Camera* self, void* target, f32 dt, CameraTargetPose* targetPose);
-void ResetCameraTracking(Camera* self, void* target, CameraTargetPose* targetPose);
+void TrackCameraTarget(Camera* self, Collider* target, f32 dt, CameraTargetPose* targetPose);
+void ResetCameraTracking(Camera* self, Collider* target, CameraTargetPose* targetPose);
 void GetCameraTargetPose(Camera* self, Collider* target, CameraTargetPose* out, f32 dt);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor);
 void UpdateCameraProjection(Camera* self);

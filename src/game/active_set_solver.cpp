@@ -10,6 +10,7 @@
 #include "active_set_solver.h"
 #include "texture_projector.h"
 #include "deferred_request.h"
+#include "draw_requests.h"
 #include "model_part_request.h"
 #include "model_part.h"
 #include "vu0.h"
@@ -25,9 +26,6 @@
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
 #include "functions/matrix.h"
-
-// The draw group a texture's parts count as, that of the scene's plain parts.
-#define TEXTURE_PART_DRAW_GROUP 3
 
 // What cut a pivot step short.
 enum ActiveSetStepStop {
@@ -61,9 +59,9 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     ShadowCaster* object = self->shadowCaster;
     AddDmaRefTag(&g_vifPacketWriter, object->beginPacketQwc, object->beginPacket);
     FillMemory(&request, 0, sizeof(request));
-    request.kind = TEXTURE_PART_DRAW_GROUP;
-    request.fn = DrawModelPart;
-    request.block = self->block;
+    request.group = DRAW_GROUP_PARTS;
+    request.callback = DrawModelPart;
+    request.transform = self->transform;
     request.obj = object;
     request.model = &object->model;
     matrix = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
@@ -71,7 +69,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
     WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
-    for (s32 partIndex = 0; partIndex < object->model.count; partIndex++) {
+    for (s32 partIndex = 0; partIndex < object->model.partCount; partIndex++) {
         request.part = &object->model.parts[partIndex];
         DrawModelPart(&request);
     }

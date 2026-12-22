@@ -183,7 +183,7 @@ the common block (LoadPlacedObject):
 | view and fade | three u8 modes (whether the view mask follows the world's zones, per-part view masks, per-part fades); u32 view mask, the camera's bits the object is drawn in; f32 far and near fade distances (the largest float for the defaults, 10¹⁰ and 2,000); f32 a second radius, read by trigger volumes; f32 bounding radius |
 | properties | s16 indices into the property descriptors, ended by a negative one, each with its value; the loader applies any descriptor, whatever the object's class (ReadPropertyRecords) |
 | geometry | model entries and meshes (ReadPlacedObjectModel) |
-| options | u32 flags, then the matrices, references and values they select (LoadFollowRecord) |
+| options | u32 flags, then the matrices, references and values they select (LoadLinkRecord) |
 | morph presets | u8 count of {s16 key, one f32 per morph channel}: a script selects one by key and its floats become the channels' weights (SelectMorphPreset) |
 | children | an object list, with this object as parent |
 

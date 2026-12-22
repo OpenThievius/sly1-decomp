@@ -291,7 +291,7 @@ void RecycleFrameObjects(RenderFrame* self)
             AppendToList(&node->world->freeParticleSystems, node);
         }
         ClearList(&self->releasedParticleSystems);
-        g_activeListFrames = it.prev;
+        EndListWalk(&it);
     }
     if (!IsListEmpty(&self->detachedParticleChunks)) {
         BeginListWalk(&it, &self->detachedParticleChunks);
@@ -304,7 +304,7 @@ void RecycleFrameObjects(RenderFrame* self)
             PushFreeSlot(&g_currentWorld->particleChunkPool, chunk);
         }
         ClearList(&self->detachedParticleChunks);
-        g_activeListFrames = it.prev;
+        EndListWalk(&it);
     }
     if (!IsListEmpty(&self->releasedProjectors)) {
         BeginListWalk(&it, &self->releasedProjectors);
@@ -313,7 +313,7 @@ void RecycleFrameObjects(RenderFrame* self)
             RemoveFromList(&self->releasedProjectors, projector);
             PushFreeSlot(&g_currentWorld->projectorPool, projector);
         }
-        g_activeListFrames = it.prev;
+        EndListWalk(&it);
     }
 }
 
@@ -353,7 +353,8 @@ static inline u64 ZbufBaseAndFormat(const u64& zbuf)
 // The TEX0 value to read the frame buffer of a FRAME value as a texture. A page is 32 of TEX0's blocks.
 static inline u64 TextureFromFrame(const u64& frame)
 {
-    return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20) | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
+    return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20)
+         | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
 }
 
 // BlendPreviousFrame's picture, copied in columns.
@@ -383,7 +384,8 @@ void BlendPreviousFrame(void)
     u64 zbuf = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1.zbuf : &g_displayDoubleBuffer.draw0.writes.zbuf);
     AddGifRegisterWrite(&writer, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
-    u64 sourceFrame = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes.frame : &g_displayDoubleBuffer.draw1.frame);
+    u64 sourceFrame =
+        *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes.frame : &g_displayDoubleBuffer.draw1.frame);
     AddGifRegisterWrite(&writer, GS_TEX0_1, TextureFromFrame(sourceFrame));
     AddGifRegisterWrite(&writer, GS_TEX1_1, BLIT_TEX1);
     AddGifRegisterWrite(&writer, GS_CLAMP_1, BLIT_CLAMP);
@@ -397,7 +399,8 @@ void BlendPreviousFrame(void)
         AddGifUvEntry(&writer, column << 4, fieldV);
         AddGifXyzfEntry(&writer, (column + GS_XY_CENTER - BLIT_WIDTH / 2) << 4, (GS_XY_CENTER - BLIT_HEIGHT / 2) << 4, 0, 0);
         AddGifUvEntry(&writer, (column + BLIT_COLUMN_WIDTH) << 4, fieldV + (BLIT_HEIGHT << 4));
-        AddGifXyzfEntry(&writer, (column + BLIT_COLUMN_WIDTH + GS_XY_CENTER - BLIT_WIDTH / 2) << 4, (GS_XY_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
+        AddGifXyzfEntry(&writer, (column + BLIT_COLUMN_WIDTH + GS_XY_CENTER - BLIT_WIDTH / 2) << 4,
+                        (GS_XY_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
     }
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf));

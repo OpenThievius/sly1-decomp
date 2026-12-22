@@ -62,24 +62,26 @@ struct MaterialPass {
     Quad16* frames;
 };
 
-// An entry of the mesh queue (g_meshQueueEntries, texture_upload.cpp): SubmitMeshQueueEntry copies count
-// bytes from source to dst and, with a flag, marks the copy's GIF tags.
-#define MESH_QUEUE_CAPACITY 0x4000
-struct MeshQueueEntry {
-    s32 count;
+// A piece of a model's or a projector's packet that is a copy (g_packetCopies): a material pass's packet, or
+// a cursor's texture coordinates. MakePacketCopy makes it, again whenever its source has changed.
+struct PacketCopy {
+    s32 size;               // in bytes
     u8* source;
     union {
-        struct QueuedGifTags* dst;
-        u8* dstAddr;                // the same as an address (RebaseMeshQueueEntries)
+        struct PassGifTags* dst;
+        u8* dstAddr;        // the same as an address (RebasePacketCopies)
     };
-    s32 flag;               // or-ed into the first tag
+    s32 vertexCount;        // a pass's: the vertices drawn with it, for its first GIF tag; 0 leaves the tags alone
 };
+
+// The most copies kept; what comes after them is copied once.
+#define PACKET_COPY_CAPACITY 0x4000
 
 // A copy of what a cursor shows, made again when the cursor moves (FlushCursors): the packet of the
 // pass's frame, or, with no pass, the cursor's texture coordinates.
 struct CursorLink {
     MaterialPass* pass;
-    MeshQueueEntry* entry;
+    PacketCopy* copy;
     CursorLink* next;
 };
 
@@ -119,6 +121,12 @@ struct Material {
     s32 frameCount;         // the images of the first texture set
     MaterialAnimator* animator; // the animator read with it, or null
 };
+
+// Whether a material's images are loaded in every one of the areas.
+static inline s32 IsMaterialInAreas(Material* material, s32 areaMask)
+{
+    return (material->imageMask & IMAGE_MASK_RESIDENT) != 0 || (areaMask & material->imageMask) == areaMask;
+}
 
 // MaterialAnimator::type.
 enum MaterialAnimatorType {
@@ -178,28 +186,26 @@ struct AnimatorParams {
     f32 vHigh;              // ANIMATOR_EYE
 };
 
-// The methods of a type of animator; step, followObject and getOutputs may be null.
-struct MaterialAnimatorMethods {
-    void (*load)(MaterialAnimator* self, const AnimatorParams* params);
-    void (*bind)(MaterialAnimator* self);       // finds its materials by key
-    void (*step)(MaterialAnimator* self, f32 dt); // once a frame
-    f32 (*getProgress)(MaterialAnimator* self); // how far through its cycle it is, 0 to 1
-    void (*followObject)(MaterialAnimator* self, PlacedObject* obj, ModelPartRequest* request); // as a part is queued to be drawn
-    MaterialCursor* (*findCursor)(MaterialAnimator* self, const Material* material); // null when it does not move it
-    void (*getOutputs)(MaterialAnimator* self, StripOutputs* outputs, PlacedObjectModel* model, ModelPart* part,
-                       ModelStrip* strip); // where a strip's points are kept as its model is read
-    void* reserved;
-};
-
-// The types of the table's methods, to define a table with.
 typedef void (*MaterialAnimatorLoadFn)(MaterialAnimator* self, const AnimatorParams* params);
 typedef void (*MaterialAnimatorBindFn)(MaterialAnimator* self);
 typedef void (*MaterialAnimatorStepFn)(MaterialAnimator* self, f32 dt);
 typedef f32 (*MaterialAnimatorProgressFn)(MaterialAnimator* self);
 typedef void (*MaterialAnimatorFollowFn)(MaterialAnimator* self, PlacedObject* obj, ModelPartRequest* request);
 typedef MaterialCursor* (*MaterialAnimatorFindCursorFn)(MaterialAnimator* self, const Material* material);
-typedef void (*MaterialAnimatorOutputsFn)(MaterialAnimator* self, StripOutputs* outputs, PlacedObjectModel* model, ModelPart* part,
-                                          ModelStrip* strip);
+typedef void (*MaterialAnimatorOutputsFn)(MaterialAnimator* self, StripOutputs* outputs, PlacedObjectModel* model,
+                                          ModelPart* part, ModelStrip* strip);
+
+// The methods of a type of animator; step, followObject and getOutputs may be null.
+struct MaterialAnimatorMethods {
+    MaterialAnimatorLoadFn load;
+    MaterialAnimatorBindFn bind;    // finds its materials by key
+    MaterialAnimatorStepFn step;    // once a frame
+    MaterialAnimatorProgressFn getProgress; // how far through its cycle it is, 0 to 1
+    MaterialAnimatorFollowFn followObject; // as a part is queued to be drawn
+    MaterialAnimatorFindCursorFn findCursor; // null when it does not move the material
+    MaterialAnimatorOutputsFn getOutputs; // where a strip's points are kept as its model is read
+    void* reserved;
+};
 
 struct MaterialAnimator {
     const MaterialAnimatorMethods* methods;
@@ -324,6 +330,7 @@ struct CrossfadeAnimator : MaterialAnimator {
     f32 ratio;
 };
 
+typedef char check_PacketCopy[sizeof(PacketCopy) == 0x10 ? 1 : -1];
 typedef char check_AnimatorParams[sizeof(AnimatorParams) == 0x1C ? 1 : -1];
 typedef char check_MaterialCursor[sizeof(MaterialCursor) == 0x1C ? 1 : -1];
 typedef char check_Material[sizeof(Material) == 0x28 ? 1 : -1];

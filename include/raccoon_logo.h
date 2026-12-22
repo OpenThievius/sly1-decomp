@@ -19,9 +19,7 @@ union LogoPoint {
 
 // A triangle, by its points' indexes.
 struct LogoTriangle {
-    s32 a;
-    s32 b;
-    s32 c;
+    s32 corners[3];
 };
 
 struct LogoColor : Rgba {
@@ -39,7 +37,7 @@ struct LogoColor : Rgba {
 
 // A part of the logo in one color.
 struct LogoTriangleList {
-    LogoColor col;
+    LogoColor color;
     s32 count;
     LogoTriangle* triangles;
 };

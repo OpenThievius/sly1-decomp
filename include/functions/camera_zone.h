@@ -33,7 +33,7 @@ void SetCameraZoneState(CameraZone* self, s32 state);
 void SetCameraZoneForcedState(CameraZone* self, s32 value);
 void UpdateCameraZoneState(CameraZone* self, s32, s32);
 void UpdateCameraZone(CameraZone* self, f32 dt);
-void DrawCameraZone(CameraZone* self, Camera* camera, FadedTransform* matrix);
+void DrawCameraZone(CameraZone* self, Camera* camera, FadedTransform* transform);
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
 void SetCameraZoneLookScale(CameraZone* self, f32 scale);
 void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, Vec4* dir);

@@ -4,7 +4,7 @@
 
     LoadObjectProperties  src/game/base_object.cpp         load_object_properties
     LoadPlacedObject      src/game/placed_object.cpp       load_placed_object
-    LoadFollowRecord      src/game/placed_object.cpp       read_follow_record
+    LoadLinkRecord        src/game/placed_object.cpp       read_follow_record
     ReadPlacedObjectModel src/game/placed_object_model.cpp read_placed_object_model
     ReadAnimator          src/game/material.cpp         read_animator
     LoadCollider          src/game/collider.cpp            load_collider
@@ -32,7 +32,7 @@ from .registry import loader
 
 F32_MAX = struct.unpack("<f", struct.pack("<I", 0x7F7FFFFF))[0]  # FADE_DISTANCE_UNSET, F32_MAX
 
-# LoadPlacedObject's defaults (DEFAULT_FADE_DISTANCE_FAR and _NEAR, placed_object.cpp), which
+# LoadPlacedObject's defaults (DEFAULT_OUTER_FADE_DISTANCE and _NEAR, placed_object.cpp), which
 # ReadPlacedObjectModel's part defaults repeat (MODEL_PART_DEFAULT_OUTER_FADE and _INNER_FADE).
 DEFAULT_FADE_FAR = struct.unpack("<f", struct.pack("<f", 1.0e10))[0]
 DEFAULT_FADE_NEAR = 2000.0
@@ -49,7 +49,7 @@ LINK_OWN_DRAW_QUADS = 0x80
 # A model part's flags (include/model_part.h)
 MODEL_PART_COPIES_PART = 0x001
 MODEL_PART_HAS_AREA_MASK = 0x002
-MODEL_PART_HAS_SORT_DIST = 0x004
+MODEL_PART_HAS_SORT_DEPTH = 0x004
 MODEL_PART_HAS_FOG_STRENGTH = 0x008
 MODEL_PART_HAS_OUTER_FADE = 0x010
 MODEL_PART_HAS_INNER_FADE = 0x020
@@ -58,7 +58,7 @@ MODEL_PART_HAS_ANGLE_FADE = 0x080
 MODEL_PART_IS_OSCILLATED = 0x100
 MODEL_PART_HAS_RADIUS_SCALE = 0x200
 
-OSC_PART_MODE_NONE = -1          # include/oscillator.h
+OSC_WEIGHT_MODE_NONE = -1       # include/oscillator.h
 
 # ReadAnimator (include/material.h, src/game/material.cpp)
 ANIMATOR_NONE = 0
@@ -103,8 +103,8 @@ def load_placed_object(s, obj, ctx):
         far = DEFAULT_FADE_FAR
     if near == F32_MAX:
         near = min(DEFAULT_FADE_NEAR, far)
-    f["fadeDistanceFar"] = far
-    f["fadeDistanceNear"] = near
+    f["outerFadeDistance"] = far
+    f["innerFadeDistance"] = near
     props.read_property_records(s, obj, ctx)
     model = read_placed_object_model(s)
     f["model"] = model
@@ -124,8 +124,8 @@ def load_placed_object(s, obj, ctx):
 
 
 def read_follow_record(s):
-    """LoadFollowRecord: a u32 of LINK_* flags and, when nonzero, what they select. The ids stay
-    ids (ResolveFollowRecordObjects turns them into objects after the load). None for no record."""
+    """LoadLinkRecord: a u32 of LINK_* flags and, when nonzero, what they select. The ids stay
+    ids (ResolveLinkRecordObjects turns them into objects after the load). None for no record."""
     flags = s.u32()
     if not flags:
         return None
@@ -174,7 +174,7 @@ def read_placed_object_model(s):
             s.skip(4)                      # pose->mask (u32)
         if flags & MODEL_PART_HAS_RADIUS_SCALE:
             s.skip(4)                      # radiusScale
-        if flags & MODEL_PART_HAS_SORT_DIST:
+        if flags & MODEL_PART_HAS_SORT_DEPTH:
             s.skip(4)                      # dist
         if flags & MODEL_PART_HAS_FOG_STRENGTH:
             s.skip(4)                      # fogStrength
@@ -189,7 +189,7 @@ def read_placed_object_model(s):
             s.skip(12 + 16)                # the fade's axis (vector3) and cubic (vector4)
         if flags & MODEL_PART_IS_OSCILLATED:
             link_ids.append(s.s16())       # OscillatedPart::id
-            if s.s8() != OSC_PART_MODE_NONE:   # weightMode
+            if s.s8() != OSC_WEIGHT_MODE_NONE:   # weightMode
                 s.skip(16 + 48)            # end and start distance and weight, matrix4
             s.skip(3)                      # frameCount, secondStream, firstStream
         s.skip(12 + 4 + 2 + 3)             # center, radius, an s16 never used, cameraFacing, kind, flags

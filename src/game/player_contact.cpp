@@ -219,7 +219,7 @@ void UpdatePlayerWaterContact(Player* self)
                 SpawnSettings* settings = member->settings;
                 if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS
                     && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
-                    message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
+                    message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_LINKED_OBJECT;
                     message.linkedObject = self->liquidVolume;
                 }
                 member->desc->receiveMessage(member, &message);

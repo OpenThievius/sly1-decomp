@@ -8,25 +8,32 @@
 #include "common.h"
 #include "deferred_request.h"
 
-// The draw groups, in the order they are drawn (DeferredRequest::group). A model part goes to the
-// group of its kind (ModelPart::kind); one that is fading goes to DRAW_GROUP_TRANSLUCENT (kinds 3,
-// 4, 7 and 8) or DRAW_GROUP_TRANSLUCENT_ALTERNATE (kinds 5 and 9). The groups without a name here
-// hold only model parts of their kind.
+// The draw groups, in the order they are drawn (DeferredRequest::group). The level data gives each model
+// part its group (ModelPart::drawGroup). While a part of one of the ordinary groups fades, it is drawn in
+// DRAW_GROUP_TRANSLUCENT, or an outline in DRAW_GROUP_TRANSLUCENT_ALTERNATE.
 enum DrawGroup {
     DRAW_GROUP_TEXTURE_TARGETS = 0, // what is drawn into textures (texture render objects), before any
                                     // clear, with projection constants of its own
-    DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and in place of the color clear:
-                                    // full-screen fills of mode SCREEN_FLASH_BACKGROUND
+    DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and in place of the color clear, farthest
+                                    // first: the sky, and full-screen fills of mode SCREEN_FLASH_BACKGROUND
     DRAW_GROUP_PORTRAIT = 2,        // a portrait window's mask and the talking head in it
-    DRAW_GROUP_SORTED_PARTS = 4,    // model parts of kind 4, farthest first
-    DRAW_GROUP_SORTED_PARTS_LATE = 8, // model parts of kind 8, farthest first, after groups 5 to 7
-    DRAW_GROUP_TRANSLUCENT = 13,    // fading model parts, the trail ribbons, the burn and shock
-                                    // rings; farthest first
+    DRAW_GROUP_PARTS = 3,           // most model parts
+    DRAW_GROUP_SORTED_PARTS = 4,    // farthest first
+    DRAW_GROUP_OUTLINES = 5,        // the parts that are the outlines of those above
+    DRAW_GROUP_VOLUMES = 6,         // light beams and shadow volumes, over all of the above
+    DRAW_GROUP_PARTS_LATE = 7,      // parts the volumes leave alone, and their outlines
+    DRAW_GROUP_SORTED_PARTS_LATE = 8, // farthest first
+    DRAW_GROUP_OUTLINES_LATE = 9,
+    DRAW_GROUP_DEST_ALPHA_MASKS = 10, // a level's water or floor surface, written to the frame's alpha alone
+    DRAW_GROUP_BELOW_SURFACE_PARTS = 11, // the scenery below that surface
+    DRAW_GROUP_DEST_ALPHA_SURFACES = 12, // the surface, mixed with the scenery by the frame's alpha
+    DRAW_GROUP_TRANSLUCENT = 13,    // see-through parts and fading ones, the trail ribbons, the burn and
+                                    // shock rings; farthest first
     DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // fading model parts the particle and outline program draws
     DRAW_GROUP_PARTICLES = 15,      // the particle systems' sprites
-    DRAW_GROUP_OVERLAY = 16,        // over the scene and the particles: full-screen fills of mode
-                                    // SCREEN_FLASH_OVERLAY
-    DRAW_GROUP_UNZOOMED = 17,       // drawn at a fixed zoom, whatever the camera's
+    DRAW_GROUP_OVERLAY = 16,        // over the scene and the particles: the Binocucom's markers, and full-screen
+                                    // fills of mode SCREEN_FLASH_OVERLAY
+    DRAW_GROUP_UNZOOMED = 17,       // drawn at a fixed zoom, whatever the camera's: the warp pages
 };
 
 #define DRAW_GROUP_COUNT 18

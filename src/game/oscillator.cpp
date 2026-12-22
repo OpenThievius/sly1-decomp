@@ -96,7 +96,7 @@ void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* part)
     link->oscillatorNext = self->partList;
     self->partList = link;
     link->oscillator = self;
-    for (s32 i = 0; i < part->nstrips; i++) {
+    for (s32 i = 0; i < part->stripCount; i++) {
         ModelStrip* strip = part->strips + i;
         StripOscillation* framePointers = strip->oscillation;
         for (s32 frame = 0; frame < self->frameCount; frame++) {
@@ -140,7 +140,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         QuadraticCurve ramp;
         ValueRange rampClamp;
         u128 pivotInPart;
-        if (link->weightMode == OSC_PART_MODE_NONE) {
+        if (link->weightMode == OSC_WEIGHT_MODE_NONE) {
             InitIdentityMatrix(&toPart);
             pivotInPart = Vu0::Q(g_zeroVector);
         } else {
@@ -152,13 +152,13 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             ramp.c[2] = 0.0f;
             // The pivot is the center of the distance modes, and halfway along the ramp of the others.
             switch (link->weightMode) {
-            case OSC_PART_MODE_ALONG_X:
+            case OSC_WEIGHT_MODE_ALONG_X:
                 pivotInPart = RampMiddleAlong(link, g_unitXVector);
                 break;
-            case OSC_PART_MODE_ALONG_Y:
+            case OSC_WEIGHT_MODE_ALONG_Y:
                 pivotInPart = RampMiddleAlong(link, g_unitYVector);
                 break;
-            case OSC_PART_MODE_ALONG_Z:
+            case OSC_WEIGHT_MODE_ALONG_Z:
                 pivotInPart = RampMiddleAlong(link, g_unitZVector);
                 break;
             default:
@@ -167,12 +167,13 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             }
             Mat4R fromPart;
             InvertMatrix4x4(&toPart, &fromPart);
-            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]), Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
+            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]),
+                                             Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
             if (part->matrix) {
                 toPart = MultiplyMatrices(link->frame, *part->matrix);
             }
         }
-        for (s32 i = 0; i < part->nstrips; i++) {
+        for (s32 i = 0; i < part->stripCount; i++) {
             ModelStrip* strip = &part->strips[i];
             StripOscillation* packetPointers = strip->oscillation;
             StripUnpackHeader* vertexRange = strip->unpack;
@@ -188,32 +189,32 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                 f32 distance;
                 Vu0::Q(inPart) = Vu0::Transform(toPart, Vu0::Q(*vert), 1.0f);
                 switch (link->weightMode) {
-                case OSC_PART_MODE_NONE:
+                case OSC_WEIGHT_MODE_NONE:
                 default:
                     *weight = 1.0f;
                     continue;
-                case OSC_PART_MODE_DISTANCE:
+                case OSC_WEIGHT_MODE_DISTANCE:
                     distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
-                case OSC_PART_MODE_DISTANCE_XY:
+                case OSC_WEIGHT_MODE_DISTANCE_XY:
                     inPart.z = 0.0f;
                     distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
-                case OSC_PART_MODE_DISTANCE_XZ:
+                case OSC_WEIGHT_MODE_DISTANCE_XZ:
                     inPart.y = 0.0f;
                     distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
-                case OSC_PART_MODE_DISTANCE_YZ:
+                case OSC_WEIGHT_MODE_DISTANCE_YZ:
                     inPart.x = 0.0f;
                     distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
-                case OSC_PART_MODE_ALONG_X:
+                case OSC_WEIGHT_MODE_ALONG_X:
                     distance = inPart.x;
                     break;
-                case OSC_PART_MODE_ALONG_Y:
+                case OSC_WEIGHT_MODE_ALONG_Y:
                     distance = inPart.y;
                     break;
-                case OSC_PART_MODE_ALONG_Z:
+                case OSC_WEIGHT_MODE_ALONG_Z:
                     distance = inPart.z;
                     break;
                 }
@@ -230,7 +231,8 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                 VertexTerms* out = (VertexTerms*)packetPointers->vertexTerms[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
-                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]), Vu0::Q(toWorld.m[3]), Vu0::Q(*vert), 1.0f);
+                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]),
+                                                    Vu0::Q(toWorld.m[3]), Vu0::Q(*vert), 1.0f);
                     u128 worldCopy = Vu0::Copy(world);
                     switch (entry->kind) {
                     // The cosine and sine of the vertex's own phase. The frame has those of the time's, and the
@@ -276,7 +278,8 @@ static inline Vu0::Vec WeightOf(u128 w)
 // moved point, outSlope how it changes with the phase, and outAxes the axes that start at the point, bent by the
 // surface. Waves shorter than minWavelength are left out, since something large does not follow them. All but
 // point may be null. This knows nothing of the parts, so their vertices' weights are not in it.
-void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* point, Vec4* axes, Vec4* outPoint, Vec4* outAxes, Vec4* outSlope)
+void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* point, Vec4* axes, Vec4* outPoint,
+                                   Vec4* outAxes, Vec4* outSlope)
 {
     Vu0::Vec moved = Vu0::Vec::Of(*point);
     Vu0::Vec slope = Vu0::Vec::Of(g_zeroVector);
@@ -290,13 +293,16 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         if (wavelength < minWavelength) {
             continue;
         }
-        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
+        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber
+                  + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
         u128 cosine = Vu0::LoadX(cs);
-        moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->positionCosine), WeightOf(cosine), Vu0::Vec::Of(wave->positionSine), Vu0::Vec::Scalar(sn));
+        moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->positionCosine), WeightOf(cosine), Vu0::Vec::Of(wave->positionSine),
+                              Vu0::Vec::Scalar(sn));
         if (outSlope) {
-            slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->positionCosine), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(wave->positionSine), WeightOf(cosine));
+            slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->positionCosine), Vu0::Vec::FromFloat(-sn),
+                                  Vu0::Vec::Of(wave->positionSine), WeightOf(cosine));
         }
     }
     if (outPoint) {
@@ -421,20 +427,24 @@ void EvaluateOscillator(Oscillator* self)
             Vec4 position;
             Vec4 texCoord;
             s32 row = entry->row;
-            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), WeightOf(cosine), Vu0::Vec::Of(entry->positionSine), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), WeightOf(cosine),
+                                            Vu0::Vec::Of(entry->positionSine), Vu0::Vec::Scalar(sn)).q);
             positionFrame->r[row].x = position.x;
             positionFrame->r[row].y = position.y;
             positionFrame->r[row].z = position.z;
-            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->positionSine), WeightOf(cosine)).q);
+            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), Vu0::Vec::FromFloat(-sn),
+                                            Vu0::Vec::Of(entry->positionSine), WeightOf(cosine)).q);
             positionFrame->r[row + 1].x = position.x;
             positionFrame->r[row + 1].y = position.y;
             positionFrame->r[row + 1].z = position.z;
-            Vu0::Set(texCoord, Vu0::MulXSum(Vu0::Vec::Of(entry->texCoordCosine), WeightOf(cosine), Vu0::Vec::Of(entry->texCoordSine), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Set(texCoord, Vu0::MulXSum(Vu0::Vec::Of(entry->texCoordCosine), WeightOf(cosine),
+                                            Vu0::Vec::Of(entry->texCoordSine), Vu0::Vec::Scalar(sn)).q);
             texCoordFrame->r[row].x = texCoord.x;
             texCoordFrame->r[row].y = texCoord.y;
             Vu0::Vec texCoordCosine = Vu0::Vec::Of(entry->texCoordCosine);
             Vu0::Vec cosineWeight = WeightOf(cosine);
-            Vu0::Set(texCoord, Vu0::MulXSum(texCoordCosine, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->texCoordSine), cosineWeight).q);
+            Vu0::Set(texCoord, Vu0::MulXSum(texCoordCosine, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->texCoordSine),
+                                            cosineWeight).q);
             texCoordFrame->r[row + 1].x = texCoord.x;
             texCoordFrame->r[row + 1].y = texCoord.y;
             break;
@@ -623,15 +633,18 @@ ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
     s32 count;
 
     if (id != OBJECT_ID_NONE) {
-        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, NULL);
-        found = (ArrivalPoint*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, scope);
+        BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                scopeId, NULL);
+        found = (ArrivalPoint*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id,
+                                                   scope);
     }
     if (!found) {
         fallback = NULL;
         mapArrival = NULL;
         // Bug: the capacity passed is the array's size in bytes, so more than GATHER_CAPACITY arrival points
         // in a level are written past its end.
-        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, sizeof(points), points);
+        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT,
+                                     NULL, sizeof(points), points);
         count = MinInt(count, GATHER_CAPACITY);
         for (s32 i = 0; i < count; i++) {
             ArrivalPoint* point = points[i];
@@ -639,7 +652,8 @@ ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
                 found = point;
                 break;
             }
-            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP && point->isMapArrival != 0) {
+            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP
+                && point->isMapArrival != 0) {
                 mapArrival = point;
             }
             if (point->isFallback != 0) {
@@ -732,12 +746,14 @@ void PlaceAtArrivalPoint(ArrivalPoint* self)
     }
     SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
     for (s32 i = 0; i < self->removedObjectCount; i++) {
-        BaseObject* removed = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->removedObjectIds[i], self);
+        BaseObject* removed = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
+                                                  self->removedObjectIds[i], self);
         if (removed) {
             removed->desc->removeFromParent(removed);
         }
     }
-    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, GATHER_CAPACITY, exits);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL,
+                                 GATHER_CAPACITY, exits);
     n = MinInt(n, GATHER_CAPACITY);
     for (n -= 1; n >= 0; n--) {
         if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
@@ -758,7 +774,8 @@ void PlaceAtArrivalPoint(ArrivalPoint* self)
 // Adds or changes a state the arrival sends a state walker to (SetWalkerTarget).
 s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 key, s32 state)
 {
-    return SetWalkerTarget(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, key, state);
+    return SetWalkerTarget(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id,
+                           key, state);
 }
 
 void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset)
@@ -787,7 +804,8 @@ LevelExit* FindDefaultLevelExit(void)
     LevelExit* exits[GATHER_CAPACITY];
     LevelExit* found = NULL;
     // Bug: as in FindArrivalPoint, more than GATHER_CAPACITY exits are written past the array's end.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, sizeof(exits), exits);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL,
+                                     sizeof(exits), exits);
     count = MinInt(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         if (exits[i]->isDefaultExit != 0) {
@@ -805,7 +823,8 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 {
     GameProgress* progress = g_saveData;
     if (progress->episodeIndex == EPISODE_LAST
-        || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
+        || (progress->levelIndex == LEVEL_INDEX_INTRO
+            && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
 #ifdef VERSION_EU
         StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, fadeStyle);
 #else
@@ -1028,7 +1047,8 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
                 u128 ones = Vu0::Ones();
                 Vu0::Q(radius) = Vu0::FromFloat(EXIT_VIEW_RADIUS);
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]),
+                                     fromCamera, ones, Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
                     SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
                 }
             }
@@ -1066,7 +1086,8 @@ void StartCameraShot(CameraShot* self)
 {
     StartPlacedObject(self);
     if (self->lookTargetId != OBJECT_ID_NONE) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->lookTargetId, self);
+        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
+                                                self->lookTargetId, self);
         if (found) {
             if (found->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 self->lookObject = (PlacedObject*)found;
@@ -1088,7 +1109,8 @@ void StartCameraShotView(CameraShot* self)
 void StopCameraShotView(CameraShot* self)
 {
     if (self->cameraPushed) {
-        RemoveCameraControllers(g_camera, CAMERA_MATCH_PRIORITY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_PRIORITY_SHOT, &g_camera->shotController, NULL, self);
+        RemoveCameraControllers(g_camera, CAMERA_MATCH_PRIORITY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT,
+                                CAMERA_PRIORITY_SHOT, &g_camera->shotController, NULL, self);
         self->cameraPushed = 0;
     }
 }
@@ -1215,7 +1237,8 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, &surfaceHit) > 0) {
+            if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL,
+                                      &self->meshCopy, 1, &surfaceHit) > 0) {
                 return;
             }
         } else {
@@ -1249,10 +1272,12 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddSphereMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &contacts);
+                    AddSphereMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity,
+                                          self->tree.nodes, NULL, &contacts);
                 }
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                AddSphereMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, NULL, &contacts);
+                AddSphereMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity,
+                                      player->tree.nodes, NULL, &contacts);
             } else {
                 FaceTreeNode* nodes = self->tree.nodes;
                 if (nodes) {
@@ -1287,17 +1312,19 @@ void FillHazardReturnPoints(HazardReturnPoints* self)
     BeginListWalk(&walk, &self->owner->children);
     while ((object = NextInList<BaseObject>(&walk))) {
         s32 classId = object->desc->head.id;
-        if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) && self->pointCount < ARRAY_COUNT(self->points)) {
+        if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT)
+            && self->pointCount < ARRAY_COUNT(self->points)) {
             self->points[self->pointCount++] = object;
         }
     }
     for (s32 i = 0; i < self->idCount; i++) {
-        object = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self->owner);
+        object = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i],
+                                     self->owner);
         if (object) {
             AddHazardReturnPoint(self, object);
         }
     }
-    g_activeListFrames = walk.prev;
+    EndListWalk(&walk);
 }
 
 // Puts Sly back once he has been hurt (HitRequest::onPlayerHit).
@@ -1343,8 +1370,9 @@ void AddHazardReturnPointId(HazardReturnPoints* self, s32 id)
 void AddHazardReturnPoint(HazardReturnPoints* self, BaseObject* object)
 {
     if (self->pointCount < ARRAY_COUNT(self->points)) {
-        if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
-            IsObjectOfKind(object, CLASS_CLIMBABLE) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
+        if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT)
+            || IsObjectOfKind(object, CLASS_HOOK_SPOT) || IsObjectOfKind(object, CLASS_CLIMBABLE)
+            || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
             self->points[self->pointCount++] = object;
         }
     }

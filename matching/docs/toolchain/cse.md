@@ -422,7 +422,7 @@ its frame on every pass: loop.c moved nothing. Ours, with `StripMesh* mesh = e->
 the loop, had the count hoisted (`Insn 485 ... moved`), and jump2 then copied the test in
 front of the loop (`blez`), 8 bytes longer (2026-11-10).
 
-- **Mechanism.** Written `e->mesh->nstrips`, `e->mesh->strips[n]` at each use, the load of
+- **Mechanism.** Written `e->mesh->stripCount`, `e->mesh->strips[n]` at each use, the load of
   `e->mesh` is partially redundant around the back edge, and PRE inserts it at the end of the
   loop's entry block: after NOTE_INSN_LOOP_BEG, before the entry jump (retail's `lw t1,24(s2)`
   in the `b`'s delay slot). scan_loop then finds an insn, not the entry jump or a label, as the
@@ -430,8 +430,8 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
   retail. It is the barrier of func_0014D680 used the other way.
 - **Two more forms in the same function.** The comparison against the strip's end was named
   first (`u32 limit = base + ((frame * stride) << 4);` then the two tests): retail computes the
-  end before the first branch. `D_0027DC20[m].dstAddr` in a search over the queue expands as
-  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `MeshQueueEntry* q =
+  end before the first branch. `D_0027DC20[m].dstAddr` in a search over the copies expands as
+  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `PacketCopy* q =
   &D_0027DC20[m]; q->dstAddr` gives retail's `(m*16 + D) + 8` (expr.c's address order).
 - **Spot it.** A loop in retail that reloads invariant members every pass while ours keeps one
   in a register: read the pointer at each use instead of through a local, and look for "is
@@ -1105,7 +1105,7 @@ Retail had a second pseudo q, a copy of d, in vf6 (w44-fb, 2026-11-13).
 - **Searched again (2026-12-07): no live form.** It is decided in cse2: gcse's copy
   propagation turns the first call's `q` into `d`, and cse2 turns it back because q is again
   first in the class. Two facts, each measured: the later mention need not be in the second
-  fade block (the same statement after the `if (fadeDistanceNear < fadeDistanceFar)` block is
+  fade block (the same statement after the `if (innerFadeDistance < outerFadeDistance)` block is
   EXACT; with no later mention, 1 word off); and the first fade block must set q or end cse2's
   path. A live set there would leave a 128-bit instruction retail lacks (or make q live across
   both calls, so q is spilled); ending the path needs a label or a second jump there, code
@@ -1330,7 +1330,7 @@ ternary, an inline taking the index or returning the link) read one pseudo.
 Every other caller is indifferent (2026-11-10): the 22 functions of src/game that call it
 (ReadSequenceSteps, LoadTriggeredEffectGroup, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
 LoadAimBlendGrid, LoadCollider, LoadWorld, LoadArrivalPoint, LoadLevelExit, LoadAnimation,
-LoadFollowRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and
+LoadLinkRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and
 LoadStateGraph) print EXACT with every declaration of their file changed to `s16`, as with `s32`.
 So `s16` is the likely real type, and only the definition holds it back.
 

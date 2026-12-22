@@ -32,7 +32,7 @@
 #include "functions/packet_writer.h"
 
 // How fast a part fades to half and back (FadeCameraObstructingParts).
-RampProfile g_pointFadeRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_partFadeRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 
 // The contactless collider's init method.
 void InitContactlessCollider(ContactlessCollider* self)
@@ -45,9 +45,6 @@ void InitContactlessCollider(ContactlessCollider* self)
 // The parts streamed through the scratchpad at a time, as many as fit half of it with their states.
 #define PART_BLOCK_COUNT 52
 
-// ModelPart::dist: sort the part by its distance from the camera.
-#define PART_DIST_FROM_CAMERA F32_MAX
-
 // The model part collider's queue-model-parts method: queues a draw for each part the camera sees. A level's
 // scenery has many parts, so they are streamed through the scratchpad, a block being culled while the
 // next one comes in. The scenery never moves: the transform is not used.
@@ -59,20 +56,21 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
     u32 views = cam->areaMask;
     FillMemory(&request, 0, sizeof(ModelPartRequest));
     blockCount = PART_BLOCK_COUNT;
-    request.fn = DrawModelPart;
+    request.callback = DrawModelPart;
     request.model = &self->model;
     request.obj = self;
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.block.matrix);
-    if (self->model.count < PART_BLOCK_COUNT) {
-        blockCount = self->model.count;
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.transform.matrix);
+    if (self->model.partCount < PART_BLOCK_COUNT) {
+        blockCount = self->model.partCount;
     }
-    StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, blockCount * sizeof(ModelPartState), self->model.partStates, 0, 0);
-    while (blockStart < self->model.count) {
+    StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, blockCount * sizeof(ModelPartState),
+                    self->model.partStates, 0, 0);
+    while (blockStart < self->model.partCount) {
         WaitDmaChannel(g_toSprChannel, DMA_WAIT_BLOCK, 0);
         s32 nextStart = blockStart + blockCount;
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         g_sprTransfers[g_sprTransferIndex].state = SPR_TRANSFER_WORKING;
-        s32 rest = self->model.count - nextStart;
+        s32 rest = self->model.partCount - nextStart;
         s32 nextCount = PART_BLOCK_COUNT;
         if (rest < PART_BLOCK_COUNT) {
             nextCount = rest;
@@ -83,7 +81,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
         ModelPartState* states = (ModelPartState*)CurrentSprTransferAddress(1);
         for (s32 j = 0; j < blockCount; j++) {
             ModelPartState* state = &states[j];
-            if ((state->mask & views) != views) {
+            if ((state->areaMask & views) != views) {
                 continue;
             }
             ModelPart* part = &parts[j];
@@ -95,56 +93,57 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
             if (outside) {
                 continue;
             }
-            if (!ComputeCameraDistanceFade(cam, toPart, &request.block.outerFade, radius, part->outerFadeDistance)) {
+            if (!ComputeCameraDistanceFade(cam, toPart, &request.transform.outerFade, radius, part->outerFadeDistance)) {
                 continue;
             }
-            if (part->noutlines != 0) {
+            if (part->outlineCount != 0) {
                 if (part->innerFadeDistance < part->outerFadeDistance) {
-                    if (!ComputeCameraDistanceFade(cam, toPart, &request.block.innerFade, part->radius, part->innerFadeDistance)) {
-                        request.block.innerFade = 0.0f;
+                    if (!ComputeCameraDistanceFade(cam, toPart, &request.transform.innerFade, part->radius,
+                                                   part->innerFadeDistance)) {
+                        request.transform.innerFade = 0.0f;
                     }
                 } else {
-                    request.block.innerFade = 1.0f;
+                    request.transform.innerFade = 1.0f;
                 }
             }
             // Half see-through while it is between the camera and its target. The state in the scratchpad
             // is a copy, so the fade is kept in the object's too
             f32 target = 1.0f;
-            if (g_gameClock.elapsed < state->until) {
+            if (g_gameClock.elapsed < state->fadeUntil) {
                 target = 0.5f;
             }
             if (target != state->fade) {
                 ModelPartState* home = self->model.partStates + (j + blockStart);
-                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, &g_pointFadeRamp.ramp, NULL);
+                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, &g_partFadeRamp.ramp, NULL);
                 state->fade = fade;
                 home->fade = fade;
             }
-            request.block.outerFade *= state->fade;
-            if (request.block.outerFade <= 0.0f) {
+            request.transform.outerFade *= state->fade;
+            if (request.transform.outerFade <= 0.0f) {
                 continue;
             }
             request.part = self->model.parts + (j + blockStart);
             request.state = self->model.partStates + (j + blockStart);
             request.pos = part->pos;
-            if (part->dist != PART_DIST_FROM_CAMERA) {
-                request.dist = part->dist;
+            if (part->sortDepth != MODEL_PART_SORT_BY_DISTANCE) {
+                request.depth = part->sortDepth;
             } else {
-                request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
+                request.depth = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
             }
             // A part fading out is drawn with the see-through ones
-            request.kind = part->kind;
-            request.block.innerFade *= request.block.outerFade;
-            if (request.block.outerFade < 1.0f) {
-                switch (request.kind) {
-                case 3:
-                case 4:
-                case 7:
-                case 8:
-                    request.kind = DRAW_GROUP_TRANSLUCENT;
+            request.group = part->drawGroup;
+            request.transform.innerFade *= request.transform.outerFade;
+            if (request.transform.outerFade < 1.0f) {
+                switch (request.group) {
+                case DRAW_GROUP_PARTS:
+                case DRAW_GROUP_SORTED_PARTS:
+                case DRAW_GROUP_PARTS_LATE:
+                case DRAW_GROUP_SORTED_PARTS_LATE:
+                    request.group = DRAW_GROUP_TRANSLUCENT;
                     break;
-                case 5:
-                case 9:
-                    request.kind = DRAW_GROUP_TRANSLUCENT_ALTERNATE;
+                case DRAW_GROUP_OUTLINES:
+                case DRAW_GROUP_OUTLINES_LATE:
+                    request.group = DRAW_GROUP_TRANSLUCENT_ALTERNATE;
                     break;
                 }
             }
@@ -155,15 +154,15 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                 }
             }
             if (part->matrix) {
-                request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
+                request.transform.matrix = MultiplyMatrices(request.transform.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, &request.pos, &request.block.matrix);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, &request.pos, &request.transform.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // Back to the scenery's own frame for the next part
             if (part->matrix || part->cameraFacing != 0) {
-                request.block.matrix = g_identityMatrix4.m;
+                request.transform.matrix = g_identityMatrix4.m;
             }
         }
         blockStart = nextStart;

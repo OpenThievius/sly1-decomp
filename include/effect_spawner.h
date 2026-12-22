@@ -20,9 +20,9 @@ struct SpawnFrame {
     void Clear() { FillMemory(this, 0, sizeof(*this)); }
 };
 
-struct BufferedStream;
+struct BufferedStream;  // buffered_stream.h
 struct Collider;        // collider.h
-struct EffectSystem;     // effect_system.h
+struct EffectSystem;    // effect_system.h
 struct ParticleSystem;  // particle_system.h
 
 // A range a random value is taken from.
@@ -59,13 +59,13 @@ struct SpawnMesh {
 // them, whose spawn density changes along it too.
 struct SpawnSegment {
     s32 ids[2];             // the ids of its two end objects
-    f32 widthStart;         // the spawns per unit of length at the first object, relative to the other segments
-    f32 widthEnd;           // and at the second
+    f32 densityStart;       // the spawns per unit of length at the first object, relative to the other segments
+    f32 densityEnd;         // and at the second
     f32 radiusStart;        // the cone's radius at the first object
     f32 radiusEnd;          // and at the second
-    PlacedObject* objs[2];  // the objects the ids name
+    PlacedObject* objects[2]; // the objects the ids name
     f32 distance;           // between them
-    f32 weight;             // its share of the spawns: the average width times the distance
+    f32 weight;             // its share of the spawns: the average density times the distance
 };
 
 // The effects that are spawned (SpawnOutput::effects, SPAWN_EFFECT_MODE_EFFECTS).
@@ -130,7 +130,7 @@ enum SpawnMessageFlag {
     SPAWN_MESSAGE_POINT = 0x04,     // a single point
     SPAWN_MESSAGE_SCALE = 0x08,     // scales the count, speed and size of particles
     SPAWN_MESSAGE_EFFECT_SCALE = 0x10, // the scale of each effect
-    SPAWN_MESSAGE_FOUND = 0x20,     // SpawnEffectParams::collider
+    SPAWN_MESSAGE_LINKED_OBJECT = 0x20, // SpawnEffectParams::collider
     SPAWN_MESSAGE_FRAME = 0x40,     // a moving frame the points are placed in
     SPAWN_MESSAGE_COUNT = 0x80      // how many are spawned
 };
@@ -196,7 +196,7 @@ typedef char check_SpawnMotion[sizeof(SpawnMotion) == 0x80 ? 1 : -1];
 // quadratics of the fraction of a particle's life gone.
 struct SpawnParticleParams {
     s32 motionMode;         // ParticleMotionMode; a curved particle ends where endSource spawns
-    s32 materialKey;         // the key of their material
+    s32 materialKey;        // the key of their material
     u8 materialKeyPadding[8];
     Vec3 sizeCurve;
     u8 sizeCurvePadding[4];

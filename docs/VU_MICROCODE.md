@@ -31,7 +31,7 @@ Each block is followed by zeros (VIF NOPs) up to the next quadword. The names ar
   bit 0x40 (TTE: the tag's upper half is sent as VIF codes) in the VIF0 or VIF1 channel's control
   word, send the chain, wait for it and clear the bit. VU0 then holds its whole program; VU1 has run
   its startup program (below).
-- **Per draw group.** Each group marker's prepare function (PrepareBasicGroup, PrepareBackgroundGroup,
+- **Per draw group.** Each group marker's prepare function (PrepareTextureTargetGroup, PrepareBackgroundGroup,
   PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareParticleOutlineGroup
   for marker rows 5, 9, 14 and 15) and EndVifFramePacket call AddDmaRefTagIfChanged(writer,
   start, end): when `start` differs from the last block sent, it adds a DMA `ref` tag of

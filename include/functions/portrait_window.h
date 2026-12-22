@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct CaptionSpeaker;
 struct DeferredRequest;
 struct GifWriter;
 struct PlacedObject;
@@ -26,7 +27,7 @@ void UpdatePortraitWindow(PortraitWindow* self);
 void QueuePortraitDraw(PortraitWindow* self);
 void BeginPortraitMask(DeferredRequest* request);
 void EndPortraitMask(DeferredRequest* request);
-void SetPortraitSpeaker(PortraitWindow* self, void* speaker);
+void SetPortraitSpeaker(PortraitWindow* self, CaptionSpeaker* speaker);
 void SetPortraitSpeakerBody(PortraitWindow* self, PlacedObject* body);
 void ResetPortraitWindow(PortraitWindow* self);
 

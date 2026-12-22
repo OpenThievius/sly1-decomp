@@ -336,8 +336,8 @@ enum LevelDataId {
     WALKER_KEY_IDLE = 0x484,
     WALKER_KEY_ATTACK = 0x485,
 
-    // The first of the five animated colors of Sly's raccoon logo (RaccoonLogo).
-    RACCOON_LOGO_COLOR_RECORD = 0x48E,
+    // The first of the materials that give the colors of the raccoon logo's five parts (LoadRaccoonLogo).
+    RACCOON_LOGO_MATERIAL = 0x48E,
 
     // The texture of the title screen's logo.
     TITLE_LOGO_MATERIAL = 0x493,

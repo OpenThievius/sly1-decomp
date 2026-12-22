@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// An item of a blend animation: a clip and its weight (BuildCombinedBlendAnimation,
-// SetBlendItemWeights).
+// An item of a blend animation with nothing but its clip and weight: a BlendEntry (anim_curve.h) with
+// padding (BuildCombinedBlendAnimation, SetBlendItemWeights).
 #ifndef BLEND_ITEM_SLOT_H
 #define BLEND_ITEM_SLOT_H
 

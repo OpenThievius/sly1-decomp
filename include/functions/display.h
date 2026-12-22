@@ -23,11 +23,12 @@ void SendPacketToBothBuffers(void* chain);
 void ClearBothFrameBuffers(void);
 void FadeScreenToBlack(f32 seconds);
 
+#include <gs_display.h>
 #include <gs_double_buffer.h>
 
-extern u8 g_blackClearPacket[704] __attribute__((aligned(16)));
-extern u8 g_frameClearPacket[704] __attribute__((aligned(16)));
-extern u8 g_depthClearPacket[704] __attribute__((aligned(16)));
+extern u8 g_blackClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
+extern u8 g_frameClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
+extern u8 g_depthClearPacket[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
 extern s32 g_evenFieldCountdownStart;
 extern s32 g_evenFieldCountdown;
 extern DisplayDoubleBuffer g_displayDoubleBuffer __attribute__((aligned(16)));

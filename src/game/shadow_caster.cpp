@@ -54,7 +54,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     AllocateTempPacketBuffer(&vifWriter, 0x40);
     WriteVifFlushE(&vifWriter);
     SetupTextureRenderTarget(image, &gifWriter);
-    BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_XYZ2));
+    BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 3,
+                GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_XYZ2));
     AddGifRgbaEntry(&gifWriter, 0);
     AddGifXyzEntry(&gifWriter, 0, 0, 0);
     AddGifXyzEntry(&gifWriter, image->width << 4, image->height << 4, 0);
@@ -74,7 +75,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     WriteVifUnpack(&vifWriter, VIF_UNPACK_V3_32, 1, &projectionOffset, VU1_PROJECTION_OFFSET);
     ClearPacketBuffer(&gifWriter);
     UsePacketBufferMemory(&gifWriter, 1, &gifTag);
-    ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
+    ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3,
+                         GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
     WriteVifUnpack(&vifWriter, VIF_UNPACK_V4_32, 1, &gifTag, VU1_CLIP_GIF_TAG);
     DetachPacketBufferCopy(&vifWriter, &self->beginPacketQwc, NULL, &self->beginPacket, PACKET_MEMORY_MODEL);
     PopBackMemoryMark();
@@ -84,18 +86,19 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     ClearPacketBuffer(&vifWriter);
     AllocateTempPacketBuffer(&gifWriter, 0x80);
     AllocateTempPacketBuffer(&vifWriter, 0x80);
-    u64 bits = (image->texWord & ~GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_FIELD_MASK)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
+    u64 tex0 = (image->texWord & ~GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_FIELD_MASK)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
-    AddGifRegisterWrite(&gifWriter, GS_TEX0_2, bits);
+    AddGifRegisterWrite(&gifWriter, GS_TEX0_2, tex0);
     AddGifRegisterWrite(&gifWriter, GS_TEX1_2, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
     AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5, GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
+    BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5,
+                GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
     s32 right = image->width << 4;
     s32 bottom = image->height << 4;
     s32 rightHalf = right + HALF_TEXEL_GS_UNITS;
     s32 bottomHalf = bottom + HALF_TEXEL_GS_UNITS;
-    for (s32 i = 1; i >= 0; i--) {
+    for (s32 i = 0; i < 2; i++) {
         AddGifUvEntry(&gifWriter, TEXEL_GS_UNITS, HALF_TEXEL_GS_UNITS);
         AddGifXyzEntry(&gifWriter, 0, 0, 0);
         AddGifUvEntry(&gifWriter, right + TEXEL_GS_UNITS, bottomHalf);
@@ -129,7 +132,7 @@ void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transfor
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;
         request.group = DRAW_GROUP_TEXTURE_TARGETS;
-        BuildPlacedObjectTransform(self, transform, &request.block);
+        BuildPlacedObjectTransform(self, transform, &request.transform);
         request.shadowCaster = self;
         QueueDeferredRequest(&request);
     }
