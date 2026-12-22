@@ -65,6 +65,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 import asm_func  # noqa: E402
 import regalloc  # noqa: E402
+import symbols  # noqa: E402
 
 ISSUE_RATE = 2
 # function unit -> (instances, cycles an issue keeps an instance busy). An insn may use several
@@ -451,6 +452,7 @@ def main(argv=None):
     ap.add_argument("--alloc", type=int, action="append",
                     help="then replay both allocators on the replayed order; print this pseudo's register")
     args = ap.parse_args(argv)
+    args.func = symbols.canonical(args.func)
     folder = Path(args.dumps) if args.dumps else compile_dumps(
         args.file, args.func, args.keep or paths.BUILD / "sched1" / args.func)
     sched, comb = load(folder, args.func)

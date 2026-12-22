@@ -77,6 +77,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 import asm_func  # noqa: E402
 import regalloc  # noqa: E402
+import symbols  # noqa: E402
 
 # The target's registers. SN's game compiler (the default) numbers them 0-31 GPRs, 32-63 FPRs,
 # 64-66 hi/lo, 67-74 the FP condition codes, 75 the return-address pointer, 79-110 vf0-vf31 and
@@ -1164,6 +1165,7 @@ def main(argv=None):
                     help="replay local-alloc too, compare it with the dump and use its placements")
     ap.add_argument("--pri", action="append", help="REG=N: local-alloc priority of REG's quantity (implies --local)")
     args = ap.parse_args(argv)
+    args.func = symbols.canonical(args.func)
     if args.dumps:
         folder = Path(args.dumps)
     else:

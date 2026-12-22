@@ -314,9 +314,10 @@ Readable names (docs/NAMING.md) are the symbols of `src/`, and they change no by
 `matching/include/names.h`, included first in every unit, turns each back into its address name.
 A new name is a row of its table in `matching/config/names/`, with its evidence, followed by
 `python3 matching/tools/names.py header`. The matching tools accept either name:
-`matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py` and `regdiff.py`
-take either as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `version_src.py` read a
-definition written either way (through `matching/tools/symbols.py`). Some names stay address
+`matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py`, `regdiff.py`,
+`regalloc.py`, `globalalloc.py` and `sched1.py` take either as FUNC, and `todo.py`, `decls.py`,
+`version_check.py` and `version_src.py` read a definition written either way (through
+`matching/tools/symbols.py`). Some names stay address
 names: the markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`) in `matching/config/markers.tsv`,
 which the build checks against `matching/layout/us/original_asm.tsv`, and file names
