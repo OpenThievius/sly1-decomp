@@ -2098,11 +2098,11 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     SetPalPlacedLayout(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, NULL);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (g_leftArcElement.target) {
-        fade = MinF(g_leftArcElement.blend, fade);
+    if (g_leftPortrait.speaker) {
+        fade = MinF(g_leftPortrait.blend, fade);
     }
-    if (g_rightArcElement.target) {
-        fade = MinF(g_rightArcElement.blend, fade);
+    if (g_rightPortrait.speaker) {
+        fade = MinF(g_rightPortrait.blend, fade);
     }
     if (fade < 1.0f) {
         u8 alpha = ByteLerp(0, color.a, fade);
@@ -2261,11 +2261,11 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     SetPlacedLayout(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (g_leftArcElement.target != NULL) {
-        fade = MinF(g_leftArcElement.blend, fade);
+    if (g_leftPortrait.speaker != NULL) {
+        fade = MinF(g_leftPortrait.blend, fade);
     }
-    if (g_rightArcElement.target != NULL) {
-        fade = MinF(g_rightArcElement.blend, fade);
+    if (g_rightPortrait.speaker != NULL) {
+        fade = MinF(g_rightPortrait.blend, fade);
     }
     if (fade < 1.0f) {
         u8 alpha = ByteLerp(0, color.a, fade);

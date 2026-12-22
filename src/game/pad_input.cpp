@@ -486,7 +486,7 @@ s32 PollPadInput(PadRecord* self)
         }
         // The d-pad stands in for the left stick (diagonals shortened), unless the camera's base
         // controller is in charge.
-        if (!g_camera || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
+        if (!g_camera || g_camera->controllerCount == 0 || g_camera->controllers[0].controller != &g_camera->idleController) {
             if ((self->buttons & PAD_BUTTONS_DPAD) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
                 if ((self->buttons & PAD_BUTTON_LEFT) != 0) {

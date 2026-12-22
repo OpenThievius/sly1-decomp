@@ -25,8 +25,8 @@ struct FlagTable {
     s32 changed;            // set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
     Vec4 point;             // where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
     FlagBits saved;         // the snapshot
-    s32 checkpointArrivalKeyA; // the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
-    s32 checkpointArrivalKeyB;
+    s32 checkpointArrivalPointId; // the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
+    s32 checkpointArrivalScopeId;
     s32 hasCheckpointArrival; // 1 once SaveFlagTableSnapshot has stored them
 };
 

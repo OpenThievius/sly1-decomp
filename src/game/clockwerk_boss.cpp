@@ -821,7 +821,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 
 // Whether nothing covers the power meter: the Binocucom screen shows no framed caption, or
 // it does and neither portrait arc shows a speaker.
-#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != BINOCUCOM_STATE_FRAMED_CAPTION || (g_leftArcElement.current == 0 && g_rightArcElement.current == 0))
+#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != BINOCUCOM_STATE_FRAMED_CAPTION || (g_leftPortrait.shownSpeaker == 0 && g_rightPortrait.shownSpeaker == 0))
 
 // Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
 // otherwise hides it (each frame, before drawing).

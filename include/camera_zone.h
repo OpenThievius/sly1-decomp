@@ -1,121 +1,101 @@
 // SPDX-License-Identifier: CC0-1.0
-// CLASS_CAMERA_ZONE (descriptor g_cameraZoneClass, 0x470 bytes), a camera zone: a placed object
-// with a volume (the face tree its stream's mesh tables give) that is on while the active switched
-// collider stands inside it (UpdateCameraZoneState; its state onOffState, set by SetCameraZoneState).
-// Switched on, it pushes the camera's follow controller (Camera::followController) at key
-// CAMERA_KEY_ZONE plus controllerKindBase, with itself as the argument, so the follow camera takes
-// its settings and rail; switched off, it removes it. SetPlayerState also forces zones on: while
-// sneaking along a target curve or round a target point, the zone the target names or, when it
-// names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
-// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone).
-//
-// Its methods also use PlacedObject's fields (include/placed_object.h): flags, and the placement
-// matrix and position the loader reads into rot and pos.
+// CameraZone (descriptor g_cameraZoneClass, 0x470 bytes): a volume that sets how the follow camera behaves
+// while Sly, or whoever the player drives, is inside it. It pushes the camera's follow controller with itself
+// as the argument, and the controller takes its settings and keeps to its rail: a curve along the level's
+// path, a circle, or a fixed frame. Scripts and the player's states can also force one on, wherever Sly is:
+// while he sneaks along a wall it is his own zone (Player::ownCameraZone) with the wall's curve as the rail.
 #ifndef CAMERA_ZONE_H
 #define CAMERA_ZONE_H
 
 #include "placed_object.h"
 #include "path_curve.h"
 #include "value_range.h"
+#include "shapes.h"
 struct Camera;          // camera.h
 struct Controllable; // switched_collider.h
 struct FaceTreePlane;   // collider.h
 
-// The camera zone's states (CameraZone::onOffState).
+// CameraZone::state.
 enum CameraZoneState {
     CAMERA_ZONE_STATE_OFF = 0,
     CAMERA_ZONE_STATE_ON = 1
 };
 
-// The ways the camera controller may place the camera (CameraZone::orbitFlags bits, and the
-// values of FollowCameraController::mode): one of the rail's two sides, or turning freely round
-// the look point.
+// Where the follow camera is (FollowCameraController::mode), and the bits of where a zone lets it be
+// (CameraZone::allowedModes): at the rail's place for a target that faces forward along the rail or for one
+// that faces backward, or turned freely about the look point.
 enum FollowCameraMode {
-    FOLLOW_CAMERA_MODE_START = 0,
-    FOLLOW_CAMERA_MODE_SIDE_1 = 1,
-    FOLLOW_CAMERA_MODE_SIDE_2 = 2,
-    FOLLOW_CAMERA_MODE_SIDES = 3,
+    FOLLOW_CAMERA_MODE_NONE = 0,
+    FOLLOW_CAMERA_MODE_FORWARD = 1,
+    FOLLOW_CAMERA_MODE_BACKWARD = 2,
+    FOLLOW_CAMERA_MODE_RAIL = FOLLOW_CAMERA_MODE_FORWARD | FOLLOW_CAMERA_MODE_BACKWARD,
     FOLLOW_CAMERA_MODE_FREE = 4
 };
 
-// The 0x90 bytes of cameraSettings, copied from g_cameraZoneSettingsDefaults at construction:
-// the camera settings the follow camera controller (camera_zone.cpp) reads. With no zone (the
-// follow controller CAMERA_KEY_FOLLOW pushes) GetCameraZoneSettings gives those defaults: the
-// camera 450 back and 125 up from the look point.
+// The follow camera's settings. On a rail the camera's place is worked out from the target's, both in the
+// rail's frame there: x along the rail, y across it and z up, or with usesCylindricalFrame their angle,
+// distance and height.
 struct __attribute__((aligned(16))) FollowCameraSettings {
-    f32 distance;           // how far along the rail each side's camera is from the rail
-                            // angle (side 1 ahead, side 2 behind); its magnitude is the camera's
-                            // distance when it turns freely without a rail
+    f32 distance;           // from the target's place on the rail to the camera's, along it: negative behind a
+                            // target that faces forward; without a rail, how far the camera stays from the target
     u8 reservedAfterDistance[12];
-    f32 orbitPoly[12];      // the orbit's polynomial rows, one of four floats per coordinate
-                            // (PlaceFollowCameraOnRail); orbitPoly[8], the z row's constant term, is
-                            // also the free camera's height without a rail
-    f32 orbitRange[6];      // the orbit's range, a low and a high bound per coordinate
-    f32 screenOffsetX;      // the screen point the camera aims the look point at, handed to
-    f32 screenOffsetY;      // SetCameraAimOffsetFromScreenPoint when the controller starts
-    f32 lookAheadBlend;     // 0 to 1, from the target's pose position to its look-ahead position,
-                            // for the look point (BlendFollowCameraLookPoint)
-    f32 turnRate;           // the free turn's scale while the placement allows it
-    f32 followSpeed;        // scales how fast the camera drifts toward a side
+    PaddedQuadratic placementCurves[3]; // the camera's x, y and z, each a curve of the target's own; the
+                            // constant of z is also the camera's height without a rail
+    ValueRange placementRanges[3]; // what each is held within
+    f32 screenOffsetX;      // where on the screen the look point sits, -1 to 1 from the center
+    f32 screenOffsetY;
+    f32 lookAheadBlend;     // the look point, from the target (0) to its look-ahead position (1)
+    f32 turnRate;           // how fast the camera swings round with the target's motion
+    f32 followSpeed;        // how fast it drifts to its place on the rail
     u8 reservedAfterFollowSpeed[4];
-    f32 lookScaleX;         // the look point's offset along the rail frame's x, y and z, as a
-    f32 lookScaleY;         // scale of the target's frame coordinates (BlendFollowCameraLookPoint's
-    f32 lookScaleZ;         // linear terms); SetCameraZoneLookScale sets x and y to a value
-                            // and z to 1
+    f32 lookScaleX;         // the look point's own place in the rail's frame is scaled by these: 0 keeps it on the
+    f32 lookScaleY;         // rail, 1 on the target
+    f32 lookScaleZ;
     u8 reservedAfterLookScale[4];
-    f32 springStiffness;    // the distance and height springs' stiffness and damping, times
-    f32 springDamping;      // the camera's (g_cameraAimSpringStiffness, ...Damping)
+    f32 springStiffness;    // scale the springs of the camera's distance and height
+    f32 springDamping;
     u8 reservedTail[8];
 };
 
 typedef char check_FollowCameraSettings[sizeof(FollowCameraSettings) == 0x90 ? 1 : -1];
 
-// A quadratic's coefficients (constant, linear, square) and an unused fourth float.
-struct __attribute__((aligned(16))) CameraZoneQuadratic {
-    f32 coef[4];
-};
-
 struct CameraZone : PlacedObject {
-    Controllable* controllable; // the switched collider the object last saw active
-    s32 meshPointCount;     // the mesh tables ReadMeshTables reads at load: the points' count,
-    FaceTreePlane* meshPoints; // the planes (ReadMeshTables), which no code reads but through the links,
-    s32 meshLinkCount;      // and the links' count; the links are faceTree
-    FaceTreeNode* faceTree; // the face tree the active collider is tested against
-    PathCurve* curve;       // the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
+    Controllable* watchedControllable; // whose place switches the zone
+    s32 planeCount;         // the volume: its planes and the tree of them
+    FaceTreePlane* planes;
+    s32 nodeCount;
+    FaceTreeNode* faceTree;
+    PathCurve* curve;       // the rail when it is a curve
     FollowCameraSettings cameraSettings;
-    s32 usesCylindricalFrame; // nonzero: the camera frame is tracked as an angle
-    s32 updatesInAir;       // nonzero: the state is updated while the player is in the air
-                            // (PLAYER_STATE_AIR); else it stays as it is then, unless forced or the
-                            // camera snaps (UpdateCameraZoneState)
-    s32 controllerKindBase; // camera controller kind, plus 2
-    s32 orbitsPoint;        // nonzero: orbit the point orbitCenter when there is no list
-    f32 frameAngleStepLimit; // largest angle step per update
-    s32 onOffState;         // the current state (CameraZoneState)
-    s32 forcedState;        // -1 at construction
-    f32 stateChangeTime;    // the game time of the last state change
-    f32 orbitAngle;         // the angle round the object the camera is at (UpdateCameraZoneRailPosition)
-    Mat3 fixedFrame;        // the fixed camera frame a stream without a list gives
-    Vec4 frameOrigin;       // and its origin
-    f32 lastCurveValue;     // the rail curve's last length, or 0 without one (LoadCameraZone); never read
-    Vec4 orbitCenter;       // the point the angle is measured from: the center of the circle
-                            // of orbitRadius the rail is when orbitsPoint is set
-    f32 orbitRadius;        // scales the angle
-    s32 orbitFlags;         // FollowCameraMode bits: 7 with a curve, 5 without
-    s32 holdEnabled;        // passed on as the hold branch flag
-    s32 limitEnabled;       // passed on as the limit branch flag
-    f32 holdRampTime;       // seconds the hold weight takes to reach full
-    f32 holdSpeed;          // the speed the hold branch asks for
-    f32 limitRampTime;      // ramp of the limit branch
-    f32 limitSpeed;         // the speed the limit branch asks for
-    s32 axisMode;           // a CameraTurnAxis (collider_pose.h); CAMERA_TURN_AXIS_FROM_POSE at construction
-    s32 snapsCamera;        // nonzero: its camera controller snaps the camera when it starts
-    f32 zoomOverride;       // the camera's zoom goal while its controller runs (0 for none)
-    f32 savedZoom;          // the zoom goal it replaced, given back when the controller stops
-    s32 skipsGeometryPush;  // nonzero: the camera is not pushed out of geometry
-    PlacedObject* lookAtObject; // an object the camera keeps its view toward
-    CameraZoneQuadratic leadCurve;      // the length of the lead toward lookAtObject, a quadratic of
-                                        //       the flat distance to it (UpdateFollowCameraController)
-    ValueRange leadRange;               // the clamp of that length
+    s32 usesCylindricalFrame; // the rail frame's x and y are an angle and a distance
+    s32 updatesInAir;       // it also switches while Sly is in the air
+    s32 controllerPriority; // which of several zones wins, 0 to 3: added to CAMERA_PRIORITY_ZONE
+    s32 hasCircularRail;    // without a curve: the rail is the circle below
+    f32 frameAngleStepLimit; // how far the target's angle may lag behind in a cylindrical frame
+    s32 state;              // a CameraZoneState
+    s32 forcedState;        // a CameraZoneState it is held in, or CAMERA_ZONE_NOT_FORCED
+    f32 stateChangeTime;
+    f32 railPosition;       // where along the rail the target is, as a length
+    Mat3 fixedFrame;        // the rail when there is neither curve nor circle: a frame that does not move
+    Vec4 frameOrigin;
+    f32 unusedRailLength;
+    Vec4 railCenter;        // the circular rail
+    f32 railRadius;
+    s32 allowedModes;       // FollowCameraMode bits
+    s32 enterDriftEnabled;  // on entering, the camera drifts to its place on the rail even while the target stands
+    s32 returnDriftEnabled; // and again some time after the player last turned it
+    f32 enterDriftRampTime; // the seconds each drift takes to reach its full speed
+    f32 enterDriftSpeed;
+    f32 returnDriftRampTime;
+    f32 returnDriftSpeed;
+    s32 turnAxisOverride;   // a CameraTurnAxis; CAMERA_TURN_AXIS_FROM_POSE leaves it to the target
+    s32 snapsCamera;        // on entering, the camera jumps to its place
+    f32 fieldOfViewOverride; // the camera's field of view in the zone, 0 for its own
+    f32 savedFieldOfView;   // the one it had before
+    s32 skipsGeometryPush;  // the camera is not pushed out of geometry
+    PlacedObject* lookAtObject; // an object the camera turns toward, instead of where the target moves
+    PaddedQuadratic leadCurve; // how strongly, by the target's distance from it
+    ValueRange leadRange;
 };
 
 typedef char check_CameraZone[sizeof(CameraZone) == 0x470 ? 1 : -1];

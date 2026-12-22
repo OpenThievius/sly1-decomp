@@ -96,9 +96,9 @@ enum PlayerTargetKind {
 };
 
 #define MAX_GUARD_SQUADS 64
-// The player's own camera zone's controllerKindBase (ResetPlayerCameraZone): its follow
-// controller goes on the camera's stack at CAMERA_KEY_ZONE plus this.
-#define PLAYER_CAMERA_ZONE_KEY_BASE 3
+// The player's own camera zone's controllerPriority (ResetPlayerCameraZone): its follow
+// controller goes on the camera's stack at CAMERA_PRIORITY_ZONE plus this.
+#define PLAYER_CAMERA_ZONE_PRIORITY 3
 
 // The file's globals, in this order.
 float g_nearbyTargetRange = 150.0f;
@@ -127,8 +127,8 @@ float g_invisibleMoveStickScale = 0.5f;
 float g_railEdgeRampTime = 0.2f;
 FollowCameraSettings g_playerCameraZoneSettings = {
     0.0f, {},
-    { 0.0f, 1.0f, 0.0f, 0.0f, -225.0f, 1.0f, 0.0f, 0.0f, 20.0f, 1.0f, 0.0f, 0.0f },
-    { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX },
+    { { { 0.0f, 1.0f, 0.0f } }, { { -225.0f, 1.0f, 0.0f } }, { { 20.0f, 1.0f, 0.0f } } },
+    { { -F32_MAX, F32_MAX }, { -F32_MAX, F32_MAX }, { -F32_MAX, F32_MAX } },
     0.0f, 0.0f, 1.0f, 0.0f, 1.0f, {},
     1.0f, 1.0f, 1.0f, {},
     1.0f, 1.0f, {},
@@ -546,7 +546,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     Vec4 lo;
     Vec4 hi;
     Vec4 prevPoint;
-    Vec4 arcPoint;
+    Vec4 closeUpLightOffset;
     ColliderSpan hit;
     s32 count;
     Collider** list;
@@ -564,13 +564,13 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     // the walk.
     f32 t = 0.0f;
     for (;;) {
-        EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &arcPoint, NULL, NULL);
-        if (t != 0.0f && FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit)) {
+        EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &closeUpLightOffset, NULL, NULL);
+        if (t != 0.0f && FindNearestSpanObject(0, &prevPoint, &closeUpLightOffset, count, list, &hit)) {
             if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end)))) > OBSTRUCTION_END_SLACK) {
                 break;
             }
         }
-        prevPoint = arcPoint;
+        prevPoint = closeUpLightOffset;
         if (t == duration) {
             break;
         }
@@ -1485,18 +1485,18 @@ void SetPlayerSneakPhase(Player* self, s32 phase)
 void ResetPlayerCameraZone(Player* self)
 {
     CameraZone* zone = self->ownCameraZone;
-    zone->orbitFlags = FOLLOW_CAMERA_MODE_SIDE_1 | FOLLOW_CAMERA_MODE_FREE;
-    zone->meshPointCount = 0;
-    zone->meshLinkCount = 0;
+    zone->allowedModes = FOLLOW_CAMERA_MODE_FORWARD | FOLLOW_CAMERA_MODE_FREE;
+    zone->planeCount = 0;
+    zone->nodeCount = 0;
     zone->curve = NULL;
     zone->cameraSettings = g_playerCameraZoneSettings;
-    zone->holdEnabled = 1;
-    zone->controllerKindBase = PLAYER_CAMERA_ZONE_KEY_BASE;
+    zone->enterDriftEnabled = 1;
+    zone->controllerPriority = PLAYER_CAMERA_ZONE_PRIORITY;
     zone->usesCylindricalFrame = 0;
     zone->updatesInAir = 0;
-    zone->limitEnabled = 0;
+    zone->returnDriftEnabled = 0;
     zone->frameAngleStepLimit = 0;
-    zone->orbitAngle = 0.0f;
+    zone->railPosition = 0.0f;
     SetCameraZoneForcedState(zone, CAMERA_ZONE_STATE_OFF);
 }
 

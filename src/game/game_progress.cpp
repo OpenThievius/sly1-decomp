@@ -1111,8 +1111,8 @@ void LoseLife(void)
         // The level loaded last, at the arrival point of the world load request it is part of.
         reload.key = &g_worldLoadRequest.current;
         WorldLoadRequest* request = &g_worldLoadRequest;
-        reload.arrivalKeyA = request->arrivalKeyA;
-        reload.arrivalKeyB = request->arrivalKeyB;
+        reload.arrivalPointId = request->arrivalPointId;
+        reload.arrivalScopeId = request->arrivalScopeId;
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {

@@ -47,7 +47,7 @@ void UpdateVehicleBounds(Vehicle* self);
 void StartVehicleKeyScene(Vehicle* self, s32 mode, PlacedObject* other);
 void LocateVehicleOnPath(Vehicle* self);
 void RecomputeVehicleFrame(Vehicle* self);
-void CaptureVehiclePose(Vehicle* self, ColliderPose* pose);
+void CaptureVehiclePose(Vehicle* self, f32 dt, ColliderPose* pose);
 void HandleVehicleActivation(Vehicle* self, s32 active);
 void HandleVehicleNotification(Vehicle* self, s32 kind, void* msg);
 void SetVehiclePath(Vehicle* self, PathCurveObject* path);

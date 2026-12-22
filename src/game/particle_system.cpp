@@ -155,11 +155,11 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
 }
 
 // Takes a chunk out of its system's chunk list and puts it on the deferred release list (back in
-// the world's pool once the frame that drew it is done, ReleaseFrameNodes).
+// the world's pool once the frame that drew it is done, RecycleFrameObjects).
 void DetachParticleChunk(ParticleChunk* record)
 {
     RemoveFromList(&record->owner->chunks, record);
-    AppendToList(&g_deferredReleaseListB, record);
+    AppendToList(&g_detachedParticleChunks, record);
 }
 
 // Takes the world's first free particle system (of the 0x28 LoadWorld makes) into use: no spawner,
@@ -208,7 +208,7 @@ void RegisterParticleSystem(ParticleSystem* self)
 
 // The particle system's unregister method: detaches every chunk, moves itself from the
 // world's list in use to the deferred release list (back on the free list once the frame that drew
-// it is done, ReleaseFrameNodes) and unregisters it.
+// it is done, RecycleFrameObjects) and unregisters it.
 void UnregisterParticleSystem(ParticleSystem* self)
 {
     ListWalk walk(&self->chunks);
@@ -217,7 +217,7 @@ void UnregisterParticleSystem(ParticleSystem* self)
         DetachParticleChunk(record);
     }
     RemoveFromList(&self->world->activeParticleSystems, self);
-    AppendToList(&g_deferredReleaseListA, self);
+    AppendToList(&g_releasedParticleSystems, self);
     UnregisterPlacedObject(self);
 }
 

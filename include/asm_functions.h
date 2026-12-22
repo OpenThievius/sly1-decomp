@@ -14,7 +14,7 @@ struct Collider;
 struct ImpulseRow;
 struct Mat3;
 struct Mat4A;
-struct RangeRecord;
+struct TextureProjector;
 struct FaceTreeNode;
 struct Vec4;
 struct Jetpack;

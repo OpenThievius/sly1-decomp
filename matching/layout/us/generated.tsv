@@ -13,6 +13,8 @@ src/game/placed_object_model.cpp	__static_initialization_and_destruction_0	func_
 src/game/placed_object_model.cpp	_GLOBAL_$I$*	func_00167D48
 src/game/camera.cpp	__static_initialization_and_destruction_0	func_001460B8
 src/game/camera.cpp	_GLOBAL_$I$*	func_001460E0
+src/game/portrait_arc.cpp	__static_initialization_and_destruction_0	func_001E8878
+src/game/portrait_arc.cpp	_GLOBAL_$I$*	func_001E88B0
 src/game/colored_triangle_set.cpp	__static_initialization_and_destruction_0	func_00180E38
 src/game/colored_triangle_set.cpp	_GLOBAL_$I$*	func_00180E90
 src/game/script_machine.cpp	__static_initialization_and_destruction_0	func_0011ADF8

@@ -58,7 +58,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
     if (state >= PLAYER_SUBSTATE_HURT_SHOCKED && (state <= PLAYER_SUBSTATE_HURT_BURNED || (state == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
-        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->rotation)));
+        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->forward)));
         draw.group = DRAW_GROUP_TRANSLUCENT;
         draw.player = self;
         switch (self->subState) {

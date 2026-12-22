@@ -124,7 +124,7 @@ void StartHackingAvatar(HackingAvatar* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    self->drivenBase = self->drivenObject->arcBox;
+    self->drivenBase = self->drivenObject->portraitPlace;
     CounterCaption* collectedCaption = &g_hackingCodeCaption;
     STORE_POINTER(&collectedCaption->target, &self->collectedCount);
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
@@ -227,8 +227,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     }
     SetObjectTreeOutlineColor(self, tint.word);
     // Drive the linked object by the stick.
-    self->drivenObject->arcBox.x = self->stickGain * self->drivenBase.x;
-    self->drivenObject->arcBox.y = self->stickGain * self->drivenBase.y;
+    self->drivenObject->portraitPlace.x = self->stickGain * self->drivenBase.x;
+    self->drivenObject->portraitPlace.y = self->stickGain * self->drivenBase.y;
     self->drivenObject->stateGraphId = 0;
 }
 

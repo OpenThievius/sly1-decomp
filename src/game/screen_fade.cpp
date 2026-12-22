@@ -196,7 +196,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     loading:
         if (self->active.kind != FADE_REQUEST_KIND_NONE) {
             FadeRequest* request = &self->active;
-            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalKeyA, request->arrivalKeyB, request->flags);
+            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalPointId, request->arrivalScopeId, request->flags);
         }
         self->active.kind = FADE_REQUEST_KIND_NONE;
         self->opacity = 1.0f;
@@ -269,7 +269,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 }
 
 // Starts the screen fade, in a style, to load a level and arrive at an arrival point.
-// The request's arrivalKeyB (the second arrival key QueueWorldLoad passes on) is never set: it is
+// The request's arrivalScopeId (the second arrival key QueueWorldLoad passes on) is never set: it is
 // whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
 // (FindArrivalPoint then ignores the second); nothing may rely on its value.
 void StartLevelFade(const IdentityKey* levelKey, s32 arrivalKey, s32 style)
@@ -277,7 +277,7 @@ void StartLevelFade(const IdentityKey* levelKey, s32 arrivalKey, s32 style)
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     request.key = levelKey;
-    request.arrivalKeyA = arrivalKey;
+    request.arrivalPointId = arrivalKey;
     request.flags = 0;
     StartScreenFade(&g_screenFade, &request, style);
 }

@@ -57,7 +57,7 @@ void UpdatePlayerBounds(Player* self);
 Collider* FindFirstAttachedAttackVolume(Player* self, s32* outGroup);
 void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
 s32 GetPlayerContactAnchorMode(Player* self);
-void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt);
+void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose);
 void FillPlayerPushRecord(Player* self, ColliderPose* out);
 void SetPlayerTracked(Player* self, s32 active);
 s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset);

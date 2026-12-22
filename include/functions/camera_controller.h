@@ -8,50 +8,53 @@
 
 struct Camera;
 struct CameraController;
-struct CameraPlacement;
-struct FrameCameraController;
+struct CameraShot;
+struct CameraTargetPose;
+struct IdleCameraController;
+struct MountedCameraController;
 struct PadRecord;
+struct ShotCameraController;
 struct TargetCameraController;
-struct ValueCameraController;
 struct Vec4;
 
 void SetCameraControllerOwner(CameraController* self, Camera* owner);
 s32 IsTopCameraController(CameraController* self);
-void SetCameraControllerValue(CameraController* self, s32 value);
-void UpdateIdleCameraController(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
-Vec4 GetCameraControllerTargetPoint(TargetCameraController* self);
-Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self);
-void StartCameraSounds(TargetCameraController* self);
-void PushStackValue(TargetCameraController* self, s32 value);
-s32 PopStackValue(TargetCameraController* self);
-s32 PeekStackValue(TargetCameraController* self);
+void SetIdleCameraControllerValue(IdleCameraController* self, s32 value);
+void UpdateIdleCameraController(CameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
+Vec4 GetTargetCameraAnchorPoint(TargetCameraController* self);
+Vec4 GetTargetCameraEyePoint(TargetCameraController* self);
+void StartTargetCameraSounds(TargetCameraController* self);
+void PushTargetCameraMode(TargetCameraController* self, s32 mode);
+s32 PopTargetCameraMode(TargetCameraController* self);
+s32 GetTargetCameraMode(TargetCameraController* self);
 void InitTargetCameraController(TargetCameraController* self, Camera* owner);
 void ActivateTargetCameraController(TargetCameraController* self, void* arg);
-void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
+void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 void DeactivateTargetCameraController(TargetCameraController* self, void* arg);
-void InitFrameCameraController(FrameCameraController* self, Camera* owner);
-void ActivateFrameCameraController(FrameCameraController* self, void* arg);
-void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
-void ActivateValueCameraController(ValueCameraController* self, void* target);
-void DeactivateValueCameraController(ValueCameraController* self, void* arg);
-void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
+void InitMountedCameraController(MountedCameraController* self, Camera* owner);
+void ActivateMountedCameraController(MountedCameraController* self, void* arg);
+void UpdateMountedCameraController(MountedCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
+void ActivateShotCameraController(ShotCameraController* self, CameraShot* shot);
+void DeactivateShotCameraController(ShotCameraController* self, void* arg);
+void UpdateShotCameraController(ShotCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 
 #include <placed_object.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 
-extern f32 g_cameraStartPitch;
+extern f32 g_targetCameraStartPitch;
 extern f32 g_targetCameraScreenOffsetY;
-extern f32 g_cameraTargetHeight;
-extern f32 g_cameraPitchMin;
-extern f32 g_cameraPitchMax;
-extern Vec4 g_cameraEyeOffset;
+extern f32 g_targetCameraAnchorHeight;
+extern f32 g_targetCameraPitchMin;
+extern f32 g_targetCameraPitchMax;
+extern Vec4 g_targetCameraEyeOffset;
 extern Vec4 g_binocucomEyeOffset;
-extern f32 g_cameraStickSpeedCurve[];
-extern RampProfile g_cameraZoomRampFar;
-extern RampProfile g_cameraZoomRampNear;
-extern RampProfile g_cameraZoomSpeedDecayRamp;
-extern RampProfile g_cameraZoomFractionRamp;
-extern RampProfileHead g_cameraTurnSpeedDecayRamp;
-extern f32 g_cameraAimPushSpeed;
+extern PaddedQuadratic g_targetCameraZoomStickCurve;
+extern RampProfile g_targetCameraZoomRamp;
+extern RampProfile g_targetCameraZoomOutRamp;
+extern RampProfile g_targetCameraZoomDecayRamp;
+extern RampProfile g_targetCameraFixedZoomRamp;
+extern RampProfileHead g_targetCameraTurnDecayRamp;
+extern f32 g_targetCameraAimStickSpeed;
 
 #endif

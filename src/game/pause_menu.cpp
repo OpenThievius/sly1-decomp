@@ -500,7 +500,7 @@ void UpdateLoadProgress(LoadProgress* self, s32 remaining)
             // The first count is the whole: the bar is drawn at half the full width per count.
             self->scale = remaining << 1;
             self->total = remaining;
-            SendDisplayResetPacket();
+            ClearBothFrameBuffers();
         } else if (self->current == remaining) {
             self->stalls++;
         } else {
@@ -1197,8 +1197,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             FadeRequest request;
             request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             request.key = &g_worldLoadRequest.current;
-            request.arrivalKeyA = OBJECT_ID_NONE;
-            request.arrivalKeyB = OBJECT_ID_NONE;
+            request.arrivalPointId = OBJECT_ID_NONE;
+            request.arrivalScopeId = OBJECT_ID_NONE;
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
@@ -1211,8 +1211,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
         FadeRequest request;
         request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         request.key = &g_worldLoadRequest.current;
-        request.arrivalKeyA = OBJECT_ID_NONE;
-        request.arrivalKeyB = OBJECT_ID_NONE;
+        request.arrivalPointId = OBJECT_ID_NONE;
+        request.arrivalScopeId = OBJECT_ID_NONE;
         request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &request, fadeStyle);
     } else {
@@ -1232,8 +1232,8 @@ void StartPauseMenuExitFade(void)
 #else
     request.key = &g_frontEndLevelKey;
 #endif
-    request.arrivalKeyA = OBJECT_ID_NONE;
-    request.arrivalKeyB = OBJECT_ID_NONE;
+    request.arrivalPointId = OBJECT_ID_NONE;
+    request.arrivalScopeId = OBJECT_ID_NONE;
     request.flags = WORLD_LOAD_FLAG_NEW_SESSION;
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_QUICK);
 }

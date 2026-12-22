@@ -121,8 +121,8 @@ struct StepSequence : PlacedObject {
     s32 stepIndex;          // the step being played
     s32 waitFlags;          // the conditions a step still waits for (StepWaitFlag)
     s32 waitKey;            // which button or condition the key wait is for (StepWaitKey)
-    CaptionSpeaker* leftSpeaker; // the caption speaker of the left arc (g_leftArcElement's target; a type 1 message)
-    CaptionSpeaker* rightSpeaker; // that of the right arc (g_rightArcElement's; a type 2 message)
+    CaptionSpeaker* leftSpeaker; // the caption speaker of the left arc (g_leftPortrait's target; a type 1 message)
+    CaptionSpeaker* rightSpeaker; // that of the right arc (g_rightPortrait's; a type 2 message)
     AnimationPlayer* animationPlayer; // the player StopAnimationPlayer ends (StartSequenceStep reads its animation);
                             // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // the time the timer wait ends

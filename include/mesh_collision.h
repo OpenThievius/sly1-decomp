@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A collision mesh's edge, face and the hit its edges give (CollisionMesh::edges, CollisionMesh::faces), as
-// the colliders, the ledge test and the range records read them.
+// the colliders, the ledge test and the projectors read them.
 #ifndef MESH_COLLISION_H
 #define MESH_COLLISION_H
 

@@ -19,7 +19,7 @@ struct LinkRecord;          // the 0xC0-byte record at linkRecord (attachment.h)
 struct AimAttachment;       // the aim attachment at aimAttachment (attachment.h)
 struct TiltValueAttachment; // the own-value attachment at ownValueAttachment (attachment.h)
 struct OwnerPointerAttachment; // the value-pointer attachment at keyedValueAttachment (attachment.h)
-struct RangeRecord;         // range_record.h
+struct TextureProjector;         // range_record.h
 struct SoundRecord;         // sound_record.h
 struct Animation;           // animation.h
 struct ObjectEvent;         // object_event.h
@@ -217,7 +217,7 @@ struct PlacedObject : BaseObject {
     s32 activationGroupCount;
     ObjectSet* activationGroups[PLACED_OBJECT_GROUP_CAPACITY]; // the groups it is in (RegisterObjectGroup)
     f32 fadeDistanceFar;    // the draw distance of an object that culls as a whole (scaled by the camera's
-                            // rangeScale, plus boundRadius): it fades out over the last 400 units; its
+                            // zoomedDistanceScale, plus boundRadius): it fades out over the last 400 units; its
                             // activation group runs while the camera is within it
     f32 fadeDistanceNear;   // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
@@ -257,7 +257,7 @@ struct PlacedObject : BaseObject {
     LinkRecord* linkRecord; // how it follows or constrains other objects; null for none
     s32 restFrames;         // a root's frames in a row with its whole tree at rest, up to 2 (UpdateWorld)
     PlacedObjectModel model;
-    RangeRecord* projector; // in World::rangeRecords; null for none
+    TextureProjector* projector; // throws its shadow or a light; null for none
     OutlinePulse* outlinePulse; // null for none
     f32 shadowRadiusScale;  // its drop shadow as a scale of the shadow cone, which is 100 units in radius and
     f32 shadowDepthScale;   // depth; no shadow at radius 0 (QueueObjectShadow)

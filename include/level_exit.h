@@ -45,8 +45,8 @@ struct LevelExit : PlacedObject {
     s32 finishesTimedRun;
     s32 state;              // LevelExitState, cleared by the load
     f32 stateStartTime;
-    s32 meshPointCount;     // the mesh tables ReadMeshTables reads: the points' count,
-    FaceTreePlane* meshPoints; // the planes (ReadMeshTables), which no code reads but through the links,
+    s32 meshPointCount;     // the mesh tables ReadVolumeTree reads: the points' count,
+    FaceTreePlane* meshPoints; // the planes (ReadVolumeTree), which no code reads but through the links,
     s32 meshLinkCount;      // and the links' count
     FaceTreeNode* faceTree; // and the links (the face tree UpdateLevelExit tests the player against)
     IdentityKey* levelEntry; // the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)

@@ -1505,7 +1505,7 @@ static inline void SendStripPacket(ModelPart* part, ModelStrip* strip, s32 index
 //     reaches the part (reuse the cached count); cached and dynamic when dynamic lights do;
 //     recollected when the cache is stale (stamped with the frame; collected when only dynamic
 //     lights were found). The collected lights are in lights[], the static ones first.
-//  3. Range records (collected when the part takes a kind of them and the object has no per-strip
+//  3. Projectors (collected when the part takes a kind of them and the object has no per-strip
 //     cache): the records in reach of the sphere are queued after each strip that passes the
 //     sphere test.
 //  4. Fast path: with a cache holding prebuilt chains (cache->chainQwc), unlit or cache-lit, an
@@ -1515,7 +1515,7 @@ static inline void SendStripPacket(ModelPart* part, ModelStrip* strip, s32 index
 //  5. Strips: each opens a packet with its bone matrices and skin words, then by its mesh's kind
 //     sends the strip's packets and, for kind 0, the lights per mode (refs to each light's data
 //     and microprogram starts with the lit-batch programs); kinds 1, 6-10 send the data only;
-//     kinds 4 and 5 are sent and then skip the range records.
+//     kinds 4 and 5 are sent and then skip the projectors.
 //  6. Outlines (skipped when the skin hides them or the alpha is <= 0): each opens a packet with
 //     its bones and skin, the outline color (the skin's, or the default color
 //     g_defaultOutlineColor) with its alpha scaled by the request's alpha, and refs the outline's
@@ -1525,7 +1525,7 @@ void DrawModelPart(ModelPartRequest* self)
 {
     PartHeaderBatch header;
     Light* lights[128];
-    RangeRecord* rangeRecords[16];
+    TextureProjector* projectors[16];
     GifAdWrite quad; // the strip's center in view space, then the outlines' color
     ModelPart* part = self->part;
     PlacedObject* owner = self->obj;
@@ -1545,10 +1545,10 @@ void DrawModelPart(ModelPartRequest* self)
     s32 lightCount = 0;
     // 2. The lighting mode and the lights.
     if (part->lit != 0) {
-        if (part->portraitArc) {
+        if (part->portraitWindow) {
             lightCount = 1;
             staticLightCount = 1;
-            lights[0] = part->portraitArc->light;
+            lights[0] = part->portraitWindow->light;
             header.center = self->pos;
             header.mode = LIGHTING_MODE_GROUPED;
             header.brightestTone = LIGHT_TONE_BRIGHT;
@@ -1587,11 +1587,11 @@ void DrawModelPart(ModelPartRequest* self)
         header.brightestTone = LIGHT_TONE_BRIGHT;
     }
 
-    // 3. The range records in reach, unless the object caches them per strip.
+    // 3. The projectors in reach, unless the object caches them per strip.
     s32 useCache = cache && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts;
-    s32 rangeRecordCount = 0;
-    if (!useCache && (part->flags & (MODEL_PART_RANGE_BLENDED | MODEL_PART_RANGE_BRIGHTENED))) {
-        CollectRangeRecordsInReach(g_currentWorld, &self->pos, ARRAY_COUNT(rangeRecords), &rangeRecordCount, rangeRecords, part->radius);
+    s32 projectorCount = 0;
+    if (!useCache && (part->flags & (MODEL_PART_RECEIVES_SHADOWS | MODEL_PART_RECEIVES_PROJECTED_LIGHT))) {
+        CollectTextureProjectorsInReach(g_currentWorld, &self->pos, ARRAY_COUNT(projectors), &projectorCount, projectors, part->radius);
     }
     header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;
@@ -1604,11 +1604,11 @@ void DrawModelPart(ModelPartRequest* self)
 
     // 4. The fast path: the header, then a call of the cached packet built for this VU1 buffer.
     if (cache && cache->chainQwc[0] != 0 && (header.mode == LIGHTING_MODE_UNLIT || header.mode == LIGHTING_MODE_CACHED)
-        && (useCache || rangeRecordCount == 0) && !(skin->outlineFlags & (MODEL_OUTLINE_HIDDEN | MODEL_OUTLINE_OWN_COLOR))) {
+        && (useCache || projectorCount == 0) && !(skin->outlineFlags & (MODEL_OUTLINE_HIDDEN | MODEL_OUTLINE_OWN_COLOR))) {
         if (useCache) {
             for (i = 0; i < part->nstrips; i++) {
                 MeshRangeCache* earlier = &cache->strips[i];
-                if (earlier->count != 0 && earlier->lastTime == g_gameClock.time) {
+                if (earlier->projectorCount != 0 && earlier->projectorTime == g_gameClock.time) {
                     goto slow;
                 }
             }
@@ -1739,30 +1739,30 @@ slow:
             continue;
         }
 
-        // The range records that reach the strip's sphere are queued after it.
+        // The projectors that reach the strip's sphere are queued after it.
         if (useCache) {
-            if (stripCache->lastTime == g_gameTime) {
-                rangeRecordCount = stripCache->count;
+            if (stripCache->projectorTime == g_gameTime) {
+                projectorCount = stripCache->projectorCount;
             } else {
-                rangeRecordCount = 0;
+                projectorCount = 0;
             }
         }
-        if (rangeRecordCount != 0) {
+        if (projectorCount != 0) {
             TransformByMatrixWithW(&header.m, &strip->pos, 1.0f, (Vec4*)&quad);
             stripRadius = strip->radius * part->radiusScale;
         }
-        for (j = 0; j < rangeRecordCount; j++) {
-            RangeRecord* record;
+        for (j = 0; j < projectorCount; j++) {
+            TextureProjector* record;
             if (useCache) {
-                record = stripCache->nodes[j];
+                record = stripCache->projectors[j];
             } else {
-                record = rangeRecords[j];
-                if (RangeRecordMatchesKinds(record, part->flags) == 0) {
+                record = projectors[j];
+                if (TextureProjectorAffectsPart(record, part->flags) == 0) {
                     continue;
                 }
             }
-            if (RangeRecordReachesSphere(record, &quad, stripRadius) != 0) {
-                QueueRangeRecordPacket(record);
+            if (TextureProjectorReachesSphere(record, &quad, stripRadius) != 0) {
+                QueueTextureProjectorPacket(record);
             }
         }
     }

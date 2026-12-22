@@ -1382,7 +1382,7 @@ weights and four z weights (2026-11-10, still a near miss):
 
 ### A Scalar's slot store after the load it would block (func_0014A8F8)
 
-Read from the `-dS -fsched-verbose-6` dumps of UpdateFrameCameraController (2026-11-08):
+Read from the `-dS -fsched-verbose-6` dumps of UpdateMountedCameraController (2026-11-08):
 
 - **The slot store waits for nothing once it follows the load.** `MulAddX(Vu0::Q(frame->worldPos),
   ..., Scalar(10.0f))` (or a named `Vec4 k` stored first) expands the Scalar's slot store

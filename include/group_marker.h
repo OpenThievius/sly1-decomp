@@ -17,7 +17,7 @@ enum DrawGroup {
                                     // clear, with projection constants of its own
     DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and in place of the color clear:
                                     // full-screen fills of mode SCREEN_FLASH_BACKGROUND
-    DRAW_GROUP_PORTRAIT = 2,        // a portrait arc's packets and the parts it shows (ARC_DRAW_GROUP)
+    DRAW_GROUP_PORTRAIT = 2,        // a portrait window's mask and the talking head in it
     DRAW_GROUP_SORTED_PARTS = 4,    // model parts of kind 4, farthest first
     DRAW_GROUP_SORTED_PARTS_LATE = 8, // model parts of kind 8, farthest first, after groups 5 to 7
     DRAW_GROUP_TRANSLUCENT = 13,    // fading model parts, the trail ribbons, the burn and shock

@@ -59,20 +59,20 @@ void ResetFlagTable(FlagTable* table)
     table->changed = 0;
     Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
     // The snapshot together with the two arrival keys after it
-    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalKeyA) + sizeof(table->checkpointArrivalKeyB));
+    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalPointId) + sizeof(table->checkpointArrivalScopeId));
     table->hasCheckpointArrival = 0;
-    table->checkpointArrivalKeyA = OBJECT_ID_NONE;
-    table->checkpointArrivalKeyB = OBJECT_ID_NONE;
+    table->checkpointArrivalPointId = OBJECT_ID_NONE;
+    table->checkpointArrivalScopeId = OBJECT_ID_NONE;
 }
 
 // Saves a copy of the live flags (clearing the changed mark) together with the two fade values
-// arrivalKeyA and arrivalKeyB, to be restored later by RestoreFlagTableSnapshot.
-void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalKeyA, s32 arrivalKeyB)
+// arrivalPointId and arrivalScopeId, to be restored later by RestoreFlagTableSnapshot.
+void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalPointId, s32 arrivalScopeId)
 {
     table->changed = 0;
     table->saved = table->live;
-    table->checkpointArrivalKeyA = arrivalKeyA;
-    table->checkpointArrivalKeyB = arrivalKeyB;
+    table->checkpointArrivalPointId = arrivalPointId;
+    table->checkpointArrivalScopeId = arrivalScopeId;
     table->hasCheckpointArrival = 1;
 }
 
@@ -84,12 +84,12 @@ void StartScreenFadeFromFlagTable(FlagTable* table)
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     request.key = &g_worldLoadRequest.current;
     if (table->hasCheckpointArrival != 0) {
-        request.arrivalKeyA = table->checkpointArrivalKeyA;
-        request.arrivalKeyB = table->checkpointArrivalKeyB;
+        request.arrivalPointId = table->checkpointArrivalPointId;
+        request.arrivalScopeId = table->checkpointArrivalScopeId;
         request.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
-        request.arrivalKeyA = OBJECT_ID_NONE;
-        request.arrivalKeyB = OBJECT_ID_NONE;
+        request.arrivalPointId = OBJECT_ID_NONE;
+        request.arrivalScopeId = OBJECT_ID_NONE;
         request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
     }
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_SLOW);
@@ -157,7 +157,7 @@ void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 {
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
-    ReadMeshTables(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
+    ReadVolumeTree(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
     ReadPropertyRecords(self, stream);
 }
 

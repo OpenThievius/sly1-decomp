@@ -51,7 +51,7 @@
 #include "unaligned_word.h"
 
 // CLASS_STEP_SEQUENCE's init method: sets up the placed object, sets its flag bit 32 (as
-// SetArcSpecialObject does for an arc's object [inference: what it means is not known]) and has
+// SetPortraitSpeakerBody does for an arc's object [inference: what it means is not known]) and has
 // neither a camera anchor nor a played-slot index yet.
 void InitStepSequence(StepSequence* self)
 {
@@ -178,10 +178,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         StopStreamVoice();
         TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, NULL);
         if (self->mode == SEQUENCE_MODE_CUTSCENE) {
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, NULL, NULL);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, NULL, NULL);
             ReleasePadSelectFlag(g_currentWorld);
         }
-        PopStackValue(&g_camera->targetController);
+        PopTargetCameraMode(&g_camera->targetController);
         if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer) {
             StopAnimationPlayer(self->animationPlayer);
         }
@@ -222,8 +222,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         self->stepIndex = -1;
         self->waitFlags = 0;
         if (self->mode == SEQUENCE_MODE_CUTSCENE) {
-            PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_CLOSE_UP);
-            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, NULL, NULL);
+            PushTargetCameraMode(&g_camera->targetController, TARGET_CAMERA_MODE_CLOSE_UP);
+            PushCameraController(g_camera, CAMERA_PRIORITY_TARGET, &g_camera->targetController, NULL, NULL);
             AcquirePadSelectFlag(g_currentWorld);
             SetBinocucomSubject(&g_binocucomScreen, NULL);
             if (self->dimsVolume != 0) {
@@ -231,7 +231,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
                 SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, SEQUENCE_DIMMED_VOLUME);
             }
         } else {
-            PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
+            PushTargetCameraMode(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
             if (self->mode == SEQUENCE_MODE_CONVERSATION) {
                 if (self->cameraAnchorId != OBJECT_ID_NONE) {
                     g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
@@ -244,10 +244,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Clear both portrait arcs.
-        SetArcTarget(&g_leftArcElement, NULL);
-        SetArcSpecialObject(&g_leftArcElement, NULL);
-        SetArcTarget(&g_rightArcElement, NULL);
-        SetArcSpecialObject(&g_rightArcElement, NULL);
+        SetPortraitSpeaker(&g_leftPortrait, NULL);
+        SetPortraitSpeakerBody(&g_leftPortrait, NULL);
+        SetPortraitSpeaker(&g_rightPortrait, NULL);
+        SetPortraitSpeakerBody(&g_rightPortrait, NULL);
         self->state = next;
         break;
     default:
@@ -279,7 +279,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     // Nothing while the base camera controller is on top; without Sly it may start.
     FillMemory(interact, 0, sizeof(interact));
     Controllable* host = GetActiveControllable();
-    if (IsTopCameraController(&g_camera->baseController)) {
+    if (IsTopCameraController(&g_camera->idleController)) {
         interact[1] = 0;
         interact[0] = 0;
     } else if (host) {
@@ -341,8 +341,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case SEQUENCE_STATE_CLOSING:
         // Idle once the captions are gone.
-        if (g_leftArcElement.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-            if (g_rightArcElement.mode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
+        if (g_leftPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            if (g_rightPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN) nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }
@@ -427,16 +427,16 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         }
         switch (msg->type) {
         case STEP_LEFT_SPEAKER:
-            SetArcTarget(&g_leftArcElement, speaker);
-            SetArcSpecialObject(&g_leftArcElement, partner);
+            SetPortraitSpeaker(&g_leftPortrait, speaker);
+            SetPortraitSpeakerBody(&g_leftPortrait, partner);
             self->leftSpeaker = speaker;
             if (speaker) {
                 self->waitFlags |= STEP_WAIT_LEFT_PORTRAIT;
             }
             break;
         case STEP_RIGHT_SPEAKER:
-            SetArcTarget(&g_rightArcElement, speaker);
-            SetArcSpecialObject(&g_rightArcElement, partner);
+            SetPortraitSpeaker(&g_rightPortrait, speaker);
+            SetPortraitSpeakerBody(&g_rightPortrait, partner);
             self->rightSpeaker = speaker;
             if (speaker) {
                 self->waitFlags |= STEP_WAIT_RIGHT_PORTRAIT;
@@ -448,12 +448,12 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         // The speaker's portrait comes to the front.
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             speaker = self->leftSpeaker;
-            SetArcFade(&g_leftArcElement, ARC_FADE_SPEAKING);
-            SetArcFade(&g_rightArcElement, ARC_FADE_DIMMED);
+            SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_SPEAKING);
+            SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_LISTENING);
         } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
             speaker = self->rightSpeaker;
-            SetArcFade(&g_rightArcElement, ARC_FADE_SPEAKING);
-            SetArcFade(&g_leftArcElement, ARC_FADE_DIMMED);
+            SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_SPEAKING);
+            SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_LISTENING);
         } else {
             speaker = NULL;
         }
@@ -578,12 +578,12 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (nextStep && nextStep->type == STEP_RIGHT_SPEAKER) {
             if (flags == STEP_WAIT_LEFT_PORTRAIT) return 0;
         }
-        if (g_leftArcElement.target == self->leftSpeaker && g_leftArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
+        if (g_leftPortrait.speaker == self->leftSpeaker && g_leftPortrait.phase == PORTRAIT_PHASE_OPEN) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
         if (nextStep && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
-        if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
+        if (g_rightPortrait.speaker == self->rightSpeaker && g_rightPortrait.phase == PORTRAIT_PHASE_OPEN) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
     }
     if (flags & STEP_WAIT_VOICE_PENDING) {
         if (!CheckStreamVoicePending()) flags &= ~(u32)STEP_WAIT_VOICE_PENDING;

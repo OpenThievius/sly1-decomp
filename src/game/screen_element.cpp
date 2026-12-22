@@ -2861,9 +2861,9 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
     if (priority == STATIC_INIT_DEFAULT_PRIORITY && initialize) {
         // the three arrays' element constructions, empty: by their lengths [inference] the two
         // portrait arcs' points (57, PAL's 69) and the item column's four items
-        for (s32 i = ARRAY_COUNT(g_leftArcElement.pts) - 1; i != -1; i--) {
+        for (s32 i = ARRAY_COUNT(g_leftPortrait.lines) - 1; i != -1; i--) {
         }
-        for (s32 i = ARRAY_COUNT(g_rightArcElement.pts) - 1; i != -1; i--) {
+        for (s32 i = ARRAY_COUNT(g_rightPortrait.lines) - 1; i != -1; i--) {
         }
         for (s32 i = ITEM_COLUMN_ITEM_COUNT - 1; i != -1; i--) {
         }

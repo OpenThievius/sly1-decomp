@@ -23,7 +23,7 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     Vec4 pos;               // the part's center in the world, as the queuers place it; DrawModelPart
                             // copies it into the part's header
     PlacedObject* obj;      // the object drawn; a collider with face references (Collider::faceStarts)
-                            // keeps the range records per strip (MeshRangeCache)
+                            // keeps the projectors per strip (MeshRangeCache)
     PlacedObjectModel* model;  // its model (PlacedObject::model)
     ModelPart* part;
     ModelPartState* state;  // the part's state, 0 for none

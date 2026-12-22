@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The display: the field and flip handling, the vertical-blank and GS interrupt handlers with their
-// semaphores, the GS packets sent and waited on, the screen fill and the fade to black.
+// The display: showing each frame in step with the television's fields, waiting for the vertical blank and for
+// the GS to finish drawing, clearing the screen and fading it to black.
 #include "common.h"
 #include "system.h"
 #include "packet_writer.h"
@@ -22,9 +22,7 @@
 #include "screen_to_gs.h"
 #include "kernel_calls.h"
 
-// The size of a screen-clear packet (FillScreenColor), in quadwords.
-#define SCREEN_CLEAR_PACKET_QWORDS 44
-// The width of each sprite of a screen clear: the GS fills narrow sprites faster [inference].
+// The screen is cleared in sprites as wide as a page of the GS's texture cache, which it fills fastest.
 #define SCREEN_CLEAR_STRIP_WIDTH 32
 // An XYZ2 value: x and y in the GS's 12.4 fixed point, depth 0.
 #define GS_XYZ2_POINT(x, y) ((u64)((x) << 4) | ((u64)((y) << 4) << 16))
@@ -35,8 +33,7 @@
 // The field the GS is showing now (CSR's FIELD bit, 1 odd).
 #define GS_SHOWN_FIELD() ((*(u32*)GS_REG_CSR >> GS_CSR_FIELD_SHIFT) & 1)
 
-// The video mode ResetGs sets, and the fields a second it shows (FadeScreenToBlack's steps):
-// interlaced NTSC at 59.999996 in US, PAL at 50.
+// The television's video mode and how many fields it shows a second.
 #ifdef VERSION_EU
 #define DISPLAY_VIDEO_MODE GS_VIDEO_MODE_PAL
 #define DISPLAY_FIELD_RATE 50.0f
@@ -49,16 +46,14 @@ u8 g_blackClearPacket[704] __attribute__((aligned(16)));
 u8 g_frameClearPacket[704] __attribute__((aligned(16)));
 u8 g_depthClearPacket[704] __attribute__((aligned(16)));
 
-// The file's globals: the word HandleVblankStart reads, then the display's double buffer
-// (gs_double_buffer.h), which FillDisplayDoubleBuffer fills, then the frame counter and modes.
-// Then the statics the display code shares with HandleVblankStart and HandleGsFinish.
-s32 g_displayFieldReload = 0xF;
-s32 g_displayFieldCountdown = 0;
+// How many frames are still drawn for the even field, once the render thread is late.
+s32 g_evenFieldCountdownStart = 15;
+s32 g_evenFieldCountdown = 0;
 DisplayDoubleBuffer g_displayDoubleBuffer __attribute__((aligned(16))) = { { { { 0 } } } };
 s32 g_displayFrameCounter = 0;
 s32 g_drawFieldParity = 0;
 s32 g_displayFieldParity = 0;
-s32 g_fieldOffsetMode = 0;
+s32 g_displayFieldMode = 0;
 
 static s32 g_vblankSemaphore;
 static s32 g_gsFinishSemaphore;
@@ -67,11 +62,8 @@ static s32 g_vblankWaiting;
 static s32 g_displayFlipBusy;
 static s32 g_displayFlipPending;
 
-// Runs at each vertical blank in the field-correcting modes (HandleVblankStart, and FlipDisplayFrame
-// after a flip). When the GS shows the other field than the frame was drawn for, read circuit 1
-// shows the frame one line shorter and one line lower (by its screen position on an odd field,
-// by its frame buffer line on an even one) over circuit 2, so interlaced output stays aligned;
-// otherwise PMODE is rewritten as the frame's record has it.
+// Shows the current frame in the field that is due. A frame drawn for the other field is blended with itself
+// moved by a line, so that a late frame does not shake the picture.
 void ApplyFieldDisplayOffset(void)
 {
     s32 buffer = g_displayFrameCounter & 1;
@@ -94,35 +86,30 @@ void ApplyFieldDisplayOffset(void)
     GS_PRIV->pmode = pmode;
 }
 
-// The vertical blank start handler: wakes a waiter of the next blank, then by the display's
-// mode puts the field offset or the next frame's display registers; then ends the handler.
+// Interrupt handler for the start of the vertical blank: wakes WaitForVblank and does what the
+// DisplayFieldMode asks.
 s32 HandleVblankStart(s32 cause)
 {
     if (g_vblankWaiting != 0) {
         g_vblankWaiting = 0;
         PostSemaphoreFromInterrupt(g_vblankSemaphore);
     }
-    switch (g_fieldOffsetMode) {
-    // Field offset: re-arm the countdown and shift the display by the field, unless a flip is
-    // under way
+    switch (g_displayFieldMode) {
     case DISPLAY_FIELD_MODE_REARM:
         if (g_displayFlipBusy == 0) {
-            g_displayFieldCountdown = g_displayFieldReload;
+            g_evenFieldCountdown = g_evenFieldCountdownStart;
             ApplyFieldDisplayOffset();
         }
         break;
-    // The same, without re-arming the countdown
     case DISPLAY_FIELD_MODE_CORRECT:
         if (g_displayFlipBusy == 0) {
             ApplyFieldDisplayOffset();
         }
         break;
-    // Flip here: show the next buffer now; ApplyPendingDisplayFlip finishes the flip
     case DISPLAY_FIELD_MODE_FLIP_IN_VBLANK: {
-        s32 frame = g_displayFrameCounter + 1;
         g_displayFlipPending = 1;
-        g_displayFrameCounter = frame;
-        WriteDisplayRegisters(&g_displayDoubleBuffer.display[frame & 1].words);
+        g_displayFrameCounter++;
+        WriteDisplayRegisters(&g_displayDoubleBuffer.display[g_displayFrameCounter & 1].words);
         break;
     }
     }
@@ -130,110 +117,80 @@ s32 HandleVblankStart(s32 cause)
     return 0;
 }
 
-// Waits for the next vertical blank: sets the wait flag and sleeps on the vertical-blank semaphore
-// until HandleVblankStart posts it.
-void SignalDisplaySync(void)
+// Sleeps until the next vertical blank.
+void WaitForVblank(void)
 {
     g_vblankWaiting = 1;
     AwaitSemaphore(g_vblankSemaphore);
 }
 
-// Shifts the next buffer's drawing by half a line on an odd draw field, then advances the frame
-// counter and shows the frame just drawn.
+// Shows the frame just drawn and sets the other buffer up to be drawn for the field g_drawFieldParity.
 static inline void FlipToNextDrawBuffer(void)
 {
-    DrawRegisterWrites* packet;
-    if (g_displayFrameCounter & 1) {
-        packet = &g_displayDoubleBuffer.draw0.writes;
-    } else {
-        packet = &g_displayDoubleBuffer.draw1;
-    }
+    DrawRegisterWrites* packet = (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes : &g_displayDoubleBuffer.draw1;
     SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncCache(0);
     g_displayFrameCounter++;
     FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
 }
 
-// Ends a frame: waits for the vertical blank, picks the next draw field parity (even for a few
-// frames after a reset, then opposite to the GS's current field), sets the field draw offset packet
-// of the next buffer, advances the frame counter and swaps the double buffer, correcting the shown
-// field in the field-correcting modes. Ends by waiting for the GS paths.
+// Shows the frame just drawn at the next vertical blank. The next one is drawn for the field after the one on
+// screen, or for the even field while the countdown runs.
 void FlipDisplayFrame(void)
 {
     g_displayFlipBusy = 1;
-    SignalDisplaySync();
-    // Choose the field the next frame is drawn for: even for a few frames after a reset, then
-    // the one the GS is not showing
+    WaitForVblank();
     g_displayFieldParity = g_drawFieldParity;
     g_displayFlipBusy = 0;
-    if (g_displayFieldCountdown > 0) {
+    if (g_evenFieldCountdown > 0) {
         g_drawFieldParity = 0;
-        g_displayFieldCountdown--;
+        g_evenFieldCountdown--;
     } else {
         u32 field = GS_SHOWN_FIELD();
         g_drawFieldParity = field == 0;
     }
     FlipToNextDrawBuffer();
-    if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_REARM || g_fieldOffsetMode == DISPLAY_FIELD_MODE_CORRECT) {
+    if (g_displayFieldMode == DISPLAY_FIELD_MODE_REARM || g_displayFieldMode == DISPLAY_FIELD_MODE_CORRECT) {
         ApplyFieldDisplayOffset();
     }
     WaitGsPaths(0, 0);
 }
 
-// Finishes a flip HandleVblankStart made (mode 3, set by the movie player and the frame loop):
-// sets the new draw buffer's field draw offset for the field the GS is not showing and sends its
-// drawing register packet. Also moves mode 3 to 2, so later blanks only correct the field.
+// Finishes a flip that HandleVblankStart made: turns the GS's drawing to the buffer that is no longer shown.
+// From here on the vertical blank only corrects the field.
 void ApplyPendingDisplayFlip(void)
 {
-    if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_FLIP_IN_VBLANK) {
-        g_fieldOffsetMode = DISPLAY_FIELD_MODE_CORRECT;
+    if (g_displayFieldMode == DISPLAY_FIELD_MODE_FLIP_IN_VBLANK) {
+        g_displayFieldMode = DISPLAY_FIELD_MODE_CORRECT;
     }
     if (g_displayFlipPending != 0) {
-        // The handler showed the next buffer: set its drawing up for the field the GS is not
-        // showing
         u32 field = GS_SHOWN_FIELD();
         g_displayFlipPending = 0;
         g_drawFieldParity = (field == 0);
-        DrawRegisterWrites* packet;
-        if (g_displayFrameCounter & 1) {
-            packet = &g_displayDoubleBuffer.draw1;
-        } else {
-            packet = &g_displayDoubleBuffer.draw0.writes;
-        }
+        DrawRegisterWrites* packet = (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes;
         SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncCache(0);
-        GifTag* drawEnv;
-        if (g_displayFrameCounter & 1) {
-            drawEnv = &g_displayDoubleBuffer.drawTag1;
-        } else {
-            drawEnv = &g_displayDoubleBuffer.drawTag0;
-        }
-        SendDrawRegisterWrites(drawEnv);
+        SendDrawRegisterWrites((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.drawTag1 : &g_displayDoubleBuffer.drawTag0);
     }
 }
 
-// Clears both frame buffers, waits for the vertical blank, resets the GS (interlaced
-// DISPLAY_VIDEO_MODE, field mode) and restarts the frame counting: field parity from the GS's
-// current field, countdown and mode cleared, the field draw offset set and the double buffer
-// swapped once (InitDisplay's last step).
+// Clears the screen, resets the GS and starts counting its fields from the one it shows.
 void ResetDisplayBuffers(void)
 {
     g_displayFlipBusy = 1;
-    SendDisplayResetPacket();
-    SignalDisplaySync();
+    ClearBothFrameBuffers();
+    WaitForVblank();
     g_displayFlipBusy = 0;
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
-    // Count fields again from the one the GS shows now, and show the cleared buffer
     u32 field = GS_SHOWN_FIELD();
-    g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
-    g_displayFieldCountdown = 0;
+    g_displayFieldMode = DISPLAY_FIELD_MODE_OFF;
+    g_evenFieldCountdown = 0;
     g_displayFieldParity = field;
     g_drawFieldParity = (field == 0);
     FlipToNextDrawBuffer();
 }
 
-// The GS interrupt handler: when SendGsPacketAndWait is waiting and the CSR shows FINISH, clears
-// the wait and posts its semaphore; then ends the handler.
+// Interrupt handler for the GS: wakes SendGsPacketAndWait once the GS has finished drawing.
 s32 HandleGsFinish(s32 cause)
 {
     if (g_gsFinishWaiting != 0 && (*(volatile u64*)GS_REG_CSR & GS_CSR_FINISH)) {
@@ -244,8 +201,7 @@ s32 HandleGsFinish(s32 cause)
     return -1;
 }
 
-// Sends a DMA chain that ends with a FINISH write and sleeps until the GS has drawn it: clears
-// FINISH, unmasks its interrupt, starts the chain, and waits on the semaphore HandleGsFinish posts.
+// Sends a DMA chain and sleeps until the GS has drawn it. The chain must end with a write to FINISH.
 void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 {
     g_gsFinishWaiting = 1;
@@ -257,11 +213,9 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
     AwaitSemaphore(g_gsFinishSemaphore);
 }
 
-// Builds in buffer a GIF packet that fills the screen with a color: the color, a depth test
-// that always passes (with alphaTest, an alpha test that never passes and so writes depth only),
-// a row of 32-pixel-wide sprites across the screen, then the depth test GREATER the game draws
-// with. The color is blended when its alpha is below 0x80.
-void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest)
+// Builds in buffer a GIF packet of SCREEN_CLEAR_PACKET_QWORDS that fills the screen with a color, blended when
+// its alpha is below 0x80, and clears the depth; with depthOnly it only clears the depth.
+void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
 {
     GifWriter packet;
 
@@ -269,7 +223,7 @@ void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest)
     BeginGifTag(&packet, (s8)color->a >= 0 ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_RGBAQ, (u64)color->r | ((u64)color->g << 8) | ((u64)color->b << 16) | ((u64)color->a << 24));
     AddGifRegisterWrite(&packet, GS_TEST_1,
-                        alphaTest != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+                        depthOnly != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
                                        : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     for (s32 x = 0; x < GS_FIELD_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
         AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTER - GS_FIELD_HEIGHT / 2));
@@ -280,15 +234,12 @@ void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest)
     EndGifPacket(&packet);
 }
 
-// Sets the display up once at start: resets the GS (interlaced, frame mode: each field shows every
-// line of a buffer), sets up a 640x224 double buffer (PAL's 640x256) of 32-bit pixels with a
-// 32-bit z buffer tested GREATER, prepares the three black screen-clear packets, creates the
-// vertical-blank and GS FINISH semaphores and hooks their interrupt handlers, initializes the mesh
-// queue and resets the display buffers.
-// GS memory, in 8 KB pages: the two frame buffers at pages 0 and 70 (PAL 0 and 80), the z buffer
-// at page 140 (PAL 160) up to 210 (PAL 240); the level's images from page 240 (block 0x1E00,
-// texture_upload.cpp) to the end, and the masked-image uploads from page 160 (block 0x1400) up to
-// the images, over the z buffer's pages.
+// Sets the display up when the game starts: two frame buffers of a field each and a depth buffer, all of 32
+// bits a pixel, and the interrupts that keep time with them.
+//
+// GS memory, in pages of 8 KB: the frame buffers are at 0 and 70 (PAL: 0 and 80) and the depth buffer at 140 to
+// 210 (PAL: 160 to 240). The level's images go from 240 to the end (texture_upload.cpp), and the masked images
+// from 160 to 240, over the depth buffer.
 void InitDisplay(void)
 {
     Rgba black;
@@ -296,28 +247,23 @@ void InitDisplay(void)
 
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
     FillDisplayDoubleBuffer(&g_displayDoubleBuffer, GS_PSMCT32, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, GS_ZTEST_GREATER, GS_PSMZ32, 0);
-    // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
-    // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
-    u8* pmode = (u8*)g_displayDoubleBuffer.display;
-    s32 end = (s32)g_displayDoubleBuffer.display + sizeof(g_displayDoubleBuffer.display);
-    do {
-        *(s32*)pmode &= ~GS_PMODE_EN1;
-        pmode[1] = 0x80;
-        *(s32*)pmode |= GS_PMODE_MMOD;
-        pmode += sizeof(DisplayRegisterSet);
-    } while ((s32)pmode < end);
-    // Three black screen-clear packets, the last with its alpha test on
+    // Show circuit 2 alone, and half of each when ApplyFieldDisplayOffset turns circuit 1 on
+    for (s32 i = 0; i < 2; i++) {
+        GsPmode* pmode = &g_displayDoubleBuffer.display[i].regs.pmode;
+        pmode->en1 = 0;
+        pmode->alp = 0x80;
+        pmode->mmod = 1;
+    }
     black.r = 0;
     black.g = 0;
     black.b = 0;
     black.a = 0x80;
     color = black;
-    FillScreenColor(g_frameClearPacket, &color, 0);
+    BuildScreenClearPacket(g_frameClearPacket, &color, 0);
     color = black;
-    FillScreenColor(g_blackClearPacket, &color, 0);
+    BuildScreenClearPacket(g_blackClearPacket, &color, 0);
     color = black;
-    FillScreenColor(g_depthClearPacket, &color, 1);
-    // The vertical blank and the GS's FINISH signal wake the waits of this file
+    BuildScreenClearPacket(g_depthClearPacket, &color, 1);
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
     AddInterruptHandler(INTC_CAUSE_VBLANK_START, (void (*)(void))HandleVblankStart, 0);
@@ -328,29 +274,19 @@ void InitDisplay(void)
     ResetDisplayBuffers();
 }
 
-// Draws a DMA chain into both frame buffers: for each, sends its drawing register packet and then the
-// chain, and waits on the GIF channel at the end.
+// Draws a DMA chain into both frame buffers.
 void SendPacketToBothBuffers(void* chain)
 {
-    s32 i = 0;
     SyncCache(0);
-    do {
-        GifTag* drawEnv;
-        if (((i + g_displayFrameCounter) & 1) != 0) {
-            drawEnv = &g_displayDoubleBuffer.drawTag0;
-        } else {
-            drawEnv = &g_displayDoubleBuffer.drawTag1;
-        }
-        SendDrawRegisterWrites(drawEnv);
-        i++;
+    for (s32 i = 0; i < 2; i++) {
+        SendDrawRegisterWrites(((i + g_displayFrameCounter) & 1) ? &g_displayDoubleBuffer.drawTag0 : &g_displayDoubleBuffer.drawTag1);
         StartDmaChain(g_gifChannel, chain);
-    } while (i < 2);
+    }
     WaitDmaChannel(g_gifChannel, DMA_WAIT_BLOCK, 0);
 }
 
-// Clears both frame buffers to black: a DMA chain that refers to the screen-clear packet
-// g_blackClearPacket, sent to both buffers (ResetDisplayBuffers calls it).
-void SendDisplayResetPacket(void)
+// Clears both frame buffers to black.
+void ClearBothFrameBuffers(void)
 {
     PacketWriter writer;
     Quad16 chain[2];
@@ -362,37 +298,26 @@ void SendDisplayResetPacket(void)
     SendPacketToBothBuffers(chain);
 }
 
-// Fades the screen to black over the given seconds, one step a field (DISPLAY_FIELD_RATE fields a
-// second): each step draws a black sprite over the screen whose alpha grows with the square of the
-// step's fraction (up to 255), waits for the GS and flips the display; it blocks until done. Turns
-// the field correction off first.
+// Fades the screen to black in the given seconds, a step each field, and returns when it is done.
 void FadeScreenToBlack(f32 seconds)
 {
     GifWriter writer;
     Quad16 packet[64];
-    s32 i = 0;
-
     s32 steps = (s32)(seconds * DISPLAY_FIELD_RATE);
-    SignalDisplaySync();
-    g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
-    // Each step draws a black sprite over the screen, more opaque each time, and shows it
-    if (steps > 0) {
-        do {
-            f32 fraction = ((f32)i + 1.0f) / (f32)steps;
-            f32 scaled = fraction * 255.0f;
-            s32 alpha = (s32)(fraction * scaled);
-            i++;
-            UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
-            BeginDmaTag(&writer);
-            // The sprite is taller than the screen, so it covers it whole
-            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &writer);
-            BeginGifTag(&writer, 0, 1, GIF_REG_AD);
-            AddGifRegisterWrite(&writer, GS_FINISH, 0);
-            EndGifPacket(&writer);
-            AddDmaEndTag(&writer);
-            DetachPacketBuffer(&writer, NULL, NULL);
-            SendGsPacketAndWait(g_gifChannel, packet);
-            FlipDisplayFrame();
-        } while (i < steps);
+    WaitForVblank();
+    g_displayFieldMode = DISPLAY_FIELD_MODE_OFF;
+    for (s32 i = 0; i < steps; i++) {
+        f32 fraction = ((f32)i + 1.0f) / (f32)steps;
+        s32 alpha = (s32)(fraction * (fraction * 255.0f));
+        UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
+        BeginDmaTag(&writer);
+        WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &writer);
+        BeginGifTag(&writer, 0, 1, GIF_REG_AD);
+        AddGifRegisterWrite(&writer, GS_FINISH, 0);
+        EndGifPacket(&writer);
+        AddDmaEndTag(&writer);
+        DetachPacketBuffer(&writer, NULL, NULL);
+        SendGsPacketAndWait(g_gifChannel, packet);
+        FlipDisplayFrame();
     }
 }

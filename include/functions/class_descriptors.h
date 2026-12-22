@@ -25,10 +25,10 @@
 #include <switched_collider.h>
 
 extern const CameraControllerVt g_cameraControllerBaseMethods;
-extern const CameraControllerVt g_cameraControllerMethods;
+extern const CameraControllerVt g_idleCameraControllerMethods;
 extern const CameraControllerVt g_targetCameraControllerMethods;
-extern const CameraControllerVt g_frameCameraControllerMethods;
-extern const CameraControllerVt g_valueCameraControllerMethods;
+extern const CameraControllerVt g_mountedCameraControllerMethods;
+extern const CameraControllerVt g_shotCameraControllerMethods;
 extern const CameraControllerVt g_followCameraControllerMethods;
 extern const ClassHead g_classRoot;
 extern const BaseObjectDescriptor g_objectClass;
@@ -152,7 +152,7 @@ extern const BaseObjectDescriptor g_groupMembersClass;
 extern const BaseObjectDescriptor g_recordMemberClass;
 extern const BaseObjectDescriptor g_holdingMemberClass;
 extern const PlacedObjectDescriptor g_objectGroupClass;
-extern const ScreenElementMethods g_arcElementMethods;
+extern const ScreenElementMethods g_portraitWindowMethods;
 extern const ScreenElementMethods g_binocucomScreenMethods;
 extern const PlacedObjectDescriptor g_stepSequenceClass;
 extern const BaseObjectDescriptor g_targetCurveClass;

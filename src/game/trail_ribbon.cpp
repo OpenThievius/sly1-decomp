@@ -116,8 +116,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
         // still makes a ribbon.
         if (self->edgeSpread > 0.0f) {
             f32 spread = self->edgeSpread;
-            Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(spread));
-            Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(-spread));
+            Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->up), Vu0::Scalar(spread));
+            Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->up), Vu0::Scalar(-spread));
         }
         // A sharp turn since the last point is filled in with points along the turn, so that the
         // ribbon curves; otherwise one point.
@@ -184,7 +184,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
         // The translucent group, drawn farthest first (SortRequestsIntoDrawGroups).
         request.group = DRAW_GROUP_TRANSLUCENT;
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
-        request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));
+        request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->forward)));
         // The transform block's outer fade is 1: DrawTrailRibbon scales each point's alpha by it.
         request.block.outerFade = 1.0f;
         request.trail = self;

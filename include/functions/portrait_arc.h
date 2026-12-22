@@ -9,33 +9,29 @@
 struct DeferredRequest;
 struct GifWriter;
 struct PlacedObject;
-struct PortraitArc;
+struct PortraitWindow;
 
-void InitArcPoints(PortraitArc* self, s32 kind);
-void CreateArcLight(PortraitArc* self);
-void GetArcVisibleRange(PortraitArc* self, s32* first, s32* last);
-void WriteArcOutlineVertices(PortraitArc* self, GifWriter* packet, s32 depth);
-void WriteArcPointVertices(PortraitArc* self, GifWriter* buf);
-void WriteArcTickVertices(PortraitArc* self, GifWriter* buf);
-void DrawArc(PortraitArc* self);
-void SetArcFade(PortraitArc* self, s32 fade);
-void ApplyArcTarget(PortraitArc* self);
-void SetArcPhase(PortraitArc* self, s32 phase);
-void SetArcMode(PortraitArc* self, s32 mode);
-void UpdateArc(PortraitArc* self);
-void QueueArcDraw(PortraitArc* self);
-void DrawArcOutlinePacket(DeferredRequest* request);
-void EndArcMaskPacket(DeferredRequest* request);
-void SetArcTarget(PortraitArc* self, void* target);
-void SetArcSpecialObject(PortraitArc* self, PlacedObject* special);
-void ResetArc(PortraitArc* self);
-void ConstructGrayColor(s32 initialize, u32 priority);
-void ConstructGrayColorAtStartup(void);
+void InitPortraitWindow(PortraitWindow* self, s32 kind);
+void CreatePortraitLight(PortraitWindow* self);
+void GetPortraitVisibleLines(PortraitWindow* self, s32* first, s32* last);
+void WritePortraitWindowShape(PortraitWindow* self, GifWriter* packet, s32 depth);
+void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet);
+void WritePortraitRim(PortraitWindow* self, GifWriter* packet);
+void DrawPortraitWindow(PortraitWindow* self);
+void SetPortraitSpeaking(PortraitWindow* self, s32 speaking);
+void ShowPortraitSpeaker(PortraitWindow* self);
+void SetPortraitPhase(PortraitWindow* self, s32 phase);
+void SetPortraitWindowMode(PortraitWindow* self, s32 mode);
+void UpdatePortraitWindow(PortraitWindow* self);
+void QueuePortraitDraw(PortraitWindow* self);
+void BeginPortraitMask(DeferredRequest* request);
+void EndPortraitMask(DeferredRequest* request);
+void SetPortraitSpeaker(PortraitWindow* self, void* speaker);
+void SetPortraitSpeakerBody(PortraitWindow* self, PlacedObject* body);
+void ResetPortraitWindow(PortraitWindow* self);
 
 #include <light.h>
-#include <shapes.h>
 
-extern Rgba g_arcGrayColor[2];
-extern LightFalloff g_arcLightRange;
+extern LightFalloff g_portraitLightRange;
 
 #endif

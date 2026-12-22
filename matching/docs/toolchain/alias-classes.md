@@ -874,7 +874,7 @@ other way.
   (MEM_IN_STRUCT_P): the next row's load then waits for r's store but not for the slot's
   (fixed_scalar_and_varying_struct_p), r's store has the extra dependent and goes first, and the
   slot's store fills the load's latency, as retail's rows 0 and 1 show. With b's rows by index
-  (u128, no flag) the earlier rows' two stores swap (7 lines). UpdateFrameCameraController
+  (u128, no flag) the earlier rows' two stores swap (7 lines). UpdateMountedCameraController
   (func_0014A8F8) matches with the same helper, so MulRotationIndexedSetRows is gone: one
   form for the three products.
 - **func_001721B0's 0.0 in $f12 was a missing argument.** OrientPlayerSpinPart (func_00172078)

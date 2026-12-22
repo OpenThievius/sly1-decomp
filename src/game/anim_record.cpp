@@ -429,7 +429,7 @@ void SwitchActiveImageMask(s32 mask)
         BuildAnimRecordGifPackets(mask);
         FlushMeshQueue();
         RebuildParticleTexturesInAreas(mask);
-        g_fieldOffsetMode = DISPLAY_FIELD_MODE_CORRECT;
+        g_displayFieldMode = DISPLAY_FIELD_MODE_CORRECT;
         g_activeImageMask = mask;
     }
 }

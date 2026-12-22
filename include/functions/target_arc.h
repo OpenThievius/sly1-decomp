@@ -9,28 +9,29 @@
 struct BaseObject;
 struct Character;
 struct Collider;
-struct PlacedObject;
 struct Player;
 struct TargetHit;
 struct Vec4;
 
-void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
+void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLaunchVelocity, Vec4* outEndPosition, Vec4* outEndVelocity);
 void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration);
-void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Collider** list, f32* out);
-f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Character** objects, TargetHit* out, f32* outTime);
-s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b);
+void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** list, f32* out);
+f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Character** guards, TargetHit* out, f32* outTime);
+s32 CompareLandingDistance(TargetHit* a, TargetHit* b);
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime);
-void RecordPlayerTargetMemo(Player* self);
+void RecordPlayerSafePlace(Player* self);
 
 #include <placed_object.h>
+#include <shapes.h>
+#include <value_range.h>
 
 extern Vec4 g_targetArcEndOffset;
 extern Vec4 g_hookArcEndOffset;
-extern f32 g_climbableArcBackOffset[];
+extern f32 g_climbableArcBackOffset;
 extern f32 g_targetArcDurations[];
-extern Vec4 g_hitRingOffsets[];
-extern f32 g_searchBoxMargin[];
-extern f32 g_landingCrowdCostCurve[];
-extern f32 g_landingCrowdCostRange[];
+extern Vec4 g_landingFootingOffsets[];
+extern Vec4 g_landingSearchMargin;
+extern PaddedQuadratic g_landingCrowdCostCurve;
+extern ValueRange g_landingCrowdCostRange;
 
 #endif

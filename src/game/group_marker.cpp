@@ -10,6 +10,7 @@
 #include "camera.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
+#include "gs_display.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
 #include "group_marker.h"
@@ -182,9 +183,6 @@ void UploadCameraOncePerFrame(void)
         WriteCameraMatricesPacket(g_camera);
     }
 }
-
-// The size of the two clear packets, in quadwords.
-#define SCREEN_CLEAR_PACKET_QWORDS 44
 
 // Clears the frame before the first group that needs it: color and depth, or depth only when the
 // background was drawn first and covers the color.

@@ -14,7 +14,7 @@ struct PlacedObject;
 struct SignalRepeater;
 
 void ResetFlagTable(FlagTable* table);
-void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalKeyA, s32 arrivalKeyB);
+void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalPointId, s32 arrivalScopeId);
 void StartScreenFadeFromFlagTable(FlagTable* table);
 void RestoreFlagTableSnapshot(FlagTable* table);
 s32 TakeFlagTableIndex(FlagTable* table);

@@ -27,7 +27,7 @@ struct TrailRing {
     s32 oldest;
     s32 next;
     f32 edgeAlphaScale;     // the alpha of a point's second edge, as a share of the first's (0.5 for the player)
-    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's rotationRow2
+    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's up
     s32 edgeCount;          // the edges in use (1 or 2)
     Vec4 edgeOffsets[2];   // the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
     union {

@@ -205,7 +205,7 @@ def read_animation_events(s, obj, ctx, timed=False):
             ev["range"] = (s.f32(), s.f32())
         elif kind in _EV_FADE:
             ev["id"] = s.s16()
-            ev["arrivalKeyA"] = s.s16()
+            ev["arrivalPointId"] = s.s16()
             ev["text"] = s.bytes(0x20)
         elif kind == _EV_LEVEL_EXIT:
             ev["arg"] = s.u8()

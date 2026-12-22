@@ -6,12 +6,12 @@
 
 #include "common.h"
 
-struct RangeRecord;
 struct ScaledTransform;
+struct TextureProjector;
 struct TextureRenderObject;
 
 void InitTextureRenderObject(TextureRenderObject* self);
-void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range);
+void BuildTexturePackets(TextureRenderObject* self, TextureProjector* range);
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix);
 
 #endif

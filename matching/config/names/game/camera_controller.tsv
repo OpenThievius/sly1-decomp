@@ -1,21 +1,21 @@
 symbol	name	evidence
-func_00149398	SetCameraControllerOwner	stores its argument in owner (+0x00) of a controller
-func_001493A0	IsTopCameraController	returns whether the owner's stack[0].ctl is itself
-func_001493B8	SetCameraControllerValue	stores its argument in a camera controller's word at +0x08 (ResetCamera calls it)
-func_001493C0	UpdateIdleCameraController	the every-frame slot (m04) of the base controller table g_cameraControllerMethods: does nothing
-func_001493C8	GetCameraControllerTargetPoint	returns a 16-byte point: from the target at 0x5C (ConvertPositionToWorld), else the controlled object's position at +0x140 with g_cameraTargetHeight added to z, else the point at +0x40 of the object g_camera holds
-func_00149458	GetTargetCameraControllerEyePoint	original assembly: writes a point that DeactivateTargetCameraController and UpdateTargetCameraController pass to PlaceCameraLookingAt with the target point (GetCameraControllerTargetPoint) after it
-func_00149508	StartCameraSounds	starts sound 0x71 into the camera's record at +0x48 and sound 0x70 into the one at +0x4C, and sets +0x44 to 1 (SetPlayerState calls it with g_camera)
-func_001495E8	PushStackValue	appends a value to the counted array at +0x38 (up to 4) of a controller
-func_00149610	PopStackValue	removes and returns the last value of the counted array, -1 when empty
-func_00149638	PeekStackValue	returns the last value of the counted array without removing it, -1 when empty
-func_00149660	InitTargetCameraController	set-up of the g_targetCameraControllerMethods controller: SetCameraControllerOwner, an empty value stack with 0 pushed (PushStackValue), the rate divisor 10 and the numbers 0.5 and -1
+func_00149398	SetCameraControllerOwner	stores its argument in a controller's owner (+0x04)
+func_001493A0	IsTopCameraController	returns whether the owner's controllers[0].controller is itself
+func_001493B8	SetIdleCameraControllerValue	stores its argument in the idle controller's word at +0x08, which nothing reads (ResetCamera calls it with 0)
+func_001493C0	UpdateIdleCameraController	the every-frame slot (m04) of the idle controller's table g_idleCameraControllerMethods: does nothing, so the camera stays where it is
+func_001493C8	GetTargetCameraAnchorPoint	returns a 16-byte point: the position of anchorObject at 0x5C (ConvertPositionToWorld), else the active switched collider's position at +0x140 with g_targetCameraAnchorHeight added to z, else the camera's own at +0x40
+func_00149458	GetTargetCameraEyePoint	the point GetTargetCameraAnchorPoint gives plus g_targetCameraEyeOffset (g_binocucomEyeOffset through the Binocucom) turned by the controller's yaw and pitch: 150 or 25 behind it along the view; UpdateTargetCameraController and DeactivateTargetCameraController put the camera there
+func_00149508	StartTargetCameraSounds	starts sound 0x71 into the target controller's zoomSound at +0x48, paused until UpdateTargetCameraController sees the zoom move, and sound 0x70 into ambientSound at +0x4C (SetPlayerState calls it as Sly raises the Binocucom)
+func_001495E8	PushTargetCameraMode	appends a TargetCameraMode to the counted array at +0x30 (up to 4); UpdateTargetCameraController switches on the last one
+func_00149610	PopTargetCameraMode	removes and returns the last mode of the counted array, -1 when empty
+func_00149638	GetTargetCameraMode	returns the last mode of the counted array without removing it, -1 when empty
+func_00149660	InitTargetCameraController	set-up of the target controller: its owner, mode TARGET_CAMERA_MODE_FREE_LOOK pushed, maxMagnification 10, frameFraction 0.5, framedRadius -1 and no framedObject
 func_001496C0	ActivateTargetCameraController	slot m00 of g_targetCameraControllerMethods (it has become the top): takes the camera's angles, its zoom (+0x1C8) and near distance (+0x1E4) to give back later, aims at the target point and sets the near distance to 49
-func_00149760	UpdateTargetCameraController	original assembly: the every-frame slot (m04) of g_targetCameraControllerMethods
+func_00149760	UpdateTargetCameraController	the every-frame slot (m04) of g_targetCameraControllerMethods: moves the zoom fraction by the mode (the right stick, a fit to framedObject, the Binocucom screen's targetZoom), then the yaw and pitch (the sticks, a turret's range, the screen's subject, a speaker's close-up), and places the camera with UpdateOrbitCameraPlacement
 func_0014A7B8	DeactivateTargetCameraController	slot m01 of g_targetCameraControllerMethods (it has stopped being the top): stops its two sound records, places the camera at the eye and target points and gives back the zoom and the near distance ActivateTargetCameraController kept
-func_0014A888	InitFrameCameraController	set-up of the g_frameCameraControllerMethods controller: SetCameraControllerOwner and the identity frame (g_identityMatrix) at +0x20
-func_0014A8D0	ActivateFrameCameraController	slot m00 of g_frameCameraControllerMethods: points the camera (SetCameraLookAnchor) at +0x370 of the target of the camera stack's first entry
-func_0014A8F8	UpdateFrameCameraController	original assembly: the every-frame slot (m04) of g_frameCameraControllerMethods
-func_0014AA90	ActivateValueCameraController	slot m00 of g_valueCameraControllerMethods: stores its argument in the controller's word at +0x08
-func_0014AA98	DeactivateValueCameraController	slot m01 of g_valueCameraControllerMethods: clears the controller's word at +0x08
-func_0014AAA0	UpdateValueCameraController	the every-frame slot (m04) of g_valueCameraControllerMethods: places the camera at the worldPos of the camera shot that pushed it (SetCameraPlacement) and aims it from the shot's anchor at its lookObject or lookPoint, or with neither along its forwardHint and upHint turned by its matrix
+func_0014A888	InitMountedCameraController	set-up of the mounted controller: its owner and the identity frame (g_identityMatrix) at +0x20
+func_0014A8D0	ActivateMountedCameraController	slot m00 of g_mountedCameraControllerMethods: moves the camera's orbit focus (MoveCameraOrbitFocus) to the previousPos (+0x370) of the target of the camera's first controller entry
+func_0014A8F8	UpdateMountedCameraController	the every-frame slot (m04) of g_mountedCameraControllerMethods: places the camera at the target's position plus mountOffset in its frame, looking along that frame turned by the controller's own; no code pushes the controller
+func_0014AA90	ActivateShotCameraController	slot m00 of g_shotCameraControllerMethods: keeps the CameraShot that pushed it at +0x08, which UpdateShotCameraController reads
+func_0014AA98	DeactivateShotCameraController	slot m01 of g_shotCameraControllerMethods: clears the shot at +0x08
+func_0014AAA0	UpdateShotCameraController	the every-frame slot (m04) of g_shotCameraControllerMethods: places the camera at the worldPos of the camera shot that pushed it (SetCameraPlacement) and aims it from the shot's anchor at its lookObject or lookPoint, or with neither along its forwardHint and upHint turned by its matrix

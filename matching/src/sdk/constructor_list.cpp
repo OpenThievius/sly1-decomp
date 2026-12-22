@@ -10,12 +10,12 @@
 
 extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_frameInfoObject3[], g_frameInfoObject4[], g_frameInfoObject5[];
 
-void ConstructGrayColorAtStartup();
 void ConstructScreenTextStylesAtStartup();
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
 extern "C" void ConstructBinocucomStaticsAtStartup();
 extern "C" void ConstructCameraStaticColorAtStartup();
+extern "C" void ConstructPortraitStaticColorAtStartup();
 extern "C" void ResetPacketWriters();
 extern "C" void ConstructDefaultOutlineColorAtStartup();
 extern "C" void ConstructBoxStylesAtStartup();
@@ -35,7 +35,7 @@ void* g_constructorList[26] = {
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultOutlineColorAtStartup, (void*)ConstructBoxStylesAtStartup,
     (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructControllableDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructSprintCaptionStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,
-    (void*)ConstructGrayColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
+    (void*)ConstructPortraitStaticColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, NULL,
     (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, NULL,
     (void*)6
 };

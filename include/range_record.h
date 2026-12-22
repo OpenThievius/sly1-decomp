@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x2E0-byte record a placed object keeps at PlacedObject::projector (placed_object.h):
-// EnsureProjector takes it from the world's pool World::rangeRecordPool (PopZeroedFreeSlot), sets
-// it up with InitRangeRecord and puts it in World::rangeRecords.
+// A texture projector: throws an image from a placed object onto the model parts in front of it. Sly's
+// drop shadow is one (a shadow image, straight down, smaller the higher he is), and a few levels hang
+// one on a placed object to throw a patterned light. EnsureProjector takes one from
+// World::projectorPool for PlacedObject::projector, and World::projectors lists those in use.
 //
-// The size is the pool's: InitWorldPools sets rangeRecordPool up with InitSlotPool(pool, 0x2E0, 0x20).
-// Its readers are StartPlacedObject (PlacedObject's start method), SetProjectorTextureObjectId,
-// BuildTexturePackets and the functions
-// PrepareRangeRecord..ScaleRangeRecordByAngle of src/game/range_record.cpp.
+// It covers a slab of space along its direction, from nearDistance to farDistance, a square of
+// nearHalfWidth to each side at the near end and farHalfWidth at the far end.
 #ifndef RANGE_RECORD_H
 #define RANGE_RECORD_H
 
@@ -17,33 +16,30 @@ struct TextureRenderObject; // texture_render_object.h
 struct AnimRecord;
 struct FrameTarget;
 
-// The quadwords a range record's packet is built in (RangeRecord::packetBlock).
-#define RANGE_RECORD_PACKET_CAPACITY 32
+// The quadwords a projector's draw packet is built in (TextureProjector::packet).
+#define PROJECTOR_PACKET_CAPACITY 32
 
-struct RangeRecord {
-    AnimRecord* image;       // what FindAnimRecord finds for a key (LinkRangeRecord; 0x2C when -1); PrepareRangeRecord reads its maskC
-    f32 nearHalfWidth;          // the slab's half-width at nearDistance (ScaleRangeRecordByAngle: tan(angle / 2) nearDistance); -1 at set-up (InitRangeRecord); HasRangeRecordRanges tests it, StoreRangeRecordNear sets it
-    f32 farHalfWidth;           // its half-width at farDistance; -1 at set-up; StoreRangeRecordNear copies nearHalfWidth into it while negative, StoreRangeRecordFar sets it
-    Vec4 origin;            // the point the range is measured from (UpdateRangeRecordBounds)
-    Vec4 direction;         // the direction it is measured along: g_unitZVector scaled by -1
-                            // (InitRangeRecord); the x axis of the packet's basis
-    Vec4 up;            // g_unitYVector (InitRangeRecord), StoreRangeRecordVector sets it: the z hint
-                            // of the packet's basis (BuildBasisFromXAndZHint)
-    f32 nearDistance;      // 100 at set-up; StoreRangeRecordInner, ScaleRangeRecordByAngle
-    f32 farDistance;      // 400 at set-up; StoreRangeRecordOuter, ScaleRangeRecordByAngle
-    Vec4 boundsCenter;      // the center of the sphere UpdateRangeRecordBounds puts around the slab, on its axis
-    f32 boundsRadius;       // that sphere's radius: half the slab's length for equal ranges, else the center's distance to the outer rim
-    Mat4A viewProjection;   // the matrix BuildRangeRecordPacket builds and copies into the packet
-    s32 textureObjectId;    // -1 at set-up; StartPlacedObject, SetProjectorTextureObjectId
-    TextureRenderObject* textureObject; // StartPlacedObject
-    RangeRecord* next;      // in World::rangeRecords (CollectRangeRecordsInReach walks it)
+struct TextureProjector {
+    AnimRecord* image;      // the image it throws: a shadow or a light (its kind)
+    f32 nearHalfWidth;      // negative while unset
+    f32 farHalfWidth;       // negative while unset
+    Vec4 origin;            // the object's position
+    Vec4 direction;         // down, or for a light the object's own down axis
+    Vec4 up;                // which way the image's top points
+    f32 nearDistance;       // from origin, along direction
+    f32 farDistance;
+    Vec4 boundsCenter;      // a sphere around the slab, centered on its axis
+    f32 boundsRadius;
+    Mat4A viewProjection;   // from the world to the image's texture coordinates
+    s32 textureObjectId;    // the object textureObject is found by when its owner starts, or OBJECT_ID_NONE
+    TextureRenderObject* textureObject; // draws its model into the image, or 0 for the image as it is
+    TextureProjector* next; // in World::projectors
     u8 reserved[4];
-    s32 packetQuads;        // the quadwords of the built packet (BuildRangeRecordPacket); 0 when it must be
-                            // built again (InvalidateRangeRecordPacket, whenever a value above changes)
-    Quad16 packetBlock[RANGE_RECORD_PACKET_CAPACITY]; // the quadwords the record's packet is built in (BuildRangeRecordPacket)
-    FrameTarget* meshQueueEntry;    // its entry of g_meshQueueEntries (PrepareRangeRecord)
+    s32 packetQuadwords;    // the size of packet; 0 while it has to be built again
+    Quad16 packet[PROJECTOR_PACKET_CAPACITY]; // the draw packet, sent by reference
+    FrameTarget* meshQueueEntry; // copies the image's current frame into packet, for an image drawn in some areas only
 };
 
-typedef char check_RangeRecord[sizeof(RangeRecord) == 0x2E0 ? 1 : -1];
+typedef char check_TextureProjector[sizeof(TextureProjector) == 0x2E0 ? 1 : -1];
 
 #endif

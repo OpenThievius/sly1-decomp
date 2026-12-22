@@ -36,7 +36,7 @@ enum LightingMode {
     LIGHTING_MODE_RECOLLECTED = 3,          // the cache is stale: collected again, with the static lights' colors
                                             // captured into it
     LIGHTING_MODE_GROUPED = 4,              // collected for the sphere and applied to four normals at a time (a
-                                            // skinned part, a portrait arc's speaker, a vertex batch)
+                                            // skinned part, a portrait window's speaker, a vertex batch)
 };
 
 #define VERTEX_BATCH_LIGHT_CAPACITY 16

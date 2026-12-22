@@ -33,7 +33,7 @@ struct TargetPoint : PointObject {
     s32 sneakUsesCameraZone; // whether one does: target or, without it, his own zone orbiting the point
     s32 revealsPlayer;      // agents see him there from either side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // how far above it he may be to land on it
-    s32 skipsTargetMemo;    // not recorded among the places he has stood (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;    // not recorded among the places he has stood (RecordPlayerSafePlace)
 };
 
 // CLASS_LEAP_TARGET_POINT: a point Sly leaps to when he passes near it in the air
@@ -50,7 +50,7 @@ struct LeapTargetPoint : PointObject {
 struct SpirePoint : PointObject {
     PointObjectLink link;   // in World::spirePoints
     f32 maxHeightAbove;     // how far above it he may be to land on it
-    s32 skipsTargetMemo;    // not recorded among the places he has stood (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;    // not recorded among the places he has stood (RecordPlayerSafePlace)
 };
 
 // CLASS_BINOCUCOM_LABEL: a text the Binocucom shows at a point, with Bentley's Computer Hacking reward

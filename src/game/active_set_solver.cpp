@@ -67,7 +67,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     request.block = self->block;
     request.obj = object;
     request.model = &object->model;
-    Mat4A product = MultiplyMatrices(g_unitSquareToClipMatrix, object->drawRange->viewProjection);
+    Mat4A product = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
     matrix = product;
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);

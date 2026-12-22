@@ -155,8 +155,8 @@ struct World : BaseObject {
     FreeListPool delayedMessagePool; // DelayedMessage
     ObjectList delayedMessages;
     ObjectList lights;      // UploadLightVolumes sorts them each frame
-    FreeListPool rangeRecordPool; // RangeRecord
-    ObjectList rangeRecords;
+    FreeListPool projectorPool; // TextureProjector
+    ObjectList projectors;
     FreeListPool touchNodePool; // TouchedObjectLink
     FreeListPool objectFadePool; // ObjectFade
     ObjectList worldClockFades; // the nodes of objects on the world clock

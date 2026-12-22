@@ -79,6 +79,7 @@ enum GifTagFormat {
 
 // PRIM: the primitive type, ORed with its flags.
 enum GsPrimType {
+    GS_PRIM_POINT = 0,
     GS_PRIM_LINE = 1,
     GS_PRIM_TRIANGLE = 3,
     GS_PRIM_TRIANGLE_STRIP = 4,

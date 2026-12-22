@@ -127,7 +127,7 @@
 #define ALL_VISIBILITY_BITS 0x0FFFFFFF
 #define OUTLINE_ALPHA_FULL 0x80             // a pulsing outline's alpha: 1.0 to the GS
 
-RangeRecord g_defaultProjector;
+TextureProjector g_defaultProjector;
 
 SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.015f, 0.0f } };
 SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.0025f, 0.0f } };
@@ -558,10 +558,10 @@ void RegisterPlacedObject(PlacedObject* self)
         self->descriptor()->setSpin(self, &spin);
     }
     if (self->flags & PLACED_FLAG_CAMERA_TRACKED) {
-        AddCameraObject(g_camera, self);
+        AddCameraTrackedObject(g_camera, self);
     }
     if (self->projector) {
-        AppendToList(&self->world->rangeRecords, self->projector);
+        AppendToList(&self->world->projectors, self->projector);
     }
     if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
@@ -609,10 +609,10 @@ void UnregisterPlacedObject(PlacedObject* self)
         }
     }
     if (self->flags & PLACED_FLAG_CAMERA_TRACKED) {
-        RemoveCameraObject(g_camera, self);
+        RemoveCameraTrackedObject(g_camera, self);
     }
     if (self->projector) {
-        RemoveFromList(&self->world->rangeRecords, self->projector);
+        RemoveFromList(&self->world->projectors, self->projector);
     }
     if ((self->flags & PLACED_FLAG_FROZEN) && self->desc->setFrozen) {
         self->desc->setFrozen(self, 0);
@@ -768,9 +768,9 @@ void StartPlacedObject(PlacedObject* self)
     }
     StartAttachments(&self->model, self);
     if (self->projector) {
-        if (!HasRangeRecordRanges(self->projector)) {
-            StoreRangeRecordNear(self->projector, self->boundRadius);
-            StoreRangeRecordFar(self->projector, self->boundRadius * 0.5f);
+        if (!HasTextureProjectorSize(self->projector)) {
+            SetTextureProjectorNearHalfWidth(self->projector, self->boundRadius);
+            SetTextureProjectorFarHalfWidth(self->projector, self->boundRadius * 0.5f);
         }
         if (self->projector->textureObjectId != OBJECT_ID_NONE) {
             self->projector->textureObject = (TextureRenderObject*)FindNearestObjectById(self->world, self->projector->textureObjectId,
@@ -779,7 +779,7 @@ void StartPlacedObject(PlacedObject* self)
                 BuildTexturePackets(self->projector->textureObject, self->projector);
             }
         }
-        PrepareRangeRecord(self->projector);
+        PrepareTextureProjector(self->projector);
     }
     // Its sound, unless it has none (id -1)
     if (self->soundRecord) {
@@ -908,7 +908,7 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
     UpdateAttachments(&self->model, self, dt);
     if (self->projector) {
-        UpdateRangeRecord(self->projector, dt);
+        UpdateTextureProjector(self->projector, dt);
     }
     if (self->outlinePulse) {
         UpdateOutlinePulse(self, dt);
@@ -1005,13 +1005,13 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         }
     }
     if (self->projector) {
-        SetRangeRecordPosition(self->projector, &self->worldPos);
+        SetTextureProjectorPosition(self->projector, &self->worldPos);
         // One that throws a light turns with the object: it points down the object's own z axis
         if (self->projector->image && self->projector->image->kind == ANIM_RECORD_BRIGHTENED) {
             Vec4 dir;
             Vu0::Q(dir) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-1.0f));
-            SetRangeRecordDirection(self->projector, &dir);
-            StoreRangeRecordVector(self->projector, &self->worldRot.r[1]);
+            SetTextureProjectorDirection(self->projector, &dir);
+            SetTextureProjectorUp(self->projector, &self->worldRot.r[1]);
         }
     }
     for (BaseObject* child = (BaseObject*)self->children.head; child; child = child->next) {
@@ -1445,7 +1445,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
                 facingAxis = Vu0::DivX(facingAxis, len);
             }
             Vu0::Set(axis, facingAxis);
-            f32 facing = fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
+            f32 facing = fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->forward))));
             request.block.outerFade *= ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
@@ -1578,19 +1578,19 @@ void UpdateOutlinePulse(PlacedObject* self, f32 dt)
     SetObjectTreeOutlineColor(self, color.word);
 }
 
-// Hands every model part of the object and of its placed children to the portrait arc that shows
-// it: they are drawn in the portrait group and lit by the arc's light.
-void SetObjectTreePortraitArc(PlacedObject* self, PortraitArc* arc)
+// Hands every model part of the object and of its placed children to the portrait window that shows
+// it: they are drawn in the portrait group and lit by the window's light.
+void SetObjectTreePortraitWindow(PlacedObject* self, PortraitWindow* window)
 {
     ListFrame frame;
     for (s32 i = 0; i < self->model.count; i++) {
         ModelPart* part = &self->model.parts[i];
         part->kind = DRAW_GROUP_PORTRAIT;
-        part->portraitArc = arc;
+        part->portraitWindow = window;
     }
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            SetObjectTreePortraitArc(child, arc);
+            SetObjectTreePortraitWindow(child, window);
         }
     }
 }
@@ -1647,7 +1647,7 @@ void BuildCameraFacingMatrix(PlacedObject* object, Camera* cam, s32 facing, cons
     Mat4A offset;
     Vec4 scratch;
     Vu0::Set(scratch, Vu0::FromFloat(-1.0f));
-    Vu0::Q(back) = Vu0::MulX(Vu0::Q(cam->rotation), Vu0::Vec::Of(scratch).q);
+    Vu0::Q(back) = Vu0::MulX(Vu0::Q(cam->forward), Vu0::Vec::Of(scratch).q);
     BuildShortestArcRotation((const Vec4*)matrix, &back, &rot);
     offset = *matrix;
     offset.m[3][0] -= pos->x;
@@ -1656,7 +1656,7 @@ void BuildCameraFacingMatrix(PlacedObject* object, Camera* cam, s32 facing, cons
     BuildMatrixFromRotationAndTranslation(&g_zeroVector, &rot, &turn);
     *matrix = MultiplyMatrices(turn, offset);
     Vu0::Q(scratch) = Vu0::Sub(Vu0::Q(matrix->m[2]), Vu0::MulX(Vu0::Q(back), Vu0::Dot(Vu0::Q(matrix->m[2]), Vu0::Q(back))));
-    BuildShortestArcRotation(&scratch, &cam->rotationRow2, &rot);
+    BuildShortestArcRotation(&scratch, &cam->up, &rot);
     BuildMatrixFromRotationAndTranslation(pos, &rot, &turn);
     *matrix = MultiplyMatrices(turn, *matrix);
 }
@@ -1721,11 +1721,11 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         InsertAttachment(self, self->ownValueAttachment);
     }
     if (src->projector) {
-        RangeRecord* projector = (RangeRecord*)TakePoolSlot(&self->world->rangeRecordPool);
-        CopyMemory(projector, src->projector, sizeof(RangeRecord));
+        TextureProjector* projector = (TextureProjector*)TakePoolSlot(&self->world->projectorPool);
+        CopyMemory(projector, src->projector, sizeof(TextureProjector));
         ClearListLinks((ListLink*)&projector->next);
         self->projector = projector;
-        AppendToList(&self->world->rangeRecords, projector);
+        AppendToList(&self->world->projectors, projector);
     }
     if (src->soundRecord) {
         self->soundRecord = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), src->soundRecord);
@@ -1734,7 +1734,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         self->outlinePulse = (OutlinePulse*)CopyToFrontMemory(sizeof(OutlinePulse), src->outlinePulse);
     }
     if ((self->flags & PLACED_FLAG_CAMERA_TRACKED) && IsObjectAttached(self)) {
-        AddCameraObject(g_camera, self);
+        AddCameraTrackedObject(g_camera, self);
     }
     // Springs other than the defaults are its own too
     if (self->positionSpring != &g_defaultPositionSpring) {
@@ -2555,12 +2555,12 @@ void GetObjectShadowDepth(PlacedObject* self, f32* out)
 }
 
 // The object's projector, made if it has none.
-RangeRecord* EnsureProjector(PlacedObject* self)
+TextureProjector* EnsureProjector(PlacedObject* self)
 {
     if (!self->projector) {
-        self->projector = (RangeRecord*)PopZeroedFreeSlot(&self->world->rangeRecordPool);
-        InitRangeRecord(self->projector);
-        AppendToList(&self->world->rangeRecords, self->projector);
+        self->projector = (TextureProjector*)PopZeroedFreeSlot(&self->world->projectorPool);
+        InitTextureProjector(self->projector);
+        AppendToList(&self->world->projectors, self->projector);
     }
     return self->projector;
 }
@@ -2571,8 +2571,8 @@ void SetProjectorPresent(PlacedObject* self, s32 present)
     if (present) {
         EnsureProjector(self);
     } else if (self->projector) {
-        RemoveFromList(&self->world->rangeRecords, self->projector);
-        AppendToList(&g_deferredReleaseListC, self->projector);
+        RemoveFromList(&self->world->projectors, self->projector);
+        AppendToList(&g_releasedProjectors, self->projector);
         self->projector = NULL;
     }
 }
@@ -2580,43 +2580,43 @@ void SetProjectorPresent(PlacedObject* self, s32 present)
 // Sets the image the object's projector casts, by its key.
 void SetProjectorImage(PlacedObject* self, s32 key)
 {
-    LinkRangeRecord(EnsureProjector(self), key);
+    SetTextureProjectorImage(EnsureProjector(self), key);
 }
 
 // Sets the projector's half-width at its near distance.
 void SetProjectorNearHalfWidth(PlacedObject* self, f32 halfWidth)
 {
-    StoreRangeRecordNear(EnsureProjector(self), halfWidth);
+    SetTextureProjectorNearHalfWidth(EnsureProjector(self), halfWidth);
 }
 
 // Sets the projector's half-width at its far distance.
 void SetProjectorFarHalfWidth(PlacedObject* self, f32 halfWidth)
 {
-    StoreRangeRecordFar(EnsureProjector(self), halfWidth);
+    SetTextureProjectorFarHalfWidth(EnsureProjector(self), halfWidth);
 }
 
 // Sets the distance the projection starts at.
 void SetProjectorNearDistance(PlacedObject* self, f32 distance)
 {
-    StoreRangeRecordInner(EnsureProjector(self), distance);
+    SetTextureProjectorNearDistance(EnsureProjector(self), distance);
 }
 
 // Sets the distance the projection ends at.
 void SetProjectorFarDistance(PlacedObject* self, f32 distance)
 {
-    StoreRangeRecordOuter(EnsureProjector(self), distance);
+    SetTextureProjectorFarDistance(EnsureProjector(self), distance);
 }
 
 // Sets the projector's half-widths from the full angle of its cone, in degrees.
 void SetProjectorAngle(PlacedObject* self, f32 degrees)
 {
-    ScaleRangeRecordByAngle(EnsureProjector(self), degrees);
+    SetTextureProjectorAngle(EnsureProjector(self), degrees);
 }
 
 // Sets the direction the top of the projected image faces.
 void SetProjectorUp(PlacedObject* self, Vec4* up)
 {
-    StoreRangeRecordVector(EnsureProjector(self), up);
+    SetTextureProjectorUp(EnsureProjector(self), up);
 }
 
 // Sets the id of the object whose rendered texture is projected.
@@ -2626,12 +2626,12 @@ void SetProjectorTextureObjectId(PlacedObject* self, s32 textureObjectId)
 }
 
 // The object's projector, or one with the default values when it has none.
-RangeRecord* GetProjector(PlacedObject* self)
+TextureProjector* GetProjector(PlacedObject* self)
 {
     if (self->projector) {
         return self->projector;
     }
-    InitRangeRecord(&g_defaultProjector);
+    InitTextureProjector(&g_defaultProjector);
     return &g_defaultProjector;
 }
 
@@ -2678,7 +2678,7 @@ void GetProjectorFarDistance(PlacedObject* self, f32* out)
 // The full angle of the projector's cone, in degrees.
 void GetProjectorAngle(PlacedObject* self, f32* out)
 {
-    RangeRecord* projector = GetProjector(self);
+    TextureProjector* projector = GetProjector(self);
     *out = 2.0f * (ArctangentOfRatio(projector->nearHalfWidth / projector->nearDistance, 1.0f) * DEGREES_PER_RADIAN);
 }
 
@@ -3678,9 +3678,9 @@ void SetObjectCameraTracked(PlacedObject* self, s32 tracked)
         return;
     }
     if (tracked) {
-        AddCameraObject(g_camera, self);
+        AddCameraTrackedObject(g_camera, self);
     } else {
-        RemoveCameraObject(g_camera, self);
+        RemoveCameraTrackedObject(g_camera, self);
     }
 }
 
@@ -3985,8 +3985,8 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
             // A level load: the fade request to the arrival key, then the level's key
             event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            event->secondArg.fade->arrivalKeyA = ReadStreamS16(stream);
-            event->secondArg.fade->arrivalKeyB = OBJECT_ID_NONE;
+            event->secondArg.fade->arrivalPointId = ReadStreamS16(stream);
+            event->secondArg.fade->arrivalScopeId = OBJECT_ID_NONE;
             event->secondArg.fade->flags = 0;
             event->secondArg.fade->key = (IdentityKey*)AllocateZeroedFrontMemory(sizeof(IdentityKey));
             ReadStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);

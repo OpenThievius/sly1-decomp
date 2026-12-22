@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: CC0-1.0
 ;
 ; The group program, part B (docs/VU_MICROCODE.md, "The group program"): the finishing programs
-; that send a draw's GIF packets, the range record's program, and the clipper they share.
+; that send a draw's GIF packets, the projector's program, and the clipper they share.
 ; A fragment of the vu1_group image: src/vu/section.vsm includes it after group_main.vsm,
 ; whose Mat4Product it calls. GUARD_BAND_Y is defined by section.vsm per version.
 ;
@@ -26,7 +26,7 @@
 ; Left for later programs: vf2 holds what later programs expect there, since they
 ; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (four-pass), the
 ; projection offset and fog (B_ClipSetup's vf16) once a triangle was clipped, the outline's
-; count or tag (B_FillOutline), or the slab's first row (g_rangeRecordProgram).
+; count or tag (B_FillOutline), or the slab's first row (g_textureProjectorProgram).
 ; g_litBatchThirdProgram reads vf14.xy before writing it, so vf14 is
 ; what the last clipped triangle left there: its last screen edge from vertex 0 when culling is
 ; on (B_CullBackface), else the plane terms of the last vertex B_ClipPlane tested (x: its
@@ -180,7 +180,7 @@ B_fourPassEnd:
         nop                             | nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_rangeRecordProgram: a range record's slab over the linked mesh. Its view-projection
+; g_textureProjectorProgram: a projector's slab over the linked mesh. Its view-projection
 ; (TOP+0x16..0x19) is first taken through the camera's inverse (8..0xB) in place; each vertex
 ; is then taken back from the screen to world space and through it, giving its STQ: the depth
 ; is clamped to the slab (TOP+0x1B.x, y) by moving s, t and q half the distance it is
@@ -188,7 +188,7 @@ B_fourPassEnd:
 ; record's (TOP+0x1A). The packet at TOP+0x1C, then the vertices are kicked, then the strip's
 ; flagged triangles are clipped, as lit vertices when the stride is not 3.
 ; ---------------------------------------------------------------------------------------------
-g_rangeRecordProgram:
+g_textureProjectorProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi2, vi0, 8          ; the camera's inverse
         nop                             | iaddiu vi1, vi4, 0x16

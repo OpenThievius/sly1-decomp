@@ -199,7 +199,7 @@ typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstra
 #include "functions/world_update.h"
 
 extern const CameraControllerVt g_cameraControllerBaseMethods = { NULL, NULL, NULL, NULL, NULL, NULL };
-extern const CameraControllerVt g_cameraControllerMethods = {
+extern const CameraControllerVt g_idleCameraControllerMethods = {
     NULL, NULL, NULL, NULL,
     UpdateIdleCameraController, NULL,
 };
@@ -208,18 +208,18 @@ extern const CameraControllerVt g_targetCameraControllerMethods = {
     NULL, NULL,
     (CameraControllerUpdateFn)UpdateTargetCameraController, NULL,
 };
-extern const CameraControllerVt g_frameCameraControllerMethods = {
-    (CameraControllerFn)ActivateFrameCameraController, NULL, NULL, NULL,
-    (CameraControllerUpdateFn)UpdateFrameCameraController, NULL,
+extern const CameraControllerVt g_mountedCameraControllerMethods = {
+    (CameraControllerFn)ActivateMountedCameraController, NULL, NULL, NULL,
+    (CameraControllerUpdateFn)UpdateMountedCameraController, NULL,
 };
-extern const CameraControllerVt g_valueCameraControllerMethods = {
-    (CameraControllerFn)ActivateValueCameraController, (CameraControllerFn)DeactivateValueCameraController,
+extern const CameraControllerVt g_shotCameraControllerMethods = {
+    (CameraControllerFn)ActivateShotCameraController, (CameraControllerFn)DeactivateShotCameraController,
     NULL, NULL,
-    (CameraControllerUpdateFn)UpdateValueCameraController, NULL,
+    (CameraControllerUpdateFn)UpdateShotCameraController, NULL,
 };
 extern const CameraControllerVt g_followCameraControllerMethods = {
     (CameraControllerFn)ActivateFollowCameraController, (CameraControllerFn)DeactivateFollowCameraController,
-    (CameraControllerFn)NoteFollowCameraControllerPushed, (CameraControllerFn)NoteFollowCameraControllerRemoved,
+    (CameraControllerFn)HandleFollowCameraControllerPushed, (CameraControllerFn)HandleFollowCameraControllerRemoved,
     (CameraControllerUpdateFn)UpdateFollowCameraController, NULL,
 };
 // Where every chain of parents ends.
@@ -1386,12 +1386,12 @@ extern const PlacedObjectDescriptor g_objectGroupClass = {
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
-extern const ScreenElementMethods g_arcElementMethods = {
-    (ElementIntFn)InitArcPoints, (ElementFn)CreateArcLight, (ElementFn)UpdateArc, NULL,
-    NULL, (ElementFn)ResetArc, NULL, NULL,
-    SET_SCREEN_ELEMENT_TEXT, (ElementFn)DrawArc, (ElementFn)QueueArcDraw, GetScreenElementSlideInTime,
+extern const ScreenElementMethods g_portraitWindowMethods = {
+    (ElementIntFn)InitPortraitWindow, (ElementFn)CreatePortraitLight, (ElementFn)UpdatePortraitWindow, NULL,
+    NULL, (ElementFn)ResetPortraitWindow, NULL, NULL,
+    SET_SCREEN_ELEMENT_TEXT, (ElementFn)DrawPortraitWindow, (ElementFn)QueuePortraitDraw, GetScreenElementSlideInTime,
     GetScreenElementHoldTime, GetScreenElementSlideOutTime, ShowScreenElement, HideScreenElement,
-    (ElementIntFn)SetArcMode, SetScreenElementClock, AreScreenElementsTogether, NULL,
+    (ElementIntFn)SetPortraitWindowMode, SetScreenElementClock, AreScreenElementsTogether, NULL,
 };
 extern const ScreenElementMethods g_binocucomScreenMethods = {
     (ElementIntFn)InitBinocucomScreen, (ElementFn)SetupBinocucomScreen,

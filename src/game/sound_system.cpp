@@ -732,7 +732,7 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
             f32 insideFar = farRange - distance;
             Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*(Vec4*)pos), Vu0::Q(camera->position));
             Vu0::Q(toSound) = Vu0::DivX(Vu0::Q(toSound), Vu0::Length(Vu0::Q(toSound)));
-            f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(camera->rotationRow1)));
+            f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(camera->left)));
             f32 fade = insideFar / fadeBand;
             *pan = -across * 0.7f * (1.0f - fade);
             *volume = baseVolume * fade;
@@ -816,7 +816,7 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
 ListenerDistanceFn ChooseSoundListenerFunction(void)
 {
     if (!IsTopCameraController(&g_camera->targetController)) return MeasureListenerDistance;
-    s32 mode = PeekStackValue(&g_camera->targetController);
+    s32 mode = GetTargetCameraMode(&g_camera->targetController);
     if (mode >= TARGET_CAMERA_MODE_LOOK_AT) return MeasureListenerDistance;
     if (mode <= TARGET_CAMERA_MODE_FREE_LOOK) return MeasureListenerDistance;
     return MeasureCameraWeightedDistance;
@@ -1451,14 +1451,14 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);
     self->color.word = 0x80808080;
-    self->arcZoom = 0.5f;
-    self->closeUpDistance = 400.0f;
-    self->arcBox.x = 0.5f;
-    self->arcBox.y = 0.5f;
+    self->portraitFieldOfView = 0.5f;
+    self->portraitDistance = 400.0f;
+    self->portraitPlace.x = 0.5f;
+    self->portraitPlace.y = 0.5f;
     self->closeUpScreenX = 0.3f;
     self->closeUpScreenY = 0.5f;
-    Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
-    Vu0::Q(self->arcPoint) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
+    Vu0::Q(self->portraitLightOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
+    Vu0::Q(self->closeUpLightOffset) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
     self->stateGraphId = OBJECT_ID_NONE;
 }
 

@@ -81,7 +81,7 @@ func_00159A80	FindCrossfadeCursor	slot 5 of g_crossfadeAnimatorMethods: the firs
 func_00159AD0	StepObjectFade	moves an object fade's level by its rate times dt; at 0 it takes the object out of the tree (removeFromParent), and at 0 or 1, or once the object is not attached, it removes the fade with RemoveObjectFade
 func_00159BB0	AddObjectFade	takes a node from World::objectFadePool for the object and appends it to the world's step-clock or game-clock list by the object's frameStepClock; the level it holds multiplies the object's opacity (ApplyPlacedObjectTransform)
 func_00159C28	RemoveObjectFade	takes an object's fade out of the world's list its frameStepClock chooses, clears the object's field for it (+0x298) and returns the node to the pool
-func_00159CA0	DrawScreenFill	callback of the color-fade object: fills a packet with the color at +0x60 through FillScreenColor and writes it as VIF direct inside a DMA tag
+func_00159CA0	DrawScreenFill	callback of the color-fade object: fills a packet with the color at +0x60 through BuildScreenClearPacket and writes it as VIF direct inside a DMA tag
 func_00159D00	UpdateScreenFlash	blends the fade record's start, hold and end colors by the time since its start time and sends the color request, or clears the running flag and unlinks it when the fade is over
 func_00159ED0	StartScreenFlash	if the fade record is not running, sets its running flag, stores the clock as its start time and links it into the list at g_currentWorld + 0x1CD8
 func_00159F20	GetHashedSlot	returns the world's hash list for an object id: base plus 0x84 plus 12 times ((n * 0x95675) and 0x1FF); CreateTypedRecord appends each object to its id's list, the id finders walk it
@@ -95,7 +95,7 @@ func_0015A4F0	GatherObjectsOfClass	collects up to max objects of a class id and 
 func_0015A838	FindFirstObjectOfClass	runs GatherObjectsOfClass with the given flags and 0x200, one result wanted, and returns it
 func_0015A868	FindCommonAncestor	returns the first object on the first parent chain that also appears on the second
 func_0015A8B8	InitFlashlightBeam	slot 0x10 of class 0x60: runs InitPlacedObject and sets its two scale floats to 1 and its three-float value to 1, 0.2, 0.1
-func_0015A918	LoadFlashlightBeam	slot 0x38 of class 0x60: runs LoadPlacedObject and reads its four mesh tables (ReadMeshTables)
+func_0015A918	LoadFlashlightBeam	slot 0x38 of class 0x60: runs LoadPlacedObject and reads its four mesh tables (ReadVolumeTree)
 func_0015A960	UpdateFlashlightBeam	slot 0x54 of class 0x60: runs UpdatePlacedObject and moves the scale at +0x2EC toward +0x2F0 (ApproachValueWithRamp)
 func_0015A9A8	DrawFlashlightBeam	slot 0xA4 of class 0x60: draws the object with its transform scaled by the scale at +0x2EC
 func_0015AA50	IsPointInsideObjectFaces	returns 0 for a tiny scale, else moves the point into the object's frame, divides by the scale (+0x2EC) and tests it with IsPointInsideFaceTree against the face tree at +0x2DC

@@ -355,7 +355,7 @@ s32 AreMenusClosed(void)
 
 // True when the portrait arc may be drawn: no screen fade, the pause menu and map list closed and
 // idle, and the Binocucom screen in neither state 1 (its view) nor 4 (a cutscene caption).
-s32 IsArcDrawAllowed(void)
+s32 IsPortraitWindowDrawAllowed(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
@@ -366,7 +366,7 @@ s32 IsArcDrawAllowed(void)
 }
 
 // The same test as AreMenusClosed, a separate copy used beside the arc functions.
-s32 AreArcMenusClosed(void)
+s32 AreMenusClosedForPortraits(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0 || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN) {

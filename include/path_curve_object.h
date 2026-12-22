@@ -38,7 +38,7 @@ struct TargetCurve : PathCurveObject {
     s32 openEnds;           // TargetCurveOpenEnds, both at set-up
     s32 revealsPlayer;      // set, the player is not hidden from agents while he sneaks along it
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
-    s32 skipsTargetMemo;    // set, the player's memo of places does not record it (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
 };
 
 // Climbable::climbFlip: which way the player climbs it.
@@ -57,7 +57,7 @@ struct Climbable : PathCurveObject {
     s32 releaseSound;       // and as he lets go
     s32 climbFlip;          // a ClimbFlip; CLIMB_FLIP_BY_SLOPE at set-up
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
-    s32 skipsTargetMemo;    // set, the player's memo of places does not record it (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
     s32 steerGuideId;       // the id of steerGuide, -1 for none
     PathCurveObject* steerGuide; // the curve whose direction on the screen the stick follows, when set
 };
@@ -69,7 +69,7 @@ struct Rail : PathCurveObject {
     f32 slideSpeedLimit;
     f32 slideGravityScale;  // scales gravity's pull along a slick rail
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
-    s32 skipsTargetMemo;    // set, the player's memo of places does not record it (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
     s32 steerGuideId;       // the id of steerGuide, -1 for none
     PathCurveObject* steerGuide; // the curve whose direction on the screen the stick follows, when set
 };

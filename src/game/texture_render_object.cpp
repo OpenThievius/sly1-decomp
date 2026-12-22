@@ -35,16 +35,16 @@ void InitTextureRenderObject(TextureRenderObject* self)
     InitPlacedObject(self);
 }
 
-// Builds, for a texture render object, the two DMA packets that draw into the range record's
+// Builds, for a texture render object, the two DMA packets that draw into the projector's
 // texture: the first makes the texture the render target of drawing context 2, clears it and
 // points the VU1 programs' projection at it; the second, sent after the object's parts are drawn,
 // draws the texture over itself (GIF register writes, tags and vertices for a texture of tex->w
 // by tex->h). They are kept in the object and sent when it renders, in the texture targets'
 // draw group, which runs before the frame's own projection constants are uploaded.
-void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
+void BuildTexturePackets(TextureRenderObject* self, TextureProjector* range)
 {
 
-    self->drawRange = range;
+    self->targetProjector = range;
     if (!range) {
         return;
     }
@@ -139,7 +139,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 // the given matrix.
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix)
 {
-    if (self->drawRange) {
+    if (self->targetProjector) {
         self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)matrix);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));

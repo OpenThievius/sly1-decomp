@@ -103,7 +103,7 @@ struct LinkSourceObject : BaseObject {
     s32 linkCount;
 };
 
-// The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
+// The packet DrawScreenFill fills the screen with (BuildScreenClearPacket) and the fade's color word after it.
 struct ScreenFillPacket { u8 buf[704]; AlignedRgba color; };
 
 // The sounds SpawnSurfaceContactEffects picks from, followed by two particle looks laid out as a
@@ -555,7 +555,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
 static inline bool IsBeyondCameraRange(PlacedObject* obj)
 {
     Camera* cam = g_camera;
-    f32 range = obj->fadeDistanceFar * cam->rangeScale;
+    f32 range = obj->fadeDistanceFar * cam->zoomedDistanceScale;
     return range * range < Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position)),
                                                  Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position))));
 }
@@ -602,7 +602,7 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
                 }
                 Camera* cam = g_camera;
                 bool near = true;
-                f32 range = feeder->fadeDistanceFar * cam->rangeScale;
+                f32 range = feeder->fadeDistanceFar * cam->zoomedDistanceScale;
                 u128 offset = Vu0::Sub(Vu0::Q(feeder->worldPos), Vu0::Q(cam->position));
                 if (!(range * range > Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset)))) {
                     near = false;
@@ -2295,7 +2295,7 @@ void DrawScreenFill(DeferredRequest* request)
 {
     ScreenFillPacket packet;
     packet.color = request->col;
-    FillScreenColor(packet.buf, &packet.color, 0);
+    BuildScreenClearPacket(packet.buf, &packet.color, 0);
     VifWriter* writer = &g_vifPacketWriter;
     BeginDmaTag(writer);
     WriteVifDirect(writer, sizeof(packet.buf) / 16, &packet, 0);  // in quadwords
@@ -2705,7 +2705,7 @@ void InitFlashlightBeam(FlashlightBeam* self)
 void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ReadMeshTables(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->nodes);
+    ReadVolumeTree(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->nodes);
 }
 
 // Updates the placed object and eases the scale toward its target with the ramp profile.

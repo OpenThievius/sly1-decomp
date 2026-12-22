@@ -13,7 +13,7 @@ enum ColliderPoseFlag {
 
 // The axis the follow camera turns about to keep its target in view.
 enum CameraTurnAxis {
-    CAMERA_TURN_AXIS_FROM_POSE = -1,    // CameraZone::axisMode only: as the pose has it
+    CAMERA_TURN_AXIS_FROM_POSE = -1,    // CameraZone::turnAxisOverride only: as the pose has it
     CAMERA_TURN_AXIS_ACROSS = 0,        // across the view
     CAMERA_TURN_AXIS_ALONG = 1,         // along the view
 };

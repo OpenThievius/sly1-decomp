@@ -1,55 +1,41 @@
 // SPDX-License-Identifier: CC0-1.0
-// The two 0x48-byte records at g_renderFrames (render_frame.cpp defines both as zeros) and the
-// pointer g_buildFrame to the one in use: three lists and the words InitRenderFrames,
-// BeginRenderFrame, ActivateRenderFrame, RunRenderThread and ReleaseFrameNodes (render_frame.cpp)
-// keep.
-//
-// The size: g_renderFrames runs 0x90 bytes to the next label, two records.
-//
-// A frame is built in one record while a thread (RunRenderThread) draws the other one:
-// BeginRenderFrame takes the next record and points the two buffer writers at its buffers,
-// SubmitRenderFrame hands the lists over and wakes the thread. The VIF packet holds the world
-// (the deferred requests, drawn through VU1 and DIRECT codes on PATH1 and PATH2), the GS packet
-// what is drawn after it (the screen elements, on PATH3).
+// The two render frames (g_renderFrames, render_frame.cpp): the game builds one (g_buildFrame, from
+// BeginRenderFrame to SubmitRenderFrame) while the render thread draws the other (g_drawingFrame). A frame is
+// two packets, the world's for the VIF and then the screen elements' for the GS, and what has to outlive the
+// drawing of it.
 #ifndef RENDER_FRAME_H
 #define RENDER_FRAME_H
 
 #include "base_object.h"
 
-struct MeshRangeCache;  // a strip's cache (model_part.h)
-struct Vu1LitVertex;    // a lit vertex in VU1 data memory (render_frame.cpp)
-struct Vu1Color;        // a lit color in VU1 data memory (render_frame.cpp)
+struct MeshRangeCache;  // model_part.h
+struct Vu1LitVertex;    // render_frame.cpp
+struct Vu1Color;        // render_frame.cpp
 
-// The static lighting a strip's cache keeps. When DrawModelPart recollects a lit strip's lights
-// (lighting mode 3), it adds a light capture record to the frame and starts g_litBatchSecondProgram
-// for the static lights alone with a FLUSHE carrying the interrupt bit; the VIF1 then stalls and
-// CaptureStaticLighting (render_frame.cpp) copies the lit colors out of VU1 data memory into the
-// strip's cache, whose packets a later frame sends (modes 0 and 1) instead of lighting the strip again.
-
-// A light capture record: VU1 data memory addresses (from 0x1100C000) of the strip's lit vertices
-// and of a run of color quadwords, one a vertex, and the strip's cache.
+// Colors to copy out of VU1 memory while the frame is drawn. A strip's static lights are worked out once, by
+// the lighting microprogram; CaptureStaticLighting then keeps the colors in the strip's cache, for later frames
+// to draw instead of lighting the strip again.
 struct LightCaptureRecord {
-    Vu1LitVertex* begin;
+    Vu1LitVertex* begin;    // the lit vertices
     Vu1LitVertex* end;
-    Vu1Color* run;          // one color for each vertex
+    Vu1Color* run;          // a further color for each of them
     MeshRangeCache* out;
 };
 
 struct RenderFrame {
-    s32 gsPacketSize;       // the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
-    u8* gsPacket;           // the GS packet's buffer (GS_PACKET_BYTES), sent to the GIF after the VIF packet
-    s32 vifPacketSize;      // the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
-    u8* vifPacket;          // the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
-    LightCaptureRecord* lightCaptures; // the frame's light capture records
+    s32 gsPacketSize;       // in quadwords
+    u8* gsPacket;           // the screen elements, drawn after the world
+    s32 vifPacketSize;      // in quadwords
+    u8* vifPacket;          // the world
+    LightCaptureRecord* lightCaptures;
     u8 reserved[4];
-    u32 uploadedFonts;      // the mask bits of the fonts whose images the GS packet already
-                            //       uploads (AddFontImagesToFrame); BeginRenderFrame clears it
-    s32 hasMaskedImages;    // set by the background group (PrepareBackgroundGroup): ActivateRenderFrame
-                            //       then sends g_maskedImagesPacket on PATH3 while the VIF packet runs
-    ObjectList releasedObjects; // InitRenderFrames, ReleaseFrameNodes
-    ObjectList detachedRecords;
-    ObjectList deferredReleases;
-    s32 imageMask;          // BeginRenderFrame, ActivateRenderFrame
+    u32 uploadedFonts;      // a bit for each font whose images gsPacket uploads already
+    s32 hasMaskedImages;    // g_maskedImagesPacket is to be sent while vifPacket is drawn
+    // What the packets still use, given back to the world once the frame is drawn (RecycleFrameObjects)
+    ObjectList releasedParticleSystems;
+    ObjectList detachedParticleChunks;
+    ObjectList releasedProjectors;
+    s32 imageMask;          // the areas the camera sees, whose images are drawn with (SwitchActiveImageMask)
 };
 
 typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];

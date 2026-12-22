@@ -18,7 +18,7 @@ void InitControllable(Controllable* self);
 void CopyControllable(Controllable* self, Controllable* src);
 void HandleControllableNotification(Controllable* self, s32 kind, void* msg);
 void HandleControllableActivation(Controllable* self, s32 active);
-void CaptureControllablePose(Controllable* self, ColliderPose* pose, f32 dt);
+void CaptureControllablePose(Controllable* self, f32 dt, ColliderPose* pose);
 s32 IsControllableCameraFree(Controllable* self);
 void ActivateControllableUnlessActive(Controllable* self);
 s32 IsControllableImmuneToHit(Controllable* self, s32 kind);

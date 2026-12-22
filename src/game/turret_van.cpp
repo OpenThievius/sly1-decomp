@@ -155,7 +155,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             SteerTurretVanReticle(&g_spinningSpriteElement, pad);
             // The turret turns about the van's up axis with the camera
             rot.r[2] = self->worldRot.r[2];
-            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
+            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->forward)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
             TransformRotationBetweenFrames(NULL, self->turretMount->parent, &rot, &rot);
@@ -284,9 +284,9 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transf
 }
 
 // The camera follows the gun.
-void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose)
+void CaptureTurretVanTarget(TurretVan* self, f32 dt, ColliderPose* pose)
 {
-    CaptureVehiclePose(self, pose);
+    CaptureVehiclePose(self, dt, pose);
     pose->position = self->gun->worldPos;
 }
 

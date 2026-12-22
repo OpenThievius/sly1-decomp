@@ -174,7 +174,7 @@ enum ScriptEnumKind {
     ENUM_BREAK_RADIUS_KIND = 0x42,         // MaskedRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
     ENUM_CURVE_OPEN_ENDS = 0x44,            // TargetCurve::openEnds
-    ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::axisMode
+    ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::turnAxisOverride
     ENUM_POOL_AIM_MODE = 0x46,              // ObjectPoolAimMode
     ENUM_STEP_SEQUENCE_STATE = 0x47,        // StepSequence::state
     ENUM_PICKUP_STATE = 0x49,               // PickupState
@@ -1254,42 +1254,42 @@ ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
+ScriptValue PushScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 mode;
     s32 kinds[] = { ARG_ENUM };
     result = StoreScriptArgumentsVa(1, args, kinds, &mode);
-    PushCameraStackValue(obj, mode);
+    PushCameraViewMode(obj, mode);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue PopScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
+ScriptValue PopScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SetScriptValueInt(&result, PopCameraStackValue(obj));
+    SetScriptValueInt(&result, PopCameraViewMode(obj));
     return result;
 }
 
-ScriptValue PeekScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
+ScriptValue GetScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SetScriptValueInt(&result, PeekCameraStackValue(obj));
+    SetScriptValueInt(&result, GetCameraViewMode(obj));
     return result;
 }
 
-ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptCameraFramedObject(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT };
-    PlacedObject* keptObject;
-    f32 distanceFactor;
-    f32 sizeOverride;
-    result = StoreScriptArgumentsVa(3, args, kinds, &keptObject, &distanceFactor, &sizeOverride);
-    SetCameraControllerSettings(obj, keptObject, distanceFactor, sizeOverride);
+    PlacedObject* framedObject;
+    f32 frameFraction;
+    f32 framedRadius;
+    result = StoreScriptArgumentsVa(3, args, kinds, &framedObject, &frameFraction, &framedRadius);
+    SetCameraFramedObject(obj, framedObject, frameFraction, framedRadius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1307,7 +1307,7 @@ ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* ar
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    RequestPlainCameraSnap(obj);
+    SnapCameraWithoutAngle(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2692,8 +2692,8 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ENUM | ENUM_CAMERA_CLASS, LOAD_FUNCTION(SetColliderCameraClass));
     CALL_PROPERTY(SetScriptColliderLedgeClass, 1);
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointInsideCollider, 1);
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetColliderSkipsTargetMemo), SET_FUNCTION(SetColliderSkipsTargetMemo),
-        LOAD_FUNCTION(SetColliderSkipsTargetMemo));
+    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetColliderUnsafePlace), SET_FUNCTION(SetColliderUnsafePlace),
+        LOAD_FUNCTION(SetColliderUnsafePlace));
 
     // CLASS_TRANSFORM_OBJECT
     PROPERTY_2(ARG_VECTOR, GET_FIELD(TransformObject, pos), SET_FIELD(TransformObject, pos));
@@ -2942,7 +2942,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, grabSound);
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, releaseSound);
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, linkOffset);
-    FIELD_PROPERTY(ARG_BOOL, HookSpot, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, HookSpot, isUnsafePlace);
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, maxHeightAbove);
 
     // CLASS_TELEPORT_VOLUME
@@ -3270,10 +3270,10 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fogFar), SET_FUNCTION(SetCameraFogFar));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fogStrength), SET_FUNCTION(SetCameraFogStrength));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, distanceScale), SET_FUNCTION(SetCameraDistanceScale));
-    CALLABLE_PROPERTY(ARG_FUNCTION, PushScriptCameraStackValue, 1);
-    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, PopScriptCameraStackValue, 0);
-    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, PeekScriptCameraStackValue, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCameraControllerSettings, 3);
+    CALLABLE_PROPERTY(ARG_FUNCTION, PushScriptCameraViewMode, 1);
+    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, PopScriptCameraViewMode, 0);
+    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, GetScriptCameraViewMode, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCameraFramedObject, 3);
     CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptCameraShake, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, RequestScriptPlainCameraSnap, 0);
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptSphereInCameraView, 3);
@@ -3324,7 +3324,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FIELD(TargetPoint, targetId));
     FIELD_PROPERTY(ARG_BOOL, TargetPoint, revealsPlayer);
     FIELD_PROPERTY(ARG_FLOAT, TargetPoint, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, TargetPoint, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, TargetPoint, isUnsafePlace);
 
     // CLASS_TARGET_CURVE
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SNEAK_MODE, TargetCurve, sneakMode, PLAYER_CONTEXT_MODE_SNEAK);
@@ -3333,7 +3333,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_ENUM | ENUM_CURVE_OPEN_ENDS, TargetCurve, openEnds);
     FIELD_PROPERTY(ARG_BOOL, TargetCurve, revealsPlayer);
     FIELD_PROPERTY(ARG_FLOAT, TargetCurve, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, TargetCurve, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, TargetCurve, isUnsafePlace);
 
     // CLASS_BARREL
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Barrel, ringRadius, 50.0f);
@@ -3346,7 +3346,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_SOUND_ID, Climbable, releaseSound);
     FIELD_PROPERTY(ARG_ENUM | ENUM_PATH_DIRECTION, Climbable, climbFlip);
     UNUSED_PROPERTY(ARG_FUNCTION);
-    FIELD_PROPERTY(ARG_BOOL, Climbable, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, Climbable, isUnsafePlace);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Climbable, steerGuideId));
     PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Climbable, steerGuide),
         SET_FIELD(Climbable, steerGuide));
@@ -3605,12 +3605,12 @@ void RegisterObjectProperties()
 
     // CLASS_CAMERA_ZONE
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings);
-    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.orbitPoly);
-    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.orbitRange);
-    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.orbitPoly[4]);
-    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.orbitRange[2]);
-    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.orbitPoly[8]);
-    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.orbitRange[4]);
+    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[0]);
+    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[0]);
+    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[1]);
+    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[1]);
+    FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[2]);
+    FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[2]);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, frameAngleStepLimit);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.screenOffsetX);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.screenOffsetY);
@@ -3621,24 +3621,24 @@ void RegisterObjectProperties()
         LOAD_FUNCTION(SetCameraZoneLookScale));
     FIELD_PROPERTY(ARG_VECTOR, CameraZone, cameraSettings.lookScaleX);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, usesCylindricalFrame);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_FOLLOW_CAMERA_MODE, CameraZone, orbitFlags);
-    FIELD_PROPERTY(ARG_BOOL, CameraZone, holdEnabled);
-    FIELD_PROPERTY(ARG_BOOL, CameraZone, limitEnabled);
-    FIELD_PROPERTY(ARG_INT, CameraZone, controllerKindBase);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_FOLLOW_CAMERA_MODE, CameraZone, allowedModes);
+    FIELD_PROPERTY(ARG_BOOL, CameraZone, enterDriftEnabled);
+    FIELD_PROPERTY(ARG_BOOL, CameraZone, returnDriftEnabled);
+    FIELD_PROPERTY(ARG_INT, CameraZone, controllerPriority);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, updatesInAir);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_ZONE_TURN_AXIS, CameraZone, axisMode);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, holdRampTime);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, holdSpeed);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, limitRampTime);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, limitSpeed);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_ZONE_TURN_AXIS, CameraZone, turnAxisOverride);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, enterDriftRampTime);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, enterDriftSpeed);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, returnDriftRampTime);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, returnDriftSpeed);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, snapsCamera);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, zoomOverride);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, fieldOfViewOverride);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, skipsGeometryPush);
     PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(CameraZone, lookAtObject),
         SET_FIELD(CameraZone, lookAtObject));
     FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, leadCurve);
     FIELD_PROPERTY(ARG_PAIR, CameraZone, leadRange);
-    PROPERTY_1(ARG_ENUM | ENUM_CAMERA_ZONE_STATE, GET_FIELD(CameraZone, onOffState));
+    PROPERTY_1(ARG_ENUM | ENUM_CAMERA_ZONE_STATE, GET_FIELD(CameraZone, state));
     PROPERTY_3(ARG_ENUM | ENUM_CAMERA_ZONE_STATE, GET_FIELD(CameraZone, forcedState),
         SET_FUNCTION(SetCameraZoneForcedState), LOAD_FIELD(CameraZone, forcedState));
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.springStiffness);
@@ -3776,12 +3776,12 @@ void RegisterObjectProperties()
 
     // CLASS_CAPTION_SPEAKER
     FIELD_PROPERTY(ARG_COLOR, CaptionSpeaker, color);
-    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, arcZoom);
-    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, closeUpDistance);
-    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, arcBox.x);
-    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, arcBox.y);
-    FIELD_PROPERTY(ARG_VECTOR, CaptionSpeaker, arcOffset);
-    FIELD_PROPERTY(ARG_VECTOR, CaptionSpeaker, arcPoint);
+    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitFieldOfView);
+    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitDistance);
+    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitPlace.x);
+    FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitPlace.y);
+    FIELD_PROPERTY(ARG_VECTOR, CaptionSpeaker, portraitLightOffset);
+    FIELD_PROPERTY(ARG_VECTOR, CaptionSpeaker, closeUpLightOffset);
     FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, closeUpScreenX);
     FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, closeUpScreenY);
     PROPERTY_2(ARG_ID, SET_FUNCTION(SetCaptionSpeakerStateGraph), LOAD_FIELD(CaptionSpeaker, stateGraphId));
@@ -3830,14 +3830,14 @@ void RegisterObjectProperties()
 
     // CLASS_SPIRE_POINT
     FIELD_PROPERTY(ARG_FLOAT, SpirePoint, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, SpirePoint, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, SpirePoint, isUnsafePlace);
 
     // CLASS_RAIL
     FIELD_PROPERTY(ARG_BOOL, Rail, slides);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rail, slideSpeedLimit, 1000.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rail, slideGravityScale, 2.0f);
     FIELD_PROPERTY(ARG_FLOAT, Rail, maxHeightAbove);
-    FIELD_PROPERTY(ARG_BOOL, Rail, skipsTargetMemo);
+    FIELD_PROPERTY(ARG_BOOL, Rail, isUnsafePlace);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Rail, steerGuideId));
     PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Rail, steerGuide), SET_FIELD(Rail, steerGuide));
 

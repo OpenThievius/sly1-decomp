@@ -89,7 +89,7 @@ struct CollisionMesh {
 // solid side) and front children. A mesh's tree (ReadFaceTree) splits by its faces: QueryPlaneTreePoint
 // copies nodes into a list of the ones a sphere cuts, whose last node is the root of the cut tree;
 // CollectTreeNodeSpans walks a tree, CreateMeshPairContacts and CollectMeshHits read the faces of
-// such a list. A level object's tree (ReadMeshTables) splits by planes alone.
+// such a list. A level object's tree (ReadVolumeTree) splits by planes alone.
 struct FaceTreeNode {
     union {
         MeshFace* face;         // a mesh's tree
@@ -104,7 +104,7 @@ struct FaceTreeNode {
     };
 };
 
-// The plane of a node of a level object's face tree (MeshObject::points and the like; ReadMeshTables
+// The plane of a node of a level object's face tree (MeshObject::points and the like; ReadVolumeTree
 // reads them, IsPointInsideFaceTree tests a point against them): its distance from the origin,
 // then its normal (FaceTreeNode::plane).
 struct FaceTreePlane {
@@ -282,7 +282,7 @@ typedef s32 (*ColliderIgnoreFn)(Collider* self, Collider* other);
 typedef void (*ColliderCollidePartsFn)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
 typedef void (*ColliderCollideObjectFn)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
 typedef void (*ColliderUpdateFn)(Collider* self, f32 dt);
-typedef void (*ColliderPoseFn)(Collider* self, ColliderPose* out);
+typedef void (*ColliderPoseFn)(Collider* self, f32 dt, ColliderPose* out);
 typedef void (*ColliderLiquidFn)(Collider* self, LiquidVolume* liquid, f32 dt);
 typedef s32 (*ColliderHitFn)(Collider* self, BodyContact* contact, HitRequest* hit);
 
@@ -401,7 +401,7 @@ struct Collider : PlacedObject {
     s32* nodeGroups;
     s32 refCount;
     CollisionRefPair* refs; // the face references: for each, a draw part (a) and its strip (b) whose
-                            // MeshRangeCache UpdateRangeRecord adds a range record to
+                            // MeshRangeCache UpdateTextureProjector adds a projector to
     s32* faceStarts;        // meshCopy.faceCount + 1 of them, with refs
     ListLink updatedLink; // kept by the copy method
     u8 updatedLinkReserved[4];
@@ -476,8 +476,8 @@ enum ColliderFlagBit {
     COLLIDER_FLAG_LOADED_OPTION_BIT = 48,   // a level property SetColliderLoadedOption loads; nothing reads it
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
-    COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT = 52, // the player's memo of places does not record a ground on it
-                                            // (SetColliderSkipsTargetMemo, RecordPlayerTargetMemo)
+    COLLIDER_FLAG_UNSAFE_PLACE_BIT = 52, // the player's memo of places does not record a ground on it
+                                            // (SetColliderUnsafePlace, RecordPlayerSafePlace)
     COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame
     COLLIDER_FLAG_ANCHORS_LOCKED_BIT = 54,  // both anchors ANCHOR_LOCKED: it takes its parent's motion and never floats in a liquid volume (UpdateLiquidVolume)
     COLLIDER_FLAG_TREE_LOCKED_BIT = 55,     // locked, and so are all its children: releasing its contacts
@@ -508,7 +508,7 @@ enum ColliderFlagBit {
 #define COLLIDER_FLAG_LOADED_OPTION (1ULL << COLLIDER_FLAG_LOADED_OPTION_BIT)
 #define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
 #define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)
-#define COLLIDER_FLAG_SKIPS_TARGET_MEMO (1ULL << COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT)
+#define COLLIDER_FLAG_UNSAFE_PLACE (1ULL << COLLIDER_FLAG_UNSAFE_PLACE_BIT)
 #define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << COLLIDER_FLAG_SWEPT_CONTACT_BIT)
 #define COLLIDER_FLAG_ANCHORS_LOCKED (1ULL << COLLIDER_FLAG_ANCHORS_LOCKED_BIT)
 #define COLLIDER_FLAG_TREE_LOCKED (1ULL << COLLIDER_FLAG_TREE_LOCKED_BIT)

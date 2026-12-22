@@ -157,10 +157,10 @@ ScriptValue AcquireScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args)
 ScriptValue ReleaseScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args);
 ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args);
 ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args);
-ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
-ScriptValue PopScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
-ScriptValue PeekScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args);
-ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValue* args);
+ScriptValue PushScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args);
+ScriptValue PopScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args);
+ScriptValue GetScriptCameraViewMode(Camera* obj, s32 count, ScriptValue* args);
+ScriptValue SetScriptCameraFramedObject(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue StartScriptCameraShake(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* args);
 ScriptValue TestScriptSphereInCameraView(Camera* obj, s32 count, ScriptValue* args);

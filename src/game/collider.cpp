@@ -830,7 +830,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
         if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos)))) > 10.0f) {
             Camera* cam = g_camera;
             cam->currentTarget = NULL;
-            RequestCameraSnap(cam, NULL);
+            SnapCamera(cam, NULL);
         }
     }
     self->pos = *pos;
@@ -1045,7 +1045,7 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
 
 // Writes a small pose record for the collider (position, velocity, the heading pointing back from
 // its facing, a look-ahead distance of 100.0 and the game time).
-void CaptureColliderPose(Collider* self, ColliderPose* out)
+void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)
 {
     Mat3 upright;
     out->position = self->worldPos;
@@ -2068,18 +2068,18 @@ s32 IsPointInsideCollider(Collider* self, Vec4* point)
     return 0;
 }
 
-// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_SKIPS_TARGET_MEMO, which
+// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_UNSAFE_PLACE, which
 // keeps the player's memo of places from recording a ground of this collider
-// (RecordPlayerTargetMemo); GetColliderSkipsTargetMemo reads it back.
-void SetColliderSkipsTargetMemo(Collider* self, u32 flag)
+// (RecordPlayerSafePlace); GetColliderUnsafePlace reads it back.
+void SetColliderUnsafePlace(Collider* self, u32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_SKIPS_TARGET_MEMO) | ((u64)(flag & 1) << COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_UNSAFE_PLACE) | ((u64)(flag & 1) << COLLIDER_FLAG_UNSAFE_PLACE_BIT);
 }
 
-// Property getter: gives COLLIDER_FLAG_SKIPS_TARGET_MEMO of the collider through out.
-void GetColliderSkipsTargetMemo(Collider* self, u32* out)
+// Property getter: gives COLLIDER_FLAG_UNSAFE_PLACE of the collider through out.
+void GetColliderUnsafePlace(Collider* self, u32* out)
 {
-    *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT) & 1;
+    *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_UNSAFE_PLACE_BIT) & 1;
 }
 
 // The collider class's part numbering: gives the collider the next part number (Collider::index),

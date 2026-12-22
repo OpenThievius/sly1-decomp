@@ -1317,7 +1317,7 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 ### A short return value is a promoted copy, and its definition's IOR order (func_001E4C48, func_00137D10)
 
-ReadMeshTables (func_001E4C48) compares each link index with -1 in $v0 but multiplies a copy of
+ReadFaceTree (func_001E4C48) compares each link index with -1 in $v0 but multiplies a copy of
 it (`move v1,v0` in the branch's delay slot), with the point count and -1 in s6 and s7. It is
 EXACT only when its file declares ReadStreamS16 (func_00137D10) as returning `s16`: MIPS
 defines PROMOTE_FUNCTION_RETURN, so expand_call copies $v0 into a fresh promoted pseudo and the
@@ -1351,7 +1351,7 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
   combination is never split) and the order stays.
 - `s32 hi = (s8)p[1]; ... lo | (hi << 8)` keeps the order but loads with `lb` and shifts by 8.
 
-Twenty-two definition forms were tried. ReadMeshTables matched later with the `s32` declaration
+Twenty-two definition forms were tried. ReadFaceTree matched later with the `s32` declaration
 (commit 8489d90a): each link is set through a static inline function that takes the index as a
 parameter (`SetLink`, src/game/camera_zone.cpp).
 

@@ -675,9 +675,9 @@ void RecomputeVehicleFrame(Vehicle* self)
 }
 
 // Captures the collider's pose, as the base collider does.
-void CaptureVehiclePose(Vehicle* self, ColliderPose* pose)
+void CaptureVehiclePose(Vehicle* self, f32 dt, ColliderPose* pose)
 {
-    CaptureColliderPose(self, pose);
+    CaptureColliderPose(self, dt, pose);
 }
 
 // The player gets into the vehicle or leaves it: the race captions then show its nitros, lap and
@@ -882,7 +882,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->soundRecordPool, sizeof(PlayingSound), 128);
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
-    InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 32);
+    InitSlotPool(&self->projectorPool, sizeof(TextureProjector), 32);
     InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
     InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
     InitSlotPool(&self->objectFadePool, sizeof(ObjectFade), 256);
@@ -900,7 +900,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
     SetListLinkOffset(&self->lights, offsetof(Light, next));
-    SetListLinkOffset(&self->rangeRecords, offsetof(RangeRecord, next));
+    SetListLinkOffset(&self->projectors, offsetof(TextureProjector, next));
     SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
     SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
@@ -943,7 +943,7 @@ void ResetWorldSubsystems(World* world)
         g_player = NULL;
         g_padSelectFlags = 0;
         UpdatePadRouting();
-        ClearCameraObjectList(g_camera);
+        ClearCameraTrackedObjects(g_camera);
         ClearAimSpotList();
         ClearPointObjectList();
         ClearClimbableList();
@@ -1628,7 +1628,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     self->fillColor.a = 0x80;
     clearColor = self->fillColor;
-    FillScreenColor(g_frameClearPacket, &clearColor, 0);
+    BuildScreenClearPacket(g_frameClearPacket, &clearColor, 0);
     self->ambientDarkLevel *= 1.0f / 255.0f;
     self->ambientMidLevel *= 1.0f / 255.0f;
     // Bring the objects to life.

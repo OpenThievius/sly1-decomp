@@ -13,7 +13,7 @@ shared helpers.
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
   ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,
   HandleTurretVanActivation, func_00125BF0, SetRandomEffectSpin, InitCaptionSpeaker,
-  LaunchExplosiveShot, SetRangeRecordPosition and SetRangeRecordDirection, InitPlayer,
+  LaunchExplosiveShot, SetTextureProjectorPosition and SetTextureProjectorDirection, InitPlayer,
   MatrixToAxisAngle.
 - **include/system.h** holds the system instructions, as static inline functions (C and C++
   include it: the libraries have .c files), each one volatile asm, as matching/AGENTS.md allows hardware

@@ -160,14 +160,14 @@ void HandleTurretActivation(Turret* self, s32 active)
         if (self->alignsCamera != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }
-        PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
-        PushStackValue(&g_camera->targetController, self->cameraMode);
+        PushCameraController(g_camera, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
+        PushTargetCameraMode(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
         g_camera->targetController.maxMagnification = 10.0f;
         PopStackElement(&g_elementStack);
-        RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
-        PopStackValue(&g_camera->targetController);
+        RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
+        PopTargetCameraMode(&g_camera->targetController);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_OFF);
     }
 }

@@ -77,7 +77,7 @@ the two-pair stub at 0x0000 and one pair at 0x3900.
 | 0x36D0 | g_unlitFourPassBatchFinishProgram | 507 | 40 |
 | 0x0010 | g_litBatchFinishProgram | 444 | 58 |
 | 0x00F0 | g_litBatchSecondFinishProgram | 394 | 42 |
-| 0x03B0 | g_rangeRecordProgram | 546 | 26 |
+| 0x03B0 | g_textureProjectorProgram | 546 | 26 |
 
 Retail's routines shared between the group program's entries:
 

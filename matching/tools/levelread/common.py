@@ -11,7 +11,7 @@
     ReadCollisionMesh    src/game/buffered_stream.cpp     read_mesh
     ReadFaceTree          src/game/buffered_stream.cpp     read_face_tree
     ReadPlaneTree         src/game/buffered_stream.cpp     read_plane_tree
-    ReadMeshTables        src/game/camera_zone.cpp         read_mesh_tables
+    ReadVolumeTree        src/game/camera_zone.cpp         read_mesh_tables
 
 None of these reads depends on state set before the loader runs (the init methods,
 InitPlacedObject and InitCollider, set nothing a read tests). The one dependency inside them:
@@ -353,7 +353,7 @@ def read_plane_tree(s):
 
 
 def read_mesh_tables(s):
-    """ReadMeshTables: u16 point count, per point f32 distance and 3 f32 normal; u16 link count,
+    """ReadVolumeTree: u16 point count, per point f32 distance and 3 f32 normal; u16 link count,
     per link u16 point, s16 back and front link (-1 none). Returns (point count, link count)."""
     points = s.u16()
     s.skip(points * 16)
@@ -364,5 +364,5 @@ def read_mesh_tables(s):
     for i in range(links):
         point, back, front = _MESH_LINK.unpack_from(data, p + 6 * i)
         if point >= points or not -1 <= back < links or not -1 <= front < links:
-            raise ValueError("ReadMeshTables: link %d out of range (at 0x%X)" % (i, p + 6 * i))
+            raise ValueError("ReadVolumeTree: link %d out of range (at 0x%X)" % (i, p + 6 * i))
     return points, links

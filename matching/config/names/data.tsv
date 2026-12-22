@@ -5,7 +5,7 @@ D_000000F0	g_litBatchSecondFinishProgram	VU1 microprogram address the second buf
 D_00000288	g_litBatchProgram	VU1 microprogram address BuildLitVertexPacket gives WriteVifMscal first (2112)
 D_000002F8	g_unlitBatchFinishProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscalf (2068)
 D_00000398	g_stretchedParticleProgram	VU1 micro-memory address of the particle program that draws each sprite along its velocity: WriteParticlePacket gives it to WriteVifMscal for sprite kind 1
-D_000003B0	g_rangeRecordProgram	VU1 micro-memory address BuildRangeRecordPacket gives WriteVifMscal after the record's unpack
+D_000003B0	g_textureProjectorProgram	VU1 micro-memory address BuildTextureProjectorPacket gives WriteVifMscal after the projector's unpacks: it draws a strip again with the projector's image, taking each vertex through the projector's view-projection for its texture coordinates
 D_00000880	g_spinningParticleProgram	VU1 micro-memory address of the particle program that turns each sprite by its angle: WriteParticlePacket gives it to WriteVifMscal for sprite kind 2
 D_00000BF0	g_directionalLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a directional light's packet (kind 0, after its direction); DrawModelPart and BuildLitVertexPacket reference that packet
 D_00000D30	g_pointLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a point light's packet (kind 1, after the reciprocal fit and position); DrawModelPart and BuildLitVertexPacket reference that packet
@@ -42,12 +42,12 @@ D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vute
 D_00215C50	g_groupMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_groupMicroprogram, ...) call
 D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
 D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
-D_00217380	g_cameraControllerBaseMethods	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, just before g_cameraControllerMethods): a CameraControllerVt of six empty slots [inference: the size of the five camera-controller method tables that follow it]; no code or data of US or PAL refers to it (no reader)
-D_00217398	g_cameraControllerMethods	method table InitCamera stores in the vt of baseController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
+D_00217380	g_cameraControllerBaseMethods	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, just before g_idleCameraControllerMethods): a CameraControllerVt of six empty slots [inference: the size of the five camera-controller method tables that follow it]; no code or data of US or PAL refers to it (no reader)
+D_00217398	g_idleCameraControllerMethods	method table InitCamera stores in the vt of idleController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
-D_002173C8	g_frameCameraControllerMethods	method table InitCamera stores in the vt of frameController, the FrameCameraController
-D_002173E0	g_valueCameraControllerMethods	method table InitCamera stores in the vt of valueController, the ValueCameraController
-D_002173F8	g_followCameraControllerMethods	method table InitCamera stores in the vt of followController (Camera+0x520), the FollowCameraController: ActivateFollowCameraController, DeactivateFollowCameraController, the two notes and UpdateFollowCameraController, the third-person camera a switched collider (CAMERA_KEY_FOLLOW) or a camera zone (CAMERA_KEY_ZONE plus its base) pushes
+D_002173C8	g_mountedCameraControllerMethods	method table InitCamera stores in the vt of mountedController, the MountedCameraController
+D_002173E0	g_shotCameraControllerMethods	method table InitCamera stores in the vt of shotController, the ShotCameraController
+D_002173F8	g_followCameraControllerMethods	method table InitCamera stores in the vt of followController (Camera+0x520), the FollowCameraController: ActivateFollowCameraController, DeactivateFollowCameraController, the two notes and UpdateFollowCameraController, the third-person camera a switched collider (CAMERA_PRIORITY_FOLLOW) or a camera zone (CAMERA_PRIORITY_ZONE plus its base) pushes
 D_00217410	g_classRoot	the ClassHead every class descriptor's parent chain ends at (the parent of g_objectClass, whose own parent field is the root; matching/tools/classes.py calls it root)
 D_00217418	g_objectClass	class descriptor of Object (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Object methods and its parent chain is read from the descriptor)
 D_00217498	g_placedObjectClass	class descriptor of PlacedObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlacedObject methods and its parent chain is read from the descriptor)
@@ -60,7 +60,7 @@ D_00217840	g_binocucomLabelClass	class descriptor of BinocucomLabel (class_descr
 D_002178C0	g_transformObjectClass	class descriptor of TransformObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TransformObject methods and its parent chain is read from the descriptor)
 D_00217940	g_arrivalPointClass	class descriptor of ArrivalPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ArrivalPoint methods and its parent chain is read from the descriptor)
 D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LevelExit methods and its parent chain is read from the descriptor)
-D_00217A90	g_cameraShotClass	class descriptor of CameraShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraShot methods and its parent chain is read from the descriptor). Identified as a placed camera: PushObjectCameraController pushes the camera's value controller with it under CAMERA_KEY_SHOT, and UpdateValueCameraController then places the camera at its worldPos, aimed at its lookObject or lookPoint or along its forward and up hints
+D_00217A90	g_cameraShotClass	class descriptor of CameraShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraShot methods and its parent chain is read from the descriptor). Identified as a placed camera: PushObjectCameraController pushes the camera's value controller with it under CAMERA_PRIORITY_SHOT, and UpdateShotCameraController then places the camera at its worldPos, aimed at its lookObject or lookPoint or along its forward and up hints
 D_00217B60	g_lightClass	class descriptor of Light (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Light methods and its parent chain is read from the descriptor). Its objects are the scene's lights: World::lights holds them, UploadLightVolumes groups them by kind for VU0, and CollectLightsForSphere gives them to DrawModelPart and SelectVertexBatchLights, whose VU1 packets reference each light's packet (RebuildLightPacket)
 D_00217C30	g_controllableClass	class descriptor of Controllable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Controllable methods and its parent chain is read from the descriptor)
 D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
@@ -167,7 +167,7 @@ D_0021A1A0	g_groupMembersClass	class descriptor of GroupMembers (class_descripto
 D_0021A220	g_recordMemberClass	class descriptor of RecordMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RecordMember methods and its parent chain is read from the descriptor)
 D_0021A2A0	g_holdingMemberClass	class descriptor of HoldingMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoldingMember methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
-D_0021A3F0	g_arcElementMethods	screen-element table (InitArcPoints, CreateArcLight, UpdateArc, DrawArc, QueueArcDraw), used by two elements
+D_0021A3F0	g_portraitWindowMethods	screen-element method table of the two portrait windows, g_leftPortrait and g_rightPortrait (InitPortraitWindow, CreatePortraitLight, UpdatePortraitWindow, DrawPortraitWindow, QueuePortraitDraw)
 D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
@@ -278,7 +278,7 @@ D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenEleme
 D_00220C40	g_screenFlashClass	class descriptor of ScreenFlash, class 0x91 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ScreenFlash methods and its parent chain is read from the descriptor). Named for what it does in the levels: a full-screen color that fades in, holds and fades out within a fraction of a second to about a second, as the checkpoint's photo flash, the Stun power-up's flash bang and explosion flashes (include/screen_flash.h)
 D_00220CC0	g_hackingAvatarClass	class descriptor of HackingAvatar (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HackingAvatar methods and its parent chain is read from the descriptor). Identified as Bentley's hacking avatar of Bentley Comes Through, the one level that holds it
 D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descriptors.cpp defines it; matching/config/us/classes.tsv gives its parent, Collider, and its one own method, QueueModelPartDraws, slot 38: a draw request per visible model part culled against the camera planes) [inference: static level geometry, docs/OBJECTS.md]
-D_00220F50	g_captionSpeakerClass	class descriptor of CaptionSpeaker (include/caption_speaker.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as a caption scene's talking head: StartSequenceStep's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look one up by id and give it to a portrait arc (SetArcTarget), and a line it speaks takes its color as the caption text color
+D_00220F50	g_captionSpeakerClass	class descriptor of CaptionSpeaker (include/caption_speaker.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as a caption scene's talking head: StartSequenceStep's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look one up by id and give it to a portrait arc (SetPortraitSpeaker), and a line it speaks takes its color as the caption text color
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
 D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) screen_element_set.cpp stores in g_mapScreenList
 D_00221140	g_souvenirDisplayClass	class descriptor of SouvenirDisplay (include/souvenir_display.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -691,8 +691,8 @@ D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEd
 D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
 D_002610C0	g_binocucomReticleParabola	the parabola (-8, -40, 40) InitNotchedEdge gets for g_binocucomReticleEdge: the reticle's brackets, scaled with the zoom
 D_002610D0	g_binocucomMaskColor	black (alpha 0x80; 0x60 in the packet) the darkened bands above and below the Binocucom's eyepieces are drawn in (SetupBinocucomScreen)
-D_002610D8	g_binocucomBlueColor	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the color the portrait arcs' ticks fade to while their speaker talks (WriteArcTickVertices, ARC_FADE_SPEAKING). Spelled so that the game build compiles DrawBinocucomRim to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
-D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the color the portrait arcs' ticks fade to while another speaker talks (WriteArcTickVertices, ARC_FADE_DIMMED)
+D_002610D8	g_binocucomBlueColor	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the color the portrait arcs' ticks fade to while their speaker talks (WritePortraitRim, PORTRAIT_SPEAKING). Spelled so that the game build compiles DrawBinocucomRim to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
+D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the color the portrait arcs' ticks fade to while another speaker talks (WritePortraitRim, PORTRAIT_LISTENING)
 D_002610E8	g_binocucomReticleOrange	orange, the light end of the reticle's palette 2 (DrawBinocucomReticle), set when the sight aims at an object of kind 0xE or 7
 D_002610F0	g_binocucomReticleDarkRed	dark red, the dark end of the reticle's palette 2
 D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle's palette 1 (an object of kind 8, or one the collider is linked to)
@@ -756,9 +756,9 @@ D_0026186C	g_frameStep	the game clock's step field (g_gameClock+0x14); pose_sour
 D_00261878	g_lastCycleCount	the CPU count register's last value: ResetGameClockTick sets it and ReadCycleCounter compares the new count against it to count wraps, then stores the new count
 D_00261880	g_cameraResetPosition	vector (0, -2000, 500, 0): ResetCamera places the camera here (PlaceCameraLookingAt's position)
 D_00261890	g_cameraResetTarget	vector (0, 0, 0, 0): the point ResetCamera makes the camera look at
-D_002618A0	g_cameraDefaultFogNear	500.0: InitCamera stores it as f1F8, the fog near value SetCameraFogNear sets and ComputeCameraFogTerms reads
-D_002618A4	g_cameraDefaultFogFar	20000.0: InitCamera stores it as f1FC, the fog far value SetCameraFogFar sets
-D_002618A8	g_cameraDefaultFogStrength	0.5: InitCamera stores it as f200, the value SetCameraFogStrength sets (ComputeCameraFogTerms multiplies it by p)
+D_002618A0	g_cameraDefaultFogNear	500.0: InitCamera stores it as fogNear, which SetCameraFogNear sets and ComputeCameraFogTerms reads
+D_002618A4	g_cameraDefaultFogFar	20000.0: InitCamera stores it as fogFar, which SetCameraFogFar sets
+D_002618A8	g_cameraDefaultFogStrength	0.5: InitCamera stores it as fogStrength, which SetCameraFogStrength sets
 D_002618B0	g_cameraDefaultFogColor	packed color word 0x80303030 InitCamera stores at +0x204, the fog color (fogColor)
 D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to +0x1D0 (Camera::fieldOfViewRamp), the ramp profile UpdateCamera eases the field of view toward its goal with (ApproachValueClampingVelocity)
 D_002618C8	g_cameraShakeDuration	0.5: the camera shake's length in seconds: UpdateCameraMatrices shakes the view while the time since Camera::shakeStartTime (StartCameraShake) is below it, and divides that time by it for the falloff
@@ -772,11 +772,11 @@ D_00261920	g_cameraAimSpringStiffness	15.0: the stiffness argument AimCameraAtPo
 D_00261924	g_cameraAimSpringDamping	-8.0: the damping argument AimCameraAtPointWithSpring gives SpringCameraVector
 D_00261928	g_freePointRingSamples	nine counts (1, 5, 10, 12, 15, 12, 10, 5, 1): FindNearestFreePointAround samples that many directions around ring i of nine pitch steps (a sphere's latitudes)
 D_0026194C	g_cameraProbeRadius	250.0: the radius argument PushCameraOutOfGeometry gives ComputeConstrainedPushOut, also subtracted from the clearance in ComputeCameraHitClearance
-D_00261950	g_cameraProbeLimitMargin	first element 1500.0 is added to the step length for the limit argument of ComputeConstrainedPushOut in PushCameraOutOfGeometry; second element 0 unread
+D_00261950	g_cameraProbeLimitMargin	1500.0, added to the camera's speed for the limit argument of ComputeConstrainedPushOut in PushCameraOutOfGeometry
 D_00261958	g_cameraClearanceRamp	ramp profile (2500, 0, 0.25, 0) ComputeCameraHitClearance passes to ApproachValueWithRamp
 D_00261970	g_cameraProbeBoxMin	vector (-250, -250, -250, 0) PushCameraOutOfGeometry adds to the origin for the low corner of the box it gathers colliders in
 D_00261980	g_cameraProbeBoxMax	vector (250, 250, 250, 0) PushCameraOutOfGeometry adds to the origin for the high corner of the box it gathers colliders in
-D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0): zoom and projection settings, and the lists of objects AddCameraObject / RemoveCameraObject add to and remove from
+D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0): zoom and projection settings, and the lists of objects AddCameraTrackedObject / RemoveCameraTrackedObject add to and remove from
 D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through ResolveObjectLinks
 D_002619DC	g_pickupDragRate	-5.0: MovePickup multiplies the velocity by (this * dt + 1) in states 0 and 6
 D_002619E0	g_pickupAimZScale	0.25: MovePickup (state 4) and SetPickupState scale the z of the direction to the lead by it before building the basis
@@ -804,20 +804,20 @@ D_00261B60	g_extraLifeCollectEffectParams	28-word effect parameter table SetExtr
 D_00261BD0	g_nitroProbeOffset	vector (0, 0, 200, 0) UpdateNitroPickup adds to its position for the probe point of the mesh hit test
 D_00261BE0	g_nitroPushScale	0.75: UpdateNitroPickup multiplies the hit object's velocity by it for the push
 D_00261BE4	g_nitroSoundPitch	-1.0: UpdateNitroPickup passes it as the pitch argument of StartSoundEffect for the nitro's sound
-D_00261BF0	g_cameraStartPitch	0.0: the pitch ActivateTargetCameraController gives the target camera controller
+D_00261BF0	g_targetCameraStartPitch	0.0: the pitch ActivateTargetCameraController gives the target camera controller
 D_00261BF4	g_targetCameraScreenOffsetY	0.3: the screen offset UpdateTargetCameraController passes as UpdateOrbitCameraPlacement's screenOffsetY (0 in mode 2, aiming): the view is tilted down so that the point looked at sits 0.3 of the half-height above the center
-D_00261BF8	g_cameraTargetHeight	70.0: GetCameraControllerTargetPoint adds it to the z of the active switched collider's position
-D_00261BFC	g_cameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
-D_00261C00	g_cameraPitchMax	1.0: the upper clamp of the target camera controller's pitch
-D_00261C10	g_cameraEyeOffset	the offset (-150,0,0) GetTargetCameraControllerEyePoint rotates by the yaw and pitch and adds to the target point, except while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK; g_binocucomEyeOffset)
-D_00261C20	g_binocucomEyeOffset	Vec -25,0,0: the eye offset GetTargetCameraControllerEyePoint takes instead of g_cameraEyeOffset while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK, sub-state 0x22), so the eye is 25 behind the target point instead of 150 [inference: Sly's head]; the look-at mode (3) also takes its length as its back-off distance
-D_00261C30	g_cameraStickSpeedCurve	coefficients 2,0,-1 of the quadratic the camera controller evaluates at t and multiplies by secondStickY*|secondStickY| for a speed
-D_00261C40	g_cameraZoomRampFar	RampProfile copied and scaled (accel, speed, end speed) by the gap, for the zoom approach when the target is not near
-D_00261C50	g_cameraZoomRampNear	RampProfile passed as is to ApproachValueClampingVelocity for the zoom when near
-D_00261C60	g_cameraZoomSpeedDecayRamp	RampProfile that ApproachValueWithRamp uses to bring zoomSpeed to 0 when the zoom is not approaching a target
-D_00261C70	g_cameraZoomFractionRamp	RampProfile for ApproachValueWithRamp on zoomFraction in case 3 of the camera controller update
-D_00261C80	g_cameraTurnSpeedDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
-D_00261C8C	g_cameraAimPushSpeed	24.0: times dt it scales the stick push added to the projected screen point in the camera controller
+D_00261BF8	g_targetCameraAnchorHeight	70.0: GetTargetCameraAnchorPoint adds it to the z of the active switched collider's position
+D_00261BFC	g_targetCameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
+D_00261C00	g_targetCameraPitchMax	1.0: the upper clamp of the target camera controller's pitch
+D_00261C10	g_targetCameraEyeOffset	the offset (-150,0,0) GetTargetCameraEyePoint rotates by the yaw and pitch and adds to the target point, except while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK; g_binocucomEyeOffset)
+D_00261C20	g_binocucomEyeOffset	Vec -25,0,0: the eye offset GetTargetCameraEyePoint takes instead of g_targetCameraEyeOffset while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK, sub-state 0x22), so the eye is 25 behind the target point instead of 150 [inference: Sly's head]; the look-at mode (3) also takes its length as its back-off distance
+D_00261C30	g_targetCameraZoomStickCurve	quadratic (2, 0, -1) of the zoom fraction times secondStickY*|secondStickY|: the zoom's speed in TARGET_CAMERA_MODE_FREE_LOOK
+D_00261C40	g_targetCameraZoomRamp	RampProfile that eases the zoom to the framed object, scaled up to 4 times by how far it has to go
+D_00261C50	g_targetCameraZoomOutRamp	RampProfile that eases the zoom out when the framed object would leave the view
+D_00261C60	g_targetCameraZoomDecayRamp	RampProfile that ApproachValueWithRamp uses to bring zoomSpeed to 0 when the zoom is not approaching a target
+D_00261C70	g_targetCameraFixedZoomRamp	RampProfile that eases the zoom to the Binocucom screen's targetZoom in TARGET_CAMERA_MODE_LOOK_AT
+D_00261C80	g_targetCameraTurnDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
+D_00261C8C	g_targetCameraAimStickSpeed	24.0: times dt it scales the stick's push on the point ahead, on the screen, in TARGET_CAMERA_MODE_AIM
 D_00261C90	g_chickenGoalPeriod	4: UpdateChickenFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
 D_00261C94	g_chickenNearRadius	900.0: CanChickenSeeTarget sets the agent's active flag fC20 when its target is closer than this
 D_00261C98	g_chickenFarRadius	1200.0: CanChickenSeeTarget clears the active flag fC20 when the target is farther than this
@@ -872,9 +872,9 @@ D_002622CC	g_frameCount	starts at 1 and RunMainLoop adds one after every frame; 
 D_002622D0	g_buildLightCaptures	where the frame being built writes its next light capture record: BeginRenderFrame points it at the frame's records, DrawModelPart adds one (VU1 addresses of a strip's lit colors and the strip's cache) when it recollects the strip's lights, SubmitRenderFrame clears it
 D_002622D4	g_drawLightCaptures	the light capture record CaptureStaticLighting reads at the next VIF1 interrupt: ActivateRenderFrame sets it to the drawn frame's records, each interrupt moves it on by a record
 D_002622D8	g_buildFrame	points at the RenderFrame BeginRenderFrame took for the frame being built; AddFontImagesToFrame tests and sets bits of its flags, SubmitRenderFrame hands it over and clears the pointer
-D_002622E0	g_deferredReleaseListA	list (link offset 0x630) a released particle system is appended to (particle_system.cpp, UnregisterParticleSystem); SubmitRenderFrame hands it to the frame's l20 and clears it, the render frame releases its members later
-D_002622F0	g_deferredReleaseListB	list (link offset 0x1090) that DetachParticleChunk appends detached particle chunks to; SubmitRenderFrame hands it to the frame's l2C and clears it
-D_00262300	g_deferredReleaseListC	global list (link offset 0xB8) copied into the frame's l38 on submit; func_00128000 appends the object it unlinks from the world here
+D_002622E0	g_releasedParticleSystems	list (linked by ParticleSystem::next) UnregisterParticleSystem appends a released particle system to; SubmitRenderFrame hands it to the frame, which gives its members back once drawn (RecycleFrameObjects)
+D_002622F0	g_detachedParticleChunks	list (linked by ParticleChunk::next) that DetachParticleChunk appends detached particle chunks to; SubmitRenderFrame hands it to the frame
+D_00262300	g_releasedProjectors	list (linked by TextureProjector::next) an object's projector is appended to when it is taken out of the world (func_00128000); SubmitRenderFrame hands it to the frame
 D_0026230C	g_lastDmaRefStart	the start address AddDmaRefTagIfChanged last referenced: it adds a new DMA ref tag only when the start differs
 D_00262310	g_codeChecksumFailed	set to 1 by VerifyCodeChecksum when its CRC-32 over the code image from 0x100000 is nonzero
 D_00262314	g_renderFrameIndex	which of the two g_renderFrames RunRenderThread draws next: used as the index, incremented and wrapped at 2
@@ -883,7 +883,7 @@ D_0026231C	g_drawingFrame	the RenderFrame the render thread is drawing (set to g
 D_00262320	g_renderFrames	the two RenderFrame records: InitRenderFrames gives each its buffers and lists, BeginRenderFrame takes them in turn, RunRenderThread (the thread) draws them in turn
 D_002623B0	g_frameReadySemaphore	semaphore SubmitRenderFrame signals when a frame is submitted and the render thread waits on
 D_002623B4	g_frameDoneSemaphore	semaphore the render thread signals after drawing a frame and BeginRenderFrame waits on
-D_002623B8	g_renderThreadWaiting	volatile flag the render thread sets to 1 before waiting for a frame and clears after; func_0015C000.cpp:707 spins on it
+D_002623B8	g_renderThreadWaiting	volatile flag the render thread sets to 1 before waiting for a frame and clears after; DrainRenderFrames spins on it
 D_002623C0	g_saveData	pointer to the 0x1A00-byte block at g_saveDataBlock that is checksummed and written to the card (G27C220)
 D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData->episodes[episode], which EnterLevel selects from a level id
 D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
@@ -899,13 +899,13 @@ D_00262430	g_stripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3
 D_00262448	g_litStripStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
 D_00262460	g_litStripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32) BuildLitStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's packet builders send as a VIF BASE command (0x03000000 | value), swapping it between 0x28 (its initial value) and 0x214 (0x23C minus it); SubmitDeferredRequests resets it to 0x214 each frame
-D_00262480	g_displayFieldReload	0xF: the value HandleVblankStart reloads the countdown g_displayFieldCountdown with in display mode 1
-D_00262484	g_displayFieldCountdown	count of fields: reloaded from g_displayFieldReload by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
+D_00262480	g_evenFieldCountdownStart	0xF: the value HandleVblankStart reloads the countdown g_evenFieldCountdown with in display mode 1
+D_00262484	g_evenFieldCountdown	count of fields: reloaded from g_evenFieldCountdownStart by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
 D_00262490	g_displayDoubleBuffer	the display's double buffer (0x230 bytes): two 0x28-byte display register sets, then each drawing register packet behind its GIF tag and followed by its clear packet; InitDisplay has FillDisplayDoubleBuffer fill it, FlipDisplayDoubleBuffer shows one half, HandleVblankStart writes a set to the GS, SetFieldDrawOffset shifts a packet by half a line and SendDrawRegisterWrites sends a packet from its tag
 D_002626C0	g_displayFrameCounter	incremented in ResetDisplayBuffers and FlipDisplayFrame; its parity selects the display record
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
-D_002626CC	g_fieldOffsetMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
+D_002626CC	g_displayFieldMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
 D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueNodeLink append to g_meshQueueEntries; zeroed by InitMeshQueue
 D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadScreenResources
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
@@ -1045,11 +1045,11 @@ D_002639B0	g_rollHeadingStartSpeed	{150, -0.75}: SetPlayerState entering PLAYER_
 D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PLAYER_SUBSTATE_HURT_SHOCKED or HURT_BURNED starts the animation at speed 0 when it is nonzero
 D_002639C0	g_targetArcEndOffset	(0, 0, 75): ComputeTargetArc adds it to the target point for the arc's end, except for the classes below
 D_002639D0	g_hookArcEndOffset	(0, 0, -225): ComputeTargetArc's end offset for a target of class 0x76 (HookSpot): the arc ends below the hook
-D_002639E0	g_climbableArcBackOffset	{-75, 0}: for a target of class 0x70 (Climbable) ComputeTargetArc's end offset is the path frame's x axis (ComputeClimbFrameAt) times [0]
+D_002639E0	g_climbableArcBackOffset	-75: for a target of class 0x70 (Climbable) ComputeTargetArc's end offset is the path frame's x axis (ComputeClimbFrameAt) times it
 D_002639E8	g_targetArcDurations	nine candidate durations ChooseTargetArcTime (target_arc.cpp) tries in turn, keeping the one with the lowest score
-D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
-D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
-D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each listed object's distance from the landing point less its outerRadius, clamps to g_landingCrowdCostRange and keeps the largest as the score
+D_00263A10	g_landingFootingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
+D_00263A90	g_landingSearchMargin	(200, 200, 200): ScoreTargetCandidate widens the box it gathers colliders in by it on every side
+D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each guard's distance from the landing point less its outerRadius, clamps to g_landingCrowdCostRange and keeps the largest as the cost
 D_00263AB0	g_landingCrowdCostRange	{0, 1000}: the low and high ScoreTargetCandidate clamps g_landingCrowdCostCurve to
 D_00263AC0	g_clockwerkFourthBlendWeight	0.0: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY sets flightBlend's item 3 weight to it and scales the other three by 1 - it; in hover it scales hoverBlend's weights by 1 - it too
 D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through ResolveObjectLinks
@@ -1388,25 +1388,25 @@ D_0026FA90	g_hideoutCaptionText	screen element whose table is g_hideoutCaptionMe
 D_0026FCF0	g_hideoutCaptionHideout	a label at g_hideoutCaptionText's hideout (+0x260, HideoutCaption::hideout): StartHideout (slot 16 of class 0x69) stores itself through it; HandleHideoutCaptionInput, SetHideoutCaptionOpen and DrawHideoutCaption read the field
 D_0026FCF4	g_hideoutCaptionVoicePlaying	a label at g_hideoutCaptionText's voicePlaying (+0x264, HideoutCaption::voicePlaying): SetHideoutChoice stores HasStreamVoice() through it after opening a voice line; HandleHideoutCaptionInput and SetHideoutCaptionOpen read the field
 D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
-D_0026FF68	g_pauseMenuElement	the pause menu (PauseMenu, screen_element.h; three layers ask for a page); tested by AreMenusAndFadeClear and IsArcDrawAllowed through open, mode and page
+D_0026FF68	g_pauseMenuElement	the pause menu (PauseMenu, screen_element.h; three layers ask for a page); tested by AreMenusAndFadeClear and IsPortraitWindowDrawAllowed through open, mode and page
 D_002701B8	g_pauseMenuMode	a label at g_pauseMenuElement's mode (+0x250, ScreenElement::mode): StepDiscSectorCheck tests it for shown (2), UpdateElementStack for hidden (0)
 D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open word (+0x25C, ScreenElement::open); the sprint best time and UpdateLevelExit test it
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels (g_moveLabel, g_zoomLabel) and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
-D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdateArc reads it
+D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode (+0x250, ScreenElement::mode); UpdatePortraitWindow reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open word (+0x25C, ScreenElement::open); OpenVault tests it
-D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of g_binocucomScreen, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetArcMode, WriteArcOutlineVertices, ApplyArcTarget), AreMenusAndFadeClear refuses states 1, 2 and 4, IsArcDrawAllowed states 1 and 4, UpdateScreenFlash pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
+D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (+0x260 of g_binocucomScreen, BinocucomScreen::state, a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open words; the portrait arcs size themselves 640 by 360 in state 4 (BINOCUCOM_STATE_CUTSCENE_CAPTION; SetPortraitWindowMode, WritePortraitWindowShape, ShowPortraitSpeaker), AreMenusAndFadeClear refuses states 1, 2 and 4, IsPortraitWindowDrawAllowed states 1 and 4, UpdateScreenFlash pauses in states 1 and 2, coin pickups keep their lifetime in state 2, and the gauge bar is covered in state 3 while a portrait arc shows a speaker
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (+0x2FC, BinocucomScreen::subject, which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the arc's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (+0x300, BinocucomScreen::targetZoom, which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (+0x320 of g_binocucomScreen, BinocucomScreen::reticlePalette; PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is 1 (RETICLE_PALETTE_YELLOW, the sight on a guard or a linked object)
 D_0027051C	g_activeStepSequence	a label at g_binocucomScreen's sequence (+0x324, BinocucomScreen::sequence): the step sequence whose text the screen shows (ShowStepSequenceText or ShowSequenceToPlayer sets it, SetStepSequenceState clears it leaving SEQUENCE_STATE_CLOSING); UpdateStepSequence waits while it is set, collectible.cpp before starting the next line, the pause menu pauses and resumes at once while it is set (SetPauseMenuOpen), and StartScreenFade ends it unless it is a cutscene (PopActiveSequenceElement)
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (screen_element_set.cpp)
 D_002708C0	g_turretVanScreenPoint	the screen point the turret van unprojects to place its look target
-D_002708E0	g_leftArcElement	the left speaker's portrait arc (PortraitArc, g_arcElementMethods, SCREEN_ELEMENT_LEFT_ARC): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetArcTarget, SetArcSpecialObject and SetArcFade; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its fade and special object
-D_00270B30	g_leftArcMode	a label at g_leftArcElement's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both arcs to be hidden (0)
-D_00270B54	g_leftArcSpeaker	a label at g_leftArcElement's current (+0x274, PortraitArc::current, the speaker the arc shows); the gauge bar is covered while an arc shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
-D_00271558	g_rightArcElement	the right speaker's portrait arc (PortraitArc, SCREEN_ELEMENT_RIGHT_ARC), the same for StepSequence::rightSpeaker
-D_002717A8	g_rightArcMode	a label at g_rightArcElement's mode (+0x250); UpdateStepSequence waits for both arcs to be hidden (0)
-D_002717CC	g_rightArcSpeaker	a label at g_rightArcElement's current (+0x274, PortraitArc::current); see g_leftArcSpeaker
+D_002708E0	g_leftPortrait	the left speaker's portrait window (PortraitWindow, SCREEN_ELEMENT_LEFT_PORTRAIT): StartSequenceStep gives it the sequence's left speaker (StepSequence::leftSpeaker) with SetPortraitSpeaker, SetPortraitSpeakerBody and SetPortraitSpeaking; DrawBinocucomScreen fades the text box by its blend and the close-up camera reads its speaking flag and speaker body
+D_00270B30	g_leftPortraitMode	a label at g_leftPortrait's mode (+0x250, ScreenElement::mode); UpdateStepSequence waits for both windows to be hidden (0)
+D_00270B54	g_leftPortraitSpeaker	a label at g_leftPortrait's shownSpeaker (+0x274); the gauge bar is covered while a window shows one in Binocucom state 3 (a framed caption; g_binocucomScreenState)
+D_00271558	g_rightPortrait	the right speaker's portrait window (PortraitWindow, SCREEN_ELEMENT_RIGHT_PORTRAIT), the same for StepSequence::rightSpeaker
+D_002717A8	g_rightPortraitMode	a label at g_rightPortrait's mode (+0x250); UpdateStepSequence waits for both windows to be hidden (0)
+D_002717CC	g_rightPortraitSpeaker	a label at g_rightPortrait's shownSpeaker (+0x274); see g_leftPortraitSpeaker
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
 D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the saving icon and the sprint caption move up by (1 - it) or it times 66.4 while the letterbox shows
 D_00272420	g_letterboxMode	a label inside g_letterboxElement at its mode (+0x250); HandleHideoutCaptionInput ignores input while it is nonzero, and the saving icon, shown (mode 2) while the letterbox is too, keeps withLetterbox for its first 2 seconds
@@ -1445,7 +1445,7 @@ D_002744B0	g_savingIconGlyphs	GlyphCycleTable whose string ("ab") DrawSavingIcon
 D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveObjectLinks: a laser's beam objects for idle mode (+0xAE4, id 0x28A) and alarm mode (+0xAE8, id 0x28B), which DrawLaser picks by state
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only security_device.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
-D_002744F0	g_rangeRecordClipMargin	50.0: BuildRangeRecordPacket subtracts it from the record's near distance for the clip z (clipZ)
+D_002744F0	g_projectorClipMargin	50.0: BuildTextureProjectorPacket subtracts it from the projector's near depth for the clip z (clipZ)
 D_002744F8	g_animRecordCount	LoadScreenResources sets it from ReadStreamU16 and sizes the record array by it; FindAnimRecord bounds its index by it
 D_002744FC	g_animRecords	the array of 0x28-byte AnimRecords LoadScreenResources allocates; FindAnimRecord indexes it
 D_00274500	g_imageRecordCountA	LoadImageRecordsA sets it to the count of the 0x20-byte image records of g_imageRecordsA; PlaceMaskedImages loops to it
@@ -1737,8 +1737,8 @@ D_00275614	g_vehiclePushSpinScale	0.002: PushVehicleContacts crosses z with the 
 D_00275618	g_vehicleGripMinSpeed	800.0: ComputeVehicleContactMaterial (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
 D_00275620	g_wheelReturnRamp	ramp profile (2000, 0, 0.15, 0) UpdateVehicleBoneMatrices passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
 D_00275630	g_defaultLightKinds	CreateDefaultLights tests bits 1, 2, 4 and 8 of it and creates one Light (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
-D_00275640	g_defaultLightColor	vector (0, 255, 255, 0): the color CreateDefaultLights and CreateArcLight give each light with SetLightColor
-D_00275650	g_defaultLightBrightAngle	0.0: the bright tone's width both CreateDefaultLights and CreateArcLight give the light (SetLightBrightAngle)
+D_00275640	g_defaultLightColor	vector (0, 255, 255, 0): the color CreateDefaultLights and CreatePortraitLight give each light with SetLightColor
+D_00275650	g_defaultLightBrightAngle	0.0: the bright tone's width both CreateDefaultLights and CreatePortraitLight give the light (SetLightBrightAngle)
 D_00275654	g_defaultLightMidLevel	255.0: the middle tone's level both give the light (SetLightMidLevel)
 D_00275658	g_defaultLightMidAngle	240.0: the middle tone's width both give the light (SetLightMidAngle)
 D_0027565C	g_defaultLightDarkLevel	0.0: the dark tone's level both give the light (SetLightDarkLevel)
@@ -1791,28 +1791,28 @@ D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDec
 D_00275958	g_mainAndRenderThreads	CreateRenderThread stores the current thread id in word 0 and the id of the thread it creates (entry RunRenderThread, stack g_renderThreadStack) in word 1; InitRenderFrames starts word 1.
 D_00275960	g_backgroundJobThread	word set to -1 when the background job finishes and to the new thread's id in StartBackgroundJob
 D_00275964	g_movieDecodeThread	CreateMovieDecodeThread stores the id returned by the thread-create call (entry RunMovieDecodeThread) there and then starts it.
-D_00275970	g_followCameraMoveCooldown	the re-aim of the follow camera does nothing while less than this has passed since lastMoveTime
-D_00275974	g_followCameraRetryDelay	2.0 s: CheckFollowCameraTargetInSight compares the clock minus the time stored at +0x60 with it
+D_00275970	g_followCameraSightCheckDelay	0.5 s: CheckFollowCameraTargetInSight does nothing while less than this has passed since lastSeenTime
+D_00275974	g_followCameraOutOfSightDelay	2.0 s: CheckFollowCameraTargetInSight queues a camera snap when lastSeenTime is longer ago than this
 D_00275978	g_followCameraPushDisabled	defined 0; while it is nonzero UpdateFollowCameraController does not push the camera out of the geometry (PushCameraOutOfGeometry) and CheckFollowCameraTargetInSight returns at once
-D_00275980	g_cameraZoneSettingsDefaults	the default FollowCameraSettings (0x90 bytes): InitCameraZone copies it into a zone's cameraSettings, GetCameraZoneSettings gives it without a zone, and its orbitRange (+0x40, the float maximum both ways) is the range PlaceFollowCameraOnRail gets for a rail without one
+D_00275980	g_cameraZoneSettingsDefaults	the default FollowCameraSettings (0x90 bytes): InitCameraZone copies it into a zone's cameraSettings, GetCameraZoneSettings gives it without a zone, and its placementRanges (+0x40, the float maximum both ways) is the range PlaceFollowCameraOnRail gets for a rail without one
 D_00275A10	g_cameraZoneLeadCurveDefault	the quadratic (0, 0.5, 0) InitCameraZone copies into leadCurve: the follow camera's lead toward the zone's lookAtObject is it of the flat distance (0.5 of it)
 D_00275A20	g_cameraZoneLeadRangeDefault	the range (0, FLT_MAX) InitCameraZone copies into leadRange, the clamp of that lead's length
-D_00275A28	g_followCameraTurnLimit	2.5: magnitude limit of the turn UpdateFollowCameraController computes from the offset along the axis
-D_00275A2C	g_followCameraAimGain	2.5: the aim's x*|x| is multiplied by it
-D_00275A30	g_followCameraStepRate	15: the per-step angle limit is it times the step
-D_00275A40	g_followCameraTurnTiltCoefficients	quadratic of y whose clamped value scales the turn
-D_00275A50	g_followCameraTurnTiltLimits	ValueRange (1..2) clamp of that factor
-D_00275A58	g_followCameraAngleProfileScales	builds the angle ramp: maxSpeed and endSpeed are [0] and [1] times the speed, rampTime is [2]
-D_00275A70	g_followCameraTurnBlendCoefficients	quadratic of t, limited to 0..1, that the turn is multiplied by
-D_00275A80	g_followCameraFadeRamp	RampProfile view->f44 approaches its target with
-D_00275A90	g_followCameraAngleRamp	RampProfile ApproachAngleClampingVelocity uses for the view angle
+D_00275A28	g_followCameraTurnLimit	2.5 rad/s: the most the follow camera swings with the target's motion (UpdateFollowCameraController)
+D_00275A2C	g_followCameraStickTurnSpeed	2.5 rad/s: UpdateFollowCameraController turns the camera by the right stick's x*|x| times it
+D_00275A30	g_followCameraStickTurnAcceleration	15 rad/s^2: the most angleVelocity may change toward the stick's turn speed
+D_00275A40	g_followCameraTurnBoostCurve	quadratic (1, -2, -2) of the left stick direction's y: the free swing is up to twice as fast while it points at the camera
+D_00275A50	g_followCameraTurnBoostRange	ValueRange (1, 2), the clamp of g_followCameraTurnBoostCurve
+D_00275A58	g_followCameraDriftRamp	RampProfile (0.5, 0, 0.5) whose speeds, times the drift's, ramp the follow camera's angle toward the rail's
+D_00275A70	g_followCameraTurnResumeCurve	quadratic (0, 1, 0) of the seconds since lastTurnTime, limited to 0..1: the free swing's share after the player turned the camera
+D_00275A80	g_followCameraTurnScaleRamp	RampProfile that eases turnScale to the settings' turnRate, or to 0 while the target's pose forbids the turn
+D_00275A90	g_followCameraRecenterRamp	RampProfile that turns the camera to recenterAngle, behind the target, after R3
 D_00275AA0	g_followCameraProbeOffsets	five offsets (center, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points CheckFollowCameraTargetInSight tests
 D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (ConstructWorldLoadRequest) that QueueWorldLoad fills and RunPendingWorldLoad consumes
 D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, given its own label by the split): the WorldLoadFlag bits of the load under way; ApplyLevelEntryAssist and the level caption test WORLD_LOAD_FLAG_SAME_LEVEL in it
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again
 D_00275B28	g_turretLinks	the three ObjectLink records StartTurret resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
-D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in each channel) in some case; WriteArcPointVertices blends each point's color toward it by the point's level
-D_00275B58	g_arcLightRange	pair (500, 2500) CreateArcLight gives the portrait arc's light, the light of the speaker's model, with SetLightRange
+D_00275B50	g_scanLineBrightColor	0x80 in each channel, set by the file's static initializer: the gray WritePortraitScanLines takes a scan line's color toward by its brightness
+D_00275B58	g_portraitLightRange	pair (500, 2500) CreatePortraitLight gives the talking head's light with SetLightRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (raleigh_boss.cpp)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, HandleHideoutCaptionInput, HandleMovieSelectorInput, SetPauseMenuOpen and ResetWorldSubsystems pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, ElementStack::state); UpdateScreenFlash and GetPlayerSequencePermissions read it through this label
@@ -2006,13 +2006,13 @@ D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 3
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)
-D_002BDC20	g_frameClearPacket	0x2C-quadword GIF packet of FillScreenColor (alpha test off): sprites over the screen in a color with depth 0 under ZTEST ALWAYS, clearing color and depth; InitDisplay fills it black, the level loader (world.cpp) refills it with the world's fillColor; ClearFrameOnce sends it before the frame's first standard group, SubmitDeferredRequests when nothing is queued
-D_002BDEE0	g_depthClearPacket	0x2C-quadword GIF packet InitDisplay fills with FillScreenColor's alpha test on (ATST NEVER, AFAIL depth only): the same sprites write depth 0 and leave the color; ClearFrameOnce sends it, after a flush, when the background group (row 1) drew first
-D_002BE1A0	g_blackClearPacket	0x2C-quadword packet InitDisplay fills with FillScreenColor (black, color and depth) and SendDisplayResetPacket sends to both frame buffers by a DMA ref tag
-D_002BE460	g_vblankSemaphore	lock semaphore InitDisplay creates; HandleVblankStart posts it when g_vblankWaiting is set and SignalDisplaySync waits on it
+D_002BDC20	g_frameClearPacket	0x2C-quadword GIF packet of BuildScreenClearPacket (alpha test off): sprites over the screen in a color with depth 0 under ZTEST ALWAYS, clearing color and depth; InitDisplay fills it black, the level loader (world.cpp) refills it with the world's fillColor; ClearFrameOnce sends it before the frame's first standard group, SubmitDeferredRequests when nothing is queued
+D_002BDEE0	g_depthClearPacket	0x2C-quadword GIF packet InitDisplay fills with BuildScreenClearPacket's alpha test on (ATST NEVER, AFAIL depth only): the same sprites write depth 0 and leave the color; ClearFrameOnce sends it, after a flush, when the background group (row 1) drew first
+D_002BE1A0	g_blackClearPacket	0x2C-quadword packet InitDisplay fills with BuildScreenClearPacket (black, color and depth) and ClearBothFrameBuffers sends to both frame buffers by a DMA ref tag
+D_002BE460	g_vblankSemaphore	lock semaphore InitDisplay creates; HandleVblankStart posts it when g_vblankWaiting is set and WaitForVblank waits on it
 D_002BE464	g_gsFinishSemaphore	lock semaphore InitDisplay creates; HandleGsFinish posts it and SendGsPacketAndWait waits on it
 D_002BE468	g_gsFinishWaiting	flag SendGsPacketAndWait sets before waiting; HandleGsFinish clears it when the CSR shows FINISH
-D_002BE46C	g_vblankWaiting	flag SignalDisplaySync sets before waiting on the vblank semaphore; HandleVblankStart clears it and posts the semaphore
+D_002BE46C	g_vblankWaiting	flag WaitForVblank sets before waiting on the vblank semaphore; HandleVblankStart clears it and posts the semaphore
 D_002BE470	g_displayFlipBusy	set to 1 by FlipDisplayFrame and ResetDisplayBuffers while they change the display state; HandleVblankStart skips its mode 1 and 2 work while it is set
 D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and drawing register packet
 D_002BE478	g_overflowCommand	the command AddPlayerCommand returns when the queue's 0x80 commands are all used (entry_queue.cpp 729-735)

@@ -2209,14 +2209,14 @@ def scenario_outline(prog, mode=0, weights=1):
 
 
 def scenario_range_record(prog, quad=None):
-    """BuildRangeRecordPacket: the uniforms, the linked mesh's unlit strip data, MSCAL."""
+    """BuildTextureProjectorPacket: the uniforms, the linked mesh's unlit strip data, MSCAL."""
     vu, vif = prog.vu(1)
     P = VifPacket(prog.entry)
     constants_packet(P)
     quad = quad or QUAD
     n = len(quad)
     batch_header(P)
-    # The uniforms (RangeUniforms): the view-projection, the color, near, far and clip depths;
+    # The uniforms (ProjectorUniforms): the view-projection, the color, near, far and clip depths;
     # then the linked mesh's data from TOP+0x1C, which starts with a GIF packet the program kicks.
     P.v4f(0x16, CAMERA + [(64, 64, 64, 128), (1.0, 100.0, 0.0, 0.5)])
     P.unpack(0xC, 0x1C, gif_tag(1, 0xE, 1) + struct.pack("<QQ", 0, 0x06), 2)

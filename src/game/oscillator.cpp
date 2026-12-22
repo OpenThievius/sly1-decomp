@@ -780,7 +780,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
         Vu0::Q(distance) = Vu0::FromFloat(-ARRIVAL_CAMERA_DISTANCE);
         Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(distance));
         PlaceCameraLookingAt(g_camera, &cameraPos, &pos);
-        RequestCameraSnap(g_camera, NULL);
+        SnapCamera(g_camera, NULL);
         return;
     }
     // Set the player down and take out what the point names.
@@ -811,9 +811,9 @@ void PlaceAtArrivalPoint(TransformSet* self)
     if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
         if (self->hasHeading != 0) {
             heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
-            RequestCameraSnap(g_camera, &heading);
+            SnapCamera(g_camera, &heading);
         } else {
-            RequestCameraSnap(g_camera, NULL);
+            SnapCamera(g_camera, NULL);
         }
     }
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -887,8 +887,8 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             reload.key = &g_worldLoadRequest.current;
-            reload.arrivalKeyA = OBJECT_ID_NONE;
-            reload.arrivalKeyB = OBJECT_ID_NONE;
+            reload.arrivalPointId = OBJECT_ID_NONE;
+            reload.arrivalScopeId = OBJECT_ID_NONE;
             reload.flags = 0;
             StartScreenFade(&g_screenFade, &reload, fadeStyle);
         }
@@ -909,7 +909,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
         recomputeFrame(self);
     }
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
-    ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
+    ReadVolumeTree(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
     s32 count = ReadStreamS16(stream);
     self->count = count;
@@ -1036,12 +1036,12 @@ void StartLevelExitFade(LevelExit* self)
     }
     if (keyFound) {
         request.key = self->flaggedLevelEntry;
-        request.arrivalKeyA = self->flaggedFadeValue;
+        request.arrivalPointId = self->flaggedFadeValue;
     } else {
         request.key = self->levelEntry;
-        request.arrivalKeyA = self->defaultFadeValue;
+        request.arrivalPointId = self->defaultFadeValue;
     }
-    request.arrivalKeyB = OBJECT_ID_NONE;
+    request.arrivalScopeId = OBJECT_ID_NONE;
     request.flags = 0;
     StartScreenFade(&g_screenFade, &request, self->exitFadeStyle);
 }
@@ -1180,11 +1180,11 @@ void StartCameraShot(CameraShot* self)
 }
 
 // Hands the camera to the camera shot (scripts, animation events, the hideout view): pushes the
-// camera's value controller with it under CAMERA_KEY_SHOT, once.
-void PushObjectCameraController(CameraShot* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 1; } }
+// camera's value controller with it under CAMERA_PRIORITY_SHOT, once.
+void PushObjectCameraController(CameraShot* self) { if (!self->cameraPushed) { PushCameraController(g_camera, CAMERA_PRIORITY_SHOT, &g_camera->shotController, NULL, self); self->cameraPushed = 1; } }
 
 // Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
-void RemoveObjectCameraController(CameraShot* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
+void RemoveObjectCameraController(CameraShot* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_PRIORITY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_PRIORITY_SHOT, &g_camera->shotController, NULL, self); self->cameraPushed = 0; } }
 
 // Initializer of the contact hazard: a hitting part (UpdatePlayer knocks Sly back on
 // touching it) whose return-point record points back to it.

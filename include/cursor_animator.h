@@ -93,7 +93,7 @@ struct FrameTarget {
     };
     s32 flag;               // or-ed into the first tag (SubmitMeshQueueEntry)
 };
-// The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareRangeRecord take the next
+// The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareTextureProjector take the next
 // one, up to MESH_QUEUE_CAPACITY.
 #define MESH_QUEUE_CAPACITY 0x4000
 struct FrameLink {
@@ -161,9 +161,9 @@ struct AnimRecord {
     u8 kind;                // AnimRecordKind
     u8 flags;               // AnimRecordFlag bits
     s16 key;
-    u8 color[4];            // the tint, halved: into the uniforms of a range record that links it (BuildRangeRecordPacket), times each vertex's color of a mesh or vertex batch
+    u8 color[4];            // the tint, halved: into the uniforms of a projector that links it (BuildTextureProjectorPacket), times each vertex's color of a mesh or vertex batch
     u8 gifColor[4];         // halved into the GIF packet of an ANIM_RECORD_FOUR_PASS record (BuildAnimRecordGifPackets)
-    u32 maskC;              // a range record that links it is drawn when it has ANIM_RECORD_ALL_AREAS or every bit of the camera's mask (RangeRecordMatchesKinds)
+    u32 maskC;              // a projector that links it is drawn when it has ANIM_RECORD_ALL_AREAS or every bit of the camera's mask (TextureProjectorAffectsPart)
     s16 linkKey;            // the key of the record an ANIM_RECORD_LAYERED record takes its third pass's textures from (BuildAnimRecordGifPackets)
     u8 reserved;
     u8 nelem;               // the number of elements at elems

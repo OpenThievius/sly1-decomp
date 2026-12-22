@@ -21,7 +21,7 @@ extern u8 g_stretchedParticleProgram[];
 // group_finish.vsm
 extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
-extern u8 g_rangeRecordProgram[];
+extern u8 g_textureProjectorProgram[];
 extern u8 g_unlitBatchFinishProgram[];
 extern u8 g_unlitFourPassBatchFinishProgram[];
 

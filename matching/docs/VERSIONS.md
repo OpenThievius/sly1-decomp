@@ -47,12 +47,12 @@ the difference:
 
 1. **A type.** A struct PAL lays out differently has `#ifdef VERSION_EU` fields in its header, the
    `#else` branch US's text unchanged, so that one body builds each version's offsets
-   (`ScreenElement`, `BinocucomScreen`, `PortraitArc` in include/screen_element.h; PAL's fourth
+   (`ScreenElement`, `BinocucomScreen`, `PortraitWindow` in include/screen_element.h; PAL's fourth
    word of `TextBoxLayout`). No PAL view of a US type (a second struct with PAL's offsets) is
    written. PAL's own types, which view no US type (`PalTextReader`, `PalTextLines`,
    `PalMovieStreamHeader`), are named so.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
-   (`ARC_POINT_COUNT`, `ARC_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
+   (`PORTRAIT_SCAN_LINE_COUNT`, `PORTRAIT_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
    `SCREEN_CENTER_Y`, `GS_FIELD_TOP`, `GS_LINES_PER_UNIT`, `GS_FIELD_HEIGHT`,
    `SCREEN_TO_PROJECTION_Y`). A constant moves into a header only where every function that reads it
@@ -63,7 +63,7 @@ the difference:
    it.
 3. **A few lines.** `#ifdef VERSION_EU` / `#else` / `#endif` inside the body, around whole
    statements (a loop, an `if` with its block), PAL's lines first: SetupBinocucomScreen's compass
-   loop, SetArcTarget's call. A statement that differs between the versions the same way at many
+   loop, SetPortraitSpeaker's call. A statement that differs between the versions the same way at many
    sites may instead be a function-like macro defined once per version, which expands to exactly
    that version's statement (iop_commands.cpp's `PRINT_IOP_DEBUG`: PAL prints only while its debug
    prints are on): never a loop, a block or a `do`-`while`, and no `else` may follow a use, since

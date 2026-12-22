@@ -94,6 +94,7 @@ address	size	align	before
 00263C2C	4	8	src/game/carmelita.cpp .data
 0026406C	4	16	src/game/player.cpp .data
 00264C1C	4	16	src/game/target_arc.cpp .data
+00264D18	8	16	src/game/clockwerk_boss.cpp .data
 002650A8	8	16	src/game/player_air.cpp .data
 002652F4	4	8	src/game/colored_triangle_set.cpp .data
 00265308	8	16	src/game/turret_van.cpp .data

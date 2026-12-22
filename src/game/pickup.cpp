@@ -590,13 +590,13 @@ void UpdatePickup(Pickup* self, f32 dt)
     UpdatePlacedObject(self, dt);
     // A glint as the pickup's face turns past the camera
     TransformDirectionBetweenFrames(self, NULL, &g_pickupFacingDirection, &facing);
-    if (!(Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->rotationRow1))) < 0.0f)) {
+    if (!(Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->left))) < 0.0f)) {
         below = 0;
     }
     if (below != self->belowCameraPlane) {
         if (RandomFloatInRange(0.0f, 1.0f) < self->glintChance && g_pickupGlintInterval < g_gameClock.time - self->lastGlintTime) {
             PlacedObject* at;
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->rotation))) < 0.0f) {
+            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->forward))) < 0.0f) {
                 at = self->glintAnchorAway;
             } else {
                 at = self->glintAnchorToward;

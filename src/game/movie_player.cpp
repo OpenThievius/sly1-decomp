@@ -1368,7 +1368,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = g_sharedBuffers.movie.uploadPacket;
     self->drawPacket = g_sharedBuffers.movie.drawPacket;
-    g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
+    g_displayFieldMode = DISPLAY_FIELD_MODE_OFF;
     g_moviePlayer.checksumCursor = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
     g_moviePlayer.checksum = CRC32_INITIAL;
@@ -1461,7 +1461,7 @@ void FinishMovie(MoviePlayer* self)
     DeleteMpegDecoder(&self->decoder);
     while (self->threadStep != MOVIE_THREAD_IDLE) {
     }
-    g_fieldOffsetMode = DISPLAY_FIELD_MODE_FLIP_IN_VBLANK;
+    g_displayFieldMode = DISPLAY_FIELD_MODE_FLIP_IN_VBLANK;
     SendResidentImages();
     if (self->movieIndex >= MOVIE_COUNT) {
         bit = 0;

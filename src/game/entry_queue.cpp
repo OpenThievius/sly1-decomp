@@ -133,7 +133,7 @@ void SetCommandQueueCameraZone(PlayerCommandQueue* self, CameraZone* next)
 {
     if (self->forcedCameraZone) {
         SetCameraZoneForcedState(self->forcedCameraZone, -1);
-        self->forcedCameraZone->controllable = NULL;
+        self->forcedCameraZone->watchedControllable = NULL;
         if (self->attachedCameraZone != 0) {
             self->forcedCameraZone->desc->removeFromParent(self->forcedCameraZone);
         }
@@ -145,7 +145,7 @@ void SetCommandQueueCameraZone(PlayerCommandQueue* self, CameraZone* next)
         if (self->attachedCameraZone) {
             next->desc->addToParent(next);
         }
-        next->controllable = self->player;
+        next->watchedControllable = self->player;
         SetCameraZoneForcedState(next, CAMERA_ZONE_STATE_ON);
     }
 }

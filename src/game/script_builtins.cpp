@@ -2398,7 +2398,7 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
     Vec4 offset;
     Vec4* point = AcquireVectorPayload();
     Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(camera->rotation), Vu0::ScalarAt(camera->nearDistance));
+    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(camera->forward), Vu0::ScalarAt(camera->nearDistance));
     Vu0::Q(*point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(offset));
     SetScriptValueVector(&result, point);
     return result;

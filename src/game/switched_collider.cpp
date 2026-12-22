@@ -136,19 +136,19 @@ void HandleControllableActivation(Controllable* self, s32 active)
 {
     if (active) {
         self->focusPoint = self->worldPos;
-        PushCameraController(g_camera, CAMERA_KEY_FOLLOW, &g_camera->followController, self, NULL);
+        PushCameraController(g_camera, CAMERA_PRIORITY_FOLLOW, &g_camera->followController, self, NULL);
         return;
     }
-    for (s32 key = CAMERA_KEY_FOLLOW; key <= CAMERA_KEY_TARGET; key++) {
-        RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_TARGET, key, NULL, self, NULL);
+    for (s32 key = CAMERA_PRIORITY_FOLLOW; key <= CAMERA_PRIORITY_TARGET; key++) {
+        RemoveCameraControllers(g_camera, CAMERA_MATCH_PRIORITY | CAMERA_MATCH_TARGET, key, NULL, self, NULL);
     }
 }
 
 // The pose the camera follows. Its focus rises and falls with a ramp, so that the camera does not
 // bounce with every step, except when the camera snaps; or it stays put while holdFocus is set.
-void CaptureControllablePose(Controllable* self, ColliderPose* pose, f32 dt)
+void CaptureControllablePose(Controllable* self, f32 dt, ColliderPose* pose)
 {
-    CaptureColliderPose(self, pose);
+    CaptureColliderPose(self, dt, pose);
     if (self->holdFocus != 0) {
         pose->position = self->focusPoint;
         return;
@@ -403,7 +403,7 @@ void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence)
 // before, or replays the one the replay prompt offers.
 void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad)
 {
-    if (IsTopCameraController(&g_camera->baseController)) {
+    if (IsTopCameraController(&g_camera->idleController)) {
         return;
     }
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;

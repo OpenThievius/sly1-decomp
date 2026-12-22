@@ -33,7 +33,7 @@ Each block is followed by zeros (VIF NOPs) up to the next quadword. The names ar
   its startup program (below).
 - **Per draw group.** Each group marker's prepare function (PrepareBasicGroup, PrepareBackgroundGroup,
   PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareAlternateProgramGroup
-  for marker rows 5, 9, 14 and 15) and WriteGsFinishPacket call AddDmaRefTagIfChanged(writer,
+  for marker rows 5, 9, 14 and 15) and EndVifFramePacket call AddDmaRefTagIfChanged(writer,
   start, end): when `start` differs from the last block sent, it adds a DMA `ref` tag of
   `(end - start + 15) >> 4` quadwords at `start`. Both blocks load at VU1 address 0: the alternate
   block overwrites the group program, and the next group block restores it.
@@ -104,7 +104,7 @@ batch, relative to TOP:
 | 0x00..0x0A | FlushVertexBatch (the batch's own first 0xB0 bytes) or DrawModelPart (the part's header) | the transform (0x00..0x03), its rigid inverse (0x04..0x07), the fog terms (0x08, ComputeCameraFogTerms: x is 2^23 plus the fog's constant term, a float whose low mantissa bits carry the integer; y the term multiplied by min(1, z / depth); z the fog's near distance; w x + 0x9000, the base of a vertex the clipper redraws), the alpha scale each vertex's alpha is multiplied by, lighting mode, light count and strongest light (0x09; lighting mode -1 unlit, 1..3, or 4 with lights), the world value (0x0A.w) |
 | 0x0B..0x0D | the packet builders (V4-16) | the unpack header: the first array's address (0x0B.x), the second's or the first frame's (0x0B.y), the bone matrices' and weights' addresses (0x0B.z, w), up to four frame (GIF data) addresses (0x0C), the array stride (0x0D.x: 3 unlit, 4 lit); the programs keep flags in 0x0D.y..w |
 | 0x0E..0x11 | the prologue programs | the transform combined with the camera (written by g_flushBatchProgram / g_outlineTransformProgram) |
-| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RebuildLightPacket), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
+| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RebuildLightPacket), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the projector's uniforms (0x16..0x1B) |
 | 0x24.. | the packet builders | the vertex arrays, interleaved with STCYCL: three quadwords a vertex unlit (UV, color, position; position w is the integer base plus 32768 for a strip restart, else 28672), four lit (normal or UV, color, second color, position); then the bones, weights, deltas and extra streams; then the frames: each a vertex GIF tag (NLOOP = the vertex count, EOP) and a state packet (a GIF tag of A+D writes and its data) |
 
 The particle programs use their own layout in the same buffers (particle_system.cpp,
@@ -150,7 +150,7 @@ where it rests on the arithmetic alone.
 | g_unlitFourPassBatchFinishProgram | BuildStripMeshPacket (kind 4) | the same for kind 4's three frames |
 | g_litBatchFinishProgram | BuildLitVertexPacket (MSCALF), BuildPartVifPackets, DrawModelPart | the same for lit batches, a pass per frame |
 | g_litBatchSecondFinishProgram | BuildPartVifPackets | a lit part's second finishing pass |
-| g_rangeRecordProgram | BuildRangeRecordPacket | draws a range record's slab: the linked mesh through the slab's own view-projection (uniforms at TOP+0x16..0x1B), clipped and kicked |
+| g_textureProjectorProgram | BuildTextureProjectorPacket | draws a projector's slab: the linked mesh through the slab's own view-projection (uniforms at TOP+0x16..0x1B), clipped and kicked |
 
 ### The alternate program (`g_alternateMicroprogram`)
 

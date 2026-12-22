@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's leaps to a target: the arc that carries the player to a target (ComputeTargetArc),
-// the toss along it (TossPlayerAtTarget), the choice of its flight time, the scoring and choice of
-// a landing target, and the memo of places Sly stood that the choice falls back on. Every other
-// function here reaches ComputeTargetArc, and player_hurt.cpp also uses it for the player's
-// ordinary leaps to a target.
+// Sly's leaps to a target: the arc of a leap, the choice of a landing, and the safe places he stood on, where
+// he is tossed back to when no other landing will do.
 #include "common.h"
 #include "target_hit.h"
 #include "class_id.h"
@@ -30,7 +27,6 @@
 #include "functions/target_lists.h"
 #include "functions/world.h"
 #include "attachment.h"
-
 #include "functions/sort.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/effect_spawner.h"
@@ -42,120 +38,137 @@
 #include "libm.h"
 #include "scalar_math.h"
 
-// The durations ChooseTargetArcTime tries (g_targetArcDurations' entries before its closing 0).
+// The durations of a leap that ChooseTargetArcTime tries (g_targetArcDurations, which ends in a 0).
 #define TARGET_ARC_DURATION_COUNT 9
-// How far below the leap's start and end ChooseTargetArcTime samples the arc.
+// From Sly's position down to his feet, along which a leap is tested.
 #define TARGET_ARC_SAMPLE_DROP 75.0f
+// The length of a leap that a landing is first judged by.
+#define TARGET_ARC_TRIAL_DURATION 0.7f
 
+// The costs of a bad landing (ScoreTargetCandidate); over LANDING_COST_ACCEPTABLE the safe places are tried.
+#define LANDING_COST_NO_FLOOR 2000.0f
+#define LANDING_COST_NO_HEADROOM 2000.0f
+#define LANDING_COST_NO_FOOTING 1500.0f
+#define LANDING_COST_ACCEPTABLE 1000.0f
+
+// Places this near are the same (RecordPlayerSafePlace).
+#define SAFE_PLACE_RADIUS 50.0f
+
+// Where Sly's position is as he lands, from the target: standing on it, or hanging from a hook.
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
-f32 g_climbableArcBackOffset[] = { -75.0f, 0.0f };
+f32 g_climbableArcBackOffset = -75.0f;
 f32 g_targetArcDurations[] = { 0.7f, 0.8f, 0.9f, 1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 0.0f };
-Vec4 g_hitRingOffsets[] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.3f, 28.3f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.3f, 28.3f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.3f, -28.3f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.3f, -28.3f, 0.0f, 0.0f } };
-f32 g_searchBoxMargin[] = { 200.0f, 200.0f, 200.0f, 0.0f };
-f32 g_landingCrowdCostCurve[] = { 400.0f, -1.0f, 0.0f, 0.0f };
-f32 g_landingCrowdCostRange[] = { 0.0f, 1000.0f, 0.0f, 0.0f };
+// The points around a landing that must have floor under them.
+Vec4 g_landingFootingOffsets[] = {
+    { 40.0f, 0.0f, 0.0f, 0.0f },
+    { 28.3f, 28.3f, 0.0f, 0.0f },
+    { 0.0f, 40.0f, 0.0f, 0.0f },
+    { -28.3f, 28.3f, 0.0f, 0.0f },
+    { -40.0f, 0.0f, 0.0f, 0.0f },
+    { -28.3f, -28.3f, 0.0f, 0.0f },
+    { 0.0f, -40.0f, 0.0f, 0.0f },
+    { 28.3f, -28.3f, 0.0f, 0.0f },
+};
+Vec4 g_landingSearchMargin = { 200.0f, 200.0f, 200.0f, 0.0f };
+// The cost of a landing by its distance from a guard.
+PaddedQuadratic g_landingCrowdCostCurve = { { 400.0f, -1.0f, 0.0f } };
+ValueRange g_landingCrowdCostRange = { 0.0f, 1000.0f };
 
-// The arc that carries the player to a target in dt seconds under gravity: the end point (by the
-// target's class: hook, path, curve, point or plain object, or a bare point), the launch velocity,
-// and the velocity at the end, each written when asked for.
-void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc)
+// Gives the leap that takes Sly to a target in duration seconds, which may move meanwhile: the velocity he
+// leaves with, where he lands and the velocity he lands with. Any of the three may be 0.
+void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLaunchVelocity, Vec4* outEndPosition, Vec4* outEndVelocity)
 {
     Vec4 endPos;
     Vec4 launchVelocity;
-    Vec4 endMotion;
+    Vec4 endVelocity;
     Vec4 endOffset = g_targetArcEndOffset;
     PlacedObject* parent;
-    if (src->obj) {
-        parent = src->obj->parent;
-        if (IsObjectOfKind(src->obj, CLASS_HOOK_SPOT)) {
-            endPos = ((TransformObject*)src->obj)->pos;
+    if (target->obj) {
+        parent = target->obj->parent;
+        if (IsObjectOfKind(target->obj, CLASS_HOOK_SPOT)) {
+            endPos = ((TransformObject*)target->obj)->pos;
             endOffset = g_hookArcEndOffset;
-        } else if (IsObjectOfKind(src->obj, CLASS_CLIMBABLE)) {
-            Climbable* obj = (Climbable*)src->obj;
-            PathCurve* shape = obj->curve;
-            if (shape->vt->sampleAtLength) {
-                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, NULL);
+        } else if (IsObjectOfKind(target->obj, CLASS_CLIMBABLE)) {
+            Climbable* climbable = (Climbable*)target->obj;
+            PathCurve* curve = climbable->curve;
+            if (curve->vt->sampleAtLength) {
+                curve->vt->sampleAtLength(curve, target->curveDistance, &endPos, NULL);
             }
             Mat3 frame;
-            ComputeClimbFrameAt(self, obj, &frame, src->curveDistance);
-            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset[0]));
-        } else if (IsObjectOfKind(src->obj, CLASS_TARGET_CURVE)) {
-            PlaceOnTargetCurve((TargetCurve*)src->obj, &endPos, NULL, src->curveDistance);
+            ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
+            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset));
+        } else if (IsObjectOfKind(target->obj, CLASS_TARGET_CURVE)) {
+            PlaceOnTargetCurve((TargetCurve*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
-        } else if (IsObjectOfKind(src->obj, CLASS_TARGET_POINT)) {
-            PlaceOnTargetPoint((TargetPoint*)src->obj, &endPos, NULL, src->curveDistance);
+        } else if (IsObjectOfKind(target->obj, CLASS_TARGET_POINT)) {
+            PlaceOnTargetPoint((TargetPoint*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
-        } else if (IsObjectOfKind(src->obj, CLASS_PATH_CURVE_OBJECT)) {
-            PathCurve* shape = ((PathCurveObject*)src->obj)->curve;
-            if (shape->vt->sampleAtLength) {
-                shape->vt->sampleAtLength(shape, src->curveDistance, &endPos, NULL);
+        } else if (IsObjectOfKind(target->obj, CLASS_PATH_CURVE_OBJECT)) {
+            PathCurve* curve = ((PathCurveObject*)target->obj)->curve;
+            if (curve->vt->sampleAtLength) {
+                curve->vt->sampleAtLength(curve, target->curveDistance, &endPos, NULL);
             }
-        } else if (IsObjectOfKind(src->obj, CLASS_POINT_OBJECT)) {
-            endPos = ((TransformObject*)src->obj)->pos;
+        } else if (IsObjectOfKind(target->obj, CLASS_POINT_OBJECT)) {
+            endPos = ((TransformObject*)target->obj)->pos;
         } else {
             endPos = g_zeroVector;
         }
     } else {
         parent = NULL;
-        endPos = src->point;
+        endPos = target->point;
     }
-    // Follow the target's motion over dt, then solve the launch for the offset end point.
-    endMotion = g_zeroVector;
-    TransformStateAtTime(parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
+    // The target moves on during the leap
+    endVelocity = g_zeroVector;
+    TransformStateAtTime(parent, NULL, duration, &endPos, NULL, &endVelocity, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
-    u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(dt));
-    launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt * -0.5f));
+    u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(duration));
+    launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(duration * -0.5f));
     Vu0::Q(endPos) = end;
     Vu0::Q(launchVelocity) = launch;
-    Vu0::Q(endMotion) = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt));
-    if (vel) {
-        Vu0::Q(*vel) = launch;
+    Vu0::Q(endVelocity) = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(duration));
+    if (outLaunchVelocity) {
+        Vu0::Q(*outLaunchVelocity) = launch;
     }
-    if (pos) {
-        *pos = endPos;
+    if (outEndPosition) {
+        *outEndPosition = endPos;
     }
-    if (acc) {
-        *acc = endMotion;
+    if (outEndVelocity) {
+        *outEndVelocity = endVelocity;
     }
 }
 
-// Starts the player's leap at a target over duration seconds: when target is null the best
-// candidate is chosen first (ChooseBestTargetCandidate). Computes the arc, records the landing time and the arc's ends
-// in the pose record, gives the player the launch velocity, keeps the target's quads and enters
-// PLAYER_SUBSTATE_TOSSED_TO_SAFETY.
+// Tosses Sly at a target, to land in duration seconds, or without a target to the best of his safe places in
+// whatever time suits it.
 void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
 {
     Vec4 endPos;
-    Vec4 velocity;
-    Vec4 endMotion;
+    Vec4 launchVelocity;
+    Vec4 endVelocity;
     TargetHit chosen;
     f32 time = duration;
     if (!target) {
         ChooseBestTargetCandidate(self, 0, NULL, &chosen, &time);
         target = &chosen;
     }
-    ComputeTargetArc(self, target, time, &velocity, &endPos, &endMotion);
+    ComputeTargetArc(self, target, time, &launchVelocity, &endPos, &endVelocity);
     self->selfPoseSource->time = g_gameClock.time + time;
     self->selfPoseSource->pos = endPos;
-    self->selfPoseSource->vec = endMotion;
-    self->descriptor()->setVelocity(self, &velocity);
+    self->selfPoseSource->vec = endVelocity;
+    self->descriptor()->setVelocity(self, &launchVelocity);
     self->contactQuads[0] = target->objectQuad;
     self->contactQuads[1] = target->point;
-
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_TOSSED_TO_SAFETY);
 }
 
-// Picks the flight time of a leap to the target: for each of nine durations in g_targetArcDurations
-// it samples the arc in quarter-second steps, adds up the length of collider spans the arc passes
-// through, and scores that total times the arc's launch strength. The duration with the lowest
-// score is written to *out.
-void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Collider** list, f32* out)
+// Gives the duration of a leap to a target that goes through the least geometry, a gentle leap before a strong
+// one.
+void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** list, f32* out)
 {
     Vec4 start;
     Vec4 endPos;
-    Vec4 launch;
-    Vec4 endMotion;
+    Vec4 launchVelocity;
+    Vec4 endVelocity;
     Vec4 cur;
     Vec4 prev;
     ColliderSpan spans[8];
@@ -164,19 +177,20 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
     start = self->worldPos;
     start.z -= TARGET_ARC_SAMPLE_DROP;
     for (u32 i = 0; i < TARGET_ARC_DURATION_COUNT; i++) {
-        ComputeTargetArc((Player*)self, target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
+        ComputeTargetArc(self, target, g_targetArcDurations[i], &launchVelocity, &endPos, &endVelocity);
         endPos.z -= TARGET_ARC_SAMPLE_DROP;
         prev = start;
-        f32 total = 1.0f;
+        f32 blockedLength = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
-            EvaluateHermiteVectorSegment(g_targetArcDurations[i], MinF(g_targetArcDurations[i], elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, NULL, NULL);
+            EvaluateHermiteVectorSegment(g_targetArcDurations[i], MinF(g_targetArcDurations[i], elapsed + 0.25f), 1.0f,
+                                         &start, &launchVelocity, &endPos, &endVelocity, &cur, NULL, NULL);
             s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, ARRAY_COUNT(spans), spans);
             for (s32 k = 0; k < spanCount; k++) {
-                total += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
+                blockedLength += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
             }
             prev = cur;
         }
-        f32 score = total * Vu0::ToFloat(Vu0::Length(Vu0::Q(launch)));
+        f32 score = blockedLength * Vu0::ToFloat(Vu0::Length(Vu0::Q(launchVelocity)));
         if (score < bestScore) {
             bestScore = score;
             bestTime = g_targetArcDurations[i];
@@ -185,31 +199,29 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
     *out = bestTime;
 }
 
-// Scores a leap target candidate, 0 being a clean one: adds penalties when the landing point has no
-// floor (2000), has an obstacle above it (2000) or lacks floor around it (1500), and a cost from
-// the distance of each listed object to the landing point. Gives back the score, with the hit (its
-// landing point) in *out and the arc time from ChooseTargetArcTime in *outTime.
-f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Character** objects, TargetHit* out, f32* outTime)
+// Gives the cost of landing on a candidate, 0 for a good place: the worst of having no floor, no headroom or
+// no footing there and of having a guard nearby. *out is the candidate, moved onto the floor, and *outTime how
+// long to leap for.
+f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Character** guards, TargetHit* out, f32* outTime)
 {
     typedef Vu0::Vec Vec;
-    // The colliders around the path from Sly to the landing point.
     PushBackMemoryMark();
     Vec4 lo;
     Vec4 hi;
     Vec4 landing;
-    ComputeTargetArc(self, cand, 0.7f, NULL, &landing, NULL);
+    ComputeTargetArc(self, candidate, TARGET_ARC_TRIAL_DURATION, NULL, &landing, NULL);
     f32 score = 0.0f;
     Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     hi.z += 200.0f;
-    Vu0::Q(lo) = Vu0::Sub(Vec::Of(lo), Vec::Of(g_searchBoxMargin)).q;
-    Vu0::Q(hi) = Vu0::Add(Vec::Of(hi), Vec::Of(g_searchBoxMargin)).q;
+    Vu0::Q(lo) = Vu0::Sub(Vec::Of(lo), Vec::Of(g_landingSearchMargin)).q;
+    Vu0::Q(hi) = Vu0::Add(Vec::Of(hi), Vec::Of(g_landingSearchMargin)).q;
     s32 count;
     Collider** list;
     GatherCollidersInBox(self->world, self, &lo, &hi, NULL, NULL, &count, &list);
-    TargetHit hit = *cand;
-    if (!cand->obj) {
-        // A bare place: drop to the floor under it, then check head room and footing around it.
+    TargetHit hit = *candidate;
+    // An object to land on is good as it is; a bare point needs a floor, headroom and footing
+    if (!candidate->obj) {
         Vec4 top;
         Vec4 bottom;
         ColliderSpan span;
@@ -218,8 +230,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Charact
         bottom.z -= 175.0f;
         if (!FindNearestSpanObject(0, &top, &bottom, count, list, &span) || span.time[0] == score ||
             span.q[2].z < 0.7f) {
-            f32 penalty = 2000.0f;
-            score = MaxF(penalty, score);
+            score = MaxF(LANDING_COST_NO_FLOOR, score);
             hit.point = landing;
         } else {
             hit.point = span.q[0];
@@ -228,34 +239,30 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Charact
         top.z += 180.0f;
         bottom.z += 5.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
-            f32 penalty = 2000.0f;
-            score = MaxF(penalty, score);
+            score = MaxF(LANDING_COST_NO_HEADROOM, score);
         }
-        for (u32 i = 0; i < ARRAY_COUNT(g_hitRingOffsets); i++) {
-            Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_hitRingOffsets[i])).q;
+        for (u32 i = 0; i < ARRAY_COUNT(g_landingFootingOffsets); i++) {
+            Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_landingFootingOffsets[i])).q;
             top.z += 50.0f;
             bottom.z -= 30.0f;
             if (!FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
-                f32 penalty = 1500.0f;
-                score = MaxF(penalty, score);
+                score = MaxF(LANDING_COST_NO_FOOTING, score);
                 break;
             }
         }
     }
-    // A cost for landing close to one of the nearby objects of id 5 [inference: the guards].
-    for (s32 j = 0; j < objectCount; j++) {
-        Character* object = objects[j];
+    for (s32 j = 0; j < guardCount; j++) {
+        Character* guard = guards[j];
+        // Where the guard's position would be if it stood there
         Vec4 at;
-        if (object->mesh.verts) {
-            f32 drop = -object->probeDepth - object->mesh.verts[object->probeIndex].z;
+        if (guard->mesh.verts) {
+            f32 drop = -guard->probeDepth - guard->mesh.verts[guard->probeIndex].z;
             Vu0::Q(at) = Vu0::MulAddX(Vec::Of(hit.point), Vec::Of(g_unitZVector), Vec::Scalar(drop)).q;
         } else {
             at = hit.point;
         }
-        f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(object->worldPos), Vec::Of(at))).q) - object->outerRadius;
-        f32 cost = g_landingCrowdCostCurve[0] + dist * (g_landingCrowdCostCurve[1] + dist * g_landingCrowdCostCurve[2]);
-        cost = ClampBetween(cost, g_landingCrowdCostRange[0], g_landingCrowdCostRange[1]);
-        score = MaxF(cost, score);
+        f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(guard->worldPos), Vec::Of(at))).q) - guard->outerRadius;
+        score = MaxF(g_landingCrowdCostRange.Clamp(g_landingCrowdCostCurve.Eval(dist)), score);
     }
     f32 time;
     ChooseTargetArcTime(self, &hit, count, list, &time);
@@ -265,9 +272,8 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Charact
     return score;
 }
 
-// A sort comparator for target candidates: -1 when a's point is nearer to the player than b's,
-// else 1.
-s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b)
+// Sort comparator: the candidate nearer Sly first.
+s32 CompareLandingDistance(TargetHit* a, TargetHit* b)
 {
     u128 player = Vu0::Q(g_player->worldPos);
     f32 da = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(a->point), player)));
@@ -275,28 +281,23 @@ s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b)
     return da < db ? -1 : 1;
 }
 
-// Chooses the player's leap target among the n objects in items: builds a candidate for each
-// attached one, sorts them by distance from the player and scores them with ScoreTargetCandidate,
-// stopping at a score of 0. If the best is over 1000 it also tries the remembered places of the
-// memo. With no candidate at all it gives a point 75 below the player and time 0.75.
+// Gives the best of some objects to land on and how long to leap for, preferring the nearest of the good ones,
+// or if they are all bad one of Sly's safe places. With none of either he drops straight down.
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
 {
-    Character* nearby[32];
+    Character* guards[32];
     TargetHit hit;
     Vec4 playerInFrame;
     f32 arcTime;
     f32 score;
     s32 candidateCount = 0;
-
-    // Candidates from the given objects, nearest first; the first clean one wins.
-    s32 nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(nearby), (PlacedObject**)nearby);
+    s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), (PlacedObject**)guards);
     PushBackMemoryMark();
     TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
         BaseObject* node = items[i];
         if (IsObjectAttached(node)) {
-            TargetHit* candidate = candidates + candidateCount;
-            candidateCount++;
+            TargetHit* candidate = &candidates[candidateCount++];
             candidate->obj = node;
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
                 TransformPointBetweenFrames(NULL, node->parent, &self->worldPos, &playerInFrame);
@@ -307,38 +308,40 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             } else {
                 candidate->curveDistance = 0;
             }
-            ComputeTargetArc(self, candidate, 0.7f, NULL, &candidate->point, NULL);
+            ComputeTargetArc(self, candidate, TARGET_ARC_TRIAL_DURATION, NULL, &candidate->point, NULL);
         }
     }
-    SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareDistanceFromPlayer);
+    SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareLandingDistance);
     f32 best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
-        score = ScoreTargetCandidate(self, &candidates[i], nearbyCount, nearby, &hit, &arcTime);
+        score = ScoreTargetCandidate(self, &candidates[i], guardCount, guards, &hit, &arcTime);
         if (score < best) {
             best = score;
             *out = hit;
             *outTime = arcTime;
-            if (best == 0.0f)
+            if (best == 0.0f) {
                 goto done;
+            }
         }
     }
-    // Nothing good: try the places Sly stood recently.
-    if (best <= 1000.0f)
+    if (best <= LANDING_COST_ACCEPTABLE) {
         goto done;
-    for (s32 i = 0; i < self->targetMemoCount; i++) {
-        TargetMemo* memo = &self->targetMemo[i];
-        if (!memo->key || IsObjectAttached(memo->key)) {
-            score = ScoreTargetCandidate(self, (TargetHit*)memo, nearbyCount, nearby, &hit, &arcTime);
+    }
+    for (s32 i = 0; i < self->safePlaceCount; i++) {
+        SafePlace* place = &self->safePlaces[i];
+        if (!place->key || IsObjectAttached(place->key)) {
+            // A safe place begins like a target
+            score = ScoreTargetCandidate(self, (TargetHit*)place, guardCount, guards, &hit, &arcTime);
             if (score < best) {
                 best = score;
                 *out = hit;
                 *outTime = arcTime;
-                if (best == 0.0f)
+                if (best == 0.0f) {
                     goto done;
+                }
             }
         }
     }
-    // Still nothing: drop straight down.
     if (best == F32_MAX) {
         FillMemory(out, 0, sizeof(TargetHit));
         out->obj = NULL;
@@ -350,24 +353,22 @@ done:
     PopBackMemoryMark();
 }
 
-// Keeps the player's memo of places it has stood (up to 32 entries of key object, position or
-// distance along it, and time). Each frame it makes the entry for the current place (the object the
-// state is bound to, the path position or the ground contact; some states record nothing), moves an
-// existing entry within 50 units to the front, or inserts a new one.
-void RecordPlayerTargetMemo(Player* self)
+// Keeps the safe places Sly stood on last, the current one first: a point on the ground, or a place on what he
+// swings, climbs, slides or balances on. Nothing is kept while he is in the air or hurt, or on what the level
+// marks as unsafe.
+void RecordPlayerSafePlace(Player* self)
 {
     Vec4 pos = g_zeroVector;
     union {
-        TargetMemo saved;
-        Vec4 pointPos;      // the target point in the world, before saved is filled
+        SafePlace saved;
+        Vec4 pointPos;
     };
-    void* key = NULL;
+    BaseObject* key = NULL;
     f32 along = 0.0f;
-    // Where Sly is now: the object he holds or rides, a distance along it, or the ground point.
     switch (self->state) {
     case PLAYER_STATE_SWING: {
         HookSpot* object = self->swingHook;
-        if (object->skipsTargetMemo != 0) {
+        if (object->isUnsafePlace != 0) {
             return;
         }
         key = object;
@@ -377,7 +378,7 @@ void RecordPlayerTargetMemo(Player* self)
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL: {
             Rail* object = self->rail;
-            if (object->skipsTargetMemo != 0) {
+            if (object->isUnsafePlace != 0) {
                 return;
             }
             key = object;
@@ -386,7 +387,7 @@ void RecordPlayerTargetMemo(Player* self)
         }
         case PLAYER_CONTEXT_MODE_SPIRE: {
             SpirePoint* object = self->spire;
-            if (object->skipsTargetMemo != 0) {
+            if (object->isUnsafePlace != 0) {
                 return;
             }
             key = object;
@@ -395,14 +396,14 @@ void RecordPlayerTargetMemo(Player* self)
         case PLAYER_CONTEXT_MODE_SNEAK: {
             TargetCurve* curve = self->targetCurve;
             if (curve) {
-                if (curve->skipsTargetMemo != 0) {
+                if (curve->isUnsafePlace != 0) {
                     return;
                 }
                 key = curve;
                 along = self->targetCurvePos;
             } else {
                 TargetPoint* point = self->targetPoint;
-                if (point->skipsTargetMemo != 0) {
+                if (point->isUnsafePlace != 0) {
                     return;
                 }
                 key = point;
@@ -415,7 +416,7 @@ void RecordPlayerTargetMemo(Player* self)
         case PLAYER_CONTEXT_MODE_VAULT:
             return;
         default:
-            goto probe;
+            goto ground;
         }
         break;
     case PLAYER_STATE_AIR:
@@ -433,22 +434,15 @@ void RecordPlayerTargetMemo(Player* self)
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-    probe:
-        if (self->groundContact == 0) {
+    ground:
+        if (self->groundContact == 0 || (self->groundContactPart && (self->groundContactPart->colliderFlags & COLLIDER_FLAG_UNSAFE_PLACE) != 0)) {
             return;
         }
-        if (!self->groundContactPart) {
-            pos = self->groundContactPoint;
-        } else {
-            if ((self->groundContactPart->colliderFlags & COLLIDER_FLAG_SKIPS_TARGET_MEMO) != 0) {
-                return;
-            }
-            pos = self->groundContactPoint;
-        }
+        pos = self->groundContactPoint;
         break;
     case PLAYER_STATE_CLIMB: {
         Climbable* object = self->climbable;
-        if (object->skipsTargetMemo != 0) {
+        if (object->isUnsafePlace != 0) {
             return;
         }
         along = self->pathPos;
@@ -458,35 +452,31 @@ void RecordPlayerTargetMemo(Player* self)
     default:
         break;
     }
-    // An entry for the same place moves up to just behind the front; otherwise the list shifts
-    // down to make room. The front entry becomes the current place.
+    // The place he was at becomes the second. If the new one is in the list already it is taken from there, so
+    // that going back and forth does not fill the list
     s32 i;
-    for (i = 1; i < self->targetMemoCount; i++) {
-        TargetMemo* entry = &self->targetMemo[i];
-        s32 match = 0;
-        if (key == entry->key && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < 50.0f) {
-            if (fabsf(along - entry->along) < 50.0f) {
-                match = 1;
-            }
-        }
-        if (match) {
+    for (i = 1; i < self->safePlaceCount; i++) {
+        SafePlace* entry = &self->safePlaces[i];
+        s32 isSamePlace = key == entry->key && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < SAFE_PLACE_RADIUS
+                       && fabsf(along - entry->along) < SAFE_PLACE_RADIUS;
+        if (isSamePlace) {
             if (i != 1) {
                 saved = *entry;
-                MoveMemory(&self->targetMemo[2], &self->targetMemo[1], (i - 1) * sizeof(TargetMemo));
-                self->targetMemo[1] = saved;
+                MoveMemory(&self->safePlaces[2], &self->safePlaces[1], (i - 1) * sizeof(SafePlace));
+                self->safePlaces[1] = saved;
             }
             break;
         }
     }
-    if (i >= self->targetMemoCount) {
-        if ((u32)self->targetMemoCount < ARRAY_COUNT(self->targetMemo)) {
-            self->targetMemoCount++;
+    if (i >= self->safePlaceCount) {
+        if ((u32)self->safePlaceCount < ARRAY_COUNT(self->safePlaces)) {
+            self->safePlaceCount++;
         }
-        MoveMemory(&self->targetMemo[1], &self->targetMemo[0], self->targetMemoCount * sizeof(TargetMemo) - sizeof(TargetMemo));
-        FillMemory(&self->targetMemo[0], 0, sizeof(TargetMemo));
+        MoveMemory(&self->safePlaces[1], &self->safePlaces[0], self->safePlaceCount * sizeof(SafePlace) - sizeof(SafePlace));
+        FillMemory(&self->safePlaces[0], 0, sizeof(SafePlace));
     }
-    self->targetMemo[0].key = (BaseObject*)key;
-    self->targetMemo[0].pos = pos;
-    self->targetMemo[0].along = along;
-    self->targetMemo[0].time = g_gameClock.time;
+    self->safePlaces[0].key = key;
+    self->safePlaces[0].pos = pos;
+    self->safePlaces[0].along = along;
+    self->safePlaces[0].time = g_gameClock.time;
 }

@@ -186,7 +186,7 @@ D_00263A48	00263A48	484	.data	src/game/selection_menus.cpp
 D_00263C30	00263C30	104	.data	src/game/carmelita.cpp
 D_00263C98	00263C98	980	.data	src/game/pad_input.cpp
 D_00264070	00264070	2988	.data	src/game/player.cpp
-D_00264C20	00264C20	256	.data	src/game/target_arc.cpp
+D_00264C20	00264C20	248	.data	src/game/target_arc.cpp
 D_00264D20	00264D20	884	.data	src/game/clockwerk_boss.cpp
 D_00265094	00265094	20	.data	src/game/entry_queue.cpp
 D_002650B0	002650B0	580	.data	src/game/player_air.cpp

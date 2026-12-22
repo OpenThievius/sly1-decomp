@@ -1907,10 +1907,10 @@ s32 GetPlayerContactAnchorMode(Player* self)
 // held, the focus is the point along the path in state 7, or the player's position with a clamped,
 // ramped camera height. The pose offset is eased to zero, and the flags, look-ahead distance and stamp time are
 // set by state and sub-state.
-void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
+void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
 {
     Vec4 last = self->focusPoint;
-    CaptureControllablePose(self, pose, dt);
+    CaptureControllablePose(self, dt, pose);
     if (self->holdFocus == 0) {
         // Climbing: the camera follows the point on the path, moving at the path speed.
         if (self->state == PLAYER_STATE_CLIMB) {
@@ -2055,7 +2055,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 
 // Fills the record the pose takes while the player is pushed along an object (state 6, mode 0):
 // the heading from the heading matrix's x axis and, by the sneak phase, the point cameraLookPoint
-// the player is pushed toward. It also eases the force (cameraSettings.orbitPoly[0]) of the
+// the player is pushed toward. It also eases the force (cameraSettings.placementCurves[0].c[0]) of the
 // player's camera zone, pushing back near each end of the curve.
 void FillPlayerPushRecord(Player* self, ColliderPose* out)
 {
@@ -2152,7 +2152,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
         force = 0.0f;
     }
     // Ease the camera zone's push toward that force.
-    self->ownCameraZone->cameraSettings.orbitPoly[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.orbitPoly[0], force, g_gameClock.dt, &g_forceApproachRamp.ramp, NULL);
+    self->ownCameraZone->cameraSettings.placementCurves[0].c[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.placementCurves[0].c[0], force, g_gameClock.dt, &g_forceApproachRamp.ramp, NULL);
 }
 
 // Does the switched collider's activation and selects again the power-up the save remembers
@@ -2378,7 +2378,7 @@ held:
     // blocked), otherwise L1 starts the sequence the replay prompt offers, or L1/R1 raises or
     // lowers the Binocucom; with binocucomBlocked the Binocucom is lowered and only a framed
     // caption may be replayed.
-    if (!IsTopCameraController(&g_camera->baseController)) {
+    if (!IsTopCameraController(&g_camera->idleController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = g_binocucomScreen.sequence;
         if (seq && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
@@ -2888,7 +2888,7 @@ void UpdatePlayer(Player* self, f32 dt)
     }
     UpdatePlayerSpin(self);
     PosePlayerTargetPart(self);
-    RecordPlayerTargetMemo(self);
+    RecordPlayerSafePlace(self);
     RunPlayerQueuedActivations(self);
 }
 
@@ -3353,7 +3353,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Binocucom down: give the camera back and close the screen if it is open.
         case PLAYER_STATE_BINOCUCOM:
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
             if (g_binocucomScreen.open != 0) {
                 PopStackElement(&g_elementStack);
             }
@@ -4080,9 +4080,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                             self->forcedCameraZone = object->target;
                         } else {
                             TakeOwnSneakCameraZone(self, self->targetPoint);
-                            self->forcedCameraZone->orbitsPoint = 1;
-                            self->forcedCameraZone->orbitCenter = self->targetPoint->pos;
-                            self->forcedCameraZone->orbitRadius = self->targetPoint->circleRadius;
+                            self->forcedCameraZone->hasCircularRail = 1;
+                            self->forcedCameraZone->railCenter = self->targetPoint->pos;
+                            self->forcedCameraZone->railRadius = self->targetPoint->circleRadius;
                         }
                     }
                     if (self->forcedCameraZone == self->ownCameraZone) {
@@ -4092,7 +4092,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         self->forcedCameraZone->descriptor()->setSpin(self->forcedCameraZone, &g_zeroVector);
                     }
                     if (self->forcedCameraZone) {
-                        self->forcedCameraZone->controllable = self;
+                        self->forcedCameraZone->watchedControllable = self;
                         SetCameraZoneForcedState(self->forcedCameraZone, 1);
                     }
                 }
@@ -4193,14 +4193,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->binocucomRaiseAnim) {
                 stateAnim = self->binocucomRaiseAnim;
             }
-            PushCameraController(g_camera, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
+            PushCameraController(g_camera, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
             break;
         // Looking through the Binocucom: the world quieter, the camera's sounds, the screen with any caption.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_EFFECTS, 0.6f);
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 0.6f);
-            StartCameraSounds(&g_camera->targetController);
-            RequestCameraSnap(g_camera, NULL);
+            StartTargetCameraSounds(&g_camera->targetController);
+            SnapCamera(g_camera, NULL);
             g_binocucomScreen.sequence = self->pendingCaption;
             self->pendingCaption = NULL;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
@@ -4211,8 +4211,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->binocucomLowerAnim) {
                 stateAnim = self->binocucomLowerAnim;
             }
-            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_KEY_TARGET, &g_camera->targetController, self, NULL);
-            RequestCameraSnap(g_camera, NULL);
+            RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
+            SnapCamera(g_camera, NULL);
             break;
         // Water, the knocked-down death, collapse and drowning: the sub-state's clip, the tail floating in water.
         case PLAYER_SUBSTATE_WATER_SURVIVE:
@@ -4567,7 +4567,7 @@ done:
 s32 IsPlayerCameraFree(Player* self)
 {
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) return 0;
-    return IsTopCameraController(&g_camera->baseController) == 0;
+    return IsTopCameraController(&g_camera->idleController) == 0;
 }
 
 // The player's slot for starting a switched-collider effect: starts it, and for
@@ -4661,7 +4661,7 @@ void SetPlayerPosition(Player* self, const Vec4* pos)
 {
     SetColliderPosition(self, pos);
     ResetTrailRing(&self->trail);
-    self->targetMemoCount = 0;
+    self->safePlaceCount = 0;
 }
 
 // Registers the player as a switched collider, its trail starting empty.

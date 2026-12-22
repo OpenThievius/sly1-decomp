@@ -11,16 +11,16 @@ struct Rgba;
 
 void ApplyFieldDisplayOffset(void);
 s32 HandleVblankStart(s32 cause);
-void SignalDisplaySync(void);
+void WaitForVblank(void);
 void FlipDisplayFrame(void);
 void ApplyPendingDisplayFlip(void);
 void ResetDisplayBuffers(void);
 s32 HandleGsFinish(s32 cause);
 void SendGsPacketAndWait(DmaChannel* channel, void* chain);
-void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest);
+void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly);
 void InitDisplay(void);
 void SendPacketToBothBuffers(void* chain);
-void SendDisplayResetPacket(void);
+void ClearBothFrameBuffers(void);
 void FadeScreenToBlack(f32 seconds);
 
 #include <gs_double_buffer.h>
@@ -28,12 +28,12 @@ void FadeScreenToBlack(f32 seconds);
 extern u8 g_blackClearPacket[704] __attribute__((aligned(16)));
 extern u8 g_frameClearPacket[704] __attribute__((aligned(16)));
 extern u8 g_depthClearPacket[704] __attribute__((aligned(16)));
-extern s32 g_displayFieldReload;
-extern s32 g_displayFieldCountdown;
+extern s32 g_evenFieldCountdownStart;
+extern s32 g_evenFieldCountdown;
 extern DisplayDoubleBuffer g_displayDoubleBuffer __attribute__((aligned(16)));
 extern s32 g_displayFrameCounter;
 extern s32 g_drawFieldParity;
 extern s32 g_displayFieldParity;
-extern s32 g_fieldOffsetMode;
+extern s32 g_displayFieldMode;
 
 #endif

@@ -40,9 +40,9 @@ struct HitStamp {
     f32 time;
 };
 
-// One place the player has stood (target_arc.cpp RecordPlayerTargetMemo): the object it was bound to, how far
+// One place the player has stood (target_arc.cpp RecordPlayerSafePlace): the object it was bound to, how far
 // along it, the time, and the position.
-struct TargetMemo {
+struct SafePlace {
     BaseObject* key;
     f32 along;
     f32 time;               // the clock when recorded; copied with the entry, never read
@@ -528,7 +528,7 @@ struct FootstepCues {
 #define PLAYER_FOOTSTEP_CUE_COUNT 5         // the walk clips with footstep cues
 #define PLAYER_FOUND_NODE_CAPACITY 32
 #define PLAYER_HIT_STAMP_COUNT 8
-#define PLAYER_TARGET_MEMO_CAPACITY 32
+#define PLAYER_SAFE_PLACE_CAPACITY 32
 
 struct Player : Character {
     PlayerBlendItem sixWayItems[SIX_BLEND_ITEMS]; // the six items of state 1's blend (CreateSixEntryBlend)
@@ -767,8 +767,8 @@ struct Player : Character {
     s32 stunActive;         // set while the stun is on (SetStunActive): guards keep their state and facing
     Animation* mineDropAnim; // link 0x155; SetPlayerState plays it in MINE_DROP
     Animation* mineDetonateAnim; // link 0x156; SetPlayerState plays it in MINE_DETONATE
-    s32 targetMemoCount;    // how many targetMemo entries are used (up to PLAYER_TARGET_MEMO_CAPACITY)
-    TargetMemo targetMemo[PLAYER_TARGET_MEMO_CAPACITY]; // the places it has stood (RecordPlayerTargetMemo)
+    s32 safePlaceCount;    // how many safePlaces entries are used (up to PLAYER_SAFE_PLACE_CAPACITY)
+    SafePlace safePlaces[PLAYER_SAFE_PLACE_CAPACITY]; // the places it has stood (RecordPlayerSafePlace)
     union {
         Vec4 contactQuads[2]; // the two quads TossPlayerAtTarget copies from what ComputeTargetArc takes
         struct {
@@ -1518,8 +1518,8 @@ struct HackingAvatar : Controllable {
     f32 stateTime;
     Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the animation of states 0 to 3 (state 4 plays the last)
     AnimationPlayer* animPlayer; // the player of the state's animation
-    CaptionSpeaker* drivenObject; // the caption speaker whose arcBox it drives by the stick (hacking_avatar.cpp)
-    Point2 drivenBase;      // drivenObject's arcBox at the start, which the stick's gain scales
+    CaptionSpeaker* drivenObject; // the caption speaker whose portraitPlace it drives by the stick (hacking_avatar.cpp)
+    Point2 drivenBase;      // drivenObject's portraitPlace at the start, which the stick's gain scales
     s32 acceptedMark;       // set after an accepted request
     f32 acceptedTime;
     f32 markStartTime;

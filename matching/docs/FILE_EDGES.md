@@ -104,7 +104,7 @@ It is cut by role, and every cut inside it is a choice:
 - **src/game/camera_zone.cpp, src/game/text_format.cpp.** text_format.cpp starts at
   commentary_best_time.cpp's end and could itself be several files. camera_zone.cpp's .data
   provably starts at 0x275970: g_movieDecodeThread ends at 0x275968, where
-  g_followCameraMoveCooldown (aligned to 4) would follow in one file; retail has 8 bytes of zeros
+  g_followCameraSightCheckDelay (aligned to 4) would follow in one file; retail has 8 bytes of zeros
   and puts it on 16. text_format.cpp's .rodata ends with FormatConversionArg's jump table
   (0x24E4A0), and no function from 0x1E1DB8 to 0x1E2420 reads the next file's data, so the cut
   could be any function start in that range; it is at 0x1E2420, after CreateRenderThread (the
@@ -267,7 +267,7 @@ It is cut by role, and every cut inside it is a choice:
 - **src/game/turret.cpp, src/game/portrait_arc.cpp.** turret.cpp starts where camera_zone.cpp's
   static initializer ends it; portrait_arc.cpp's `_GLOBAL_$I$` ends it. The cut between them is
   by role (2026-12-10): it could lie from 0x1E55D0 (after StartTurret) to 0x1E6188
-  (CreateArcLight); it is at 0x1E5E70.
+  (CreatePortraitLight); it is at 0x1E5E70.
 - **src/sdk/iop_reset.cpp** (0x1F9AD8 to 0x1F9EE8), **src/sdk/mpeg_decoder.cpp**,
   **src/sdk/mpeg_ipu_decode.cpp.** Each lies between two exact edges with no evidence of a
   boundary inside it, and could be several objects.

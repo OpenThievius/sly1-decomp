@@ -24,10 +24,10 @@ struct TransformObject : BaseObject {
 };
 
 // 0x7B (0x90 bytes): a placed transform with a mesh of points and links read from the level
-// stream (ReadObjectTransformAndTables, ReadMeshTables).
+// stream (ReadObjectTransformAndTables, ReadVolumeTree).
 struct MeshObject : TransformObject {
     s32 pointCount;
-    FaceTreePlane* points;  // the planes (ReadMeshTables), which no code reads but through the links
+    FaceTreePlane* points;  // the planes (ReadVolumeTree), which no code reads but through the links
     s32 linkCount;
     FaceTreeNode* links;    // the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
@@ -144,7 +144,7 @@ struct HookSpot : AimSpot {
     f32 linkOffset;         // how far the link's end stands off the hook: it shortens the swing's
                             // length (SwingPlayerOnHook) and moves the pose's end out along the link (ComputeHookArmPose) [inference]
     f32 maxHeightAbove;     // no limit at set-up (ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
     u8 reserved[4];
 };
 

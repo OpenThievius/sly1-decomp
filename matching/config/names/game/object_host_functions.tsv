@@ -93,12 +93,12 @@ func_00104470	AcquireScriptPadSelectFlag	builtin without arguments: calls Acquir
 func_00104510	ReleaseScriptPadSelectFlag	builtin without arguments: calls ReleasePadSelectFlag, empty result
 func_001045B0	DisallowScriptVaultRewardBit	builtin: one argument forwarded to DisallowWorldVaultRewardBit, empty result
 func_00104660	AllowScriptVaultRewardBit	builtin: one argument forwarded to AllowWorldVaultRewardBit, empty result
-func_00104710	PushScriptCameraStackValue	builtin: one argument forwarded to PushCameraStackValue, empty result
-func_001047C0	PopScriptCameraStackValue	builtin without arguments: PopCameraStackValue returned as a script int
-func_00104860	PeekScriptCameraStackValue	builtin without arguments: PeekCameraStackValue returned as a script int
-func_00104900	SetScriptCameraControllerSettings	builtin: an int and two floats forwarded to SetCameraControllerSettings, which stores them at +0x50, +0x54 and +0x58 of the target controller at +0x460 (the numbers InitTargetCameraController sets to 0.5 and -1), empty result
+func_00104710	PushScriptCameraViewMode	builtin: one argument forwarded to PushCameraViewMode, empty result
+func_001047C0	PopScriptCameraViewMode	builtin without arguments: PopCameraViewMode returned as a script int
+func_00104860	GetScriptCameraViewMode	builtin without arguments: GetCameraViewMode returned as a script int
+func_00104900	SetScriptCameraFramedObject	builtin: an int and two floats forwarded to SetCameraFramedObject, which stores them at +0x50, +0x54 and +0x58 of the target controller at +0x460 (the numbers InitTargetCameraController sets to 0.5 and -1), empty result
 func_001049D8	StartScriptCameraShake	builtin without arguments: calls StartCameraShake on the camera, empty result
-func_00104A78	RequestScriptPlainCameraSnap	builtin without arguments: calls RequestPlainCameraSnap on the camera, empty result
+func_00104A78	RequestScriptPlainCameraSnap	builtin without arguments: calls SnapCameraWithoutAngle on the camera, empty result
 func_00104B18	TestScriptSphereInCameraView	builtin: a vector and two floats to IsSphereInCameraView, returned as a script bool
 func_00104C00	PushScriptObjectCameraController	builtin wrapper: unpacks no arguments and calls PushObjectCameraController on its object, a camera shot, handing it the camera; returns the empty result tag 0x22
 func_00104CA0	RemoveScriptObjectCameraController	builtin wrapper: no arguments, calls RemoveObjectCameraController on its object, a camera shot, taking the camera back; returns the empty result

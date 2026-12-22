@@ -15,7 +15,7 @@ struct AnimRecord;          // cursor_animator.h
 struct StripUnpack;         // placed_model_parts.h
 struct StripExtra;          // model_build.h
 struct Oscillator;          // oscillator.h
-struct PortraitArc;         // screen_element.h
+struct PortraitWindow;         // screen_element.h
 struct ModelPart;
 
 struct FadeCubic {
@@ -109,11 +109,11 @@ enum ModelPartReadFlag {
     MODEL_PART_HAS_RADIUS_SCALE = 0x200,
 };
 
-// ModelPart::flags, a byte of the stream: the kinds of range records that reach the part
-// (RangeRecordMatchesKinds), and where its draw header's last word comes from (DrawModelPart).
+// ModelPart::flags, a byte of the stream: the kinds of projectors that reach the part
+// (TextureProjectorAffectsPart), and where its draw header's last word comes from (DrawModelPart).
 enum ModelPartFlag {
-    MODEL_PART_RANGE_BLENDED = 0x1,     // range records linking a blended record (ANIM_RECORD_BLENDED)
-    MODEL_PART_RANGE_BRIGHTENED = 0x2,  // range records linking a brightening record (ANIM_RECORD_BRIGHTENED)
+    MODEL_PART_RECEIVES_SHADOWS = 0x1,  // projectors of a shadow image
+    MODEL_PART_RECEIVES_PROJECTED_LIGHT = 0x2, // projectors of a light image
     MODEL_PART_FULL_BRIGHT = 0x4,  // the header's last word is 1.0, not the world's value
 };
 
@@ -124,13 +124,13 @@ struct ModelPart {
     s32 lit;                // set by the lit strip builder: DrawModelPart collects lights for it
     f32 outerFadeDistance;  // its draw distance (1e10 by default): for an object of fadeCullMode 1
                             //       and in a point graph, the part is culled beyond it (scaled by
-                            //       rangeScale, plus the part's radius) and its outerFade falls to 0
+                            //       zoomedDistanceScale, plus the part's radius) and its outerFade falls to 0
                             //       over the last 400 scaled units (ComputeCameraDistanceFade)
     f32 innerFadeDistance;  // the same for its outlines and their innerFade, when it has any
                             //       (2000 by default; at most the outer)
     f32 dist;               // the squared depth it is sorted at; FLT_MAX for its distance to the camera
     s32 skinned;            // the model's first byte; set by the lit builder for a strip with bones
-    u32 flags;              // ModelPartFlag bits: the range records' kinds that reach it, and the draw header's last word
+    u32 flags;              // ModelPartFlag bits: the projectors' kinds that reach it, and the draw header's last word
     ModelPartFade* fade;    // a fade by how squarely the camera sees it, or 0
     s32 cameraFacing;       // nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
     CursorAnimator* animator; // read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
@@ -139,25 +139,25 @@ struct ModelPart {
         Vec4U fog;          // the part's fog terms, computed when it is read, copied whole into the draw's header
         f32 fogTerms[4];    // the same by term; [0] is the base the strip builders add 0x7000 (0x8000 at a restart) to in each position's w
     };
-    f32 radiusScale;        // the scale of each strip's radius in the range records' test
+    f32 radiusScale;        // the scale of each strip's radius in the projectors' test
     ModelLink* link;        // its link record, or 0: a linked part's packets are called, not sent by reference
     s32 nstrips;
     ModelStrip* strips;
     s32 noutlines;
     ModelOutline* outlines;
     Mat4A* matrix;          // a matrix the transform is multiplied by
-    PortraitArc* portraitArc; // the portrait arc that shows its object (SetObjectTreePortraitArc); the arc's light lights the part
+    PortraitWindow* portraitWindow; // the portrait arc that shows its object (SetObjectTreePortraitWindow); the arc's light lights the part
 };
 
-// The owners a strip's MeshRangeCache holds in one frame.
-#define RANGE_SLOT_MAX_OWNERS 4
+// The most projectors a strip shows in one frame.
+#define STRIP_PROJECTOR_CAPACITY 4
 
 // A strip's cache (ModelPartState::strips, one per strip, 0x30 bytes). BuildPartVifPackets builds a
 // lit strip's two lighting packets into it, which DrawModelPart sends by reference instead of
 // lighting the strip again: the first when the lights did not change (lighting mode 0), the second
 // then and when only some changed (mode 1); CaptureStaticLighting (render_frame.cpp) writes the
-// lit colors through the two unpack cursors. UpdateRangeRecord (range_record.cpp) adds the
-// range records that reach the strip in a frame; DrawModelPart queues them after the strip.
+// lit colors through the two unpack cursors. UpdateTextureProjector (range_record.cpp) adds the
+// projectors that reach the strip in a frame; DrawModelPart queues them after the strip.
 struct MeshRangeCache {
     s32 firstQwc;           // the first packet's size in quadwords
     u8* firstPacket;        // and its address
@@ -166,9 +166,9 @@ struct MeshRangeCache {
     u8* secondPacket;
     u32* secondColors;      // its unpack cursor, the packed second colors, then two words on the
                             // packed run
-    f32 lastTime;           // the game time the range records below were added in
-    s32 count;              // how many (up to four)
-    RangeRecord* nodes[RANGE_SLOT_MAX_OWNERS];
+    f32 projectorTime;      // the game time the projectors below were added in
+    s32 projectorCount;
+    TextureProjector* projectors[STRIP_PROJECTOR_CAPACITY];
 };
 
 typedef char check_MeshRangeCache[sizeof(MeshRangeCache) == 0x30 ? 1 : -1];

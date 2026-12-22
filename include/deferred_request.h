@@ -13,7 +13,7 @@ struct Player;              // player.h
 struct MuggshotBoss;        // muggshot_boss.h
 struct MzRubyBoss;          // mz_ruby_boss.h
 struct ParticleSystem;      // particle_system.h
-struct PortraitArc;         // portrait_arc.h
+struct PortraitWindow;      // screen_element.h
 struct TrailRing;           // trail_ring.h
 
 struct __attribute__((aligned(16))) DeferredRequest {
@@ -36,7 +36,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
         MuggshotBoss* muggshot; //   DrawMuggshotBoss, DrawMuggshotBossBurnRing
         MzRubyBoss* mzRuby; //       DrawMzRubyBoss, DrawMzRubyBossBurnRing
         ParticleSystem* particles; // QueueParticleSystemDraw, WriteParticlePacket
-        PortraitArc* arc;   //       QueueArcDraw: DrawArcOutlinePacket, EndArcMaskPacket
+        PortraitWindow* portrait; //  QueuePortraitDraw: BeginPortraitMask, EndPortraitMask
         TrailRing* trail;   //       QueueTrailRibbonDraw, DrawTrailRibbon
     };
     u8 reserved[28];

@@ -22,8 +22,8 @@ void SetElementStackState(ElementStack* self, s32 state);
 void ApplyStackTimeScale(ElementStack* self, f32 scale);
 s32 AreMenusAndFadeClear(void);
 s32 AreMenusClosed(void);
-s32 IsArcDrawAllowed(void);
-s32 AreArcMenusClosed(void);
+s32 IsPortraitWindowDrawAllowed(void);
+s32 AreMenusClosedForPortraits(void);
 
 #include <element_stack.h>
 

@@ -571,7 +571,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix)
     if (self->state == AGENT_STATE_HURT) {
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
-        f32 depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
+        f32 depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->forward)));
         request.group = DRAW_GROUP_TRANSLUCENT;
         request.depth = depth;
         request.mzRuby = self;

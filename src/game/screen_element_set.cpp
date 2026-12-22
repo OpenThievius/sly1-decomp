@@ -61,8 +61,8 @@ ElementPlaceTable g_elementPlaces = {
         { 0.0f, -2 * ELEMENT_MARGIN_Y, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_HIDEOUT_CAPTION
         { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_MOVIE_SELECTOR
         { 0.0f, 0.0f, SCREEN_EDGE_NONE, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_PAUSE_MENU
-        { 1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_LEFT_ARC
-        { -1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_RIGHT_ARC
+        { 1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_LEFT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_LEFT_PORTRAIT
+        { -1.0f, -ELEMENT_MARGIN_Y, SCREEN_EDGE_RIGHT, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_RIGHT_PORTRAIT
         { -18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_FIRST_TALLY
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_SECOND_TALLY
         { 18.0f, ELEMENT_MARGIN_Y, SCREEN_EDGE_TOP, SCREEN_ELEMENT_NONE, ELEMENT_RELATION_NONE },     // SCREEN_ELEMENT_TITLE
@@ -103,8 +103,8 @@ MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
 BinocucomScreen g_binocucomScreen;
 AimReticle g_spinningSpriteElement;
-PortraitArc g_leftArcElement;
-PortraitArc g_rightArcElement;
+PortraitWindow g_leftPortrait;
+PortraitWindow g_rightPortrait;
 LetterboxElement g_letterboxElement;
 CounterCaption g_firstTallyCaption;
 CounterCaption g_secondTallyCaption;
@@ -146,8 +146,8 @@ void InstallScreenElements()
     g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
     g_binocucomScreen.vt = &g_binocucomScreenMethods;
     g_spinningSpriteElement.vt = &g_spinningSpriteElementMethods;
-    g_leftArcElement.vt = &g_arcElementMethods;
-    g_rightArcElement.vt = &g_arcElementMethods;
+    g_leftPortrait.vt = &g_portraitWindowMethods;
+    g_rightPortrait.vt = &g_portraitWindowMethods;
     g_firstTallyCaption.vt = &g_firstTallyCaptionMethods;
     g_secondTallyCaption.vt = &g_secondTallyCaptionMethods;
     g_titleElement.vt = &g_titleElementMethods;

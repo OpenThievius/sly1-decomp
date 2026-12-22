@@ -26,6 +26,7 @@
 
 #include "common.h"
 #include "shapes.h"
+#include "ramp_profile.h"
 #include "pause_menu_page.h"   // PAUSE_MENU_LAYER_COUNT
 #include "game_progress.h"     // EPISODE_COUNT
 #ifdef VERSION_EU
@@ -83,8 +84,8 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_HIDEOUT_CAPTION = 23,
     SCREEN_ELEMENT_MOVIE_SELECTOR = 24,
     SCREEN_ELEMENT_PAUSE_MENU = 25,
-    SCREEN_ELEMENT_LEFT_ARC = 26,
-    SCREEN_ELEMENT_RIGHT_ARC = 27,
+    SCREEN_ELEMENT_LEFT_PORTRAIT = 26,
+    SCREEN_ELEMENT_RIGHT_PORTRAIT = 27,
     SCREEN_ELEMENT_FIRST_TALLY = 28,
     SCREEN_ELEMENT_SECOND_TALLY = 29,
     SCREEN_ELEMENT_TITLE = 30,
@@ -390,69 +391,69 @@ struct SavingIconElement : ScreenElement {
                                 //        letterbox hides it while set (SetElementModeFollowingFade)
 };
 
-// The points of a portrait arc's half circle (PortraitArc::pts): PAL's arc has more.
+// The scan lines a portrait window shows from top to bottom (PortraitWindow::lines).
 #ifdef VERSION_EU
-#define ARC_POINT_COUNT 69
+#define PORTRAIT_SCAN_LINE_COUNT 69
 #else
-#define ARC_POINT_COUNT 57
+#define PORTRAIT_SCAN_LINE_COUNT 57
 #endif
 
-// One of the ARC_POINT_COUNT points down a portrait arc's half circle (1 / ARC_POINT_COUNT apart
-// in y, on the unit circle): its place, the next point's place, its color and its flicker.
-struct PortraitArcPoint {
-    f32 x;                      // the point (InitArcPoints: sign * sqrt(1 - y * y))
-    f32 nextX;                  // the next point's x (the last one's is 0, the circle's bottom)
-    f32 y;                      // i / 57 * 2 - 1
-    f32 nextY;                  // the next point's y (the last one's is 1)
-    Rgba colorA;                // 0x30808080 or 0x30000000, by the parity of i (InitArcPoints; no reader)
-    Rgba colorB;                // the same color, the one its strip quad is drawn in, blended toward g_arcGrayColor by `level` (WriteArcPointVertices)
-    f32 level;                  // brightness 0 to 1, eased toward `target` (UpdateArc); it also sets the number of sparkle dots (2 to 5)
-    f32 target;                 // a faint random level, 0 to 0.05
-    f32 rateA;                  // the RampProfile `level` eases with (three random speeds)
-    f32 rateB;
-    f32 rateC;
+// One scan line of a portrait window's static: a band from the window's straight edge to its round one.
+// The round edge is a unit half circle, y from -1 at the top to 1 at the bottom.
+struct PortraitScanLine {
+    f32 topX;                   // where the line's top meets the round edge
+    f32 bottomX;                // and its bottom, the next line's top
+    f32 topY;
+    f32 bottomY;
+    Rgba unusedColor;           // the same as color
+    Rgba color;                 // black and gray by turns; it goes toward g_scanLineBrightColor by brightness
+    f32 brightness;             // 0 to 1; the brighter, the more static dots on the line
+    f32 restBrightness;         // a faint random brightness it settles at
+    RampProfileHead ramp;       // how it settles, at random speeds
 };
 
-typedef char check_PortraitArcPoint[sizeof(PortraitArcPoint) == 0x2C ? 1 : -1];   // InitArcPoints steps 0x2C bytes
+typedef char check_PortraitScanLine[sizeof(PortraitScanLine) == 0x2C ? 1 : -1];
 
-// PortraitArc::fade says whose line is spoken: StartSequenceStep marks the arc of the line's
-// speaker ARC_FADE_SPEAKING and the other ARC_FADE_DIMMED.
-enum ArcFade { ARC_FADE_DIMMED = 0, ARC_FADE_SPEAKING = 1 };
-// PortraitArc::phase (SetArcPhase, UpdateArc).
-enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
+// PortraitWindow::speaking: whose line it is.
+enum PortraitSpeech {
+    PORTRAIT_LISTENING = 0,
+    PORTRAIT_SPEAKING = 1
+};
 
-// A speaker's portrait window (g_arcElementMethods, two objects: g_leftArcElement and
-// g_rightArcElement, mirror images): the step sequence's caption speakers (StepSequence::leftSpeaker,
-// rightSpeaker) are given to it by StartSequenceStep (SetArcTarget), and a step waits for
-// its arc to be full (STEP_WAIT_LEFT_PORTRAIT). It draws a 160 by 125.4 box with a straight side
-// (the left one on the left arc, edgeOffsetX) and a half circle of 57 flickering points opposite it
-// (DrawArc), the window a D shape between them; QueueArcDraw draws the speaker's own model through
-// that window (DrawArcOutlinePacket's depth mask), turned toward the camera and lit by the arc's
-// light. It grows and shrinks (`phase`, `size`) as the speaker changes. In a cutscene caption
-// (BINOCUCOM_STATE_CUTSCENE_CAPTION) the box is 640 by 360 [inference: the picture between the
-// letterbox bars, 492.8 less twice 66.4] and draws nothing (IsArcDrawAllowed, QueueArcDraw queues
-// no mask); the model is placed in its partner's (`special`) frame, unmasked.
-struct PortraitArc : ScreenElement {
-    s32 fade;                   // an ArcFade: 1 while its speaker is the one talking, 0 otherwise (SetArcFade; WriteArcTickVertices, QueueArcDraw, the close-up camera)
-    f32 fadeSince;              // the clock when `fade` was set
-    s32 phase;                  // an ArcPhase (SetArcPhase, UpdateArc)
-    f32 phaseSince;             // the clock when `phase` was set (SetArcPhase); never read
-    CaptionSpeaker* target;     // the speaker it is to show (SetArcTarget sets it; 0 for none)
-    CaptionSpeaker* current;    // the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
-    PlacedObject* special;      // the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
-    Light* light;               // the light CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
-    PortraitArcPoint pts[ARC_POINT_COUNT]; // the half circle's points; in PAL the fields after them
-                                // move on and the object is 0x1198 bytes
-    f32 centerOffsetX;          // the half circle's center from the box's left: w - 62.7 on the left arc, 62.7 on the right
-    f32 edgeOffsetX;            // the straight edge from the box's left: 0 on the left arc, w on the right
-    f32 tickLength;             // 3.3, how far each tick reaches out past the radius (WriteArcTickVertices)
-    f32 tickLength2;            // set with tickLength (InitArcPoints); no reader
-    f32 pulse;                  // 0 to 1, the point a pulse running up the arc brightens (from its bottom point to its top), eased toward `pulseTarget` (UpdateArc)
-    f32 pulseTarget;            // never written, so 0: the pulse eases from 1 down to 0, then starts again at 1
-    f32 pulseA;                 // the RampProfile of the easing (three random speeds)
-    f32 pulseB;
-    f32 pulseC;
-    f32 size;                   // 0 to 1, how much of the half circle is drawn (GetArcVisibleRange)
+// PortraitWindow::phase.
+enum PortraitPhase {
+    PORTRAIT_PHASE_OPENING = 0,
+    PORTRAIT_PHASE_OPEN = 1,
+    PORTRAIT_PHASE_CLOSING = 2,
+    PORTRAIT_PHASE_CLOSED = 3
+};
+
+// A speaker's portrait beside the caption box: a D-shaped television window whose flat side stands
+// against the screen's edge, with flickering scan lines behind the speaker's talking head and a rim that
+// is bright while the speaker talks. g_leftPortrait and g_rightPortrait are mirror images. A step sequence
+// gives each its speaker; the window closes on the one it shows and opens on the next.
+//
+// In a cutscene caption (BINOCUCOM_STATE_CUTSCENE_CAPTION) there is no window: the talking head is drawn in
+// the level, in place of the speaker's body, and the box only covers the picture between the letterbox's bars.
+struct PortraitWindow : ScreenElement {
+    s32 speaking;               // a PortraitSpeech
+    f32 speakingSince;          // the game clock when speaking was set
+    s32 phase;                  // a PortraitPhase
+    f32 phaseSince;             // the game clock when phase was set; unused
+    CaptionSpeaker* speaker;    // the speaker it is to show, or 0
+    CaptionSpeaker* shownSpeaker; // the one it shows until it has closed
+    PlacedObject* speakerBody;  // the speaker's own body in the level, hidden while a cutscene caption draws
+                                // the talking head in its place
+    Light* light;               // the one light of the talking head
+    PortraitScanLine lines[PORTRAIT_SCAN_LINE_COUNT];
+    f32 centerOffsetX;          // the round edge's center, from the box's left
+    f32 edgeOffsetX;            // the straight edge, from the box's left
+    f32 rimWidth;
+    f32 unusedRimWidth;         // the same as rimWidth
+    f32 sweep;                  // 1 to 0, a bright band that runs up the lines again and again
+    f32 sweepEnd;               // where it starts over: 0
+    RampProfileHead sweepRamp;  // how it runs, at random speeds
+    f32 openness;               // 0 to 1, the share of the lines that show, from the middle out
 };
 
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
@@ -470,7 +471,7 @@ struct BinocucomMarker {
 enum BinocucomState {
     BINOCUCOM_STATE_OFF = 0,                // not shown (SetupBinocucomScreen, EndBinocucomScreen without a sequence, a sequence's end)
     BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom (StartBinocucomScreen without a sequence: the player's Binocucom state pushes it): the whole view, the stick labels, the vault rewards' markers and labels; the aim follows the sticks
-    BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
+    BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueuePortraitDraw)
     BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ShowSequenceToPlayer): no view, the text box in its frame, the portraits beside it
     BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
     BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
@@ -508,7 +509,7 @@ enum ReticlePalette {
 // gauge and, while Sly looks, the stick labels, the arrows toward off-screen clue bottles and
 // breakables and the Binocucom labels (the episode's blueprints and the Computer Hacking
 // reward). Every state but 0 types the sequence's message text out in the text box at the bottom;
-// g_leftArcElement and g_rightArcElement are the speakers' portrait windows beside it.
+// g_leftPortrait and g_rightPortrait are the speakers' portrait windows beside it.
 struct BinocucomScreen : ScreenElement {
     s32 state;                  // a BinocucomState (SetBinocucomState), -1 before SetupBinocucomScreen
     f32 stateSince;             // the clock when `state` was set; never read

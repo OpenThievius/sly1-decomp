@@ -8,8 +8,7 @@
 
 struct BufferedStream;
 struct Camera;
-struct CameraController;
-struct CameraPlacement;
+struct CameraTargetPose;
 struct CameraZone;
 struct FaceTreeNode;
 struct FaceTreePlane;
@@ -18,61 +17,64 @@ struct FollowCameraSettings;
 struct IdentityKey;
 struct MeshHitEntry;
 struct PadRecord;
+struct PaddedQuadratic;
 struct ScaledTransform;
+struct ValueRange;
 struct Vec4;
 struct WorldLoadRequest;
 
 FollowCameraSettings* GetCameraZoneSettings(CameraZone* self);
-void BlendFollowCameraLookPoint(FollowCameraSettings* cameraSettings, CameraPlacement* placement, Vec4* out, CameraZone* object);
+void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose* targetPose, Vec4* out, CameraZone* zone);
 void InitCameraZone(CameraZone* self);
 void UnregisterCameraZone(CameraZone* self);
 void LoadCameraZone(CameraZone* self, BufferedStream* stream);
 void StartCameraZone(CameraZone* self);
 void SetCameraZoneState(CameraZone* self, s32 state);
 void SetCameraZoneForcedState(CameraZone* self, s32 value);
-void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB);
+void UpdateCameraZoneState(CameraZone* self, s32, s32);
 void UpdateCameraZone(CameraZone* self, f32 dt);
 void DrawCameraZone(CameraZone* self, Camera* camera, ScaledTransform* matrix);
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
-void SetCameraZoneLookScale(CameraZone* self, f32 value);
-void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Vec4* dir);
-void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f32* poly, f32* range, s32 mode, Vec4* out);
-void ActivateFollowCameraController(FollowCameraController* self, CameraZone* object);
+void SetCameraZoneLookScale(CameraZone* self, f32 scale);
+void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, Vec4* dir);
+void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32* railPlace, PaddedQuadratic* curves, ValueRange* ranges, s32 mode, Vec4* out);
+void ActivateFollowCameraController(FollowCameraController* self, CameraZone* zone);
 void DeactivateFollowCameraController(FollowCameraController* self, void* arg);
-void NoteFollowCameraControllerPushed(FollowCameraController* self, void* arg);
-void NoteFollowCameraControllerRemoved(FollowCameraController* self, void* arg);
-void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement* placement);
-void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
-void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center);
-f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, MeshHitEntry* candidate);
-void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
-void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut);
-s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* value);
-void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
+void HandleFollowCameraControllerPushed(FollowCameraController* self, void* arg);
+void HandleFollowCameraControllerRemoved(FollowCameraController* self, void* arg);
+void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose* targetPose);
+void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
+void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center);
+f32 GetHitDepth(void* context, void*, void*, MeshHitEntry* candidate);
+void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
+void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** planesOut, s32* nodeCountOut, FaceTreeNode** nodesOut);
+s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point);
+void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalPointId, s32 arrivalScopeId, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
 void ReloadLevel(s32 mode);
 
 #include <camera_zone.h>
 #include <placed_object.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 #include <value_range.h>
 #include <world_load_request.h>
 
-extern f32 g_followCameraMoveCooldown;
-extern f32 g_followCameraRetryDelay;
+extern f32 g_followCameraSightCheckDelay;
+extern f32 g_followCameraOutOfSightDelay;
 extern s32 g_followCameraPushDisabled;
 extern FollowCameraSettings g_cameraZoneSettingsDefaults;
-extern CameraZoneQuadratic g_cameraZoneLeadCurveDefault;
+extern PaddedQuadratic g_cameraZoneLeadCurveDefault;
 extern ValueRange g_cameraZoneLeadRangeDefault;
 extern f32 g_followCameraTurnLimit;
-extern f32 g_followCameraAimGain;
-extern f32 g_followCameraStepRate[];
-extern f32 g_followCameraTurnTiltCoefficients[];
-extern ValueRange g_followCameraTurnTiltLimits;
-extern f32 g_followCameraAngleProfileScales[];
-extern f32 g_followCameraTurnBlendCoefficients[];
-extern RampProfile g_followCameraFadeRamp;
-extern RampProfile g_followCameraAngleRamp;
+extern f32 g_followCameraStickTurnSpeed;
+extern f32 g_followCameraStickTurnAcceleration;
+extern PaddedQuadratic g_followCameraTurnBoostCurve;
+extern ValueRange g_followCameraTurnBoostRange;
+extern RampProfile g_followCameraDriftRamp;
+extern PaddedQuadratic g_followCameraTurnResumeCurve;
+extern RampProfile g_followCameraTurnScaleRamp;
+extern RampProfile g_followCameraRecenterRamp;
 extern Vec4 g_followCameraProbeOffsets[];
 extern WorldLoadRequest g_worldLoadRequest;
 

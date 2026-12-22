@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Camera (descriptor g_cameraClass, 0x590 bytes), a direct child of BaseObject.
+// The camera (Camera, descriptor g_cameraClass), one object the whole game uses (g_camera): its view and
+// projection, the fog, the target it tracks, and the controllers that move it (camera_controller.h).
 #ifndef CAMERA_H
 #define CAMERA_H
 
@@ -13,18 +14,13 @@
 
 struct Collider;   // collider.h
 
-// The record of the target in action (Camera::placement, 0x50 bytes), which the top controller's
-// update gets each frame: the target's capture-pose method (ColliderDescriptor::capturePose,
-// TargetCaptureFn) captures the pose (UpdateCamera, GetCameraTargetPlacement), and
-// UpdateCameraTargetTracking adds the camera's sprung look-ahead offset to its position.
-// ComputeTargetLookAheadOffset reads pose.heading (the heading pointing back from the target's
-// facing) and pose.lookAheadDistance.
-struct CameraPlacement {
-    ColliderPose pose;      // what the target's capture-pose method captures
-    Vec4 lookAheadPosition; // pose.position plus the camera's look-ahead offset
+// Where the camera's target is this frame, which the controller in action gets.
+struct CameraTargetPose {
+    ColliderPose pose;      // what the target's capturePose method gives
+    Vec4 lookAheadPosition; // pose.position plus the camera's sprung look-ahead offset
 };
 
-// Player::cameraSpringMode: which springs UpdateCameraTargetTracking runs for the player.
+// Player::cameraSpringMode: which springs TrackCameraTarget runs for the player.
 enum CameraSpringMode {
     CAMERA_SPRING_NORMAL = 0,       // look-ahead and look offsets at the normal rates
     CAMERA_SPRING_SLOW = 1,         // a weak look-ahead spring; the look offset only slows down
@@ -33,11 +29,11 @@ enum CameraSpringMode {
 
 // RemoveCameraControllers' flags: which fields an entry must match to be removed.
 enum CameraControllerMatch {
-    CAMERA_MATCH_KEY = 1 << 0,
+    CAMERA_MATCH_PRIORITY = 1 << 0,
     CAMERA_MATCH_CONTROLLER = 1 << 1,
     CAMERA_MATCH_TARGET = 1 << 2,
     CAMERA_MATCH_ARGUMENT = 1 << 3,
-    CAMERA_MATCH_ALL = CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT
+    CAMERA_MATCH_ALL = CAMERA_MATCH_PRIORITY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT
 };
 
 // The stick ComputeCameraRelativeStickHeading reads.
@@ -51,128 +47,95 @@ enum CameraOrbitFlag {
     CAMERA_ORBIT_EASED = 1 << 0     // move toward the wanted orbit and view as damped springs (ignored while snapping)
 };
 
-// The keys the camera's controller stack is ordered by (PushCameraController): the entry with the
-// highest key is the top, the one UpdateCamera runs.
-enum CameraControllerKey {
-    CAMERA_KEY_IDLE = 0,            // the base controller, which never moves the camera (ResetCamera)
-    CAMERA_KEY_FOLLOW = 1,          // the follow controller with no zone, for the active switched
-                                    // collider (HandleControllableActivation)
-    CAMERA_KEY_ZONE = 2,            // a camera zone's follow controller: the zone's
-                                    // controllerKindBase plus this (the player's own zone: 3 + 2)
-    CAMERA_KEY_TARGET = 6,          // the target controller: the Binocucom, a turret, a cutscene
-    CAMERA_KEY_SHOT = 7    // a camera shot's value controller, a script's fixed camera
-                                    // (PushObjectCameraController)
+// The priorities a controller is pushed at (PushCameraController): the highest one moves the camera.
+enum CameraControllerPriority {
+    CAMERA_PRIORITY_IDLE = 0,       // the idle controller, always there
+    CAMERA_PRIORITY_FOLLOW = 1,     // the follow controller with no zone, on the active controllable
+    CAMERA_PRIORITY_ZONE = 2,       // a camera zone's follow controller, plus the zone's controllerPriority (0 to 3)
+    CAMERA_PRIORITY_TARGET = 6,     // the target controller: the Binocucom, a turret, a cutscene
+    CAMERA_PRIORITY_SHOT = 7        // the shot controller: a camera shot's fixed view
 };
 
-// InitCamera (the init method) fills the identity frame (rotationMatrix) and the settings from
-// distanceScale to fogTerms, then five sub-objects: baseController, targetController,
-// frameController, valueController and followController.
-//
-// The camera's frame: rotation's rows are its axes in world space, forward (the view
-// direction), left and up. ProjectPointToCamera and UnprojectCameraPoint map between that frame and
-// the screen: screen x is -left, screen y is up, depth is forward.
-//
-// The controllers are the kind t2173 (include/camera_controller.h). The camera keeps the ones in action in
-// a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
-// the first. The stack's size is the span up to the first controller (no code checks a limit).
-#define CAMERA_OBJECT_CAPACITY 8            // Camera::objects: the objects it keeps in view
-#define CAMERA_CONTROLLER_CAPACITY 8        // Camera::stack: the controllers in action
+#define CAMERA_TRACKED_OBJECT_CAPACITY 8
+#define CAMERA_CONTROLLER_CAPACITY 8
+
+// The camera's frame has its axes as rows: forward (the view direction), left and up. On the screen
+// (ProjectPointToCamera, UnprojectCameraPoint) x is -left, y is up and the depth is forward.
 struct Camera : BaseObject {
-    Vec4 position;          // the camera's position
-    f32 planes[3][4];       // the rows of a 3x4 matrix whose columns are the normals of
-                            //       the four side planes through position (IsSphereInCameraView)
+    Vec4 position;
+    f32 planes[3][4];       // the x, y and z of the four side planes' normals (sideNormals), a row each, as
+                            //       the sphere tests take them (IsSphereInCameraView)
     union {
         struct {
-            union {
-                Vec4 rotation;      // the camera's first rotation row, its forward axis
-                Vec4 forward;       // the same row, the view direction (ComputeCameraRelativeStickHeading reads its x and y)
-            };
-            Vec4 rotationRow1;      // the camera's second rotation row, its left axis
-            Vec4 rotationRow2;      // the camera's third rotation row, its up axis
+            Vec4 forward;
+            Vec4 left;
+            Vec4 up;
         };
-        Mat3 rotationMatrix;        // the three rows as a matrix
+        Mat3 rotationMatrix;
     };
-    f32 rangeScale;         // distanceScale over fieldOfView, at least 1: zooming in (a narrower
-                            //       view) pushes every draw and fade distance out by it
-                            //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
-    Mat4A projection;       // the projection matrix (UpdateCameraProjection); m[0][0] and
-                            //       m[1][1], its x and y scales, go to VU1 with a particle system's
-                            //       draw (WriteParticlePacket)
-    Mat4A viewProjection;   // the view and projection together (UpdateCameraMatrices)
+    f32 zoomedDistanceScale; // distanceScale over fieldOfView, at least 1: every draw and fade distance is
+                            //       scaled by it, so that zooming in shows things farther away
+    Mat4A projection;
+    Mat4A viewProjection;
     Mat4A inverseViewProjection;
-    Vec4 frustum[4];        // the side normals of the view frustum (BuildFrustumSideNormals); planes copies them
-    f32 distanceScale;      // scales the spawner range and the VU1 draw distance
-    f32 fieldOfView;        // the vertical field of view in radians (1.0 at set-up), the
-                            //       camera's zoom; UpdateCameraProjection takes the tangent of half of it
-    f32 fieldOfViewGoal;    // the field of view UpdateCamera eases fieldOfView toward
-    f32 fieldOfViewSpeed;   // the speed of that easing
-    RampProfile fieldOfViewRamp; // the ramp profile of that easing
-    f32 aspectRatio;        // the width over the height of the view (the screen's,
-                            //       CAMERA_DEFAULT_ASPECT): the horizontal tangent is the vertical times it
-    f32 nearDistance;       // the near clip distance
-    f32 farDistance;        // the far clip distance
-    f32 nearClearance;      // half the near plane's diagonal (its center to a corner)
-                            //       plus 1: how far geometry must stay (ComputeCameraHitClearance)
-    f32 projectionScaleX;   // the tangent of half the horizontal field of view;
-                            //       ProjectPointToCamera divides the screen x by it
-    f32 projectionScaleY;   // the tangent of half the vertical field of view, for screen y
-    f32 fogNear;            // the view depth up to which nothing is fogged (ComputeCameraFogTerms)
-    f32 fogFar;             // the depth at which the fog reaches fogStrength; it keeps
-                            //       thickening past it
-    f32 fogStrength;        // the fog color's share at fogFar (0: no fog, 1: the fog color
-                            //       alone); a model part's fogStrength scales it
-    Rgba fogColor;          // BuildAnimRecordGifPackets writes its word to GIF register 0x3D (FOGCOL)
+    Vec4 sideNormals[4];    // the view's four side planes, through position
+    f32 distanceScale;      // the level's scale of the draw distances
+    f32 fieldOfView;        // the vertical field of view, in radians
+    f32 fieldOfViewGoal;    // what fieldOfView eases toward
+    f32 fieldOfViewSpeed;
+    RampProfile fieldOfViewRamp;
+    f32 aspectRatio;        // the view's width over its height
+    f32 nearDistance;
+    f32 farDistance;
+    f32 nearClearance;      // how far geometry must stay away: from the camera to a corner of the near plane, plus 1
+    f32 projectionScaleX;   // the tangents of half the horizontal and half the vertical field of view
+    f32 projectionScaleY;
+    f32 fogNear;            // nothing nearer is fogged
+    f32 fogFar;             // where the fog reaches fogStrength; it keeps thickening past it
+    f32 fogStrength;        // the fog color's share at fogFar, 0 to 1; a model part's own fogStrength scales it
+    Rgba fogColor;
     union {
-        f32 fogTerms[4];    // ComputeCameraFogTerms' result for strength factor 1, the VU
-                            //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
+        f32 fogTerms[4];    // the fog as the VU programs take it (ComputeCameraFogTerms)
         FogTermBytes fogTermBytes; // the same, as a vertex batch copies them
     };
 
-    f32 shakeStartTime;     // the game time the camera shake started (StartCameraShake)
-    s32 areaMask;           // the visibility area tree's mask at the camera's position (UpdateCameraLocation); objects that cull by area are drawn only when their mask holds all of it
-    s32 snapQueued;         // set to ask for a snap on the next update
-    s32 snapping;           // a snap is in progress this frame: springs jump to their goals
-    s32 hasSnapValue;       // set when the snap carries a value
-    f32 snapValue;          // the value a snap with a source carries (the follow camera's
-                            //       angle around the look point)
-    Vec4 aimOffset;         // from p to the screen point's place on the view ray
-                            //       (SetCameraAimOffsetFromScreenPoint); sprung toward zero and added to
-                            //       the point aimed at (AimCameraAtPointWithSpring)
-    Vec4 aimOffsetVelocity; // its velocity in that spring; zeroed when the offset is set
-    Vec4 lookAheadOffset;   // the offset from the target's pose to the look-ahead position,
-                            //       sprung toward the look-ahead in front of the target
-                            //       (UpdateCameraTargetTracking)
-    Vec4 lookAheadVelocity; // its velocity
-    Vec4 lookOffset;        // an offset sprung toward zero for a target (UpdateCameraTargetTracking)
-                            //       and by the follow controller toward the player's look point; added to its look point
-    Vec4 lookVelocity;      // its velocity
+    f32 shakeStartTime;     // the game time the last shake started
+    s32 areaMask;           // the visibility areas seen from the camera's position; objects that cull by area
+                            //       are drawn only when their mask holds all of it
+    s32 snapQueued;         // the camera snaps on the next update
+    s32 snapping;           // everything that springs or eases goes straight to its goal this frame
+    s32 hasSnapAngle;
+    f32 snapAngle;          // with hasSnapAngle, the follow camera's angle around its look point after the snap
+    Vec4 aimOffset;         // added to the point aimed at, so that a new aim starts from where the camera was
+    Vec4 aimOffsetVelocity; //       looking; it springs to zero (AimCameraAtPointWithSpring)
+    Vec4 lookAheadOffset;   // from the target toward where it is heading, sprung (TrackCameraTarget)
+    Vec4 lookAheadVelocity;
+    Vec4 lookOffset;        // from the follow camera's look point toward the player's own look point, sprung
+    Vec4 lookVelocity;
     u8 reserved[32];
-    // The orbit's velocities (UpdateOrbitCameraPlacement's springs; SetCameraPlacement zeroes them).
-    f32 headingRate;        // the rate of the heading of the camera around orbitFocus
-    f32 pitchRate;          // the rate of its elevation above orbitFocus
-    f32 distanceRate;       // the rate of its distance from orbitFocus
-    f32 yawRate;            // the rate of the camera's own yaw
-    f32 tiltRate;           // the rate of the camera's own pitch
-    Vec4 orbitFocus;        // the point the orbit was last placed around (UpdateOrbitCameraPlacement,
-                            //       SetCameraLookAnchor)
-    Collider* currentTarget; // the target object the camera last tracked (the top entry's target, UpdateCamera;
-                            //       SetColliderPosition clears it when the object jumps)
-    CameraPlacement placement; // the record of the target in action (UpdateCamera)
-    s32 objectCount;        // how many objects are in objects
-    PlacedObject* objects[CAMERA_OBJECT_CAPACITY]; // up to eight objects the camera keeps in view
-    f32 controllerSwitchTime; // the game time the first controller last started
-    Mat3 groundFrame;       // the backward axis flattened to the ground, the side axis and
-                            //       the up axis (BuildCameraGroundFrame, which also fills billboardFrame)
-    Mat3 billboardFrame;    // the camera's frame turned half a turn about its up axis (forward
-                            //       and left negated): DrawPhasedEffect turns each piece of its strip
-                            //       by it, so the piece faces the camera
-    s32 stackCount;         // how many entries are in use
-    CameraControllerEntry stack[CAMERA_CONTROLLER_CAPACITY]; // the first is in action
-    CameraController baseController; // g_cameraControllerMethods
-    TargetCameraController targetController; // g_targetCameraControllerMethods
-    FrameCameraController frameController; // g_frameCameraControllerMethods
-    ValueCameraController valueController; // g_valueCameraControllerMethods
-    FollowCameraController followController; // g_followCameraControllerMethods
+    // The speeds of the orbit's springs (UpdateOrbitCameraPlacement): the camera's heading, pitch and
+    // distance around orbitFocus, then the view's own yaw and tilt.
+    f32 headingRate;
+    f32 pitchRate;
+    f32 distanceRate;
+    f32 yawRate;
+    f32 tiltRate;
+    Vec4 orbitFocus;        // the point the camera was last placed around
+    Collider* currentTarget; // the target tracked last; cleared when it is moved away at once
+    CameraTargetPose targetPose; // where it is
+    s32 trackedObjectCount;
+    PlacedObject* trackedObjects[CAMERA_TRACKED_OBJECT_CAPACITY]; // objects flagged as tracked (Sly): what stands
+                            //       between them and the camera fades (FadeCameraObstructingParts)
+    f32 controllerSwitchTime; // the game time the controller in action took over
+    Mat3 groundFrame;       // the camera's frame laid on the ground, x pointing back at it
+    Mat3 billboardFrame;    // the camera's frame turned half round about its up axis: what faces the camera takes it
+    s32 controllerCount;
+    CameraControllerEntry controllers[CAMERA_CONTROLLER_CAPACITY]; // by priority; the first moves the camera
+    IdleCameraController idleController;
+    TargetCameraController targetController;
+    MountedCameraController mountedController;
+    ShotCameraController shotController;
+    FollowCameraController followController;
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];

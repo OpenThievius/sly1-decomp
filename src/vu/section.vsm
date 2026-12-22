@@ -45,7 +45,7 @@ GUARD_BAND_Y = 18.1
 .global g_litBatchSecondProgram
 .global g_unlitBatchProgram, g_unlitFourPassBatchProgram, g_litBatchThirdProgram
 .global g_unlitBatchFinishProgram, g_unlitFourPassBatchFinishProgram
-.global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_rangeRecordProgram
+.global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_textureProjectorProgram
 .global g_plainParticleProgram, g_stretchedParticleProgram, g_spinningParticleProgram
 .global g_outlineTransformProgram, g_outlineHeaderCopyProgram, g_outlineMorphProgram
 .global g_outlineEdgeProgram, g_outlineEndProgram
