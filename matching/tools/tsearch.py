@@ -3,6 +3,7 @@
 
     python3 matching/tools/tsearch.py FUNC [--file matching/nonmatching/FUNC.cpp] [--minutes 20] [--jobs 3]
                              [--beam 6] [--depth 4] [--only NAME,...] [--skip NAME,...]
+                             [--also HELPER,...] [--out DIR]
     python3 matching/tools/tsearch.py FUNC --list [--only NAME,...]      the rewrites of one step, no compile
     python3 matching/tools/tsearch.py --transforms                        the library, one line each
 
@@ -50,6 +51,9 @@ check that none does. Dependences are judged on the text (a local by name; memor
 a global by name, anything through `*` or a call as everything), which is conservative about
 memory and blind to aliasing by type: an EXACT candidate is retail's bytes whatever the judgment,
 and is a match only once matching/tools/check.py and matching/tools/verify.py say so. Read each before landing it.
+
+--also names inline helpers of the file whose bodies are compiled into FUNC: they are rewritten too,
+and the score is still FUNC's. --out keeps the results of one start apart from another's.
 
 --beam 0 keeps every code a step reaches (through its first two texts): the closure of the
 library to --depth, an exhaustive answer for a small function. Ranking a step's
@@ -353,23 +357,35 @@ class Stmt:
         return "Stmt(%s)" % self.kind
 
 
+def definition_span(text, name):
+    """(start, end) of the definition of `name`: version_units.py's, or an inline helper's, which it
+    leaves out since a helper has no code of its own (a search rewrites it with its caller)."""
+    import version_units
+    shown = version_units.view(text, versions.primary())
+    for m in version_units.DEFINITION.finditer(shown):
+        if m.group(1) == name and m.group(0).startswith(("static inline ", "static __inline__ ", "inline ")):
+            end = version_units.body_end(shown, m.start())
+            if end is not None:
+                return m.start(), end
+    try:
+        return version_units.definition_span(text, name, versions.primary())
+    except version_units.VersionSourceError as e:
+        raise ParseError(str(e))
+
+
 class Unit:
     """A file's text, its tokens, and the definition of one function in it, parsed."""
 
     def __init__(self, text, func, base=None):
         """`base`, a Unit of the same file whose text differs only inside FUNC's definition,
         lends its file-scope facts (the type names, the definition's start)."""
-        import version_units
         self.text, self.func = text, func
         if base is not None and text[:base.span[0]] == base.text[:base.span[0]] and \
                 text[len(text) - (len(base.text) - base.span[1]):] == base.text[base.span[1]:]:
             cs, ce = base.span[0], base.span[1] + len(text) - len(base.text)
             self.types = base.types
         else:
-            try:
-                cs, ce = version_units.definition_span(text, func, versions.primary())
-            except version_units.VersionSourceError as e:
-                raise ParseError(str(e))
+            cs, ce = definition_span(text, func)
             self.types = set(BUILTIN_TYPES)
             for m in re.finditer(r"\b(?:struct|class|union|enum)\s+(\w+)", text):
                 self.types.add(m.group(1))
@@ -3588,8 +3604,17 @@ def write_result(outdir, name, cand, func, base_score):
     return path
 
 
+def rewrites_of_all(text, func, also=(), only=None, skip=(), path=None):
+    """The rewrites of FUNC, then those of each inline helper in `also`, labeled with its name."""
+    for label, new in rewrites(text, func, only, skip, path):
+        yield label, new
+    for helper in also:
+        for label, new in rewrites(text, helper, only, skip, path):
+            yield "%s: %s" % (helper, label), new
+
+
 def search(func, path, minutes=20.0, jobs=3, beam=6, depth=4, only=None, skip=(), key="us",
-           outdir=None, log=print, max_pool=4000):
+           outdir=None, log=print, max_pool=4000, also=()):
     """Beam search from the near miss at `path`. Returns the best Cand."""
     deadline = time.time() + minutes * 60
     outdir = Path(outdir or OUT / func)
@@ -3615,7 +3640,7 @@ def search(func, path, minutes=20.0, jobs=3, beam=6, depth=4, only=None, skip=()
         pool = []
         for parent in beam_set:
             try:
-                rws = rewrites(parent.text, func, only, skip, path)
+                rws = list(rewrites_of_all(parent.text, func, also, only, skip, path))
             except (ParseError, StopIteration) as e:
                 log("  cannot parse a candidate (%s): %s" % ("; ".join(parent.chain), e))
                 continue
@@ -3710,6 +3735,8 @@ def main(argv=None):
     parser.add_argument("--depth", type=int, default=4)
     parser.add_argument("--only", help="rewrites to use (names from --transforms), comma-separated")
     parser.add_argument("--skip", help="rewrites to leave out, comma-separated")
+    parser.add_argument("--also", help="inline helpers of the file to rewrite too, comma-separated")
+    parser.add_argument("--out", help="the folder of the results (default matching/build/tsearch/FUNC)")
     parser.add_argument("--version", default="us", choices=["us", "eu"])
     parser.add_argument("--list", action="store_true", help="print one step's rewrites, compile nothing")
     parser.add_argument("--transforms", action="store_true", help="list the rewrites")
@@ -3726,11 +3753,13 @@ def main(argv=None):
         path = paths.NONMATCHING / (func + ".c")
     only = set(args.only.split(",")) if args.only else None
     skip = set(args.skip.split(",")) if args.skip else set()
+    also = args.also.split(",") if args.also else ()
     if args.list:
-        for label, _ in rewrites(path.read_text(), func, only, skip, path):
+        for label, _ in rewrites_of_all(path.read_text(), func, also, only, skip, path):
             print(label)
         return 0
-    best, start, _ = search(func, path, args.minutes, args.jobs, args.beam, args.depth, only, skip, args.version)
+    best, start, _ = search(func, path, args.minutes, args.jobs, args.beam, args.depth, only, skip, args.version,
+                            outdir=args.out, also=also)
     return 0 if best.score == (0, 0) else 1
 
 

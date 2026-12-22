@@ -458,8 +458,10 @@ callers in other files that must follow before it can land. It applies each at e
 fits, compiles every result the way the function lands,
 scores it as regdiff.py does (instructions out of line, registers aside, then words that differ),
 and keeps the best `--beam` for the next step, to `--depth` steps or `--minutes`; `--beam 0` keeps
-every code reached, the closure to `--depth`, for a small function. Every improvement is written to
-`matching/build/tsearch/FUNC/best_NN.cpp` with the chain of rewrites that made it, an EXACT as
+every code reached, the closure to `--depth`, for a small function. `--also HELPER` rewrites an
+inline helper of the file together with the function that uses it. Every improvement is written to
+`matching/build/tsearch/FUNC/best_NN.cpp` (or `--out DIR`, to search from several starts at
+once) with the chain of rewrites that made it, an EXACT as
 `EXACT.cpp`, and `log.tsv` scores every candidate. A candidate never holds more inline assembly,
 `register`, `volatile`, `do { } while (0)`, goto or empty statements than its start, nor a local
 never read or a new array (matching/tests/test_tsearch.py runs the library over every near miss to check
