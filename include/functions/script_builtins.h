@@ -73,11 +73,11 @@ ScriptValue GetScriptSquareRoot(s32 count, ScriptValue* args, ScriptScope* scope
 ScriptValue GetScriptSine(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptCosine(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptTangent(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcSine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcCosine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcTangent(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue GetScriptArcsine(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue GetScriptArccosine(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue GetScriptArctangent(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue WrapScriptAngle(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcTangentOfRatio(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue GetScriptArctangentOfRatio(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptDotProduct(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptCrossProduct(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptVectorLength(s32 count, ScriptValue* args, ScriptScope* scope);

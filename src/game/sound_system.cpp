@@ -303,27 +303,27 @@ s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
 // Starts the streamed voice a disc file key names in place of the one playing and locks it, with the
 // other channels turned down to half. Does nothing when the voice is locked already or the key names
 // no file.
-void StartLockedStreamVoice(DiscFileKey* self)
+void StartLockedStreamVoice(DiscFileKey* key)
 {
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    if (!self) {
+    if (!key) {
         return;
     }
     if (HasStreamVoice()) {
         StopStreamVoice();
     }
-    DiscFileRange location;
-    DiscFileRange* key = &location;
-    ClearDiscFileRange(key);
-    if (LocateDiscFile(key, self) == 0) {
+    DiscFileRange range;
+    DiscFileRange* location = &range;
+    ClearDiscFileRange(location);
+    if (LocateDiscFile(location, key) == 0) {
         return;
     }
 #ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(key->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 0);
+    s32 voice = StartStreamedVoice(location->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 0);
 #else
-    s32 voice = StartStreamedVoice(key->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0);
+    s32 voice = StartStreamedVoice(location->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0);
 #endif
     if (voice == 0) {
         return;
@@ -346,7 +346,7 @@ void StopLockedStreamVoice(void)
 
 // Starts a spoken line, the stream a disc file key names, in place of the one playing. Does nothing
 // when the key names no file or while a locked stream voice plays.
-void StartStreamVoice(const DiscFileKey* self)
+void StartStreamVoice(const DiscFileKey* key)
 {
     if (g_streamVoiceLocked != 0) {
         return;
@@ -354,20 +354,20 @@ void StartStreamVoice(const DiscFileKey* self)
     if (HasStreamVoice()) {
         StopStreamVoice();
     }
-    DiscFileRange location;
-    DiscFileRange* key = &location;
-    ClearDiscFileRange(key);
+    DiscFileRange range;
+    DiscFileRange* location = &range;
+    ClearDiscFileRange(location);
     s32 hasLocation = 0;
-    if (self) {
-        hasLocation = LocateDiscFile(key, self) != 0;
+    if (key) {
+        hasLocation = LocateDiscFile(location, key) != 0;
     }
     if (hasLocation == 0) {
         return;
     }
 #ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 1);
+    s32 voice = StartStreamedVoice(range.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 1);
 #else
-    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 1);
+    s32 voice = StartStreamedVoice(range.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 1);
 #endif
     if (voice == 0) {
         return;
@@ -472,7 +472,7 @@ void ResumeStreamVoice(void)
 }
 
 // Stops the level music's voice if it plays and leaves its bank loaded. LoadLevelMusic calls
-// it for a null record.
+// it for a null key.
 void StopLevelMusic(void)
 {
     if (g_levelMusicPlayState == LEVEL_MUSIC_PLAYING) {
@@ -483,7 +483,7 @@ void StopLevelMusic(void)
 }
 
 // IOP reply callback of the level music's bank load (LoadLevelMusic): keeps the bank handle and
-// marks the music loaded, or forgets the record when the load failed (handle 0).
+// marks the music loaded, or forgets the key when the load failed (handle 0).
 void StoreLevelMusicBank(s32 handle, s64 callbackArg)
 {
     g_levelMusicBank = handle;
@@ -506,26 +506,26 @@ static inline void WaitForLevelMusicLoad(void)
 
 // Starts loading a level's music (World::levelMusicKey) in the background, unless it is loaded or
 // loading already. Null stops the music.
-void LoadLevelMusic(DiscFileKey* self)
+void LoadLevelMusic(DiscFileKey* key)
 {
     s32 hasLocation;
 
-    if (!self) {
+    if (!key) {
         StopLevelMusic();
         return;
     }
-    if (IsSameDiscFile(self, g_levelMusicKey) && g_levelMusicPlayState != LEVEL_MUSIC_NONE) {
+    if (IsSameDiscFile(key, g_levelMusicKey) && g_levelMusicPlayState != LEVEL_MUSIC_NONE) {
         return;
     }
     WaitForLevelMusicLoad();
     UnloadLevelMusic();
-    g_levelMusicKey = self;
+    g_levelMusicKey = key;
     DiscFileRange location;
     ClearDiscFileRange(&location);
-    if (!self) {
+    if (!key) {
         hasLocation = 0;
     } else {
-        hasLocation = LocateDiscFile(&location, self) != 0;
+        hasLocation = LocateDiscFile(&location, key) != 0;
     }
     if (hasLocation != 0) {
         g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
@@ -535,10 +535,10 @@ void LoadLevelMusic(DiscFileKey* self)
 }
 
 // Loads a level's music and starts it at full volume.
-void StartLevelMusic(DiscFileKey* self)
+void StartLevelMusic(DiscFileKey* key)
 {
-    LoadLevelMusic(self);
-    if (!self) {
+    LoadLevelMusic(key);
+    if (!key) {
         return;
     }
     WaitForLevelMusicLoad();
@@ -577,9 +577,9 @@ void ResumeLevelMusic(void)
 }
 
 // Takes a sound level entry from the world's pool, clears it and links it into the level list.
-void* AllocateSoundLevelEntry(void)
+SoundLevelEntry* AllocateSoundLevelEntry(void)
 {
-    void* entry = PopFreeSlot(&g_currentWorld->soundLevelEntryPool);
+    SoundLevelEntry* entry = (SoundLevelEntry*)PopFreeSlot(&g_currentWorld->soundLevelEntryPool);
     if (entry) {
         FillMemory(entry, 0, sizeof(SoundLevelEntry));
         AppendToList(&g_currentWorld->soundLevelEntries, entry);
@@ -588,7 +588,7 @@ void* AllocateSoundLevelEntry(void)
 }
 
 // Unlinks a sound level entry and gives it back to the world's pool.
-void RemoveSoundLevelEntry(void* self)
+void RemoveSoundLevelEntry(SoundLevelEntry* self)
 {
     RemoveFromList(&g_currentWorld->soundLevelEntries, self);
     PushFreeSlot(&g_currentWorld->soundLevelEntryPool, self);
@@ -610,14 +610,13 @@ void ClearSoundLevels(void)
     g_currentSoundLevel = 0;
 }
 
-
 // Adds a sound level entry holding level (clamped to SOUND_LEVEL_MIN..SOUND_LEVEL_MAX); when it is
 // higher than the current level (or the list was empty) it becomes the current level, and
 // UpdateSoundSystem steps the IOP from the old one (g_previousSoundLevel) toward it.
 SoundLevelEntry* PushSoundLevel(s32 level)
 {
     s32 wasEmpty = IsListEmpty(&g_currentWorld->soundLevelEntries);
-    SoundLevelEntry* entry = (SoundLevelEntry*)AllocateSoundLevelEntry();
+    SoundLevelEntry* entry = AllocateSoundLevelEntry();
     s32 clamped = ClampInt(level, SOUND_LEVEL_MIN, SOUND_LEVEL_MAX);
     if (entry) {
         entry->level = clamped;
@@ -851,9 +850,9 @@ void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolu
 }
 
 // Takes a playing sound from the world's pool, clears it and links it into the world's list.
-void* AllocatePlayingSound(void)
+PlayingSound* AllocatePlayingSound(void)
 {
-    void* sound = PopFreeSlot(&g_currentWorld->playingSoundPool);
+    PlayingSound* sound = (PlayingSound*)PopFreeSlot(&g_currentWorld->playingSoundPool);
     if (sound) {
         FillMemory(sound, 0, sizeof(PlayingSound));
         AppendToList(&g_currentWorld->playingSounds, sound);
@@ -937,7 +936,7 @@ void InitPlayingSound(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar,
                       f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale,
                       ValueRange* interval, ValueRange* ambientDistance)
 {
-    // Clear the record but keep its list link; an object's position overrides the one given.
+    // Clear the sound but keep its list link; an object's position overrides the one given.
     ListLink keep = self->link;
     FillMemory(self, 0, sizeof(PlayingSound));
     self->link = keep;
@@ -1052,7 +1051,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
     } else {
         loops = 0;
     }
-    PlayingSound* record = NULL;
+    PlayingSound* sound = NULL;
     if (position || object || out) {
         // A one-off sound is kept only when it is audible now, which a probe measures; a looping or
         // repeating one always is.
@@ -1061,32 +1060,32 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
             InitPlayingSound(&probe, out, 0, object, position, farRange, nearRange, volume, pitch, dopplerScale,
                              NULL, NULL);
             if (probe.volume != 0.0f) {
-                record = (PlayingSound*)AllocatePlayingSound();
-                if (record) {
-                    probe.link = record->link;
-                    *record = probe;
+                sound = AllocatePlayingSound();
+                if (sound) {
+                    probe.link = sound->link;
+                    *sound = probe;
                 }
             } else if (id == SOUND_EFFECT_STREAM_VOICE) {
                 SetVoiceVolumePan(g_streamVoice, 0, 0);
             }
             if (out) {
-                *out = record;
+                *out = sound;
             }
         } else {
-            record = (PlayingSound*)AllocatePlayingSound();
-            if (!record) {
+            sound = AllocatePlayingSound();
+            if (!sound) {
                 return;
             }
-            InitPlayingSound(record, out, loops, object, position, farRange, nearRange, volume, pitch,
+            InitPlayingSound(sound, out, loops, object, position, farRange, nearRange, volume, pitch,
                              dopplerScale, interval, ambientDistance);
         }
         // A repeating sound starts at a random time within its first interval.
-        if (record) {
-            if (record->interval.lo >= 0.0f) {
-                ScheduleNextAmbientPlay(record);
-                record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.lo);
+        if (sound) {
+            if (sound->interval.lo >= 0.0f) {
+                ScheduleNextAmbientPlay(sound);
+                sound->nextTime = g_gameTime + RandomFloatInRange(0.0f, sound->interval.lo);
             }
-            StartPlayingSoundVoice(record, id);
+            StartPlayingSoundVoice(sound, id);
         }
     } else {
         // No place and no handle: a plain voice.
@@ -1103,9 +1102,9 @@ void MarkPlayingSoundFinished(s32 reply, s64 callbackArg)
 {
     if (reply == 0) {
         s32 serial = (s32)(callbackArg >> 32);
-        PlayingSound* record = (PlayingSound*)(s32)(callbackArg & 0xFFFFFFFFu);
-        if (record->serial == serial) {
-            record->finished = 1;
+        PlayingSound* sound = (PlayingSound*)(s32)(callbackArg & 0xFFFFFFFFu);
+        if (sound->serial == serial) {
+            sound->finished = 1;
         }
     }
 }

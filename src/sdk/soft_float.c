@@ -4,7 +4,6 @@
  * take and give a double as its 64 bits. */
 #include "common.h"
 #include "float_class.h"
-#include "functions/multiply.h"
 #include "functions/soft_float.h"
 #include "functions/soft_float_single.h"
 
@@ -307,10 +306,10 @@ static inline UnpackedDouble* Multiply(UnpackedDouble* a, UnpackedDouble* b, Unp
     aHigh = a->fraction.bits >> 32;
     bLow = b->fraction.bits & 0xFFFFFFFF;
     bHigh = b->fraction.bits >> 32;
-    prodLoLo = MultiplySigned64(bLow, aLow);
-    prodHiLo = MultiplySigned64(bHigh, aLow);
-    prodLoHi = MultiplySigned64(bLow, aHigh);
-    prodHiHi = MultiplySigned64(bHigh, aHigh);
+    prodLoLo = bLow * aLow;
+    prodHiLo = bHigh * aLow;
+    prodLoHi = bLow * aHigh;
+    prodHiHi = bHigh * aHigh;
     middle = prodHiLo + prodLoHi;
     productHigh = 0;
     if (middle < prodHiLo) {

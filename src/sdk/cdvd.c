@@ -23,9 +23,9 @@
 #define DISC_SERVICE_READY 0x8000059A
 #define DISC_CALLBACK_COMMAND 0x80000012
 
-/* The busy-wait between two tries at binding a service. */
 #define DISC_BIND_RETRY_SPINS 0x100000
-/* Busy-waits between two tries at binding a service. */
+
+/* The busy-wait between two tries at binding a service. */
 static inline void SpinBeforeRebind(void)
 {
     s32 i;

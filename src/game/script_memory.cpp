@@ -262,13 +262,15 @@ PaddedQuadratic* AcquireQuadraticPayload(void)
 
 s32 AddRefQuadraticPayload(void* payload)
 {
-    return AddPayloadRef(g_quadraticPayloadRefCounts + (u32)((u8*)payload - g_quadraticPayloadPool.base) / sizeof(PaddedQuadratic));
+    return AddPayloadRef(g_quadraticPayloadRefCounts
+                         + (u32)((u8*)payload - g_quadraticPayloadPool.base) / sizeof(PaddedQuadratic));
 }
 
 void ReleaseQuadraticPayload(void* payload)
 {
     FreeListPool* pool = &g_quadraticPayloadPool;
-    ReleasePayloadRef(pool, g_quadraticPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(PaddedQuadratic), payload);
+    ReleasePayloadRef(pool, g_quadraticPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(PaddedQuadratic),
+                      payload);
 }
 
 ScriptFloatPair* AcquirePairPayload(void)

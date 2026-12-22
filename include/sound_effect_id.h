@@ -21,7 +21,7 @@ enum SoundEffectId {
     SOUND_EFFECT_LEDGE_GRAB = 0x59,
     SOUND_EFFECT_EXTRA_LIFE_PICKUP = 0x69,
     SOUND_EFFECT_LUCKY_CHARM_PICKUP = 0x74,
-    SOUND_EFFECT_SNEAK_NOTE = 0x77,    // PlaySneakNote's sound below level 0
+    SOUND_EFFECT_SNEAK_NOTE = 0x77,         // PlaySneakNote's sound below level 0
     SOUND_EFFECT_COIN_PICKUP = 0x78,
     SOUND_EFFECT_MENU_MOVE = 0x79,          // a menu's cursor moves (the pause menu, the hideout's choices,
                                             // the warp map)

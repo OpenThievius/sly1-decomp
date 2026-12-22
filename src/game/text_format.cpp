@@ -9,13 +9,10 @@
 #include "functions/output_buffer.h"
 #include "functions/render_frame.h"
 #include "functions/math_helpers.h"
-#include "runtime_float.h"
 #include "functions/char_class_table.h"
-#include "functions/divide_unsigned.h"
 #include "functions/logarithm_base10.h"
 #include "functions/memory_set.h"
 #include "functions/power.h"
-#include "functions/remainder_unsigned.h"
 #include "functions/text_format.h"
 #include "double_bits.h"
 #include "char_class.h"
@@ -383,9 +380,9 @@ s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg)
     u8* first = end;
     u64 rest = value;
     do {
-        s64 digit = RemainderUnsigned64(rest, radix);
+        s64 digit = rest % radix;
         *--first = g_hexDigits[(s32)digit];
-        rest = DivideUnsigned64(rest, radix);
+        rest /= radix;
     } while (rest != 0 && first >= buf);
     s32 count = end - first;
     if (count != 0 && buf < first) {
@@ -482,7 +479,7 @@ s32 GetDecimalExponent(double value)
     if (value > 0.0) {
         double logarithm = LogarithmBase10(value);
         // The conversion truncates: round a negative logarithm down
-        exponent = ConvertDoubleToS32(logarithm);
+        exponent = (s32)logarithm;
         if (logarithm < 0.0 && logarithm != exponent) {
             exponent--;
         }
@@ -501,7 +498,7 @@ GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
         digit = 0;
     } else {
         double scaled = TruncateDouble(value * Power(10.0f, (f32)(-place)));
-        digit = ConvertDoubleToS32(scaled - TruncateDouble(scaled * 0.1) * 10.0);
+        digit = (s32)(scaled - TruncateDouble(scaled * 0.1) * 10.0);
     }
     return g_hexDigits[digit];
 }

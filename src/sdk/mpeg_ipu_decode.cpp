@@ -470,7 +470,8 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if (*type & MPEG_MB_CODED) {
         StartIpuOutputDma(self->macroblock[self->currentMacroblock].output, MPEG_MACROBLOCK_DECODED_BYTES);
         WaitIpuCommandDone(self);
-        s32 intraAndScale = ((*type & MPEG_MB_INTRA) << IPU_BDEC_INTRA_SHIFT) | (self->quantizerScale << IPU_BDEC_QUANTIZER_SHIFT);
+        s32 intraAndScale = ((*type & MPEG_MB_INTRA) << IPU_BDEC_INTRA_SHIFT)
+            | (self->quantizerScale << IPU_BDEC_QUANTIZER_SHIFT);
         s32 commandBits = (self->dcReset << IPU_BDEC_DC_RESET_SHIFT) | IPU_COMMAND_BDEC;
         s32 dctField = *dctType << IPU_BDEC_FIELD_DCT_SHIFT;
         SendIpuCommand(self, intraAndScale | commandBits | dctField);
@@ -529,7 +530,8 @@ void ApplyMotionVectorDelta(s32* component, s32 rsize, s32 code, s32 residual, s
 // Reads a direction's motion vectors in an MPEG-2 stream: one, which is also taken for the second, or
 // two, with the field each is predicted from.
 void ReadFieldMotionVector(MpegDecoder* self, MpegMotionVector* vectors, s32* dualPrime, s32* select,
-                           s32 direction, s32 vectorCount, s32 frameMotion, s32 rsizeX, s32 rsizeY, s32 isDualPrime, s32 fieldInFrame)
+                           s32 direction, s32 vectorCount, s32 frameMotion, s32 rsizeX, s32 rsizeY,
+                           s32 isDualPrime, s32 fieldInFrame)
 {
     s32 fieldSelect;
 
@@ -1118,7 +1120,8 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField)
         }
         MPEG_SET_SLOT_IN_EACH_SET(self, MPEG_SLOT_CURRENT, MPEG_SLOT_NEWER_REFERENCE);
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
-            if (self->pictureType != MPEG_PICTURE_P || self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]->decoded == 1) {
+            if (self->pictureType != MPEG_PICTURE_P
+                || self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]->decoded == 1) {
                 ok = 1;
             }
         } else {

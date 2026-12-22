@@ -77,12 +77,14 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 pending, s32 f
     // A picture's macroblocks are stored column by column.
     if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
         MpegPicture* frame = self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = (u8*)(frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
+        self->macroblock[self->currentMacroblock].destination =
+            (u8*)(frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     } else {
         MpegPicture* field = self->pictureStructure == MPEG_STRUCTURE_BOTTOM_FIELD
                                  ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_CURRENT]
                                  : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = (u8*)(field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
+        self->macroblock[self->currentMacroblock].destination =
+            (u8*)(field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     }
     return 1;
 }
@@ -262,7 +264,7 @@ void QueuePrediction(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstF
     luma->stride = 16 << fieldRows;
     lumaSel = (average << 2) | (halfX << 1) | halfY;
 
-    // The chroma: the same at fieldRows the resolution.
+    // The chroma: the same at half the resolution.
     chromaDx = dx / 2;
     chromaDy = dy / 2;
     chromaHeight = height >> 1;
@@ -305,7 +307,8 @@ void QueuePrediction(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstF
     self->macroblock[self->currentMacroblock].luma[part] = g_lumaBlockFunctions[lumaSel];
     chromaSel = (average << 2) | (halfX << 1) | halfY;
     self->macroblock[self->currentMacroblock].src0[part] = (u8*)(src->address + lumaBlock * MPEG_MACROBLOCK_BYTES);
-    self->macroblock[self->currentMacroblock].src1[part] = (u8*)(src->address + (lumaBlock + src->mbHeight) * MPEG_MACROBLOCK_BYTES);
+    self->macroblock[self->currentMacroblock].src1[part] =
+        (u8*)(src->address + (lumaBlock + src->mbHeight) * MPEG_MACROBLOCK_BYTES);
     self->macroblock[self->currentMacroblock].chroma[part] = g_chromaBlockFunctions[chromaSel];
     self->macroblock[self->currentMacroblock].count++;
 }

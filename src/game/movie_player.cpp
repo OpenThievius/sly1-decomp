@@ -165,15 +165,15 @@ enum MovieAudioState {
 u8 g_movieDisplayThreadStack[MOVIE_DISPLAY_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
 // Finds where on the disc the movie a key names is; whether the key names one.
-static inline s32 LocateMovieFile(DiscFileRange* range, const DiscFileKey* key)
+static inline s32 LocateMovieFile(DiscFileRange* location, const DiscFileKey* key)
 {
-    ClearDiscFileRange(range);
+    ClearDiscFileRange(location);
     if (!key) {
         return 0;
     }
     u32 size = key->maskedSize ^ key->sizeMask;
-    range->size = size;
-    range->sector = key->maskedSector ^ key->sectorMask;
+    location->size = size;
+    location->sector = key->maskedSector ^ key->sectorMask;
     return size != 0;
 }
 
@@ -274,7 +274,7 @@ void UnregisterExplosiveShot(ExplosiveShot* self)
 }
 
 // Its move method: turns it to its velocity, then moves it as a collider, without its pose sources.
-void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt)
+void MoveExplosiveShot(ExplosiveShot* self, s32 hold, f32 dt)
 {
     if (self->ready != 0) {
         BuildBasisFromX(&self->velocity, &self->rot);
@@ -283,7 +283,7 @@ void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt)
     PoseSource* savedOrientation = self->orientationSource;
     self->positionSource = NULL;
     self->orientationSource = NULL;
-    MoveCollider(self, dt, flag);
+    MoveCollider(self, dt, hold);
     self->positionSource = savedPosition;
     self->orientationSource = savedOrientation;
 }
@@ -388,9 +388,9 @@ void InitStraightShot(ExplosiveShot* self)
 
 // The straight shot's launch method: launches it and has it keep its direction at glideSpeed (along X
 // when it has none).
-void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
+void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 {
-    LaunchExplosiveShot(self, target, offset);
+    LaunchExplosiveShot(self, anchor, offset);
     u128 speed = Vu0::LoadScalar(self->glideSpeed);
     Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
@@ -411,17 +411,17 @@ void StepStraightShot(SteeredShot* self, f32 dt)
 // The homing shot's launch method: launches it and sets when it reaches its target: glideSpeed seconds
 // from now when that is positive, otherwise as soon as an acceleration of turnRate allows, four
 // seconds at most.
-void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
+void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 {
     Mat3 rot;
     Vec4 halfBack;
     Vec4 reach;
     Vec4 pos;
     ColliderSpan hit;
-    LaunchExplosiveShot(self, target, offset);
-    f32 speed = self->glideSpeed;
-    if (speed > 0.0f) {
-        self->arrivalTime = g_gameTime + speed;
+    LaunchExplosiveShot(self, anchor, offset);
+    f32 flightTime = self->glideSpeed;
+    if (flightTime > 0.0f) {
+        self->arrivalTime = g_gameTime + flightTime;
     } else {
         // Where the anchor point will be a moment from now.
         ComputeObjectFrameAtTime(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
@@ -1069,11 +1069,11 @@ void UpdateMovieAudio(MovieAudioStream* self)
 
 // The video stream's handler: puts a packet's payload into the video ring if it has room; 1 when it
 // did, otherwise 0, which stops the demultiplexer until the IPU drains the ring.
-s32 AcceptMovieVideo(MpegHandle* decoder, MpegStreamPacket* block, void* arg)
+s32 AcceptMovieVideo(MpegHandle* decoder, MpegStreamPacket* packet, void* arg)
 {
     MoviePlayer* player = (MoviePlayer*)arg;
-    if ((u32)player->videoRing.space >= (u32)block->payloadSize) {
-        FillRingBufferFromMemory(&player->videoRing, block->payloadSize, block->payload);
+    if ((u32)player->videoRing.space >= (u32)packet->payloadSize) {
+        FillRingBufferFromMemory(&player->videoRing, packet->payloadSize, packet->payload);
         return 1;
     }
     return 0;
@@ -1081,10 +1081,10 @@ s32 AcceptMovieVideo(MpegHandle* decoder, MpegStreamPacket* block, void* arg)
 
 // The audio streams' handler: hands a packet's payload to the movie's audio, whose 0 stops the
 // demultiplexer the same way.
-s32 AcceptMovieAudio(MpegHandle* decoder, MpegStreamPacket* block, void* arg)
+s32 AcceptMovieAudio(MpegHandle* decoder, MpegStreamPacket* packet, void* arg)
 {
     MoviePlayer* player = (MoviePlayer*)arg;
-    return FeedMovieAudio(&player->audio, block->payloadSize, block->payload);
+    return FeedMovieAudio(&player->audio, packet->payloadSize, packet->payload);
 }
 
 // The decoder's callback while it waits on the IPU (MPEG_MESSAGE_STALL): reads on until the video
@@ -1245,8 +1245,8 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
     SetScreenOwner(MOVIE_SCREEN_OWNER);
     self->movieIndex = FindMovieIndex(key);
     StreamReader reader(g_sharedBuffers.movie.streamBuffer);
-    DiscFileRange fileId;
-    if (LocateMovieFile(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
+    DiscFileRange location;
+    if (LocateMovieFile(&location, key) && OpenSectorStreamRange(&reader, &location)) {
         InitMoviePlayback(self, &reader);
         while (!IsMpegStreamEnded(&self->decoder)) {
             AdvanceGameClockElapsed(&g_gameClock);
@@ -1302,10 +1302,6 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
 // checksum. PAL takes both kinds of audio stream, of every track.
 void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
 {
-#ifdef VERSION_EU
-    s32 track;
-
-#endif
     self->reader = reader;
     self->decoderWork = g_sharedBuffers.movie.decoderWork;
     self->picture = g_sharedBuffers.movie.picture;
@@ -1315,7 +1311,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     CreateMpegDecoder(&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
     SetStreamCallback(&self->decoder, MOVIE_STREAM_KIND_VIDEO, 0, AcceptMovieVideo, self);
 #ifdef VERSION_EU
-    for (track = 0; g_languageCount >= track; track++) {
+    for (s32 track = 0; track <= g_languageCount; track++) {
         SetStreamCallback(&self->decoder, MOVIE_STREAM_KIND_AUDIO, track, AcceptMovieAudio, self);
         SetStreamCallback(&self->decoder, MOVIE_STREAM_KIND_LANGUAGE_AUDIO, track, AcceptMovieAudio, self);
     }

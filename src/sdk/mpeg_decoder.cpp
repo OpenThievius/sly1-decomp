@@ -629,7 +629,10 @@ void AllocatePictureBuffers(MpegHandle* handle)
     decoder->frameBuffer[1] = AllocateFromMpegRing(decoder, &decoder->ring, size, MPEG_PICTURE_ALIGN);
     decoder->frameBuffer[2] = AllocateFromMpegRing(decoder, &decoder->ring, size, MPEG_PICTURE_ALIGN);
     SetUpPictureBufferAddresses(&decoder->views[0].address, &decoder->views[1].address,
-                                &decoder->views[2].address, firstTopField, &decoder->views[4].address, &decoder->views[5].address, &decoder->views[6].address, &decoder->views[7].address, &decoder->views[8].address, decoder->frameBuffer[0], decoder->frameBuffer[1], decoder->frameBuffer[2], w, h);
+                                &decoder->views[2].address, firstTopField, &decoder->views[4].address,
+                                &decoder->views[5].address, &decoder->views[6].address,
+                                &decoder->views[7].address, &decoder->views[8].address,
+                                decoder->frameBuffer[0], decoder->frameBuffer[1], decoder->frameBuffer[2], w, h);
     SetPictureDimensions(&decoder->views[0], w, h);
     SetPictureDimensions(&decoder->views[1], w, h);
     SetPictureDimensions(&decoder->views[2], w, h);
@@ -644,7 +647,8 @@ void AllocatePictureBuffers(MpegHandle* handle)
 // Gives the uncached addresses of the three views of each of the three frame buffers: the frame and its
 // top field at the buffer's start, the bottom field halfway into it.
 void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* topField0, u32* topField1,
-                                 u32* topField2, u32* bottomField0, u32* bottomField1, u32* bottomField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height)
+                                 u32* topField2, u32* bottomField0, u32* bottomField1, u32* bottomField2,
+                                 u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height)
 {
     u32 mask = EE_PHYSICAL_MASK;
     u32 bits = EE_UNCACHED;

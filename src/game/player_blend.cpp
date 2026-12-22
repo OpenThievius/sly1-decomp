@@ -15,7 +15,6 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/placed_object.h"
-#include "runtime_float.h"
 #include "scalar_math.h"
 #include "varargs.h"
 #include "functions/player_blend.h"
@@ -174,14 +173,14 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, void* out, 
     s32 j;
     for (i = 1; i < rowCount; i++) {
         argument++;
-        rows[i] = ConvertDoubleToFloat(argument[-1]);
+        rows[i] = (f32)argument[-1];
         sum += rows[i];
     }
     rows[0] = 1.0f - sum;
     sum = 0.0f;
     for (j = 1; j < columnCount; j++) {
         argument++;
-        columns[j] = ConvertDoubleToFloat(argument[-1]);
+        columns[j] = (f32)argument[-1];
         sum += columns[j];
     }
     columns[0] = 1.0f - sum;
@@ -258,7 +257,7 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
             upWeight = downWeight;
         }
     }
-    if (FillOuterProductTable(sizeof(GaitClip), GAIT_SLOPE_COUNT, GAIT_SPEED_COUNT, clips, ConvertFloatToDouble(upWeight), ConvertFloatToDouble(downWeight), ConvertFloatToDouble(fastWeight))) {
+    if (FillOuterProductTable(sizeof(GaitClip), GAIT_SLOPE_COUNT, GAIT_SPEED_COUNT, clips, upWeight, downWeight, fastWeight)) {
         SetBlendItemWeights(blend, sizeof(GaitClip), GAIT_CLIP_COUNT, clips);
         SumGaitVelocities(GAIT_CLIP_COUNT, clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED], &self->headingVelocity);
     }

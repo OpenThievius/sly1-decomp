@@ -55,14 +55,13 @@ struct StreamedVoiceArgs {
 };
 
 // The commands the IOP's sound server takes.
-enum IopCommandId
-{
+enum IopCommandId {
     IOP_CMD_SET_SHARED_PACKET = 0x0,
     IOP_CMD_UNLOAD_BANK = 0x6,
     IOP_CMD_BANKS_CHANGED = 0x8,
     IOP_CMD_SET_VOLUME_CHANNEL = 0x9,
     IOP_CMD_GET_VOLUME_CHANNEL = 0xA,
-    IOP_CMD_SET_MONO_OUTPUT = 0xB,   // the Speakers option
+    IOP_CMD_SET_MONO_OUTPUT = 0xB,              // the Speakers option
     IOP_CMD_STARTUP_0D = 0xD,
     IOP_CMD_SET_CHANNEL_VALUE = 0xE,
     IOP_CMD_SET_CHANNEL_VALUE_PAIR = 0xF,
@@ -183,7 +182,8 @@ extern const char g_bankLoadFailureMessages[] =
     "snd_BankLoadFromIOP_CB: Load already in progress!\n\0\0\0\0\0\0"
     "snd_BankLoadFromIOP_CB: CD BUSY!\n";
 #endif
-extern const char g_iopBufferFullMessage[] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
+extern const char g_iopBufferFullMessage[] =
+    "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
 #ifdef VERSION_EU
 // PAL spells "continuing" right.
 extern const char g_iopContinueMessage[] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
@@ -462,8 +462,8 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         SyncCache(CACHE_WRITE_BACK_DATA);
     }
     s32 callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT,
-                                       g_soundBankLoadArgs,
-                                   2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), NULL, NULL);
+                                       g_soundBankLoadArgs, 2 * sizeof(s32), &g_soundBankLoadResult.result,
+                                       sizeof(s32), NULL, NULL);
     s32 result = g_soundBankLoadResult.result;
     if (callResult < 0) {
         PRINT_IOP_DEBUG(g_bankLoadFailureMessages);
@@ -560,15 +560,15 @@ void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2)
 }
 
 // Starts a voice playing a sound of a bank, with a volume in 1/1024ths and a pitch in 1524ths of an
-// octave. word3 is -1 for the level music, else 0; word5 is always 0. Returns the voice's handle,
+// octave. The pan is -1 for the level music, else 0; word5 is always 0. Returns the voice's handle,
 // which the other voice functions take, or 0.
-s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 word5)
+s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 word5)
 {
     s32 args[6];
     args[0] = bank;
     args[1] = sound;
     args[2] = volume;
-    args[3] = word3;
+    args[3] = pan;
     args[4] = pitch;
     args[5] = word5;
     return SendIopCommandAndWait(IOP_CMD_START_VOICE, sizeof(args), args);
@@ -755,7 +755,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // Wait (polling, deferred flushing allowed again) until the buffer has room and fewer than
     // IOP_BUFFER_MAX_COMMANDS commands, complaining once.
-    for (; g_iopCommandBuffers[g_iopBufferIndex]->count == IOP_BUFFER_MAX_COMMANDS || g_iopCommandSpace[g_iopBufferIndex] < size; waitCount++) {
+    for (; g_iopCommandBuffers[g_iopBufferIndex]->count == IOP_BUFFER_MAX_COMMANDS
+         || g_iopCommandSpace[g_iopBufferIndex] < size; waitCount++) {
         if (g_iopFlushDeferred != 0) {
             g_iopFlushDeferred = 0;
             restoreDeferred = 1;
@@ -999,13 +1000,13 @@ void QueueIopCommand51(s32 word0, s32 word1)
     QueueIopCommand(IOP_CMD_STARTUP_51, sizeof(args), args, NULL, 0);
 }
 
-// Opens the ring buffer in the IOP's memory that a movie's audio plays from, word0 bytes long, and
+// Opens the ring buffer in the IOP's memory that a movie's audio plays from, `size` bytes long, and
 // returns its address there, negative on failure.
 #ifdef VERSION_EU
-s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5)
+s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5)
 {
     s32 args[6];
-    args[0] = word0;
+    args[0] = size;
     args[1] = word1;
     args[2] = word2;
     args[3] = word3;
@@ -1014,10 +1015,10 @@ s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5
     return SendIopCommandAndWait(IOP_CMD_OPEN_RING, sizeof(args), args);
 }
 #else
-s32 OpenIopRing(s32 word0, s32 word1, s32 word2, s32 word3, s32 word4)
+s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4)
 {
     s32 args[5];
-    args[0] = word0;
+    args[0] = size;
     args[1] = word1;
     args[2] = word2;
     args[3] = word3;

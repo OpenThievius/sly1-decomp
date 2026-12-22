@@ -135,7 +135,7 @@ enum ScriptEnumKind {
     ENUM_SURFACE_KIND = 0x0F,               // a collider's surface kind
     ENUM_SWING_FACING = 0x11,               // SwingFacing
     ENUM_EFFECT_KIND = 0x13,                // EffectKind
-    ENUM_EFFECT_SYSTEM = 0x14,               // SpawnSettings::exclusiveSystem
+    ENUM_EFFECT_SYSTEM = 0x14,              // SpawnSettings::exclusiveSystem
     ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
     ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
     ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
@@ -164,31 +164,31 @@ enum ScriptEnumKind {
     ENUM_PARTICLE_MOTION_MODE = 0x35,       // SpawnParticleParams::motionMode
     ENUM_PARTICLE_SPRITE_KIND = 0x36,       // SpawnParticleParams::spriteKind
     ENUM_TURN_DIRECTION = 0x37,             // SpawnSettings::fixedTurnDirection
-    ENUM_POOL_HEADING = 0x39,               // ObjectPool::heading
+    ENUM_POOL_HEADING_FLAGS = 0x39,         // ObjectPoolHeadingFlag bits
     ENUM_RAT_STATE = 0x3A,                  // RatState
     ENUM_BEE_MODE = 0x3B,                   // BeeMode
     ENUM_BEE_STATE = 0x3C,                  // BeeState
     ENUM_POOL_ENTRY_HOLD = 0x3E,            // ObjectPool::holdsEntry
-    ENUM_EXIT_FLAG_SOURCE = 0x3F,           // LevelExit::keySource
-    ENUM_OUTLINE_PULSE_PRESET = 0x40,               // the index of a color preset
-    ENUM_BREAK_RADIUS_KIND = 0x42,         // BreakRadiusKind
+    ENUM_EXIT_KEY_SOURCE = 0x3F,            // LevelExit::keySource
+    ENUM_OUTLINE_PULSE_PRESET = 0x40,       // the index of a color preset
+    ENUM_BREAK_RADIUS_KIND = 0x42,          // BreakRadiusKind
     ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
     ENUM_CURVE_OPEN_ENDS = 0x44,            // SneakCurve::openEnds
     ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::turnAxisOverride
     ENUM_POOL_AIM_MODE = 0x46,              // ObjectPoolAimMode
     ENUM_STEP_SEQUENCE_STATE = 0x47,        // StepSequence::state
     ENUM_PICKUP_STATE = 0x49,               // PickupState
-    ENUM_ATTACK_PATTERN_PICK_MODE = 0x4A,            // AttackPatternPickMode
-    ENUM_CARMELITA_SHOT_KIND = 0x4B,       // CarmelitaAttackPattern::shotKind
+    ENUM_ATTACK_PATTERN_PICK_MODE = 0x4A,   // AttackPatternPickMode
+    ENUM_CARMELITA_SHOT_KIND = 0x4B,        // CarmelitaAttackPattern::shotKind
     ENUM_ANIMATION_START_MODE = 0x4C,       // AnimationStart::mode
     ENUM_PATROL_RETURN_MODE = 0x4E,         // AgentPatrolReturnMode
     ENUM_HOVER_BLASTER_STATE = 0x4F,        // HoverBlasterState
     ENUM_TURRET_VAN_MODE = 0x50,            // TurretVan::turretMode
-    ENUM_CAMERA_TARGET_MODE = 0x51,         // the modes on the camera's target controller stack
+    ENUM_CAMERA_VIEW_MODE = 0x51,           // TargetCameraMode
     ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and ClimbDrive, the way along a path
-    ENUM_VEHICLE_MODE = 0x57,         // Vehicle::mode
-    ENUM_VEHICLE_KIND = 0x58,         // Vehicle::kind
-    ENUM_TRIGGER_MODE = 0x5B,                  // TriggerMode
+    ENUM_VEHICLE_MODE = 0x57,               // Vehicle::mode
+    ENUM_VEHICLE_KIND = 0x58,               // Vehicle::kind
+    ENUM_TRIGGER_MODE = 0x5B,               // TriggerMode
     ENUM_SCREEN_FLASH_MODE = 0x5C,          // ScreenFlash::mode
     ENUM_CLOCKWERK_BOSS_MODE = 0x5E,        // ClockwerkBossMode
     ENUM_CLOCKWERK_HEAD_STATE = 0x5F,       // ClockwerkHeadState
@@ -370,7 +370,7 @@ ScriptValue SetScriptCustomObjectPropertyVector(BaseObject* obj, s32 count, Scri
     return result;
 }
 
-ScriptValue ClearScriptObjectRecordValues(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue InvalidateScriptObjectLighting(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -411,7 +411,7 @@ ScriptValue SetScriptVelocityAim(PlacedObject* obj, s32 count, ScriptValue* args
     return result;
 }
 
-ScriptValue SetScriptElementsScrollScale(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptObjectScrollScale(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_FLOAT, ARG_FLOAT };
@@ -424,7 +424,7 @@ ScriptValue SetScriptElementsScrollScale(PlacedObject* obj, s32 count, ScriptVal
 }
 
 // The object's crossfading elements and its descendants'.
-ScriptValue SetScriptCrossfadeRatioDeep(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptObjectTreeCrossfadeRatio(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     f32 ratio;
@@ -436,20 +436,20 @@ ScriptValue SetScriptCrossfadeRatioDeep(PlacedObject* obj, s32 count, ScriptValu
 }
 
 // Replaces the sound the object is playing.
-ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue PlayScriptObjectSound(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_SOUND_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_PAIR };
-    ValueRange pair;
+    ValueRange interval;
     s32 soundId;
     f32 farRange, nearRange, volume;
-    result = StoreScriptArgumentsVa(5, args, kinds, &soundId, &farRange, &nearRange, &volume, &pair);
-    PlayObjectSound(obj, soundId, &pair, farRange, nearRange, volume);
+    result = StoreScriptArgumentsVa(5, args, kinds, &soundId, &farRange, &nearRange, &volume, &interval);
+    PlayObjectSound(obj, soundId, &interval, farRange, nearRange, volume);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue StopScriptPlayingSound(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue StopScriptObjectSound(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -485,10 +485,10 @@ ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* arg
 ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 ownerId;
+    s32 graphId;
     s32 kinds[] = { ARG_ID };
-    result = StoreScriptArgumentsVa(1, args, kinds, &ownerId);
-    SetScriptValueObject(&result, FindObjectStateWalker(obj, ownerId));
+    result = StoreScriptArgumentsVa(1, args, kinds, &graphId);
+    SetScriptValueObject(&result, FindObjectStateWalker(obj, graphId));
     return result;
 }
 
@@ -496,15 +496,15 @@ ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValu
 ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 key;
+    s32 animationId;
     s32 kinds[] = { ARG_ID };
-    result = StoreScriptArgumentsVa(1, args, kinds, &key);
-    SetScriptValueObject(&result, FindObjectAnimationPlayer(obj, key));
+    result = StoreScriptArgumentsVa(1, args, kinds, &animationId);
+    SetScriptValueObject(&result, FindObjectAnimationPlayer(obj, animationId));
     return result;
 }
 
 // The animation player that poses the object or the nearest of its parents that has one.
-ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue FindScriptDrivingAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -562,10 +562,10 @@ ScriptValue SetScriptArrivalPointWalkerTarget(ArrivalPoint* obj, s32 count, Scri
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
     s32 isOn;
     s32 id;
-    s32 key;
+    s32 graphId;
     s32 state;
-    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    SetArrivalPointWalkerTarget(obj, isOn, id, key, state);
+    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &graphId, &state);
+    SetArrivalPointWalkerTarget(obj, isOn, id, graphId, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -592,12 +592,12 @@ ScriptValue CreateScriptAnimationPlayer(Animation* obj, s32 count, ScriptValue* 
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_ENUM };
-    BaseObject* owner;
+    BaseObject* object;
     f32 startTime;
     f32 speed;
     s32 flags;
-    result = StoreScriptArgumentsVa(4, args, kinds, &owner, &startTime, &speed, &flags);
-    SetScriptValueObject(&result, NewAnimationPlayerForObject(obj, owner, startTime, speed, flags));
+    result = StoreScriptArgumentsVa(4, args, kinds, &object, &startTime, &speed, &flags);
+    SetScriptValueObject(&result, NewAnimationPlayerForObject(obj, object, startTime, speed, flags));
     return result;
 }
 
@@ -605,13 +605,13 @@ ScriptValue FindOrCreateScriptSeekedAnimationPlayer(Animation* obj, s32 count, S
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_ENUM, ARG_FLOAT, ARG_FLOAT, ARG_ENUM };
-    BaseObject* key;
-    s32 mode;
+    BaseObject* object;
+    s32 seekMode;
     f32 time;
     f32 speed;
     s32 flags;
-    result = StoreScriptArgumentsVa(5, args, kinds, &key, &mode, &time, &speed, &flags);
-    SetScriptValueObject(&result, FindOrCreateSeekedAnimationPlayer(obj, key, mode, flags, time, speed));
+    result = StoreScriptArgumentsVa(5, args, kinds, &object, &seekMode, &time, &speed, &flags);
+    SetScriptValueObject(&result, FindOrCreateSeekedAnimationPlayer(obj, object, seekMode, flags, time, speed));
     return result;
 }
 
@@ -652,22 +652,22 @@ ScriptValue StopScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptVal
 ScriptValue ApplyScriptAnimationPlayerPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 flag;
+    s32 settle;
     s32 kinds[] = { ARG_INT };
-    result = StoreScriptArgumentsVa(1, args, kinds, &flag);
-    ApplyAnimationPlayerPoseSources(obj, flag);
+    result = StoreScriptArgumentsVa(1, args, kinds, &settle);
+    ApplyAnimationPlayerPoseSources(obj, settle);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue ReleaseScriptAnimationPlayerPoseSource(AnimationPlayer* player, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptAnimationPlayerPoseSource(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ENUM };
-    s32 owner;
-    s32 mode;
-    result = StoreScriptArgumentsVa(2, args, kinds, &owner, &mode);
-    ReleaseAnimationPlayerPoseSource(player, owner, mode);
+    s32 ownerId;
+    s32 flags;
+    result = StoreScriptArgumentsVa(2, args, kinds, &ownerId, &flags);
+    ReleaseAnimationPlayerPoseSource(obj, ownerId, flags);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -696,10 +696,10 @@ ScriptValue SetScriptSwitchWalkerTarget(Switch* obj, s32 count, ScriptValue* arg
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
     s32 isOn;
     s32 id;
-    s32 key;
+    s32 graphId;
     s32 state;
-    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    SetSwitchWalkerTarget(obj, isOn, id, key, state);
+    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &graphId, &state);
+    SetSwitchWalkerTarget(obj, isOn, id, graphId, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -710,10 +710,10 @@ ScriptValue SetScriptTriggerVolumeWalkerTarget(TriggerVolume* obj, s32 count, Sc
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
     s32 isOn;
     s32 id;
-    s32 key;
+    s32 graphId;
     s32 state;
-    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    SetTriggerVolumeWalkerTarget(obj, isOn, id, key, state);
+    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &graphId, &state);
+    SetTriggerVolumeWalkerTarget(obj, isOn, id, graphId, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -755,10 +755,10 @@ ScriptValue AddScriptAlarmWalkerTarget(Alarm* obj, s32 count, ScriptValue* args)
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
     s32 isOn;
     s32 id;
-    s32 key;
+    s32 graphId;
     s32 state;
-    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    AddAlarmWalkerTarget(obj, isOn, id, key, state);
+    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &graphId, &state);
+    AddAlarmWalkerTarget(obj, isOn, id, graphId, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -943,11 +943,11 @@ ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_INT, ARG_INT, ARG_VECTOR };
-    Vec4U point;
-    s32 fewest;
-    s32 most;
-    result = StoreScriptArgumentsVa(3, args, kinds, &fewest, &most, &point);
-    ScatterRandomCoins(obj, fewest, most, &point);
+    Vec4U center;
+    s32 minCount;
+    s32 maxCount;
+    result = StoreScriptArgumentsVa(3, args, kinds, &minCount, &maxCount, &center);
+    ScatterRandomCoins(obj, minCount, maxCount, &center);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1303,7 +1303,7 @@ ScriptValue StartScriptCameraShake(Camera* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue RequestScriptPlainCameraSnap(Camera* obj, s32 count, ScriptValue* args)
+ScriptValue SnapScriptCameraWithoutAngle(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
@@ -1414,10 +1414,10 @@ ScriptValue AddScriptAgentAttackPart(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ENUM };
-    s32 key;
+    s32 id;
     s32 hitKind;
-    result = StoreScriptArgumentsVa(2, args, kinds, &key, &hitKind);
-    AddAgentAttackPart(obj, key, hitKind);
+    result = StoreScriptArgumentsVa(2, args, kinds, &id, &hitKind);
+    AddAgentAttackPart(obj, id, hitKind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1451,10 +1451,10 @@ ScriptValue SetScriptAgentStateShapeId(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_ID };
-    s32 index;
+    s32 state;
     s32 id;
-    result = StoreScriptArgumentsVa(2, args, kinds, &index, &id);
-    SetAgentStateShapeId(obj, index, id);
+    result = StoreScriptArgumentsVa(2, args, kinds, &state, &id);
+    SetAgentStateShapeId(obj, state, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1518,9 +1518,9 @@ ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args)
     s32 kinds[] = { ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
     Vec4 target;
     f32 angle;
-    f32 speedScale;
-    result = StoreScriptArgumentsVa(3, args, kinds, &target, &angle, &speedScale);
-    LaunchPlayerOnArc(obj, &target, angle, speedScale);
+    f32 steerScale;
+    result = StoreScriptArgumentsVa(3, args, kinds, &target, &angle, &steerScale);
+    LaunchPlayerOnArc(obj, &target, angle, steerScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1602,10 +1602,10 @@ ScriptValue QueueScriptPlayerKeyLock(Player* obj, s32 count, ScriptValue* args)
 ScriptValue QueueScriptPlayerTreasureKey(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Pickup* pickup;
+    Pickup* treasureKey;
     s32 kinds[] = { ARG_OBJECT };
-    result = StoreScriptArgumentsVa(1, args, kinds, &pickup);
-    QueuePlayerTreasureKey(obj, pickup);
+    result = StoreScriptArgumentsVa(1, args, kinds, &treasureKey);
+    QueuePlayerTreasureKey(obj, treasureKey);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1621,7 +1621,7 @@ ScriptValue QueueScriptPlayerPickup(Player* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValue* args)
+ScriptValue SetScriptAimBlendGridRestCoord(AimBlendGrid* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
@@ -1634,8 +1634,8 @@ ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValu
     return result;
 }
 
-// Also marks that a second vector is there.
-ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, ScriptValue* args)
+// Also marks that the origin has a coordinate of its own (AimBlendGrid::hasOriginCoord).
+ScriptValue SetScriptAimBlendGridOriginCoord(AimBlendGrid* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
@@ -1661,10 +1661,10 @@ ScriptValue ClearScriptDartShooterRange(DartShooter* obj, s32 count, ScriptValue
 ScriptValue NoteScriptDartShooterObject(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    BaseObject* item;
+    BaseObject* object;
     s32 kinds[] = { ARG_OBJECT };
-    result = StoreScriptArgumentsVa(1, args, kinds, &item);
-    NoteObjectInDartShooterRange(obj, item);
+    result = StoreScriptArgumentsVa(1, args, kinds, &object);
+    NoteObjectInDartShooterRange(obj, object);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1697,10 +1697,10 @@ ScriptValue AddScriptPatrolStopWalkerTarget(PatrolStop* obj, s32 count, ScriptVa
     s32 kinds[] = { ARG_BOOL, ARG_ID, ARG_ID, ARG_ID };
     s32 isOn;
     s32 id;
-    s32 key;
+    s32 graphId;
     s32 state;
-    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &key, &state);
-    AddPatrolStopWalkerTarget(obj, isOn, id, key, state);
+    result = StoreScriptArgumentsVa(4, args, kinds, &isOn, &id, &graphId, &state);
+    AddPatrolStopWalkerTarget(obj, isOn, id, graphId, state);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1842,10 +1842,10 @@ ScriptValue AddScriptStepSequencePlayedSlot(StepSequence* obj, s32 count, Script
 {
     ScriptValue result;
     s32 kinds[] = { ARG_LEVEL, ARG_ID };
-    s32 key;
-    u32 kind;
-    result = StoreScriptArgumentsVa(2, args, kinds, &key, &kind);
-    AddStepSequencePlayedSlot(obj, key, kind);
+    s32 levelKey;
+    u32 slotId;
+    result = StoreScriptArgumentsVa(2, args, kinds, &levelKey, &slotId);
+    AddStepSequencePlayedSlot(obj, levelKey, slotId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1957,7 +1957,7 @@ ScriptValue AddScriptVehicleLapMarker(Vehicle* obj, s32 count, ScriptValue* args
     return result;
 }
 
-ScriptValue AddScriptVehicleZone(Vehicle* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptVehicleZoneMarker(Vehicle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT };
@@ -1991,7 +1991,7 @@ ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, Scri
     return result;
 }
 
-ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, ScriptValue* args)
+ScriptValue TestScriptPointInFlashlightBeam(FlashlightBeam* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Vec4U point;
@@ -2304,9 +2304,9 @@ ScriptValue AppendScriptMzRubyTimelineNote(MzRubyTimeline* obj, s32 count, Scrip
     s32 kinds[] = { ARG_INT, ARG_FLOAT, ARG_ENUM };
     s32 bar;
     f32 beat;
-    s32 value;
-    result = StoreScriptArgumentsVa(3, args, kinds, &bar, &beat, &value);
-    AppendMzRubyTimelineNote(obj, bar, beat, value);
+    s32 note;
+    result = StoreScriptArgumentsVa(3, args, kinds, &bar, &beat, &note);
+    AppendMzRubyTimelineNote(obj, bar, beat, note);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2317,9 +2317,9 @@ ScriptValue AppendScriptMzRubyTimelineScriptEvent(MzRubyTimeline* obj, s32 count
     s32 kinds[] = { ARG_INT, ARG_FLOAT, ARG_ID };
     s32 bar;
     f32 beat;
-    s32 value;
-    result = StoreScriptArgumentsVa(3, args, kinds, &bar, &beat, &value);
-    AppendMzRubyTimelineScriptEvent(obj, bar, beat, value);
+    s32 event;
+    result = StoreScriptArgumentsVa(3, args, kinds, &bar, &beat, &event);
+    AppendMzRubyTimelineScriptEvent(obj, bar, beat, event);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2536,7 +2536,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(AnimationStart, speedScale), IN_TARGET(EnsureAnimationStart));
     PROPERTY_2(ARG_ENUM | ENUM_ANIMATION_START_MODE, LOAD_FIELD(AnimationStart, mode),
         IN_TARGET(EnsureAnimationStart));
-    CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptObjectRecordValues, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, InvalidateScriptObjectLighting, 0);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(GetPlacedObjectFrozen));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, pos), SET_METHOD(PlacedObjectDescriptor, setPosition));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, initialPos), SET_FIELD(PlacedObject, initialPos));
@@ -2615,12 +2615,12 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAimHold, 0);
     CALL_PROPERTY(SetScriptVelocityAim, 3);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListObjectChildren));
-    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptElementsScrollScale, 2);
+    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptObjectScrollScale, 2);
     PROPERTY_2(ARG_ENUM | ENUM_ATTACK_KIND, SET_FUNCTION(SetAimSpotAttackMask),
         LOAD_FUNCTION(SetAimSpotAttackMask));
     PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetAimSpotRadius), LOAD_FUNCTION(SetAimSpotRadius));
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetAimSpotEnabled), LOAD_FUNCTION(SetAimSpotEnabled));
-    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCrossfadeRatioDeep, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptObjectTreeCrossfadeRatio, 1);
     PROPERTY_2(ARG_INT, SET_FUNCTION(SetObjectOutlineColor), LOAD_FUNCTION(SetObjectOutlineColor));
     PROPERTY_1(ARG_INT, SET_FUNCTION(SetObjectTreeOutlineColor));
     PROPERTY_3(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GET_FUNCTION(GetOutlinePulsePreset), SET_FUNCTION(SetOutlinePulsePreset),
@@ -2640,8 +2640,8 @@ void RegisterObjectProperties()
     PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectSoundPitch), SET_FUNCTION(SetObjectPlayingSoundPitch),
         LOAD_FUNCTION(SetObjectSoundPitch));
     PROPERTY_2(ARG_PAIR, GET_FUNCTION(GetObjectSoundInterval), LOAD_FUNCTION(SetObjectSoundInterval));
-    CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptSoundWithParams, 5);
-    CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptPlayingSound, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, PlayScriptObjectSound, 5);
+    CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptObjectSound, 0);
     PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundDopplerScale), LOAD_FUNCTION(SetObjectSoundDopplerScale));
     PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetMeleeEventFlags), SET_FUNCTION(SetMeleeEventFlags),
         LOAD_FUNCTION(SetMeleeEventFlags));
@@ -2661,7 +2661,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_BOOL, GET_FIELD(PlacedObject, frameStepClock), LOAD_FUNCTION(SetPlacedObjectFrameStepClock));
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, FindScriptObjectStateWalker, 1);
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindScriptObjectAnimationPlayer, 1);
-    CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindScriptTrackPlayer, 0);
+    CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindScriptDrivingAnimationPlayer, 0);
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetObjectCameraTracked), LOAD_FUNCTION(SetObjectCameraTracked));
     CALLABLE_PROPERTY(ARG_FUNCTION, CopyScriptPlacedObjectFrame, 1);
     PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetPlacedObjectHidden), SET_FUNCTION(SetPlacedObjectHidden),
@@ -2717,7 +2717,7 @@ void RegisterObjectProperties()
 
     // CLASS_LEVEL_EXIT
     FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, arrivalPointId, -1);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_FLAG_SOURCE, LevelExit, keySource, -1);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_KEY_SOURCE, LevelExit, keySource, -1);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, keyFoundArrivalPointId, -1);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SCREEN_FADE_STYLE,
         LevelExit, exitFadeStyle, SCREEN_FADE_STYLE_QUICK);
@@ -2920,15 +2920,15 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ENUM | ENUM_SEARCHLIGHT_ZAP_STEP, GET_FIELD(Searchlight, zapStep));
 
     // CLASS_FLOOR_SENSOR
-    FIELD_PROPERTY(ARG_INT, FloorSensor, armedFrames);
+    FIELD_PROPERTY(ARG_INT, FloorSensor, armedFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, armedFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, armedFrames.duration);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, armedFrames.mode, 0);
-    FIELD_PROPERTY(ARG_INT, FloorSensor, alarmFrames);
+    FIELD_PROPERTY(ARG_INT, FloorSensor, alarmFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, alarmFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, alarmFrames.duration);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, alarmFrames.mode, 0);
-    FIELD_PROPERTY(ARG_INT, FloorSensor, offFrames);
+    FIELD_PROPERTY(ARG_INT, FloorSensor, offFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, offFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, offFrames.duration);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, offFrames.mode, 0);
@@ -3272,11 +3272,11 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fogStrength), SET_FUNCTION(SetCameraFogStrength));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, distanceScale), SET_FUNCTION(SetCameraDistanceScale));
     CALLABLE_PROPERTY(ARG_FUNCTION, PushScriptCameraViewMode, 1);
-    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, PopScriptCameraViewMode, 0);
-    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, GetScriptCameraViewMode, 0);
+    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_VIEW_MODE, PopScriptCameraViewMode, 0);
+    CALLABLE_PROPERTY(ARG_ENUM | ENUM_CAMERA_VIEW_MODE, GetScriptCameraViewMode, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCameraFramedObject, 3);
     CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptCameraShake, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, RequestScriptPlainCameraSnap, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, SnapScriptCameraWithoutAngle, 0);
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptSphereInCameraView, 3);
 
     // CLASS_CAMERA_SHOT
@@ -3469,8 +3469,8 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FIELD(AimBlendGrid, rootObjectId));
     PROPERTY_1(ARG_ID, LOAD_FIELD(AimBlendGrid, aimedObjectId));
     PROPERTY_1(ARG_ENUM | ENUM_ATTACK_KIND, LOAD_FIELD(AimBlendGrid, attackMask));
-    LOAD_CALL_PROPERTY(SetScriptAimBlendGridVector, 3);
-    LOAD_CALL_PROPERTY(SetScriptAimBlendGridVectorFlagged, 3);
+    LOAD_CALL_PROPERTY(SetScriptAimBlendGridRestCoord, 3);
+    LOAD_CALL_PROPERTY(SetScriptAimBlendGridOriginCoord, 3);
 
     // CLASS_RAT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderRadius, 500.0f);
@@ -3605,7 +3605,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, ConeGuard, disabled);
 
     // CLASS_CAMERA_ZONE
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.distance);
     FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[0]);
     FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[0]);
     FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[1]);
@@ -3689,7 +3689,8 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FIELD(ObjectPool, launchSourceId));
     PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, launch.placedObject),
         SET_FIELD(ObjectPool, launch.placedObject));
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(ObjectPool, launch), SET_FIELD(ObjectPool, launch));
+    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(ObjectPool, launch.pointObject),
+        SET_FIELD(ObjectPool, launch.pointObject));
     PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(ObjectPool, launch.frameObject),
         SET_FIELD(ObjectPool, launch.frameObject));
     FIELD_PROPERTY(ARG_VECTOR, ObjectPool, launch.pos);
@@ -3700,7 +3701,8 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, ObjectPool, launch.lifetime);
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetScriptObjectPoolTarget, 0);
     FIELD_PROPERTY(ARG_ID, ObjectPool, targetId);
-    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, target), SET_FIELD(ObjectPool, target));
+    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, target.frameObject),
+        SET_FIELD(ObjectPool, target.frameObject));
     PROPERTY_2(ARG_OBJECT | CLASS_AIM_SPOT, GET_FIELD(ObjectPool, target.aimSpot),
         SET_FIELD(ObjectPool, target.aimSpot));
     FIELD_PROPERTY(ARG_VECTOR, ObjectPool, target.point);
@@ -3711,7 +3713,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_QUADRATIC, ObjectPool, target.reachCurve);
     FIELD_PROPERTY(ARG_PAIR, ObjectPool, target.reachRange);
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptObjectPoolHeading, 0);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_POOL_HEADING, ObjectPool, heading);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_POOL_HEADING_FLAGS, ObjectPool, heading.flags);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ObjectPool, headingSourceId));
     PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(ObjectPool, heading.frameObject),
         SET_FIELD(ObjectPool, heading.frameObject));
@@ -3807,11 +3809,11 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, texCoordCosine);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWave, OscillatorEntry, texCoordSine);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWobble, OscillatorEntry, turnAxis);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWobble, OscillatorEntry, angleNoise);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWobble, OscillatorEntry, angleNoise.lo);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWobble, OscillatorEntry, angleNoise.bias);
     LOAD_CALL_PROPERTY(AddScriptWobbleTurnOctave, 4);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWobble, OscillatorEntry, tiltAxis);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWobble, OscillatorEntry, tiltNoise);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetCurrentOscillatorWobble, OscillatorEntry, tiltNoise.lo);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWobble, OscillatorEntry, tiltNoise.bias);
     LOAD_CALL_PROPERTY(AddScriptWobbleTiltOctave, 4);
     PROPERTY_1(ARG_INT, GET_FIELD(Oscillator, entryCount));
@@ -3845,7 +3847,7 @@ void RegisterObjectProperties()
     // CLASS_TURRET
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(Turret, stateWalker));
     FIELD_PROPERTY(ARG_BOOL, Turret, alignsCamera);
-    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_TARGET_MODE, Turret, cameraMode);
+    FIELD_PROPERTY(ARG_ENUM | ENUM_CAMERA_VIEW_MODE, Turret, cameraMode);
     FIELD_PROPERTY(ARG_BOOL, Turret, looksAtFramedObject);
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTurretHighlightId));
     FIELD_PROPERTY(ARG_PAIR, Turret, pitchRange);
@@ -3906,7 +3908,7 @@ void RegisterObjectProperties()
         SET_FUNCTION(SetVehicleRacingLine));
     FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
     CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptVehicleLapMarker, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptVehicleZone, 5);
+    CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptVehicleZoneMarker, 5);
     PROPERTY_2(ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT, GET_FIELD(Vehicle, pathGraph),
         SET_FIELD(Vehicle, pathGraph));
     PROPERTY_3(ARG_ENUM | ENUM_VEHICLE_MODE, GET_FIELD(Vehicle, mode),
@@ -3931,7 +3933,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointAgainstObjectShape, 1);
 
     // CLASS_FLASHLIGHT_BEAM
-    CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointInsideFaceTreeObject, 1);
+    CALLABLE_PROPERTY(ARG_BOOL, TestScriptPointInFlashlightBeam, 1);
 
     // CLASS_MURRAY
     CALLABLE_PROPERTY(ARG_BOOL, AddScriptMurrayThreat, 1);
@@ -3943,7 +3945,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_VECTOR, GET_FUNCTION(PickRandomPointOnPointGraph));
 
     // CLASS_ROBO_FALCON
-    FIELD_PROPERTY(ARG_FLOAT, RoboFalcon, ramp);
+    FIELD_PROPERTY(ARG_FLOAT, RoboFalcon, ramp.ramp.maxSpeed);
     FIELD_PROPERTY(ARG_FLOAT, RoboFalcon, ramp.ramp.endSpeed);
     FIELD_PROPERTY(ARG_FLOAT, RoboFalcon, ramp.ramp.rampTime);
     FIELD_PROPERTY(ARG_FLOAT, RoboFalcon, ramp.maxAccel);

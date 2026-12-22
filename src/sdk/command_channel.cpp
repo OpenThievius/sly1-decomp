@@ -12,6 +12,7 @@
 #include "ee_registers.h"
 #include "iop_dma_transfer.h"
 #include "command_channel.h"
+#include "u128.h"
 #include "kernel_calls.h"
 #include "link_symbols.h"
 
@@ -55,9 +56,6 @@ struct ChannelAddressPacket {
 
 // The heap's record: a word cleared when the IOP comes back from a reset, and the heap's base.
 struct HeapBaseRecord { s32 word; void* heapBase; };
-
-// A quadword, moved with lq and sq.
-typedef unsigned int Quadword __attribute__((mode(TI)));
 
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady = 0;
@@ -280,7 +278,7 @@ s32 SendCommandFromInterrupt(u32 command, void* packet, s32 packetSize, void* da
 // by the DMA, so it and the copy are volatile.
 s32 HandleCommandInterrupt(s32 cause)
 {
-    volatile Quadword copy[COMMAND_PACKET_MAX_SIZE / sizeof(Quadword)];
+    volatile u128 copy[COMMAND_PACKET_MAX_SIZE / sizeof(u128)];
 
     EnableInterrupts();
     CommandChannel* channel = &g_commandChannel;
@@ -292,7 +290,7 @@ s32 HandleCommandInterrupt(s32 cause)
     }
     n = (n + 15) / 16;
     buffer[0] = 0;
-    volatile Quadword* source = (volatile Quadword*)buffer;
+    volatile u128* source = (volatile u128*)buffer;
     for (s32 i = 0; i < n; i++) {
         copy[i] = *source++;
     }

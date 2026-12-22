@@ -33,7 +33,6 @@
 #include "pad_record.h"
 #include "vehicle_race.h"
 #include "pause_menu_page.h"
-#include "runtime_float.h"
 #include "scalar_math.h"
 #include "screen_element.h"
 #include "screen_fade.h"
@@ -1216,14 +1215,14 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         f32 newY = ClampBetween(g_screenAdjustY + moveY * g_screenAdjustRateY, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
         DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
-        s32 x = ConvertFloatToU32(g_screenAdjustX);
+        s32 x = (u32)g_screenAdjustX;
         GsDisplayPosition64 displayB = sets[1].position64.display;
         GsDisplayPosition displayA = sets[0].position.display;
         displayB.x = x;
         displayA.x = x;
         sets[1].position64.display = displayB;
         sets[0].position.display = displayA;
-        s32 y = ConvertFloatToU32(newY);
+        s32 y = (u32)newY;
         displayB.y = y & ~1;
         displayA.y = y & 0x7FE;
         sets[1].position64.display = displayB;
@@ -1914,14 +1913,14 @@ void CancelPauseMenuPage(PauseMenu* self)
     // Puts the picture back where it was.
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
-        s32 savedX = ConvertFloatToU32(g_screenAdjustSavedX);
+        s32 savedX = (u32)g_screenAdjustSavedX;
         GsDisplayPosition64 displayB = sets[1].position64.display;
         GsDisplayPosition displayA = sets[0].position.display;
         displayB.x = savedX;
         displayA.x = savedX;
         sets[1].position64.display = displayB;
         sets[0].position.display = displayA;
-        s32 savedY = ConvertFloatToU32(g_screenAdjustSavedY);
+        s32 savedY = (u32)g_screenAdjustSavedY;
         displayB.y = savedY;
         displayA.y = savedY;
         sets[1].position64.display = displayB;

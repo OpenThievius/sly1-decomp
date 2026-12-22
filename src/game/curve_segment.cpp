@@ -7,7 +7,6 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/math_helpers.h"
-#include "runtime_float.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
 #include "varargs.h"
@@ -251,7 +250,7 @@ void FindShortestHermiteDuration(s32 segmentCount, ...)
 
     for (s32 i = 0; i < segmentCount; i++) {
         f32* segment = VA_ARG_WORD(args, f32*);
-        f32 limit = ConvertDoubleToFloat(VA_ARG_WORD(args, double));
+        f32 limit = (f32)VA_ARG_WORD(args, double);
         for (s32 test = 0; test < FORBIDDEN_WINDOWS_PER_SEGMENT; test++) {
             switch (test) {
             case 0:

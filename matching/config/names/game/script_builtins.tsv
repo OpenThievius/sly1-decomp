@@ -62,11 +62,11 @@ func_00115D48	GetScriptSquareRoot	built-in: CallScriptMathFunction with index 0,
 func_00115D78	GetScriptSine	built-in: CallScriptMathFunction with index 1, the float sine Sine
 func_00115DA8	GetScriptCosine	built-in: CallScriptMathFunction with index 2, the float cosine Cosine
 func_00115DD8	GetScriptTangent	built-in: CallScriptMathFunction with index 3, the float tangent Tangent
-func_00115E08	GetScriptArcSine	built-in: CallScriptMathFunction with index 4, the checked float arcsine Arcsine
-func_00115E38	GetScriptArcCosine	built-in: CallScriptMathFunction with index 5, the checked float arccosine Arccosine
-func_00115E68	GetScriptArcTangent	built-in: CallScriptMathFunction with index 6, the float arctangent Arctangent
+func_00115E08	GetScriptArcsine	built-in: CallScriptMathFunction with index 4, the checked float arcsine Arcsine
+func_00115E38	GetScriptArccosine	built-in: CallScriptMathFunction with index 5, the checked float arccosine Arccosine
+func_00115E68	GetScriptArctangent	built-in: CallScriptMathFunction with index 6, the float arctangent Arctangent
 func_00115E98	WrapScriptAngle	built-in: CallScriptMathFunction with index 7, g_scriptMathFunctions[7] being WrapAngle
-func_00115EC8	GetScriptArcTangentOfRatio	built-in 62: converts two arguments to floats and returns ArctangentOfRatio of them as a float
+func_00115EC8	GetScriptArctangentOfRatio	built-in 62: converts two arguments to floats and returns ArctangentOfRatio of them as a float
 func_00115F70	GetScriptDotProduct	built-in: the dot product of its two vector arguments (vmul.xyz, then the three components summed), returned as a float
 func_00115FF8	GetScriptCrossProduct	built-in: the cross product of its two vector arguments (vopmula/vopmsub) in a new vector payload
 func_00116080	GetScriptVectorLength	built-in: the square root (vsqrt) of the vector argument's dot product with itself, returned as a float

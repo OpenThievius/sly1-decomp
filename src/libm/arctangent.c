@@ -8,7 +8,11 @@
 /* The angles of 1/2, 1, 3/2 and infinity, each in two parts. */
 static const f32 g_atanAnchorHead[] = { 0.4636476f, 0.7853981f, 0.9827937f, 1.5707963f };
 static const f32 g_atanAnchorTail[] = { 5.0121582e-09f, 3.7748947e-08f, 3.4473217e-08f, 7.5497894e-08f };
-static const f32 g_atanCoefficients[] = { 0.33333334f, -0.2f, 0.14285715f, -0.111111104f, 0.09090887f, -0.07691876f, 0.06661073f, -0.058335703f, 0.04976878f, -0.03653157f, 0.01628582f };
+static const f32 g_atanCoefficients[] = {
+    0.33333334f, -0.2f, 0.14285715f, -0.111111104f,
+    0.09090887f, -0.07691876f, 0.06661073f, -0.058335703f,
+    0.04976878f, -0.03653157f, 0.01628582f,
+};
 static const f32 g_one = 1.0f;
 static const f32 g_tenTo30 = 1.0e30f;
 
@@ -77,8 +81,19 @@ f32 Arctangent(f32 x)
     /* The series in x, its odd and even terms apart. */
     xSquared = x * x;
     xFourth = xSquared * xSquared;
-    oddSum = xSquared * (g_atanCoefficients[0] + xFourth * (g_atanCoefficients[2] + xFourth * (g_atanCoefficients[4] + xFourth * (g_atanCoefficients[6] + xFourth * (g_atanCoefficients[8] + xFourth * g_atanCoefficients[10])))));
-    evenSum = xFourth * (g_atanCoefficients[1] + xFourth * (g_atanCoefficients[3] + xFourth * (g_atanCoefficients[5] + xFourth * (g_atanCoefficients[7] + xFourth * g_atanCoefficients[9]))));
+    oddSum = xSquared
+             * (g_atanCoefficients[0]
+                + xFourth * (g_atanCoefficients[2]
+                             + xFourth * (g_atanCoefficients[4]
+                                          + xFourth * (g_atanCoefficients[6]
+                                                       + xFourth * (g_atanCoefficients[8]
+                                                                    + xFourth * g_atanCoefficients[10])))));
+    evenSum = xFourth
+              * (g_atanCoefficients[1]
+                 + xFourth * (g_atanCoefficients[3]
+                              + xFourth * (g_atanCoefficients[5]
+                                           + xFourth * (g_atanCoefficients[7]
+                                                        + xFourth * g_atanCoefficients[9]))));
     if (anchor < 0) {
         return x - x * (oddSum + evenSum);
     }

@@ -6,8 +6,9 @@
 
 #include "common.h"
 
-// Where a transfer's data goes. Put moves up to `size` bytes and returns how many it took; ReadsInPlace says whether the sink
-// reads the bytes where they lie (a DMA from the ring's memory), so that they stay in use after Put.
+// Where a transfer's data goes. Put moves up to `size` bytes and returns how many it took; ReadsInPlace
+// says whether the sink reads the bytes where they lie (a DMA from the ring's memory), so that they stay in
+// use after Put.
 class TransferSink {
 public:
     virtual s32 Put(s32 size, u8* buf) = 0;

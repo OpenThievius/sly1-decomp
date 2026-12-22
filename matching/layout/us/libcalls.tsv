@@ -64,3 +64,8 @@ __builtin_new	func_0018D758	operator new (AllocateObjectMemory): the font's Clon
 __builtin_vec_new	func_001FD8A8	operator new[] (AllocateOrThrow): LoadFonts allocates the fonts with it
 dpdiv	func_001FD088	double divide
 __fixunsdfdi	func_001FB528	double to unsigned 64-bit
+dptoli	func_001FD410	double to long
+dptoul	func_001FD4A8	double to unsigned long
+fptoui	func_001FD7A0	float to unsigned
+__floatdidf	func_001FB618	signed 64-bit to double
+__muldi3	func_001FE890	64-bit multiply

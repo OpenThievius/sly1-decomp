@@ -5,10 +5,14 @@
 #define CHAR_CLASS_H
 
 enum CharClassFlag {
-    CHAR_CLASS_UPPER = 1,   // an upper-case letter
-    CHAR_CLASS_LOWER = 2,   // a lower-case letter
-    CHAR_CLASS_DIGIT = 4,   // a decimal digit
-    CHAR_CLASS_SPACE = 8    // white space
+    CHAR_CLASS_UPPER = 0x01,        // A to Z
+    CHAR_CLASS_LOWER = 0x02,        // a to z
+    CHAR_CLASS_DIGIT = 0x04,        // 0 to 9
+    CHAR_CLASS_SPACE = 0x08,        // tab, line feed, vertical tab, form feed, carriage return, space
+    CHAR_CLASS_PUNCTUATION = 0x10,  // what else is printed, but for the space
+    CHAR_CLASS_CONTROL = 0x20,      // the control characters
+    CHAR_CLASS_HEX_LETTER = 0x40,   // A to F, a to f
+    CHAR_CLASS_BLANK = 0x80         // space
 };
 
 // What a letter's lower case and upper case differ by.

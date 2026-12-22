@@ -35,7 +35,7 @@ func_00124CC0	PlayStartAnimation	starts the object's animation record (+0x2A0) w
 func_00124DF8	ResolveObjectLinks	walks count ObjectLink entries, finds each object by id with FindFirstObjectById, stores it at self + offset unless flag 8, and calls StartAndDetachObject / AddObjectListener by flags 4 and 0x10
 func_00124EE8	UpdateObjectTree	calls the object's slot 17 (UpdatePlacedObject) and, while it is attached, recurses into each child whose class flags have bit 0, under a list frame; UpdateWorldGameTime and UpdateWorldStepClock call it
 func_00124FC0	UpdatePlacedObject	slot 17 of class 0x02: advances the pose source block and the records by the frame time, calls each attached entry's update and fires event 1
-func_001250C8	InvalidateObjectLighting	sets the word at +8 of each model part's state to -1, so that the part's lights are worked out again at the next draw; the script function ClearScriptObjectRecordValues runs it
+func_001250C8	InvalidateObjectLighting	sets the word at +8 of each model part's state to -1, so that the part's lights are worked out again at the next draw; the script function InvalidateScriptObjectLighting runs it
 func_00125108	RecomputePlacedObjectFrame	slot 18 of class 0x02: calls slot 19 when it is set; the position, rotation and velocity setters call slot 18 after storing
 func_00125138	ComputePlacedObjectWorldFrame	slot 19 of class 0x02: builds the world position at +0x140 and matrix at +0x110 from the local ones at +0x100 and +0xD0 and the parent's frame, per the flags of the record at +0x224
 func_00125438	BeginPlacedObjectMove	empty; slot 28 of class 0x02, which MovePlacedObject calls with g_frameDt before it moves the object

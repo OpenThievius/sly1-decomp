@@ -282,8 +282,10 @@ s32 ReadCardFile(s32 fd, void* buffer, s32 size)
     // Out of the data cache with what the IOP writes to.
     WriteBackDataCacheRange(buffer, size);
     WriteBackDataCacheRange(&g_cardTransfer, CARD_REPLY_COPY_SIZE);
-    return TrackCardRequest(CARD_OP_READ, CallRemoteService(&g_cardClient, CARD_OP_READ, REMOTE_CALL_NO_WAIT, &g_cardRequest,
-        sizeof(CardRequest), &g_cardReply, sizeof(g_cardReply.result), CopyCardReadReply, &g_cardTransfer));
+    return TrackCardRequest(CARD_OP_READ,
+                            CallRemoteService(&g_cardClient, CARD_OP_READ, REMOTE_CALL_NO_WAIT, &g_cardRequest,
+                                              sizeof(CardRequest), &g_cardReply, sizeof(g_cardReply.result),
+                                              CopyCardReadReply, &g_cardTransfer));
 }
 
 // Writes size bytes to a file.
@@ -405,8 +407,10 @@ extern "C" s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks,
     g_cardInfoFreeBlocksOut = outFreeBlocks;
     g_cardInfoFormattedOut = outFormatted;
     WriteBackDataCacheRange(&g_cardTransfer, CARD_REPLY_COPY_SIZE);
-    return TrackCardRequest(CARD_OP_GET_INFO, CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, REMOTE_CALL_NO_WAIT, &g_cardRequest,
-        sizeof(CardRequest), &g_cardReply, sizeof(g_cardReply.result), CopyCardInfoReply, &g_cardTransfer));
+    return TrackCardRequest(CARD_OP_GET_INFO,
+                            CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, REMOTE_CALL_NO_WAIT, &g_cardRequest,
+                                              sizeof(CardRequest), &g_cardReply, sizeof(g_cardReply.result),
+                                              CopyCardInfoReply, &g_cardTransfer));
 }
 
 // Lists the files a path names, up to entryCount of them; continueListing asks for those after the

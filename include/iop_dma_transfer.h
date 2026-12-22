@@ -9,7 +9,7 @@ typedef struct IopDmaTransfer {
     s32 src;        // the EE address
     s32 dst;        // the IOP address
     s32 size;       // in bytes
-    s32 mode;       // 0, or 0x44 for a command packet
+    s32 mode;       // 0, or IOP_TRANSFER_MODE_PACKET (command_channel.h)
 } IopDmaTransfer;
 
 #endif

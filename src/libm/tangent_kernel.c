@@ -51,8 +51,17 @@ f32 TangentKernel(f32 x, f32 y, s32 sign)
     /* The polynomial, its even and odd terms apart. */
     x2 = x * x;
     x4 = x2 * x2;
-    poly = g_tanCoefficients[1] + x4 * (g_tanCoefficients[3] + x4 * (g_tanCoefficients[5] + x4 * (g_tanCoefficients[7] + x4 * (g_tanCoefficients[9] + x4 * g_tanCoefficients[11]))));
-    polyOdd = x2 * (g_tanCoefficients[2] + x4 * (g_tanCoefficients[4] + x4 * (g_tanCoefficients[6] + x4 * (g_tanCoefficients[8] + x4 * (g_tanCoefficients[10] + x4 * g_tanCoefficients[12])))));
+    poly = g_tanCoefficients[1]
+           + x4 * (g_tanCoefficients[3]
+                   + x4 * (g_tanCoefficients[5]
+                           + x4 * (g_tanCoefficients[7]
+                                   + x4 * (g_tanCoefficients[9] + x4 * g_tanCoefficients[11]))));
+    polyOdd = x2
+              * (g_tanCoefficients[2]
+                 + x4 * (g_tanCoefficients[4]
+                         + x4 * (g_tanCoefficients[6]
+                                 + x4 * (g_tanCoefficients[8]
+                                         + x4 * (g_tanCoefficients[10] + x4 * g_tanCoefficients[12])))));
     x3 = x2 * x;
     poly = y + x2 * (x3 * (poly + polyOdd) + y);
     poly += g_tanCoefficients[0] * x3;

@@ -78,9 +78,9 @@ struct MoviePlayer {
     const DiscFileKey* queuedNext; // the movie to play after it
     StreamReader* reader;   // where the movie is read from
     MpegHandle decoder;
-    u8* decoderWork;            // the decoder's work memory
-    u8* picture;                // where a picture is decoded to
-    RingBuffer videoRing;       // the video data on its way to the IPU
+    u8* decoderWork;        // the decoder's work memory
+    u8* picture;            // where a picture is decoded to
+    RingBuffer videoRing;   // the video data on its way to the IPU
     MovieAudioStream audio;
     u8* uploadPacket;       // the GS packet that uploads a picture
     u8* drawPacket;         // the GS packet that draws it
@@ -89,7 +89,7 @@ struct MoviePlayer {
     volatile s32 threadStep; // what the display thread is doing (MovieThreadStep)
     u32 checksum;           // the code's running CRC-32 (AdvanceCodeChecksum)
     u8* checksumCursor;     // the next word to check
-    s32 checksumRemaining;      // the bytes left to check
+    s32 checksumRemaining;  // the bytes left to check
 };
 
 #endif

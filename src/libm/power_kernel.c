@@ -185,7 +185,9 @@ f32 PowerKernel(f32 x, f32 y)
         splitTail = absX - (splitHead - g_bases[slot]);
         factorTail = partB * ((partA - factorHead * splitHead) - factorHead * splitTail);
         factor2 = factor * factor;
-        poly = factor2 * factor2 * (g_logS4 + factor2 * (g_logS6 + factor2 * (g_logS8 + factor2 * (g_logS10 + factor2 * (g_logS12 + factor2 * g_logS14)))));
+        poly = factor2 * factor2
+               * (g_logS4 + factor2 * (g_logS6 + factor2 * (g_logS8 + factor2 * (g_logS10
+                                                            + factor2 * (g_logS12 + factor2 * g_logS14)))));
         poly += factorTail * (factorHead + factor);
         factor2 = factorHead * factorHead;
         splitHead = 3.0f + factor2 + poly;

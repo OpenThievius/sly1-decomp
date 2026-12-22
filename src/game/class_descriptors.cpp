@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Data only: the class descriptors, and the method tables of what is not an object of a class (camera
-// controllers, path curves, screen elements, attachments, animation curves, cursor animators, effects).
+// controllers, path curves, screen elements, pose sources, animation curves, material animators, effects).
 //
 // A descriptor gives the parent, the id, the flags and the size of the class, then its methods, two or four to a
 // line: OBJECT_DESCRIPTOR_SLOTS (base_object.h), PLACED_OBJECT_DESCRIPTOR_SLOTS (placed_object.h),
@@ -161,26 +161,6 @@
 #include "functions/clockwerk_boss.h"
 #include "functions/particle_system.h"
 #include "functions/switch.h"
-
-// The elements' setText method (PAL's text is 16-bit).
-#ifdef VERSION_EU
-#define SET_SCREEN_ELEMENT_TEXT SetScreenElementWideText
-#else
-#define SET_SCREEN_ELEMENT_TEXT SetScreenElementText
-#endif
-
-// The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
-typedef void (*PathLoad)(PathCurve* self, BufferedStream* stream);
-typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
-typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest);
-typedef void (*PathTransform)(PathCurve* self, Mat4A* from, Mat4A* to);
-typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
-typedef void (*PathFill)(PathCurve* self);
-typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir,
-    f32* outTime, f32* outLength);
-typedef void (*PathNearestFrom)(PathCurve* self, Vec4* pos, f32 time, VectorConstraint* anchor, Vec4* outPos,
-    Vec4* outDir, f32* outTime, f32* outLength);
-
 #include "functions/pause_menu.h"
 #include "functions/camera.h"
 #include "functions/climbable.h"
@@ -198,6 +178,26 @@ typedef void (*PathNearestFrom)(PathCurve* self, Vec4* pos, f32 time, VectorCons
 #include "functions/sneak_targets.h"
 #include "functions/visibility_area_tree.h"
 #include "functions/world_update.h"
+
+// The elements' setText method (PAL's text is 16-bit).
+#ifdef VERSION_EU
+#define SET_SCREEN_ELEMENT_TEXT SetScreenElementWideText
+#else
+#define SET_SCREEN_ELEMENT_TEXT SetScreenElementText
+#endif
+
+// The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
+typedef void (*PathCurveReadFn)(PathCurve* self, BufferedStream* stream);
+typedef void (*PathCurveSampleFn)(PathCurve* self, f32 at, Vec4* outPos, Vec4* outDir);
+typedef void (*PathCurveDrawFn)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color,
+                                s32 depthTest);
+typedef void (*PathCurveTransformFn)(PathCurve* self, Mat4A* from, Mat4A* to);
+typedef f32 (*PathCurveConvertFn)(PathCurve* self, f32 at);
+typedef void (*PathCurveFillFn)(PathCurve* self);
+typedef void (*PathCurveNearestFn)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos,
+                                   Vec4* outDir, f32* outTime, f32* outLength);
+typedef void (*PathCurveNearestNearFn)(PathCurve* self, Vec4* pos, f32 at, VectorConstraint* anchor,
+                                       Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 extern const CameraControllerVt g_cameraControllerBaseMethods = { NULL, NULL, NULL, NULL, NULL, NULL };
 extern const CameraControllerVt g_idleCameraControllerMethods = {
@@ -296,13 +296,13 @@ extern const PathCurveVt g_polylinePathCurveMethods = {
     FindPolylineNearestPointNearLength, NULL,
 };
 extern const PathCurveVt g_splinePathCurveMethods = {
-    (PathLoad)ReadSpline, (PathSample)SampleSplineAtTime,
-    (PathSample)SampleSplineAtLength, (PathDraw)DrawSplineSegment,
-    (PathTransform)TransformSplinePoints, (PathArcAt)GetSplineLengthAtTime,
-    (PathArcAt)GetSplineTimeAtLength, GetPathCurveEndTime,
-    GetPathCurveEndLength, (PathFill)FillSplineLengths,
-    (PathNearest)FindSplineNearestPoint, (PathNearestFrom)FindSplineNearestPointNearTime,
-    (PathNearestFrom)FindSplineNearestPointNearLength, NULL,
+    (PathCurveReadFn)ReadSpline, (PathCurveSampleFn)SampleSplineAtTime,
+    (PathCurveSampleFn)SampleSplineAtLength, (PathCurveDrawFn)DrawSplineSegment,
+    (PathCurveTransformFn)TransformSplinePoints, (PathCurveConvertFn)GetSplineLengthAtTime,
+    (PathCurveConvertFn)GetSplineTimeAtLength, GetPathCurveEndTime,
+    GetPathCurveEndLength, (PathCurveFillFn)FillSplineLengths,
+    (PathCurveNearestFn)FindSplineNearestPoint, (PathCurveNearestNearFn)FindSplineNearestPointNearTime,
+    (PathCurveNearestNearFn)FindSplineNearestPointNearLength, NULL,
 };
 extern const BaseObjectDescriptor g_pathCurveObjectClass = {
     { &g_objectClass.head, CLASS_PATH_CURVE_OBJECT }, 0, sizeof(PathCurveObject),
@@ -1041,7 +1041,8 @@ extern const PoseSourceMethods g_restPoseSourceMethods = {
 };
 extern const PoseSourceMethods g_storedPoseSourceMethods = {
     (PoseSourceInitFn)InitStoredPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
-    (PoseSourceGetPositionFn)GetStoredPosition, (PoseSourceGetRotationFn)GetStoredRotation, (PoseSourceGetChainTwistFn)GetStoredChainTwist, (PoseSourceGetScaleMatrixFn)GetStoredScaleMatrix,
+    (PoseSourceGetPositionFn)GetStoredPosition, (PoseSourceGetRotationFn)GetStoredRotation,
+    (PoseSourceGetChainTwistFn)GetStoredChainTwist, (PoseSourceGetScaleMatrixFn)GetStoredScaleMatrix,
     (PoseSourceGetMorphWeightFn)GetStoredMorphWeight, NULL,
 };
 extern const PoseSourceMethods g_linkedPoseSourceMethods = {
@@ -1589,8 +1590,8 @@ extern const CharacterDescriptor g_characterClass = {
 };
 extern const PoseSourceMethods g_layerSumPoseSourceMethods = {
     InitPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
-    (PoseSourceGetPositionFn)SumLayerPositions, (PoseSourceGetRotationFn)SumLayerRotations, GetRestChainTwist, GetIdentityScaleMatrix,
-    GetRestMorphWeight, NULL,
+    (PoseSourceGetPositionFn)SumLayerPositions, (PoseSourceGetRotationFn)SumLayerRotations,
+    GetRestChainTwist, GetIdentityScaleMatrix, GetRestMorphWeight, NULL,
 };
 extern const BreakableDescriptor g_alarmBoxClass = {
     { &g_strikeBreakableClass.head, CLASS_ALARM_BOX },
@@ -3057,7 +3058,8 @@ extern const MaterialAnimatorMethods g_eyeAnimatorMethods = {
     FindAnimatorCursor, (MaterialAnimatorOutputsFn)GetEyeStripOutputs, NULL,
 };
 extern const MaterialAnimatorMethods g_crossfadeAnimatorMethods = {
-    (MaterialAnimatorLoadFn)LoadCrossfadeAnimator, (MaterialAnimatorBindFn)BindCrossfadeAnimator, (MaterialAnimatorStepFn)StepCrossfadeAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress,
+    (MaterialAnimatorLoadFn)LoadCrossfadeAnimator, (MaterialAnimatorBindFn)BindCrossfadeAnimator,
+    (MaterialAnimatorStepFn)StepCrossfadeAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress,
     NULL, (MaterialAnimatorFindCursorFn)FindCrossfadeCursor, NULL, NULL,
 };
 extern const ColliderDescriptor g_conveyorBeltClass = {

@@ -1,31 +1,24 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's classes of characters (isalpha and its kind). */
 #include "common.h"
+#include "char_class.h"
 
-#define CC_UPPER 0x01   /* A to Z */
-#define CC_LOWER 0x02   /* a to z */
-#define CC_DIGIT 0x04   /* 0 to 9 */
-#define CC_SPACE 0x08   /* tab, line feed, vertical tab, form feed, carriage return, space */
-#define CC_PUNCT 0x10   /* what else is printed, but for the space */
-#define CC_CTRL  0x20   /* the control characters */
-#define CC_HEX   0x40   /* A to F, a to f */
-#define CC_BLANK 0x80   /* space */
-
-#define C CC_CTRL
-#define S (CC_CTRL | CC_SPACE)
-#define P CC_PUNCT
-#define D CC_DIGIT
-#define UX (CC_UPPER | CC_HEX)
-#define U CC_UPPER
-#define LX (CC_LOWER | CC_HEX)
-#define L CC_LOWER
+/* The table's entries. */
+#define C CHAR_CLASS_CONTROL
+#define S (CHAR_CLASS_CONTROL | CHAR_CLASS_SPACE)
+#define P CHAR_CLASS_PUNCTUATION
+#define D CHAR_CLASS_DIGIT
+#define UX (CHAR_CLASS_UPPER | CHAR_CLASS_HEX_LETTER)
+#define U CHAR_CLASS_UPPER
+#define LX (CHAR_CLASS_LOWER | CHAR_CLASS_HEX_LETTER)
+#define L CHAR_CLASS_LOWER
 
 /* The class bits of the end-of-file value, -1, and then of each character. */
 const u8 g_charClassTable[1 + 256] = {
     0,
     C, C, C, C, C, C, C, C, C, S, S, S, S, S, C, C,
     C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C,
-    CC_SPACE | CC_BLANK, P, P, P, P, P, P, P, P, P, P, P, P, P, P, P,
+    CHAR_CLASS_SPACE | CHAR_CLASS_BLANK, P, P, P, P, P, P, P, P, P, P, P, P, P, P, P,
     D, D, D, D, D, D, D, D, D, D, P, P, P, P, P, P,
     P, UX, UX, UX, UX, UX, UX, U, U, U, U, U, U, U, U, U,
     U, U, U, U, U, U, U, U, U, U, U, P, P, P, P, P,

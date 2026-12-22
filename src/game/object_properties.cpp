@@ -20,6 +20,14 @@
 #include "ee_registers.h"
 #include "script_collector.h"
 #include "varargs.h"
+#include "functions/script_machine.h"
+#include "functions/dma.h"
+#include "functions/memory_set.h"
+#include "functions/object_properties.h"
+#include "functions/packet_writer.h"
+#include "functions/property_registry.h"
+#include "functions/script_value.h"
+#include "functions/world.h"
 
 // Property ids from this one up are not in the registry: they are the custom properties that scripts
 // give an object (BaseObject::customProperties).
@@ -39,15 +47,6 @@ typedef void (*PropertyGetter)(void* obj, void* out);
 // A property's setter, a function or a method slot: stores `value` into `obj`.
 typedef void (*PropertySetter)(void* obj, s32 value);
 typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // of the kinds with a payload, and of ARG_OBJECT
-
-#include "functions/script_machine.h"
-#include "functions/dma.h"
-#include "functions/memory_set.h"
-#include "functions/object_properties.h"
-#include "functions/packet_writer.h"
-#include "functions/property_registry.h"
-#include "functions/script_value.h"
-#include "functions/world.h"
 
 // Transfer `index`: its tags, read uncached, and its half of the scratchpad.
 static inline SprTransfer MakeSprTransfer(s32 index)

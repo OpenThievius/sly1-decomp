@@ -379,7 +379,7 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
     s32 hasNext = tagByte & SCRIPT_STREAM_HAS_NEXT;
     ScriptCell* cell = NewScriptCell();
     cell->value.tag = tagByte & SCRIPT_STREAM_TAG_MASK;
-    // A stream with extras has five more fields in each cell.
+    // A stream with debug info has five more fields in each cell.
     if (g_scriptStreamHasDebugInfo) {
         ReadStreamU16(stream);
         ReadStreamU16(stream);

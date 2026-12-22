@@ -9,7 +9,7 @@ enum ClassId {
     CLASS_PLACED_OBJECT = 0x02,
     CLASS_COLLIDER = 0x03,
     CLASS_MODEL_PART_COLLIDER = 0x04,
-    CLASS_CONTROLLABLE = 0x05,             // Sly, the guards and the other bodies a pad or a brain drives
+    CLASS_CONTROLLABLE = 0x05,                  // Sly, the guards and the other bodies a pad or a brain drives
     CLASS_CHARACTER = 0x06,
     CLASS_PLAYER = 0x07,                        // Sly
     CLASS_AGENT = 0x08,                         // the guards and other agents
@@ -29,7 +29,7 @@ enum ClassId {
     CLASS_TURRET = 0x16,                        // aimed by Binocucom: the blasting stations and Carmelita's pistol
     CLASS_VAULT = 0x17,
     CLASS_SWAMP_SKIFF = 0x18,                   // the swamp skiff of Piranha Lake
-    CLASS_VEHICLE = 0x19,                 // the race cars of the two van races, and the van of Burning Rubber
+    CLASS_VEHICLE = 0x19,                       // the race cars of the two van races, and the van of Burning Rubber
     CLASS_TURRET_VAN = 0x1A,                    // the van's roof turret in A Hazardous Path
     CLASS_JETPACK = 0x1B,                       // Sly in Clockwerk's fight
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,        // Sly in Mz. Ruby's rhythm fight
@@ -115,7 +115,7 @@ enum ClassId {
     CLASS_WORLD = 0x6C,
     CLASS_CAMERA = 0x6D,
     CLASS_PATH_CURVE_OBJECT = 0x6E,
-    CLASS_SNEAK_CURVE = 0x6F,                  // a ledge or wall Sly sneaks along
+    CLASS_SNEAK_CURVE = 0x6F,                   // a ledge or wall Sly sneaks along
     CLASS_CLIMBABLE = 0x70,                     // a pipe, rope or pole Sly climbs
     CLASS_RAIL = 0x71,
     CLASS_PERCH_CURVE = 0x72,                   // a curve bees land on
@@ -131,7 +131,7 @@ enum ClassId {
     CLASS_RAT_HOLE = 0x7C,                      // the hole a rat hides in
     CLASS_LEVEL_EXIT = 0x7D,
     CLASS_POINT_OBJECT = 0x7E,
-    CLASS_SNEAK_POINT = 0x7F,                  // a column Sly sneaks around
+    CLASS_SNEAK_POINT = 0x7F,                   // a column Sly sneaks around
     CLASS_LEAP_TARGET_POINT = 0x80,             // a point Sly leaps to from the air
     CLASS_SPIRE_POINT = 0x81,                   // a spire tip Sly lands on
     CLASS_BINOCUCOM_LABEL = 0x82,               // a text the Binocucom shows at its place
@@ -158,8 +158,8 @@ enum ClassId {
 enum ClassFlag {
     CLASS_FLAG_PLACED_OBJECT = 0x1,             // CLASS_PLACED_OBJECT and below: it has a frame in the world
     CLASS_FLAG_COLLIDER = 0x2,                  // CLASS_COLLIDER and below
-    CLASS_FLAG_CONTROLLABLE = 0x8,         // CLASS_CONTROLLABLE and below
-    CLASS_FLAG_STRIKE_BREAKABLE = 0x10,  // CLASS_STRIKE_BREAKABLE and below
+    CLASS_FLAG_CONTROLLABLE = 0x8,              // CLASS_CONTROLLABLE and below
+    CLASS_FLAG_STRIKE_BREAKABLE = 0x10,         // CLASS_STRIKE_BREAKABLE and below
     CLASS_FLAG_EXPLOSIVE = 0x20,                // CLASS_EXPLOSIVE and below
     CLASS_FLAG_ANIMATION = 0x40,                // CLASS_ANIMATION and CLASS_BLEND_ANIMATION
     CLASS_FLAG_LIQUID_VOLUME = 0x80,            // CLASS_LIQUID_VOLUME

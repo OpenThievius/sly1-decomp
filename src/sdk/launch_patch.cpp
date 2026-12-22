@@ -124,7 +124,8 @@ void InstallLaunchPatch(void)
         SyncCache(CACHE_INVALIDATE_INSTRUCTIONS);
         SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[1].number, g_launchPatchCalls[1].handler);
         for (u32 i = 2; i < ARRAY_COUNT(g_launchPatchCalls); i++) {
-            SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[i].number, FindHandlerForLaunchPatch(g_launchPatchCalls[i].number));
+            SetSystemCallHandlerForLaunchPatch(g_launchPatchCalls[i].number,
+                                               FindHandlerForLaunchPatch(g_launchPatchCalls[i].number));
         }
     }
 }

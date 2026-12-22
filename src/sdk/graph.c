@@ -6,6 +6,7 @@
 #include "ee_registers.h"
 #include "gs_registers.h"
 #include "gs_double_buffer.h"
+#include "u128.h"
 #include "functions/graph.h"
 #include "functions/text_format.h"
 #include "functions/system_calls.h"
@@ -20,8 +21,6 @@ typedef struct VideoModeSettings {
     s32 handler;        /* the vertical blank's interrupt handler, 0 for none */
     s32 handlerId;
 } VideoModeSettings;
-
-typedef unsigned int u128 __attribute__((mode(TI)));
 
 /* The registers a double buffer's half sets before it is drawn to. */
 #define GS_DRAW_ENV_REGISTER_COUNT 8

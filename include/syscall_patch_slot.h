@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// What the three installers of kernel patches (src/sdk/alarm_patch.cpp to 3) share. Each
-// installs a word copy as a system call, copies its patch into the kernel's memory through it, points
-// a second system call at the patch, which then gives the handler of each call it replaces, and
-// installs those.
+// What the three installers of kernel patches (alarm_patch.cpp, launch_patch.cpp and tlb_patch.cpp in
+// src/sdk) share. Each installs a word copy as a system call, copies its patch into the kernel's memory
+// through it, points a second system call at the patch, which then gives the handler of each call it
+// replaces, and installs those.
 #ifndef SYSCALL_PATCH_SLOT_H
 #define SYSCALL_PATCH_SLOT_H
 

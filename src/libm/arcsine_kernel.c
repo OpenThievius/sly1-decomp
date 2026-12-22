@@ -26,7 +26,8 @@ static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
 
 /* Their ratio is (asin(r) - r) / r, for z = r^2. */
-#define ASIN_NUMERATOR(z) ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
+#define ASIN_NUMERATOR(z) \
+    ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
 #define ASIN_DENOMINATOR(z) (g_one + (z) * (g_denT1 + (z) * (g_denT2 + (z) * (g_denT3 + (z) * g_denT4))))
 
 /* In radians, -pi/2 to pi/2; NaN outside -1 to 1. */

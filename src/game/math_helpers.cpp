@@ -11,7 +11,6 @@
 #include "functions/matrix.h"
 #include "functions/random.h"
 #include "functions/math_helpers.h"
-#include "runtime_float.h"
 #include "functions/float_remainder.h"
 #include "functions/global_tables.h"
 #include "functions/logarithm.h"
@@ -334,7 +333,7 @@ double TruncateDouble(double x)
         if ((mantissa & fraction) == fraction) {
             bits.u = (bits.u & ((u64)0xFFF0 << 48)) | (mantissa & ~fraction & ((u64)-1 >> 12));
             x = bits.d;
-            x = AddDoubles(x, 1.0);
+            x += 1.0;
         } else {
             bits.u = (bits.u & ((u64)0xFFF0 << 48)) | (mantissa & ~fraction & ((u64)-1 >> 12));
             x = bits.d;

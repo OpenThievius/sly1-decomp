@@ -133,11 +133,11 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { GetScriptSine, 1, 0 },
     { GetScriptCosine, 1, 0 },
     { GetScriptTangent, 1, 0 },
-    { GetScriptArcSine, 1, 0 },
-    { GetScriptArcCosine, 1, 0 },
-    { GetScriptArcTangent, 1, 0 },
+    { GetScriptArcsine, 1, 0 },
+    { GetScriptArccosine, 1, 0 },
+    { GetScriptArctangent, 1, 0 },
     { WrapScriptAngle, 1, 0 },
-    { GetScriptArcTangentOfRatio, 2, 0 },
+    { GetScriptArctangentOfRatio, 2, 0 },
     { GetScriptDotProduct, 2, 0 },
     { GetScriptCrossProduct, 2, 0 },
     { GetScriptVectorLength, 1, 0 },
@@ -1544,19 +1544,19 @@ ScriptValue GetScriptTangent(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (asin number)
-ScriptValue GetScriptArcSine(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue GetScriptArcsine(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CallScriptMathFunction(&args[0], SCRIPT_MATH_ARCSINE);
 }
 
 // (acos number)
-ScriptValue GetScriptArcCosine(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue GetScriptArccosine(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CallScriptMathFunction(&args[0], SCRIPT_MATH_ARCCOSINE);
 }
 
 // (atan number)
-ScriptValue GetScriptArcTangent(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue GetScriptArctangent(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CallScriptMathFunction(&args[0], SCRIPT_MATH_ARCTANGENT);
 }
@@ -1568,7 +1568,7 @@ ScriptValue WrapScriptAngle(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (atan2 y x)
-ScriptValue GetScriptArcTangentOfRatio(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue GetScriptArctangentOfRatio(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     f32 numbers[2];
@@ -1616,7 +1616,8 @@ ScriptValue GetScriptDistance(s32 count, ScriptValue* args, ScriptScope* scope)
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].vector), Vu0::Q(g_zeroVector)))));
     } else {
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].vector), Vu0::Q(*args[1].list->value.vector)))));
+        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].vector),
+                                                                       Vu0::Q(*args[1].list->value.vector)))));
     }
     return result;
 }
@@ -2185,7 +2186,8 @@ ScriptValue FindScriptObjects(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue FindScriptNearestObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    void* found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p);
+    void* found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i,
+                                      args[1].p);
     SetScriptValueObject(&result, found);
     return result;
 }
@@ -2195,7 +2197,8 @@ ScriptValue FindScriptNearestObjects(s32 count, ScriptValue* args, ScriptScope* 
 {
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_ID_MAX];
-    s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p, SCRIPT_FOUND_BY_ID_MAX, found);
+    s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i,
+                                         args[1].p, SCRIPT_FOUND_BY_ID_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
 }

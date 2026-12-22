@@ -2,7 +2,8 @@
 // The reflected CRC-32 (zlib's) the game checks its own code with, in several places: the code checksum
 // object (placed_object.cpp), the background check (world_update.cpp), the movie player
 // (movie_player.cpp) and the frame's draw (render_frame.cpp). Each has its own table and starts at its
-// own address; a whole range of code ends with the word that brings the CRC to 0.
+// own address; a whole range of code ends with the word that brings the CRC to 0. The disc check takes
+// a sector's CRC with it too (disc_access.cpp).
 #ifndef CRC32_H
 #define CRC32_H
 
