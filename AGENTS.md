@@ -55,7 +55,7 @@ Paths are relative to the repository's root.
 | --- | --- |
 | `make` | compiles what changed and links `build/us/SCUS_971.98` (with `.elf` and `.map` beside it), then fills in the game's code checksums (`tools/checksums.py`). Prints `built: build/us/SCUS_971.98` (docs/BUILDING.md) |
 | `make VERSION=eu` | the same for PAL: `build/eu/SCES_509.17` |
-| `make check` | the fast checks of the source (`tools/headers.py check`, `tools/modern_check.py --check`), the unit tests and `tests/check_repository.py`; needs no disc and no compiler |
+|`make check`|the fast checks of the source: `tools/modern_check.py --check`, the unit tests (`tests/test_headers.py` checks what `tools/headers.py check` does) and `tests/check_repository.py`; needs no disc and none of the game's compilers|
 | `make clean` | removes `build/` |
 | `python3 tools/compile.py SRC OUT [-D NAME]` | compiles one file with its flags from `config/cflags.tsv`, writing `OUT.d` beside it (the Makefile's `COMPILE`) |
 | `python3 tools/toolchain.py` | locates each release's compilers and the assembler (`SLY1_TOOLCHAIN`: the SDK's `ee/gcc` tree or a folder of native trees, docs/TOOLCHAIN.md) and the runner for Windows ones (`SLY1_RUNNER`, wibo, wine), then compiles a test unit with each |

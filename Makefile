@@ -3,7 +3,7 @@
 #
 #   make                build/us/SCUS_971.98, the NTSC-U version
 #   make VERSION=eu     build/eu/SCES_509.17, the PAL version
-#   make check          the source checks and the unit tests; no compiler needed
+#   make check          the source checks and the unit tests; not the game's compiler
 #   make clean          removes build/
 #
 # The build needs the compilers (SLY1_TOOLCHAIN, or a `toolchain` link at the root, with `wibo`
@@ -69,7 +69,6 @@ $(BUILD)/$(TARGET): $(BUILD)/$(TARGET).elf tools/checksums.py
 	$(PYTHON) tools/checksums.py $< $@
 
 check:
-	$(PYTHON) tools/headers.py check
 	$(PYTHON) tools/modern_check.py --check
 	$(PYTHON) -m unittest discover -s tests
 	$(PYTHON) tests/check_repository.py
