@@ -289,7 +289,7 @@ def definition_span(text, name, key=None):
 
 
 def version_layout(key):
-    """{function: its address in the version}, from layout/<key>/map.tsv: a function both versions
+    """{function: its address in the version}, from matching/layout/<key>/map.tsv: a function both versions
     have under its US name, one only the version has under its own name (func_eu_XXXXXXXX)."""
     if key not in _LAYOUTS:
         rows = layout_tables.read_map(layout_tables.layout_dir(key) / "map.tsv")

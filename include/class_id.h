@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class ids, as IsObjectOfKind, the object searches and the class descriptors take
-// them, named from the descriptors' names (config/names/data.tsv); and the bits of BaseObjectDescriptor::flags.
+// them, named from the descriptors' names; and the bits of BaseObjectDescriptor::flags.
 #ifndef CLASS_ID_H
 #define CLASS_ID_H
 

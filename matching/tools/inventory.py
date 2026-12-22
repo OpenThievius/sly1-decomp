@@ -34,7 +34,7 @@ names). A pair is made only when it clears SIMILAR_MIN and each side's best is t
 margin over the runner-up (PAL's own changes, a wider layout or an extra call, change the bytes
 and so the fingerprint, not the shape).
 
-Reads asm/<version>/, which matching/tools/setup_asm.py writes; --check reads only the
+Reads matching/asm/<version>/, which matching/tools/setup_asm.py writes; --check reads only the
 committed tables and the asm when it is there.
 """
 
@@ -57,7 +57,7 @@ RELOCATED = re.compile(r"%(hi|lo|gp_rel)\(|\bfunc_|\bD_|\bjtbl_")
 
 
 def functions_from_asm(key):
-    """[(name, address, size, kind, fingerprint)] in address order, from asm/<key>/."""
+    """[(name, address, size, kind, fingerprint)] in address order, from matching/asm/<key>/."""
     out = []
     files = sorted((paths.ASM / key).rglob("*.s"))
     if not files:
@@ -211,7 +211,7 @@ MASK = re.compile(r"0x[0-9A-Fa-f]+|-?\b\d+\b|\b(?:func|D|jtbl)_\w+|\.L\w+|%(?:hi
 
 
 def bodies_from_asm(key):
-    """{name: ([normalized instruction], [callee name])} from asm/<key>/: each instruction is its
+    """{name: ([normalized instruction], [callee name])} from matching/asm/<key>/: each instruction is its
     mnemonic and operands with immediates, symbols and labels masked."""
     out = {}
     for path in sorted((paths.ASM / key).rglob("*.s")):

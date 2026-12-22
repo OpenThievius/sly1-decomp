@@ -4,9 +4,9 @@
 matching/tools/build.py calls this for the build of the game (Flow, or VersionFlow for a version other
 than the primary). Every C and C++
 file of src/game/, src/sdk/ and src/libm/ is compiled with its flags
-(tools/compile.py) into build/src/, and the hand-written files of src/asm/
+(matching/tools/mcompile.py) into build/src/, and the hand-written files of src/asm/
 (matching/config/asm_files.tsv) into build/asm/. Each file's sections go into the
-linker script's skeleton (layout/<version>/script.ld) in retail's order, and the
+linker script's skeleton (matching/layout/<version>/script.ld) in retail's order, and the
 linker places them as the original link did: each section where the one
 before it ends, rounded up to its own alignment. No address is written into
 the script. The output sections follow one another the same way, the data
@@ -79,7 +79,7 @@ class Flow:
         """What becomes of the object of `src` once it is built: nothing here."""
 
     def original_asm(self):
-        """{function: kind} of the original assembly (layout/<version>/original_asm.tsv)."""
+        """{function: kind} of the original assembly (matching/layout/<version>/original_asm.tsv)."""
         return layout_tables.original_asm()
 
     def version_name(self, name):
@@ -228,7 +228,7 @@ class VersionFlow(Flow):
         """Rename the object's names and its globals' sections to the version's addresses. A global
         a whole file defines in one of its sections that names.tsv has no address for (data the
         version reads by no code, which no pairing places) is where the file's section starts
-        (layout/<key>/files.tsv) plus its offset there. Any other name the version has no address
+        (matching/layout/<key>/files.tsv) plus its offset there. Any other name the version has no address
         for is an error: the source would link something the version does not have."""
         image = elf.Elf(Path(obj).read_bytes())
         w = layout_tables.whole_files().get(str(src.relative_to(ROOT)), {})
@@ -255,7 +255,7 @@ class VersionFlow(Flow):
                 elif new != m.group(2):
                     sections.append("--rename-section=%s=%s.%s" % (sec["name"], m.group(1), new))
         if missing:
-            raise LayoutError("%s names %s, which %s does not have (layout/%s/names.tsv)"
+            raise LayoutError("%s names %s, which %s does not have (matching/layout/%s/names.tsv)"
                               % (Path(obj).relative_to(ROOT), ", ".join(sorted(missing)), self.key, self.key))
         if not renames and not sections:
             return
@@ -1019,7 +1019,7 @@ def layout(ld_script, objects, flow, vutext=None):
                                                  if (str(flow.rel(p)), "COMMON") in extras})
     if missing:
         raise LayoutError("%s is a common symbol, which matching/layout/us/libcalls.tsv gives no address" % missing[0])
-    # The game's checks of its own code (layout/<version>/checksums.tsv): matching/tools/build.py computes
+    # The game's checks of its own code (matching/layout/<version>/checksums.tsv): matching/tools/build.py computes
     # the words again after the link, so a changed build still passes them; for retail's source
     # they are retail's words.
     checksums = layout_tables.checksums()
@@ -1058,7 +1058,7 @@ def layout(ld_script, objects, flow, vutext=None):
     lines += ["PROVIDE(%s = %s);" % (a, b) for a, b in sorted(aliases.items()) if a not in vu_names]
     if not flow.from_disc:
         # What the build's program entry (src/asm/entry.cpp) clears and where it puts the main
-        # thread's stack (layout/<version>/program.tsv): from .sbss's start to the stack's end,
+        # thread's stack (matching/layout/<version>/program.tsv): from .sbss's start to the stack's end,
         # the stack (retail's size) starting on 128 bytes after the image.
         program = layout_tables.program()
         lines += ["_bss_start = %s;" % relocator.expression(program["bss_start"]),

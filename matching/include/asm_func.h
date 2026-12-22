@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Original assembly at its place in a whole file (layout/us/files.tsv). Written for this project.
+// Original assembly at its place in a whole file (matching/layout/us/files.tsv). Written for this project.
 // Some functions were not made from C (matching/docs/ASM_CLASSIFICATION.md), but the original file
 // held them between its C functions: `ASM_FUNC(func_X);` at file scope, in retail's order, marks
 // hand-written assembly, and `LINKER_REMNANT(func_X);` the bytes the linker left of a stripped
@@ -7,7 +7,7 @@
 //
 // The build of the game (docs/BUILDING.md) takes no code from a disassembly: there both markers are
 // empty. The hand-written functions are defined instead by the files of src/asm/
-// (config/asm_files.tsv), and the linker's remnants, which nothing reaches, are left out.
+// (matching/config/asm_files.tsv), and the linker's remnants, which nothing reaches, are left out.
 //
 // The matching build (matching/README.md) defines SLY1_MATCHING as the version's key: there each
 // marker includes its function from the disassembly of your disc, which matching/tools/asm_func.py
@@ -31,7 +31,7 @@
             ".s\"\n\t.set reorder\n\t.set at")
 
 // The same inclusion, for the two kinds of function that are final source, never replaced by C
-// (layout/us/original_asm.tsv): ASM_FUNC for hand-written assembly, LINKER_REMNANT for the bytes
+// (matching/layout/us/original_asm.tsv): ASM_FUNC for hand-written assembly, LINKER_REMNANT for the bytes
 // the linker left of a stripped function. INCLUDE_ASM itself then always means a function still to
 // match; matching/tools/verify.py checks that each marker agrees with the classification.
 #define ASM_FUNC(NAME) INCLUDE_ASM(NAME)
@@ -40,7 +40,7 @@
 
 // A remnant that sits, in retail, between the static initializer GCC generates at the end of a
 // file and its _GLOBAL_$I$ (the linker left it of a function written out there). GCC emits a
-// file-scope asm where it reads it, before those two, so tools/compile.py moves a block marked
+// file-scope asm where it reads it, before those two, so matching/tools/mcompile.py moves a block marked
 // this way to just before _GLOBAL_$I$.
 #define LINKER_REMNANT_AFTER_INIT(NAME)                                                     \
     __asm__("# linker remnant\n\t.section .text\n\t.set noat\n\t.set noreorder\n\t.include \"" SLY1_ASM_DIR \

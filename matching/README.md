@@ -95,7 +95,7 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 
 - **Every function of both versions is matched**, and `matching/nonmatching/` holds no near
   misses. Every C function of `src/` builds PAL's bytes at its PAL counterpart too
-  (`matching/tools/version_check.py`: 4,565 match; 21 have no PAL counterpart), and every
+  (`matching/tools/version_check.py`: 4,571 match; 21 have no PAL counterpart), and every
   function only PAL has is defined (under `VERSION_EU`, or in `src/eu/only/`).
 - **All data counts as complete** in both versions: US 431,059 bytes, PAL 464,563. That is the
   globals the C defines (`matching/config/<version>/c_data.tsv`), the alignment padding between

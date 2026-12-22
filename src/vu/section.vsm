@@ -35,7 +35,7 @@ GUARD_BAND_Y = 18.1
 .include "alternate.vsm"
 .endmicro
 
-; The VU1 entries the EE starts with MSCAL or MSCALF (config/names/data.tsv). VU0's entries are
+; The VU1 entries the EE starts with MSCAL or MSCALF. VU0's entries are
 ; fixed by the `vcallms` immediates in the C (include/vu0.h) and need no names here.
 .global g_flushBatchProgram, g_batchHeaderCopyProgram, g_nodeLinkProgram
 .global g_skinWeightProgram, g_litSkinWeightProgram

@@ -120,7 +120,7 @@ def source_of(addr):
 
 def generated():
     """{function name: source file} of the US functions the compiler makes for a file, which
-    matching/layout/us/generated.tsv names (tools/compile.py gives them those names). A function only one
+    matching/layout/us/generated.tsv names (matching/tools/mcompile.py gives them those names). A function only one
     version has (a PAL constructor) is that version's own definition's (matching/tools/version_units.py)."""
     return {func: ROOT / f for f, _sym, func in layout_tables.generated_rows()
             if (ROOT / f).exists() and not re.match(r"^func_[a-z]+_[0-9A-F]{8}$", func)}

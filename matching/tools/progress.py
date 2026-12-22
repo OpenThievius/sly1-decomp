@@ -10,11 +10,11 @@ matching/progress/us/report.json as the artifact SCUS_971.98_report and
 matching/progress/eu/report.json as SCES_509.17_report.
 
 Everything comes from committed tables, so CI can regenerate it with no disc
-and no compiler: the functions of each version (layout/<version>/functions.tsv),
+and no compiler: the functions of each version (matching/layout/<version>/functions.tsv),
 what src/ defines (a US function is finished when src/ defines it and the build
 links it), and PAL's check of that C (matching/config/eu/c_status.tsv, from
 matching/tools/version_check.py), what each part of the executable is
-(layout/<version>/layout.tsv), and which functions are original assembly
+(matching/layout/<version>/layout.tsv), and which functions are original assembly
 (matching/layout/us/original_asm.tsv, matching/tools/classify_asm.py).
 
 A function that is original assembly counts as finished too: it was not made from C, so
@@ -323,7 +323,7 @@ def report(key):
             }))
     placed = sum(len(u.get("functions", [])) for _, _, u in units)
     if placed != len(funcs):
-        raise SystemExit("error: config/%s/layout.tsv places %d of %d functions" % (key, placed, len(funcs)))
+        raise SystemExit("error: matching/layout/%s/layout.tsv places %d of %d functions" % (key, placed, len(funcs)))
     top, cats = {}, {c: {} for c in CATEGORIES}
     for category, close, u in units:
         add(top, u["measures"], close)

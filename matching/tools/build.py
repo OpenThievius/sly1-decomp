@@ -142,7 +142,7 @@ def main(argv=None):
 def check_hand_written(objects, flow):
     """The objects define every original assembly function (matching/layout/us/original_asm.tsv, kind
     handwritten, Flow.original_asm) and every function named by address outside the disassembly's
-    labels (layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
+    labels (matching/layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
     The hand-written files of src/asm/ define them, or a shared file whose own object does
     (Flow.own_original_asm)."""
     import c_layout
@@ -245,7 +245,7 @@ def finish(image, linked):
     """The linked executable as the loader takes it. Its headers start as the ones the link gave
     (the build's own, or the disassembly's elf_header.s): the program header gets the entry point
     and the sizes of the link, the loaded part ending before the zeros at its end; the game's code
-    checksum words are computed again (layout/<version>/checksums.tsv). The section header table after
+    checksum words are computed again (matching/layout/<version>/checksums.tsv). The section header table after
     the image (the disassembly's elf_tail.s) describes retail's layout: where anything moved, it is
     left out."""
     import c_layout

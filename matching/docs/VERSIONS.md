@@ -33,7 +33,7 @@ Notes:
 - PAL's `.text` is 0x14C0 bytes longer than US's, so PAL needs its own map.
   Code that is the same is one source, checked against both.
 - The function tables list 4,807 functions in US's `.text` and 4,832 in PAL's
-  (`layout/<version>/functions.tsv`, `matching/tools/inventory.py`).
+  (`matching/layout/<version>/functions.tsv`, `matching/tools/inventory.py`).
 
 ## PAL's own C
 

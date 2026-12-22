@@ -17,7 +17,7 @@ The folder this writes is what the permuter reads:
 - base.c: FILE preprocessed by the toolchain's cpp, with a `typedef struct X X;` for each struct
   it names, so that the permuter's C parser reads our C++ (wrap anything else C++ in
   PERM_IGNORE(...));
-- compile.sh: compiles a candidate through tools/compile.py with the compiler and flags of the
+- compile.sh: compiles a candidate through matching/tools/mcompile.py with the compiler and flags of the
   src/ file that holds FUNC (Sony's for the library), as matching/tools/check.py does;
 - settings.toml: the function's name and compiler type.
 

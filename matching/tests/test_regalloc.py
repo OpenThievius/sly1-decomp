@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """Unit tests for matching/tools/regalloc.py, the register-allocation explainer, and the -dp marks of
-tools/compile.py. They need no compiler: the dumps and the listing are synthetic, in the form
+matching/tools/mcompile.py. They need no compiler: the dumps and the listing are synthetic, in the form
 GCC 2.95's -dl, -dg and -dp and GNU as's -alm write them."""
 
 import collections

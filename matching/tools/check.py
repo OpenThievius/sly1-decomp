@@ -3,7 +3,7 @@
 
     python3 matching/tools/check.py FILE.cpp FUNC [FUNC ...] [--version us|eu] [--diff]
 
-FUNC is the function's name in layout/<version>/functions.tsv or
+FUNC is the function's name in matching/layout/<version>/functions.tsv or
 matching/config/us/symbol_addrs.txt (func_0011A338, or the name we gave it), or its readable name from
 matching/config/names/ (the definition may be written either way: matching/tools/symbols.py). The file
 is compiled with its flags (config/cflags.tsv), the function is found in the
@@ -248,7 +248,7 @@ def section_starts(us, other):
 
 
 def operand_symbols(key):
-    """{function: [address named in each instruction's operands, or None]} from asm/<key>/text.s."""
+    """{function: [address named in each instruction's operands, or None]} from matching/asm/<key>/text.s."""
     out, current = {}, None
     sym = re.compile(r"\b(?:func|D|jtbl)_([0-9A-F]{6,8})\b")
     for line in (paths.ASM / key / "text.s").read_text().splitlines():
@@ -306,7 +306,7 @@ def target_of(key, name):
         addr = int(m.group(2), 16)
         size = next((s for a, s, _ in load_functions(key).values() if a == addr), None)
         if size is None:
-            raise KeyError("config/%s/functions.tsv has no function at 0x%X" % (key, addr))
+            raise KeyError("matching/layout/%s/functions.tsv has no function at 0x%X" % (key, addr))
         return addr, size
     us = load_functions("us")
     syms = load_symbols("us")
@@ -323,7 +323,7 @@ def target_of(key, name):
         eu_name, eu_addr, eu_size, us_name, us_addr, how = line.split("\t")
         if us_addr != "-" and int(us_addr, 16) == addr:
             return int(eu_addr, 16), int(eu_size)
-    raise KeyError("%s has no counterpart in config/%s/map.tsv" % (name, key))
+    raise KeyError("%s has no counterpart in matching/layout/%s/map.tsv" % (name, key))
 
 
 LOAD_WIDTH = {0x20: 1, 0x24: 1, 0x21: 2, 0x25: 2, 0x23: 4, 0x27: 4, 0x31: 4, 0x35: 8, 0x37: 8, 0x1E: 16}
@@ -353,7 +353,7 @@ def function_at(obj, index, offset):
 
 def text_address(obj, index, offset, resolver):
     """The address `offset` in the code section `index` reaches: that of the function holding it
-    (an included assembly function's own section, tools/compile.py included_sections, is its
+    (an included assembly function's own section, matching/tools/mcompile.py included_sections, is its
     function's), plus the distance into it; None where the resolver does not know the function."""
     name = obj.sections[index]["name"]
     if name.startswith(".text."):
@@ -422,7 +422,7 @@ def check_function(obj, name, key, resolver, image):
     def target(rsym, addend_bits):
         """The address a relocated field reaches, or None: by name, or for a section symbol by the
         function holding the offset, or the global whose section it is (-fdata-sections,
-        tools/compile.py included_sections)."""
+        matching/tools/mcompile.py included_sections)."""
         if rsym["type"] == elf.STT_SECTION and rsym["shndx"] < len(obj.sections):
             secname = obj.sections[rsym["shndx"]]["name"]
             if secname.startswith(".text"):

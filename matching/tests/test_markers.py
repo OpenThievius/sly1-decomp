@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """Unit tests for the assembly markers of whole files (matching/include/asm_func.h): which marker each
-included function takes, and where tools/compile.py puts a remnant after the static initializer."""
+included function takes, and where matching/tools/mcompile.py puts a remnant after the static initializer."""
 import sys
 import unittest
 from pathlib import Path

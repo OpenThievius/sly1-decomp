@@ -1,7 +1,7 @@
 # splat configuration for SCUS_971.98 (NTSC-U v1.00), the primary target.
 #
 # A first split: one unit per ELF section. File boundaries (from the May 2002
-# prototype's stabs, docs/PROTOTYPE.md) come next. matching/tools/setup_asm.py
+# prototype's stabs, matching/docs/PROTOTYPE.md) come next. matching/tools/setup_asm.py
 # runs this. Its paths are relative to matching/ (base_path).
 name: Sly Cooper and the Thievius Raccoonus (USA)
 sha1: 57dc305db57932ad3f1122966cdb695d2e62a47a
@@ -26,7 +26,7 @@ options:
   create_undefined_syms_auto: True
   undefined_syms_auto_path: build/us/undefined_syms_auto.txt
 
-  generate_asm_macros_files: False   # include/macro.inc is the project's own
+  generate_asm_macros_files: False   # matching/include/macro.inc is the project's own
   named_regs_for_c_funcs: False
   mips_abi_gpr: n32           # the names GNU as accepts with -mabi=eabi ($a4-$a7, $t0-$t3)
   find_file_boundaries: False

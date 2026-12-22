@@ -107,7 +107,7 @@ def only_problems(key):
                 continue
             want = EXPECTED_MARKER.get(assembly.get(inside[name]), "INCLUDE_ASM")
             if kind.replace("_AFTER_INIT", "") != want:
-                problems.append("%s: %s(%s) should be %s(%s) (config/%s/original_asm.tsv)"
+                problems.append("%s: %s(%s) should be %s(%s) (matching/config/%s/original_asm.tsv)"
                                 % (f, kind, name, want, name, key))
         problems += ["%s neither defines nor marks %s, a function of its .text range" % (f, name)
                      for name in sorted(set(inside) - defined - set(marked))]

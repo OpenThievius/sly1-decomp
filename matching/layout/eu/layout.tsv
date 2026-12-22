@@ -1,4 +1,4 @@
-# What each part of SCES_509.17 is: as layout/us/layout.tsv, at PAL's addresses.
+# What each part of SCES_509.17 is: as matching/layout/us/layout.tsv, at PAL's addresses.
 kind	name	start	end	category	source
 code	game	00100000	001F69C4	game	src/game
 code	lib	001F69C4	002062A8	lib	src/sdk

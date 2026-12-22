@@ -132,7 +132,7 @@ def source_table(source):
 
 def own_functions():
     """[(version key, func_<key>_XXXXXXXX, the address of the closest function before it that
-    the version shares with US, or None)] of the functions only a version has (layout/<key>/map.tsv
+    the version shares with US, or None)] of the functions only a version has (matching/layout/<key>/map.tsv
     rows without a US name)."""
     out = []
     for path in sorted(LAYOUTS.glob("*/map.tsv")):
@@ -205,7 +205,7 @@ def known_functions():
 
 def own_keys():
     """The versions that can have data of their own (D_<key>_XXXXXXXX): those paired with US by a
-    layout/<key>/map.tsv."""
+    matching/layout/<key>/map.tsv."""
     return {path.parent.name for path in LAYOUTS.glob("*/map.tsv")}
 
 
@@ -312,7 +312,7 @@ SOURCE_SUFFIXES = (".c", ".cpp", ".h")
 
 def names_from(path, text):
     """The offset from which `text` has names.h in effect: everywhere, as every compile of the
-    matching build includes it first (tools/compile.py)."""
+    matching build includes it first (matching/tools/mcompile.py)."""
     return 0
 
 

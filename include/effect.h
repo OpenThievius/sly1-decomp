@@ -16,7 +16,7 @@
 // spawner's record (SpawnRecordEffects, include/effect_spawner.h); particles are another system
 // (ParticleSystem, include/particle_system.h).
 //
-// The kinds, by what their own slots do (config/names/data.tsv names each table g_<kind>EffectMethods),
+// The kinds, by what their own slots do (each table is named g_<kind>EffectMethods),
 // are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the
 // shared slots read are the same for all, and each kind's own fields sit in the span after the
 // shared fields where the others leave it free. Where two kinds read one field differently (a float,

@@ -5,7 +5,7 @@
 
 Called by the compile.sh that matching/tools/permuter_setup.py writes. The candidate is copied under
 matching/build/permuter/ (the Windows tools get paths relative to the repository) and compiled by
-tools/compile.py with the compiler and flags of the src/ file that holds FUNC.
+matching/tools/mcompile.py with the compiler and flags of the src/ file that holds FUNC.
 """
 
 import os
