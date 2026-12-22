@@ -9,7 +9,8 @@ predefined macros, the release's cc1plus (cc1 for a `.c` file), then the driver'
 -O from the file's flags). The assembler matters: it expands `move` to `daddu`, puts no `nop`
 after `mtc1` and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md). Sony's
 libraries go through the assembler that built them where the toolchain has it (slots_filled).
-tools/toolchain.py finds the programs, Windows or Linux ones, and what runs them.
+tools/toolchain.py finds the programs, Windows or Linux ones, and what runs them. What the
+compiler warns of is printed.
 
 A file's compiler and flags come from config/cflags.tsv: its own row (`file<TAB>flags<TAB>compiler`,
 the compiler optional), or the `default` row and the `compiler` row. The game is built with SN
@@ -53,6 +54,11 @@ TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
 # return into its delay slot, all but the graphics library (docs/TOOLCHAIN.md, "The pipeline").
 LIBRARY_RELEASE = "2.9-ee-991111"
 SLOTS_LEFT_EMPTY = ("src/sdk/graph.c",)
+# A warning that says nothing here: the compiler checks an inline helper's "i" operand in the
+# helper's own body, where it is still a parameter. A call that gives it no constant is an error.
+IGNORED_WARNING = "warning: asm operand 1 probably doesn't match constraints"
+# What the compiler prints ahead of a warning, to say where it is.
+WARNING_CONTEXT = re.compile(r"^In file included from |^ +from |: (?:In (?:function|method) |At top level)")
 # A line marker of the preprocessed unit: # LINE "FILE" FLAGS.
 LINE_MARKER = re.compile(r'^# \d+ "([^"]+)"', re.M)
 
@@ -189,6 +195,21 @@ def implementation_marker(ii):
         ii.write_text(text)
 
 
+def warnings_of(text):
+    """What a compiler printed without its IGNORED_WARNINGs, nor the lines that only said where
+    those are."""
+    out, context = [], []
+    for line in text.splitlines():
+        if WARNING_CONTEXT.search(line):
+            context.append(line)
+        elif IGNORED_WARNING in line:
+            context = []
+        else:
+            out += context + [line]
+            context = []
+    return "\n".join(out)
+
+
 def included_files(ii_text):
     """The files a preprocessed unit read, as its line markers name them, in order."""
     seen = []
@@ -217,7 +238,7 @@ class Unit:
 
 
 def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, keep_asm=None, keep_dumps=None,
-                 depfile=False, release=None):
+                 depfile=False, release=None, warnings=None):
     """Compile `src` to the object `out`. Returns the compiler's assembly text, after `rewrite`.
 
     source: the file whose config/cflags.tsv row applies (by default `src`).
@@ -228,6 +249,7 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
     assembly as unit.s.
     depfile: write OUT.d for make.
     release: the compiler release (by default config/cflags.tsv's for `source`).
+    warnings: a list that takes what the compiler warned of.
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
@@ -251,6 +273,8 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
             if proc.returncode or (proc.stderr.strip() and not s.exists() and cmd[-1] == str(s)):
                 raise CompileError(((proc.stderr or proc.stdout).strip() or "%s failed" % name)
                                    + exit_note(proc.returncode))
+            if warnings is not None and warnings_of(proc.stderr):
+                warnings.append(warnings_of(proc.stderr))
             if name == "cpp":
                 deps = included_files(ii.read_text(errors="replace"))
                 if "#pragma implementation" in text:
@@ -298,8 +322,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        warnings = []
         compile_file(args.src, args.out, args.flags.split() if args.flags else None,
-                     defines=["-D" + d for d in args.defines], keep_asm=args.asm, depfile=True)
+                     defines=["-D" + d for d in args.defines], keep_asm=args.asm, depfile=True, warnings=warnings)
+        if warnings:
+            print("\n".join(warnings), file=sys.stderr)
     except CompileError as e:
         print("error: %s: %s" % (args.src, e), file=sys.stderr)
         Path(args.out).unlink(missing_ok=True)

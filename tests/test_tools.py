@@ -22,6 +22,13 @@ class CompileTest(unittest.TestCase):
             self.assertNotIn(cxx, compile.C_DEFINES)
         self.assertIn("-D__GNUC__=2", compile.C_DEFINES)
 
+    def test_a_warning_keeps_its_place_and_an_ignored_one_takes_its_own_away(self):
+        ignored = ("In file included from a.cpp:3:\ninclude/system.h: In function `void F(int)':\n"
+                   "include/system.h:67: warning: asm operand 1 probably doesn't match constraints\n")
+        real = "a.cpp: In function `void G()':\na.cpp:9: warning: unused\n"
+        self.assertEqual(compile.warnings_of(ignored), "")
+        self.assertEqual(compile.warnings_of(ignored + real), real.strip())
+
 
 class ToolchainTest(unittest.TestCase):
     """tools/toolchain.py finds each release's programs in a folder of toolchain trees; the
