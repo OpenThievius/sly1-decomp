@@ -2261,17 +2261,17 @@ def _match_pattern(pu, pat, u, x, binds):
     return all(_match_pattern(pu, p, u, k, binds) for p, k in zip(pat.kids, x.kids))
 
 
-VU0_GROUPS = [["ToFloat", "ToFloatFromGpr", "ToFloatFused", "ToFloatViaBits"],
-              ["Scalar", "ScalarAt", "ScalarAtValue", "ScalarAtCall", "ScalarInGpr"],
-              ["FromFloat", "FromFloatAt", "FromFloatAtCall"],
+VU0_GROUPS = [["ToFloat", "ToFpuFloat", "ToFloatFused", "ToFloatViaBits"],
+              ["Scalar", "LoadScalar", "LoadScalar", "LoadScalar", "ScalarInGpr"],
+              ["FromFloat", "LoadX", "FromFloatAtCall"],
               ["NormalizeOr", "NormalizeOrMoved"],
               ["RotateRows", "RotateRowsKeepW"]]
-LVALUE_ONLY = {"ScalarAt", "FromFloatAt"}
+LVALUE_ONLY = {"LoadScalar", "LoadX"}
 
 
 def t_vu0(ctx):
     """A VU0 helper of include/vu0.h replaced by an alternative of the same signature (ToFloat,
-    ToFloatFromGpr, ...; Scalar, ScalarAt, ScalarAtValue, ...); the ones taking a reference only
+    ToFpuFloat, ...; Scalar, LoadScalar, LoadScalar, ...); the ones taking a reference only
     for an lvalue argument."""
     u = ctx.u
     for st, part, top in _all_exprs(u):

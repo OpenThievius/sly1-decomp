@@ -151,7 +151,7 @@ void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
     Vec4 push;
     Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
     const PlacedObjectDescriptor* desc = receiver->descriptor();
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_dartKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_dartKnockbackLift));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_dartKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_dartKnockbackLift));
     desc->setVelocity(receiver, &push);
     if (IsObjectOfKind(receiver, CLASS_PLAYER)) {
         SetPlayerState((Player*)receiver, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -224,7 +224,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             if (group) {
                 SlotMessage message;
                 message.flags = SPAWN_MESSAGE_POINT;
-                message.vb = self->worldPos;
+                message.point = self->worldPos;
                 group->desc->receiveMessage(group, &message);
             } else {
                 SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
@@ -247,7 +247,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
     leadTime = ClampBetween(leadTime, 0.0f, DART_MAX_LEAD_TIME);
     ComputeObjectFrameAtTime(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
-    u128 speed = Vu0::ScalarAt(self->flightSpeed);
+    u128 speed = Vu0::LoadScalar(self->flightSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)), Vec::Of(g_zeroVector)).q, speed));
     self->descriptor()->setVelocity(self, &velocity);
     BuildBasisFromX(&velocity, &facing);
@@ -534,14 +534,14 @@ void FireHeldDart(DartShooter* self)
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(dart->worldPos));
     BuildBasisFromX(&toAim, &facing);
     dart->descriptor()->setRotation(dart, &facing);
-    dart->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
+    dart->flightTime = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
     TransformDirectionBetweenFrames(target->root, NULL, &target->root->velocity, &targetVelocity);
-    Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(dart->flightTime));
+    Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::LoadScalar(dart->flightTime));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(aimPoint), Vu0::Q(lead));
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(dart->worldPos));
-    dart->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
+    dart->flightTime = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
     Vu0::Q(toAim) = Vu0::DivX(Vu0::Q(toAim), Vu0::Length(Vu0::Q(toAim)));
-    Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::ScalarAt(dart->flightSpeed));
+    Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::LoadScalar(dart->flightSpeed));
     dart->descriptor()->setVelocity(dart, &velocity);
     SetDartState(dart, DART_STATE_FLYING);
     dart->flightTarget = (Collider*)target;

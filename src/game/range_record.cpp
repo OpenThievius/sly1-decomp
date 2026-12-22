@@ -189,7 +189,7 @@ static inline s32 AreVectorsNearlyEqual(const Vec4& a, const Vec4& b)
 {
     u128 first = Vu0::Q(a);
     u128 second = Vu0::Q(b);
-    return AreFloatsNearlyEqual(Vu0::ToFloatFromGpr(first), Vu0::ToFloatFromGpr(second), PROJECTOR_EPSILON)
+    return AreFloatsNearlyEqual(Vu0::ToFpuFloat(first), Vu0::ToFpuFloat(second), PROJECTOR_EPSILON)
         && AreFloatsNearlyEqual(Vu0::ToFloatY(first), Vu0::ToFloatY(second), PROJECTOR_EPSILON)
         && AreFloatsNearlyEqual(Vu0::ToFloatZ(first), Vu0::ToFloatZ(second), PROJECTOR_EPSILON);
 }
@@ -271,21 +271,21 @@ void UpdateTextureProjector(TextureProjector* self, f32 dt)
     Vec4 nearPoint;
     Vec4 farPoint;
     if (colliderCount != 0) {
-        Vu0::Q(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->nearDistance)).q;
-        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->farDistance));
+        Vu0::Q(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::LoadScalar(self->nearDistance)).q;
+        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::LoadScalar(self->farDistance));
     }
-    MeshHit hit;
+    ColliderSpan hit;
     for (s32 i = 0; i < colliderCount; i++) {
         Collider* collider = colliders[i];
-        if (CollectTreeNodeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, (ColliderSpan*)&hit) != 0 && hit.entryFace) {
+        if (CollectTreeNodeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, &hit) != 0 && hit.entryFace) {
             s32 face = hit.entryFace - collider->meshCopy.faces;
             s32 end = collider->faceStarts[face + 1];
             for (s32 j = collider->faceStarts[face]; j < end; j++) {
-                CollisionRefPair* ref = &collider->refs[j];
-                ModelPart* part = &collider->model.parts[ref->a];
+                FaceStripRef* ref = &collider->faceStrips[j];
+                ModelPart* part = &collider->model.parts[ref->part];
                 if (TextureProjectorAffectsPart(self, part->flags) != 0) {
-                    ModelPartState* state = &collider->model.partStates[ref->a];
-                    StripDrawCache* strip = &state->strips[ref->b];
+                    ModelPartState* state = &collider->model.partStates[ref->part];
+                    StripDrawCache* strip = &state->strips[ref->strip];
                     if (strip->projectorTime != g_gameClock.time) {
                         strip->projectorTime = g_gameClock.time;
                         strip->projectorCount = 0;
@@ -385,7 +385,8 @@ void QueueTextureProjectorPacket(TextureProjector* self)
 // Whether a point lies outside the sphere of the given center and radius.
 static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32 radius)
 {
-    return radius * radius < Vu0::ToFloatFromGpr(Vu0::SelfDot(Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center))));
+    u128 fromCenter = Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center));
+    return radius * radius < Vu0::ToFpuFloat(Vu0::Dot(fromCenter, fromCenter));
 }
 
 // Whether the image is loaded and the projector's bounds touch the sphere.

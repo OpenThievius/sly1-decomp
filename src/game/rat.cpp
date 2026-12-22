@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The rat (rat.h) and the rat holes it hides in (RatHole).
 #include "common.h"
+#include "ramp_profile.h"
 #include "assist_controller.h"
 #include "attack_kind.h"
 #include "game_clock.h"
@@ -36,7 +37,7 @@
 
 ObjectLink g_ratLoadLinks[] = { { 0, 0x268, offsetof(Rat, idleObject) } };
 ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, 0x267, offsetof(Rat, aimSpot) } };
-f32 g_ratTurnRamp[] = { 12.0f, 0.0f, 0.12f, 0.0f };
+RampProfile g_ratTurnRamp = { { 12.0f, 0.0f, 0.12f }, 0.0f };
 // The rat's speed by its distance from the rat hole, within RAT_HOLE_APPROACH_DISTANCE of it.
 f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
 
@@ -138,14 +139,14 @@ void StepRat(Rat* self, f32 dt)
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &facing);
-        TurnColliderTowardRotation(self, dt, &facing, g_ratTurnRamp);
+        TurnColliderTowardRotation(self, dt, &facing, &g_ratTurnRamp.ramp);
         break;
     case RAT_STATE_FLEE:
         GetRatHolePoint(self, &holePoint);
         Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(holePoint), Vu0::Q(self->worldPos));
         toGoal.z = 0.0f;
         BuildBasisFromX(&toGoal, &facing);
-        TurnColliderTowardRotation(self, dt, &facing, g_ratTurnRamp);
+        TurnColliderTowardRotation(self, dt, &facing, &g_ratTurnRamp.ramp);
         break;
     default:
         SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, self->rotationSpring->gains, dt);
@@ -156,7 +157,7 @@ void StepRat(Rat* self, f32 dt)
 // The squared distance between two points.
 static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
 {
-    return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
+    return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
 // Moves the rat between its states and sets its speed: Sly coming near sends it and its neighbors
@@ -208,12 +209,12 @@ void UpdateRat(Rat* self, f32 dt)
         // Hops forward when stuck on the ground.
         case RAT_STATE_WANDER: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStart + 0.5f < g_gameClock.time && Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
+            if (self->frame == 0 && self->stateStart + 0.5f < g_gameClock.time && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->hopSpeed));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f), Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
                 self->descriptor()->setVelocity(self, &hop);
                 break;
             }
@@ -229,12 +230,12 @@ void UpdateRat(Rat* self, f32 dt)
         // Hops forward when stuck; hides once inside the hole, or gives up after a time.
         case RAT_STATE_FLEE: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStart + 0.7f < g_gameClock.time && Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
+            if (self->frame == 0 && self->stateStart + 0.7f < g_gameClock.time && Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
                 Vec4 hop;
-                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->hopSpeed));
+                Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f), Vu0::Q(g_unitZVector), Vu0::LoadScalarRef(self->hopSpeed));
                 self->descriptor()->setVelocity(self, &hop);
                 break;
             }
@@ -345,7 +346,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 static inline s32 HasRatMovedFrame(Rat* self, f32 distance)
 {
     u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
-    return distance * distance < Vu0::ToFloatFromGpr(Vu0::Dot(moved, moved));
+    return distance * distance < Vu0::ToFpuFloat(Vu0::Dot(moved, moved));
 }
 
 // Shows the frame of the rat's state, the cycles turning as it covers ground.
@@ -392,8 +393,8 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
         SetRatState(self, RAT_STATE_CAUGHT);
         if (self->memberGroup) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-            message.vb = event->pos;
-            message.va = event->velocity;
+            message.point = event->pos;
+            message.direction = event->velocity;
             self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
         }
     }
@@ -422,7 +423,7 @@ void ChooseRatHole(Rat* self)
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
-        s32 far = reachSquared < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
+        s32 far = reachSquared < Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
         if (!far) {
             // How far Sly is from the way to the hole, and where along it he is nearest.
             MeasurePointToSegment(&GetActiveControllable()->worldPos, &self->worldPos, &point, &along, &dist);

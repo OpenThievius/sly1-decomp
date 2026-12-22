@@ -155,12 +155,12 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
 static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 {
     u128 length = Vu0::Length(Vu0::Q(axis));
-    if (Vu0::ToFloatFromGpr(length) < 0.0001f) {
+    if (Vu0::ToFpuFloat(length) < 0.0001f) {
         axis = fallback;
     } else {
         Vu0::Q(axis) = Vu0::DivX(Vu0::Q(axis), length);
     }
-    return Vu0::ToFloatFromGpr(length);
+    return Vu0::ToFpuFloat(length);
 }
 
 // Blends from rotation `from` to rotation `to`, with the angular velocities fromSpin and toSpin at the ends,
@@ -184,18 +184,18 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         axis = *fromSpin;
         f32 spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
-        MulRotation(&fromTurned, turn, *from);
+        fromTurned = MulRotation(turn, *from);
         axis = *toSpin;
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
-        MulRotation(&toTurned, turn, *to);
+        toTurned = MulRotation(turn, *to);
         MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, &axis);
         // Bug: the end's weight is 3 u^2 v + u^3; the duration has no place in it. The blend still starts at
         // `from` and ends at `to`.
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
-        MulRotation(outRotation, turn, fromTurned);
+        *outRotation = MulRotation(turn, fromTurned);
     }
     if (outSpin) {
         Mat3 between;

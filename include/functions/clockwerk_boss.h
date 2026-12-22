@@ -60,7 +60,7 @@ extern PaddedQuadratic g_jetpackAnchorSideCurve;
 extern PaddedQuadratic g_jetpackAnchorVerticalCurve;
 extern f32 g_jetpackAnchorPositionGain[];
 extern f32 g_jetpackAnchorVelocityGain[];
-extern f32 g_jetpackRotationGain[];
+extern RampProfileHead g_jetpackRotationGain;
 extern f32 g_jetpackLeanSmoothing;
 extern f32 g_jetpackRecoverPressWindow;
 extern RampProfile g_jetpackAimBoundsRamp;

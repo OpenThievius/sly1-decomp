@@ -1,3 +1,3 @@
 symbol	name	evidence
-func_0018F988	InitContactlessCollider	slot 0 of class 0x49: InitCollider, then sets bit 0x8000<<28 of colliderFlags (the contacts-dropped flag SetColliderContactsDropped sets, which span collection skips) and its anchors with SetColliderAnchors(3, 0, 3, 0)
+func_0018F988	InitContactlessCollider	slot 0 of class 0x49: InitCollider, then sets bit 0x8000<<28 of colliderFlags (the contacts-dropped flag SetColliderPartUntouchable sets, which span collection skips) and its anchors with SetColliderAnchors(3, 0, 3, 0)
 func_0018F9D8	QueueModelPartDraws	slot 0xA8 of class 0x04: streams the object's draw parts and part states through the scratchpad in batches of 0x34, culls each part against the camera planes (PlaneSigns, ComputeCameraDistanceFade), eases its alpha, and queues the visible ones with DrawModelPart as the callback

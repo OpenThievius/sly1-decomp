@@ -3,6 +3,7 @@
 // (ClockwerkBoss) and his head once he is brought down (ClockwerkHead). The level's script runs the
 // fight; these are its pieces.
 #include "common.h"
+#include "ramp_profile.h"
 #include "unaligned_word.h"
 #include "game_clock.h"
 #include "hit_request.h"
@@ -96,7 +97,7 @@ PaddedQuadratic g_jetpackAnchorSideCurve = { { 0.0f, -600.0f, 0.0f } };
 PaddedQuadratic g_jetpackAnchorVerticalCurve = { { 0.0f, -300.0f, 0.0f } };
 f32 g_jetpackAnchorPositionGain[] = { 0.0f, 20.0f, 0.0f, 0.0f };
 f32 g_jetpackAnchorVelocityGain[] = { 0.0f, 10.0f, 0.0f, 0.0f };
-f32 g_jetpackRotationGain[] = { 25.0f, 0.0f, 0.5f };
+RampProfileHead g_jetpackRotationGain = { 25.0f, 0.0f, 0.5f };
 f32 g_jetpackLeanSmoothing = 0.7f;
 f32 g_jetpackRecoverPressWindow = 0.15f;
 RampProfile g_jetpackAimBoundsRamp = { 1.5f, 0.0f, 0.75f, 0.0f };
@@ -204,7 +205,7 @@ void StepJetpack(Jetpack* self, f32 dt)
         break;
     }
     SteerColliderTowardPosition(self, &anchor, g_jetpackAnchorPositionGain, &anchorVel, g_jetpackAnchorVelocityGain, dt);
-    TurnColliderTowardRotation(self, dt, &self->targetRot, g_jetpackRotationGain);
+    TurnColliderTowardRotation(self, dt, &self->targetRot, &g_jetpackRotationGain);
 }
 
 void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
@@ -420,7 +421,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCurve.Eval(pad->stickY), &pitch);
         Vu0::V(toward) = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
-        f32 speed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
+        f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = g_jetpackTiltLimits.Clamp(g_jetpackTiltCurve.Eval(speed));
         Vu0::Vec side;
         side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
@@ -453,7 +454,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         self->rocketLaunchers[i]->descriptor()->setRotation(self->rocketLaunchers[i], &eased);
     }
     if (!self->slyHead->orientationSource) {
-        MulRotationRowsIndexed(&headAim, headAim, self->slyHead->initialRot);
+        MulRotationInto(&headAim, headAim, self->slyHead->initialRot);
         ApproachRotationWithRamp(&self->slyHead->rot, &headAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
         self->slyHead->descriptor()->setRotation(self->slyHead, &eased);
     }
@@ -920,7 +921,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
         event->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
-    return HandleObjectEvent(self, event);
+    return HandleColliderObjectEvent(self, event);
 }
 
 // Puts the head in the fight with a full power meter, or ends the game's last fight.

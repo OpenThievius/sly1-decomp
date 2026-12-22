@@ -67,7 +67,7 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 // Whether x, y and z are all zero, give or take 0.0001.
 static inline s32 IsZeroVector(const u128& v)
 {
-    return fabsf(Vu0::ToFloatFromGpr(v)) < 0.0001f && fabsf(Vu0::ToFloatY(v)) < 0.0001f
+    return fabsf(Vu0::ToFpuFloat(v)) < 0.0001f && fabsf(Vu0::ToFloatY(v)) < 0.0001f
         && fabsf(Vu0::ToFloatZ(v)) < 0.0001f;
 }
 
@@ -526,10 +526,10 @@ void EmitControllableKeyTrail(Controllable* self)
                 step = TRAIL_POINT_SPACING / length;
             }
             for (f32 t = step; t < 1.0f; t += step) {
-                Vu0::Q(msg.vb) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
+                Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
                 sink->desc->receiveMessage(sink, &msg);
             }
-            Vu0::V(msg.vb) = Vu0::Vec::Of(segmentEnd);
+            Vu0::V(msg.point) = Vu0::Vec::Of(segmentEnd);
             sink->desc->receiveMessage(sink, &msg);
             Vu0::Q(self->collector.keyTrailPoint) = Vu0::Q(segmentEnd);
         }

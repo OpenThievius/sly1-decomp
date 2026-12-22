@@ -1,46 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// LiquidVolume (descriptor g_liquidVolumeClass, 0x6B0 bytes), a liquid volume: a collider whose
-// plane tree is a body of liquid. What sinks into it floats: each frame UpdateLiquidVolume lists
-// the pushing colliders in contact whose height span the tree cuts (MeasureLiquidImmersion, the cut
-// fraction), and each of them is pushed up against gravity by that fraction (buoyancy), its
-// velocity dragged toward the liquid's flow at its point (GetLiquidFlowAtPoint: the volume's own
-// motion, flowVelocity, and the slope of its oscillator's waves), its spin damped toward none, and
-// tilted onto the surface (ApplyColliderLiquidContact, every collider's liquid-contact method). A
-// collider falling in faster than 100 makes a splash sound and a splash effect where it crossed the
-// surface, and colliders moving through it keep splashing (SpawnLiquidSplashes). The player
-// whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
-// Safety page or a Lucky Charm survives (he is put back at one of returnPoints,
-// ReturnPlayerFromHazard) and which otherwise drowns him; swimming, a force holds him at the
-// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the code
-// names none of these] Its list of the colliders floating in it (floaters, each link also in the
-// floater's list at Collider::attached) and itself are registered with the world as one group
-// (RegisterLiquidVolumeGroup).
+// LiquidVolume (g_liquidVolumeClass): deep water, the swamp's ooze and the like, a collider whose mesh is
+// a body of liquid. What sinks into it floats up against gravity and is dragged by its flow
+// (ApplyColliderLiquidContact); what falls into it splashes. Water drowns Sly, or takes a charm and puts
+// him back at one of its return points.
 #ifndef LIQUID_VOLUME_H
 #define LIQUID_VOLUME_H
 
 #include "collider.h"
 #include "contact_hazard.h"
 
-// The group RegisterLiquidVolumeGroup hands to the world (UnregisterActivationGroup, RegisterActivationGroup):
-// the volume itself, then its floaters.
+// The objects the world updates with the volume (RegisterActivationGroup): the volume, then its floaters.
 struct LiquidVolumeGroup {
     u8 reserved[8];
     s32 count;
-    Collider** items;       // a block of 0x80 bytes (StartLiquidVolume): the volume, then its floaters (RegisterLiquidVolumeGroup)
+    Collider** items;
 };
 
 struct LiquidVolume : Collider {
-    ColliderAttachment* floaters; // the colliders floating in it (linked at ColliderAttachment::nextOwn)
+    ColliderAttachment* floaters; // the colliders in it (ColliderAttachment::nextOwn)
     LiquidVolumeGroup group;
-    Vec4 flowVelocity;      // the liquid's own velocity, in the volume's frame (a script property);
-                            //        GetLiquidFlowAtPoint starts from it, and floaters are dragged toward it
-    s32 splashes;           // nonzero (the class default), a collider falling in makes a splash
-                            //        (UpdateLiquidVolume) and one moving in it keeps splashing (SpawnLiquidSplashes)
-    s32 splashSoundEnabled; // 1 at set-up: those splashes play a sound
-    s32 splashBurstEnabled; // 1 at set-up: a fast one throws droplets up too
-    s32 drownsPlayer;       // nonzero (the class default), the player whose feet are inside its plane tree is
-                            //        handed a HIT_KIND_WATER hit (UpdatePlayerWaterContact)
-    HazardReturnPoints returnPoints; // the places the player is put back at after that hit (InitLiquidVolume)
+    Vec4 flowVelocity;      // how the liquid runs, in the volume's frame
+    s32 splashes;           // nonzero, what falls in or moves in it splashes...
+    s32 splashSoundEnabled; // ...with a sound...
+    s32 splashBurstEnabled; // ...and droplets when it is fast
+    s32 drownsPlayer;       // nonzero, water to Sly (UpdatePlayerWaterContact)
+    HazardReturnPoints returnPoints; // where Sly is put back
 };
 
 typedef char check_LiquidVolume[sizeof(LiquidVolume) == 0x6B0 ? 1 : -1];

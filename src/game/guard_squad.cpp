@@ -2,6 +2,7 @@
 // The guard squad, a group of guards that share one alert: its members, search spots and alarms, its state,
 // which follows from whether any member sees the target, and what a change of it does to the members.
 #include "common.h"
+#include "vu0.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "agent_state.h"

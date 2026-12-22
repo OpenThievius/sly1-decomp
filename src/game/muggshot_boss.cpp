@@ -152,7 +152,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transf
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = DRAW_GROUP_TRANSLUCENT;
-        request.depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
+        request.depth = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
         request.muggshot = self;
         request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
@@ -169,7 +169,7 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
 
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
-        s32 hitCount = TestColliderSegmentHit(collider, start, end, range, 2, hits);
+        s32 hitCount = CollectSweptColliderSpans(collider, start, end, range, 2, hits);
         s32 first = 0;
         if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
             first = 1;
@@ -392,7 +392,7 @@ static inline void PlayMuggshotFootfall()
 static inline f32 HorizontalDistance(Vec4& a, Vec4& b)
 {
     typedef Vu0::Vec Vec;
-    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(a), Vec::Of(b)).q, Vu0::Sub(Vec::Of(a), Vec::Of(b)).q)));
+    return Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(a), Vec::Of(b)).q, Vu0::Sub(Vec::Of(a), Vec::Of(b)).q)));
 }
 
 // Chasing, blends his walk into his run by Sly's distance and shakes the ground at each step.

@@ -5,7 +5,6 @@
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
-#include "asm_functions.h"
 #include "list_iter.h"
 #include "assist_controller.h"
 #include "debris.h"
@@ -229,10 +228,10 @@ s32 HandleBreakableEvent(Breakable* self, ObjectEvent* ev)
         return 1;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-        Vu0::Q(impulseScale) = Vu0::FromFloatAt(self->knockScale);
+        Vu0::Q(impulseScale) = Vu0::LoadX(self->knockScale);
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(impulseScale));
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
-        ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &push);
+        KnockCollider(self, ev->strength, &ev->pos, &push);
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
         return 1;
@@ -664,13 +663,13 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
             if (cur.solid) {
                 if (span && cur.face == span->exitFace &&
                     (!groups || span->group == groups[cur.solid - root])) {
-                    Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
+                    Vu0::Q(span->point[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->exitFace = top->face;
                     const Vec4* exitNormal = &top->face->normal;
                     if (!exitNormal) {
                         exitNormal = &g_zeroVector;
                     }
-                    span->q[3] = *exitNormal;
+                    span->normal[1] = *exitNormal;
                     span->time[1] = top->start;
                 } else {
                     if (freeSpan - spans >= max) {
@@ -678,15 +677,15 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     }
                     span = freeSpan++;
                     FillMemory(span, 0, sizeof(ColliderSpan));
-                    Vu0::Q(span->q[0]) = PointAlongSegment(segStart, segEnd, cur.start);
-                    Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
+                    Vu0::Q(span->point[0]) = PointAlongSegment(segStart, segEnd, cur.start);
+                    Vu0::Q(span->point[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->entryFace = cur.face;
                     span->exitFace = top->face;
                     if (cur.face) {
-                        span->q[2] = cur.face->normal;
+                        span->normal[0] = cur.face->normal;
                     }
                     if (top->face) {
-                        span->q[3] = top->face->normal;
+                        span->normal[1] = top->face->normal;
                     }
                     span->time[0] = cur.start;
                     span->time[1] = top->start;
@@ -705,7 +704,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         // the far piece pushed for later.
         FaceTreeNode* node = cur.node;
         MeshFace* face = node->face;
-        f32 startDistance = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
+        f32 startDistance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
         f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->dist;
         if (startDistance <= 0.0f && endDistance <= 0.0f) {
             cur.solid = node;
@@ -743,7 +742,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
-// Classifies a sphere (point, radius eps) against a face tree (PlaneTreeAnswer). A node the sphere
+// Classifies a sphere (point, radius eps) against a face tree (PlaneTreeSide). A node the sphere
 // cuts, with sides that answer differently, is copied to *output with its children replaced by the
 // cut parts of the two sides, so that the nodes written form the part of the tree the sphere touches
 // and the last one is its root.
@@ -753,7 +752,7 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
     s32 answer;
     while (node) {
         MeshFace* face = node->face;
-        f32 dot = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
+        f32 dot = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
         distance = dot - face->dist;
         if (eps < distance) {
             node = node->front;
@@ -771,23 +770,23 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
             belowAnswer = QueryPlaneTreePoint(node->back, point, eps, output);
             belowCut = *output - 1;
         } else {
-            belowAnswer = PLANE_TREE_BELOW;
+            belowAnswer = PLANE_TREE_INSIDE;
         }
         if (node->front) {
             aboveAnswer = QueryPlaneTreePoint(node->front, point, eps, output);
             aboveCut = *output - 1;
         } else {
-            aboveAnswer = PLANE_TREE_ABOVE;
+            aboveAnswer = PLANE_TREE_OUTSIDE;
         }
         if (belowAnswer == aboveAnswer && aboveAnswer != PLANE_TREE_CUT) {
             answer = aboveAnswer;
         } else {
             (*output)->face = node->face;
             switch (belowAnswer) {
-            case PLANE_TREE_BELOW:
+            case PLANE_TREE_INSIDE:
                 (*output)->back = NULL;
                 break;
-            case PLANE_TREE_ABOVE:
+            case PLANE_TREE_OUTSIDE:
                 (*output)->back = &g_planeTreeEmptyBelow;
                 break;
             case PLANE_TREE_CUT:
@@ -795,10 +794,10 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
                 break;
             }
             switch (aboveAnswer) {
-            case PLANE_TREE_BELOW:
+            case PLANE_TREE_INSIDE:
                 (*output)->front = &g_planeTreeEmptyAbove;
                 break;
-            case PLANE_TREE_ABOVE:
+            case PLANE_TREE_OUTSIDE:
                 (*output)->front = NULL;
                 break;
             case PLANE_TREE_CUT:
@@ -822,7 +821,7 @@ FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
     for (;;) {
-        if (Vu0::ToFloatFromGpr(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
+        if (Vu0::ToFpuFloat(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
             if (!node->back) {
                 return node;
             }
@@ -1346,7 +1345,7 @@ s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
         return 0;
     }
     for (s32 i = self->slidePointCount - 1; i >= 0; i--) {
-        f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos))));
+        f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos))));
         bool closer = dist < best;
         if (closer) {
             best = dist;
@@ -1442,7 +1441,7 @@ void RebuildSwitchLimitContacts(Switch* self)
     if (self->kind == SWITCH_KIND_SLIDER) {
         // The two normals are opposite.
         where = &self->worldPos;
-        firstAlong = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
+        firstAlong = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
         firstLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[0]), Vu0::Q(limitNormals[0])));
         secondLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[1]), Vu0::Q(limitNormals[1])));
         secondAlong = -firstAlong;
@@ -1574,7 +1573,7 @@ void UpdateSwitch(Switch* self, f32 dt)
 // An attack on a switch: turns a struck switch on.
 s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev)
 {
-    s32 handled = HandleObjectEvent(self, ev);
+    s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->kind == SWITCH_KIND_STRUCK && self->trigger.mode == TRIGGER_MODE_OFF) {
         SetSwitchMode(self, TRIGGER_MODE_ON);
     }

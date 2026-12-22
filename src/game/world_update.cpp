@@ -198,7 +198,7 @@ void UpdateWorld(World* self, f32 dt)
         // Move the bodies: the contacts they start the frame with, then the first half of the solve.
         SavePreviousPartPositions(self);
         UpdateWorldContacts(self, 0);
-        ProcessColliderGroups(self, SOLVE_HALF_STEP, g_gameClock.dt);
+        SolveColliderGroups(self, SOLVE_HALF_STEP, g_gameClock.dt);
         BeginListWalk(&walk, &self->updatedObjects);
         while (Collider* body = NextInList<Collider>(&walk)) {
             if (body->descriptor()->updateBody) {
@@ -209,9 +209,9 @@ void UpdateWorld(World* self, f32 dt)
 
         // The contacts that caused, and the solve that takes the bodies apart again.
         UpdateWorldContacts(self, 1);
-        ProcessColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
+        SolveColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
 
-        // An awake root at rest for two frames falls asleep (ProcessColliderGroups skips it).
+        // An awake root at rest for two frames falls asleep (SolveColliderGroups skips it).
         BeginListWalk(&walk, &self->activeRoots);
         while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
             if (root->restFrames < 2) {

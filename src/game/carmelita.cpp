@@ -144,7 +144,7 @@ void StepCarmelita(Carmelita* self, f32 dt)
         return;
     }
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &facing);
-    TurnColliderTowardRotation(self, dt, &facing, &self->turnRamp.maxSpeed);
+    TurnColliderTowardRotation(self, dt, &facing, &self->turnRamp);
 }
 
 // Runs the current Carmelita's modes; on a perch she faces Sly.
@@ -326,20 +326,20 @@ void FireCarmelitaShot(Carmelita* self)
             shot->glideSpeed = speed * endRatio;
             shot->turnRate = (shot->glideSpeed - speed) / (changeFraction * pattern->flightTime);
         }
-        Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(shot->initialSpeed));
+        Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(shot->initialSpeed));
     } else if (IsObjectOfKind(shot, CLASS_HOMING_SHOT)) {
-        Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(pattern->riseSpeed));
+        Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::LoadScalar(pattern->riseSpeed));
         Vu0::Q(shot->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-pattern->dropSpeed));
         shot->glideSpeed = pattern->flightTime;
     } else {
         // An arc under the world's gravity, then sped up or slowed to the flight time.
         Vec4 velocity;
-        if (ComputeBallisticLaunchVelocity(pattern->launchAngle, &launchPos, &targetPos, &velocity, NULL) == 0) {
+        if (ComputeLaunchVelocityForPitch(pattern->launchAngle, &launchPos, &targetPos, &velocity, NULL) == 0) {
             return;
         }
         u128 toLaunch = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
-        f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(toLaunch, toLaunch)));
-        f32 groundSpeed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
+        f32 groundDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(toLaunch, toLaunch)));
+        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
         f32 timeScale = groundDistance / groundSpeed / pattern->flightTime;
         Vu0::Q(shot->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(timeScale * timeScale));
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(timeScale));
@@ -371,11 +371,11 @@ void LeapCarmelitaToPerch(Carmelita* self)
     Vec4 toPerch;
     ConvertPositionToWorld(self->perchZone->perch, &perchPos);
     perchPos.z += self->heightOffset;
-    ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &perchPos, &velocity, self);
+    ComputeLaunchVelocityForPitch(0.5f, &self->worldPos, &perchPos, &velocity, self);
     SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
-    f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toPerch), Vu0::Q(toPerch))));
+    f32 groundDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toPerch), Vu0::Q(toPerch))));
     f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
     f32 arrival = g_gameTime + groundDistance / groundSpeed;
     self->arrivalTime = arrival;

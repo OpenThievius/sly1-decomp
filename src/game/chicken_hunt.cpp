@@ -254,7 +254,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
         return next;
     }
     Controllable* player = GetActiveControllable();
-    if (player && IsContactBetweenParts(self, player)) {
+    if (player && AreCollidersTouching(self, player)) {
         HitRequest hit;
         ListFrame frame;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
@@ -262,7 +262,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
         player->descriptor()->applyHit(player, &hit);
     }
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other; other = (ChickenHuntAgent*)other->listLink.next) {
-        if (other != self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
+        if (other != self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && AreCollidersTouching(self, other)) {
             ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }
     }

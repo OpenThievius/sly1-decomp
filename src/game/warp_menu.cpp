@@ -24,6 +24,7 @@
 #include "sound_effect_id.h"
 #include "transform_object.h"
 #include "unaligned_word.h"
+#include "vu0.h"
 #include "warp_page.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"

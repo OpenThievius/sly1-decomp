@@ -58,7 +58,7 @@ void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTr
 static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
 {
     u128 len = Vu0::Length(Vu0::Q(vec));
-    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
+    if (Vu0::ToFpuFloat(len) < 0.0001f) {
         vec = fallback;
     } else {
         Vu0::Q(vec) = Vu0::DivX(Vu0::Vec::Of(vec), Vu0::Vec::Of(len)).q;
@@ -79,11 +79,11 @@ void SolveTwoBoneChain(PlacedObject* self)
     PlacedObject* top = record->chainTop;
     // Pull a hand that is out of reach back to the arm's full length
     if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainTipOffset)));
+        f32 reach = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFpuFloat(Vu0::Length(Vec::Of(record->chainTipOffset)));
         Vec4 to;
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;
-        f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(diff)));
+        f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(diff)));
         if (reach < distance) {
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
             Vu0::Q(to) = Vu0::Add(Vec::Of(record->upperSegment->worldPos), Vec::Of(diff)).q;
@@ -93,10 +93,10 @@ void SolveTwoBoneChain(PlacedObject* self)
         }
     }
     // Start from the bones' rest rotations
-    upperBone->rot = MulRotationValue(upperBone->linkRecord->outerRotation, upperBone->linkRecord->innerRotation);
+    upperBone->rot = MulLinkRotation(upperBone->linkRecord->outerRotation, upperBone->linkRecord->innerRotation);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
     if (lowerRecord && (lowerRecord->flags & (LINK_INNER_ROTATION | LINK_OUTER_ROTATION))) {
-        MulRotationCopied(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
+        MulRotationInto(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
@@ -123,8 +123,8 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(lowerSeg) = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vu0::Q(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2])).q;
     f32 upperLen = Vu0::ToFloat(Vu0::Length(Vec::Of(upperSeg)));
-    f32 lowerLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerSeg)));
-    f32 targetLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(toTarget)));
+    f32 lowerLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerSeg)));
+    f32 targetLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(toTarget)));
     Vec4 axis;
     f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
     f32 cosine = (targetLen * targetLen - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
@@ -148,14 +148,14 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;
     BuildAxisAngleMatrix(&dir, self->linkRecord->chainTwist, &twist);
     Mat3 twistSwing;
-    MulRotation(&twistSwing, twist, swing);
+    twistSwing = MulRotation(twist, swing);
     swing = twistSwing;
     // Back into each bone's parent frame
     Mat3 upper;
     Mat3 lower;
-    MulRotation(&lower, bend, rot[1]);
+    lower = MulRotation(bend, rot[1]);
     lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
-    MulRotation(&upper, swing, rot[2]);
+    upper = MulRotation(swing, rot[2]);
     upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
     if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
@@ -190,11 +190,11 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vu0::Q(bendSpin) = Vu0::RotateXyz(swing, Vec::Of(spin)).q;
         Vu0::Q(sweep) = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(work)).q;
         Vu0::Q(rest) = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep)).q;
-        f32 restLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(rest)));
+        f32 restLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(rest)));
         Vu0::Q(swingAxis) = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest)).q;
         NormalizeVector(swingAxis, g_unitXVector);
         Vu0::Q(swingSpin) = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen)).q;
-        Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->chainTwistRate)).q;
+        Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::LoadScalar(self->linkRecord->chainTwistRate)).q;
         Vu0::Q(total) = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin)).q;
         Vu0::Q(rel) = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3])).q;
         Vu0::Q(lowerBone->angularVelocity) = Vu0::RotateTransposed(rot[2], Vec::Of(spin)).q;

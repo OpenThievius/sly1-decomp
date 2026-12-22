@@ -8,10 +8,10 @@
 
 struct BodyContact;
 struct Collider;
+struct ColliderSpan;
 struct CollisionMesh;
 struct FaceTreeNode;
 struct MeshFace;
-struct MeshHit;
 struct MeshHitEntry;
 struct Vec4;
 struct World;
@@ -24,19 +24,19 @@ void NotifyContactEnds(World* world, s32 count, BodyContact** list);
 void FreePooledContactChain(World* world, BodyContact* head);
 void MeasurePointToLine(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist);
 void MeasurePointToSegment(const Vec4* p, const Vec4* a, const Vec4* b, f32* t, f32* dist);
-s32 CollectEdgeContacts(Collider* other, Collider* self, FaceTreeNode* tree, s32 cap, MeshHit* out);
-s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTreeNode* list, s32 cap, MeshHit* out);
-void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit** groups, MeshHit** head);
-s32 FindEdgeHitPathBetweenFaces(MeshFace* faces, s32 key, s32 target, MeshHit* head, MeshHit** out);
-void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** list);
-s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
-void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, s32 count, FaceTreeNode* list, FaceTreeNode* cursor, BodyContact** contacts);
+s32 CollectMeshEdgeSpans(Collider* other, Collider* self, FaceTreeNode* tree, s32 cap, ColliderSpan* out);
+s32 CollectNearFaceEdgeSpans(Collider* self, Collider* other, s32 count, FaceTreeNode* list, s32 cap, ColliderSpan* out);
+void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* vertices, ColliderSpan** groups, ColliderSpan** crossing);
+s32 FindEdgePathBetweenFaces(MeshFace* faces, s32 start, s32 target, ColliderSpan* crossing, ColliderSpan** out);
+void AddMeshMeshContacts(Collider* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** list);
+s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cut, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
+void AddSphereMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, s32 count, FaceTreeNode* list, FaceTreeNode* cut, BodyContact** contacts);
 void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** contacts);
-void FindPartSupportPoint(Collider* part, Vec4* dir, Vec4* out, f32* outDot, f32 margin);
+void FindPartSupportPoint(Collider* part, Vec4* normal, Vec4* out, f32* outDepth, f32 planeDist);
 s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** contacts);
-s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOut, Vec4* nOut, f32* dOut, f32 r);
+s32 IntersectSegmentWithSphere(Vec4* center, Vec4* start, Vec4* end, f32* outTime, Vec4* outPoint, Vec4* outNormal, f32* outPlaneDist, f32 radius);
 s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** contacts);
-void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor, BodyContact** contacts);
+void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cut, BodyContact** contacts);
 BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep);
 
 #endif

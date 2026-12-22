@@ -348,7 +348,7 @@ RampProfile g_steeringRampProfileSlow = { 40.0f, 0.0f, 0.25f, 200.0f };
 RampProfile g_steeringRampProfileFast = { 15.0f, 0.0f, 0.25f, 100.0f };
 PaddedQuadratic g_steeringBlendBySpeedCurve = { { -0.2f, 0.002f, 0.0f } };
 PaddedQuadratic g_steeringScaleByStickCurve = { { 0.2f, 0.0f, 0.8f } };
-SpringGains g_rollEndTurnGain = { { 40.0f, 0.0f, 0.1f, 0.0f } };
+RampProfile g_rollEndTurnGain = { { 40.0f, 0.0f, 0.1f }, 0.0f };
 SpringGains g_rollSpinGain = { { 0.0f, 2.5f, 0.0f, 0.0f } };
 SpringGains g_keySceneStopGain = { { 0.0f, 5.0f, 0.0f, 0.0f } };
 f32 g_hurtContactFriction = 1.0f;
@@ -518,7 +518,7 @@ void StartPlayer(Player* self)
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
     self->trail.edgeCount = 2;
     TransformPointBetweenFrames(NULL, self->cane, &self->caneTip->worldPos, &self->trail.edgeOffsets[0]);
-    f32 length = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
+    f32 length = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((length + self->boundsRadius) / length));
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->forehandClips, 0, NULL, NULL, &self->forehandBlend);
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->backhandClips, 0, NULL, NULL, &self->backhandBlend);
@@ -616,7 +616,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     f32 tiltSpeed;
     f32 headingSpeed;
     if (self->state == PLAYER_STATE_RUN) {
-        f32 groundSpeed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
+        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 blend = g_unitRange.Limit(g_steeringBlendBySpeedCurve.Eval(groundSpeed));
         profile.ramp.maxSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.maxSpeed, g_steeringRampProfileFast.ramp.maxSpeed);
         profile.ramp.endSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.endSpeed, g_steeringRampProfileFast.ramp.endSpeed);
@@ -643,7 +643,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     ApproachValueClampingVelocity(0.0f, tiltRate, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
     ApproachValueClampingVelocity(0.0f, headingRate, heading, g_gameClock.dt, &profile, &headingSpeed);
     f32 dt = g_gameClock.dt;
-    Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(tiltAxis), Vu0::ScalarAt(tiltSpeed), Vu0::Q(headingAxis), Vu0::ScalarAt(headingSpeed));
+    Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(tiltAxis), Vu0::LoadScalar(tiltSpeed), Vu0::Q(headingAxis), Vu0::LoadScalar(headingSpeed));
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->angularVelocity), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
     // The forces that keep the pivot still while he turns about it.
@@ -690,7 +690,7 @@ void StepPlayer(Player* self, f32 dt)
         case PLAYER_SUBSTATE_ROLL_END: {
             Mat3 upright;
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &upright);
-            TurnColliderTowardRotation(self, g_gameClock.dt, &upright, g_rollEndTurnGain.gains);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &upright, &g_rollEndTurnGain.ramp);
             break;
         }
         case PLAYER_SUBSTATE_ROLL_AIRBORNE:
@@ -714,7 +714,7 @@ void StepPlayer(Player* self, f32 dt)
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(minusOne));
             AddColliderForce(self, &force);
             SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_keySceneStopGain.gains, dt);
-            TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
         } else {
             ApplyPlayerDefaultSteering(self);
         }
@@ -1297,7 +1297,7 @@ sway:
     TransformPointBetweenFrames(NULL, frame, contactPoint, &along);
     Vu0::Q(side) = Vu0::Zero();
     TransformStateAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
-    Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::ScalarAt(g_motionLookaheadTime));
+    Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::LoadScalar(g_motionLookaheadTime));
     f32 acceleration = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
     if (acceleration > 0.0001f) {
         f32 sway = g_unitRange.Limit(g_bodySwayCurve.Eval(MinF(1.0f, acceleration / g_bodySwayRange)));
@@ -1318,7 +1318,7 @@ sway:
     }
     self->bodyOffset->pos.z = height;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
-        u128 handPush = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(g_bodySwayHandScale));
+        u128 handPush = Vu0::MulX(Vu0::Q(push), Vu0::LoadScalar(g_bodySwayHandScale));
         Vu0::Q(self->leftHandOffset->pos) = handPush;
         Vu0::Q(self->rightHandOffset->pos) = handPush;
     } else {
@@ -1373,14 +1373,14 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* a
     Vu0::Q(legEnd) = Vu0::Add(Vu0::Vec::Of(legEnd), Vu0::Rotate(ankleRotation, Vu0::Vec::Of(ankle->linkRecord->chainTarget))).q;
     Vu0::V(probe->probeStart) = Vu0::Add(Vu0::Vec::Of(hipPoint), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(legEnd)));
     LinkRecord* chain = ankle->linkRecord;
-    probe->radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
+    probe->radius = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos))) + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
-    Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
-    Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
-    probe->hit = CollectBoundsSpans(&probe->probeStart, &segmentTop, &segmentBottom, probe->radius, 1, &span) > 0;
+    Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeTopOffset)).q;
+    Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeBottomOffset)).q;
+    probe->hit = CollectSphereSpans(&probe->probeStart, &segmentTop, &segmentBottom, probe->radius, 1, &span) > 0;
     probe->footPoint = footPoint;
-    probe->segmentStart = span.q[0];
-    probe->segmentEnd = span.q[1];
+    probe->segmentStart = span.point[0];
+    probe->segmentEnd = span.point[1];
 }
 
 // Sets a foot on the ground its probe finds. Gives 0 when Sly stands over nothing there, though the
@@ -1400,11 +1400,11 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* probe, StoredPoseSource* offs
     TransformPointBetweenFrames(self, NULL, &probe->segmentStart, &from);
     TransformPointBetweenFrames(self, NULL, &probe->segmentEnd, &to);
     GatherCollidersInBox(self->world, (Collider*)self->root, &from, &to, NULL, NULL, &count, &colliders);
-    Collider* found = FindNearestSpanObject(0, &from, &to, count, colliders, &span);
+    Collider* found = FindFirstColliderOnSegment(0, &from, &to, count, colliders, &span);
     PopBackMemoryMark();
     if (found) {
-        Vu0::Q(span.q[0]) = Vu0::Sub(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector));
-        TransformPointBetweenFrames(NULL, self, &span.q[0], &ground);
+        Vu0::Q(span.point[0]) = Vu0::Sub(Vu0::Q(span.point[0]), Vu0::Q(g_unitZVector));
+        TransformPointBetweenFrames(NULL, self, &span.point[0], &ground);
         Vu0::Q(offset->pos) = Vu0::Sub(Vu0::Q(ground), Vu0::Q(probe->footPoint));
         return 1;
     }
@@ -1448,7 +1448,7 @@ void LaunchPlayerOnArc(Player* self, Vec4* target, f32 angle, f32 steerScale)
     Vec4 start = self->worldPos;
     start.z -= PLAYER_FOOT_DEPTH;
     Vec4 launch;
-    ComputeBallisticLaunchVelocity(angle, &start, target, &launch, self);
+    ComputeLaunchVelocityForPitch(angle, &start, target, &launch, self);
     self->descriptor()->setVelocity(self, &launch);
     if (self->state != PLAYER_STATE_HURT) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
@@ -1493,8 +1493,8 @@ void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
     BuildAxisAngleMatrix(&axis, self->spinAngle - g_gameClock.dt * self->spinRate * frameFraction, &spin);
     Mat3 via;
     Mat3 turned;
-    MulRotationThenCopy(&turned, self->rot, spin);
-    MulRotationCopiedVia(out, via, turned, self->rightHand->rot);
+    MulRotationThenSet(&turned, self->rot, spin);
+    MulRotationIntoBoth(out, via, turned, self->rightHand->rot);
 }
 
 // Prepares to draw Sly: fades him while he is invisible to the guards, adds this frame's point to
@@ -1538,7 +1538,7 @@ void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
         PlacedObject* cane = self->cane;
         Vu0::Q(canePos) = Vu0::Rotate(spinRotation, Vu0::Q(cane->pos));
         Vu0::Q(canePos) = Vu0::Add(Vu0::Q(self->rightHand->worldPos), Vu0::Q(canePos));
-        MulRotationRowsIndexed(&caneRot, spinRotation, cane->rot);
+        MulRotationInto(&caneRot, spinRotation, cane->rot);
         AddTrailPoint(&self->trail, &canePos, &caneRot, 0, self->spinRate, g_gameClock.dt);
         // DrawPlayer draws the hand and its cane.
         self->rightHand->flags |= PLACED_FLAG_HIDDEN;
@@ -1666,7 +1666,7 @@ void PrunePlayerContacts(Player* self)
             }
             contact = *link;
         }
-        *row->link = row->head;
+        *row->mirrorHead = row->head;
         row = row->next;
     }
     CollectCharacterContacts(self);
@@ -1693,7 +1693,7 @@ void PrunePlayerContacts(Player* self)
                 }
                 contact = *link;
             }
-            *row->link = row->head;
+            *row->mirrorHead = row->head;
             row = row->next;
         }
     }
@@ -1798,9 +1798,9 @@ void CollidePlayerWithObject(Player* self, Collider* other, s32 count, FaceTreeN
         for (Collider* part = other; part; part = (Collider*)part->parent) {
             if (part->eventFlagsByAttack[slot]) {
                 if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
-                    AddMeshContacts(other, other->sphereRadius, &other->worldPos, volume, volume->tree.count, volume->tree.nodes, NULL, &self->attackVolumeContacts);
+                    AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, volume, volume->tree.count, volume->tree.nodes, NULL, &self->attackVolumeContacts);
                 } else if (nodes) {
-                    CreateMeshPairContacts(volume, other, count, nodes, last, &self->attackVolumeContacts);
+                    AddMeshMeshContacts(volume, other, count, nodes, last, &self->attackVolumeContacts);
                 }
                 return;
             }
@@ -1840,7 +1840,7 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
             u128 unitDir = Vu0::Q(dir);
             unitDir = Vu0::NormalizeOr(unitDir, Vu0::Q(g_zeroVector));
             Vu0::Q(dir) = unitDir;
-            Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::ScalarAt(self->climbSpeed));
+            Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::LoadScalar(self->climbSpeed));
             self->cameraHeight = pose->position.z - PLAYER_FOCUS_HEIGHT;
         } else {
             // Jumping, the camera keeps the height of the ground he left, within limits.
@@ -2073,7 +2073,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
         s32 spanCount = CollectColliderSpans(colliders[i], &from, &to, ARRAY_COUNT(spans), spans);
         for (s32 j = 0; j < spanCount; j++) {
             ColliderSpan* span = &spans[j];
-            if (span->time[0] != 0.0f && span->q[2].z > FLOOR_MIN_NORMAL_Z) {
+            if (span->time[0] != 0.0f && span->normal[0].z > FLOOR_MIN_NORMAL_Z) {
                 PopBackMemoryMark();
                 return 1;
             }
@@ -3169,7 +3169,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         case PLAYER_STATE_SCRIPTED:
             SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
-            SetColliderTreeContactsDropped(self, 0);
+            SetColliderBodyUntouchable(self, 0);
             break;
         case PLAYER_STATE_DIVE: {
             self->aimTarget = NULL;
@@ -3205,7 +3205,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_STATE_ROLL:
             self->colliderFlags &= ~COLLIDER_FLAG_SPHERE;
-            self->hook = self->savedMeshMotion;
+            self->meshMotion = self->savedMeshMotion;
             if (self->stateShapes[PLAYER_STATE_ROLL]) {
                 SetCharacterTargetShape(self, self->stateShapes[PLAYER_STATE_ROLL], 1);
             }
@@ -3467,7 +3467,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_SCRIPTED:
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-            SetColliderTreeContactsDropped(self, 1);
+            SetColliderBodyUntouchable(self, 1);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
             break;
@@ -3480,8 +3480,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             break;
         case PLAYER_STATE_ROLL:
-            self->savedMeshMotion = self->hook;
-            self->hook = NULL;
+            self->savedMeshMotion = self->meshMotion;
+            self->meshMotion = NULL;
             self->colliderFlags |= COLLIDER_FLAG_SPHERE;
             self->sphereRadius = g_rollRadius;
             if (self->stateShapes[PLAYER_STATE_ROLL]) {
@@ -3574,7 +3574,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
-            SetColliderTreeContactsDropped(self, 0);
+            SetColliderBodyUntouchable(self, 0);
             FillMemory(&self->tossTarget, 0, sizeof(self->tossTarget));
             // fall through
         case PLAYER_SUBSTATE_LEAP_TO_HOOK:
@@ -3752,7 +3752,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TurnColliderTowardHeading(self);
             }
             SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
-            SetColliderTreeContactsDropped(self, 1);
+            SetColliderBodyUntouchable(self, 1);
             self->groundContact = 0;
             break;
         case PLAYER_SUBSTATE_JUMP_ATTACK:
@@ -3974,7 +3974,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     sub = PLAYER_SUBSTATE_DEATH_COLLAPSE;
                 } else {
                     // The faster he flies, the more he turns his back to where he is going.
-                    f32 speed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
+                    f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
                     f32 share = g_unitRange.Limit(g_knockedTurnCurve.Eval(speed));
                     self->heading = WrapAngle(self->heading + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * share);
                     TurnColliderTowardHeading(self);
@@ -4033,7 +4033,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             u128 vel = Vu0::Q(self->velocity);
             f32 minSpeed = g_rollMinStartSpeed;
             Vu0::Q(velocity) = vel;
-            s32 slow = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
+            s32 slow = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
             if (slow) {
                 ComputePolarOffset(&velocity, self->heading, minSpeed, 0.0f);
             } else {
@@ -4046,7 +4046,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             velocity.z = 0.0f;
             // He rolls without slipping.
             Vu0::Vec speed = NormalizeVecInPlace(velocity, g_zeroVector);
-            f32 spinRate = Vu0::ToFloatFromGpr(speed) / self->sphereRadius;
+            f32 spinRate = Vu0::ToFpuFloat(speed) / self->sphereRadius;
             Vec4 spin;
             Vu0::Q(spin) = Vu0::FromFloats(-spinRate * velocity.y, spinRate * velocity.x, 0.0f);
             self->descriptor()->setSpin(self, &spin);
@@ -4207,7 +4207,7 @@ void ApplyPlayerAttackHits(Player* self)
                     continue;
                 }
                 GetObjectWorldPosition(spot, &pos);
-                if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
+                if (CollectSphereMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
                     continue;
                 }
                 if (count >= ARRAY_COUNT(events)) {

@@ -5,7 +5,7 @@
 #define FUNCTIONS_PARTICLE_SYSTEM_H
 
 #include "common.h"
-#include <vu0.h>
+#include <u128.h>
 
 struct BaseObject;
 struct Camera;

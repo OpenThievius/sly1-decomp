@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A place where a sphere touches a collision mesh (CollectMeshHits, collider_contact.cpp).
+// A place where a sphere touches a collision mesh (CollectSphereMeshHits, collider_contact.cpp).
 #ifndef MESH_HIT_ENTRY_H
 #define MESH_HIT_ENTRY_H
 

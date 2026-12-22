@@ -438,25 +438,25 @@ s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list)
 // Whether a velocity is too small to move an object: under 2 units a second.
 s32 IsVelocityNegligible(const Vec4* velocity)
 {
-    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*velocity))) < 2.0f * 2.0f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*velocity), Vu0::Q(*velocity))) < 2.0f * 2.0f;
 }
 
 // Whether a spin is too small to turn an object: under 0.02 radians a second.
 s32 IsSpinNegligible(const Vec4* spin)
 {
-    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*spin))) < 0.02f * 0.02f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*spin), Vu0::Q(*spin))) < 0.02f * 0.02f;
 }
 
 // Whether an acceleration is too small to matter: under 5 units a second squared.
 s32 IsAccelerationNegligible(const Vec4* acceleration)
 {
-    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*acceleration))) < 5.0f * 5.0f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 5.0f * 5.0f;
 }
 
 // Whether an angular acceleration is too small to matter: under 0.05 radians a second squared.
 s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
 {
-    return Vu0::ToFloat(Vu0::SelfDot(Vu0::Q(*acceleration))) < 0.05f * 0.05f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 0.05f * 0.05f;
 }
 
 static inline void SetDefaultOrientationMode(PlacedObject* self, s32 mode) { self->defaultOrientationMode = mode; }
@@ -943,8 +943,8 @@ void RecomputePlacedObjectFrame(PlacedObject* self)
     }
 }
 
-// MulRotationRowsIndexed into the object's world rotation.
-static inline void MulRotationIntoWorld(PlacedObject* self, const Mat3& a, const Mat3& b)
+// Sets the object's world rotation to a product (MulRotation, mul_rotation.h).
+static inline void SetWorldRotationToProduct(PlacedObject* self, const Mat3& a, const Mat3& b)
 {
     const u128* aRows = (const u128*)&a;
     u128 a0 = aRows[0];
@@ -982,7 +982,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         link = self->linkRecord;
         frame = (link->flags & LINK_FOLLOW_ROTATION) ? link->followed : self->parent;
         if (frame) {
-            MulRotationIntoWorld(self, frame->worldRot, self->rot);
+            SetWorldRotationToProduct(self, frame->worldRot, self->rot);
         } else {
             self->worldRot = self->rot;
         }
@@ -990,7 +990,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         PlacedObject* parent = self->parent;
         if (parent) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(parent->worldRot, Vu0::Q(self->pos)), Vu0::Q(parent->worldPos));
-            MulRotationCopied(&self->worldRot, parent->worldRot, self->rot);
+            MulRotationInto(&self->worldRot, parent->worldRot, self->rot);
         } else {
             self->worldPos = self->pos;
             self->worldRot = self->rot;
@@ -1055,7 +1055,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         moved = 1;
         Vu0::Q(self->pos) = Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(g_gameClock.dt),
                                           Vu0::Q(self->acceleration), Vu0::Scalar(g_gameClock.dt * (g_gameClock.dt * 0.5f)));
-        Vu0::Q(self->velocity) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->acceleration), Vu0::ScalarAt(g_gameClock.dt));
+        Vu0::Q(self->velocity) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->acceleration), Vu0::LoadScalar(g_gameClock.dt));
     }
     // The rotation: from its pose source, or turned by the mean of the old and new spin over dt
     if (POSE_FROM_SOURCE(rotationSource, rotationMode)) {
@@ -1068,12 +1068,12 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         Mat3 turnRotation;
         oldSpin = self->angularVelocity;
         Vu0::Q(self->angularVelocity) = Vu0::MulAddX(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularAcceleration),
-                                                     Vu0::ScalarAt(clock->dt));
+                                                     Vu0::LoadScalar(clock->dt));
         moved = 1;
         Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->angularVelocity),
                                     Vu0::Scalar(clock->dt * 0.5f));
         BuildRotationFromVector(&turn, &turnRotation);
-        MulRotationCopied(&self->rot, turnRotation, self->rot);
+        MulRotationInto(&self->rot, turnRotation, self->rot);
         OrthonormalizeMatrix(&self->rot);
     }
     // Move the placed children; anything moved recomputes the frame unless the caller will
@@ -1136,7 +1136,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         if (spin || vel) {
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Rotate(sumRot, Vu0::Q(levelSpin)));
         }
-        MulRotation(&sumRot, sumRot, levelRot);
+        sumRot = MulRotation(sumRot, levelRot);
     }
     if (pos) {
         *pos = sumPos;
@@ -1180,7 +1180,7 @@ void TransformStateAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* po
         Vu0::Q(*spin) = Vu0::Add(Vu0::Q(frameSpin), Vu0::Rotate(frameRot, Vu0::Q(*spin)));
     }
     if (rot) {
-        MulRotation(rot, frameRot, *rot);
+        *rot = MulRotation(frameRot, *rot);
     }
 }
 
@@ -1213,7 +1213,7 @@ void QueueObjectShadow(PlacedObject* self, Camera* cam, FadedTransform* transfor
     }
 }
 
-// The product a b, for an a with its scale divided out (MulRotationRowsX).
+// The product a b, for an a with its scale divided out.
 static inline void MulUnscaledRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
@@ -1423,7 +1423,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, FadedTransform
             if (!src) {
                 Vec4 radiusVec;
                 u128 ones = Vu0::Ones();
-                Vu0::Q(radiusVec) = Vu0::FromFloatAt(part->radius);
+                Vu0::Q(radiusVec) = Vu0::LoadX(part->radius);
                 if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), toPart, ones,
                                      Vu0::Q(radiusVec)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
                     continue;
@@ -1445,7 +1445,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, FadedTransform
                 facingAxis = Vu0::DivX(facingAxis, len);
             }
             Vu0::Set(axis, facingAxis);
-            f32 facing = fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->forward))));
+            f32 facing = fabsf(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->forward))));
             request.block.outerFade *= ClampToRange(&g_unitRange, part->angleFade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
@@ -1528,7 +1528,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
     Vu0::Q(basis.r[1]) = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
     u128 len = NormalizeVectorOr(basis.r[1], g_zeroVector);
     // The beam's model is 100 units long; the third axis completes the basis
-    if (Vu0::ToFloatFromGpr(len) > 0.01f) {
+    if (Vu0::ToFpuFloat(len) > 0.01f) {
         Vu0::Q(basis.r[0]) = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
         Vu0::Q(basis.r[0]) = Vu0::DivX(Vu0::Q(basis.r[0]), Vu0::Length(Vu0::Q(basis.r[0])));
         Vu0::Q(basis.r[1]) = Vu0::MulX(Vu0::Q(basis.r[1]), Vu0::Scalar(width));
@@ -2047,7 +2047,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
                 spin[depth] = sumSpin;
             }
         }
-        IgnoreStackLocal(&sumPos);
+        DebugCheckVector(&sumPos);
     }
 }
 
@@ -2082,7 +2082,7 @@ void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* 
         Vu0::Q(*spin) = Vu0::Add(Vu0::Q(frameSpin), Vu0::Q(work.r[0]));
     }
     if (rot) {
-        MulRotation(&work, frameRot, *rot);
+        work = MulRotation(frameRot, *rot);
         *rot = work;
     }
 }
@@ -2133,7 +2133,7 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
     Mat3 local;
     if (from != to) {
         if (from) {
-            MulRotationRowsIndexed(&world, from->worldRot, *in);
+            MulRotationInto(&world, from->worldRot, *in);
             in = &world;
         }
         if (to) {
@@ -2282,7 +2282,7 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     if (!pitch) {
         offset.z = 0.0f;
     }
-    f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
+    f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset)));
     f32 targetSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)));
     // Arrived once within 25 and slower than 10; moving again beyond 50 or above 10
     switch (self->followState) {
@@ -2469,12 +2469,12 @@ void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offs
     if (link) {
         Mat3 result;
         if ((link->flags & LINK_INNER_ROTATION) && rotation) {
-            MulRotationRowsIndexed(&result, *rotation, link->innerRotation);
+            MulRotationInto(&result, *rotation, link->innerRotation);
             *rotation = result;
         }
         if (link->flags & LINK_OUTER_ROTATION) {
             if (rotation) {
-                MulRotationRowsX(&result, link->outerRotation, *rotation);
+                result = MulRotation(link->outerRotation, *rotation);
                 *rotation = result;
             }
             if (offset) {
@@ -3160,7 +3160,7 @@ void SetAimYawCurve(PlacedObject* self, Vec4* curve)
 // Gives the aim pose source's yaw curve vector, or zero when the object has none.
 void GetAimYawCurve(PlacedObject* self, Vec4* out)
 {
-    *out = *(self->targetAimSource ? &self->targetAimSource->yaw.curve : &g_zeroQuad);
+    *out = *(self->targetAimSource ? &self->targetAimSource->yaw.curve : &g_zeroCurve);
 }
 
 // Stores the aim pose source's yaw limits (creating the pose source if needed).
@@ -3186,7 +3186,7 @@ void SetAimPitchCurve(PlacedObject* self, Vec4* curve)
 // Gives the aim pose source's pitch curve vector, or zero when the object has none.
 void GetAimPitchCurve(PlacedObject* self, Vec4* out)
 {
-    *out = *(self->targetAimSource ? &self->targetAimSource->pitch.curve : &g_zeroQuad);
+    *out = *(self->targetAimSource ? &self->targetAimSource->pitch.curve : &g_zeroCurve);
 }
 
 // Stores the aim pose source's pitch limits (creating the pose source if needed).
@@ -4519,17 +4519,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
             Vu0::Q(frameSpin) = Vu0::Add(Vec::Of(frameSpin), Vec::Of(rotatedSpin)).q;
         }
         // The product of the frame's rotation and the local one, row by row
-        Mat3 product;
-        Vec4 row0;
-        Vec4 row1;
-        Vec4 row2;
-        Vu0::Q(row0) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[0]));
-        product.r[0] = row0;
-        Vu0::Q(row1) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[1]));
-        product.r[1] = row1;
-        Vu0::Q(row2) = Vu0::RotateXyz(frameRot, Vu0::Q(localRot.r[2]));
-        product.r[2] = row2;
-        nextRot = product;
+        nextRot = MulRotation(frameRot, localRot);
         frameRot = nextRot;
         if (depth < depthCount) {
             if (pos) {
@@ -5117,10 +5107,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                     scratch.message.flags |= SPAWN_MESSAGE_TARGET;
                 } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT)) {
                     scratch.message.flags |= SPAWN_MESSAGE_POINT;
-                    ConvertPositionToWorld(source, &scratch.message.vb);
+                    ConvertPositionToWorld(source, &scratch.message.point);
                 } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT)) {
                     scratch.message.flags |= SPAWN_MESSAGE_POINT;
-                    GetObjectWorldPosition(source, &scratch.message.vb);
+                    GetObjectWorldPosition(source, &scratch.message.point);
                 }
             }
         }
@@ -5130,7 +5120,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                 scratch.message.owner = target->parent;
             } else {
                 scratch.message.flags |= SPAWN_MESSAGE_POINT;
-                GetObjectWorldPosition(target, &scratch.message.vb);
+                GetObjectWorldPosition(target, &scratch.message.point);
             }
         }
         if (spawn->linkedObjectId != OBJECT_ID_NONE) {
@@ -5860,7 +5850,7 @@ void HandleTeleportVolumeContact(TeleportVolume* self, BodyContact* contact, s32
                 TransformPointBetweenFrames(self->found->parent, NULL, &self->found->pos, &place);
                 break;
             }
-            f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(place))));
+            f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(place))));
             s32 close = distance <= self->placedTarget->outerRadius * 2.0f;
             if (close) {
                 return;

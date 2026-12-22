@@ -244,43 +244,6 @@ static inline s32 IsNearlyEqual(f32 a, f32 b)
     return AreFloatsNearlyEqual(a, b, 0.0001f);
 }
 
-// Sets an object's rotation to b followed by a.
-static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const Mat3& b)
-{
-    Mat3 r;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
-    r.r[0] = x;
-    Vu0::Q(y) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
-    r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
-    r.r[2] = z;
-    object->rot = r;
-}
-
-// The same, with the rows of both read first.
-static inline void SetRotationProductRows(PlacedObject* object, const Mat3& a, const Mat3& b)
-{
-    const u128* q = (const u128*)&a;
-    u128 a0 = q[0];
-    u128 a1 = q[1];
-    u128 a2 = q[2];
-    const u128* p = (const u128*)&b;
-    u128 b0 = p[0];
-    u128 b1 = p[1];
-    u128 b2 = p[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 r;
-    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(a0, a1, a2, b0);
-    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(a0, a1, a2, b1);
-    Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(a0, a1, a2, b2);
-    object->rot = r;
-}
-
 // Moves a pickup for its state over dt seconds, then its children with it. An animation of its walker
 // moves and turns it on top of that, facing the camera. With skipFrame its world frame is not computed.
 void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
@@ -310,7 +273,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         }
         u128 target = Vu0::Q(orbitTarget);
         u128 current = Vu0::Q(self->motionPos);
-        s32 same = IsNearlyEqual(Vu0::ToFloatFromGpr(target), Vu0::ToFloatFromGpr(current))
+        s32 same = IsNearlyEqual(Vu0::ToFpuFloat(target), Vu0::ToFpuFloat(current))
             && IsNearlyEqual(Vu0::ToFloatY(target), Vu0::ToFloatY(current))
             && IsNearlyEqual(Vu0::ToFloatZ(target), Vu0::ToFloatZ(current));
         if (same) {
@@ -323,11 +286,11 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         offset.z *= g_pickupAimZScale;
         BuildBasisFromX(&offset, &facing);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &tilt);
-        MulRotation(&facing, facing, tilt);
+        facing = MulRotation(facing, tilt);
         f32 rollAngle = ApproachAngleWithRamp(self->spinAngle, 0.0f, dt, &g_pickupRollRamp.ramp, NULL);
         self->spinAngle = rollAngle;
         BuildAxisAngleMatrix((const Vec4*)&self->spinAxis.x, rollAngle, &roll);
-        SetRotationProduct(self, roll, facing);
+        self->rot = MulRotation(roll, facing);
         break;
     }
     // Move and turn into the place of the charm Sly wears, aiming at where it will be when the
@@ -345,7 +308,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         MatrixToAxisAngle(&turn, &angle, (Vec4*)&axis.x);
         f32 fraction = dt / MaxF(timeLeft, dt);
         BuildAxisAngleMatrix((const Vec4*)&axis.x, angle * fraction, &turn);
-        SetRotationProductRows(self, turn, self->rot);
+        MulRotationInto(&self->rot, turn, self->rot);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(targetPos), Vu0::Scalar(fraction), Vu0::Q(self->pos), Vu0::Scalar(1.0f - fraction));
         break;
     }
@@ -395,7 +358,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         RotationCurve* spin = anim->anim->rootMotionTrack->rot;
         if (spin) {
             spin->vt->evaluate(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
-            SetRotationProduct(self, cameraFacing, animRot);
+            self->rot = MulRotation(cameraFacing, animRot);
             Vu0::Q(self->angularVelocity) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
         }
     }
@@ -458,7 +421,7 @@ void BouncePickupOffSurfaces(Pickup* self)
                 }
             }
         } else if (collider->tree.nodes) {
-            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, NULL, &collider->meshCopy, ARRAY_COUNT(hits), hits);
+            s32 hitCount = CollectSphereMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, NULL, &collider->meshCopy, ARRAY_COUNT(hits), hits);
             for (s32 j = 0; j < hitCount; j++) {
                 MeshHitEntry* hit = &hits[j];
                 f32 depth = hit->depth;
@@ -476,7 +439,7 @@ void BouncePickupOffSurfaces(Pickup* self)
         if (bestNormal.z > 0.7f && self->state == PICKUP_STATE_FALLING) {
             SplitVectorAlongAxis(&self->motionVel, &g_unitZVector, &along, &across);
             Vu0::Q(motion) = Vu0::MulXSum(Vec::Of(along), Vec::Scalar(-self->bounceRetention), Vec::Of(across),
-                                          Vec::ScalarAt(self->slideRetention)).q;
+                                          Vec::LoadScalar(self->slideRetention)).q;
             if (self->landed == 0 && Vu0::ToFloat(Vu0::Dot(Vec::Of(motion), Vec::Of(bestNormal))) < self->minBounceSpeed) {
                 across.z = MaxF(0.0f, across.z);
                 Vu0::Q(motion) = Vu0::MulAddX(Vec::Of(across), Vec::Of(g_unitZVector), Vec::Scalar(self->minBounceSpeed)).q;
@@ -485,7 +448,7 @@ void BouncePickupOffSurfaces(Pickup* self)
         } else {
             SplitVectorAlongAxis(&self->motionVel, &bestNormal, &along, &across);
             Vu0::Q(motion) = Vu0::MulXSum(Vec::Of(along), Vec::Scalar(-self->bounceRetention), Vec::Of(across),
-                                          Vec::ScalarAt(self->slideRetention)).q;
+                                          Vec::LoadScalar(self->slideRetention)).q;
         }
         Vu0::Q(self->motionPos) = Vu0::MulAddX(Vec::Of(self->motionPos), Vec::Of(bestNormal), Vec::Scalar(-deepest)).q;
         self->motionVel = motion;
@@ -511,7 +474,7 @@ void CollectPickupNearPlayer(Pickup* self)
     Vec4* pos = &self->worldPos;
     f32 radius = g_pickupCollectRadius;
     u128 diff = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-    f32 distSq = Vu0::ToFloatFromGpr(Vu0::Dot(diff, diff));
+    f32 distSq = Vu0::ToFpuFloat(Vu0::Dot(diff, diff));
     if (radius * radius < distSq) {
         return;
     }
@@ -536,7 +499,7 @@ void CollectPickupNearPlayer(Pickup* self)
     if ((reachObject->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
         Collider* reachCollider = (Collider*)reachObject;
         if (reachCollider->tree.nodes
-            && CollectMeshHits(pos, self->touchRadius, reachCollider->tree.count, reachCollider->tree.nodes, NULL, &reachCollider->meshCopy, 1, &hit) != 0) {
+            && CollectSphereMeshHits(pos, self->touchRadius, reachCollider->tree.count, reachCollider->tree.nodes, NULL, &reachCollider->meshCopy, 1, &hit) != 0) {
             self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
         }
     }
@@ -746,7 +709,7 @@ void SetPickupState(Pickup* self, s32 state)
         dir.z *= g_pickupAimZScale;
         BuildBasisFromX(&dir, &basis);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &turned);
-        MulRotation(&basis, basis, turned);
+        basis = MulRotation(basis, turned);
         MultiplyTransposedByMatrix3x3(&basis, &self->worldRot, &turned);
         MatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
         self->orbitSettled = 0;
@@ -1308,7 +1271,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         if (Vu0::ToFloat(Vu0::Dot(offset, offset)) > 250000.0f) {
             continue;
         }
-        if (CollectMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, NULL, &vehicle->meshCopy, 1, &hit) <= 0) {
+        if (CollectSphereMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, NULL, &vehicle->meshCopy, 1, &hit) <= 0) {
             continue;
         }
         if (vehicle == GetActiveControllable()) {
@@ -1316,7 +1279,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             if (vehicle->nitros + 1 < PICKUP_MAX_NITROS) nitros = vehicle->nitros + 1;
             vehicle->nitros = nitros;
         }
-        Vec pushScale = Vec::ScalarAtValue(g_nitroPushScale);
+        Vec pushScale = Vec::LoadScalar(g_nitroPushScale);
         Vu0::Q(push) = Vu0::MulX(Vec::Of(vehicle->velocity), pushScale).q;
         push.z = MaxF(0.0f, push.z);
         self->descriptor()->setVelocity(self, &push);

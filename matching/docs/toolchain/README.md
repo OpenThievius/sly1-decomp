@@ -342,7 +342,7 @@ section explaining it; search for the title or the function name.
 
 ### Alias classes and memory (sched1, sched2)
 
-- **The weight slot is a cast's copy.** `Vu0::Scalar`, `ScalarAt`,
+- **The weight slot is a cast's copy.** `Vu0::Scalar`, `LoadScalar`,
   `FromFloats` and `ScalarInGpr` finish with `return Q((s128)r)`. g++ 2.95
   copies the register into a temporary flagged as scalar, which member loads
   never wait for (func_001D87C8, func_001C75B0, func_0017ABE8, func_001A00A0,
@@ -350,7 +350,7 @@ section explaining it; search for the title or the function name.
   its own `Vec4 k` or `Slot`, pass `Vu0::Scalar(...)` straight through instead.
 - **Call through the descriptor member** (`self->descriptor()->setVelocity(...)`), not
   through a cast array of function pointers. Then both sides of the alias test
-  have a flag (func_001EB698). `RotateVecRows` and `Vec::ScalarAtValue` read
+  have a flag (func_001EB698). `RotateVecRows` and `Vec::LoadScalar` read
   rows and members as members (func_001980B0, func_001C75B0, func_001719E8).
 - **A global read as `D[0]`** is a word of an aggregate and waits behind
   pointer stores (func_001CDB70; PAL func_eu_001AEC90 "A pointer global read as
@@ -381,7 +381,7 @@ section explaining it; search for the title or the function name.
   (func_0017B8C0). The same shape lets a call end its arm, and flow's nop then
   takes an issue slot (func_0013BF68 "A call that ends an arm leaves flow's
   nop").
-- **Conversion helpers** (`ToFloat`, `ToFloatFromGpr`, `ToFloatViaBits`,
+- **Conversion helpers** (`ToFloat`, `ToFpuFloat`, `ToFloatViaBits`,
   `ToFloatFused`) differ in latency, in unit, and in where the GPR comes from. Try
   another one (func_001D4348, func_00186230, func_00141D88).
 - **Store, then scale in place** (`Q(*o) = Sum(..); Q(*o) = MulX(Q(*o), w)`).
@@ -423,7 +423,7 @@ section explaining it; search for the title or the function name.
   `f32 x = ToFloat(Dot(..))` used as `FromFloat(x)`. ToFloat's "=r" output and
   FromFloat's "r" inputs outweigh the single FPR use, so regclass prefers
   GR_REGS. A u128 Dot result kept across calls shows "VU_REGS or none" in the
-  .lreg dump (set once or twice, ToFloatFromGpr included) and gets spilled.
+  .lreg dump (set once or twice, ToFpuFloat included) and gets spilled.
 - **A frame address passed to an inline function is not a GCSE expression,**
   so PRE does not keep it in a saved register across a guarded call
   (func_00171238, "A frame address passed by an inline call").
@@ -441,7 +441,7 @@ section explaining it; search for the title or the function name.
   `const f32&` local at the top of the body, a named constant, or Vec versus
   u128 operands change what gets hoisted and in which pass (func_001CF158,
   func_001389D0, func_001D8E40).
-- **Pass a weight by value** (`ScalarAtCall`) so loop.c does not hoist its
+- **Pass a weight by value** (`LoadScalar`) so loop.c does not hoist its
   address (func_0017E3C8).
 - **`for (i = n; --i >= 0; )`** stops PRE from taking `n - 1` and reloads `n`
   ahead of each of several loops (func_00186568). `&recs[n++]` and `q[-1]`

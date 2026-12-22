@@ -85,13 +85,13 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     }
     // The speed of the faster edge (none for a single edge with no spread), and what the spin adds.
     if (self->edgeCount == 1) {
-        speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[0])));
+        speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(edgeMotion[0])));
         edgePoints[1] = edgePoints[0];
         if (self->edgeSpread == 0.0f) {
             speed = 0.0f;
         }
     } else {
-        speed = Greater(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[1]))));
+        speed = Greater(Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(edgeMotion[1]))));
     }
     if (spinRate != 0.0f) {
         f32 reach = 0.0f;
@@ -134,7 +134,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
             u128 end = Vu0::Q(*pos);
             Vu0::Q(posStep) = Vu0::MulXSum(end, shareScalar, Vu0::Q(stepPos), Vu0::Scalar(negShare));
             for (s32 step = 0; step < steps; step++) {
-                MulRotation(&nextRot, turn, stepRot);
+                nextRot = MulRotation(turn, stepRot);
                 stepRot = nextRot;
                 Vu0::Q(stepPos) = Vu0::Add(Vu0::Q(stepPos), Vu0::Q(posStep));
                 for (i = 0; i < self->edgeCount; i++) {

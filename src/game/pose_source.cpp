@@ -979,12 +979,12 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
             clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
             target->vt->evaluate(target, owner, clipTime, clipRate * speed, flags, positionOut, outVelocity ? &velocity : NULL);
             if (outPosition) {
-                u128 weight = Vu0::FromFloatAt(entry->weight);
+                u128 weight = Vu0::LoadX(entry->weight);
                 Vu0::Q(weightVector) = weight;
                 Vu0::Q(*outPosition) = Vu0::MulAddX(Vu0::Q(*outPosition), Vu0::Q(position), weight);
             }
             if (outVelocity) {
-                u128 weight = Vu0::FromFloatAt(entry->weight);
+                u128 weight = Vu0::LoadX(entry->weight);
                 Vu0::Q(weightVector) = weight;
                 Vu0::Q(*outVelocity) = Vu0::MulAddX(Vu0::Q(*outVelocity), Vu0::Q(velocity), weight);
             }
@@ -1033,7 +1033,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
             clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
             target->vt->getAngles(target, owner, flags, outRotation ? &angles : NULL, outSpin ? &rates : NULL, clipTime, clipRate * speed);
             if (outSpin) {
-                Vu0::Q(rateSum) = Vu0::MulAddX(Vu0::Q(rateSum), Vu0::Q(rates), Vu0::ScalarAt(entry->weight));
+                Vu0::Q(rateSum) = Vu0::MulAddX(Vu0::Q(rateSum), Vu0::Q(rates), Vu0::LoadScalar(entry->weight));
             }
         }
         if (!outRotation) {
@@ -1051,11 +1051,11 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
                 MatrixToAxisAngle(&turn, &angle, &axis);
                 BuildAxisAngleMatrix(&axis, angle * totalWeight / (totalWeight + entry->weight), &turn);
-                MulRotation(outRotation, turn, entryRotation);
+                *outRotation = MulRotation(turn, entryRotation);
             }
             totalWeight += entry->weight;
         } else {
-            Vu0::Q(angleSum) = Vu0::MulAddX(Vu0::Q(angleSum), Vu0::Q(angles), Vu0::ScalarAt(entry->weight));
+            Vu0::Q(angleSum) = Vu0::MulAddX(Vu0::Q(angleSum), Vu0::Q(angles), Vu0::LoadScalar(entry->weight));
         }
     }
     if (outRotation && !self->composeRotations) {
@@ -1344,7 +1344,7 @@ void ReleasePoseSource(PoseSource* self, s32 flags)
     owner->descriptor()->chooseActivePoseSources(owner);
     if (self == positionSource && !owner->positionSource && (flags & RELEASE_CONSTRAIN_VELOCITY) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, NULL);
+            ConstrainColliderVector((Collider*)owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, NULL);
             owner->descriptor()->setVelocity(owner, &constrained);
         } else {
             SetPlacedObjectVelocity(owner, &g_zeroVector);
@@ -1352,7 +1352,7 @@ void ReleasePoseSource(PoseSource* self, s32 flags)
     }
     if (self == orientationSource && !owner->orientationSource && (flags & RELEASE_CONSTRAIN_SPIN) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, NULL);
+            ConstrainColliderVector((Collider*)owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, NULL);
             owner->descriptor()->setSpin(owner, &constrained);
         } else {
             SetPlacedObjectSpin(owner, &g_zeroVector);
@@ -1557,7 +1557,7 @@ void ApplyPoseSourcePosition(PoseSource* self)
             }
         } else {
             Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Vec::Of(owner->pos), Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach)).q;
-            Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(sideVelocity), Vu0::Vec::Of(dir), Vu0::Vec::ScalarAt(speed)).q;
+            Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(sideVelocity), Vu0::Vec::Of(dir), Vu0::Vec::LoadScalar(speed)).q;
         }
         break;
     }
@@ -1618,7 +1618,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
 
 static inline s32 IsSpinNegligible(const Vec4& spin)
 {
-    return fabsf(Vu0::ToFloatFromGpr(Vu0::Q(spin))) < POSE_EPSILON
+    return fabsf(Vu0::ToFpuFloat(Vu0::Q(spin))) < POSE_EPSILON
         && fabsf(Vu0::ToFloatY(Vu0::Q(spin))) < POSE_EPSILON
         && fabsf(Vu0::ToFloatZ(Vu0::Q(spin))) < POSE_EPSILON;
 }
@@ -1662,7 +1662,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
         dtScalar.q = Vu0::ScalarInGpr(dt);
         Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(acceleration), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
         BuildRotationFromVector(&step, &turn);
-        MulRotationCopied(&owner->rot, turn, owner->rot);
+        MulRotationInto(&owner->rot, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(acceleration), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasTwist) {
@@ -1707,9 +1707,9 @@ void ApplyPoseSourceRotation(PoseSource* self)
             settled = self->rotationMode != POSE_SOURCE_MODE_RAMP_HOLD;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &turn);
-            MulRotationCopied(&owner->rot, turn, owner->rot);
+            MulRotationInto(&owner->rot, turn, owner->rot);
             OrthonormalizeMatrix(&owner->rot);
-            Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::ScalarAt(rate));
+            Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::LoadScalar(rate));
         }
         if (hasTwist) {
             owner->linkRecord->chainTwist = ApproachValueWithRamp(owner->linkRecord->chainTwist, sourceTwist, dt, &owner->rotationRamp->ramp, &owner->linkRecord->chainTwistRate);
@@ -1734,7 +1734,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
                 Mat3 turn;
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - self->endTime));
                 BuildRotationFromVector(&step, &turn);
-                MulRotationCopied(&owner->rot, turn, sourceRot);
+                owner->rot = MulRotation(turn, sourceRot);
                 owner->angularVelocity = sourceSpin;
             }
             if (hasTwist) {
@@ -1810,7 +1810,7 @@ void GetPlacedObjectRotationAt(PlacedObject* self, f32 lead, Mat3* outRotation, 
         Vu0::Q(*outSpin) = spin;
         Vu0::Q(turn) = Vu0::MulX(spin, Vu0::Q(leadVector));
         BuildRotationFromVector(&turn, &turnRotation);
-        MulRotationRowsIndexed(outRotation, turnRotation, self->rot);
+        MulRotationInto(outRotation, turnRotation, self->rot);
     }
 }
 
@@ -1966,7 +1966,7 @@ void GetOffsetRotation(StoredPoseSource* self, f32 lead, Mat3* outRotation, Vec4
     } else {
         GetRestRotation(self, lead, outRotation, outSpin);
     }
-    MulRotationSetRows(outRotation, self->rot, *outRotation);
+    MulRotationInto(outRotation, self->rot, *outRotation);
     Vu0::Q(*outSpin) = Vu0::Add(Vu0::RotateVecRows(self->rot, Vu0::Q(*outSpin)), Vu0::Q(self->spin));
 }
 
@@ -1990,7 +1990,7 @@ void GetOffsetScaleMatrix(StoredPoseSource* self, Mat3* out)
     } else {
         GetIdentityScaleMatrix(NULL, &base);
     }
-    MulRotationRowsX(out, self->scale, base);
+    *out = MulRotation(self->scale, base);
 }
 
 // Not supported: gives no weight.
@@ -2024,8 +2024,8 @@ void GetVelocityAimRotation(VelocityAimPoseSource* self, f32 lead, Mat3* outRota
     Vu0::Q(*upOut) = antiGravity.q;
     if (source && self->sampleTime != 0.0f && self->tiltScale != 0.0f) {
         source->vt->getPosition(source, self->sampleTime, NULL, &aheadVelocity);
-        u128 tilt = Vu0::ScalarAt(self->tiltScale);
-        Vu0::Q(up) = Vu0::MulAddX(Vu0::Q(up), Vu0::DivX(Vu0::Sub(Vu0::Q(aheadVelocity), Vu0::Q(owner->velocity)), Vu0::ScalarAt(self->sampleTime)), tilt);
+        u128 tilt = Vu0::LoadScalar(self->tiltScale);
+        Vu0::Q(up) = Vu0::MulAddX(Vu0::Q(up), Vu0::DivX(Vu0::Sub(Vu0::Q(aheadVelocity), Vu0::Q(owner->velocity)), Vu0::LoadScalar(self->sampleTime)), tilt);
     }
     BuildBasisFromXAndZHint(&owner->velocity, &up, outRotation);
     *outSpin = g_zeroVector;

@@ -157,7 +157,7 @@ struct World : BaseObject {
     ObjectList lights;      // UploadLightVolumes sorts them each frame
     FreeListPool projectorPool; // TextureProjector
     ObjectList projectors;
-    FreeListPool touchNodePool; // TouchedObjectLink
+    FreeListPool touchNodePool; // TouchedPartLink
     FreeListPool objectFadePool; // ObjectFade
     ObjectList worldClockFades; // the nodes of objects on the world clock
     ObjectList stepClockFades; // the nodes of objects on the frame step clock

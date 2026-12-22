@@ -7,7 +7,7 @@
 #include "base_object.h"
 #include "rounded_lerp.h"
 #include "shapes.h"
-#include "asm_functions.h"
+#include "u128.h"
 
 struct BufferedStream;
 

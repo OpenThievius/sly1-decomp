@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Murray on foot (Murray, an agent), whom Sly covers from a turret.
 #include "common.h"
+#include "vu0.h"
 #include "object_message.h"
 #include "class_id.h"
 #include "hit_kind.h"

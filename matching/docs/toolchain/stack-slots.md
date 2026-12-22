@@ -402,9 +402,9 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **sched2's tie between profile loads and dot loads.** With the dots written before the
   profile copies (after them, the copies' BLKmode move kills CSE's knowledge of the
   differences and they are reloaded: 8 bytes), each dot's load ranks by its chain to the first
-  call: an asm mtc1 (ToFloatFromGpr) costs 1, the compiler's (ToFloat's reload) 2, and the
+  call: an asm mtc1 (ToFpuFloat) costs 1, the compiler's (ToFloat's reload) 2, and the
   push's division waits for the call (anti dependence on $f0). Both conversions as
-  ToFloatFromGpr give the dot loads priority 18 against the profile loads' 19, and the profile
+  ToFpuFloat give the dot loads priority 18 against the profile loads' 19, and the profile
   loads go first as retail's do; with either ToFloat one dot load ties at 19 and wins on its
   dependents count (six against five).
 - **Still open: the tail's sched1 order.** Ours loads v640 first (its Vec::Of argument is
@@ -415,7 +415,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the f63C one after
   the dot. Row 0 has to beat v at the first cycle (rows 1 and 2 wait for the addiu of the
   matrix's address); Vec or u128 forms, RotateVecRows, RotateRowsKeepW over the rows, v named
-  first, and ScalarAtValue or ScalarAtCall for the f63C weight do not give it.
+  first, and LoadScalar or LoadScalar for the f63C weight do not give it.
 - **The rows read before v: rows as Vec values through a pointer (2026-11-10, w15).** Rotate's
   `u128 v` is a register parameter, and integrate.c's process_reg_param copies any memory
   argument into a pseudo at the call, `const` or not, so v640's load always gets a lower LUID
@@ -427,8 +427,8 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   into `s1` offsets), and as Vec values they no longer wait for the weight-slot stores (two
   dependents each, not four): sched1 takes row 0, row 2, row 1, v and local-alloc gives
   retail's vf5, vf3, vf4 and vf2 (97.6%).
-- **Still open: the f63C weight's qmtc2 is ready at the block's start.** It is one insn (FromFloatAt's
-  memory operand, ScalarAtValue and ScalarAtCall alike, since combine folds the load back in),
+- **Still open: the f63C weight's qmtc2 is ready at the block's start.** It is one insn (LoadX's
+  memory operand, LoadScalar and LoadScalar alike, since combine folds the load back in),
   the block's last use of `self` (weight 0, as the -push weight's qmtc2, which kills the negated
   float), and has three dependents (its slot store, the sum, and an anti dependence on the
   end->v30 store, as parameters may alias) against the -push qmtc2's two, so it takes the free

@@ -360,7 +360,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
 // A contact along axis that closes the part of offset along it.
 static inline void PinAlongAxis(Player* self, Climbable* climbable, Vec4* point, Vec4* axis, Vec4* offset, BodyContact** list)
 {
-    CreatePooledContact(self, (Collider*)climbable->parent, point, axis, Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, NULL, NULL, list);
+    CreatePooledContact(self, (Collider*)climbable->parent, point, axis, Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*offset), Vu0::Q(*axis))), CONTACT_KIND_TWO_SIDED, NULL, NULL, list);
 }
 
 // Holds the player's hand point to the climbable with three contacts, along the curve and across it.
@@ -382,7 +382,7 @@ void PinPlayerToClimbable(Player* self)
             row = row->next;
         }
         head = &row->head;
-        last = row->link;
+        last = row->mirrorHead;
     } else {
         last = &self->extraContacts;
         head = last;

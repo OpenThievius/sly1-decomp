@@ -2,7 +2,7 @@
 // The IPU library's initialization: resets the IPU and loads its default quantizer matrices and color
 // table.
 #include "common.h"
-#include "asm_functions.h"
+#include "u128.h"
 #include "ee_registers.h"
 #include "kernel_calls.h"
 #include "functions/iop_reset.h"

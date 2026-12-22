@@ -205,7 +205,7 @@ static inline Vu0::Vec Normalized(Vu0::Vec v)
 // f as a vector to scale others by.
 static inline Vu0::Vec ScalarHere(f32 f)
 {
-    Vu0::Slot t;
+    Vec4 t;
     Vu0::Set(t, Vu0::FromFloat(f));
     return Vu0::Vec::Of(t);
 }
@@ -255,7 +255,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
             Camera* gc = g_camera;
             Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(kept->worldPos), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
-            f32 reach = size + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
+            f32 reach = size + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
             Vu0::Q(toMid) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(gc->position)).q;
             Vu0::Q(toMid) = Vu0::RotateTransposed(gc->rotationMatrix, Vu0::Vec::Of(toMid)).q;
             inView.x = -toMid.y;
@@ -498,10 +498,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         BuildAxisAngleMatrix(&g_unitZVector, yawAngle, &yawMatrix);
         BuildAxisAngleMatrix(&g_unitYVector, -pitchAngle, &pitchMatrix);
         BuildAxisAngleMatrix(&g_unitXVector, portrait->speaker->closeUpRoll, &rollMatrix);
-        Mat3 rot;
-        Mat3 yawPitch;
-        MulRotationThenCopy(&yawPitch, yawMatrix, pitchMatrix);
-        MulRotationThenCopyVia(&cam->rotationMatrix, rot, yawPitch, rollMatrix);
+        cam->rotationMatrix = MulRotation(MulRotation(yawMatrix, pitchMatrix), rollMatrix);
         UpdateCameraMatrices(cam);
         cam->orbitFocus = pos;
         return;
@@ -554,7 +551,7 @@ void UpdateMountedCameraController(MountedCameraController* self, CameraTargetPo
     Vec4 offset;
     Vec4 lookPoint;
     Vec4 eye;
-    MulRotationCopied(&basis, mount->worldRot, self->frame);
+    MulRotationInto(&basis, mount->worldRot, self->frame);
     Vu0::Q(lookPoint) = Vu0::MulAddX(Vu0::Vec::Of(mount->worldPos), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
     Vu0::Q(offset) = Vu0::Rotate(mount->worldRot, Vu0::Q(self->mountOffset));
     Vu0::Q(eye) = Vu0::Add(Vu0::Q(mount->worldPos), Vu0::Q(offset));
@@ -596,8 +593,7 @@ void UpdateShotCameraController(ShotCameraController* self, CameraTargetPose* ta
         BuildBasisFromX(&lookDirection, &basis);
     } else {
         BuildBasisFromXAndZHint(&shot->forwardHint, &shot->upHint, &basis);
-        Mat3 rotated;
-        MulRotationThenCopyVia(&basis, rotated, shot->worldRot, basis);
+        basis = MulRotation(shot->worldRot, basis);
     }
     SetCameraPlacement(cam, &shot->worldPos, &basis);
 }

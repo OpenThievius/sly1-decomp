@@ -2,6 +2,7 @@
 // The object groups (ObjectGroup), then Piranha Lake: the swamp skiff (SwampSkiff), its piranhas
 // (Piranha) and the tiki torches (TikiTorch).
 #include "common.h"
+#include "ramp_profile.h"
 #include "class_id.h"
 #include "agent_state.h"
 #include "scalar_math.h"
@@ -368,7 +369,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &goal);
     BuildShortestArcRotation(&g_unitZVector, &self->groundNormal, &tilt);
     TiltRotation(goal, tilt);
-    TurnColliderTowardRotation(self, dt, &goal, &g_swampSkiffTurnRamp.ramp.maxSpeed);
+    TurnColliderTowardRotation(self, dt, &goal, &g_swampSkiffTurnRamp.ramp);
 
     Mat3 upright;
     Mat3 uprightRot;
@@ -435,15 +436,15 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         bottom.z += g_swampSkiffProbeBottom;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &top, &bottom, CanColliderCarrySwampSkiff, self, &colliderCount, &colliders);
-        Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &top, &bottom, colliderCount, colliders, &span);
+        Collider* hit = FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &top, &bottom, colliderCount, colliders, &span);
         if (hit) {
-            normal = span.q[2];
+            normal = span.normal[0];
             // The waves turn the surface.
             if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && hit->model.oscillatedParts) {
                 Vec4 offsets[3];    // two offsets along the surface, then the normal
                 offsets[2] = normal;
                 BuildPerpendicularPair(&offsets[2], offsets, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, 50.0f, &span.q[0], offsets, NULL, offsets, NULL);
+                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, 50.0f, &span.point[0], offsets, NULL, offsets, NULL);
                 Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])), Vu0::Q(g_unitZVector)));
             }
             // Too steep to lie on: a wall it runs into.
@@ -472,7 +473,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     Vec4 reachMove;
     TikiTorch* best = NULL;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingRot);
-    Vu0::Q(skiffAhead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->velocity), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
+    Vu0::Q(skiffAhead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->velocity), Vu0::Vec::LoadScalar(g_swampSkiffTorchLookaheadTime)).q;
     ConvertPositionToWorld(self->flameReachPoint, &reachNow);
     Vu0::Q(reachAhead) = Vu0::Add(Vu0::Rotate(headingRot, Vu0::Vec::Of(self->flameReachPoint->pos)), Vu0::Vec::Of(skiffAhead)).q;
     Vu0::Q(reachMove) = Vu0::Sub(Vu0::Vec::Of(reachAhead), Vu0::Vec::Of(reachNow)).q;
@@ -700,7 +701,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, 50.0f, &point, offsets, NULL, offsets, NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])), Vu0::Q(g_unitZVector)));
     }
-    f32 push = self->pushFactor * liquid->pushFactor;
+    f32 push = self->buoyancyFactor * liquid->buoyancyFactor;
     f32 hold = self->dragFactor * liquid->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));

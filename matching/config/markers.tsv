@@ -17,9 +17,9 @@ src/game/camera_zone.cpp	}	128		\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_001E
 src/game/collider.cpp	}	87	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
 src/game/collider.cpp	}	133	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
 src/game/collider.cpp	}	137	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
-src/game/collider.cpp	}	151	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
+src/game/collider.cpp	}	151	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, const RampProfileHead* ramp)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
 src/game/collider.cpp	}	155	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
-src/game/collider_span.cpp	}	45	s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)	\nLINKER_REMNANT(func_00142990);\n\n	\n
+src/game/collider_span.cpp	}	45	s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b)	\nLINKER_REMNANT(func_00142990);\n\n	\n
 src/game/collider_span.cpp	}	65	extern const f32 g_unusedSpanLimit = F32_MAX;	\nLINKER_REMNANT(func_00142EC8);\n\n	\n
 src/game/commentary_best_time.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
 src/game/commentary_best_time.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
@@ -66,10 +66,10 @@ src/game/iop_commands.cpp	}	116	#endif	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n	
 src/game/matrix.cpp	}	6	void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out)	\nLINKER_REMNANT(func_001886F8);\n\n	\n
-src/game/matrix.cpp	}	12	void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)	\nLINKER_REMNANT(func_00188848);\n\n	\n
+src/game/matrix.cpp	}	12	void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)	\nLINKER_REMNANT(func_00188848);\n\n	\n
 src/game/matrix.cpp	}	23	f32 GetMatrixRotationCosine(const Mat3* m)	\nLINKER_REMNANT(func_00188CC8);\n\n	\n
 src/game/matrix.cpp	}	30	void MatrixToEulerAngles(const Mat3* self, Vec4* out)	\nLINKER_REMNANT(func_00188FD0);\n\n	\n
-src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* a, f32* b)	\nLINKER_REMNANT(func_00189430);\n\n	\n
+src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse)	\nLINKER_REMNANT(func_00189430);\n\n	\n
 src/game/memory_card.cpp	}	93	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
 src/game/memory_card.cpp	}	119	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
 src/game/memory_card.cpp	}	122		\nLINKER_REMNANT(func_0018D408);\n	

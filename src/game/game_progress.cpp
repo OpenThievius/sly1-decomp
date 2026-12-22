@@ -9,7 +9,6 @@
 #include "movie.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
-#include "asm_functions.h"
 #include "activation_group.h"
 #include "placed_object.h"
 #include "world.h"
@@ -409,7 +408,7 @@ void UpdateGroupsNearCamera(World* world)
             if ((member->visibilityMask & camera->areaMask) == camera->areaMask) {
                 f32 reach = member->fadeDistanceFar + member->boundRadius;
                 u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(camera->position));
-                f32 distanceSquared = Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
+                f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
                 if (!(reach * reach < distanceSquared)) {
                     break;
                 }
@@ -1055,7 +1054,7 @@ s32 CollectVertexEdges(CollisionMesh* mesh, MeshTree* tree, s32 vertex, s32 maxO
     s32 found = 0;
     for (s32 i = 0; i < hitCount; i++) {
         for (MeshEdge* edge = hits[i].face->edges; edge; edge = edge->next) {
-            if (vertex == edge->x || vertex == edge->y) {
+            if (vertex == edge->v[0] || vertex == edge->v[1]) {
                 s32 j;
                 for (j = 0; j < found; j++) {
                     if (edge == out[j]) break;

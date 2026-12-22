@@ -33,7 +33,7 @@ func_00199AF0	TakeClueBottle	calls the bottle's collect slot (73); the script bu
 func_00199B18	MarkClueBottleFound	turns the bottle off, sets its bit and count in the level's progress and starts its found animations: CollectAllClueBottles's step
 func_00199C10	GetClueBottleFound	writes 1 when the bottle's bit is set in the level's progress, else 0
 func_00199C58	ApplyClueBottlePendingImpulse	slot 0xD0 of class 0x2E: applies the impulse it was given
-func_00199C78	HandleClueBottleObjectEvent	slot 45 (0xC4) of class 0x2E: a knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose, then HandleObjectEvent, and a strike (OBJECT_EVENT_FLAG_STRIKE) collects it
+func_00199C78	HandleClueBottleObjectEvent	slot 45 (0xC4) of class 0x2E: a knock (OBJECT_EVENT_FLAG_KNOCK) shakes the bottle loose, then HandleColliderObjectEvent, and a strike (OBJECT_EVENT_FLAG_STRIKE) collects it
 func_00199D08	ApplyClueBottleTransform	the bottle's draw transform: its spin about z and its bob between its keyframes
 func_00199F38	CollectAllClueBottles	the button code ending in Up (players' "Collect All Clue Bottles in Current Level"): runs MarkClueBottleFound on every class 0x2E object of the level (the bottles: each sets its bit in the level's bits68 and counts count64, the "found of total" g_clueBottleCaption shows) and on a class 0x20 parent, then shows that caption
 func_00199FF0	SetVaultRewards	stores GameProgress::vaultRewards; the code ending in Down ("Unlock All Thievius Raccoonus Pages") stores VAULT_REWARD_ALL

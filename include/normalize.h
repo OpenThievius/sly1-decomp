@@ -11,7 +11,7 @@ inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);
     Vu0::Vec r;
-    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
+    if (Vu0::ToFpuFloat(len) < 0.0001f) {
         r = fallback;
     } else {
         r.q = Vu0::DivX(v.q, len);
@@ -28,7 +28,7 @@ inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
     } else {
         Vu0::Set(v, Vu0::DivX(Vu0::Q(v), len));
     }
-    return Vu0::ToFloatFromGpr(len);
+    return Vu0::ToFpuFloat(len);
 }
 
 // The same with the length in the x of a vector.

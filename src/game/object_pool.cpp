@@ -451,7 +451,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     ComputeObjectPoolTargetPoint(&pool->target, &launchPos, &aimPoint, pool->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
     u128 distance = NormalizeVectorOr(dir, g_unitXVector);
-    f32 reach = pool->target.reachRange.Clamp(pool->target.reachCurve.Eval(Vu0::ToFloatFromGpr(distance)));
+    f32 reach = pool->target.reachRange.Clamp(pool->target.reachCurve.Eval(Vu0::ToFpuFloat(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
 
     // A shot does not hit whoever launched it.
@@ -530,13 +530,13 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     f32 launchPitch;
                     GetObjectPoolHeadingPitch(heading, &launchPitch, pool->launchFrame);
-                    ForwardBallisticLaunchVelocity(launchPitch, &launchPos, &aimPoint, &pool->launch.velocity,
+                    ComputePoolLaunchVelocity(launchPitch, &launchPos, &aimPoint, &pool->launch.velocity,
                                                    (Collider*)obj);
                 } else if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    ComputeLaunchVelocityToPoint(heading->speed, &launchPos, &aimPoint, &pool->launch.velocity,
+                    ComputeLaunchVelocityForSpeed(heading->speed, &launchPos, &aimPoint, &pool->launch.velocity,
                                                  (Collider*)obj);
                 } else {
-                    ComputeBallisticLaunchVelocity(0.5f, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
+                    ComputeLaunchVelocityForPitch(0.5f, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
                 }
             }
         }

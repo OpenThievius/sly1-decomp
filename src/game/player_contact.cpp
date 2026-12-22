@@ -207,8 +207,8 @@ void UpdatePlayerWaterContact(Player* self)
             }
             if (crosses) {
                 SlotMessage message;
-                message.vb = now;
-                message.vb.z = surface.z;
+                message.point = now;
+                message.point.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
                 // Falling effects end at the liquid.
                 SpawnSettings* settings = member->settings;
@@ -246,7 +246,7 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
     if (!CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span)) {
         return 0;
     }
-    Vu0::Q(*surface) = Vu0::Add(Vu0::Q(span.q[0]), Vu0::Q(wave));
+    Vu0::Q(*surface) = Vu0::Add(Vu0::Q(span.point[0]), Vu0::Q(wave));
     return 1;
 }
 
@@ -276,7 +276,7 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
         }
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
         GetLiquidFlowAtPoint(liquid, &surface, &flowVelocity, &flowSpin);
-        Vu0::Q(drag) = Vu0::FromFloatAt(g_swimDrag);
+        Vu0::Q(drag) = Vu0::LoadX(g_swimDrag);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(drag)));
         ApproachValueClampingVelocity(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z, surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
         force.z = MaxF((riseSpeed - self->velocity.z) / dt - self->gravity.z, force.z);

@@ -119,7 +119,7 @@ extern RampProfile g_steeringRampProfileSlow;
 extern RampProfile g_steeringRampProfileFast;
 extern PaddedQuadratic g_steeringBlendBySpeedCurve;
 extern PaddedQuadratic g_steeringScaleByStickCurve;
-extern SpringGains g_rollEndTurnGain;
+extern RampProfile g_rollEndTurnGain;
 extern SpringGains g_rollSpinGain;
 extern SpringGains g_keySceneStopGain;
 extern f32 g_hurtContactFriction;

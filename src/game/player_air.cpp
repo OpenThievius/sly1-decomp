@@ -132,7 +132,7 @@ void StepPlayerInAir(Player* self)
 {
     Vec4 work;
     Vec4 wanted;
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
         if (self->stickLevel > AIR_MIN_STICK_LEVEL) {
@@ -411,8 +411,8 @@ s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, V
     Vec4* verts = mesh->verts;
     Vec4 edgeDir;
     Vec4 normal;
-    u128 endB = Vu0::Q(verts[edge->y]);
-    u128 endA = Vu0::Q(verts[edge->x]);
+    u128 endB = Vu0::Q(verts[edge->v[1]]);
+    u128 endA = Vu0::Q(verts[edge->v[0]]);
     Vu0::Q(edgeDir) = Vu0::Sub(endB, endA);
     // The edge's horizontal normal (the edge turned a quarter about z), toward the wall's side.
     normal.z = 0.0f;
@@ -457,7 +457,7 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src)
                 if (CollectColliderSpans(part, &segStart, &segEnd, 1, &span) > 0) {
                     if (end < LEDGE_PROBE_CLEAR_COUNT * 2) return 0;
                     if (span.time[0] == 0.0f) return 0;
-                    if (span.q[2].z > LEDGE_FLOOR_NORMAL_Z) floorHits++;
+                    if (span.normal[0].z > LEDGE_FLOOR_NORMAL_Z) floorHits++;
                 }
             }
         }
@@ -482,7 +482,7 @@ static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* e
 {
     if (ComputeLedgeEdgeNormal(self, part, edge, &scratch.edgeOffset) != 0) {
         Vec4* verts = part->meshCopy.verts;
-        if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->x, verts + edge->y, NULL, 2, &scratch.span) > 0) {
+        if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->v[0], verts + edge->v[1], NULL, 2, &scratch.span) > 0) {
             found = 1;
             sum = Vu0::Add(sum, Vu0::Q(scratch.edgeOffset));
         }
@@ -605,7 +605,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
                 continue;
             }
             Vu0::Q(clearPoint) = Vu0::MulAddX2(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(offset), Vu0::Vec::Scalar(-g_ledgeClearanceBack),
-                                      Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtCall(g_ledgeClearanceHeight)).q;
+                                      Vu0::Vec::Of(g_unitZVector), Vu0::Vec::LoadScalar(g_ledgeClearanceHeight)).q;
             if (FindPlaneTreeNodeForPoint(&clearPoint, other->tree.nodes) != 0) {
                 continue;
             }
@@ -697,7 +697,7 @@ void SendDiveLandingEvents(Player* self)
         {
             Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
             ev.pos = pos;
-            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
+            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass * g_diveLandingStrengthPerMass;
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
@@ -718,7 +718,7 @@ void SendDiveLandingEvents(Player* self)
             }
         } else if (collider->tree.nodes) {
             MeshHitEntry hits[DIVE_HIT_MAX];
-            s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, DIVE_HIT_MAX, hits);
+            s32 hitCount = CollectSphereMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, DIVE_HIT_MAX, hits);
             s32 j;
             for (j = 0; j < hitCount; j++) {
                 if (IsInsideRange(&band, hits[j].point.z)) {
@@ -738,7 +738,7 @@ void SendDiveLandingEvents(Player* self)
             ev.pos = collider->worldPos;
         }
         Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
-        Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
+        Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
         ev.strength = self->mass;
         ev.strength *= g_diveLandingStrengthPerMass;
         ev.attackMask = ATTACK_KIND_DIVE_LANDING;
@@ -1082,7 +1082,7 @@ void UpdatePlayerInAir(Player* self)
             f32 remaining = self->landingPoseSource->endTime - g_gameClock.time + g_gameClock.dt;
             EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity, &self->landingPoseSource->pos, &self->landingPoseSource->velocity, NULL, NULL, &targetPos);
             EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity, &self->landingPoseSource->pos, &self->landingPoseSource->velocity, NULL, NULL, &targetVel);
-            if (g_leapMaxVelocityChange < (Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
+            if (g_leapMaxVelocityChange < (Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }
         }

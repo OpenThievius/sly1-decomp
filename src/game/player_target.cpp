@@ -436,7 +436,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
     Vu0::Set(toTarget, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(fallPos)));
     // The cane reaches it without any push.
     f32 reach = g_caneReach;
-    f32 distanceSquared = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(toTarget)));
+    f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(toTarget)));
     if (distanceSquared < reach * reach) {
         if (outCost) {
             *outCost = Fpu::Sqrt(distanceSquared) - reach;
@@ -531,8 +531,8 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, s32 (*filter)(void*, Collider
     f32 t = 0.0f;
     for (;;) {
         EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &closeUpLightOffset, NULL, NULL);
-        if (t != 0.0f && FindNearestSpanObject(0, &prevPoint, &closeUpLightOffset, count, colliders, &hit)) {
-            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end)))) > OBSTRUCTION_END_SLACK) {
+        if (t != 0.0f && FindFirstColliderOnSegment(0, &prevPoint, &closeUpLightOffset, count, colliders, &hit)) {
+            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(*end)))) > OBSTRUCTION_END_SLACK) {
                 break;
             }
         }
@@ -543,9 +543,9 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, s32 (*filter)(void*, Collider
         t = MinF(duration, t + OBSTRUCTION_TIME_STEP);
     }
     // The way on from its end to the hook or climbable must be clear too.
-    if (afterPoint && FindNearestSpanObject(0, &prevPoint, afterPoint, count, colliders, &hit)) {
+    if (afterPoint && FindFirstColliderOnSegment(0, &prevPoint, afterPoint, count, colliders, &hit)) {
         if (hit.time[1] != 1.0f) {
-            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint)))) > OBSTRUCTION_AFTER_SLACK) {
+            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(*afterPoint)))) > OBSTRUCTION_AFTER_SLACK) {
                 t = duration - 1.0f;
             }
         }
@@ -567,7 +567,7 @@ f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias)
 static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 {
     Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b));
-    return Vu0::ToFloatFromGpr(Vu0::Dot(d, d));
+    return Vu0::ToFpuFloat(Vu0::Dot(d, d));
 }
 
 // The pose that holds where and when the player's leap lands.
@@ -972,7 +972,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->sneakClips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)].velocity))) *
                     self->stateAnimPlayer->speed;
         } else {
-            speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)].velocity))) *
+            speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)].velocity))) *
                     self->stateAnimPlayer->speed;
         }
         place.z = self->pos.z;
@@ -990,7 +990,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         ComputePolarOffset(&sideDir, sideHeading, 1.0f, 0.0f);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
-        f32 cosine = g_sneakStickGain * Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
+        f32 cosine = g_sneakStickGain * Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
         f32 side = ClampBetween(cosine, -1.0f, 1.0f);
         side *= self->stickLevel;
         if (fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
@@ -1237,8 +1237,8 @@ void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footP
         shape->vt->sampleAtLength(shape, along, &pos, NULL);
     }
     TransformPointBetweenFrames(frame, self, &pos, &localPoint);
-    if (CollectBoundsSpans(&probe->probeStart, &probe->footPoint, &localPoint, probe->radius, 1, &span) > 0) {
-        Vu0::Q(footPart->pos) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->footPoint));
+    if (CollectSphereSpans(&probe->probeStart, &probe->footPoint, &localPoint, probe->radius, 1, &span) > 0) {
+        Vu0::Q(footPart->pos) = Vu0::Sub(Vu0::Q(span.point[1]), Vu0::Q(probe->footPoint));
     }
 }
 
@@ -1349,7 +1349,7 @@ void PinPlayerToSpireOrRail(Player* self)
         // Moving out past an open, non-sliding rail's end (within g_railEdgeInset of it): the
         // contact holds the player at that point.
         if (self->rail->slides == 0 && shape->wrap == 0) {
-            f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
+            f32 along = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             // Past either end the contact moves to that end's limit.
             if ((along < -2.0f || side < 2.0f) && self->railDistance < shape->lengths[0] + g_railEdgeInset) {
@@ -1437,8 +1437,8 @@ void StepPlayerInContext(Player* self)
             TransformDirectionBetweenFrames(rail->parent, NULL, &dir, &dir);
             // Gravity's pull along the rail, held to what keeps the speed within the limit, less
             // the part of it gravity applies already.
-            f32 down = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
-            f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
+            f32 down = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
+            f32 along = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
             ApproachValueWithRamp(along, rail->slideSpeedLimit, g_gameClock.dt, &g_railSlideSpeedRamp, &pushMax);
             ApproachValueWithRamp(along, -rail->slideSpeedLimit, g_gameClock.dt, &g_railSlideSpeedRamp, &pushMin);
             f32 push = ClampBetween(rail->slideGravityScale * down, pushMin, pushMax);

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The function FindLocalMinimum (src/game/math_helpers.cpp) searches: its value at x, with the
-// caller's context.
+// The function FindLocalMinimum searches: its value at x, with the caller's context.
 #ifndef MINIMUM_FN_H
 #define MINIMUM_FN_H
 

@@ -95,8 +95,8 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
         if (self->memberGroup) {
             SlotMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-            message.vb = event->pos;
-            Vu0::Set(message.va, Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitXVector)));
+            message.point = event->pos;
+            Vu0::Set(message.direction, Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitXVector)));
             self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
         }
         Animation* hitAnimation;

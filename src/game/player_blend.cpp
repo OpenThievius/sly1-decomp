@@ -58,7 +58,7 @@ void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out)
             curve->vt->evaluate(curve, self, 0.0f, 1.0f, 0, &startPos, NULL);
             curve = anim->rootMotionTrack->pos;
             curve->vt->evaluate(curve, self, anim->length, 1.0f, 0, &endPos, NULL);
-            Vu0::Q(clip->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(anim->length)).q;
+            Vu0::Q(clip->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::LoadScalar(anim->length)).q;
             Vec4 leftPos;
             curve = FindAnimationTrackForObject(clip->anim, self->leftFoot)->pos;
             curve->vt->evaluate(curve, self->leftFoot, clip->leftFoot[FOOT_PHASE_PLANTED].start, 1.0f, 0, &leftPos, NULL);
@@ -155,8 +155,8 @@ s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* r
     end = *to;
     PushBackMemoryMark();
     GatherCollidersInBox(self->world, (Collider*)self, &start, &end, NULL, NULL, &count, &colliders);
-    Collider* found = FindNearestSpanObject(0, &start, &end, count, colliders, &hit);
-    *ratio = found ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
+    Collider* found = FindFirstColliderOnSegment(0, &start, &end, count, colliders, &hit);
+    *ratio = found ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
     PopBackMemoryMark();
     return found != NULL;
 }
@@ -340,12 +340,12 @@ static inline void WeighStrafeClips(Player* self, StrafeClip* clips, s32 side, f
     StrafeClip* back = &clips[STRAFE_CLIP(STRAFE_BACK, side)];
     StrafeClip* still = &clips[STRAFE_CLIP(STRAFE_STILL, side)];
     u128 sidewaysVelocity = Vu0::Q(sideways->velocity);
-    f32 sidewaysScale = rate * Vu0::ToFloatFromGpr(Vu0::Dot(sidewaysVelocity, sidewaysVelocity));
-    f32 sidewaysPart = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->headingVelocity), sidewaysVelocity)) / sidewaysScale;
+    f32 sidewaysScale = rate * Vu0::ToFpuFloat(Vu0::Dot(sidewaysVelocity, sidewaysVelocity));
+    f32 sidewaysPart = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), sidewaysVelocity)) / sidewaysScale;
     u128 aheadVelocity = Vu0::Q(ahead->velocity);
-    f32 aheadScale = rate * Vu0::ToFloatFromGpr(Vu0::Dot(aheadVelocity, aheadVelocity));
+    f32 aheadScale = rate * Vu0::ToFpuFloat(Vu0::Dot(aheadVelocity, aheadVelocity));
     u128 backVelocity = Vu0::Q(back->velocity);
-    f32 backScale = rate * Vu0::ToFloatFromGpr(Vu0::Dot(backVelocity, backVelocity));
+    f32 backScale = rate * Vu0::ToFpuFloat(Vu0::Dot(backVelocity, backVelocity));
     f32 sidewaysWeight = MaxF(sidewaysPart, 0.0f);
     sideways->weight = sidewaysWeight;
     f32 aheadWeight = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), aheadVelocity)) / aheadScale, 0.0f);
@@ -393,7 +393,7 @@ void UpdateStrafeBlendWeights(Player* self, StrafeClip* clips, BlendAnimation* b
     Vu0::Q(sum) = Vu0::Zero();
     for (s32 i = 0; i < STRAFE_CLIP_COUNT; i++) {
         StrafeClip* clip = &clips[i];
-        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(clip->velocity), Vu0::ScalarAt(clip->weight));
+        Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(clip->velocity), Vu0::LoadScalar(clip->weight));
     }
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(sum), Vu0::Scalar(rate));
     SetBlendItemWeights(blend, sizeof(StrafeClip), STRAFE_CLIP_COUNT, clips);
@@ -444,5 +444,5 @@ void SetStrafeVelocityFromStick(Player* self, const StrafeClip* clips, BlendAnim
                                                       Vu0::Q(clips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)].velocity), back);
     }
     self->headingVelocity.z = 0.0f;
-    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(self->stateAnimPlayer->speed));
+    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::LoadScalar(self->stateAnimPlayer->speed));
 }

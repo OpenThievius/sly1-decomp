@@ -195,7 +195,7 @@ static inline bool ReaderEmpty(StreamReader* reader)
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
 {
-    return fabsf(Vu0::ToFloatFromGpr(Vu0::Q(v))) < 0.0001f
+    return fabsf(Vu0::ToFpuFloat(Vu0::Q(v))) < 0.0001f
         && fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
         && fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
@@ -391,7 +391,7 @@ void InitStraightShot(ExplosiveShot* self)
 void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
     LaunchExplosiveShot(self, target, offset);
-    u128 speed = Vu0::ScalarAt(self->glideSpeed);
+    u128 speed = Vu0::LoadScalar(self->glideSpeed);
     Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
@@ -481,7 +481,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         u128 upFromGravity = Vu0::Scalar(-1.0f);
         u128 sideways = Vu0::Q(upHint);
         u128 gravity = Vu0::Q(g_currentWorld->gravity);
-        u128 bank = Vu0::ScalarAt(self->bankScale);
+        u128 bank = Vu0::LoadScalar(self->bankScale);
         Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
         BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
     }

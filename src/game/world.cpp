@@ -8,6 +8,7 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "button_code.h"
+#include "mul_rotation.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "sound_level.h"
@@ -224,9 +225,9 @@ void PushVehicleContacts(Vehicle* self)
         // Push it forward and up from the vehicle, and spin it over in that direction.
         TransformDirectionBetweenFrames(self, NULL, &g_vehiclePushVelocity, &push);
         Vu0::Q(push) = Vu0::MulAddX(Vu0::Q(push), Vu0::Q(self->velocity),
-                                    Vu0::ScalarAtCall(g_vehiclePushVelocityShare));
+                                    Vu0::LoadScalar(g_vehiclePushVelocityShare));
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(push)),
-                                 Vu0::ScalarAtCall(g_vehiclePushSpinScale)));
+                                 Vu0::LoadScalar(g_vehiclePushSpinScale)));
         other->descriptor()->setVelocity(other, &push);
         other->descriptor()->setSpin(other, &spin);
         if ((u32)self->pushedCount < ARRAY_COUNT(self->pushed)) {
@@ -463,13 +464,13 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
             u128 back = Vu0::Sub(Vu0::Q(from), Vu0::Q(to));
             Vu0::Q(radiusSplat) = Vu0::FromFloat(radius);
             *fromQuad = Vu0::MulAddX(start, Vu0::DivX(back, Vu0::Sqrt(Vu0::Dot(back, back))), Vu0::Q(radiusSplat));
-            if (CollectColliderSpansInTree(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
+            if (CollectColliderSpansInCut(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
                 // Keep the wheel's lowest contact of this frame, with the ground's motion there.
                 if (wheel->contactStamp != self->contactStamp + 1
-                    || IsLowerAlong(wheel->contactPoint, hit.q[0], self->rot.r[2])) {
+                    || IsLowerAlong(wheel->contactPoint, hit.point[0], self->rot.r[2])) {
                     wheel->contactStamp = self->contactStamp + 1;
-                    wheel->contactPoint = hit.q[0];
-                    wheel->contactNormal = hit.q[2];
+                    wheel->contactPoint = hit.point[0];
+                    wheel->contactNormal = hit.normal[0];
                     ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->groundVelocity, NULL,
                                                NULL, NULL);
                 }
@@ -501,10 +502,10 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
     } else if (self->bumper && IsObjectAttached(self->bumper)) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             Collider* mesh = self->bumper;
-            AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count,
+            AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count,
                             mesh->tree.nodes, NULL, &self->contacts);
         } else if (faceList) {
-            CreateMeshPairContacts(self->bumper, other, faceCount, faceList, cursor, &self->contacts);
+            AddMeshMeshContacts(self->bumper, other, faceCount, faceList, cursor, &self->contacts);
         }
     }
 }
@@ -527,24 +528,6 @@ void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 inde
         }
         contact->friction = contact->bounce = 0.0f;
     }
-}
-
-// out = a times b, row by row, each row built in a scratch matrix first.
-static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 product;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    Vu0::Q(row0) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
-    product.r[0] = row0;
-    out->r[0] = product.r[0];
-    Vu0::Q(row1) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
-    product.r[1] = row1;
-    out->r[1] = product.r[1];
-    Vu0::Q(row2) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
-    product.r[2] = row2;
-    out->r[2] = product.r[2];
 }
 
 // Places the vehicle's attachments, then its wheels: each on the ground it touches, or eased back
@@ -572,7 +555,7 @@ void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
             tilt = g_identityMatrix;
         }
         BuildAxisAngleMatrix(&g_unitYVector, wheel->turnAngle, &turn);
-        MulMatInto(&world, tilt, turn);
+        world = MulRotation(tilt, turn);
         if (wheel->suspensionBone) {
             Vec4 moved;
             TransformPointBetweenFrames(wheel->part->parent, wheel->suspensionBone->parent, &wheel->placedPos, &moved);
@@ -885,7 +868,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
     InitSlotPool(&self->projectorPool, sizeof(TextureProjector), 32);
     InitSlotPool(&self->delayedEffectBurstPool, sizeof(DelayedEffectBurst), 32);
-    InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
+    InitSlotPool(&self->touchNodePool, sizeof(TouchedPartLink), 128);
     InitSlotPool(&self->objectFadePool, sizeof(ObjectFade), 256);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(WORLD_REGROUP_CAPACITY * sizeof(PlacedObject*));
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
@@ -1229,18 +1212,18 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 }
 
 // Takes a touch node (an object a collider touches) from the world's pool, zeroed.
-TouchedObjectLink* AllocateTouchNode(World* self)
+TouchedPartLink* AllocateTouchNode(World* self)
 {
     void* node = TakePoolSlot(&self->touchNodePool);
-    FillMemory(node, 0, sizeof(TouchedObjectLink));
-    return (TouchedObjectLink*)node;
+    FillMemory(node, 0, sizeof(TouchedPartLink));
+    return (TouchedPartLink*)node;
 }
 
 // Gives a chain of touch nodes back to the world.
-void FreeTouchNodes(World* self, TouchedObjectLink* node)
+void FreeTouchNodes(World* self, TouchedPartLink* node)
 {
     while (node) {
-        TouchedObjectLink* next = node->next;
+        TouchedPartLink* next = node->next;
         PushFreeSlot(&self->touchNodePool, node);
         node = next;
     }

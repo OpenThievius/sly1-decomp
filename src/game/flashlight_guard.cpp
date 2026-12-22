@@ -243,7 +243,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self,
                              &blockerCount, &blockers);
         for (i = 0; i < pointCount; i++) {
-            if (!FindNearestSpanObject(0, eye, &points[i], blockerCount, blockers, NULL)) {
+            if (!FindFirstColliderOnSegment(0, eye, &points[i], blockerCount, blockers, NULL)) {
                 break;
             }
         }

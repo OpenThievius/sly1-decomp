@@ -221,7 +221,7 @@ struct PlacedObject : BaseObject {
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
     FaceTreeNode* faceTree; // its shape, as TestPointAgainstObjectShape tests a point against it
     s32 savedLinearAnchorMode; // Collider::linearAnchor's and angularAnchor's kinds, kept while the
-    s32 savedAngularAnchorMode; // collider is in a forced state (SetColliderForcedState)
+    s32 savedAngularAnchorMode; // collider is in a forced state (SetColliderHeldStill)
     Vec4 frozenVelocity;    // velocity and angularVelocity, kept while it is frozen
     Vec4 frozenAngularVelocity; // (SetPlacedObjectFrozen)
     u64 savedAnchorFlags;   // bits 0, 1: Collider::colliderFlags bits 54, 55, kept as the anchors' kinds

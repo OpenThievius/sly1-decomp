@@ -490,7 +490,7 @@ D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDis
 D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
-D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindNearestSpanObject loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
+D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindFirstColliderOnSegment loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
 D_00249F00	g_defaultChickenHuntTuning	the ChickenHuntTuning InitChickenHuntManager copies into both tunings: at most 8 to 6 chickens out, a chicken every 0.3-0.6 to 0.8-1.3 s, roosters past 30% of the goal
 D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
@@ -1009,7 +1009,7 @@ D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times Ar
 D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerBody tilts his body by the feet's height difference over it
 D_00263858	g_railLeanRamp	the ramp ApproachValueClampingVelocity eases railLean with, the lean into a sliding rail's turn (PosePlayerBody)
 D_00263870	g_bodySwayFootCurve	(0, 0.5, 0): PosePlayerBody evaluates it at each foot attachment's z and keeps bodyOffset's z at or below the results
-D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
+D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectSphereSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
 D_00263888	g_playerFadeScaleRamp	RampProfile BlendPlayerPose passes to ApproachValueWithRamp to ease outerFadeScale and innerFadeScale, the multipliers of Sly's two fades (alphas), toward their targets
 D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedGuardSquad holds
@@ -1168,7 +1168,7 @@ D_00264928	g_muggshotBossStartLinks	the 3-entry ObjectLink table StartMuggshotBo
 D_00264950	g_muggshotBossPhaseEndClipIds	the three animation ids StartMuggshotBoss resolves with ResolveAgentClip into fE30 (105)
 D_00264960	g_muggshotBossRingAnchors	the burn ring's 6 RingAnchor records (id, scale, object), copied to front memory into ringAnchors (StartMuggshotBoss) and drawn around by DrawMuggshotBossBurnRing
 D_002649B0	g_muggshotBossSeeThroughKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
-D_002649C4	g_muggshotBossLineRadius	150: the radius IsMuggshotBossLineBlocked sweeps his line of fire with (FindNearestHitObject passes it to TestColliderSegmentHit as the segment's radius)
+D_002649C4	g_muggshotBossLineRadius	150: the radius IsMuggshotBossLineBlocked sweeps his line of fire with (FindNearestHitObject passes it to CollectSweptColliderSpans as the segment's radius)
 D_002649C8	g_muggshotBossAimLookaheadTime	0.25: CanMuggshotBossAttackTarget, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
 D_002649D0	g_muggshotBossLeadTimeLimits	{0, 0.25}: UpdateMuggshotBossState in state 14 blends the most lead time from [0] (level factor 1) to [1] (level factor 0) and aims at where the target will be after the smaller of it and the distance's lead
 D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase index fE28 (368)
@@ -1251,7 +1251,7 @@ D_0026A7D8	g_swampSkiffTurnRamp	(7, 0, 0.1): StepSwampSkiff passes it to TurnCol
 D_0026A7F0	g_swampSkiffDriveTurnCurve	(3, -2, -1): StepSwampSkiff evaluates it at |turn to the heading|, limited to g_unitRange: the driving force is full when facing and none past 1 radian
 D_0026A800	g_swampSkiffCoastTime	0.25: StepSwampSkiff divides the time since lastGroundTime by it for the phase of g_swampSkiffCoastDriveCurve
 D_0026A810	g_swampSkiffCoastDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
-D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindNearestSpanObject) this far above the probe point
+D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindFirstColliderOnSegment) this far above the probe point
 D_0026A824	g_swampSkiffProbeBottom	-30: UpdateSwampSkiff ends each ground probe's segment this far along z from the probe point (below it)
 D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by its velocity times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
 D_0026A82C	g_swampSkiffTorchMaxAngle	0.7: FindUnlitTorchAhead skips a torch whose direction from the skiff is more than it (radians) off the heading
@@ -1470,8 +1470,8 @@ D_00274610	g_shiftJisRanges	four ShiftJisCharacter (first id and first code) Map
 D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightGuardSeeTarget tests for state 2
 D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightGuardSeeTarget tests for states 0 and 1
 D_002746A0	g_defaultLookPoint	the beam's aim point in the guard's frame (1000,0,0) when there is no look target
-D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderLiquidContact scales by contact depth and drag for the two position steers
-D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
+D_002746C0	g_liquidVelocityGains	per-axis gains (0, 3, 0) ApplyColliderLiquidContact scales by contact depth and drag for the two steers of the velocity toward the liquid's
+D_002746D0	g_liquidSpinGains	per-axis gains (0, 0.75, 0) ApplyColliderLiquidContact scales by depth and drag for the two steers of the spin
 D_002746E0	g_anchorPresets	eight AnchorPreset records GetAnchorPreset(index) copies from
 D_00274720	g_levelMusicPlayState	the level music's state, 0 none, 1 loading, 2 loaded, 3 playing: LoadLevelMusic sets 1, StoreLevelMusicBank 2 (or 0 when the load failed), StartLevelMusic 3 once it starts sound 0 of the bank, StopLevelMusic 2 again and UnloadLevelMusic 0; the bank is World::levelMusicKey, which LoadWorld requests and starts after the objects, and whose voice Mz. Ruby steers by section (SetMusicParam). Spelled so that the game build compiles UnloadLevelMusic to retail's registers, as other spellings may not (docs/BUILDING.md, "Where the code differs from retail's")
 D_00274724	g_levelMusicKey	the DiscFileKey LoadLevelMusic last requested (World::levelMusicKey of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreLevelMusicBank clears it when the load fails
@@ -1516,7 +1516,7 @@ D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed Plac
 D_00274AC0	g_hackingAvatarItemSpinRange	range (-1..1) of the random spin PlaceHackingAvatarItem gives an item
 D_00274AD0	g_contactSideSigns	{1.0, -1.0}: the sign applied to a contact's normal by which of the two contact ends (index) is the collider's; read by IsCharacterGroundContact, IsPlayerGroundContact, UpdateAgent's floor push and player_air.cpp (defined in turning_collider.cpp)
 D_00274AD8	g_characterLinks	the six-entry ObjectLink table StartCharacter passes to ResolveObjectLinks
-D_00274B20	g_characterPushFactor	InitCharacter stores it in pushFactor
+D_00274B20	g_characterPushFactor	InitCharacter stores it in buoyancyFactor
 D_00274B30	g_characterHeadingWeightCurve	InitCharacter copies it into headingWeightCurve
 D_00274B40	g_characterRestRamp	InitCharacter copies the three words into restRamp
 D_00274B50	g_characterSinkRamp	InitCharacter copies the three words into sinkRamp
@@ -1820,8 +1820,8 @@ D_00275BF8	g_unusedLzssFormats	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end
 D_00275C18	g_brightnessFallRamp	UpdateWorldBrightness ramp when the target is below the world's brightness
 D_00275C28	g_brightnessRiseRamp	UpdateWorldBrightness ramp when the target is above the world's brightness
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
-D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
-D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and chest hunt initializers copy it into their q40 and q3D0 fields
+D_00275C40	g_zeroCurve	a zero vector where three coefficients of a quadratic are wanted: GetAimYawCurve and GetAimPitchCurve return it when the object has no aim block; StepExplosiveHat uses it as a pull
+D_00275C50	g_constantOneCurve	the vector (1, 0, 0, 0), the coefficients of a quadratic that is 1 throughout: effect and chest hunt initializers copy it into their curve fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that ClampToRange clamps the level's progress's word 0x10 to (assist_controller.cpp) and InitMzRubyDodgeCollider clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in math_helpers.cpp; nothing reads it
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]

@@ -475,7 +475,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
                 Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::Scalar((f32)operand->value.i));
                 break;
             case SCRIPT_TAG_FLOAT:
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::ScalarAt(operand->value.f));
+                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::LoadScalar(operand->value.f));
                 break;
             }
             break;
@@ -1649,7 +1649,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         const Vec4* fallback = &g_zeroVector;
         u128 length = Vu0::Length(vector);
-        if (Vu0::ToFloatFromGpr(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
+        if (Vu0::ToFpuFloat(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
             *out = *fallback;
         } else {
             Vu0::Q(*out) = Vu0::DivX(vector, length);
@@ -1692,7 +1692,7 @@ ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScop
 }
 
 // (ballistic-velocity start target angle [collider]): the velocity that throws something from the
-// start to the target (ComputeBallisticLaunchVelocity), under the collider's gravity or, without
+// start to the target (ComputeLaunchVelocityForPitch), under the collider's gravity or, without
 // one, the world's.
 ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope* scope)
 {
@@ -1706,7 +1706,7 @@ ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope
     }
     Vec4* start = args[0].vector;
     Vec4* target = args[1].vector;
-    ComputeBallisticLaunchVelocity(ConvertScriptValueToFloat(&args[2]).f, start, target, velocity, collider);
+    ComputeLaunchVelocityForPitch(ConvertScriptValueToFloat(&args[2]).f, start, target, velocity, collider);
     SetScriptValueVector(&result, velocity);
     return result;
 }
@@ -1768,7 +1768,7 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     MultiplyTransposedByMatrix3x3(args[0].rotation, args[1].rotation, &delta);
     MatrixToAxisAngle(&delta, &angle, &axis);
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
-    MulRotationCopied((Mat3*)matrix, delta, *args[0].rotation);
+    MulRotationInto((Mat3*)matrix, delta, *args[0].rotation);
     ResetMatrixHomogeneous(matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
@@ -2302,7 +2302,7 @@ ScriptValue SearchScriptObjectHits(s32 builtin, s32 count, ScriptValue* args, Sc
                 continue;
             }
             Collider* tested = (Collider*)object;
-            if (!FindNearestSpanObject(0, from->vector, to->vector, 1, &tested, &span)) {
+            if (!FindFirstColliderOnSegment(0, from->vector, to->vector, 1, &tested, &span)) {
                 continue;
             }
             if (builtin == SCRIPT_BUILTIN_COLLECT_OBJECT_HITS) {
@@ -2311,9 +2311,9 @@ ScriptValue SearchScriptObjectHits(s32 builtin, s32 count, ScriptValue* args, Sc
                 ScriptCell* exitCell = NewScriptCell();
                 SetScriptValueObject(&objectCell->value, object);
                 objectCell->next = pointCell;
-                SetScriptValueVector(&pointCell->value, NewScriptPointPayload(span.q[0]));
+                SetScriptValueVector(&pointCell->value, NewScriptPointPayload(span.point[0]));
                 pointCell->next = exitCell;
-                SetScriptValueVector(&exitCell->value, NewScriptPointPayload(span.q[1]));
+                SetScriptValueVector(&exitCell->value, NewScriptPointPayload(span.point[1]));
                 ScriptCell* hit = NewScriptCell();
                 SetScriptValueList(&hit->value, objectCell);
                 if (head) {
@@ -2327,7 +2327,7 @@ ScriptValue SearchScriptObjectHits(s32 builtin, s32 count, ScriptValue* args, Sc
                 pointCell = NewScriptCell();
                 SetScriptValueObject(&objectCell->value, object);
                 objectCell->next = pointCell;
-                SetScriptValueVector(&pointCell->value, NewScriptPointPayload(span.q[1]));
+                SetScriptValueVector(&pointCell->value, NewScriptPointPayload(span.point[1]));
                 SetScriptValueList(&result, objectCell);
                 return result;
             }
@@ -2398,7 +2398,7 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
     Vec4 offset;
     Vec4* point = AcquireVectorPayload();
     Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(camera->forward), Vu0::ScalarAt(camera->nearDistance));
+    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(camera->forward), Vu0::LoadScalar(camera->nearDistance));
     Vu0::Q(*point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(offset));
     SetScriptValueVector(&result, point);
     return result;

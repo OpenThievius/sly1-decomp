@@ -274,12 +274,12 @@ void CollideEffects(EffectSystem* self)
             for (effect = NextInList<Effect>(&effectWalk); effect; effect = NextInList<Effect>(&effectWalk)) {
                 if (effect->start >= g_gameClock.time) continue;
                 ColliderSpan hits[4];
-                s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits), hits);
+                s32 hitCount = CollectColliderSpansInCut(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits), hits);
                 s32 i;
                 for (i = 0; i < hitCount; i++) {
                     ColliderSpan* hit = &hits[i];
                     if (hit->time[0] == 0.0f) continue;
-                    if (effect->vt->handleContact(effect, part, &hit->q[0], &hit->q[2]) != 0) break;
+                    if (effect->vt->handleContact(effect, part, &hit->point[0], &hit->normal[0]) != 0) break;
                 }
             }
         done:
@@ -376,7 +376,7 @@ void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
     Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
     EffectSystem* system = self->system;
-    f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(system->worldPos))));
+    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(system->worldPos))));
     if (system->extentRadius < dist) {
         system->outerRadius = dist;
         system->sphereRadius = dist;
@@ -466,7 +466,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
         // Carried by the liquid: drawn toward its flow at the contact.
         Vec4 flow;
         GetLiquidFlowAtPoint((LiquidVolume*)other, at, &flow, NULL);
-        Vu0::Vec vel = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(flow), Vu0::Vec::Of(self->velocity)), Vu0::Vec::ScalarAt(g_liquidHitBlend));
+        Vu0::Vec vel = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(flow), Vu0::Vec::Of(self->velocity)), Vu0::Vec::LoadScalar(g_liquidHitBlend));
         f32 duration = g_liquidHitDuration;
         Vu0::Q(self->velocity) = vel.q;
         Vu0::Q(self->acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
@@ -509,7 +509,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     Vu0::Vec turn = Vu0::Cross(Vu0::Vec::Of(self->spin), arm);
     Vu0::Vec rel = Vu0::Sub(Vu0::Add(Vu0::Vec::Of(self->velocity), turn), Vu0::Vec::Of(surfaceVel));
     Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j1 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatFromGpr(Vu0::Dot(w1, n));
+    f32 j1 = Vu0::ToFpuFloat(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFpuFloat(Vu0::Dot(w1, n));
     Vu0::Vec after1 = Vu0::MulAddX(rel, w1, Vu0::Vec::Scalar(j1));
     Vu0::Vec slide1 = Vu0::Sub(after1, Vu0::MulX(n, Vu0::Dot(after1, n)));
     // Second impulse: the normal tilted by -friction along the slide that would be left.
@@ -519,7 +519,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     dir2 = Vu0::MulAddX(dir2, Vu0::NormalizeOr(slide1, Vu0::Vec::Of(g_unitXVector)), minusFriction);
     Vu0::Vec torque2 = Vu0::Cross(arm, dir2);
     Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j2 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
+    f32 j2 = Vu0::ToFpuFloat(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
     Vu0::Vec after2 = Vu0::MulAddX(rel, w2, Vu0::Vec::Scalar(j2));
     Vu0::Vec slide2 = Vu0::Sub(after2, Vu0::MulX(n, Vu0::Dot(after2, n)));
     // Blend the two at the point of the segment slide1-slide2 nearest no slide at all.
@@ -563,7 +563,7 @@ void MoveEffect(Effect* self, f32 dt)
         if (rate > 0.0001f) {
             Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
             BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
-            MulRotationRowsIndexed(&turned, frame.spin.turn, self->rotation);
+            MulRotationInto(&turned, frame.spin.turn, self->rotation);
             self->rotation = turned;
         }
     }
@@ -709,7 +709,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
 {
     if (inside != 0) {
         ColliderSpan crossings[16];
-        crossings[0].q[0] = self->pos;
+        crossings[0].point[0] = self->pos;
         if (self->target->tree.nodes) {
             CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, ARRAY_COUNT(crossings), crossings);
         }
@@ -746,7 +746,7 @@ void MoveBubbleEffect(Effect* self, f32 dt)
     // Only a moving effect drifts, in three frames of ten.
     s32 drift = 0;
     s32 still = 0;
-    if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->velocity))) < 0.0001f
+    if (fabsf(Vu0::ToFpuFloat(Vu0::Q(self->velocity))) < 0.0001f
         && fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
         && fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
         still = 1;
@@ -858,7 +858,7 @@ void InitSparkEffect(Effect* self, void* pos, f32 scale, Collider* target)
     InitEffect(self, pos, scale, target);
     self->life = 0.25f;
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SPARK_EFFECT];
-    self->alphaCurve = g_unitXQuad;
+    self->alphaCurve = g_constantOneCurve;
     self->tailTime = 0.05f;
 }
 
@@ -1180,7 +1180,7 @@ void InitCollectFlightEffect(Effect* self, void* pos, f32 scale, Collider* targe
     f32 z = RandomFloatInRange(params->minStartVelocity.z, params->maxStartVelocity.z);
     self->life = g_collectFlightLife;
     Vu0::Q(self->velocity) = Vu0::FromFloats(x, y, z);
-    self->alphaCurve = g_unitXQuad;
+    self->alphaCurve = g_constantOneCurve;
     self->sizeCurve = params->sizeCurve;
 }
 
@@ -1218,8 +1218,8 @@ void DrawCollectFlightEffect(Effect* self, Camera* cam)
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
     BuildAxisAngleMatrix(&self->params->spinAxis, (2.0f * age) * PI, &spin);
     Mat3 turnAndSpin;
-    MulRotationThenCopy(&turnAndSpin, follow, spin);
-    MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
+    MulRotationThenSet(&turnAndSpin, follow, spin);
+    MulRotationByRow(&rotated, turnAndSpin, *rotation);
     out = rotated;
     DrawEffectAt(self, cam, &point, &out);
 }
@@ -1237,7 +1237,7 @@ void UpdateCollectFlightEffect(Effect* self, f32 dt)
 void InitFlashEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    self->alphaCurve = g_unitXQuad;
+    self->alphaCurve = g_constantOneCurve;
     self->life = 2.0f;
 }
 
@@ -1270,7 +1270,7 @@ void UpdateFlashEmitterEffect(Effect* self, f32 dt)
     Mat3 turn;
     BuildAxisAngleMatrix(&g_unitZVector, self->velocity.y * dt, &turn);
     Mat3 turned;
-    MulRotationRowsIndexed(&turned, turn, self->rotation);
+    MulRotationInto(&turned, turn, self->rotation);
     Vec4* view = &g_camera->forward;
     s32 flash = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) > 0.0f &&
         Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameTime - self->start > 0.5f;
@@ -1461,7 +1461,7 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
                 t = (pos + step) / (pos - rest);
                 BuildAxisAngleMatrix(&g_unitXVector, p->heading, &headingTurn);
                 f32 lift = size * scaleMin;
-                MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
+                rot = MulRotation(cam->billboardFrame, headingTurn);
                 Vu0::Vec w0 = Vu0::Vec::Scalar(1.0f - t);
                 u128 from = Vu0::Q(p->world);
                 Vu0::Vec w1 = Vu0::Vec::Scalar(t);
@@ -1486,7 +1486,7 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
                 }
                 BuildAxisAngleMatrix(&g_unitXVector, p->heading + t * headingChange, &headingTurn);
                 f32 lift = size * scaleMin;
-                MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
+                rot = MulRotation(cam->billboardFrame, headingTurn);
                 Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].world), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(lift)).q;
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
@@ -1515,7 +1515,7 @@ void SetDashedOutlinePhase(Effect* self, s32 phase)
         self->life = 0.25f;
         break;
     case DASHED_OUTLINE_STEADY:
-        self->alphaCurve = g_unitXQuad;
+        self->alphaCurve = g_constantOneCurve;
         self->life = F32_MAX;
         break;
     case DASHED_OUTLINE_FADE_OUT:
@@ -1674,19 +1674,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             angles.z = RandomFloatInRange(flat, TWO_PI);
             Mat3 roll;
             BuildEulerRotationMatrix(&angles, &roll);
-            {
-                Mat3 placed;
-                Vec4 x;
-                Vec4 y;
-                Vu0::Q(x) = Vu0::Rotate(basis, Vu0::Q(roll.r[0]));
-                placed.r[0] = x;
-                Vu0::Q(y) = Vu0::Rotate(basis, Vu0::Q(roll.r[1]));
-                placed.r[1] = y;
-                Vec4 z;
-                Vu0::Q(z) = Vu0::RotateXyz(basis, Vu0::Q(roll.r[2]));
-                placed.r[2] = z;
-                mark->rotation = placed;
-            }
+            mark->rotation = MulRotation(basis, roll);
             // On a steep surface the mark slides slowly down it.
             if (fabsf(normal->z) < 0.7f) {
                 Vec4 level = *normal;
@@ -1756,22 +1744,8 @@ void ApplyTumblingEffectSettings(Effect* self, SpawnSettings* settings)
 static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* turn, f32 angle)
 {
     BuildAxisAngleMatrix(&rot.r[1], angle, turn);
-    const u128* turnRows = (const u128*)turn;
-    u128 row0 = turnRows[0];
-    u128 row1 = turnRows[1];
-    u128 row2 = turnRows[2];
-    Vu0::Q(effect->velocity) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(effect->velocity));
-    const u128* rotRows = (const u128*)&rot;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 r;
-    Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, rotRows[0]);
-    r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, rotRows[1]);
-    r.r[1] = y;
-    Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, rotRows[2]);
-    effect->rotation = r;
+    Vu0::Q(effect->velocity) = Vu0::Rotate(*turn, Vu0::Q(effect->velocity));
+    MulRotationInto(&effect->rotation, *turn, rot);
 }
 
 // Makes v unit length, or the fallback when it is close to zero. Gives its length.
@@ -1784,7 +1758,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
     } else {
         Vu0::Q(*v) = Vu0::DivX(t, l).q;
     }
-    return Vu0::ToFloatFromGpr(l);
+    return Vu0::ToFpuFloat(l);
 }
 
 // Moves a tumbling piece, a flat one that flutters as it flies: it flips at a rate set by its speed
@@ -1863,7 +1837,7 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     s32 count;
     Collider** list;
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsRayEffectObstacle, settings, &count, &list);
-    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
+    if (FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
         speed *= span.time[0];
     }
     PopBackMemoryMark();
@@ -1939,7 +1913,7 @@ s32 HandleShardEffectContact(Effect* self, PlacedObject* hit, Vec4* where, Vec4*
 void ApplyDebrisEffectSettings(Effect* self, SpawnSettings* settings)
 {
     self->life *= RandomFloatInRange(g_debrisLifeScaleRange.lo, g_debrisLifeScaleRange.hi);
-    f32 speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity)));
+    f32 speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity)));
     self->radius = settings->radius;
     self->bounce = settings->bounce;
     self->friction = settings->friction;
@@ -1966,7 +1940,7 @@ void DrawDebrisEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
     Vec4 radius;
-    Vu0::Q(radius) = Vu0::FromFloatAt(self->radius);
+    Vu0::Q(radius) = Vu0::LoadX(self->radius);
     Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(g_unitZVector), Vu0::Q(radius));
     DrawEffectAt(self, camera, &pos, &self->rotation);
 }
@@ -1996,7 +1970,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
     if (model) {
         TransformPointBetweenFrames(self->host, NULL, &self->pos, &pos);
         // Gone once its bounding sphere is outside one of the view's side planes.
-        u128 radius = Vu0::ScalarAt(model->boundRadius);
+        u128 radius = Vu0::LoadScalar(model->boundRadius);
         u128 ones = Vu0::Ones();
         u128 fromEye = Vu0::Sub(Vu0::Q(pos), Vu0::Q(cam->position));
         if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones, radius) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
@@ -2008,7 +1982,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
         f32 age = (g_gameTime - self->start) / self->life;
-        f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
+        f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval(&self->sizeCurve, age);
         f32 near;
         ClampedQuadratic::Clamp(near, g_glintDistanceSizeCurve.Eval(distance), &g_glintDistanceSizeRange);
@@ -2020,7 +1994,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
         draw.outerFade = alpha * fade;
         draw.innerFade = 1.0f;
         BuildAxisAngleMatrix(&g_unitXVector, g_glintRollCurve.Eval(age), &roll);
-        MulRotation(&rot, basis, roll);
+        rot = MulRotation(basis, roll);
         BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
         ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
@@ -2031,7 +2005,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
 void InitKeyFlightEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
-    self->alphaCurve = g_unitXQuad;
+    self->alphaCurve = g_constantOneCurve;
     self->sizeCurve.x = size;
     self->sizeCurve.y = 1.0f - size;
     self->sizeCurve.z = 0.0f;
@@ -2063,25 +2037,6 @@ void StartKeyFlightEffect(Effect* self)
     self->source = NULL;
 }
 
-// The product b a.
-static inline void MulRows(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    const u128* aRows = (const u128*)&a;
-    u128 row0 = aRows[0];
-    u128 row1 = aRows[1];
-    u128 row2 = aRows[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 r;
-    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
-    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
-    Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    out->r[0] = r.r[0];
-    Vu0::Q(out->r[1]) = Vu0::Q(r.r[1]);
-    out->r[2] = r.r[2];
-}
-
 // Steers the flight along a curve that ends at the object's own place, wherever that is by then.
 void MoveKeyFlightEffect(Effect* self, f32 dt)
 {
@@ -2109,7 +2064,7 @@ void MoveKeyFlightEffect(Effect* self, f32 dt)
         BuildAxisAngleMatrix(&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
         self->pos = newPos;
         self->velocity = newVel;
-        MulRows(&self->rotation, turn, endRot);
+        self->rotation = MulRotation(turn, endRot);
     }
 }
 
@@ -2154,7 +2109,7 @@ void UpdateTrailEmitterEffect(Effect* self, f32 dt)
     while (self->trailRemainder >= 1.0f) {
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
-        message.vb = self->pos;
+        message.point = self->pos;
         self->trailEffect->desc->receiveMessage(self->trailEffect, &message);
         self->trailRemainder -= 1.0f;
     }

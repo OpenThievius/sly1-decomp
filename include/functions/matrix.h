@@ -5,7 +5,7 @@
 #define FUNCTIONS_MATRIX_H
 
 #include "common.h"
-#include <vu0.h>
+#include <u128.h>
 
 struct Mat3;
 struct Mat4A;
@@ -22,8 +22,8 @@ void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out);
 u128 TransformVector4(const Mat4A* m, u128 v);
 void CopyTransposedMatrix(const Mat4A* src, Mat4A* dst);
 void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out);
-void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
-void BuildRotationFromVector(Vec4* v, Mat3* mat);
+void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out);
+void BuildRotationFromVector(Vec4* v, Mat3* out);
 void BuildEulerRotationMatrix(const Vec4* angles, Mat3* out);
 void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
 void InvertRigidTransform(const Vec4* position, const Mat3* rotation, Mat4A* out);
@@ -37,17 +37,17 @@ void MultiplyInverseFrameByMatrix(const Mat4A* frame, const Mat4A* matrix, Mat4A
 void VectorToAngles(const Vec4* v, f32* heading, f32* elevation);
 void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);
 void BuildBasisFromX(Vec4* x, Mat3* out);
-void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out);
-s32 InvertSquareMatrix(s32 n, f32* a, f32* b);
+void RotateMatrixUpright(Mat3* self, Mat3* outTurn, Mat3* out);
+s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse);
 s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out);
-s32 InvertMatrix4x4(void* src, void* dst);
+s32 InvertMatrix4x4(void* matrix, void* inverse);
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out);
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out);
 void BuildProjectionMatrix(Mat4A* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue);
 void BuildUniformScaleAboutPoint(const Vec4* point, Mat4A* out, f32 factor);
 void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out);
-void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m);
+void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out);
 
 #include <placed_object.h>
 

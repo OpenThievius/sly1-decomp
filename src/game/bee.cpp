@@ -333,13 +333,13 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
     if (self->state != BEE_STATE_STRUCK) {
         SetBeeState(self, BEE_STATE_STRUCK);
         if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-            ApplyColliderImpulseEvent(self, event->strength, &event->pos, &event->velocity);
+            KnockCollider(self, event->strength, &event->pos, &event->velocity);
         }
         if (self->memberGroup) {
             SlotMessage message;
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-            message.vb = event->pos;
-            message.va = event->velocity;
+            message.point = event->pos;
+            message.direction = event->velocity;
             self->memberGroup->desc->receiveMessage(self->memberGroup, &message);
         }
     }
@@ -448,12 +448,12 @@ void EmitBeeEffect(Bee* self)
     if (self->spawner && self->nextSpawnTime <= g_gameClock.time) {
         message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
         if (self->spawnPoint) {
-            ConvertPositionToWorld(self->spawnPoint, &message.vb);
+            ConvertPositionToWorld(self->spawnPoint, &message.point);
         } else {
-            message.vb = self->worldPos;
+            message.point = self->worldPos;
         }
-        Vu0::Q(message.va) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
-        message.va.z = 0.0f;
+        Vu0::Q(message.direction) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
+        message.direction.z = 0.0f;
         self->spawner->desc->receiveMessage(self->spawner, &message);
         self->nextSpawnTime = g_gameClock.time + self->spawnIntervalRange.Random();
     }
@@ -489,10 +489,10 @@ s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint)
         GatherCollidersInSphere(self->world, self, BEE_LANDING_DROP, &hit, NULL, NULL, &count, &list);
         below = hit;
         below.z -= BEE_LANDING_DROP;
-        Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
+        Collider* ground = FindFirstColliderOnSegment(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
         if (ground) {
-            *landingPoint = span.q[0];
+            *landingPoint = span.point[0];
             return 1;
         }
     }
@@ -526,7 +526,7 @@ s32 ChooseBeeStateAfterLanding(Bee* self)
 // The squared length of vec.
 static inline f32 LengthSquared(u128 vec)
 {
-    return Vu0::ToFloatFromGpr(Vu0::Dot(vec, vec));
+    return Vu0::ToFpuFloat(Vu0::Dot(vec, vec));
 }
 
 // Whether Sly (or what he controls) will soon be within the bee's scare distance.
@@ -568,7 +568,7 @@ s32 IsBeeUnsupported(Bee* self)
     GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos, IsBeeGroundCandidate, self, &count, &list);
     below = self->worldPos;
     below.z -= self->searchRadius;
-    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, NULL);
+    Collider* ground = FindFirstColliderOnSegment(0, &self->worldPos, &below, count, list, NULL);
     PopBackMemoryMark();
     self->lastSupportCheckTime = g_gameClock.time;
     return ground == NULL;

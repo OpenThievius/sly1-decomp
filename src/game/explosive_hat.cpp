@@ -77,14 +77,14 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     StoreScaledQuadword(&uprightGains, gainShare, g_explosiveHatUprightGain);
     StoreScaledQuadword(&gains, gainShare, g_explosiveHatSpinGain);
     if (self->running != 0) {
-        Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_explosiveHatSpinRate));
+        Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalar(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
-        uprightGains = g_zeroQuad;
+        uprightGains = g_zeroCurve;
     }
     SteerColliderTowardRotation(self, &upright, &uprightGains.x, &spin, gains.gains, dt);
     if (self->running != 0) {
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::ScalarAt(g_explosiveHatPushSpeed));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::LoadScalar(g_explosiveHatPushSpeed));
     } else {
         push = g_zeroVector;
     }

@@ -11,21 +11,21 @@ struct ColliderSpan;
 struct CollisionMesh;
 struct FaceTreeNode;
 struct MeshTree;
-struct SpanEvent;
+struct SpanEnd;
 struct Vec4;
 
-Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out);
-s32 CollectSpansFromList(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out);
+Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out);
+s32 CollectSpansOfColliders(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out);
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
-s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
-s32 TestColliderSegmentHit(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out);
-s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 radius, s32 count, ColliderSpan* out);
-s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, ColliderSpan* out);
-s32 TestBoundsSegmentHit(Vec4* center, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius, f32 reach);
-s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, s32 count, ColliderSpan* out);
-s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b);
+s32 CollectColliderSpansInCut(Collider* self, FaceTreeNode* cut, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
+s32 CollectSweptColliderSpans(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out);
+s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* from, const Vec4* to, f32 radius, s32 max, ColliderSpan* out);
+s32 CollectSphereSpans(Vec4* center, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out);
+s32 CollectSweptSphereSpans(Vec4* center, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius, f32 sweepRadius);
+s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, s32 max, ColliderSpan* out);
+s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b);
 s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans);
-s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius);
+s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius);
 extern const f32 g_unusedSpanLimit;
 
 #endif

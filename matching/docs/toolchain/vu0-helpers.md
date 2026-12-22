@@ -44,7 +44,7 @@ What retail shows, and what the compiler does:
   qmtc2, and so does a raw asm with the field as its operand. Retail loads
   such a float with lw (97 qmtc2 in retail take a register lw just loaded,
   against 35 lwc1 and mfc1, those with other uses of the float):
-  FromFloatAt passes the float's bits, which the compiler loads with lw:
+  LoadX passes the float's bits, which the compiler loads with lw:
   as the qmtc2's own operand ("rV"), which reload loads into the register of
   an address that dies there, as retail does ("Reloads and stores").
 - **A normalization with a fallback.** Retail's "the unit vector, or this
@@ -147,17 +147,17 @@ What retail shows, and what the compiler does:
   (`dsll32`/`dsra32`, or `andi`), never folded into the store; a union reads it back
   through memory (sqc2, then lw or lwc1). No plain C form gives qmfc2 then sw or mtc1.
   A u128 given to an asm as an `"r"` operand is moved the same way, with nothing
-  after it: ToFloatFromGpr holds only the `mtc1`, the qmfc2 being the compiler's,
+  after it: ToFpuFloat holds only the `mtc1`, the qmfc2 being the compiler's,
   which reorg puts in a branch's delay slot (an asm statement never goes there) and
   the compiler makes in each arm that meets at the conversion. It finished
   func_0014EB10 (the delay-slot near miss), func_0019BC40, func_0019CF68 and
   func_001D12F0, and matches func_0016D828. Every user of ToFloat but one matches
   with this form too; func_00187B60 takes other VU0 registers with it, so the two
   stay: ToFloat where retail keeps the value in its VU0 register up to the qmfc2.
-- **A length's test reads it through ToFloatFromGpr.** Where retail's mtc1 follows the length's
+- **A length's test reads it through ToFpuFloat.** Where retail's mtc1 follows the length's
   qmfc2 at once, or a load (a constant, a divisor, a fallback's address) comes before the qmfc2,
   the qmfc2 is the compiler's reload of an "r" operand, scheduled after the other insns of the
-  block: ToFloatFromGpr, not ToFloat (2026-11-08: func_00189B18, func_00189C28 through
+  block: ToFpuFloat, not ToFloat (2026-11-08: func_00189B18, func_00189C28 through
   NormalizeOr, func_001162D0, func_001268B8's second test, func_001A3008, func_001C9AF8). It
   changes nothing already matched: NormalizeOr reads its length so, and the full build still
   matches.
@@ -185,7 +185,7 @@ What retail shows, and what the compiler does:
   as MulXSum: retail's result takes its register (func_00130540, func_001D4698).
   MulAddX2 (`vadda` with vf0, `vmaddax`, `vmaddx`) adds two weighted vectors to a,
   its inputs in their own order (a, b, s, c, t). A weight read from memory is
-  ScalarAt: FromFloatAt into Scalar's slot, the lw retail has (func_00198BD8's two,
+  LoadScalar: LoadX into Scalar's slot, the lw retail has (func_00198BD8's two,
   func_001D4698's speed).
 - **MulAddX2's result takes a's register.** Retail gives the sum a's register
   wherever a is loaded in the block for it (func_001BBEB8, func_0017E3C8,
@@ -199,7 +199,7 @@ What retail shows, and what the compiler does:
   the sum, whose life ends just before, out of vf2, and b takes it instead. Retail's
   order there is the reload, then the weight's store, then `acc[i]`: the operands
   of `MulAddX(vel[i], acc[i], Scalar(dt))` named in that order. In func_0017E3C8
-  the registers came from the second weight's load instead (ScalarAtCall, see "A
+  the registers came from the second weight's load instead (LoadScalar, see "A
   weight's address hoisted out of the loop"), with every argument inline. A tie ("+j" or "0") on a instead raises
   a's priority (its references doubled) above b's and swaps their registers.
 - **A word stored from a reload.** StoreX(dst, a) is `sw` of a vector's low word
@@ -223,7 +223,7 @@ What retail shows, and what the compiler does:
   r, $zero, a) give their float as "=r", so the mtc1 to an FPR is a reload, put in a
   GPR the values live there leave free: func_001B9940's a0, where an f32 or u128
   result of the caller's (local-alloc'd before the values across the branches) takes
-  v0. x is ToFloatFromGpr of the same GPR copy. The lane tests of retail's zero checks
+  v0. x is ToFpuFloat of the same GPR copy. The lane tests of retail's zero checks
   (SetColliderVelocity, SetColliderSpin, MoveBubbleEffect,
   ApplyColliderPendingImpulse) are a boolean set with `li 1; bc1tl`, as before.
 - **Three floats are one sequence.** FromFloats is mfc1 x3 with pextlw and pcpyld in
@@ -267,9 +267,9 @@ What retail shows, and what the compiler does:
   the order it finds them; where retail's order differs (func_001821B0: 1728.0 before 16.0),
   the one that comes first is a named local inside the loop body.
 
-- **A length compared is ToFloatFromGpr.** Where retail's `mtc1` of a length (or a squared
+- **A length compared is ToFpuFloat.** Where retail's `mtc1` of a length (or a squared
   distance) comes straight after its `qmfc2`, before an unrelated store or load that ours puts
-  between them, the qmfc2 is the compiler's: ToFloatFromGpr, and NormalizeOrMoved for the
+  between them, the qmfc2 is the compiler's: ToFpuFloat, and NormalizeOrMoved for the
   normalization with a fallback (func_001C96D8, func_00189C28, func_001ED908, func_0012FB68,
   func_001A9AE8, 2026-11-08). In func_00187A88 it gives the order but moves the VU0 registers;
   there both moves are one sequence, Vu0::ToFloatFused (qmfc2 and mtc1 through a GPR the
@@ -285,7 +285,7 @@ What retail shows, and what the compiler does:
   f0. (2) The idiom `lq v0,0(sp); qmtc2 v0,vf3` of a vector stored by pieces and then normalized
   (func_0017D248, func_001E31F0) is the vector as a `Vu0::Vec` value (`Vec::Of(a)`, Length, DivX,
   ToFloat); a plain u128 or Q(a) read gives lqc2. The normalization's length survives the if in
-  a VU0 register only with ToFloat (the compiler's own qmfc2 of ToFloatFromGpr is shared and the
+  a VU0 register only with ToFloat (the compiler's own qmfc2 of ToFpuFloat is shared and the
   length is moved back with qmtc2). (3) A loop of `Vec` values (func_001BC978, func_001CC490) is big
   enough for loop.c to leave its row address and list index alone; the same loop of u128 values
   gets them reduced to induction variables. (4) A walk's `GliderListFrame`-style
@@ -346,7 +346,7 @@ Length, NormalizeOr), the matrix forms (Transform, Transform4, RotateRows and
 RotateXyz, RotateTransposed, MulTransposed, Transpose), the weighted sums (MulXSum,
 MulXSum3, MulXSum4, MulAddX, MulAddX2), the dots (Dot, DotXY), the view test
 (PlaneSigns, Ones), the cross product, Min and Max, the copy (Copy), and the GPR forms
-(ToFloatFromGpr, ToFloatViaBits, ToFloatY, ToFloatZ, FromFloats, Splat, ToBits, StoreX). The assembler takes
+(ToFpuFloat, ToFloatViaBits, ToFloatY, ToFloatZ, FromFloats, Splat, ToBits, StoreX). The assembler takes
 `vsqrt` (the disassembler prints it as a `.word`).
 
 ### A microprogram's interface (vcallms)
@@ -359,7 +359,7 @@ MoveToVi<N> (ctc2.ni), ReadViWait<N> (cfc2.i; ReadViWait<0> is the game's wait) 
 CallMs<addr> (vcallms). All are volatile with a "memory" clobber, so they keep their order with each
 other and with the loads and stores around them. The C around them sets and reads the registers in
 retail's order. A float the caller passes in a GPR with a 128-bit `por` is a u128 parameter
-(ToFloatFromGpr reads it). Both functions matched on 2026-11-12, after the
+(ToFpuFloat reads it). Both functions matched on 2026-11-12, after the
 maintainer allowed an interface used by one function: func_0013A498 with an interface of its
 own ("func_0013A498 matched" below), func_00185150 with LoadVf, ReadViWait, MoveToVi and CallMs
 and one statement for its set-up block ("func_00185150 matched" below). The helpers neither
@@ -562,7 +562,7 @@ and VU, with no `?` or `*`):
 - **What decides the class.** record_reg_classes gives each pseudo operand, per class, the
   cost `may_move_cost[class][operand's class]`, for outputs and inputs alike, and adds the
   costs of the insns that mention the pseudo; ties go to the union (`reg_class_subunion`). A
-  dot product set by Dot's `"=j"` costs one VU-to-GR move as a GPR; read by ToFloatFromGpr's
+  dot product set by Dot's `"=j"` costs one VU-to-GR move as a GPR; read by ToFpuFloat's
   `"r"` it costs the same move as a VU0 register. The two tie, regclass picks TI_REGS, and the
   allocators put the product in a GPR (v0): the asm's output then goes to reload's VU0
   register, chosen after every VU0 pseudo has its own, and the qmfc2 is that output reload.
@@ -586,30 +586,30 @@ and VU, with no `?` or `*`):
   makes v0 and v1 spill registers, which moves the round robin and evicts a pseudo from v0 in
   func_00130748. GCC's manual gives '*' exactly this use ("ignored when choosing register
   preferences").
-- **Applied to the shared helpers.** ToFloatFromGpr's and StoreX's operand is now `"*r"`. With
+- **Applied to the shared helpers.** ToFpuFloat's and StoreX's operand is now `"*r"`. With
   that alone the US build changed in one function, func_00187D08 (IntersectSegmentWithSphere),
   whose two ToFloatViaBits were standing in for this form: all three of its conversions as
-  ToFloatFromGpr are EXACT. Every other user of the two helpers builds the same (most read a
+  ToFpuFloat are EXACT. Every other user of the two helpers builds the same (most read a
   length that DivX also reads as `"j"`, NormalizeOr's, which was VU_REGS already). The whole
   asm's alternative fails in regclass, so the float output gets no FP preference from it
   either; its other uses decide, and none changed.
-  Landed with it: func_00186230 and func_00186320 (ToFloatFromGpr for ToFloatFused),
-  func_00130748 (ToFloatFromGpr at NormalizeAxis's return), func_001D4348 (ToFloatFromGpr for the
+  Landed with it: func_00186230 and func_00186320 (ToFpuFloat for ToFloatFused),
+  func_00130748 (ToFpuFloat at NormalizeAxis's return), func_001D4348 (ToFpuFloat for the
   two ToFloatViaBits), func_001CEB18 (the squared distance), func_001BC978 (roSq), and
   func_001EDA80 unchanged (StoreX's product now ranks first, vf1 with the 1.0 in vf2). Every
-  conversion of func_00186230, func_00186320, func_001BC978 and func_001D4348 as ToFloatFromGpr
+  conversion of func_00186230, func_00186320, func_001BC978 and func_001D4348 as ToFpuFloat
   is EXACT too, so the forms ToFloatFused and ToFloatViaBits stood in for were this one.
 - **The quadratic heads too.** func_00141D88 and func_00141F48 ("The quadratic's head",
   sched1.md: 216 and 64 conversion mixes tried, none EXACT) are EXACT with all three of their
-  head's dots as ToFloatFromGpr: each product is a VU0 pseudo, which gives retail's vf3/vf5 for the
+  head's dots as ToFpuFloat: each product is a VU0 pseudo, which gives retail's vf3/vf5 for the
   third dot without the priority change the earlier notes looked for. func_00142278 is closest
-  with its four conversions as ToFloatFromGpr (13 lines: the side test's product and 1.0 in each
+  with its four conversions as ToFpuFloat (13 lines: the side test's product and 1.0 in each
   other's VU0 register). func_00125C90's one line is a call argument read from memory, another
   matter.
 - **Spotting it.** Retail's qmfc2 reads a VU0 register the local allocator would give a pseudo
   (low, ahead of the values born after it), its GPR is reload's (v0, v1 in rotation), and sched2
-  holds a ready sqc2 or lqc2 for it (unit vu0): ToFloatFromGpr. A product in a reload register
-  after every other VU0 value is still ToFloatFromGpr's: another `"r"` read (ToFloatY,
+  holds a ready sqc2 or lqc2 for it (unit vu0): ToFpuFloat. A product in a reload register
+  after every other VU0 value is still ToFpuFloat's: another `"r"` read (ToFloatY,
   ToFloatZ, a call argument) makes it TI_REGS.
 
 ### A weight kept in a saved GPR with a per-iteration copy to a spilled Vec (func_00191AC8, matched)

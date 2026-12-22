@@ -173,7 +173,7 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active)
 void KnockBackFromMissedNote(PlacedObject* dodgeCollider, Player* player)
 {
     Vec4 push;
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(dodgeCollider->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed), Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::ScalarAt(g_mzRubyKnockbackLift));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(dodgeCollider->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed), Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::LoadScalar(g_mzRubyKnockbackLift));
     player->descriptor()->setVelocity(player, &push);
     player->heading = WrapAngle(ArctangentOfRatio(push.y, push.x) + PI);
     TurnColliderTowardHeading(player);
@@ -354,7 +354,7 @@ void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* ro
     Mat3 parentRot;
     Vec4 parentSpin;
     ComputeObjectFrameAtTime(self->frameAnchor->parent, NULL, t, NULL, &parentRot, NULL, &parentSpin);
-    MulRotationRowsIndexed(rot, parentRot, self->frameAnchor->rot);
+    MulRotationInto(rot, parentRot, self->frameAnchor->rot);
     *spin = parentSpin;
 }
 
@@ -516,7 +516,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, FadedTransform* xf)
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = DRAW_GROUP_TRANSLUCENT;
-        request.depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->forward)));
+        request.depth = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->forward)));
         request.mzRuby = self;
         request.callback = DrawMzRubyBossBurnRing;
         QueueDeferredRequest(&request);

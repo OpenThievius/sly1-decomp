@@ -561,7 +561,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 searchAround = outside == 0;
                 if (searchAround && g_player && self->sensesPlayer == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || !IsInvisibilityUsable()) {
-                        hit = FindNearestSpanObject(0, &start, &end, 1, (Collider**)&g_player, &span);
+                        hit = FindFirstColliderOnSegment(0, &start, &end, 1, (Collider**)&g_player, &span);
                         searchAround = 0;
                     }
                 }
@@ -571,13 +571,13 @@ void TraceLaserBeams(Laser* self, s32* state)
                 Collider** list;
                 PushBackMemoryMark();
                 GatherCollidersInSphere(self->world, NULL, radius, &middle, (s32 (*)(void*, Collider*))CanColliderCutLaser, self, &count, &list);
-                hit = FindNearestSpanObject(0, &start, &end, count, list, &span);
+                hit = FindFirstColliderOnSegment(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
             if (hit) {
-                s32 withinReach = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.q[0])))) < reach;
+                s32 withinReach = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.point[0])))) < reach;
                 if (withinReach) {
-                    beam->cutPoint = span.q[0];
+                    beam->cutPoint = span.point[0];
                     beam->cutSegment = k;
                     beam->cutBy = hit;
                     if (*state < SECURITY_DEVICE_STATE_OFF) {
@@ -618,8 +618,8 @@ void TraceLaserBeams(Laser* self, s32* state)
             Collider* hit;
             if (cutInAlarm && (hit = beam->cutBy) && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 SpawnSettings* settings = GetEffectSpawnerSettings(entry->spawner, 1);
-                settings->shape.direction = span.q[2];
-                TransformPointBetweenFrames(NULL, self, &span.q[0], &start);
+                settings->shape.direction = span.normal[0];
+                TransformPointBetweenFrames(NULL, self, &span.point[0], &start);
                 PlacedObject* spawner = entry->spawner;
                 spawner->descriptor()->setPosition(spawner, &start);
                 ResumeEffectSpawner(entry->spawner);
@@ -1013,7 +1013,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     PushBackMemoryMark();
     Vec4* playerPos = &player->worldPos;
     GatherCollidersInBox(self->world, NULL, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))CanColliderBlockSearchlight, self, &count, &list);
-    if (!FindNearestSpanObject(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL)) {
+    if (!FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL)) {
         *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();

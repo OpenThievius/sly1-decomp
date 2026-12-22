@@ -28,7 +28,7 @@ func_00124338	DetachPlacedObject	slot 5 of class 0x02: runs the hook slot 7, eac
 func_001243E0	UnregisterPlacedObject	slot 7 of class 0x02: the reverse of RegisterPlacedObject: removes itself from the world's lists, clears the root pointer, releases f54 and the 0x1C00 entry
 func_00124540	SavePlacedObjectInitialFrame	copies pos and the rotation rows to the cached vector/matrix at +0x190/+0x1A0, calls slot 42 on it and stores the inverse at +0x1D0; PostLoadPlacedObject calls it once
 func_001245A8	ReparentPlacedObject	slot 21 of class 0x02: the override of ReparentObject; ReparentCollider converts the frames around the call it makes
-func_00124868	ReframePlacedObject	original assembly; slot 22 of class 0x02: converts the position, rotation, velocity and spin from the given object's frame (TransformPointBetweenFrames, TransformRotationBetweenFrames, TransformDirectionBetweenFrames, ComputeObjectMotionInFrame), sets them through slots 29, 30, 32 and 33 and saves the frame at +0x190; ReframeColliderAnchors calls it
+func_00124868	ReframePlacedObject	original assembly; slot 22 of class 0x02: converts the position, rotation, velocity and spin from the given object's frame (TransformPointBetweenFrames, TransformRotationBetweenFrames, TransformDirectionBetweenFrames, ComputeObjectMotionInFrame), sets them through slots 29, 30, 32 and 33 and saves the frame at +0x190; ReframeCollider calls it
 func_001249A8	PostLoadPlacedObject	slot 15 of class 0x02: prepares the record at +0x224 and the pose sources, and runs slot 15 of each child
 func_00124A48	StartPlacedObject	slot 16 of class 0x02: runs StartObject, starts the pose sources and effects, resolves the id keys at +0x2C4 and runs slot 16 of each key object and each child
 func_00124CC0	PlayStartAnimation	starts the object's animation record (+0x2A0) with CreateAnimationPlayer, at a time its mode gives: a time, a fraction of the length, or where the animation's path is nearest the object (FindNearestAnimationPathTime); StartPlacedObject queues it
@@ -122,7 +122,7 @@ func_00129B98	FindObjectAnimationPlayer	walks the world's animation-player list 
 func_00129C20	FindObjectStateWalker	walks the world's state walkers for the first whose walked object is the given one, on the graph of an id (-1 for any)
 func_00129CA8	FindDrivingAnimationPlayer	walks up the parents to the first object whose position or orientation pose source follows an animation track (g_trackPoseSourceMethods) and returns that pose source's player
 func_00129D00	AddOffsetPoseSource	takes a pose source with the table g_offsetPoseSourceMethods, stores its argument at +0x14 (the key), inserts it into pose sources and returns it through the pointer
-func_00129D70	IsObjectTreeAtRest	true when the object's velocity and spin are negligible (IsVelocityNegligible, IsSpinNegligible) and so are those of every child whose class flags have bit 0; ProcessColliderGroups and UpdateWorld call it
+func_00129D70	IsObjectTreeAtRest	true when the object's velocity and spin are negligible (IsVelocityNegligible, IsSpinNegligible) and so are those of every child whose class flags have bit 0; SolveColliderGroups and UpdateWorld call it
 func_00129DF8	ResetRootRestFrames	zeroes the rest count (restFrames) at +0x228 of the object's root (+0x50), when it has one
 func_00129E10	SetScaledPositionSpring	stores the default position spring profile g_defaultPositionSpring scaled by the float argument through SetPositionSpring
 func_00129E88	SetPositionSpring	gives the object its own 16-byte position spring profile at +0x20C (allocated with AllocateFrontMemory while it still points at the default g_defaultPositionSpring) and copies the argument into it; ComputePositionSpringAcceleration reads it
@@ -152,11 +152,11 @@ func_0012A528	SetAimOrientationMode	makes the aim pose source, stores its argume
 func_0012A580	SetAimRange	makes the aim pose source (EnsureTargetAimSource) and stores a float at +0x40, the distance whose square SwitchAimByTargetDistance compares with the squared distance to the target
 func_0012A5B8	GetAimRange	reads the float at +0x40 of the aim pose source, 0.0 when there is none
 func_0012A5D0	SetAimYawCurve	makes the aim pose source and stores a 16-byte (a, b, c) at +0x50, the quadratic GetAimRotation applies to the yaw toward the target before clamping it
-func_0012A610	GetAimYawCurve	copies the aim pose source's yaw quadratic at +0x50, or g_zeroQuad when there is none
+func_0012A610	GetAimYawCurve	copies the aim pose source's yaw quadratic at +0x50, or g_zeroCurve when there is none
 func_0012A630	SetAimYawLimits	makes the aim pose source and stores the pair of floats at +0x60, the low and high GetAimRotation clamps the yaw to
 func_0012A678	GetAimYawLimits	copies the aim pose source's yaw limits at +0x60, or g_unitRange when there is none
 func_0012A6A0	SetAimPitchCurve	makes the aim pose source and stores a 16-byte (a, b, c) at +0x70, the quadratic GetAimRotation applies to the pitch toward the target before clamping it
-func_0012A6E0	GetAimPitchCurve	copies the aim pose source's pitch quadratic at +0x70, or g_zeroQuad when there is none
+func_0012A6E0	GetAimPitchCurve	copies the aim pose source's pitch quadratic at +0x70, or g_zeroCurve when there is none
 func_0012A700	SetAimPitchLimits	makes the aim pose source and stores the pair of floats at +0x80, the low and high GetAimRotation clamps the pitch to before BuildYawPitchMatrix
 func_0012A748	GetAimPitchLimits	copies the aim pose source's pitch limits at +0x80, or g_unitRange when there is none
 func_0012A770	SetAimNearKey	makes the aim pose source and stores its argument at +0x44, the key SwitchAimByTargetDistance takes when the target is within +0x40
@@ -217,7 +217,7 @@ func_0012B2B8	SetProjectileEventFlags	stores its argument in the event-flag byte
 func_0012B2C0	GetProjectileEventFlags	stores the event-flag byte of ATTACK_KIND_PROJECTILE (+0x2B3)
 func_0012B2D0	SetDiveLandingEventFlags	stores its argument in the event-flag byte DeliverObjectEvent gives an ATTACK_KIND_DIVE_LANDING event (+0x2B4)
 func_0012B2D8	GetDiveLandingEventFlags	stores the event-flag byte of ATTACK_KIND_DIVE_LANDING (+0x2B4)
-func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectEvent asks: takes the event when its flags (ObjectEvent +0x0C) are non-zero, the test HandleObjectEvent and HandleCrabHit return too
+func_0012B2E8	HasObjectEventFlags	slot 45 of class 0x02, the slot DeliverObjectEvent asks: takes the event when its flags (ObjectEvent +0x0C) are non-zero, the test HandleColliderObjectEvent and HandleCrabHit return too
 func_0012B2F8	SelectMorphPreset	looks the key up in the (key, weights) table at +0x2BC; -1 unsets morphMode of the pose source at +0x2C0, a hit makes it (table g_linkedPoseSourceMethods), sets morphMode to ramp and points it at the weights
 func_0012B420	SetObjectCameraTracked	sets or clears bit 36 of the flags at +0x2C8 and, when that changes it on an attached object, adds it to or removes it from the camera's objects (AddCameraTrackedObject, RemoveCameraTrackedObject)
 func_0012B4C8	SetPlacedObjectFrameStepClock	sets +0x294, which puts a parentless object in the world's list at +0x78 instead of +0x54 and makes ApplyPoseSourcePosition use g_frameStep instead of g_frameDt; an attached root is taken out of and put back in its list (slots 3 and 2) around the change

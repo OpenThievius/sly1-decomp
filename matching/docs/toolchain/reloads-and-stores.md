@@ -55,7 +55,7 @@ the compiler reads again, the cause is in how each memory reference is written
   for 'r'), as "<r" and ">r" do (but those form a global's address with addiu
   and load at 0, where "rV" keeps retail's `lw X, %lo(D)(X)`). Every plain
   letter tried (r d y b e t; m o g X R) and "r,m" with `!` or `?` gives v0 or
-  prints the MEM. Vu0::FromFloatAt passes the float's bits as "rV": the five
+  prints the MEM. Vu0::LoadX passes the float's bits as "rV": the five
   functions that matched with "r" still do, and func_00120700, func_00120470,
   func_0013D0B0, func_0014F270, func_00150008, func_00172EE0, func_0018E040,
   func_001A31A0, func_001D8BD0, func_001D4698 and func_001DF600 match with it
@@ -123,7 +123,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   the same bytes in both. A candidate is a reload whose value an insn already had, such as a
   pseudo with a REG_EQUIV memory left without a hard register, whose load reload then makes
   in its use's reload register (the same `lw v0`). Ruled out: the conversion helper of each
-  case (ToFloat, ToFloatFromGpr, ToFloatFused, ToFloatViaBits: one helper for all three changes
+  case (ToFloat, ToFpuFloat, ToFloatFused, ToFloatViaBits: one helper for all three changes
   nothing, mixing them is not plausible), the weight stored once after the switch, default
   apart from case -1, the matrix read as rows, `Vec::Of(p)`, `d` declared outside the loop, and
   the mode read into a local before the loop (it takes a1 and moves &obj->worldPos).
@@ -175,7 +175,7 @@ the reverse.
 Read from the `-dS -dl -dg -fsched-verbose-6` dumps (2026-11-10, w15):
 
 - **A TI_REGS pseudo takes a GPR unless it has a suggestion.** A Dot whose result only feeds
-  ToFloatFromGpr (asm "=j" out, "r" in) costs the same in GPRs and VU0 registers, so regclass
+  ToFpuFloat (asm "=j" out, "r" in) costs the same in GPRs and VU0 registers, so regclass
   gives it TI_REGS (`TI_REGS or none` in .lreg). local-alloc tries the suggested registers
   first: d's dot (r368), whose input rn dies in the asm, takes rn's vf1, and its qmfc2 is then
   the mtc1 asm's input reload (v0, reload's turn). offsetSq's dot (r393) has none (the offset
@@ -195,14 +195,14 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   GPR reload in the next reloading insn takes v1 (retail's offsetSq), and the one after wraps
   past a0 and vf3 to v0 (retail's roSq). So retail's offsetSq qmfc2 is a reload, its dot in a
   VU0 register at the conversion.
-- **Probe: the product made VU_REGS.** A test-only ToFloatFromGpr whose asm also takes the
+- **Probe: the product made VU_REGS.** A test-only ToFpuFloat whose asm also takes the
   product as a dummy `"j"` gives v1 at once (the rotation above), but the third reference ranks
   the dot first in local-alloc (vf1 for the product, vf3 for the 1.0: retail has them the
   other way round). Retail's product has two references and the VU0 class.
 - **The second difference is roSq's conversion.** sched2 issues the t store (`sqc2 vf7`) in the
   same cycle as roSq's qmfc2 when the qmfc2 is ToFloat's asm (no function unit); with the
   compiler's qmfc2 (a movti reload, unit vu0) the store waits a cycle and the mtc1 goes first,
-  retail's order. Every form with the compiler's qmfc2 for roSq (ToFloatFromGpr, the probe
+  retail's order. Every form with the compiler's qmfc2 for roSq (ToFpuFloat, the probe
   below) gives retail's order; with ToFloat it never changes, whatever offsetSq does. But then
   roSq's dot is TI_REGS in v0 and reload takes vf1 for the asm's output, where retail has vf5,
   the register local-alloc gives the dot as a VU0 pseudo (ToFloat's): vel and the cross then
@@ -217,9 +217,9 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   Not landed: no evidence the original wrote such a helper, and on func_00186230 the same probe
   adds a `por` (the reload copies the GPR instead of inheriting).
 - **Resolved (2026-11-10, w20).** Both products are VU_REGS when the conversion's operand adds
-  no class preference: ToFloatFromGpr's `"*r"` (matching/docs/toolchain/vu0-helpers.md, "A GPR operand
-  that leaves the class to the producer"). func_001BC978 is EXACT with ToFloatFromGpr for roSq
-  (and with every conversion as ToFloatFromGpr).
+  no class preference: ToFpuFloat's `"*r"` (matching/docs/toolchain/vu0-helpers.md, "A GPR operand
+  that leaves the class to the producer"). func_001BC978 is EXACT with ToFpuFloat for roSq
+  (and with every conversion as ToFpuFloat).
 
 
 ### A second spill register from a rematerialized constant (func_0014C858)

@@ -9,6 +9,7 @@
 #include "explosive.h"
 #include "switched_collider.h"
 #include "object_message.h"
+#include "mul_rotation.h"
 #include "vu0.h"
 #include "object_event.h"
 #include "attack_kind.h"
@@ -193,15 +194,15 @@ void RecordExplosiveAimSpotHits(Explosive* self)
             continue;
         }
         GetObjectWorldPosition(spot, &spotPos);
-        if (CollectBoundsSpans(&spotPos, &self->previousPos, &self->worldPos, spot->radius, 1, &span) == 0) {
+        if (CollectSphereSpans(&spotPos, &self->previousPos, &self->worldPos, spot->radius, 1, &span) == 0) {
             continue;
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, CONTACT_PAIR_FORCED, 0);
         ExplosiveAimSpotHit* entry = &self->aimSpotHits[self->aimSpotHitCount++];
         entry->object = owner;
-        u128 point = Vu0::Q(span.q[0]);
+        u128 point = Vu0::Q(span.point[0]);
         Vu0::Q(entry->point) = point;
-        u128 normal = Vu0::Q(span.q[2]);
+        u128 normal = Vu0::Q(span.normal[0]);
         Vu0::StoreX(entry->depth, Vu0::Dot(point, normal));
         Vu0::Q(entry->normal) = normal;
         if (self->aimSpotHitCount >= EXPLOSIVE_MAX_AIM_HITS) {
@@ -251,8 +252,8 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
         break;
     }
     case EXPLOSIVE_CONTACT_ANY:
-        if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->part, &span)) {
-            pos = span.q[0];
+        if (FindFirstColliderOnSegment(0, &self->previousPos, &self->worldPos, 1, &side->part, &span)) {
+            pos = span.point[0];
         }
         break;
     default:
@@ -273,7 +274,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
 // A strike sets it off.
 s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
 {
-    s32 handled = HandleObjectEvent(self, ev);
+    s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
         Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitZVector));
@@ -281,19 +282,6 @@ s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
         StartExplosiveCountdown(self, 0.0f);
     }
     return handled;
-}
-
-static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& matrix)
-{
-    const u128* rows = (const u128*)&matrix;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    Mat3 pose;
-    Vu0::Q(pose.r[0]) = Vu0::Q(row0) = Vu0::Rotate(turn, rows[0]);
-    Vu0::Q(pose.r[1]) = Vu0::Q(row1) = Vu0::Rotate(turn, rows[1]);
-    Vu0::Q(row2) = Vu0::Q(pose.r[2]) = Vu0::RotateXyz(turn, rows[2]);
-    self->hitRot = pose;
 }
 
 // Keeps where and how it was when it was first hit, for the blast to start from.
@@ -316,7 +304,7 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
     switch (self->poseMode) {
     case EXPLOSIVE_POSE_FACE_HIT: {
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
-        MulPoseRows(self, turn, self->worldRot);
+        MulRotationInto(&self->hitRot, turn, self->worldRot);
         LinkRecord* rec = self->linkRecord;
         PlacedObject* frame = (rec && (rec->flags & LINK_FOLLOW_ROTATION) != 0) ? rec->followed : self->parent;
         TransformRotationBetweenFrames(NULL, frame, &self->hitRot, &self->hitRot);
@@ -350,7 +338,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     away.z = 0.0f;
     Vec4* awayPtr = &away;
     Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, &other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER)) {
@@ -367,7 +355,7 @@ void DetonateExplosive(Explosive* self)
     Collider* player = GetActiveControllable();
     PushBackMemoryMark();
     if (self->contactBlast != 0) {
-        CollectContactingParts(self, &count, (void***)&list);
+        CollectContactingParts(self, &count, &list);
         if (self->hitter) {
             s32 i;
             for (i = 0; i < count; i++) {
@@ -403,7 +391,7 @@ void DetonateExplosive(Explosive* self)
         }
         if (self->contactBlast == 0 && collider->tree.nodes) {
             MeshHitEntry hit;
-            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit)) {
+            if (!CollectSphereMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit)) {
                 continue;
             }
         }
@@ -428,8 +416,8 @@ void DetonateExplosive(Explosive* self)
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
-            f32 gap = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
+            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 gap = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
             f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));

@@ -956,7 +956,7 @@ void DrawBinocucomLabels(BinocucomScreen* self, GifWriter* gs)
         const ValueRange* unitRange = &g_unitRange;
         ProjectPointToCamera(g_camera, &position, &projected);
         u128 fromCenter = Vu0::Q(projected);
-        f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter, fromCenter)));
+        f32 distance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(fromCenter, fromCenter)));
         f32 alpha = unitRange->Limit(alphaCurve->Eval(distance));
         if (label != focused) {
             alpha *= g_binocucomLabelUnfocusedAlpha;
@@ -1194,14 +1194,14 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         u128 ones = Vu0::Ones();
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(candidate->position), Vu0::Q(camera->position));
         u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]),
-                                      Vu0::Q(offset), ones, Vu0::ScalarAt(candidate->radius)) ^ CAMERA_ALL_PLANES_INSIDE;
+                                      Vu0::Q(offset), ones, Vu0::LoadScalar(candidate->radius)) ^ CAMERA_ALL_PLANES_INSIDE;
         s32 inView = outside == 0;
         // One off screen lights the arrow of its side: its heading and elevation from the camera's
         // pass the view's edge there.
         if (wanted && !inView) {
             f32 heading = ArctangentOfRatio(offset.y, offset.x);
             u128 flat = Vu0::Q(offset);
-            f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
+            f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
             heading = WrapAngle(heading - g_camera->targetController.yaw);
             f32 elevation = WrapAngle(worldElevation - g_camera->targetController.pitch);
             if (g_camera->fieldOfView * (g_camera->aspectRatio * 0.45f) < heading) {

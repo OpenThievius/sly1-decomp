@@ -205,7 +205,7 @@ declared once at function scope and assigned in every loop (`RingEntry* e;` ... 
   it (`addu a1,s2,s1`, s1 the pointer's last value), which only `e[n]` reproduced.
 
 Also from this function: a member read as the weight of a long-lived pointer's last loop
-(`Vec::ScalarAtValue(params->rows[r].lift)` against `Vec::ScalarAt`) changes the pointer's life
+(`Vec::LoadScalar(params->rows[r].lift)` against `Vec::LoadScalar`) changes the pointer's life
 in insns, and with it global-alloc's ranking of the parameters (`floor_log2(refs) * refs / life`):
 params at 4*17/438 = 0.155 against nOffsets at 2*5/68 = 0.147 took s8 from it.
 
@@ -215,14 +215,14 @@ func_0017E3C8 (src/game/player_air.cpp) went from 92.5% to EXACT on one change, 
 weight passed to its helper by value instead of by reference (2026-11-09). Its loop body
 ends `p = from + tmp * -D_00264020 + unitZ * D_00264024` (MulAddX2); retail loads the second
 weight `lui v1; lw v1, %lo(D_00264024)(v1); qmtc2 v1, vf5`, and gives `from` and the result
-vf2 and the first weight vf3. With `Vu0::ScalarAt(D_00264024)` ours swapped vf2 and vf3 and
+vf2 and the first weight vf3. With `Vu0::LoadScalar(D_00264024)` ours swapped vf2 and vf3 and
 built the address in a0, and the a0 carried on to `*outEnd`'s reload after the call.
 
 - **loop.c counts notes in a lifetime.** A movable's lifetime is the luid distance from its
-  set to its last use, and loop.c gives every insn a luid, notes included. ScalarAt takes
+  set to its last use, and loop.c gives every insn a luid, notes included. LoadScalar takes
   `const f32&`: the inliner computes the argument, the address (`high` and `lo_sum` into a
-  pseudo), at the call, and the inline bodies' NOTE_INSN_BLOCK_BEG/END notes (ScalarAt's,
-  its Slot's scope, FromFloatAt's) follow before the asm that uses it: `regno 227 (life 9),
+  pseudo), at the call, and the inline bodies' NOTE_INSN_BLOCK_BEG/END notes (LoadScalar's,
+  its Slot's scope, LoadX's) follow before the asm that uses it: `regno 227 (life 9),
   move-insn savings 1 moved` (80 x 1 x 9 >= the loop's 135 insns). The hoisted `high` lives
   through the loop and calls, global-alloc spills it, and reload rebuilds it at the asm. Its
   memory operand then needs two reload registers ("Spilling for insn 528: reg 3, reg 4"),
@@ -236,8 +236,8 @@ built the address in a0, and the a0 carried on to `*outEnd`'s reload after the c
   register, and the round robin goes on as retail's. The load in the block also moves
   sched1's order, so the combined `from` and result quantity outranks the first weight in
   local-alloc (vf2 to `from` and the result, vf3 to the weight), as retail has it.
-- **The helpers.** include/vu0.h's `FromFloatAtCall`, `ScalarAtCall` and
-  `Vec::ScalarAtCall` take the float by value with FromFloatAt's `"rV"`. Changing ScalarAt
+- **The helpers.** include/vu0.h's `FromFloatAtCall`, `LoadScalar` and
+  `Vec::LoadScalar` take the float by value with LoadX's `"rV"`. Changing LoadScalar
   itself to by value breaks other matched functions (func_001DDE90's spill slots move), so
   both forms stay: the reference where retail's address was formed before the helper's body
   (outside a loop, or hoisted as retail's are), the value where retail's `lui` sits just
@@ -328,7 +328,7 @@ differed (37.4%).
   pass so that the life-1 invariants (`self + 92`, a `%hi`) wait for the second pass, while
   PRE's long-lived copies (`self + 228`, `&rot`) move in the first. `Vu0::Distance` (Vec values)
   for the inner loop's distance brings the outer loop from 72 to 80 insns, which does it;
-  the u128 `ToFloatFromGpr(Length(Sub(..)))` does not.
+  the u128 `ToFpuFloat(Length(Sub(..)))` does not.
 - Two other differences: the second loop written `for (; i < n; i++) { m = found[i]; ... }`
   (loop.c's reduced giv: `addu s2,v0,s3`, index first) rather than a walking pointer, and
   `radius` declared before `step` (retail loads 1/(2pi) before 2pi).
@@ -533,7 +533,7 @@ local-alloc.c's update_equiv_regs):
   arms' `vsub` and store were merged by cross-jumping. One `Set(dir, Sub(a, b))` after the
   join, with `a` and `b` chosen in the arms, is forwarded by CSE (no reload, 4 bytes short);
   `Set(dir, Sub(..))` written in each arm leaves the join's read to memory. The remaining
-  `lwc1` order in the pitch arm was the conversion: ToFloatFromGpr for the distance.
+  `lwc1` order in the pitch arm was the conversion: ToFpuFloat for the distance.
 
 ### One address, two adds: which forms CSE merges (func_001C3C98, unsolved)
 
@@ -1025,11 +1025,11 @@ func_001D36F0 (2026-11-10, src/game/player_blend.cpp):
 - **Spot it.** A constant loaded once before a loop and copied (`mov.s`) into a saved register
   the loop's calls read: the constant was a local of the loop body. Compare func_0016BEA0
   above, where an inline's parameter keeps the copy from forming.
-- **Also in this function.** Vu0::ScalarAt returned `Q((s128)r)`, a reference, which left the
+- **Also in this function.** Vu0::LoadScalar returned `Q((s128)r)`, a reference, which left the
   weight slot's address in a pseudo, as Vu0::Scalar's did (func_0017BCD0 above): the division's
   slot (32(sp)) is reused by the block-scope `Vec4 a20` declared after it, and CSE then read
   `&a20` through that pseudo, which loop.c hoisted into a saved register (s6) for the whole loop.
-  ScalarAt now ends `return *(u128*)&(s128)r;`, the same slot and store; every matched function
+  LoadScalar now ends `return *(u128*)&(s128)r;`, the same slot and store; every matched function
   builds the same (full US and PAL builds MATCH). The two Vec4 results read last (a20, a30)
   are declared in the body before their calls, where the slot order shows them (the division's
   slot shared with a20, the 0.5's slot after a30, `&blend` last); the second loop has its own
@@ -1264,7 +1264,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
   pointer: declared so, sched1 orders `mov.s $f12` before `move s6, v0` as retail.
 - **A float in memory into a 128-bit GPR.** Retail loads the float operand's word with lw straight
   into the GPR it passes (`lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)`); ScalarInGpr's
-  operand would be lwc1 then mfc1. Vu0::ScalarInGprAt is that lw, as FromFloatAt is to FromFloat.
+  operand would be lwc1 then mfc1. Vu0::ScalarInGprAt is that lw, as LoadX is to FromFloat.
   It has one site: a scan of every `lw` in retail whose register then reaches a `por` argument
   move, `qmtc2`, `sq` or a 128-bit MMI operand found only this function's 0x112F90 (the other
   hits are false, the register redefined by a call or across a branch), and of ScaleMatrix's

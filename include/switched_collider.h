@@ -99,7 +99,7 @@ struct Barrel; // barrel.h
 struct Vault;            // below
 struct Turret; // below
 
-// FindNearestSpanObject's flags (collider_span.cpp).
+// FindFirstColliderOnSegment's flags (collider_span.cpp).
 enum NearestSpanFlag {
     NEAREST_SPAN_LEAVING = 0x1,     // a segment that starts inside a collider counts where it leaves
 };

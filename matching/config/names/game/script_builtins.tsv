@@ -75,7 +75,7 @@ func_001161F8	GetScriptDistanceSquared	built-in: GetScriptDistance without the s
 func_001162D0	NormalizeScriptVector	built-in: divides the vector argument by its length into a new vector payload, unless the length is below 0.0001
 func_00116400	ProjectScriptVector	built-in: the second vector scaled by its dot product with the first (vmul, vmulx), in a new vector payload
 func_00116490	RemoveScriptVectorComponent	built-in: the first vector minus its component along the second (the second scaled by their dot product), in a new vector payload
-func_00116520	GetScriptBallisticVelocity	built-in: ComputeBallisticLaunchVelocity from its first two arguments (object and target point) at the launch angle of the third, with the optional fourth, returned as a vector
+func_00116520	GetScriptBallisticVelocity	built-in: ComputeLaunchVelocityForPitch from its first two arguments (object and target point) at the launch angle of the third, with the optional fourth, returned as a vector
 func_00116600	GetScriptAngleAndAxis	built-in: returns a two-item list of the angle between its two vector arguments and their unit axis, from ComputeAngleBetweenVectors
 func_001166C0	TransposeScriptMatrix	built-in: allocates a matrix payload, fills it with CopyTransposedMatrix of the argument and returns it
 func_00116740	InvertScriptMatrix	built-in: allocates a matrix payload, fills it with InvertMatrix4x4 of the argument and returns it
@@ -119,7 +119,7 @@ func_00117ED0	GetScriptCamera	built-in: returns g_camera (the class 0x6D object)
 func_00117F28	FindScriptObjectsOfClass	built-in 110: GatherObjectsOfClass (which tests IsObjectOfKind) for the class args[0].i, under the object args[1] or in the whole world, up to 0x100 objects, returned as a list; the levels pass class ids such as 25 and 123
 func_00117FE0	FindScriptObjectsInBox	built-in 111: the box between the component-wise minimum and maximum of its two vector arguments, the colliders GatherCollidersInBox finds in it on g_currentWorld, returned as a list
 func_001180C0	FindScriptObjectsInSphere	built-in 112: the colliders within the radius args[1] of the point args[0] (GatherCollidersInSphere, inside a back-memory mark), returned as a list
-func_00118198	SearchScriptObjectHits	walks the list args[0], tests each object against the segment args[1] to args[2] with FindNearestSpanObject and, for index 0x71, collects every hit as (object, entry point, exit point), otherwise returns the first hit as (object, exit point)
+func_00118198	SearchScriptObjectHits	walks the list args[0], tests each object against the segment args[1] to args[2] with FindFirstColliderOnSegment and, for index 0x71, collects every hit as (object, entry point, exit point), otherwise returns the first hit as (object, exit point)
 func_001183B8	CollectScriptObjectHits	built-in 113: SearchScriptObjectHits with its own index 0x71 (every hit)
 func_00118458	FindScriptFirstObjectHit	built-in 114: SearchScriptObjectHits with its own index 0x72 (the first hit only)
 func_001184F8	TransformScriptPointBetweenFrames	built-in: calls TransformPointBetweenFrames (the position frame conversion ReparentObjectKeepingTransform uses) into a vector payload

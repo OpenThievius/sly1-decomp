@@ -6,7 +6,7 @@
 
 #include "common.h"
 #include <minimum_fn.h>
-#include <vu0.h>
+#include <u128.h>
 
 struct Mat3;
 struct RampProfile;
@@ -20,32 +20,32 @@ f32 ClampToMagnitude(f32 value, f32 limit);
 f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity);
 f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity);
 f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity);
-f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* out);
-u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfileHead* ramp, Vec4* vel);
-void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfileHead* ramp, f32 dt, Mat3* outRot, Vec4* outSpin);
+f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity);
+u128 ApproachPointWithRamp(u128 point, u128 target, f32 dt, RampProfileHead* ramp, Vec4* outVelocity);
+void ApproachRotationWithRamp(Mat3* rotation, const Mat3* target, RampProfileHead* ramp, f32 dt, Mat3* outRotation, Vec4* outSpin);
 s32 RandomIntInRange(s32 lo, s32 hi);
 f32 RandomFloatInRange(f32 lo, f32 hi);
 f32 RandomGaussian(f32 mean, f32 deviation, f32 limit);
 s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-void RemapQuadraticParameter(Vec3* in, f32 scale, f32 shift, Vec3* out);
-void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut);
+void RemapQuadraticParameter(Vec3* curve, f32 scale, f32 shift, Vec3* out);
+void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine);
 double TruncateDouble(double x);
 f32 TruncateFloat(f32 x);
 f32 WrapModulo(f32 x, f32 y);
 void FitQuadraticCurve(f32* coeffs, f32 value0, f32 value1, f32 at, f32 valueAt);
-s32 IsInsideRange(ValueRange* span, f32 x);
-s32 IsInsideAnyRange(s32 count, ValueRange* spans, f32 x);
-f32 ClampToRange(ValueRange* span, f32 x);
+s32 IsInsideRange(ValueRange* range, f32 x);
+s32 IsInsideAnyRange(s32 count, ValueRange* ranges, f32 x);
+f32 ClampToRange(ValueRange* range, f32 x);
 s32 CompareFloats(f32* a, f32* b);
-void IgnoreStackLocal(Vec4* local);
+void DebugCheckVector(Vec4* v);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 #include <placed_object.h>
 #include <value_range.h>
 
-extern Vec4 g_zeroQuad;
-extern Vec4 g_unitXQuad;
+extern Vec4 g_zeroCurve;
+extern Vec4 g_constantOneCurve;
 extern ValueRange g_unitRange;
 extern ValueRange g_signedUnitRange;
 

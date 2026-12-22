@@ -5,7 +5,7 @@
 #define FUNCTIONS_SCRIPT_BUILTINS_H
 
 #include "common.h"
-#include <vu0.h>
+#include <u128.h>
 
 struct ScriptScope;
 struct ScriptValue;

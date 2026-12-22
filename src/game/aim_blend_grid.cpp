@@ -316,7 +316,7 @@ AimGridCell* FindAimGridCellAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4
     }
     for (;;) {
         MeshFace* plane = node->face;
-        f32 d = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
+        f32 d = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
         if (d < -AIM_PLANE_EPSILON) {
             if (!node->behind) {
                 return self->leaves[node - self->nodes].behindCell;

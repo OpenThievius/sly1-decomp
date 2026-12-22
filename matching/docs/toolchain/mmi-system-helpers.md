@@ -8,7 +8,7 @@ shared helpers.
 - **The game's MMI needs no header of its own.** Its 19 functions use pextlw, pcpyld, pextuw
   and prot3w only in the GPR forms include/vu0.h already has: FromFloats (mfc1 x3, pextlw,
   pcpyld) for a vector built of three floats, Splat (pextlw twice) for one float in all four
-  fields, and ToFloatFromGpr, ToFloatY (prot3w), ToFloatZ (pextuw with $zero) for a vector's lanes
+  fields, and ToFpuFloat, ToFloatY (prot3w), ToFloatZ (pextuw with $zero) for a vector's lanes
   in a GPR. No include/mmi.h: none of pmaxw, pminw, por, qfsrv, mfsa, plzcw or a multu read
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
   ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,

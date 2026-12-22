@@ -398,7 +398,7 @@ void RemoveCameraTrackedObject(Camera* self, PlacedObject* object)
 // Collider filter: what may stand between the camera and what it tracks.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeGroups;
+    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE || collider->nodeFadeGroups;
 }
 
 // Fades the model parts that stand between the camera and the objects it tracks.
@@ -426,19 +426,19 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(object->flags & PLACED_FLAG_IN_ACTIVE_LISTS)) {
                 continue;
             }
-            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeGroups, ARRAY_COUNT(spans), spans);
+            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeFadeGroups, ARRAY_COUNT(spans), spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
                 if (span->group < 0) {
                     continue;
                 }
                 // The group runs up to the next entry that starts one
-                for (s32 g = span->group; g < collider->groupCount; g++) {
-                    CollisionRefPair* entry = &collider->groups[g];
-                    if (entry->a >= 0 && g != span->group) {
+                for (s32 g = span->group; g < collider->fadePartCount; g++) {
+                    FadeGroupPart* entry = &collider->fadeParts[g];
+                    if (entry->group >= 0 && g != span->group) {
                         break;
                     }
-                    collider->model.partStates[entry->b].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+                    collider->model.partStates[entry->part].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
                 }
             }
         }
@@ -617,7 +617,7 @@ void UpdateCameraMatrices(Camera* self)
         Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(shake));
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(g_cameraShakeRotation), Vu0::Scalar(shake));
         BuildRotationFromVector(&dir, &rotation);
-        MulRotationRowsX(&rotation, self->rotationMatrix, rotation);
+        rotation = MulRotation(self->rotationMatrix, rotation);
         Vec4 corner;
         Vec4 tilt;
         Mat4A proj;
@@ -705,7 +705,7 @@ void ComputeOrbitVelocity(const Vec4* focus, const Vec4* eye, Vec4* velocity, f3
     Vec4 v;
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*eye), Vu0::Q(*focus));
     BuildBasisFromX(&d, &m);
-    f32 len = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(d)));
+    f32 len = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(d)));
     Vu0::Q(v) = Vu0::FromFloats(distanceRate, len * headingRate, len * pitchRate);
     Vu0::Q(*velocity) = Vu0::RotateXyz(m, Vu0::Q(v));
 }
@@ -922,7 +922,7 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraContro
 s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance)
 {
     f32 scale = self->zoomedDistanceScale;
-    f32 dist2 = Vu0::ToFloat(Vu0::SelfDot(offset));
+    f32 dist2 = Vu0::ToFloat(Vu0::Dot(offset, offset));
     f32 far = distance * scale + radius;
     f32 far2 = far * far;
     if (far2 < dist2) {
@@ -1128,7 +1128,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->cameraTree.nodes) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, ARRAY_COUNT(hits) - total, &hits[total]);
+            total += CollectSphereMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, ARRAY_COUNT(hits) - total, &hits[total]);
         }
     }
     if (total == 0) {
@@ -1187,14 +1187,14 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
     s32 colliderCount;
     Collider** colliders;
     GameClock* clock = &g_gameClock;
-    Vu0::Set(velocity, Vu0::DivX(Vu0::Sub(Vu0::Q(*dest), Vu0::Q(*origin)), Vu0::ScalarAt(clock->step)));
+    Vu0::Set(velocity, Vu0::DivX(Vu0::Sub(Vu0::Q(*dest), Vu0::Q(*origin)), Vu0::LoadScalar(clock->step)));
     Vu0::Set(boxMin, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMin)));
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasCameraTree, NULL, &colliderCount, &colliders);
     ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius,
-                              Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin, &velocity, &push);
-    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::ScalarAt(clock->step));
+                              Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin, &velocity, &push);
+    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::LoadScalar(clock->step));
     PopBackMemoryMark();
 }
 

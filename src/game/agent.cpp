@@ -14,6 +14,7 @@
 #include "game_progress.h"
 #include "shapes.h"
 #include "vu0.h"
+#include "mul_rotation.h"
 #include "object_message.h"
 #include "switched_collider.h"
 #include "active_set_solver.h"
@@ -303,7 +304,7 @@ void StepAgent(Agent* self, f32 dt)
         Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Vec::Of(motion), Vu0::Vec::Of(self->headingVelocity)), Vu0::Vec::Scalar(dt)).q;
         Vu0::Q(force) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(force));
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
     } else if (self->flies != 0) {
         // It flies the slower, the more it has to turn and, while it chases, as its curve of the
         // distance to the goal has it
@@ -324,7 +325,7 @@ void StepAgent(Agent* self, f32 dt)
         CopyBytes(&backward, &scaledRot, sizeof(Mat3));
         Vu0::Q(steerVelocity) = Vu0::Rotate(backward, Vu0::Q(self->headingVelocity));
         SteerColliderTowardPosition(self, NULL, NULL, &steerVelocity, self->velocitySpring->gains, dt);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
     } else if (g_gameClock.time < self->leapLandTime) {
         // On a leap it is held to a curve that ends at the landing point
         Vec4 curvePos;
@@ -336,7 +337,7 @@ void StepAgent(Agent* self, f32 dt)
         Vu0::Q(force) = Vu0::DivX(Vu0::Sub(Vu0::Q(curveVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         ClampVectorLength(&force, &force, 20000.0f);
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnRamp);
     } else if (self->state == AGENT_STATE_HURT && self->hurtSteers != 0) {
         // It turns back toward its heading, the harder the further the clip has played
         Vec4 spinGains;
@@ -423,22 +424,6 @@ void SteerAgentAlongPatrolClip(Agent* self)
     SetAgentFacingAngles(self, heading, pitch);
 }
 
-// Sets the agent's heading matrix to b turned by a.
-static inline void SetAgentHeadingMatrix(Agent* self, const Mat3& a, const Mat3& b)
-{
-    Mat3 product;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    Vu0::Q(row0) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
-    product.r[0] = row0;
-    Vu0::Q(row1) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
-    product.r[1] = row1;
-    Vu0::Q(row2) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
-    product.r[2] = row2;
-    self->headingMatrix = product;
-}
-
 void UpdateAgent(Agent* self, f32 dt)
 {
     UpdateCharacter(self, dt);
@@ -502,7 +487,7 @@ void UpdateAgent(Agent* self, f32 dt)
         BodyContact* floor = FindColliderFloorContact(self, 0, &floorSide);
         if (floor) {
             Vec4 sideSignCopy;
-            u128 sideSign = Vu0::FromFloatAt(g_contactSideSigns[floorSide]);
+            u128 sideSign = Vu0::LoadX(g_contactSideSigns[floorSide]);
             Vu0::Q(up) = Vu0::MulX(Vu0::Q(floor->normal), sideSign);
             Vu0::Q(sideSignCopy) = sideSign;
         } else {
@@ -510,7 +495,7 @@ void UpdateAgent(Agent* self, f32 dt)
         }
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingTurn);
         BuildShortestArcRotation(&g_unitZVector, &up, &floorTilt);
-        SetAgentHeadingMatrix(self, floorTilt, headingTurn);
+        self->headingMatrix = MulRotation(floorTilt, headingTurn);
     }
     ResetRootRestFrames(self);
     self->usesStartPhase = 0;
@@ -771,7 +756,7 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
         if ((candidate->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
             return 0;
         }
-        if (candidate->pushFactor == 0.0f) {
+        if (candidate->buoyancyFactor == 0.0f) {
             return 0;
         }
     }
@@ -805,7 +790,7 @@ void BuildAgentPath(Agent* self)
         Vu0::Q(self->pathPoints[0]) = start;
         f32 leapLength = fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
-        f32 goalDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
+        f32 goalDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
         Vec4 leapEnd;
         if (leapLength < goalDistance) {
             f32 fraction = leapLength / goalDistance;
@@ -838,12 +823,12 @@ void BuildAgentPath(Agent* self)
         Vu0::Set(probeBelow, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(-500.0f)));
         Vu0::Set(probeAbove, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(500.0f)));
         GatherCollidersInBox(self->world, self, &probeBelow, &probeAbove, IsAgentLandingSurface, self, &foundCount, &found);
-        if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, &probeAbove, &probeBelow, foundCount, found, &span)) {
+        if (FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &probeAbove, &probeBelow, foundCount, found, &span)) {
             f32 footHeight = -self->mesh.verts[self->probeIndex].z - 1.0f;
             if (self->contactsDisabled != 0) {
                 footHeight += self->probeDepth;
             }
-            Vu0::Q(landing) = Vu0::MulAddX(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector), Vu0::Scalar(footHeight));
+            Vu0::Q(landing) = Vu0::MulAddX(Vu0::Q(span.point[0]), Vu0::Q(g_unitZVector), Vu0::Scalar(footHeight));
         }
         PopBackMemoryMark();
         self->pathPoints[1] = landing;
@@ -900,7 +885,7 @@ void FaceAgentAlongPath(Agent* self)
         pitch = 0.0f;
     } else {
         u128 toGoal = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos));
-        f32 goalDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
+        f32 goalDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
         f32 height = self->snappedGoal.z - self->worldPos.z;
         switch (self->state) {
         case AGENT_STATE_GO_TO_SEARCH:
@@ -1313,7 +1298,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     if (self->projectilePool && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source)) {
         return 1;
     }
-    s32 handled = HandleObjectEvent(self, ev);
+    s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled == 0 || (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) == 0) {
         return handled;
     }
@@ -1337,12 +1322,12 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     // The effects go off at the height of the hit, away from the attacker
     if (self->memberGroup) {
         msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-        msg.vb = self->worldPos;
-        msg.vb.z = ev->pos.z;
+        msg.point = self->worldPos;
+        msg.point.z = ev->pos.z;
         if (ev->source && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
+            Vu0::Q(msg.direction) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
         } else {
-            Vu0::Set(msg.va, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.direction, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
         }
         self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
     }
@@ -1425,7 +1410,7 @@ void LeapAgentToPathPoint(Agent* self)
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(toTarget), Vu0::Scalar(1.0f / time), Vu0::Q(self->gravity), Vu0::Scalar(time * -0.5f));
     self->descriptor()->setVelocity(self, &vel);
     self->leapLandTime = g_gameClock.time + time;
-    f32 speed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     self->leapEndPoint = target;
     u128 endVelocity = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));
     Vu0::Q(self->leapEndVelocity) = endVelocity;
@@ -1920,7 +1905,7 @@ void PickAgentAssignedTarget(Agent* self)
     vel = self->velocity;
     vel.z = 0.0f;
     Vu0::Vec leadTime;
-    leadTime.q = Vu0::FromFloatAt(g_agentLeadTime);
+    leadTime.q = Vu0::LoadX(g_agentLeadTime);
     Vu0::Q(leadSplat) = leadTime.q;
     Vu0::Q(here) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(vel), Vu0::Q(leadSplat));
     for (s32 i = 0; i < n; i++) {
@@ -2024,10 +2009,10 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
         if (IsObjectAttached(attackPart->part)) {
             if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
                 Collider* part = attackPart->part;
-                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count, part->tree.nodes,
+                AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count, part->tree.nodes,
                                 NULL, &self->attackContacts);
             } else if (faces) {
-                CreateMeshPairContacts(attackPart->part, other, faceCount, faces, tree, &self->attackContacts);
+                AddMeshMeshContacts(attackPart->part, other, faceCount, faces, tree, &self->attackContacts);
             }
         }
     }

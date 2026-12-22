@@ -173,13 +173,13 @@ so the load takes $t1 and n $t2; retail has them the other way round. What was m
 ### Three spilled array addresses and a dot helper's copies (func_00186BA8)
 
 The contacts between two colliders' edge hits (2026-11-09) spill three frame addresses PRE
-hoists out of the GroupEdgesByKey loop, `&groupCounts` (sp+28688), `&keys` (sp+28704) and
+hoists out of the GroupEdgeSpansByVertex loop, `&groupCounts` (sp+28688), `&keys` (sp+28704) and
 `&groups` (sp+29216); retail's slots hold them in the order groupCounts, groups, keys. By
 (13259 + C) mod T that order needs T = 103, 105, 129, 131, 171 to 175, 257, 261 or 263 (none
 from 201 to 255), and the near miss had 463 insns (T = 233), the path loop's operands named
 479 (T = 241). Three extra calls at the end (511 insns, T = 257) gave retail's slots before
 any source did. What landed is the uniform Vec form of every dot product: a file-local
-`DotFloat(Vu0::Vec a, Vu0::Vec b)` (and its ToFloatFromGpr twin for the last contact, whose
+`DotFloat(Vu0::Vec a, Vu0::Vec b)` (and its ToFpuFloat twin for the last contact, whose
 conversion retail schedules as the compiler's own) costs 4 insns a call over
 `ToFloat(Dot(Vec::Of(x), Vec::Of(y)))` (two movti parameter copies), and the edge test's
 differences named as Vec locals 2 each: 511 insns, T = 257, and the build matches. A float dot
@@ -424,7 +424,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
   `Limit` (a local result `r` set in each arm, then `return r`) gives the copy when the target
   is a variable that lives past the block: the blend weight reused for the speed scale (`t =
   g_unitRange.Limit(EvalCurve3(D_00263770, k))`), which makes cse keep t as the class's head.
-  The last five instructions then fell to `ToFloatFromGpr` for the ground speed (the other
+  The last five instructions then fell to `ToFpuFloat` for the ground speed (the other
   conversion first, as the brief's sched2 lever says).
 
 ### A named frame address is an expression; an argument register's is not (func_0016BEA0)
@@ -621,12 +621,12 @@ pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (20
 SolveHookSwingImpulse matched from a size difference (932 against 904 bytes) with `-dF -dG -dL
 -dl -dg` dumps (2026-11-10). What each difference came from:
 
-- **The size.** Each weight of the two sums read with `ScalarAt` (its "rV" memory operand) was
-  its own qmtc2; with `ScalarAtValue` the second use of each weight is CSE's copy, one qmtc2 and
+- **The size.** Each weight of the two sums read with `LoadScalar` (its "rV" memory operand) was
+  its own qmtc2; with `LoadScalar` the second use of each weight is CSE's copy, one qmtc2 and
   two slot stores, as retail. And retail's row address (`li s0,96; mtlo; madd`) is loop.c's giv
   left alone: in the second loop pass the constant 96 moves (80 x 1 x 1 >= the loop's insns)
   when the inner loop has 80 insns or fewer, and the multiply is then reduced. Naming the mass
-  weight (`Vu0::Vec mass = ...ScalarAtValue(...)`) and the arm's operands keeps it at 81 or more.
+  weight (`Vu0::Vec mass = ...LoadScalar(...)`) and the arm's operands keeps it at 81 or more.
 
 - **The table size, solved from the slots.** PRE's reaching registers for the addresses of eight
   locals (cross, scaled, rows, vel, m, factor, rhs, sol) are all spilled; reload gives them stack
@@ -868,7 +868,7 @@ emulation of pre_lcm over the `-dG` dump (matching/build/swarm/w15-17E088/lcm.py
 
 ### A weight's slot store before a load keeps PRE off that load (func_00187260)
 
-CollectMeshHits loads `rel` (a Vec4 on the frame) for the squared distance and again, after a
+CollectSphereMeshHits loads `rel` (a Vec4 on the frame) for the squared distance and again, after a
 search loop, for the normal `MulX(Vec::Of(rel), Vec::Scalar(1.0f / len))`. PRE deleted the
 second load (`PRE: redundant insn 1977 (expression 122) ... reaching reg is 802`) and kept the
 value in a VU0 register across the loop (a `vmove` in a delay slot); retail loads it again

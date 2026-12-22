@@ -171,7 +171,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             // Sly's body follows it part of the way
             u128 restOffset = Vu0::Q(self->riderOffset);
             u128 turnedOffset = Vu0::RotateXyz(rot, restOffset);
-            Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::ScalarAt(g_turretVanAimShare));
+            Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::LoadScalar(g_turretVanAimShare));
             Mat3 turn;
             Vec4 axis;
             TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderAttachment->pos);
@@ -236,7 +236,9 @@ void RecomputeTurretVan(TurretVan* self)
         }
         MultiplyTransposedByMatrix3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
-        MulRotationSetRows(&frameRot, restRot, frameRot);
+        Mat3 turned;
+        MulRotationThenSet(&turned, restRot, frameRot);
+        frameRot = turned;
         self->pathFrameObject->descriptor()->setPosition(self->pathFrameObject, &pos);
         self->pathFrameObject->descriptor()->setRotation(self->pathFrameObject, &frameRot);
     }
@@ -317,7 +319,7 @@ void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
     Vec4 velocity;
 
     TransformPointBetweenFrames(van, NULL, &g_turretVanThrowPoint, &landingPoint);
-    ComputeColliderJumpVelocity(player, (f32*)&landingPoint, (f32*)&velocity, g_turretVanThrowApexHeight);
+    ComputeColliderJumpVelocity(player, &landingPoint, &velocity, g_turretVanThrowApexHeight);
     player->descriptor()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
     player->heading = WrapAngle(flightHeading + PI);

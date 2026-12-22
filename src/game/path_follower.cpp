@@ -249,14 +249,14 @@ void StepVehicle(Vehicle* self, f32 dt)
         ComputeObjectMotionInFrame(self, NULL, &wheel->contactPoint, &motion, NULL, NULL, NULL);
         u128 axis = Vu0::Q(wheel->contactNormal);
         u128 side = Vu0::Sub(Vu0::Q(motion), Vu0::MulX(axis, Vu0::Dot(Vu0::Q(motion), axis)));
-        f32 slip = Vu0::ToFloatFromGpr(Vu0::Length(side));
+        f32 slip = Vu0::ToFpuFloat(Vu0::Length(side));
         wheel->skidParticlesOwed += g_wheelSlipRange.Clamp(g_wheelSlipCurve.Eval(slip)) * dt;
         // How far the strut is pressed in, 0 to 1
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir))) / strutLength;
         f32 compression = ClampBetween(compressionRaw, 0.0f, 1.0f);
-        f32 push = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->groundVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
+        f32 push = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->groundVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
                        * (g_suspensionDampingCurve.c[0] + compression * (g_suspensionDampingCurve.c[1] + compression * g_suspensionDampingCurve.c[2])) * g_suspensionDampingGain
-                 + Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
+                 + Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
                        * (g_suspensionSpringCurve.c[0] + compression * (g_suspensionSpringCurve.c[1] + compression * g_suspensionSpringCurve.c[2])) * g_suspensionSpringGain;
         if (push < 0.0f) {
             continue;
@@ -318,7 +318,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     f32 speedScale = MinF(g_nitroSpeedRange.hi, boostedPace) / self->pace;
     Vec4 heading;
     ComputePolarOffset(&heading, self->targetHeading, 1.0f, 0.0f);
-    f32 alignFactor = g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(heading), Vu0::Q(self->rot.r[0])))));
+    f32 alignFactor = g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(heading), Vu0::Q(self->rot.r[0])))));
     Vec4 wantedVelocity;
     Mat3 turnThisFrame;
     BuildAxisAngleMatrix(&g_unitZVector, (localSpin.z + localTorque.z * (dt * 0.5f)) * dt, &turnThisFrame);
@@ -361,7 +361,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     }
     // The force acts below the center of mass, so it pitches the body
     Vec4 leverTorque;
-    Vu0::Q(leverTorque) = Vu0::Cross(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_forceLeverDrop)), Vu0::MulX(Vu0::Q(worldAccel), Vu0::ScalarAt(self->mass)));
+    Vu0::Q(leverTorque) = Vu0::Cross(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalarRef(g_forceLeverDrop)), Vu0::MulX(Vu0::Q(worldAccel), Vu0::LoadScalarRef(self->mass)));
     ApplyColliderInverseInertia(self, &leverTorque, &worldTorque);
     AddColliderTorque(self, &worldTorque);
 }
@@ -492,10 +492,10 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     }
     u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
     Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
-    Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.lo));
-    Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::ScalarAt(g_lateralOffsetRange.hi));
+    Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_lateralOffsetRange.lo));
+    Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_lateralOffsetRange.hi));
     FindPathCurvePointNearestSegment(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL, &self->racingLineTime, NULL, self->racingLineTime);
-    f32 lineOffset = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
+    f32 lineOffset = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
     f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, &g_lateralOffsetRamp, NULL);
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);
     // It stays on this side of a span between where it is and where it wants to be
@@ -532,7 +532,7 @@ void AimVehicleAlongPath(Vehicle* self)
         }
         u128 base = Vu0::Q(pathPoint);
         u128 sideRaw = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-        u128 offset = Vu0::FromFloatAt(self->sideTarget);
+        u128 offset = Vu0::LoadX(self->sideTarget);
         Vu0::Q(side) = Vu0::DivX(sideRaw, Vu0::Length(sideRaw));
         Vu0::Set(probeTangent, offset);
         u128 aimPoint = Vu0::MulAddX(base, Vu0::Q(side), offset);

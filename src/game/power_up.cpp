@@ -384,7 +384,7 @@ void CollectDecoyContacts(Decoy* self)
 // One hit from Sly takes the decoy away.
 s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
 {
-    s32 handled = HandleObjectEvent(self, ev);
+    s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
         PlacedObject* source = ev->source;
         PlacedObject* root;

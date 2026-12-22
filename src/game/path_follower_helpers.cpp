@@ -104,7 +104,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                 }
                 s32 isFront = (s32)i < VEHICLE_WHEEL_REAR_RIGHT;
                 BuildAxisAngleMatrix(&g_unitZVector, spread, &spreadRotation);
-                MulRotation(&rotation, spreadRotation, rotation);
+                rotation = MulRotation(spreadRotation, rotation);
                 TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
                 // From the point of the rim that moves the way the particle flies
                 if (isFront) {

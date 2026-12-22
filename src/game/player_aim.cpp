@@ -130,7 +130,7 @@ void SumLayerRotations(LayerSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outS
             if (source->vt != &g_restPoseSourceMethods) {
                 source->vt->getRotation(source, t, &sourceRot, &sourceSpin);
                 MultiplyTransposedByMatrix3x3(&ownerRot, &sourceRot, &turn);
-                MulRotationRowsX(outRot, turn, *outRot);
+                *outRot = MulRotation(turn, *outRot);
                 Vu0::Q(*outSpin) = Vu0::Rotate(turn, Vu0::Q(*outSpin));
                 Vu0::Q(*outSpin) = Vu0::Add(Vu0::Q(*outSpin), Vu0::Q(sourceSpin));
             }

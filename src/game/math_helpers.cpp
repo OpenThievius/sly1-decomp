@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The scalar helpers (angles, approaches with ramp profiles, random numbers, quadratics, sine and
-// cosine, truncation, ranges, a local minimum search) and the constant vectors and ranges other
-// files read (g_zeroQuad, g_unitXQuad, g_unitRange, g_signedUnitRange).
+// Scalars: angles, approaches to a target under a ramp, random numbers, quadratics, sine and cosine,
+// truncation, ranges and the search for a minimum.
 #include "common.h"
 #include "minimum_fn.h"
 #include "fpu.h"
@@ -22,9 +21,9 @@
 #include "scalar_math.h"
 #include "float_bits.h"
 
-// The zero vector, the curve GetAimYawCurve and GetAimPitchCurve give an object without aim.
-Vec4 g_zeroQuad = {0};
-Vec4 g_unitXQuad = { 1.0f, 0.0f, 0.0f, 0.0f };
+// The quadratic curves that are 0 and 1 all along.
+Vec4 g_zeroCurve = {0};
+Vec4 g_constantOneCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
 ValueRange g_signedUnitRange = { -1.0f, 1.0f };
 
@@ -52,13 +51,11 @@ f32 ClampToMagnitude(f32 value, f32 limit)
     return clamped;
 }
 
-// Moves a value toward a target for dt seconds under a ramp profile: it runs at maxSpeed, and over
-// the last rampTime seconds before the target its speed falls linearly to endSpeed. Gives the new
-// value, and the velocity it ends with in outVelocity if given.
+// Moves a value toward a target for dt seconds: at maxSpeed, slowing evenly to endSpeed over the last
+// rampTime seconds. Gives the new value, and the velocity it ends with in outVelocity (optional).
 //
-// With s the time still to go inside the ramp, the speed is endSpeed + (maxSpeed - endSpeed) s /
-// rampTime and the distance still to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime); the
-// ramp itself is (endSpeed + maxSpeed) rampTime / 2 long.
+// With s seconds to go inside the ramp, the speed is endSpeed + (maxSpeed - endSpeed) s / rampTime and the
+// distance to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime).
 f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)
 {
     f32 roots[4];
@@ -110,10 +107,8 @@ done:
     return remaining;
 }
 
-// The same as ApproachValueWithRamp but with the rate of change of the velocity also limited by the
-// profile's maxAccel (when positive): if the new velocity would differ from the old velocity by
-// more than maxAccel times dt, it is clamped and the value is moved with the constant acceleration
-// instead. The new velocity goes to outVelocity if given.
+// ApproachValueWithRamp for a value moving at velocity, which changes by maxAccel a second at most (0 for no
+// limit).
 f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
 {
     f32 newVelocity;
@@ -131,12 +126,13 @@ f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, R
             result = value + velocity * dt - (maxAccel * (dt * 0.5f)) * dt;
         }
     }
-    if (outVelocity) *outVelocity = newVelocity;
+    if (outVelocity) {
+        *outVelocity = newVelocity;
+    }
     return result;
 }
 
-// ApproachValueWithRamp for an angle: steps along the wrapped difference to the target and wraps
-// the result to -pi..pi.
+// ApproachValueWithRamp for an angle, the shorter way round; the result is in -pi..pi.
 f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)
 {
     f32 offset = WrapAngle(target - angle);
@@ -144,74 +140,67 @@ f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, 
     return WrapAngle(angle + step);
 }
 
-// ApproachValueClampingVelocity for an angle: the step is taken along the wrapped difference to the
-// target and the result is wrapped to -pi..pi.
-f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* out)
+// ApproachValueClampingVelocity for an angle, the shorter way round; the result is in -pi..pi.
+f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
 {
     f32 offset = WrapAngle(target - angle);
-    f32 step = ApproachValueClampingVelocity(0.0f, velocity, offset, dt, ramp, out);
+    f32 step = ApproachValueClampingVelocity(0.0f, velocity, offset, dt, ramp, outVelocity);
     return WrapAngle(angle + step);
 }
 
-// from moved toward to over dt seconds by ApproachValueWithRamp of the distance between them under
-// ramp, along the line between them; the velocity (toward to) is stored to vel when it is given.
-// to itself, and a zero velocity, when the two are nearer than 1e-4.
-u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfileHead* ramp, Vec4* vel)
+// ApproachValueWithRamp for a point, along the line to the target.
+u128 ApproachPointWithRamp(u128 point, u128 target, f32 dt, RampProfileHead* ramp, Vec4* outVelocity)
 {
-    f32 step;
-    Vu0::Vec fromVec;
-    Vu0::Vec toVec;
-    fromVec.q = from;
-    toVec.q = to;
-    Vu0::Vec delta;
-    delta = Vu0::Sub(toVec, fromVec);
-    f32 len = Vu0::ToFloat(Vu0::Length(delta));
-    if (len > 0.0001f) {
-        f32 travel = ApproachValueWithRamp(0.0f, len, dt, ramp, &step);
-        if (vel) {
-            Vu0::Q(*vel) = Vu0::MulX(delta, Vu0::Vec::Scalar(step / len)).q;
+    f32 speed;
+    Vu0::Vec pointVec;
+    Vu0::Vec targetVec;
+    pointVec.q = point;
+    targetVec.q = target;
+    Vu0::Vec offset;
+    offset = Vu0::Sub(targetVec, pointVec);
+    f32 distance = Vu0::ToFloat(Vu0::Length(offset));
+    if (distance > 0.0001f) {
+        f32 travel = ApproachValueWithRamp(0.0f, distance, dt, ramp, &speed);
+        if (outVelocity) {
+            Vu0::Q(*outVelocity) = Vu0::MulX(offset, Vu0::Vec::Scalar(speed / distance)).q;
         }
-        return Vu0::MulAddX(fromVec, delta, Vu0::Vec::Scalar(travel / len)).q;
+        return Vu0::MulAddX(pointVec, offset, Vu0::Vec::Scalar(travel / distance)).q;
     }
-    if (vel) {
-        *vel = g_zeroVector;
+    if (outVelocity) {
+        *outVelocity = g_zeroVector;
     }
-    return to;
+    return target;
 }
 
-// Turns the rotation from toward to under a ramp profile for dt seconds: the remaining turn
-// (MultiplyTransposedByMatrix3x3, from^T to, the rotation that applied after from gives to) is taken as an
-// axis and angle, ApproachValueWithRamp gives how far it turns this step, and the new rotation
-// (from turned by that much about the axis, from R; or the target itself when it arrives) goes to
-// outRot and the spin (the axis times the angular speed, in the parent's axes) to outSpin; either
-// may be null. The floats come between the pointer parameters, where the callers evaluate them.
-void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfileHead* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
+// ApproachValueWithRamp for a rotation, about the axis of the turn that is left. Gives the new rotation and
+// the spin it ends with, each optional.
+void ApproachRotationWithRamp(Mat3* rotation, const Mat3* target, RampProfileHead* ramp, f32 dt, Mat3* outRotation, Vec4* outSpin)
 {
-    Mat3 relative;
-    Mat3 built;
+    Mat3 difference;
+    Mat3 turn;
     Vec4 axis;
     f32 angle;
-    f32 step;
-    // The rotation still to make, as an axis and an angle about it.
-    MultiplyTransposedByMatrix3x3(from, to, &relative);
-    MatrixToAxisAngle(&relative, &angle, &axis);
-    f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &step);
-    if (outRot) {
+    f32 speed;
+    MultiplyTransposedByMatrix3x3(rotation, target, &difference);
+    MatrixToAxisAngle(&difference, &angle, &axis);
+    f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &speed);
+    if (outRotation) {
         if (travel == angle) {
-            *outRot = *to;
+            *outRotation = *target;
         } else {
-            BuildAxisAngleMatrix(&axis, travel, &built);
-            MulRotation(outRot, built, *from);
+            BuildAxisAngleMatrix(&axis, travel, &turn);
+            *outRotation = MulRotation(turn, *rotation);
         }
     }
     if (outSpin) {
-        Vu0::Q(*outSpin) = Vu0::MulX(Vu0::Q(axis), Vu0::ScalarAt(step));
+        Vu0::Q(*outSpin) = Vu0::MulX(Vu0::Q(axis), Vu0::LoadScalar(speed));
     }
 }
 
-// A random integer from lo to hi inclusive (lo when they are equal): NextRandom reduced modulo
-// 611957 and then modulo the span, so a span over 611957 never reaches its top values, and the
-// low values of any span not dividing 611957 come slightly more often.
+// RandomIntInRange takes NextRandom's value modulo this prime first, then modulo the span.
+#define RANDOM_INT_PRIME 611957
+
+// A random integer from lo to hi, both included. The span must be under RANDOM_INT_PRIME.
 s32 RandomIntInRange(s32 lo, s32 hi)
 {
     if (lo == hi) {
@@ -219,16 +208,15 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     }
     s32 value = (s32)NextRandom();
     s32 span = hi - lo + 1;
-    value %= 611957;
+    value %= RANDOM_INT_PRIME;
     value %= span;
     return lo + value;
 }
 
-// NextRandom's 31-bit value scaled to 0..1 (1 / 2^31).
+// Scales NextRandom's 31 bits to 0..1.
 #define RANDOM_TO_UNIT 4.656613e-10f
 
-// A random float between lo and hi (lo when they are equal): lo + (hi - lo) times NextRandom over
-// 2^31. The float conversion of the 31-bit value can round up to 2^31, so hi itself can come out.
+// A random float from lo to hi, both included.
 f32 RandomFloatInRange(f32 lo, f32 hi)
 {
     f32 value;
@@ -241,9 +229,8 @@ f32 RandomFloatInRange(f32 lo, f32 hi)
     return value;
 }
 
-// A random number with a normal distribution around mean with the given deviation (the polar method
-// of Box and Muller: a random point (x, y) in the unit circle, r^2 = x^2 + y^2, gives the Gaussian
-// y sqrt(-2 ln(r^2) / r^2)), clamped to mean plus or minus limit when limit is not 0.
+// A random number with a normal distribution around mean, by the polar method of Box and Muller, no further
+// than limit from it (0 for no limit).
 f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
 {
     f32 x;
@@ -262,24 +249,22 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
     return value;
 }
 
-// True when |a - b| is below tolerance relative to the larger of 1 and |a|.
+// Whether a and b are within tolerance of each other, relative to a's size when it is over 1.
 s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance)
 {
-    f32 scale = 1.0f;
-    scale = MaxF(scale, fabsf(a));
+    f32 scale = MaxF(1.0f, fabsf(a));
     return fabsf(a - b) / scale < tolerance;
 }
 
-// Real roots of a x^2 + b x + c written to roots: returns 0 for a negative discriminant, else the
-// roots -b / 2a +- sqrt(discriminant) / 2a, the + one first (the larger for a > 0); 1 root (-b / 2a)
-// when sqrt(discriminant) / 2a is under 0.0001 in magnitude, 2 otherwise. a must not be 0.
+// Solves a x^2 + b x + c = 0, a not 0: writes its real roots to roots, for a > 0 the larger first, and gives
+// their number (1 for two within 0.0002).
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
 {
     f32 discriminant = b * b - a * (4.0f * c);
     if (discriminant < 0.0f) {
         return 0;
     }
-    // roots = -b/2a +- sqrt(discriminant)/2a; discriminant goes on to hold the second term.
+    // From here on, how far the roots are from their middle
     a *= 2.0f;
     discriminant = Fpu::Sqrt(discriminant) / a;
     b /= a;
@@ -292,22 +277,19 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
     return 2;
 }
 
-// Rewrites quadratic coefficients (x, y, z) for the parameter change t -> scale t + shift, giving
-// the coefficients of the same curve in the new parameter.
-void RemapQuadraticParameter(Vec3* in, f32 scale, f32 shift, Vec3* out)
+// The quadratic curve whose value at t is curve's at scale t + shift.
+void RemapQuadraticParameter(Vec3* curve, f32 scale, f32 shift, Vec3* out)
 {
-    out->z = in->z * scale * scale;
-    out->y = (2.0f * in->z) * scale * shift + in->y * scale;
-    out->x = (in->z * shift * shift + in->y * shift) + in->x;
+    out->z = curve->z * scale * scale;
+    out->y = 2.0f * curve->z * scale * shift + curve->y * scale;
+    out->x = curve->z * shift * shift + curve->y * shift + curve->x;
 }
 
-// Computes sine and cosine of an angle in radians: the angle is reduced to a half turn around zero
-// (flipping its sign for odd half turns), the sine comes from a degree-9 polynomial and the cosine
-// from the square root of 1 - sine squared, with the sign of the half turn.
-// The floats come between the pointer parameters, where the callers evaluate them.
-void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut)
+// The sine and cosine of an angle, by a polynomial fitted over a half turn.
+void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine)
 {
-    // Whole half turns from -pi/2: the angle moved into -pi/2..pi/2.
+    // Take off the half turns that leave the angle in -pi/2..pi/2; an odd number of them changes both
+    // signs
     f32 halfTurns = (angle + HALF_PI) * INV_PI;
     s32 halfTurn = (s32)halfTurns;
     if (halfTurns < 0.0f) {
@@ -317,7 +299,6 @@ void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut)
     if (halfTurn & 1) {
         angle = -angle;
     }
-    // sin(x) = x - x^3/6 + x^5/120 - x^7/5040 + x^9/362880, with fitted coefficients.
     f32 angleSquared = angle * angle;
     f32 sine = angle;
     angle *= angleSquared;
@@ -330,15 +311,14 @@ void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut)
     sine += angle * 2.601887e-6f;
     f32 cosine = Fpu::Sqrt(1.0f - sine * sine);
     if (halfTurn & 1) {
-        *cosOut = -cosine;
+        *outCosine = -cosine;
     } else {
-        *cosOut = cosine;
+        *outCosine = cosine;
     }
-    *sinOut = sine;
+    *outSine = sine;
 }
 
-// The double version of TruncateFloat: clears the fraction bits below the binary point, and adds
-// 1.0 to the result when they were all ones.
+// TruncateFloat for a double.
 double TruncateDouble(double x)
 {
     DoubleBits bits;
@@ -363,9 +343,9 @@ double TruncateDouble(double x)
     return x;
 }
 
-// Rounds a float toward zero by clearing the fraction bits below the binary point (0 for |x| < 1);
-// when the cleared bits were all ones it adds 1.0 to the result, whatever x's sign: 1.99999988
-// gives 2.0, and -1.99999988 gives 0.0.
+// Rounds a float toward zero, except that one a rounding error below a whole number (every bit of its
+// fraction set) gives that number.
+// Bug: adds 1 to such a negative number too: -1.9999999 gives 0.
 f32 TruncateFloat(f32 x)
 {
     f32 buf[2];
@@ -374,8 +354,9 @@ f32 TruncateFloat(f32 x)
     u64 bits = *bitsPtr;
     u32 biasedExponent = (u32)((s64)(bits << 9) >> 32) & FLOAT_EXPONENT_FIELD_MAX;
     s32 exponent = (s32)biasedExponent - FLOAT_EXPONENT_BIAS;
-    if (exponent < 0)
+    if (exponent < 0) {
         return 0.0f;
+    }
     if (exponent < FLOAT_MANTISSA_BITS) {
         // Bits of the 23-bit fraction below the binary point.
         s32 mask = (s32)(((u64)1 << (FLOAT_MANTISSA_BITS - exponent)) - 1);
@@ -392,7 +373,7 @@ f32 TruncateFloat(f32 x)
     return buf[0];
 }
 
-// x modulo y with the result always in 0..y (a negative remainder gets y added).
+// x modulo y, in 0..y for a negative x too.
 f32 WrapModulo(f32 x, f32 y)
 {
     f32 remainder = FloatRemainder(x, y);
@@ -402,79 +383,82 @@ f32 WrapModulo(f32 x, f32 y)
     return remainder;
 }
 
-// Fits c0 + c1 t + c2 t^2 through value0 at t = 0, value1 at t = 1 and valueAt at t = at and stores
-// the three coefficients.
+// The coefficients c0 + c1 t + c2 t^2 of the curve through value0 at t = 0, value1 at 1 and valueAt at at.
 void FitQuadraticCurve(f32* coeffs, f32 value0, f32 value1, f32 at, f32 valueAt)
 {
     f32 riseAt = valueAt - value0;
     f32 riseAtOne = value1 - value0;
     coeffs[0] = value0;
-    f32 curvature = riseAt / at - riseAtOne;
-    curvature /= (at - 1.0f);
+    f32 curvature = (riseAt / at - riseAtOne) / (at - 1.0f);
     coeffs[2] = curvature;
     coeffs[1] = riseAtOne - curvature;
 }
 
-// True when x is strictly between the range's lo and hi.
-s32 IsInsideRange(ValueRange* span, f32 x)
+// Whether x is inside the range, its ends left out.
+s32 IsInsideRange(ValueRange* range, f32 x)
 {
-    return span->lo < x && x < span->hi;
+    return range->lo < x && x < range->hi;
 }
 
-// True when x lies inside any of the count ranges in spans.
-s32 IsInsideAnyRange(s32 count, ValueRange* spans, f32 x)
+// Whether x is inside any of the ranges.
+s32 IsInsideAnyRange(s32 count, ValueRange* ranges, f32 x)
 {
     for (s32 i = 0; i < count; i++) {
-        if (IsInsideRange(&spans[i], x)) {
+        if (IsInsideRange(&ranges[i], x)) {
             return 1;
         }
     }
     return 0;
 }
 
-// x limited to the range's lo..hi.
-f32 ClampToRange(ValueRange* span, f32 x)
+// x limited to the range.
+f32 ClampToRange(ValueRange* range, f32 x)
 {
-    if (x < span->lo) {
-        return span->lo;
+    if (x < range->lo) {
+        return range->lo;
     }
-    if (span->hi < x) {
-        return span->hi;
+    if (range->hi < x) {
+        return range->hi;
     }
     return x;
 }
 
-// qsort-style comparison of the floats two pointers refer to: 1, -1 or 0.
+// The ascending order of two floats (ElementCompareFn).
 s32 CompareFloats(f32* a, f32* b)
 {
     f32 left = *a;
     f32 right = *b;
-    if (right < left) return 1;
-    if (left < right) return -1;
+    if (right < left) {
+        return 1;
+    }
+    if (left < right) {
+        return -1;
+    }
     return 0;
 }
 
-// Does nothing; its one caller passes it the address of a 16-byte local of its frame.
-void IgnoreStackLocal(Vec4* local)
+// Checks a vector in debug builds.
+void DebugCheckVector(Vec4* v)
 {
 }
 
-// A sample FindLocalMinimum keeps: an argument and the function's value there.
+// A point of the function FindLocalMinimum searches.
 struct MinimumSample {
     f32 x;
     f32 y;
 };
 
-// Finds a local minimum of fn(ctx, x) near x (outputs the position and the value in outX and outY):
-// with three samples x - step, x, x + step (clamped to lo..hi) it steps the three a spacing at a
-// time toward the lower end until the middle one is lowest, then halves the bracket ten times
-// (five samples: the two ends, the middle and the midpoints on either side of it).
+// How often FindLocalMinimum halves its bracket.
+#define MINIMUM_SEARCH_STEPS 10
+
+// Finds a minimum of fn(ctx, x) near x, between lo and hi: walks downhill by step until the function rises on
+// both sides, then halves that bracket. Gives the minimum's place and value, each optional.
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY)
 {
     // The bracket's low end, the midpoint below the middle, the middle, the midpoint above it
     // and the high end.
     MinimumSample samples[5];
-    x = x < lo ? lo : (hi < x ? hi : x);
+    x = ClampBetween(x, lo, hi);
     samples[0].x = MaxF(lo, x - step);
     samples[0].y = fn(ctx, samples[0].x);
     samples[2].x = x;
@@ -496,7 +480,7 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
             break;
         }
     }
-    for (s32 i = 9; i >= 0; i--) {
+    for (s32 i = 0; i < MINIMUM_SEARCH_STEPS; i++) {
         samples[1].x = (samples[0].x + samples[2].x) * 0.5f;
         samples[1].y = fn(ctx, samples[1].x);
         samples[3].x = (samples[2].x + samples[4].x) * 0.5f;

@@ -465,7 +465,7 @@ gives s3 but moves the set ahead of the entry test in LUID order, and sched1 the
 slots early; the same variable assigned after the loop is PRE'd into a fresh temporary whose
 copy dies before global-alloc (s2).
 
-In the same function, Length's float taken with ToFloatFromGpr instead of ToFloat matched the row
+In the same function, Length's float taken with ToFpuFloat instead of ToFloat matched the row
 loop: the asm qmfc2 put the dot's asm chain one above the `uv[1]` store in sched2's priorities
 (38 against 37), so the store came after the dot; with the compiler's own qmfc2 the store issues
 first and UnprojectCameraPoint's argument moves follow the camera's load, as retail's.

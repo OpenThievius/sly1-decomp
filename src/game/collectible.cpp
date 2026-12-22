@@ -154,7 +154,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     if (touched == 0) {
         f32 reach = data->pickupReachRadius + self->reachBonus;
         u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-        bool outOfReach = reach * reach <= Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap));
+        bool outOfReach = reach * reach <= Vu0::ToFpuFloat(Vu0::Dot(gap, gap));
         if (outOfReach) {
             return;
         }
@@ -164,8 +164,8 @@ void UpdateCollectible(Collectible* self, f32 dt)
     Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     velocity.z = 0.0f;
     u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
-    u128 pushSpeed = Vu0::ScalarAt(g_collectiblePushSpeed);
-    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_collectibleLiftSpeed));
+    u128 pushSpeed = Vu0::LoadScalar(g_collectiblePushSpeed);
+    Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_collectibleLiftSpeed));
     self->descriptor()->setVelocity(self, &velocity);
     self->descriptor()->collect(self);
 }
@@ -437,7 +437,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
-    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap))) {
+    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
         return;
     }
     // The bottle's motion relative to the reacher, along the direction away from it.
@@ -552,7 +552,7 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
         self->desc->reparent(self, NULL);
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     }
-    HandleObjectEvent(self, event);
+    HandleColliderObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
         self->descriptor()->collect(self);
     }
@@ -571,7 +571,7 @@ void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* 
     }
     self->spinAngle += self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
-    MulRotationRowsX(&turned, self->worldRot, spin);
+    turned = MulRotation(self->worldRot, spin);
     if (self->parent) {
         RotateMatrixUpright(&turned, NULL, &turned);
     }

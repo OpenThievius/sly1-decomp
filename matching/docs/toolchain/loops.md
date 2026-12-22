@@ -68,8 +68,8 @@ Measured with `-dL` dumps (2026-11-10, the armed notifier's push loop, src/game/
   `for` it is set before the call; a literal `0.0f >? push.z` stays in the loop (life 1).
 - **The loop's size.** The body's vectors as Vu0::Vec values make pass 1 109 insns and pass 2
   97, so 250000.0f and 99 (life 1) stay in the loop as retail's; with u128 values (87 and 76)
-  pass 2 moved both into saved registers, and the weight's ScalarAt (a reference, life 7) moved
-  D_00261BE0's `%hi`. The weight is `Vec k = Vec::ScalarAtValue(D_00261BE0);` named before the
+  pass 2 moved both into saved registers, and the weight's LoadScalar (a reference, life 7) moved
+  D_00261BE0's `%hi`. The weight is `Vec k = Vec::LoadScalar(D_00261BE0);` named before the
   product: its slot is stored before `lqc2` of the velocity and the product takes its register.
 - **Slot order.** The message is declared in the listener's `if`, as the file's other senders
   do: the weight's temporary then gets the slot before it (112, the message 128).
@@ -653,7 +653,7 @@ is a PRE copy of an address the original wrote inside the inner loop's body.
 
 ### A pointer set in an inner loop too is no giv of the outer loop (func_00187260)
 
-CollectMeshHits's vertex pass searches the edge hits (`out[q]`, an inner loop) and then writes
+CollectSphereMeshHits's vertex pass searches the edge hits (`out[q]`, an inner loop) and then writes
 a hit through `o = &out[n++]`. Ours reduced the whole address `out + n * 48` into one register
 (`addiu a3,a3,48`, stores at -48(a3)); retail reduces `n * 48` alone (`mult t3,s2,v1` in the
 preheader, `addiu t3,t3,48` per hit) and adds the base in the loop (`addu a1,s8,t3`). The .loop
@@ -883,7 +883,7 @@ fourth candidate, B0's address (227, also 5 refs, born first), loses and is rema
   order (E0, D0, spin, then B0 left without a register) also follows if D0 and E0 each had one
   more use in the loop (7 refs, floor_log2 2: priority 14 per life against spin's 10). Retail's
   code rules it out: c[0] is read through the symbol's own %hi/%lo and only c[1] and c[2] through
-  the pointer, as in ours. The along and sum conversions as the "*r" ToFloatFromGpr change nothing.
+  the pointer, as in ours. The along and sum conversions as the "*r" ToFpuFloat change nothing.
 
 ### Solved: a curve indexed in place has a life of 3, and loop.c's second pass moves it (func_001D7778)
 

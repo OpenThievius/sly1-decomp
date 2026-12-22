@@ -42,11 +42,4 @@ struct CarmelitaPerchZone : TriggerVolume {
 typedef char check_TriggerVolume[sizeof(TriggerVolume) == 0x7A0 ? 1 : -1];
 typedef char check_CarmelitaPerchZone[sizeof(CarmelitaPerchZone) == 0x7C0 ? 1 : -1];
 
-// QueryPlaneTreePoint's answer: the leaf the point falls in, or a cut through it.
-enum PlaneTreeAnswer {
-    PLANE_TREE_BELOW = 0,   // the leaf an empty below side ends in
-    PLANE_TREE_ABOVE = 1,   // the leaf an empty above side ends in
-    PLANE_TREE_CUT = 2,     // the neighborhood reaches both: the node written last is the cut
-};
-
 #endif

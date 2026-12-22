@@ -300,7 +300,7 @@ s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev)
         ActivateSignalRepeater(self);
         return 1;
     }
-    return HandleObjectEvent(self, ev);
+    return HandleColliderObjectEvent(self, ev);
 }
 
 // Saves the checkpoint: Sly comes back at its arrival point with the flags as they are now.

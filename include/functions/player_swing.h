@@ -43,7 +43,7 @@ extern f32 g_swingPushByPeakHeightCurve[];
 extern RampProfile g_swingLengthRamp;
 extern f32 g_swingLengthMin;
 extern f32 g_swingLengthMax;
-extern f32 g_swingTurnRamp[];
+extern RampProfileHead g_swingTurnRamp;
 extern f32 g_swingTowardPushMaxTime;
 extern f32 g_swingAwayPushMaxTime;
 extern f32 g_swingPushReleaseDelay;

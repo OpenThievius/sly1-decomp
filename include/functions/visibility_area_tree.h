@@ -5,7 +5,7 @@
 #define FUNCTIONS_VISIBILITY_AREA_TREE_H
 
 #include "common.h"
-#include <vu0.h>
+#include <u128.h>
 
 struct BufferedStream;
 struct Vec4;

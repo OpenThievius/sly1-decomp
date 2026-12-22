@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The spr block record.
+// The blocks of the scratchpad transfer under way (g_sprTransfers).
 #ifndef SPR_BLOCK_H
 #define SPR_BLOCK_H
 
@@ -7,10 +7,10 @@
 #include "spr_transfer.h"
 #include "functions/object_properties.h"
 
-// The address of block n of the current scratchpad transfer.
-inline u32 CurrentSprTransferAddress(s32 n)
+// The scratchpad address of one of its blocks.
+inline u32 CurrentSprTransferAddress(s32 block)
 {
-    return g_sprTransfers[g_sprTransferIndex].addrs[n];
+    return g_sprTransfers[g_sprTransferIndex].addrs[block];
 }
 
 #endif

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// What an object is told about another object (ObjectNotice, the third parameter of the
-// notification handler, BaseObjectDescriptor::handleNotification, for the kinds listed there), and
-// the messages of its receive-message method (SlotMessage). Both are built on the senders' stacks.
+// What objects are told: the notices of their notification handlers (BaseObjectDescriptor::handleNotification)
+// and the messages of their receive-message methods.
 #ifndef OBJECT_MESSAGE_H
 #define OBJECT_MESSAGE_H
 
@@ -13,70 +12,52 @@ struct Collider;        // collider.h
 struct AnimationPlayer; // attachment.h
 struct PatrolStop;      // patrol_stop.h
 
-// The three words of the notifications that name a sender and a second object or a value: the
-// third parameter of the notification handler (HandlePlacedObjectNotification,
-// HandleControllableNotification, HandleAgentNotification and their overrides) for these
-// kinds, with what each word holds:
-//   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume (source) and the collider that got in
-//     or out of it (object) (UpdateLiquidVolume, HandleLiquidVolumeNotification);
-//   OBJECT_NOTIFY_RELEASED: the breakable (source) and the object it released
-//     (object) (BreakOpen);
-//   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player (player) and the event's value (value)
-//     (RunAnimationEvent, ANIM_EVENT_NOTIFY_OBJECT);
-//   OBJECT_NOTIFY_ANIMATION_MARKER: the animation player (player), the marker's time in its clip
-//     (time) and its code (code) (RunAnimationEvent, ANIM_EVENT_MARKER);
-//   OBJECT_NOTIFY_ANIMATION_OBJECT: the animation player (player), the object the clip reached
-//     (reached) and the event's time (eventTime) (RunAnimationEvent, ANIM_EVENT_OBJECT_CALLBACK);
-//   OBJECT_NOTIFY_STATE_CHANGED: the patrol stop (stop), its old state (oldState) and its new
-//     one (state) (SetPatrolStopState).
-// The other kinds hand the object itself (a player, a walker, an effect), a trigger, or a record
-// of their own (MoveNotice, HitNotice).
+// The notice about two objects, or an object and a value, by its kind:
+//   OBJECT_NOTIFY_CONTACT_BEGAN, _ENDED: the liquid volume and the collider that got in or out of it;
+//   OBJECT_NOTIFY_RELEASED: the breakable and the object it let go;
+//   OBJECT_NOTIFY_ANIMATION_MESSAGE: the animation player and the event's value;
+//   OBJECT_NOTIFY_ANIMATION_MARKER: the animation player, the marker's time in its clip and its code;
+//   OBJECT_NOTIFY_ANIMATION_OBJECT: the animation player, the object the clip reached and the event's time;
+//   OBJECT_NOTIFY_STATE_CHANGED: the patrol stop, its old state and its new one.
+// The other kinds come with the object itself, a trigger or a record of their own (MoveNotice, HitNotice).
 struct ObjectNotice {
     union {
-        AnimationPlayer* player; // an animation's notifications
-        Collider* source;   // the liquid volume or the breakable
-        PatrolStop* stop;   // OBJECT_NOTIFY_STATE_CHANGED
+        AnimationPlayer* player;
+        Collider* source;       // the liquid volume or the breakable
+        PatrolStop* stop;
     };
     union {
-        Collider* object;   // the collider in or out of the liquid, the object released
-        PlacedObject* reached; // OBJECT_NOTIFY_ANIMATION_OBJECT: the object the clip reached
-                            //       (FindFirstObjectById; a patrol stop for an agent's patrol clip)
-        f32 time;           // OBJECT_NOTIFY_ANIMATION_MARKER
-        s32 value;          // OBJECT_NOTIFY_ANIMATION_MESSAGE: the event's secondArg
-        s32 oldState;       // OBJECT_NOTIFY_STATE_CHANGED
+        Collider* object;
+        PlacedObject* reached;  // a patrol stop, for an agent's patrol clip
+        f32 time;
+        s32 value;
+        s32 oldState;
     };
     union {
-        s32 code;           // the marker's code (OBJECT_NOTIFY_ANIMATION_MARKER)
-        f32 eventTime;      // OBJECT_NOTIFY_ANIMATION_OBJECT
-        s32 state;          // OBJECT_NOTIFY_STATE_CHANGED
+        s32 code;
+        f32 eventTime;
+        s32 state;
     };
 };
 
-// A message an object receives through its receive-message method
-// (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local: its kind, and the sender (kind
-// 1) or quadwords (kinds 4 and 6; rat.cpp, effect.cpp, chest_hunt.cpp). A record
-// member's spawn message (SpawnEffectBurst) is one, its flags (SpawnMessageFlag, effect_spawner.h)
-// saying which fields it carries: the target (owner), the direction (va), a point (vb), a scale or
-// percent, the collider (linkedObject), a frame and a count.
+// A message for an object: a hit or a blast, or what to spawn (SpawnEffectBurst), whose flags say which of
+// the fields it has.
 struct SlotMessage {
     union {
         s32 kind;
-        s32 flags;          // SpawnMessageFlag bits (effect_spawner.h), as RunAnimationEvent fills them
+        s32 flags;          // SpawnMessageFlag bits
     };
-    PlacedObject* owner;    // the sender (kind 1), or a spawn message's target
-    Vec4 va;                // as floats (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT: HandleCrabHit, ApplyTreasureChestHit)
-    Vec4 vb;
-    f32 scale;              // a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
-                            // scale (SPAWN_MESSAGE_SCALE, SPAWN_MESSAGE_EFFECT_SCALE); a zone's breakEffectScale (kind 9,
-                            // BreakOpen); an explosive's blastStrength (kind 9, DetonateExplosive)
+    PlacedObject* owner;    // the sender, or a spawn's target
+    Vec4 direction;                // the direction
+    Vec4 point;                // the point
+    f32 scale;              // a spawn's size, or how hard a blast or a zone throws things out
     union {
-        f32 radius;         // the zone's radius (kind 9, BreakOpen); an explosive's blastRadius
-        f32 percent;        // a spawn message's scale in percent, used when scale is 0 (SPAWN_MESSAGE_SCALE)
+        f32 radius;         // of the blast or the zone
+        f32 percent;        // a spawn's size in percent, when scale is 0
     };
-    Collider* linkedObject; // an object found by id (flag 0x20, RunAnimationEvent's event 48), which a
-                            // spawn message makes its record's found[2] (SPAWN_MESSAGE_FOUND)
-    SpawnFrame* frame;      // a frame a spawn message's points are placed in (SPAWN_MESSAGE_FRAME)
-    s32 count;              // a spawn message's number of effects (SPAWN_MESSAGE_COUNT)
+    Collider* linkedObject; // another object the spawn is told about
+    SpawnFrame* frame;      // what the vectors are in, instead of the world
+    s32 count;              // how many to spawn
 };
 
 #endif

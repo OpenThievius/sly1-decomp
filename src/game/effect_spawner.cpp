@@ -526,7 +526,7 @@ static inline bool IsInCameraRange(PlacedObject* obj)
     Camera* cam = g_camera;
     f32 range = obj->fadeDistanceFar * cam->zoomedDistanceScale;
     u128 offset = Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position));
-    return range * range > Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
+    return range * range > Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
 }
 
 // Limits n spawns to the ones the spawner has left and takes them off.
@@ -858,7 +858,7 @@ void SpawnSmokePuff(Vec4* point, f32 value)
     if (obj) {
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_SCALE;
-        Vu0::Q(message.vb) = Vu0::Q(*point);
+        Vu0::Q(message.point) = Vu0::Q(*point);
         message.percent = value;
         message.scale = 0.0f;
         obj->desc->receiveMessage(obj, &message);
@@ -1355,7 +1355,7 @@ void SpawnSplashAtPoint(void* point, void* liquid, f32 value)
         EffectSource* burst = (EffectSource*)group->members[i];
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
-        message.vb = *(Vec4*)point;
+        message.point = *(Vec4*)point;
         if (burst->settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
             switch (burst->settings->output.effects.kind) {
             case EFFECT_KIND_RIPPLE:
@@ -1493,7 +1493,7 @@ void ComputeTriggeredEffectWorldFrame(TriggeredEffect* self, Vec4* pos, Mat3* ro
     *rot = self->rot;
     while (self->group) {
         Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(self->group->rot, Vu0::Q(*pos)), Vu0::Rotate(self->group->rot, Vu0::Q(self->pos)));
-        MulRotationSetRows(rot, self->group->rot, *rot);
+        MulRotationInto(rot, self->group->rot, *rot);
         self = self->group;
     }
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(self->pos));
@@ -1513,8 +1513,8 @@ void TriggerEffectWithMessage(TriggeredEffect* self, s32 kind, PlacedObject* own
     SlotMessage message;
     message.kind = kind;
     message.owner = owner;
-    Vu0::Q(message.va) = Vu0::Q(*firstVector);
-    Vu0::Q(message.vb) = Vu0::Q(*secondVector);
+    Vu0::Q(message.direction) = Vu0::Q(*firstVector);
+    Vu0::Q(message.point) = Vu0::Q(*secondVector);
     message.scale = scale;
     message.radius = radius;
     self->desc->receiveMessage(self, &message);
@@ -1759,10 +1759,10 @@ void SpawnEffectBurst(EffectBurst* self, SlotMessage* message)
         count = (s32)RandomFloatInRange(self->countMin, self->countMax);
     }
     if (message->flags & SPAWN_MESSAGE_TARGET) settings.shape.target = message->owner;
-    if (message->flags & SPAWN_MESSAGE_DIRECTION) settings.shape.direction = message->va;
+    if (message->flags & SPAWN_MESSAGE_DIRECTION) settings.shape.direction = message->direction;
     if (message->flags & SPAWN_MESSAGE_POINT) {
         settings.shape.kind = SPAWN_SHAPE_POINT;
-        settings.shape.point = message->vb;
+        settings.shape.point = message->point;
     } else if (message->flags & SPAWN_MESSAGE_FRAME) {
         settings.shape.frame = message->frame;
         settings.shape.target = self->parent;

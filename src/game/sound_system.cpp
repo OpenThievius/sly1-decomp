@@ -765,7 +765,7 @@ f32 MeasureCameraWeightedDistance(void* listener, void* position)
 // The plain distance from the listener to a position.
 f32 MeasureListenerDistance(void* listener, void* position)
 {
-    return Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(*(Vec4*)listener), Vu0::Q(*(Vec4*)position))));
+    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*(Vec4*)listener), Vu0::Q(*(Vec4*)position))));
 }
 
 // Where sounds are heard from: the active controllable while the camera is free, otherwise the

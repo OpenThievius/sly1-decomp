@@ -97,7 +97,7 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
             }
             Mat3 frame;
             ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
-            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset));
+            Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::LoadScalar(g_climbableArcBackOffset));
         } else if (IsObjectOfKind(target->obj, CLASS_SNEAK_CURVE)) {
             PlaceOnSneakCurve((SneakCurve*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
@@ -183,9 +183,9 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
             EvaluateHermiteVectorSegment(g_targetArcDurations[i], MinF(g_targetArcDurations[i], elapsed + 0.25f), 1.0f,
                                          &start, &launchVelocity, &endPos, &endVelocity, &cur, NULL, NULL);
-            s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, ARRAY_COUNT(spans), spans);
+            s32 spanCount = CollectSpansOfColliders(&prev, &cur, count, list, ARRAY_COUNT(spans), spans);
             for (s32 k = 0; k < spanCount; k++) {
-                blockedLength += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
+                blockedLength += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].point[0]), Vu0::Q(spans[k].point[1]))));
             }
             prev = cur;
         }
@@ -227,24 +227,24 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
         top = bottom = landing;
         top.z += 125.0f;
         bottom.z -= 175.0f;
-        if (!FindNearestSpanObject(0, &top, &bottom, count, list, &span) || span.time[0] == score ||
-            span.q[2].z < 0.7f) {
+        if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span) || span.time[0] == score ||
+            span.normal[0].z < 0.7f) {
             score = MaxF(LANDING_COST_NO_FLOOR, score);
             hit.point = landing;
         } else {
-            hit.point = span.q[0];
+            hit.point = span.point[0];
         }
         top = bottom = hit.point;
         top.z += 180.0f;
         bottom.z += 5.0f;
-        if (FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
+        if (FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span)) {
             score = MaxF(LANDING_COST_NO_HEADROOM, score);
         }
         for (u32 i = 0; i < ARRAY_COUNT(g_landingFootingOffsets); i++) {
             Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_landingFootingOffsets[i])).q;
             top.z += 50.0f;
             bottom.z -= 30.0f;
-            if (!FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
+            if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span)) {
                 score = MaxF(LANDING_COST_NO_FOOTING, score);
                 break;
             }
@@ -260,7 +260,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
         } else {
             at = hit.point;
         }
-        f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(guard->worldPos), Vec::Of(at))).q) - guard->outerRadius;
+        f32 dist = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vec::Of(guard->worldPos), Vec::Of(at))).q) - guard->outerRadius;
         score = MaxF(g_landingCrowdCostRange.Clamp(g_landingCrowdCostCurve.Eval(dist)), score);
     }
     f32 time;
@@ -274,9 +274,8 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
 // Sort comparator: the candidate nearer Sly first.
 s32 CompareLandingDistance(TargetHit* a, TargetHit* b)
 {
-    u128 player = Vu0::Q(g_player->worldPos);
-    f32 da = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(a->point), player)));
-    f32 db = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(b->point), player)));
+    f32 da = Vu0::Distance(a->point, g_player->worldPos);
+    f32 db = Vu0::Distance(b->point, g_player->worldPos);
     return da < db ? -1 : 1;
 }
 

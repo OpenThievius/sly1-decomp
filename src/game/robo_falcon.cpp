@@ -128,7 +128,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, distance, &pos, &dir);
         }
-        u128 speedVector = Vu0::FromFloatAt(speed);
+        u128 speedVector = Vu0::LoadX(speed);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
         PlacedObject* pathParent = self->path->parent;
         Vu0::Set(upHint, speedVector);

@@ -2673,20 +2673,20 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_ENUM | ENUM_SURFACE_KIND, SET_FUNCTION(SetColliderSurfaceKind),
         LOAD_FUNCTION(SetColliderSurfaceKind));
     FIELD_PROPERTY(ARG_VECTOR, Collider, gravity);
-    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(ResetColliderAnchors));
+    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(LockColliderAnchors));
     PROPERTY_2(ARG_ENUM | ENUM_ANCHOR_PRESET, SET_FUNCTION(SetColliderLinearAnchorPreset),
         LOAD_FUNCTION(SetColliderLinearAnchorPreset));
     PROPERTY_2(ARG_ENUM | ENUM_ANCHOR_PRESET, SET_FUNCTION(SetColliderAngularAnchorPreset),
         LOAD_FUNCTION(SetColliderAngularAnchorPreset));
-    PROPERTY_1(ARG_FLOAT, LOAD_FUNCTION(SetColliderOverrideRadius));
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Collider, pushFactor, 0.5f);
+    PROPERTY_1(ARG_FLOAT, LOAD_FUNCTION(SetColliderSphereRadius));
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Collider, buoyancyFactor, 0.5f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Collider, dragFactor, 1.0f);
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderIgnoresLocked), LOAD_FUNCTION(SetColliderIgnoresLocked));
-    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetColliderLoadedOption));
+    PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetColliderUnusedFlag));
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderGravityDisabled), LOAD_FUNCTION(SetColliderGravityDisabled));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderTreeContactsDropped), LOAD_FUNCTION(SetColliderTreeContactsDropped));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderContactsDropped), LOAD_FUNCTION(SetColliderContactsDropped));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderKindContactsDropped), LOAD_FUNCTION(SetColliderKindContactsDropped));
+    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderBodyUntouchable), LOAD_FUNCTION(SetColliderBodyUntouchable));
+    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderPartUntouchable), LOAD_FUNCTION(SetColliderPartUntouchable));
+    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderSweepDisabled), LOAD_FUNCTION(SetColliderSweepDisabled));
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_COLLIDER, GET_FUNCTION(CollectContactingPartsToScriptList));
     FIELD_PROPERTY(ARG_ENUM | ENUM_COLLIDER_PART_MODE, Collider, partMode);
     PROPERTY_1(ARG_FLOAT, GET_FIELD(Collider, outerRadius));

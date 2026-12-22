@@ -193,7 +193,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                     *weight = 1.0f;
                     continue;
                 case OSC_PART_MODE_DISTANCE:
-                    distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_DISTANCE_XY:
                     inPart.z = 0.0f;
@@ -205,7 +205,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                     break;
                 case OSC_PART_MODE_DISTANCE_YZ:
                     inPart.x = 0.0f;
-                    distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_ALONG_X:
                     distance = inPart.x;
@@ -237,7 +237,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                     // products add up to those of the two phases together.
                     case OSC_ENTRY_KIND_WAVE: {
                         f32 sn, cs;
-                        f32 phase = Vu0::ToFloatFromGpr(Vu0::Dot(worldCopy, Vu0::Q(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
+                        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(worldCopy, Vu0::Q(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
                         s32 row = entry->row;
                         ComputeSinCos(phase, &sn, &cs);
                         out->f[row++] = cs * *weight;
@@ -265,7 +265,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
 // A weight vector as a Vec, by way of memory.
 static inline Vu0::Vec WeightOf(u128 w)
 {
-    Vu0::Slot slot;
+    Vec4 slot;
     Vu0::Q(slot) = w;
     Vu0::Vec r;
     r.q = Vu0::Q(slot);
@@ -290,10 +290,10 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         if (wavelength < minWavelength) {
             continue;
         }
-        f32 phase = Vu0::ToFloatFromGpr(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
+        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
-        u128 cosine = Vu0::FromFloatAt(cs);
+        u128 cosine = Vu0::LoadX(cs);
         moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->positionCosine), WeightOf(cosine), Vu0::Vec::Of(wave->positionSine), Vu0::Vec::Scalar(sn));
         if (outSlope) {
             slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->positionCosine), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(wave->positionSine), WeightOf(cosine));
@@ -417,7 +417,7 @@ void EvaluateOscillator(Oscillator* self)
             f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
             f32 sn, cs;
             ComputeSinCos(phase * TWO_PI, &sn, &cs);
-            u128 cosine = Vu0::FromFloatAt(cs);
+            u128 cosine = Vu0::LoadX(cs);
             Vec4 position;
             Vec4 texCoord;
             s32 row = entry->row;
@@ -1196,7 +1196,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     Vec4* playerPos = &player->worldPos;
     u128 ownPos = Vu0::Q(self->worldPos);
     u128 gap = Vu0::Sub(ownPos, Vu0::Q(player->worldPos));
-    if (!(reach * reach < Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap)))) {
+    if (!(reach * reach < Vu0::ToFpuFloat(Vu0::Dot(gap, gap)))) {
         apart = 0;
     }
     if (apart != 0) {
@@ -1214,7 +1214,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, &surfaceHit) > 0) {
+            if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, &surfaceHit) > 0) {
                 return;
             }
         } else {
@@ -1248,14 +1248,14 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &contacts);
+                    AddSphereMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &contacts);
                 }
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, NULL, &contacts);
+                AddSphereMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, NULL, &contacts);
             } else {
                 FaceTreeNode* nodes = self->tree.nodes;
                 if (nodes) {
-                    CreateMeshPairContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
+                    AddMeshMeshContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
                 }
             }
             if (!contacts) {

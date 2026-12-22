@@ -312,7 +312,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             profile.ramp.rampTime = limits->ramp.rampTime;
             f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile.ramp, &rampSpeed);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(covered));
-            Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));
+            Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::LoadScalar(rampSpeed));
         }
         self->descriptor()->setPosition(self, &pos);
         self->descriptor()->setVelocity(self, &vel);
@@ -518,7 +518,7 @@ void StepSubmarine(Submarine* self, f32 dt)
     Mat3 headingRot;
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &headingRot);
-    TurnColliderTowardRotation(self, g_gameClock.dt, &headingRot, &g_submarineTurnRamp.ramp.maxSpeed);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &headingRot, &g_submarineTurnRamp.ramp);
 }
 
 // Drives the submarine through its contacts: the surface it touches moves against its drive, the
@@ -595,7 +595,7 @@ void InitChestHuntManager(ChestHuntManager* self)
     ChestHuntTuning tuning = g_defaultChestHuntTuning;
     CopyMemory(&self->tunings[0], &tuning, sizeof(tuning));
     CopyMemory(&self->tunings[1], &tuning, sizeof(tuning));
-    self->assistCurve = g_unitXQuad;
+    self->assistCurve = g_constantOneCurve;
     self->innerRadius = 0.0f;
     self->roamRadius = 2300.0f;
     self->chestDropRadius = 1500.0f;
@@ -893,7 +893,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
 static inline s32 IsSpotNear(const Vec4& spot, const PlacedObject* object, const f32& radiusA, const f32& radiusB)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(object->worldPos));
-    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < radiusA + radiusB;
+    return Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < radiusA + radiusB;
 }
 
 // Drops the next chest in at a random spot of the arena clear of the submarine, the crabs and the
@@ -1386,10 +1386,10 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     ChestHuntManager* chestHunt = self->chestHunt;
     if (chestHunt->innerRadius > 0.0001f) {
         ColliderSpan span;
-        if (CollectBoundsSpans(&chestHunt->arenaCenter, &from, &to, chestHunt->innerRadius, 1, &span)) {
+        if (CollectSphereSpans(&chestHunt->arenaCenter, &from, &to, chestHunt->innerRadius, 1, &span)) {
             Vec4 middle;
             Vec4 dir;
-            Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(span.q[0]), Vu0::Scalar(0.5f), Vu0::Q(span.q[1]), Vu0::Scalar(0.5f));
+            Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(span.point[0]), Vu0::Scalar(0.5f), Vu0::Q(span.point[1]), Vu0::Scalar(0.5f));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
             Vu0::Q(dir) = Normalized(dir);
             Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->chestHunt->innerRadius * 1.5f));
@@ -1405,7 +1405,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     if (fabsf(turn) > CRAB_FACING_TOLERANCE) {
         self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
-        f32 speed = MinF(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
+        f32 speed = MinF(Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
             speed = -speed;
         }
@@ -1571,9 +1571,9 @@ static inline void SpawnHitEffects(TriggeredEffect* memberGroup, const ObjectEve
     if (memberGroup) {
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-        message.va = ev->velocity;
-        message.vb = ev->pos;
-        message.va.z += lift;
+        message.direction = ev->velocity;
+        message.point = ev->pos;
+        message.direction.z += lift;
         memberGroup->desc->receiveMessage(memberGroup, &message);
     }
 }
@@ -1693,7 +1693,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
     if (!self->parent) {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &upright, &g_treasureChestTurnRamp.ramp.maxSpeed);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &upright, &g_treasureChestTurnRamp.ramp);
     }
 }
 
@@ -1882,7 +1882,7 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
     if (state == KEY_HOLDER_FLYING) {
         ChestHuntManager* chestHunt = self->chestHunt;
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(chestHunt->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
-        f32 currentSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->key->velocity)));
+        f32 currentSpeed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp.ramp, NULL);
         Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
@@ -1912,7 +1912,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
         if (memberGroup) {
             SlotMessage message;
             message.flags = SPAWN_MESSAGE_POINT;
-            message.vb = self->worldPos;
+            message.point = self->worldPos;
             memberGroup->desc->receiveMessage(memberGroup, &message);
         }
         break;

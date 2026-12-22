@@ -12,7 +12,7 @@ struct FadedTransform;
 struct PlacedObject;
 
 void InitContactlessCollider(ContactlessCollider* self);
-void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* unused);
+void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transform);
 
 #include <ramp_profile.h>
 

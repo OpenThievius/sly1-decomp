@@ -261,9 +261,9 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   "qmfc2"))`, invalid for "=r", so reload added v0 and an mtc1): the qmfc2 kept sched1's output
   dependence on the $f13 load and the mtc1 got its own, so that load had one dependent more than
   the $f12 load (7 to 6), issued first, and the $f12 load went to the call's delay slot, the
-  reverse of retail's. With ToFloatFromGpr (`mtc1` alone, the qmfc2 the compiler's into a pseudo),
+  reverse of retail's. With ToFpuFloat (`mtc1` alone, the qmfc2 the compiler's into a pseudo),
   only the mtc1 depends on the $f13 load, the two loads tie at 6, and sched1's order ($f12
-  first) stands: retail's (PAL's too, with the Binocucom screen's fields at PAL's offsets). ToFloatFromGpr
+  first) stands: retail's (PAL's too, with the Binocucom screen's fields at PAL's offsets). ToFpuFloat
   is the helper already used wherever retail's qmfc2 is the compiler's own copy (agent.cpp's
   distances, the length tests above); nothing else changes. The forward-dependence table of `-dS -fsched-verbose-6`'s `.sched2`
   dump lists each insn's dependents; a link in the RTL whose register no longer matches is a
@@ -728,7 +728,7 @@ dumps, it needs two things at once:
 - **local-alloc: the product a VU0 pseudo.** With ToFloat or ToFloatFused the product is
   VU_REGS, ranks first (ToFloatFused's two-output asm repeats its input: three refs) and takes
   vf1 over the dot's insn and the load of p, so p takes vf2, a vf3 and the 1.0 vf4, retail's
-  registers. With ToFloatFromGpr the product has one `"=j"` def and one `"r"` use: both costs
+  registers. With ToFpuFloat the product has one `"=j"` def and one `"r"` use: both costs
   are a VU0-to-GPR move, regclass ties and picks the union TI_REGS, local-alloc gives it v0
   and the asm's output reload uses vf1 after every VU0 pseudo has its register: p takes vf1,
   a vf2 and the 1.0 vf3. No sched1 order fixes that (emulated with la.py over the .lreg: the
@@ -743,7 +743,7 @@ dumps, it needs two things at once:
   into the issued one's slot and counts down past it). The compiler's qmfc2 (a movti
   reload, unit vu0) takes the vu0 unit the sqc2 also needs: the store waits, the mtc1 and the
   subtraction issue at cycle 6, the c.lt.s and the store at 7, and reorg puts the sqc2 of w
-  in the branch's delay slot: retail's order. Probed with a ToFloatFromGpr whose asm also takes
+  in the branch's delay slot: retail's order. Probed with a ToFpuFloat whose asm also takes
   the product as a dummy `"j"` operand: the product becomes VU_REGS and the qmfc2 the
   compiler's, but the subtraction then waits on the mtc1 that names vf1, and the store still
   comes first.
@@ -763,17 +763,17 @@ MeasurePointToSegment (func_00186320, 2026-11-09) has the same head and the same
 ToFloatFused for the length, ToBits for the distance and the reused float variable above
 ("A reused float variable joins two lives' conflicts and preferences") every register is
 retail's and only the sqc2 of e is one slot early (73 of 75 lines). Re-probed there: the
-dummy `"j"` operand on ToFloatFromGpr gives the registers but makes the subtraction of p wait
+dummy `"j"` operand on ToFpuFloat gives the registers but makes the subtraction of p wait
 on the asm's mtc1 (an anti dependence on vf1: ready at cycle 7, after the store issued at 6);
-ToFloatFromGpr through Vec values (`Dot(Vec::Of(e), Vec::Of(e))`) still ties the product to
+ToFpuFloat through Vec values (`Dot(Vec::Of(e), Vec::Of(e))`) still ties the product to
 TI_REGS (the movti copies are tied away by local-alloc); storing e after the subtraction of p
 in the source changes nothing (the store is ready from the subtraction of b on, whatever its
 insn position). Retail's form needs the mtc1 to read only the GPR, with the product in
 VU_REGS: two references for the product's class, one leaving no code.
 
 - **Resolved (2026-11-10, w20).** The second VU0 reference was never there: the conversion's
-  operand added no preference at all. ToFloatFromGpr now takes the vector as `"*r"`, which regclass
-  skips, and both functions are EXACT with ToFloatFromGpr for the length and the division
+  operand added no preference at all. ToFpuFloat now takes the vector as `"*r"`, which regclass
+  skips, and both functions are EXACT with ToFpuFloat for the length and the division
   (matching/docs/toolchain/vu0-helpers.md, "A GPR operand that leaves the class to the producer").
 
 ### A block-scoped struct local frees its slot for a later Scalar (func_00154088)
@@ -829,17 +829,17 @@ Read from haifa-sched.c, flow.c, reload1.c and toplev.c of GCC 2.95.3 and the `-
   is set only for cc0 users and USE insns before a call.
 - **Tried, unchanged (the addiu first):** a pointer to r for the store, the call or both; the
   `p` of d reused for r; Q's address through an inline returning it (`Put(&r, v)`); the call
-  through an inline wrapper or a local function pointer; r as a Vu0::Vec copy; ScalarAtValue
+  through an inline wrapper or a local function pointer; r as a Vu0::Vec copy; LoadScalar
   weights; earlier `*(u128*)&r`, Vu0::Set and the descriptor read after the sum or inside the
-  call. ScalarAtCall weights and d read through p move other code (264 and 268 bytes); d and r
+  call. LoadScalar weights and d read through p move other code (264 and 268 bytes); d and r
   as a two-element array breaks block 0. What retail had is outside this model: look for a
   construct that leaves an insn naming a1 (or a group) that the final code does not show.
 
 ### A store in each arm leaves the join block to sched2 (func_0013BE18, matched 2026-11-13: the theory was wrong, see the end of the next section)
 
 func_0013BE18 (src/game/explosive.cpp) has func_0014F168's tail (2026-11-09): d
-normalized through NormalizeOr into `*p`, then `r = d * w1 + Z * w2` (MulXSum of two ScalarAt
-weights) passed to ConstrainVectorByParentAnchor and the method at 0x90. With Vu0::ScalarAt for
+normalized through NormalizeOr into `*p`, then `r = d * w1 + Z * w2` (MulXSum of two LoadScalar
+weights) passed to ConstrainVectorByParentAnchor and the method at 0x90. With Vu0::LoadScalar for
 the weights every register is retail's; what is left is the section above's: `addiu s0,sp,16`
 (&r) and the argument moves issue early in ours, after the reload of d in retail. Here the
 moves that hold back include `addiu a1,s1,1088` and `move t0,zero`, which name nothing any
@@ -941,19 +941,19 @@ alias.c gives the edge its condition (true_dependence, fixed_scalar_and_varying_
 load does not depend on an earlier store when one is a scalar (MEM_SCALAR_P) at a fixed
 address and the other a structure member (MEM_IN_STRUCT_P) at a varying one. Ours had
 neither flag on either side: `Vu0::Q(*p) = ...` stores through a `u128*` (no flag), and
-ScalarAt reads the weight's word through a cast pointer (no flag). The source that gives
+LoadScalar reads the weight's word through a cast pointer (no flag). The source that gives
 both:
 
     Vec4* p = &d;
     *(Vu0::Vec*)p = Vu0::NormalizeOr(Vu0::Vec::Of(d), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Q(r) = Vu0::MulXSum(Vu0::Q(d), Vu0::ScalarAtValue(D_00261360), ...);
+    Vu0::Q(r) = Vu0::MulXSum(Vu0::Q(d), Vu0::LoadScalar(D_00261360), ...);
 
 The store is a structure's through the pointer (`(set (mem/s:TI (reg/v:SI 3 v1)) (reg:TI 80
-vf1))` in `.sched2`), and ScalarAtValue's operand is the float variable itself, a scalar at
+vf1))` in `.sched2`), and LoadScalar's operand is the float variable itself, a scalar at
 its symbol's address (a `lo_sum` is not a varying address). Measured on each function, the
 store as `Q(*p)`, as a Vec through the pointer, or as `p->q` of a `Vu0::Vec*`, against
-ScalarAt or ScalarAtValue for each weight: EXACT exactly when the store is a structure's and
-the *first* weight is ScalarAtValue (four of twelve forms in func_0013BE18, two of four in
+LoadScalar or LoadScalar for each weight: EXACT exactly when the store is a structure's and
+the *first* weight is LoadScalar (four of twelve forms in func_0013BE18, two of four in
 func_0014F168); the second weight may be either. Either change alone leaves the near miss's
 15 (12) lines.
 
@@ -984,7 +984,7 @@ a length (`scale * Dot(v, v)`), and rescale them by their sum:
   `mtc1 v0,f0; qmfc2 a0; mul.s f0` is ToFloatViaBits for the first length.
 - **The same wall as func_00186230.** Retail issues the 1.0 constant's lui/mtc1 between the
   second length's qmfc2 and the next lqc2, and that order comes only from a compiler qmfc2
-  (ToFloatFromGpr: unit vu0, which holds the lqc2). With ToFloatFromGpr every instruction is in
+  (ToFpuFloat: unit vu0, which holds the lqc2). With ToFpuFloat every instruction is in
   retail's order, but the product becomes a TI_REGS pseudo in v0 and its output reload takes a
   VU0 register after the dot's scratch 1.0 took vf1 (ours vf3 and vf4 for the products, retail
   vf1). All six conversions as ToFloat give every one of retail's registers (reload's round
@@ -1017,9 +1017,9 @@ The player's reach test against a point carried to time t (2026-11-10) went from
   retail's (product vf2, 1.0 vf3, the qmfc2 into reload's a0), but reload's mtc1 costs 2, so
   the subtraction's chain (1 + 1 + 1 + 2 + 4) ties the radius's (2 + 3 + 4) at 9 and wins on
   dependents (3 against 2), and the same tie puts the qmfc2 before the mul.s. A chain of 8
-  (ToFloatFromGpr, ToFloatViaBits) gives retail's order in the dumps, but ToFloatViaBits' bits are
+  (ToFpuFloat, ToFloatViaBits) gives retail's order in the dumps, but ToFloatViaBits' bits are
   a local pseudo in v0 (an anti dependence on the lwc1's base that pulls the load before the
-  second lqc2), and ToFloatFromGpr makes the product TI_REGS in v0 with the 1.0 in vf2. Retail's
+  second lqc2), and ToFpuFloat makes the product TI_REGS in v0 with the 1.0 in vf2. Retail's
   a0 is a reload register: the compiler's qmfc2 of a product in VU_REGS, as in func_00186230.
 - Read again in sched2's `-fsched-verbose-6` dump (2026-11-10): at the radius's tie the last
   scheduled insn is `move v1,v0` (the %hi kept for the second read of the radius), so both
@@ -1150,8 +1150,8 @@ Found from the `-dS -fsched-verbose-6` and `.lreg` dumps (2026-11-09):
   retail's d vf1, a vf2, c vf3, b vf4, which global-alloc follows (cd vf3, ab vf4, ca vf5).
   Each of the three earlier orders tried (ab/cd/ca, ca/cd/ab, cd/ca/ab) compiled to the same
   code, so the statement order looked irrelevant until the dumps showed why.
-- **A dot's result that a later ToFloatFromGpr reads is not a VU0 pseudo.** `nn =
-  ToFloatFromGpr(Dot(n, n))` makes the dot's result a TI_REGS pseudo (local-alloc puts it in
+- **A dot's result that a later ToFpuFloat reads is not a VU0 pseudo.** `nn =
+  ToFpuFloat(Dot(n, n))` makes the dot's result a TI_REGS pseudo (local-alloc puts it in
   $v0) and reload picks its VU0 register (vf3); ToFloatFused (or ToFloat) keeps it in VU_REGS,
   local-alloc gives it vf1 and the dot's scratch vf2, retail's. ToFloatFused also keeps the mtc1
   next to the qmfc2 where retail has it. ToFloatFused's two outputs repeat its input in each SET,
@@ -1162,7 +1162,7 @@ Found from the `-dS -fsched-verbose-6` and `.lreg` dumps (2026-11-09):
   its conversion before side's conversion and the u dot. sched1 issues side's conversion first
   (static priority 5 against the s dot's 4: the compare's 3 cycles count, the division's 6 do
   not, as only the branch follows it), and neither a dot (a PARALLEL) nor an asm conversion is
-  raised by adjust_priority. None of the 64 combinations of ToFloat, ToFloatFromGpr, ToFloatFused
+  raised by adjust_priority. None of the 64 combinations of ToFloat, ToFpuFloat, ToFloatFused
   and ToFloatViaBits for side, s and u scores better than the near miss.
 
 ### A burst's two records (func_00156288)
@@ -1300,7 +1300,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   second slot store, which retail does not have (54 lines).
 - **Ruled out by compiling (16 lines unless noted).** v2 as a u128 (a spill slot at the top
   of the frame, 58). The quotient over Vec values. off and Scalar(r) as Vec values.
-  ScalarAtValue and ScalarAtCall for r, rate and dt. ScalarAt(r) (r goes to memory, 182). p
+  LoadScalar and LoadScalar for r, rate and dt. LoadScalar(r) (r goes to memory, 182). p
   computed in place from off, and v built in two statements (the dead stores stay: flow1 keeps
   them, 52 and 57). Rotate's result stored to ang first. RotateVecRows. RotateRowsKeepW (23).
   g computed from a named sum before v's store (23).
@@ -1400,7 +1400,7 @@ Read from the `-dS -fsched-verbose-6` dumps of UpdateMountedCameraController (20
   before vector row 2 needs out's row 0 copied between the two row-2 stores, which tools/
   permute.py confirms (EXACT) but no plausible source has. The vector locals are aggregates,
   never MEM_SCALAR_P, so fixed_scalar_and_varying_struct_p cannot separate them from the load.
-- **The same with a named scale (func_001C3EB0, 2026-11-09).** `u128 s = Vu0::ScalarAt(k);`
+- **The same with a named scale (func_001C3EB0, 2026-11-09).** `u128 s = Vu0::LoadScalar(k);`
   written before `Q(d) = Sub(Q(to->worldPos), Q(from->worldPos)); d.z = 0.0f;` expands the slot store
   first; the two loads, through argument registers with no pointer flag, may alias the frame
   slot and wait for it, so the store and its qmtc2 inherit their priority and the loads come
@@ -1634,7 +1634,7 @@ things decided its order:
 
 ### A flag test written at each use: GCSE's pseudo stays behind the calls (func_001BCD00)
 
-Matched 2026-11-10 from the -dS dumps and haifa-sched.c. SolveColliderGroupContacts allocates
+Matched 2026-11-10 from the -dS dumps and haifa-sched.c. SolveContacts allocates
 two arrays from back memory and clears one (three calls in one block, sched1's block 24) and
 tests `flags & 1` and `flags & 4` many times further down. Written as named variables
 (`s32 rest = flags & 1;` between the two allocations), both `and`s are initially ready at the
@@ -1681,8 +1681,8 @@ The rest was the order of weight-slot stores and vector loads. In both loops ret
 each weight's slot before the vector load that follows it in the source, and the loads wait
 for the stores:
 
-- **The blend loop** is retail's only in u128 form, `Q(sum) = MulAddX(Q(sum), Q(vec), ScalarAt(w[j]))`:
-  every Vec form (Vec::ScalarAt, a named weight, a named vector) leaves the slot store late or
+- **The blend loop** is retail's only in u128 form, `Q(sum) = MulAddX(Q(sum), Q(vec), LoadScalar(w[j]))`:
+  every Vec form (Vec::LoadScalar, a named weight, a named vector) leaves the slot store late or
   adds copies. The u128 form also put the spilled `&w` and `&end->v10` at retail's 0x4C and
   0x48.
 - **The face loop's sum** names its six operands in retail's order, each weight before its
@@ -1731,9 +1731,9 @@ passed on is invisible in the caller's code but shifts sched1 (as in func_0018AD
 
 ### The quadratic's head: a priority wall between dot2's conversion and dot3 (func_00141D88, unsolved)
 
-Resolved 2026-11-10 (w20): not a priority wall but regclass's. With ToFloatFromGpr's operand
+Resolved 2026-11-10 (w20): not a priority wall but regclass's. With ToFpuFloat's operand
 `"*r"` each dot is a VU0 pseudo, and func_00141D88 and func_00141F48 are EXACT with all three
-conversions as ToFloatFromGpr (matching/docs/toolchain/vu0-helpers.md, "A GPR operand that leaves the class
+conversions as ToFpuFloat (matching/docs/toolchain/vu0-helpers.md, "A GPR operand that leaves the class
 to the producer"). The analysis below is kept for its reading of sched1.
 
 Read from the `-dS -fsched-verbose-6`, `.combine` and `.lreg` dumps (2026-11-10, w15), for
@@ -1749,7 +1749,7 @@ func_00141D88 and func_00141F48 (the same head: `c = Dot(pa,pa) - r*r`, `hb = Do
   the 4.0 load (`lui at,0x4080`) by LUID; in vf3/vf5 the qmfc2 has 2 dependents, the load
   goes first and the sequence m1, 4.0, sub.s c, qmfc2 v1, mtc1 v1, dot3 is retail's.
 - **Why sched1 cannot.** dot3's longest path is dot, qmfc2, mtc1, `ha*(4c)`: priority 13 at
-  most (ToFloatViaBits; 12 with ToFloat, ToFloatFused or ToFloatFromGpr). dot2's qmfc2 is 15
+  most (ToFloatViaBits; 12 with ToFloat, ToFloatFused or ToFpuFloat). dot2's qmfc2 is 15
   (ViaBits) or 14 (Now, ToFloat), dot1's mtc1 17, `c - r*r` 16, the 4.0 load 15, and all
   are ready from cycle 6 while dot3 is ready from cycle 5: dot3 can never issue before or
   right after dot2's conversion. When dot3 finally ties, twoB's add has been raised by
@@ -1760,7 +1760,7 @@ func_00141D88 and func_00141F48 (the same head: `c = Dot(pa,pa) - r*r`, `hb = Do
   qmfc2 and gives every VU0 register of retail: the lever is dot3's priority, by at least
   one cycle, with nothing visible in the code (a copy kept until allocation and deleted by
   reload would do it).
-- **Ruled out (w15).** All 64 ToFloat/ToFloatFused/ToFloatViaBits/ToFloatFromGpr mixes for the
+- **Ruled out (w15).** All 64 ToFloat/ToFloatFused/ToFloatViaBits/ToFpuFloat mixes for the
   three dots (the near miss's ViaBits/ViaBits/Moved stays best at 9 lines; all ToFloat and
   all ToFloatFused give every VU0 register of retail but 17-18 lines of order and GPRs);
   each dot written over Vec values (`Dot(Vec::Of(x), Vec::Of(y)).q`, the movti copies are
@@ -2095,7 +2095,7 @@ near miss's sched2 order of the block exactly) (2026-11-10, w15):
   "r" operand. Not reached: the Vec forms of the dot (their copies are gone before regclass), the
   dot named before or after the square root, the division written apart, and all 64 mixes of
   the four conversions for w, k and kk (Moved for all three stays best, at 8 lines).
-- **With the "*r" ToFloatFromGpr (wave 22, 2026-11-11), one local-alloc comparison is left.** The
+- **With the "*r" ToFpuFloat (wave 22, 2026-11-11), one local-alloc comparison is left.** The
   side block's order is now retail's and 13 lines differ, all from local-alloc: side's dot
   quantity (2 refs, life 8, priority 5000) is placed after the second cross product's (4 refs
   over 16, 10000), which takes vf1. matching/tools/globalalloc.py's local replay with the side dot at
@@ -2118,7 +2118,7 @@ the Length), evaluates the q30 quadratic in the block that ends in the clamp's f
 (`mov.s $f0,$f5` / `mov.s $f0,$f4; mov.s $f0,$f6`). `f32 t = ...; f32 k = ...; f32 s =
 Eval(q30, t);` then the clamp and `Splat(s * near)` give retail's blocks and sizes; the last 22
 differences, all of the order inside the first block (the 0.001 constant before the `qmfc2`,
-`sub.s` before the `mul.s` by 0.001), went with `Vu0::ToFloatFromGpr` for the length instead of
+`sub.s` before the `mul.s` by 0.001), went with `Vu0::ToFpuFloat` for the length instead of
 `ToFloat` (the conversion lever above). The clamps stayed the file's own inline; ValueRange's
 Limit gives the same code here.
 
@@ -2179,7 +2179,7 @@ a3, the `%hi` of g_activeListFrames in a2). The functions' literal pools check e
 ### Two weights' qmtc2s tied on priority: dependents decide local-alloc (func_001C54D0, matched 2026-11-12)
 
 The tail of func_001C54D0 is `end->velocity + worldRot.r[2] * -push + tangent * f63C` through MulAddX2,
-with `Scalar(-push)` (insn 865, after a neg.s) and `ScalarAt(self->f63C)` (insn 901, its word an
+with `Scalar(-push)` (insn 865, after a neg.s) and `LoadScalar(self->f63C)` (insn 901, its word an
 asm memory operand) sharing one weight slot. Retail gives the f63C weight vf5 and a1, the -push
 weight vf6 and a0; ours the reverse. matching/tools/sched1.py replays the block exactly, and the g11
 local-alloc emulator (matching/build/swarm/w5-1D2518/lalloc2.py) fed the replayed order with 865 moved
@@ -2191,7 +2191,7 @@ an anti dependence from the store to end->velocity, which may alias its unflagge
 What would flip the tie each costs something retail shows: a later use of self gives 901 weight
 1 but only by reading worldRot.r[2] after it (self then dies at that load, which takes the cycle);
 naming the f63C weight first puts its slot store ahead of -push's in the shared slot (retail
-stores -push's first); ScalarAtValue, ScalarAtCall and Scalar read the word the same way or
+stores -push's first); LoadScalar, LoadScalar and Scalar read the word the same way or
 through an FPR. Spot it with `--trace 901` and a lalloc2.py order: when a ready list holds two
 asm insns of equal priority, the dependents count (slot stores and anti dependences included)
 is the tie-break to check.
@@ -2216,7 +2216,7 @@ sum, the f63C read was self's last use in that order, so 901 weighed 0 and the d
 decided. Written as one expression with each weight before its vector,
 
     Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
-        Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->f63C),
+        Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->f63C),
         RemoveAlong(Vu0::RotateVecRows(self->m660, Vu0::Vec::Of(self->v640).q),
                     Vu0::Vec::Of(c->v80).q));
 
@@ -2370,7 +2370,7 @@ sets and uses: it reproduces every block of the function):
   and the store to qA0 waits one cycle: velocity sum, s's slot, add, s2's slot, s2's repeat,
   spin sum, store. One more insn that leaves no code (large-functions.md's CLOBBER, loops.md's
   `(use (const_int 0))`): a value stored twice to a slot nothing reads.
-- **The impulses as statements, their dot products through ToFloatFromGpr.** The inline
+- **The impulses as statements, their dot products through ToFpuFloat.** The inline
   ImpulseAlong evaluated all its arguments before its body and added insns: with the weights
   at each use PRE's expression table had 251 buckets, which numbers the hoisted frame
   addresses sp+64, sp+68, sp+16, sp+32 (bucket = (13259 + offset) mod 251 wraps between 32
@@ -2379,8 +2379,8 @@ sets and uses: it reproduces every block of the function):
   lines were sched2's: retail issues `sub.s` (-1 - bounce) right after the first dot product's
   `mtc1` and the product before the second dot product. ToFloat's `mtc1` is the compiler's own
   move (units memory and flop, latency 2), which blocks the `sub.s` (fmac, flop) in its cycle
-  and the next move's; ToFloatFromGpr's is an asm (no unit, latency 1). Both dot products of
-  each impulse go through ToFloatFromGpr.
+  and the next move's; ToFpuFloat's is an asm (no unit, latency 1). Both dot products of
+  each impulse go through ToFpuFloat.
 - EXACT on US and PAL with `f32 D_0026B550 = 0.25f` (a scalar, which the life's load needs) and
   the size curve after it a Vec4, whose alignment leaves retail's twelve zero bytes.
 - **The tell.** A reload register one higher than the first free one, or a store that retail

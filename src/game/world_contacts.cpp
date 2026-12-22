@@ -35,8 +35,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         *flagsBA = linked;
         rowA = PushContactRow(w, a, b);
         rowB = PushContactRow(w, b, a);
-        rowA->link = &rowB->head;
-        rowB->link = &rowA->head;
+        rowA->mirrorHead = &rowB->head;
+        rowB->mirrorHead = &rowA->head;
     } else if (pairFlags & CONTACT_PAIR_LINKED) {
         u8 unlinked = pairFlags & ~CONTACT_PAIR_LINKED;
         *flagsAB = unlinked;
@@ -265,7 +265,7 @@ void UpdateWorldContacts(World* w, s32 sweep)
                 if (oldContacts) {
                     FreePooledContactChain(w, oldContacts);
                 }
-                *row->link = row->head = BuildObjectPairContacts(w, pair, sweep);
+                *row->mirrorHead = row->head = BuildObjectPairContacts(w, pair, sweep);
                 if ((oldContacts == NULL) != (row->head == NULL)) {
                     if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                         ResetRootRestFrames(pair[0]);

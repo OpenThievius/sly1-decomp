@@ -15,15 +15,15 @@ struct World;
 
 void InitLiquidVolume(LiquidVolume* self);
 void StartLiquidVolume(LiquidVolume* self);
-void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Vec4* spinOut);
-void ReconcileColliderAttachments(World* world, ColliderAttachment** head);
+void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Vec4* outSpin);
+void SettleLiquidFloaters(World* world, ColliderAttachment** head);
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt);
-void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg);
+void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* data);
 void RegisterLiquidVolumeGroup(LiquidVolume* self);
-f32 MeasureLiquidImmersion(LiquidVolume* self, Character* o, Vec4* nOut, Vec4* hitOut);
+f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoint, Vec4* outNormal);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);
-s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* offer);
+s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit);
 void* GetLiquidVolumeReturnPoints(LiquidVolume* self);
 void ClearLiquidVolumeReturnPoints(LiquidVolume* self);
 

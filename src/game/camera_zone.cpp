@@ -610,7 +610,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         Vu0::Q(toObject) = Vu0::Sub(Vu0::Q(zone->lookAtObject->worldPos), Vu0::Q(targetPose->pose.position));
         toObject.z = 0.0f;
         Vu0::Vec length = NormalizeWithLength(&toObject, Vu0::Q(g_zeroVector));
-        f32 distance = Vu0::ToFloatFromGpr(length);
+        f32 distance = Vu0::ToFpuFloat(length);
         f32 leadLength = zone->leadRange.Clamp(zone->leadCurve.Eval(distance));
         Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
     } else {
@@ -864,7 +864,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
     ConvertOffsetToCylindrical(&pos, &lookPoint, &placeAngle, &placeDistance, &placeHeight);
     self->placedPosition = pos;
     ComputePolarOffset(&offset, placeAngle, placeDistance, placeHeight);
-    f32 length = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
+    f32 length = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset)));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(lookPoint), Vu0::MulX(Vu0::Q(offset), Vu0::Scalar((length + cam->nearDistance) / length)));
     AimCameraAtPointWithSpring(cam, &lookPoint, &pos, screenX, screenY);
     self->angle = placeAngle;
@@ -1038,7 +1038,7 @@ s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point)
 {
     while (self) {
         FaceTreePlane* plane = self->plane;
-        if (Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*point))) - plane->dist < 0.0f) {
+        if (Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*point))) - plane->dist < 0.0f) {
             self = self->back;
             if (!self) {
                 return 1;

@@ -33,10 +33,11 @@ void RegisterRatHole(RatHole* self);
 void UnregisterRatHole(RatHole* self);
 
 #include <object_link.h>
+#include <ramp_profile.h>
 
 extern ObjectLink g_ratLoadLinks[];
 extern ObjectLink g_ratStartLinks[];
-extern f32 g_ratTurnRamp[];
+extern RampProfile g_ratTurnRamp;
 extern f32 g_ratApproachCurve[];
 
 #endif

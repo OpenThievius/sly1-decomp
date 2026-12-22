@@ -12,16 +12,16 @@ Every vector operation of the game's code goes through the helpers of include/vu
 include/fpu.h (`Fpu::Sqrt`). They exist so that retail's VU0 macro-mode instructions come out
 of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 
-- Each helper's comment ends in a "Computes:" line: the result per lane (x, y, z, w), which lanes
-  are not defined, which lane a broadcast form uses, the accumulator expression, and the
-  behavior of `vdiv` and `vsqrt` at zero and negative inputs. The header's top comment
-  lists the VU0 float conventions (no infinity or NaN, rounding toward zero, denormals as zero).
+- Each helper's comment says what it gives and in which lanes (x, y, z, w; a lane it does not
+  mention is not defined), and what `vdiv` and `vsqrt` make of zero and negative inputs. The
+  header's top comment lists the VU0 float conventions (no infinity or NaN, rounding toward zero,
+  denormals as zero).
 - A port replaces the header: the same names and signatures with portable bodies. Callers pass
   vectors as `u128`/`Vu0::Vec` values and as 16-aligned 16-byte objects in memory, so the
   replacement also decides what a vector value is (four floats, a SIMD register).
-- Not everything in it is arithmetic. The `ToFloat*`, `ToBits`, `FromFloat*`, `Scalar*`,
-  `Splat`, `FromFloats`, `Transpose` and `StoreX` helpers are moves between GPRs, FPU and VU0
-  registers or MMI shuffles; several of them (`Scalar`, `ScalarInGpr`, `ScalarAt*`) exist only
+- Not everything in it is arithmetic. The `ToFloat*`, `ToBits`, `FromFloat`, `LoadX`,
+  `Scalar*`, `Splat`, `FromFloats`, `Transpose` and `StoreX` helpers are moves between GPRs, FPU and VU0
+  registers or MMI shuffles; several of them (`Scalar`, `ScalarInGpr`, `LoadScalar*`) exist only
   to place a stack store or a load as retail did, and in meaning are plain float-to-vector
   conversions.
 - Two interfaces are not arithmetic at all: `Vu0::ParticleFilter` (the microprogram at 0x10)
@@ -42,7 +42,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 | What | Where |
 | --- | --- |
 | VU microprograms (VU0 and VU1 microcode) | `src/vu/`, our own ([VU_MICROCODE.md](VU_MICROCODE.md) maps what each program reads, writes and draws); a port reimplements their work |
-| Functions retail wrote in assembly | defined in `src/asm/` ([BUILDING.md](BUILDING.md)), in C where C can say it, and declared for their callers in include/asm_functions.h |
+| Functions retail wrote in assembly | defined in `src/asm/` ([BUILDING.md](BUILDING.md)), in C where C can say it, and declared for their callers in include/functions/ and include/kernel_calls.h |
 | Graphics: GS and VIF packet building, DMA chains | game code writes the packets with the packet writer (`g_vifPacketWriter`, include/functions/render_frame.h; `AddDmaEndTag`, `SubmitPacketBuffer` in src/game) and the DMA helpers of src/sdk (`dma.c`, `graph.c`); the packets' contents are the PS2's GIF, VIF and DMA formats |
 | Sony libraries (kernel calls, IOP clients, memory card, pad, CD, IPU and MPEG, the C and C++ runtime) | `src/sdk/` (`system_calls.cpp`, `iop_*`, `memory_card_client.cpp`, `cdvd.c`, `pad.c`, `ipu_*`, `mpeg_*`, `exception.cpp`, `unwind.c`...), built with Sony's compiler; the IOP side's modules are on the disc and are not here |
 | The math library | `src/libm/`, the toolchain's own C library functions; a port uses its platform's |
@@ -73,13 +73,13 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
     channels in src/game/packet_writer.cpp, `dma.c`), the uncached `0x20000000` segment, the
     IOP request words and the VU microcode addresses, all of which a port replaces with its own
     graphics, sound and file layers.
-- **128-bit values** are `u128` (`unsigned int` with `mode(TI)`, include/vu0.h): four 32-bit
+- **128-bit values** are `u128` (`unsigned int` with `mode(TI)`, include/u128.h): four 32-bit
   lanes in one register, with the 16-byte alignment `lqc2`, `sqc2`, `lq` and `sq` need. The
   structures that hold vectors are 16-aligned; a port keeps the alignment if it uses SIMD loads.
 - **Names** are the source's real symbols ([NAMING.md](NAMING.md)).
 - **Floats** follow the EE's and VU0's rules (rounding toward zero, no infinity or NaN,
   denormals as zero): see the top of include/vu0.h and `Fpu::Sqrt`. Where the game's behavior
-  depends on them (saturating divisions, the square root of a negative), the "Computes:" lines
+  depends on them (saturating divisions, the square root of a negative), the helpers' comments
   say so. These rules come from public descriptions of the hardware and are not proved by the
   source, which reproduces retail's instructions, not its arithmetic: test them before relying on
   them.

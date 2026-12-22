@@ -219,11 +219,11 @@ void AimTurret(Turret* self)
         ColliderSpan hit;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightTarget, self, &colliderCount, &colliders);
-        Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
+        Collider* found = FindFirstColliderOnSegment(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
         if (found && found->id != 1) {
             target->frameObject = found;
-            TransformPointBetweenFrames(NULL, found, &hit.q[0], &pool->target.point);
-            aimPoint = hit.q[0];
+            TransformPointBetweenFrames(NULL, found, &hit.point[0], &pool->target.point);
+            aimPoint = hit.point[0];
             if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
             } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
@@ -262,7 +262,7 @@ void AimTurret(Turret* self)
         GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
         Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
         heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
-        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
+        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
     }
 }
 

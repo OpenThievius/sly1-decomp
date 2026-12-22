@@ -125,7 +125,7 @@ static inline f32 NormalizeInPlace(Vec4& v)
 {
     Vec4 original = v;
     Vu0::Vec lengthVec = Vu0::Length(Vu0::Vec::Of(original));
-    f32 length = Vu0::ToFloatFromGpr(lengthVec);
+    f32 length = Vu0::ToFpuFloat(lengthVec);
     Vu0::Q(v) = Vu0::DivX(Vu0::Vec::Of(original).q, lengthVec.q);
     return length;
 }
@@ -324,10 +324,10 @@ f32 MeasurePathCurveDistanceToPoint(void* context, f32 time)
     if (query->anchor) {
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*query->point));
         ConstrainVectorByAnchor(query->anchor, &diff, &diff, NULL);
-        return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+        return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
     }
     u128 diffQ = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*query->point));
-    return Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
+    return Vu0::ToFpuFloat(Vu0::Dot(diffQ, diffQ));
 }
 
 // The curve's last time.
@@ -663,10 +663,10 @@ void FindSplineNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* 
         if (anchor) {
             Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
             ConstrainVectorByAnchor(anchor, &diff, &diff, NULL);
-            dist = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+            dist = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
             u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
-            dist = Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
+            dist = Vu0::ToFpuFloat(Vu0::Dot(diffQ, diffQ));
         }
         if (dist < bestDist) {
             bestDist = dist;

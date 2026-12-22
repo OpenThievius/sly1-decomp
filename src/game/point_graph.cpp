@@ -25,8 +25,6 @@ s32 g_screenOwner = 0;
 
 // Set in a plane-tree child that is a triangle.
 #define PLANE_CHILD_TRIANGLE 0x1
-// ColliderSpan::spanKind of a part of a segment on the graph.
-#define SPAN_KIND_GRAPH_AREA 3
 
 // The node a plane-tree child is, or null for a triangle.
 PlaneNode* GetChildNode(sptr child)
@@ -155,7 +153,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         while (!cur.node) {
             if (cur.inside) {
                 if (last && cur.t == last->time[1]) {
-                    Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
+                    Vu0::Q(last->point[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[1] = top->t;
                 } else {
                     if (span - spans >= max) {
@@ -163,8 +161,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                     }
                     last = span++;
                     last->spanKind = SPAN_KIND_GRAPH_AREA;
-                    Vu0::Q(last->q[0]) = SegmentPointAt(*a, *b, cur.t);
-                    Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
+                    Vu0::Q(last->point[0]) = SegmentPointAt(*a, *b, cur.t);
+                    Vu0::Q(last->point[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[0] = cur.t;
                     last->time[1] = top->t;
                 }
@@ -176,8 +174,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             top--;
         }
         // Where both ends lie against this node's plane (within 1 counts as on it).
-        f32 heightA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
-        f32 heightB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
+        f32 heightA = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
+        f32 heightB = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
         s32 sideA = ClassifyPlaneSide(heightA);
         s32 sideB = ClassifyPlaneSide(heightB);
         // Wholly below (or touching): the below side.
@@ -622,7 +620,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
         if (CollectPointGraphObjectSpans(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
-            reached = span.q[1];
+            reached = span.point[1];
             if (best >= 1.0f) {
                 break;
             }

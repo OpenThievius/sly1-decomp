@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// ContactlessCollider: a collider that nothing touches (SetColliderContactsDropped at set-up). Two to
+// ContactlessCollider: a collider that nothing touches (SetColliderPartUntouchable at set-up). Two to
 // Tango, Straight to the Top, The King of the Hill and Duel by the Dragon each have one, below the
 // level.
 #ifndef CONTACTLESS_COLLIDER_H

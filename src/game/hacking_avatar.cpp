@@ -268,7 +268,7 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
     Vec4 dtVector;
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &facing);
-    TurnColliderTowardRotation(self, dt, &facing, &g_hackingAvatarTurnRamp.maxSpeed);
+    TurnColliderTowardRotation(self, dt, &facing, &g_hackingAvatarTurnRamp);
     Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
     ClampVectorLength(&accel, &accel, g_hackingAvatarMaxAcceleration * self->accelScale * dt);
     Vu0::Q(dtVector) = Vu0::FromFloat(dt);
@@ -376,7 +376,7 @@ void PushHackingAvatarAway(void* hitter, void* avatar)
     Vec4 velocity;
     Vu0::Q(away) = Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(from->worldPos));
     away.z = 0.0f;
-    u128 speed = Vu0::ScalarAt(g_hackingAvatarPushSpeed);
+    u128 speed = Vu0::LoadScalar(g_hackingAvatarPushSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(away), Vu0::Q(g_unitXVector)), speed));
     to->descriptor()->setVelocity(to, &velocity);
 }

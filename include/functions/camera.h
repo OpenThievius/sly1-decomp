@@ -6,7 +6,7 @@
 
 #include "common.h"
 #include <mesh_hit_entry.h>
-#include <vu0.h>
+#include <u128.h>
 
 struct Camera;
 struct CameraController;

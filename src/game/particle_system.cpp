@@ -309,7 +309,7 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     s32 still = 0;
     if (motionMode == PARTICLE_MOTION_MOVING) {
         s32 unaccelerated = 0;
-        if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(settings->motion.acceleration))) < 0.0001f
+        if (fabsf(Vu0::ToFpuFloat(Vu0::Q(settings->motion.acceleration))) < 0.0001f
             && fabsf(Vu0::ToFloatY(Vu0::Q(settings->motion.acceleration))) < 0.0001f
             && fabsf(Vu0::ToFloatZ(Vu0::Q(settings->motion.acceleration))) < 0.0001f) {
             unaccelerated = 1;
@@ -380,7 +380,7 @@ s32 StepParticlesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel,
             last++;
             looks[last] = looks[i];
             if (spriteKind == PARTICLE_SPRITE_SPINNING) {
-                looks[last].angle = WrapAngle(looks[i].angle + looks[i].turnRate * Vu0::ToFloatFromGpr(dtBits));
+                looks[last].angle = WrapAngle(looks[i].angle + looks[i].turnRate * Vu0::ToFpuFloat(dtBits));
             }
             Vu0::ParticleFilter::Wait();
             Vu0::ParticleFilter::Results(Vu0::Q(vel[last]), Vu0::Q(pos[last]));

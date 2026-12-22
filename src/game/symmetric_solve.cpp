@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// The symmetric solve: FactorMatrixLU and SolveTransposedLU, the factor and the forward and back
-// substitution the active-set solver (active_set_solver.cpp) runs each round.
+// Linear systems by LU factors, for the active-set solver (active_set_solver.cpp).
 #include "common.h"
 #include "libm.h"
 
 // Element (row, col) of an n by n row-major matrix.
 #define AT(m, row, col) (m)[(row) * n + (col)]
-// A pivot smaller than this counts as zero.
+// A pivot smaller than this counts as 0.
 #define FACTOR_PIVOT_EPSILON 1e-8f
 
-// Factors the n by n row-major matrix into factor as M = L U without pivoting (Doolittle's LU),
-// row by row: U, the upper part with the pivots on its diagonal, on and above the diagonal; L, unit
-// lower triangular, below it (its diagonal of ones not stored). For a symmetric M, U is D L^T and
-// the factor is LDL^T, but nothing here assumes symmetry: both halves of M are read. A pivot below
-// FACTOR_PIVOT_EPSILON in magnitude is set to 0 with the column of L below it, which drops that
-// unknown in SolveTransposedLU. The active-set solver and SolveHookSwingImpulse run it.
+// Factors an n by n matrix, by rows, into L U without pivoting (Doolittle): U on and above factor's
+// diagonal, L below it, its own diagonal all ones. A pivot of 0 leaves its column of L 0 too, which drops
+// that unknown from the solve.
 void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
 {
     s32 i;
@@ -72,18 +68,15 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     }
 }
 
-// Solves M^T x = rhs with the factor M = L U FactorMatrixLU made (M x = rhs for a symmetric
-// M): forward substitution through U^T (dividing by the pivots), then back substitution through
-// L^T. An unknown whose pivot is 0 is set to 0 and left out. Both callers fill M with one row per
-// unknown (row r the effect of a unit of unknown r on each condition), so M^T x is the summed
-// effect of the x they solve for.
+// Solves M^T x = rhs with the factors of M. M has a row for each unknown, what a unit of it adds to each
+// place of rhs. An unknown whose pivot is 0 is 0.
 void SolveTransposedLU(s32 n, f32* factor, f32* rhs, f32* x)
 {
     s32 i;
     s32 k;
     f32 sum;
 
-    // Forward: U^T y = rhs, through the upper factor read by columns and the pivots.
+    // U^T y = rhs
     for (i = 0; i < n; i++) {
         if (AT(factor, i, i) == 0.0f) {
             x[i] = 0.0f;
@@ -96,7 +89,7 @@ void SolveTransposedLU(s32 n, f32* factor, f32* rhs, f32* x)
         }
     }
 
-    // Backward: L^T x = y, through the lower factor read by columns.
+    // L^T x = y
     for (i = n - 2; i >= 0; i--) {
         if (AT(factor, i, i) != 0.0f) {
             sum = 0.0f;

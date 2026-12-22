@@ -162,21 +162,6 @@ void StartChainLink(ChainLink* self)
     step->length = step[-1].length;
 }
 
-// b turned by a.
-static inline Mat3 TurnRotation(const Mat3& a, const Mat3& b) return r
-{
-    const u128* p = (const u128*)&a;
-    u128 row0 = p[0];
-    u128 row1 = p[1];
-    u128 row2 = p[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Set(r.r[0], Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0])));
-    Vu0::Set(r.r[1], Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1])));
-    Vu0::Set(r.r[2], Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2])));
-}
-
 // Moves the chain, once a frame. Each free link falls under gravity; then, in `iterations` smaller
 // steps, it is bent back to within maxBend of the link before it, damped, straightened and set back to
 // its length. At the end the links' objects are turned along their segments.
@@ -229,7 +214,7 @@ void SimulateChain(ChainLink* self)
     }
     for (i = first; i < self->stepCount; i++) {
         step = &self->steps[i];
-        Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock))));
+        Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::LoadScalar(ClockDt(&g_gameClock))));
     }
     f32 subDt = ClockDt(&g_gameClock) / (f32)self->iterations;
     for (s32 iteration = 0; iteration < self->iterations; iteration++) {
@@ -270,7 +255,7 @@ void SimulateChain(ChainLink* self)
             prev = &self->steps[i - 1];
             Vu0::Set(axis, Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos)));
             Vu0::Set(axis, Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector)));
-            Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::ScalarAt(step->length)));
+            Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::LoadScalar(step->length)));
             Vec4 along;
             Vec4 rest;
             SplitVectorAlongAxis(&prev->vel, &axis, &along, NULL);
@@ -298,14 +283,14 @@ void SimulateChain(ChainLink* self)
         Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
         LinkRecord* rec = step->node->linkRecord;
         if (rec) {
-            linkRot = MulRotationValue(MulRotationValue(MulRotationValue(frameRot, rec->outerRotation), step->node->initialRot),
+            linkRot = MulLinkRotation(MulLinkRotation(MulLinkRotation(frameRot, rec->outerRotation), step->node->initialRot),
                                        step->node->linkRecord->innerRotation);
         } else {
-            linkRot = MulRotationValue(frameRot, step->node->initialRot);
+            MulRotationInto(&linkRot, frameRot, step->node->initialRot);
         }
         Vu0::Set(restDir, Vu0::Rotate(linkRot, Vec::Of(step->restOffset)));
         BuildRotationBetweenVectors(&restDir, &segment, &turn);
-        linkRot = TurnRotation(turn, linkRot);
+        linkRot = MulRotation(turn, linkRot);
         OrthonormalizeMatrix(&linkRot);
         step->node->worldRot = linkRot;
         step->node->rot = MultiplyByTransposedMatrix3x3(frameRot, linkRot);
@@ -431,16 +416,9 @@ void FinishHoverBlasterHit(HoverBlaster* self)
 }
 
 // m turned by r.
-static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return out
+static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return turned
 {
-    const u128* q = (const u128*)&m;
-    Mat3 t;
-    Vu0::Q(t.r[0]) = Vu0::Rotate(r, q[0]);
-    out.r[0] = t.r[0];
-    Vu0::Q(t.r[1]) = Vu0::Rotate(r, q[1]);
-    out.r[1] = t.r[1];
-    Vu0::Q(t.r[2]) = Vu0::RotateXyz(r, q[2]);
-    out.r[2] = t.r[2];
+    MulRotationByRow(&turned, r, m);
 }
 
 // Flies the blaster: the right stick turns it and fires, the left stick moves it, whichever way it
@@ -573,7 +551,7 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
 {
     Vec4 local;
     Vec4 scaleVec;
-    u128 scale = Vu0::FromFloatAt(g_hoverBlasterRiderImpulseScale);
+    u128 scale = Vu0::LoadX(g_hoverBlasterRiderImpulseScale);
     PlacedObject* torso = self->riderTorso;
     Vu0::Q(local) = Vu0::RotateTransposed(torso->parent->worldRot, Vu0::Q(self->pendingLinear));
     u128 velocity = Vu0::Q(torso->velocity);
@@ -601,7 +579,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
     u128& horizontal = Vu0::Q(launch);
     Vec4 speedVec;
     u128 direction = Vu0::NormalizeOr(horizontal, Vu0::Q(g_unitXVector));
-    Vu0::Q(speedVec) = Vu0::FromFloatAt(g_hoverBlasterLaunchSpeed);
+    Vu0::Q(speedVec) = Vu0::LoadX(g_hoverBlasterLaunchSpeed);
     f32 lift = g_hoverBlasterLaunchLift;
     horizontal = Vu0::MulX(direction, Vu0::Q(speedVec));
     launch.z = lift;
@@ -638,17 +616,17 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
             Vu0::Set(dir, Vu0::DivX(Vu0::Q(dir), length));
         }
         if (HasLuckyCharm()) {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterPushSpeedWithCharm)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalarRef(g_hoverBlasterPushSpeedWithCharm)));
         } else {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterPushSpeed)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalarRef(g_hoverBlasterPushSpeed)));
         }
         self->descriptor()->setVelocity(self, &push);
-        Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterRiderPushSpeed)));
+        Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(g_hoverBlasterRiderPushSpeed)));
         push.z = g_hoverBlasterRiderPushLift;
         TransformDirectionBetweenFrames(NULL, self->riderTorso->parent, &push, &push);
         self->riderTorso->descriptor()->setVelocity(self->riderTorso, &push);
         Vu0::Set(dir, Vu0::FromFloats(-dir.y, dir.x, 0.0f));
-        Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterRiderSpinSpeed)));
+        Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(g_hoverBlasterRiderSpinSpeed)));
         TransformDirectionBetweenFrames(NULL, self->riderTorso->parent, &spin, &spin);
         self->riderTorso->descriptor()->setSpin(self->riderTorso, &spin);
     }

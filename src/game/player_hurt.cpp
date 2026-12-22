@@ -149,7 +149,7 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_KNOCKED_DOWN:
         break;
     }
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
 }
 
 // The update of PLAYER_STATE_HURT. Knocked back, Sly turns away from his flight and goes on a
@@ -644,9 +644,9 @@ void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 an
             }
             for (row = strip; row <= strip + 1; row++) {
                 texCoord.y = params->rows[row].v;
-                f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(fromCenter)));
+                f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(fromCenter)));
                 Vu0::Vec radiusScale = Vu0::Vec::Scalar(((rows + row)->x + distance * ((rows + row)->y + distance * (rows + row)->z)) / distance);
-                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
+                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::LoadScalar(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
