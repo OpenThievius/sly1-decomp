@@ -582,7 +582,7 @@ enum SprintCaptionState {
 
 // The caption above the timer (g_sprintCaption): the bonus commentary's
 // prompt and credits as a level starts, and during the Master Thief Sprint its start message or
-// the best time (commentary_best_time.cpp).
+// the best time (sprint_commentary.cpp).
 struct SprintCaption : ScreenElement {
     s32 state;                  // a SprintCaptionState (SetSprintCaptionState)
     f32 stateSince;             // the clock when `state` was set; unused

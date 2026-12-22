@@ -28,7 +28,7 @@ src/game/camera.cpp
 src/game/pickup.cpp
 src/game/camera_controller.cpp
 src/game/opening_credits.cpp
-src/game/symmetric_solve.cpp
+src/game/lu_solve.cpp
 src/game/chicken_hunt_agent.cpp
 src/game/chicken_hunt.cpp
 src/game/path_curve.cpp
@@ -118,7 +118,7 @@ src/game/vehicle_effects.cpp
 src/game/world.cpp
 src/game/hover_blaster.cpp
 src/game/aim_spot.cpp
-src/game/commentary_best_time.cpp
+src/game/sprint_commentary.cpp
 src/game/text_format.cpp
 src/game/camera_zone.cpp
 src/game/turret.cpp

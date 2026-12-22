@@ -73,7 +73,7 @@ struct Breakable : Collider {
     s32 contentCount;
     BreakableContent contents[BREAKABLE_CONTENT_CAPACITY]; // the entries the level gives, then a new one for each other child
     s32 breakEffectId;      // the id of its break effect; OBJECT_ID_NONE: the effect spawners among its children
-    BaseObject* breakEffect; // plays when it breaks
+    TriggeredEffect* breakEffect; // plays when it breaks
     s32 breakRadiusKind;    // a BreakRadiusKind
     f32 breakEffectScale;
     f32 knockScale;         // the share of an attack's velocity a knock pushes it with; 1 at set-up

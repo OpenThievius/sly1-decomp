@@ -1078,7 +1078,7 @@ static inline void SetFrozenAnimationsSpeed(f32 speed)
         while ((player = NextInList<AnimationPlayer>(&frame))) {
             SetAnimationPlayerSpeed(player, speed);
         }
-        g_activeListFrames = frame.prev;
+        EndListWalk(&frame);
     }
 }
 

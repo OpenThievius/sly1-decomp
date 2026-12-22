@@ -21,8 +21,8 @@ src/game/collider.cpp	}	151	void TurnColliderTowardRotation(Collider* self, f32 
 src/game/collider.cpp	}	155	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
 src/game/collider_span.cpp	}	45	s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b)	\nLINKER_REMNANT(func_00142990);\n\n	\n
 src/game/collider_span.cpp	}	65	extern const f32 g_unusedSpanLimit = F32_MAX;	\nLINKER_REMNANT(func_00142EC8);\n\n	\n
-src/game/commentary_best_time.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
-src/game/commentary_best_time.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
+src/game/sprint_commentary.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
+src/game/sprint_commentary.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
 src/game/disc_access.cpp	}	33		\nLINKER_REMNANT(func_00140D88);\n	
 src/game/effect.cpp	}	146	void MoveFlashEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
 src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n	

@@ -28,7 +28,7 @@ src/game/camera.cpp	00143440	00146400	0024C67C	00262B80	-	-
 src/game/pickup.cpp	00146400	00149688	0024C680	00262CA0	-	-
 src/game/camera_controller.cpp	00149688	0014AEC0	0024C6D0	00262EF0	-	-
 src/game/opening_credits.cpp	0014AEC0	0014B370	-	-	-	-
-src/game/symmetric_solve.cpp	0014B370	0014B800	-	-	-	-
+src/game/lu_solve.cpp	0014B370	0014B800	-	-	-	-
 src/game/chicken_hunt_agent.cpp	0014B800	0014B958	-	-	00285788	-
 src/game/chicken_hunt.cpp	0014B958	0014D358	0024C720	00262F90	0028578C	-
 src/game/path_curve.cpp	0014D358	0014F0F0	0024C7EC	-	-	-
@@ -118,7 +118,7 @@ src/game/vehicle_effects.cpp	001D9B28	001DA7B0	-	0027EC50	-	-
 src/game/world.cpp	001DA7B0	001DEB10	0024EFE8	0027ED50	-	-
 src/game/hover_blaster.cpp	001DEB10	001E0B78	0024EFF8	0027EEE0	-	-
 src/game/aim_spot.cpp	001E0B78	001E0CB0	-	0027F080	-	-
-src/game/commentary_best_time.cpp	001E0CB0	001E1720	0024F000	0027F090	-	-
+src/game/sprint_commentary.cpp	001E0CB0	001E1720	0024F000	0027F090	-	-
 src/game/text_format.cpp	001E1720	001E3448	0024F4B0	0027F0B8	-	-
 src/game/camera_zone.cpp	001E3448	001E63A8	0024F8E0	0027F0E0	-	-
 src/game/turret.cpp	001E63A8	001E6EA0	-	0027F298	-	-

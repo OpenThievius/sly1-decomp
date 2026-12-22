@@ -364,7 +364,7 @@ void PostLoadWarpPage(WarpPage* self)
         entry->spinSpeed = RandomFloatInRange(0.5f, 0.7f);
     }
     self->selected = WARP_ENTRY_NONE;
-    g_activeListFrames = walk.prev;
+    EndListWalk(&walk);
 }
 
 // Shows the entry's level name in the caption and makes it the selected entry.

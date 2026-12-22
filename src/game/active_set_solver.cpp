@@ -21,7 +21,7 @@
 #include "functions/placed_object_model.h"
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
-#include "functions/symmetric_solve.h"
+#include "functions/lu_solve.h"
 #include "functions/vif_writer.h"
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"

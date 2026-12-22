@@ -105,12 +105,12 @@ void LoadBreakable(Breakable* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     if (self->breakEffectId == OBJECT_ID_NONE) {
-        FindOrGroupTriggeredEffects((TriggeredEffect**)&self->breakEffect, self);
+        FindOrGroupTriggeredEffects(&self->breakEffect, self);
         return;
     }
     BaseObject* effect = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
                                              self->breakEffectId, self);
-    self->breakEffect = effect;
+    self->breakEffect = (TriggeredEffect*)effect;
     if (effect) {
         StartAndDetachObject(effect);
     }
@@ -944,7 +944,7 @@ void LoadTrigger(Trigger* self, Collider* collider)
             AddTriggerClip(&self->sides[TRIGGER_SIDE_ON], child);
         }
     }
-    g_activeListFrames = it.prev;
+    EndListWalk(&it);
 }
 
 // Starts a trigger: finds the clips of both sides, and turns a persistent one that was on before a

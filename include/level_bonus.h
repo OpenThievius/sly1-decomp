@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // What each level's Master Thief Sprint and commentary need (g_levelBonuses, looked up by FindLevelBonus
-// in commentary_best_time.cpp).
-#ifndef LEVEL_ENTRY_H
-#define LEVEL_ENTRY_H
+// in sprint_commentary.cpp).
+#ifndef LEVEL_BONUS_H
+#define LEVEL_BONUS_H
 
 #include "common.h"
 #include "disc_file_key.h"

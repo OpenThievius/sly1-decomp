@@ -52,7 +52,7 @@
 #include "functions/screen_fade.h"
 #include "functions/game_progress.h"
 #include "functions/world.h"
-#include "functions/commentary_best_time.h"
+#include "functions/sprint_commentary.h"
 #include "functions/explosive.h"
 #include "functions/global_tables.h"
 #include "functions/draw_requests.h"

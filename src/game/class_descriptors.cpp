@@ -98,7 +98,7 @@
 #include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
-#include "functions/commentary_best_time.h"
+#include "functions/sprint_commentary.h"
 #include "functions/cone_guard.h"
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"

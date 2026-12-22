@@ -45,7 +45,7 @@ address	size	align	before
 0024DBC8	8	16	src/game/player_blend.cpp .rodata
 0024DC8C	4	8	src/game/output_buffer.cpp .rodata
 0024DC93	1	4	src/game/vehicle.cpp .rodata
-0024DCAC	4	8	src/game/commentary_best_time.cpp .rodata
+0024DCAC	4	8	src/game/sprint_commentary.cpp .rodata
 0024E1B7	9	16	src/game/text_format.cpp .rodata
 0024E5F4	12	16	src/game/raleigh_boss.cpp .rodata
 0024E6C4	12	16	src/game/mz_ruby_boss.cpp .rodata

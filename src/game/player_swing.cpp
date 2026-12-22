@@ -26,7 +26,7 @@
 #include "functions/player.h"
 #include "functions/player_swing.h"
 #include "functions/pose_source.h"
-#include "functions/symmetric_solve.h"
+#include "functions/lu_solve.h"
 #include "functions/character.h"
 #include "functions/world_contacts.h"
 #include "functions/math_helpers.h"

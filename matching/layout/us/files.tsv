@@ -64,7 +64,7 @@ src/game/font.cpp	0015C178	0015E6A8	0024A220	00262250	-	-
 src/game/render_frame.cpp	0015E6A8	0015F678	-	00262280	-	-
 src/game/player_blend.cpp	001D36F0	001D4848	0024DBD0	00274FA0	-	-
 src/game/player_hurt.cpp	001D4848	001D62E0	0024DBF0	00274FC0	00605550	-
-src/game/commentary_best_time.cpp	001DFE80	001E08F8	0024DCB0	002758E0	-	-
+src/game/sprint_commentary.cpp	001DFE80	001E08F8	0024DCB0	002758E0	-	-
 src/game/aim_spot.cpp	001DFD48	001DFE80	-	002758D0	-	-
 src/game/model_part_collider.cpp	0018F988	0018FEF8	0024B5E0	00269B50	-	-
 src/game/murray.cpp	0018FEF8	001907E0	0024B610	00269B60	-	-
@@ -92,7 +92,7 @@ src/game/blend_animation.cpp	00138FF0	00139B70	-	-	-	-
 src/game/particle_system.cpp	00139B70	0013B4C0	00249D64	00261314	-	-
 src/game/camera_controller.cpp	00149398	0014ABD0	00249EA0	00261BF0	-	-
 src/game/opening_credits.cpp	0014ABD0	0014B0C0	-	-	-	-
-src/game/symmetric_solve.cpp	0014B0C0	0014B550	-	-	-	-
+src/game/lu_solve.cpp	0014B0C0	0014B550	-	-	-	-
 src/game/chicken_hunt_agent.cpp	0014B550	0014B6A8	-	-	0027C008	-
 src/game/chicken_hunt.cpp	0014B6A8	0014D0A8	00249EF0	00261C90	0027C00C	-
 src/game/pose_source.cpp	0011E560	001233C0	00249870	00260E60	-	-

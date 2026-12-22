@@ -17,8 +17,8 @@ struct ScreenElement;
 #include <base_object.h>
 #include <disc_file_key.h>
 #include <disc_read_mode.h>
+#include <level_bonus.h>
 #include <level_definition.h>
-#include <level_entry.h>
 #include <placed_object.h>
 #include <shapes.h>
 

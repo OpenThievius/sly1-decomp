@@ -96,7 +96,7 @@
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/raccoon_logo.h"
-#include "functions/commentary_best_time.h"
+#include "functions/sprint_commentary.h"
 #include "functions/effect_spawner.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"

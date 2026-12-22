@@ -14,7 +14,7 @@
 #include "screen_element.h"
 #include "font.h"
 #include "game_progress.h"
-#include "level_entry.h"
+#include "level_bonus.h"
 #include "pad_record.h"
 #include "layout_builder.h"
 #include "font_frame.h"
@@ -34,7 +34,7 @@
 #include "pal_text.h"
 #endif
 #include "functions/pause_menu.h"
-#include "functions/commentary_best_time.h"
+#include "functions/sprint_commentary.h"
 #include "functions/global_tables.h"
 #include "functions/power.h"
 #include "functions/render_frame.h"
