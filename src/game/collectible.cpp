@@ -191,7 +191,7 @@ void CollectCollectible(Collectible* self)
     self->desc->removeFromParent(self);
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer((Animation*)self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
     }
     self->descriptor()->notifyTarget(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -567,7 +567,7 @@ void MarkClueBottleFound(ClueBottle* self)
     }
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer((Animation*)self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
     }
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }

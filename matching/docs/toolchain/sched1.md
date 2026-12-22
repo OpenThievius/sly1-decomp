@@ -1006,7 +1006,7 @@ The player's reach test against a point carried to time t (2026-11-10) went from
   `Scalar(t)` (one qmtc2) also serves both tails' weights: the frame grows to 208 with retail's
   spill at 0x60, and the tails keep their own slot stores. A named `u128 tv = Scalar(t)`
   instead copies the slot through a GPR.
-- **The callee's parameter order.** TransformPointAtTime's `$f12` copy ranked last among the
+- **The callee's parameter order.** TransformStateAtTime's `$f12` copy ranked last among the
   argument moves (INSN_LUID) and sched2 then issued `move a3,zero` before the sum; declared
   `(self, top, t, pos, rot, vel, spin)`, as player.cpp's matched caller has it, the float's copy
   ties ahead of a3's and the head is retail's. func_001259D8 stays EXACT defined that way.

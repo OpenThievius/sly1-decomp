@@ -146,7 +146,7 @@ struct ModelPart {
     s32 noutlines;
     ModelOutline* outlines;
     Mat4A* matrix;          // a matrix the transform is multiplied by
-    PortraitArc* portraitArc; // the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
+    PortraitArc* portraitArc; // the portrait arc that shows its object (SetObjectTreePortraitArc); the arc's light lights the part
 };
 
 // The owners a strip's MeshRangeCache holds in one frame.
@@ -185,7 +185,7 @@ struct ModelPartState {
     MeshRangeCache* strips; // one cache per strip (ReadPlacedObjectModel allocates them)
     s32 lightFrame;         // the frame the part's lights were last collected by DrawModelPart:
                             // it collects them again when this is below g_lightingChangeFrame; -1
-                            // (ClearObjectRecordValues) forces that
+                            // (InvalidateObjectLighting) forces that
     s32 brightestTone;     // the highest LightTone among the lights DrawModelPart collected then
     f32 fade;               // the part's own fade, 1 when read in; eased to 1, or 0.5 until
                             // `until`, and the part's outer fade is scaled by it

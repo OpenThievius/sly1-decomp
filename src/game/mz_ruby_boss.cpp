@@ -516,7 +516,7 @@ s32 CanMzRubyBossSeeTarget(void)
 }
 
 // Mz. Ruby's burn ring: the fire texture of DrawPlayerBurnRing (0x15D) in the second strip, around
-// her anchors, drawn only while she has a fade ramp (rampNode, made by a fade in or out): rows 1
+// her anchors, drawn only while she has a fade ramp (objectFade, made by a fade in or out): rows 1
 // and 2 are scaled by its level (squared, then plain), so the flames shrink as she fades
 // [inference: she vanishes in fire after a hit, to reappear at her next place]. The block's
 // defaults are built once, as a function-local static with a brace initializer
@@ -533,13 +533,13 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
             { { 500.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    if (agent->rampNode) {
+    if (agent->objectFade) {
         RingParams params = defaults;
         params.textures[0] = NULL;
         params.textures[1] = FindAnimRecord(RING_TEXTURE_FIRE);
-        f32 level = agent->rampNode->level;
+        f32 level = agent->objectFade->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
-        StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);
+        StoreScaledQuadword(&params.rows[2].shape, agent->objectFade->level, &params.rows[2].shape);
         DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
     }
 }
@@ -1005,7 +1005,7 @@ void AddMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* player, s32 be
     BeatSyncedPlayer* entry = &self->syncedPlayers[self->syncedPlayerCount++];
     entry->beats = beats;
     entry->player = player;
-    AddAnimationPlayerRecordCallback(player, (PlacedObject**)self);
+    AddAnimationPlayerListener(player, self);
 }
 
 // Removes the tempo entry whose animation player is key from the boss's array, shifting the rest

@@ -457,7 +457,7 @@ void ConfirmHideoutChoice(Hideout* self)
             UnlockEpisodeMovie(choice);
             Animation* animation = self->episodeStartAnimations[self->choice];
             if (animation) {
-                CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, NULL);
+                CreateAnimationPlayerForObject(animation, self, 0.0f, 1.0f, 0, NULL);
                 animation = self->episodeStartAnimations[self->choice];
             }
             // An animation with a screen fade of its own (HasAnimationScreenFade) leads into the

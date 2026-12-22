@@ -453,7 +453,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 void ResetHoverBlasterOrientation(HoverBlaster* self)
 {
     f32 heading, pitch, speed;
-    ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, &pitch, &speed);
+    ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, &pitch, &speed);
     self->heading = heading;
     BuildYawPitchMatrix(heading, pitch, &self->headingMatrix);
     Vu0::Q(self->headingVelocity) = Vu0::FromFloats(-speed, 0.0f, 0.0f);

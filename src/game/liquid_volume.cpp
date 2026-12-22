@@ -305,7 +305,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
 {
     if (self->root == self) {
         LiquidVolumeGroup* group = &self->group;
-        UnregisterObjectGroup(self->world, (FoundList*)group);
+        UnregisterObjectGroup(self->world, (ObjectSet*)group);
         group->items[0] = self;
         group->count = 1;
         ColliderAttachment* node = self->floaters;
@@ -313,7 +313,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
             group->items[group->count++] = node->target;
             node = node->nextOwn;
         }
-        RegisterObjectGroup(self->world, (FoundList*)group);
+        RegisterObjectGroup(self->world, (ObjectSet*)group);
     }
 }
 

@@ -180,7 +180,7 @@ void InitEffectOwner(EffectOwner* self)
 {
     InitCollider(self);
     SetListLinkOffset(&self->effects, offsetof(Effect, next));
-    u64 flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
+    u64 flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_WHOLE;
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
     self->colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
     self->fadeDistanceFar = 1e10f;
@@ -662,7 +662,7 @@ void UpdateEffect(Effect* self, f32 dt)
 // camera's planes and faded by distance, then the object's model parts are queued (queueModelParts)
 // with the transform scaled by the size, its outer fade the alpha times the distance fade and its
 // inner fade 1. An object with a positive x/y scale also has the world's keyed object 17 queued
-// (SubmitScaledPlacedObjectTransform) at that transform's position and fades, unrotated, scaled by
+// (QueueObjectShadow) at that transform's position and fades, unrotated, scaled by
 // the x/y scale times the size and by the z scale. Gives 0 when the effect is over or too far away
 // (the caller removes it), else 1.
 s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
@@ -700,11 +700,11 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     draw.outerFade = alpha * fade;
     draw.innerFade = 1.0f;
     object->descriptor()->queueModelParts(object, cam, &draw);
-    f32 xyScale = object->xyScale;
-    if (xyScale > 0.0f) {
-        object->xyScale = xyScale * size;
-        SubmitScaledPlacedObjectTransform(object, cam, &draw);
-        object->xyScale = xyScale;
+    f32 shadowRadiusScale = object->shadowRadiusScale;
+    if (shadowRadiusScale > 0.0f) {
+        object->shadowRadiusScale = shadowRadiusScale * size;
+        QueueObjectShadow(object, cam, &draw);
+        object->shadowRadiusScale = shadowRadiusScale;
     }
     return 1;
 }

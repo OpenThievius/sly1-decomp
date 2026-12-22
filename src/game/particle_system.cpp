@@ -190,7 +190,7 @@ void InitParticleSystem(ParticleSystem* self)
     // The fade cull mode and the group mode, set together in a copy of the flags.
     u64 flags = self->flags;
     flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    flags |= PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
+    flags |= PLACED_FLAG_FADE_CULL_WHOLE;
     flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     self->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
     flags |= PLACED_FLAG_GROUP_FORCE_ON;

@@ -295,7 +295,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
     self->anchorObject = anchor;
     self->anchorOffset = *offset;
     if (self->animation) {
-        CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
+        CreateAnimationPlayerForObject(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
     if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
         Mat3 facing;

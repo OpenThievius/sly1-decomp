@@ -62,10 +62,10 @@ void CreateSixEntryBlend(Character* self, PlayerBlendItem* items, BlendAnimation
             mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, NULL);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->length)).q;
             Vec4 firstKeyPos;
-            mover = FindEntryByObjectId(item->anim, self->footA)->pos;
+            mover = FindAnimationTrackForObject(item->anim, self->footA)->pos;
             mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, NULL);
             Vec4 secondKeyPos;
-            mover = FindEntryByObjectId(item->anim, self->footB)->pos;
+            mover = FindAnimationTrackForObject(item->anim, self->footB)->pos;
             mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, NULL);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
@@ -337,7 +337,7 @@ void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** o
             case 2:
             case 4:
             case 6: {
-                PositionCurve* mover = FindEntryByObjectId(slot->anim, self->footA)->pos;
+                PositionCurve* mover = FindAnimationTrackForObject(slot->anim, self->footA)->pos;
                 mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
@@ -345,7 +345,7 @@ void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** o
             case 3:
             case 5:
             case 7: {
-                PositionCurve* mover = FindEntryByObjectId(slot->anim, self->footB)->pos;
+                PositionCurve* mover = FindAnimationTrackForObject(slot->anim, self->footB)->pos;
                 mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }

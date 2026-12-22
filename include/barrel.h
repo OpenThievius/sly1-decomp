@@ -10,7 +10,7 @@
 struct Barrel : Collider {
     s32 heldByPlayer;       // 1 while the player is in it (SetBarrelHeldByPlayer); StepBarrel keeps it upright only while 0
     f32 heldChangeTime;     // when heldByPlayer last changed; unused
-    ObjectListLink listLink; // in g_barrelList
+    ListLink listLink; // in g_barrelList
     f32 ringRadius;         // the radius of the ring around it the player circles (ChooseNearbyPlayerTarget)
     s32 maxDarts;           // the darts it holds; one more makes the earliest let go
     f32 maxHeightAbove;     // how far above it the player may be to leap into it, 300 at set-up

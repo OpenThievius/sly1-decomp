@@ -463,7 +463,7 @@ D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by t
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildCharacterHeadingMatrix) and copied into direction fields
-D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
+D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeFollowSteering when an attachment is absent), and the camera fallbacks in pose_source.cpp
 D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (center -/+ radius, pickup.cpp; camera.cpp's corner shift)
 D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds starts the minimum corner of the parts' bounds from it
 D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
@@ -682,10 +682,10 @@ D_00260EA0	g_defaultSpinSpring	the spin spring PlacedObject starts with (spinSpr
 D_00260EB0	g_defaultPositionRamp	the position ramp PlacedObject starts with (positionRamp); the setter scales its first, second and fourth values
 D_00260EC0	g_defaultRotationRamp	the rotation ramp PlacedObject starts with (rotationRamp); the setter scales its first, second and fourth values
 D_00260ED0	g_fadeRampProfile	three-float profile (2.0, 0, 0.1) passed to ApproachValueWithRamp for the fade value in pause_menu.cpp:1129
-D_00260EE0	g_steeringHeadingCurve	the coefficients (-50, 4, 0) ComputeObjectSteeringHeading uses when p1 is null: evaluated at the distance as a + len*(b + len*c)
-D_00260EF0	g_steeringHeadingLimits	the range (0, 400) ComputeObjectSteeringHeading clamps that curve's value to when p3 is null
-D_00260F00	g_colorPresets	the six 64-byte color records SetColorPreset copies over an object's color record by index (each record's first word is its index); EnsureColorRecord starts a new record from preset 4
-D_00261080	g_checksumMismatch	written with 1 by UpdateCodeChecksum when the finished sum is nonzero; no other reader in src
+D_00260EE0	g_defaultFollowSpeedCurve	the coefficients (-50, 4, 0) ComputeFollowSteering uses when its curve argument is null: the pull speed toward the target as a + d*(b + d*c) of the distance d
+D_00260EF0	g_defaultFollowSpeedLimits	the range (0, 400) ComputeFollowSteering clamps that speed to when its limits argument is null
+D_00260F00	g_outlinePulsePresets	the six 64-byte outline pulses SetOutlinePulsePreset copies over an object's by index (each one's first word is its index); EnsureOutlinePulse starts a new pulse from preset 4
+D_00261080	g_checksumMismatch	its first word is set to 1 by UpdateCodeChecksum when the finished sum is nonzero; nothing else reads it
 D_00261090	g_binocucomStickLabelOffset	x distance from the screen center (320) of the Binocucom's Move and Zoom labels (first word, 75; DrawBinocucomZoomGaugeAndLabels)
 D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEdge gets for g_binocucomTopEdge: the Binocucom's top edge, 8 at the middle and 80 at the screen's sides
 D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
@@ -999,7 +999,7 @@ D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLA
 D_002637CC	g_keyEffectScale	[inference] 0.876: HandlePlayerNotification message 0x13E starts an effect 0x1A per found key (keysFound) at the trail source with it as the scale argument of m00; message 0x140 starts the effects back from the key holders with 1 / it
 D_002637D0	g_spinTargetRateDefault	50: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) outside PLAYER_SUBSTATE_DIVE_COLLECTION, as a float
 D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
-D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
+D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformStateAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
 D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalized, times it, times the pull factor g of g_followPullCurve
 D_002637E4	g_followPullDrop	-7.5: the z of the same rig attachment offset is it times g (PosePlayerTargetPart)
@@ -1997,7 +1997,7 @@ D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendS
 D_0027B380	g_programArguments	the program's argument block: EnterProgram passes its address to system call 0x3C, which makes the main thread, then reads its first word as RunMainLoop's argument count and passes the address of the word after it as the arguments
 D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (id 0x123456); SendIopCommandAndWait and FlushIopCommandBuffer call over it
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
-D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initializes and returns for objects without their own f284 (placed_object.cpp 3484)
+D_0027B520	g_defaultProjector	the projector GetProjector initializes and returns for an object without one of its own (+0x284)
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
 D_0027C000	g_cycleCounterWraps	how many times the CPU's 32-bit count register has wrapped: ReadCycleCounter adds one when a reading is below g_lastCycleCount and returns it as the upper word of the 64-bit count
 D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's fC2C index

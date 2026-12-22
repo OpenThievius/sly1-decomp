@@ -374,7 +374,7 @@ ScriptValue ClearScriptObjectRecordValues(PlacedObject* obj, s32 count, ScriptVa
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    ClearObjectRecordValues(obj);
+    InvalidateObjectLighting(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -418,7 +418,7 @@ ScriptValue SetScriptElementsScrollScale(PlacedObject* obj, s32 count, ScriptVal
     f32 scaleU;
     f32 scaleV;
     result = StoreScriptArgumentsVa(2, args, kinds, &scaleU, &scaleV);
-    SetElementsScrollScale(obj, scaleU, scaleV);
+    SetObjectScrollScale(obj, scaleU, scaleV);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -430,7 +430,7 @@ ScriptValue SetScriptCrossfadeRatioDeep(PlacedObject* obj, s32 count, ScriptValu
     f32 ratio;
     s32 kinds[] = { ARG_FLOAT };
     result = StoreScriptArgumentsVa(1, args, kinds, &ratio);
-    SetCrossfadeRatioDeep(obj, ratio);
+    SetObjectTreeCrossfadeRatio(obj, ratio);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -444,7 +444,7 @@ ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue
     s32 soundId;
     f32 outerRange, innerRange, volume;
     result = StoreScriptArgumentsVa(5, args, kinds, &soundId, &outerRange, &innerRange, &volume, &pair);
-    StartSoundWithParams(obj, soundId, &pair, outerRange, innerRange, volume);
+    PlayObjectSound(obj, soundId, &pair, outerRange, innerRange, volume);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -453,7 +453,7 @@ ScriptValue StopScriptPlayingSound(PlacedObject* obj, s32 count, ScriptValue* ar
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    StopPlayingSound(obj);
+    StopObjectSound(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -488,7 +488,7 @@ ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValu
     s32 ownerId;
     s32 kinds[] = { ARG_ID };
     result = StoreScriptArgumentsVa(1, args, kinds, &ownerId);
-    SetScriptValueObject(&result, FindObjectHandle(obj, ownerId));
+    SetScriptValueObject(&result, FindObjectStateWalker(obj, ownerId));
     return result;
 }
 
@@ -508,7 +508,7 @@ ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* arg
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SetScriptValueObject(&result, FindTrackPlayer(obj));
+    SetScriptValueObject(&result, FindDrivingAnimationPlayer(obj));
     return result;
 }
 
@@ -597,7 +597,7 @@ ScriptValue CreateScriptAnimationPlayer(Animation* obj, s32 count, ScriptValue* 
     f32 speed;
     s32 flags;
     result = StoreScriptArgumentsVa(4, args, kinds, &owner, &startTime, &speed, &flags);
-    SetScriptValueObject(&result, CreateAnimationPlayerReturned(obj, owner, startTime, speed, flags));
+    SetScriptValueObject(&result, NewAnimationPlayerForObject(obj, owner, startTime, speed, flags));
     return result;
 }
 
@@ -660,7 +660,7 @@ ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, Script
     return result;
 }
 
-ScriptValue ReleaseScriptPlayerAttachment(void* player, s32 count, ScriptValue* args)
+ScriptValue ReleaseScriptPlayerAttachment(AnimationPlayer* player, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ENUM };
@@ -2530,11 +2530,11 @@ void RegisterObjectProperties()
     // CLASS_PLACED_OBJECT
     PROPERTY_1(ARG_VECTOR, LOAD_FUNCTION(StorePlacedObjectLocalVelocity));
     PROPERTY_1(ARG_VECTOR, LOAD_FUNCTION(StorePlacedObjectLocalSpin));
-    PROPERTY_2(ARG_ID, LOAD_FIELD(AnimationStart, key), IN_TARGET(EnsureTimerRecord));
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(AnimationStart, value), IN_TARGET(EnsureTimerRecord));
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(AnimationStart, speedScale), IN_TARGET(EnsureTimerRecord));
+    PROPERTY_2(ARG_ID, LOAD_FIELD(AnimationStart, key), IN_TARGET(EnsureAnimationStart));
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(AnimationStart, value), IN_TARGET(EnsureAnimationStart));
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(AnimationStart, speedScale), IN_TARGET(EnsureAnimationStart));
     PROPERTY_2(ARG_ENUM | ENUM_ANIMATION_START_MODE, LOAD_FIELD(AnimationStart, mode),
-        IN_TARGET(EnsureTimerRecord));
+        IN_TARGET(EnsureAnimationStart));
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptObjectRecordValues, 0);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(GetPlacedObjectFrozen));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, pos), SET_METHOD(PlacedObjectDescriptor, setPosition));
@@ -2550,27 +2550,27 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_VECTOR, GET_FIELD(PlacedObject, acceleration));
     PROPERTY_1(ARG_VECTOR, GET_FIELD(PlacedObject, angularAcceleration));
     PROPERTY_1(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(PlacedObject, root));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetPlacedObjectScaleXY), SET_FUNCTION(SetPlacedObjectScaleXY),
-        LOAD_FUNCTION(SetPlacedObjectScaleXY));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetPlacedObjectScaleZ), SET_FUNCTION(SetPlacedObjectScaleZ),
-        LOAD_FUNCTION(SetPlacedObjectScaleZ));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetRangeRecordPresent), SET_FUNCTION(SetRangeRecordPresent),
-        LOAD_FUNCTION(SetRangeRecordPresent));
-    PROPERTY_3(ARG_ID, GET_FUNCTION(GetRangeRecordKeyValue), SET_FUNCTION(SetRangeRecordKey),
-        LOAD_FUNCTION(SetRangeRecordKey));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetRangeRecordNear), SET_FUNCTION(SetRangeRecordNear),
-        LOAD_FUNCTION(SetRangeRecordNear));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetRangeRecordFar), SET_FUNCTION(SetRangeRecordFar),
-        LOAD_FUNCTION(SetRangeRecordFar));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetRangeRecordInner), SET_FUNCTION(SetRangeRecordInner),
-        LOAD_FUNCTION(SetRangeRecordInner));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetRangeRecordOuter), SET_FUNCTION(SetRangeRecordOuter),
-        LOAD_FUNCTION(SetRangeRecordOuter));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetRangeRecordAngle), SET_FUNCTION(SetRangeRecordInnerAndOuter),
-        LOAD_FUNCTION(SetRangeRecordInnerAndOuter));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetRangeRecordVector), SET_FUNCTION(SetRangeRecordVector),
-        LOAD_FUNCTION(SetRangeRecordVector));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetRangeRecordCode));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectShadowRadius), SET_FUNCTION(SetObjectShadowRadius),
+        LOAD_FUNCTION(SetObjectShadowRadius));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectShadowDepth), SET_FUNCTION(SetObjectShadowDepth),
+        LOAD_FUNCTION(SetObjectShadowDepth));
+    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetProjectorPresent), SET_FUNCTION(SetProjectorPresent),
+        LOAD_FUNCTION(SetProjectorPresent));
+    PROPERTY_3(ARG_ID, GET_FUNCTION(GetProjectorImage), SET_FUNCTION(SetProjectorImage),
+        LOAD_FUNCTION(SetProjectorImage));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorNearHalfWidth), SET_FUNCTION(SetProjectorNearHalfWidth),
+        LOAD_FUNCTION(SetProjectorNearHalfWidth));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorFarHalfWidth), SET_FUNCTION(SetProjectorFarHalfWidth),
+        LOAD_FUNCTION(SetProjectorFarHalfWidth));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorNearDistance), SET_FUNCTION(SetProjectorNearDistance),
+        LOAD_FUNCTION(SetProjectorNearDistance));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorFarDistance), SET_FUNCTION(SetProjectorFarDistance),
+        LOAD_FUNCTION(SetProjectorFarDistance));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorAngle), SET_FUNCTION(SetProjectorAngle),
+        LOAD_FUNCTION(SetProjectorAngle));
+    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetProjectorUp), SET_FUNCTION(SetProjectorUp),
+        LOAD_FUNCTION(SetProjectorUp));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetProjectorTextureObjectId));
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetGroupActivityModeEnabled), LOAD_FUNCTION(SetGroupActivityModeEnabled));
     PROPERTY_3(ARG_ENUM | ENUM_GROUP_ACTIVITY_MODE, GET_FUNCTION(GetGroupActivityMode),
         SET_FUNCTION(SetGroupActivityMode), LOAD_FUNCTION(SetGroupActivityMode));
@@ -2613,7 +2613,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearScriptAimHold, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAimHold, 0);
     CALL_PROPERTY(SetScriptValueAttachment, 3);
-    PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(TestChildrenAccepted));
+    PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListObjectChildren));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptElementsScrollScale, 2);
     PROPERTY_2(ARG_ENUM | ENUM_ATTACK_KIND, SET_FUNCTION(SetAimSpotAttackMask),
         LOAD_FUNCTION(SetAimSpotAttackMask));
@@ -2622,26 +2622,26 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptCrossfadeRatioDeep, 1);
     PROPERTY_2(ARG_INT, SET_FUNCTION(SetObjectOutlineColor), LOAD_FUNCTION(SetObjectOutlineColor));
     PROPERTY_1(ARG_INT, SET_FUNCTION(SetObjectTreeOutlineColor));
-    PROPERTY_3(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GET_FUNCTION(GetColorPreset), SET_FUNCTION(SetColorPreset),
-        LOAD_FUNCTION(SetColorPreset));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetColorRecordFirstColor), SET_FUNCTION(SetColorRecordFirstColor),
-        LOAD_FUNCTION(SetColorRecordFirstColor));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetColorRecordSecondColor), SET_FUNCTION(SetColorRecordSecondColor),
-        LOAD_FUNCTION(SetColorRecordSecondColor));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetColorRecordFactor), SET_FUNCTION(SetColorRecordFactor),
-        LOAD_FUNCTION(SetColorRecordFactor));
-    PROPERTY_3(ARG_SOUND_ID, GET_FUNCTION(GetSoundRecordId), SET_FUNCTION(RestartSoundWithId),
-        LOAD_FUNCTION(SetSoundRecordId));
-    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetSoundOuterRange), LOAD_FUNCTION(SetSoundOuterRange));
-    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetSoundInnerRange), LOAD_FUNCTION(SetSoundInnerRange));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetSoundRecordScale), SET_FUNCTION(SetPlayingSoundVolume),
-        LOAD_FUNCTION(SetSoundRecordScale));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetSoundStartPitch), SET_FUNCTION(SetPlayingSoundPitch),
-        LOAD_FUNCTION(SetSoundStartPitch));
-    PROPERTY_2(ARG_PAIR, GET_FUNCTION(GetSoundRecordPair), LOAD_FUNCTION(SetSoundRecordPair));
+    PROPERTY_3(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GET_FUNCTION(GetOutlinePulsePreset), SET_FUNCTION(SetOutlinePulsePreset),
+        LOAD_FUNCTION(SetOutlinePulsePreset));
+    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetOutlinePulseHighColor), SET_FUNCTION(SetOutlinePulseHighColor),
+        LOAD_FUNCTION(SetOutlinePulseHighColor));
+    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetOutlinePulseLowColor), SET_FUNCTION(SetOutlinePulseLowColor),
+        LOAD_FUNCTION(SetOutlinePulseLowColor));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetOutlinePulsePeriod), SET_FUNCTION(SetOutlinePulsePeriod),
+        LOAD_FUNCTION(SetOutlinePulsePeriod));
+    PROPERTY_3(ARG_SOUND_ID, GET_FUNCTION(GetObjectSoundId), SET_FUNCTION(ChangeObjectSound),
+        LOAD_FUNCTION(SetObjectSoundId));
+    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundFarRange), LOAD_FUNCTION(SetObjectSoundFarRange));
+    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundNearRange), LOAD_FUNCTION(SetObjectSoundNearRange));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectSoundVolume), SET_FUNCTION(SetObjectPlayingSoundVolume),
+        LOAD_FUNCTION(SetObjectSoundVolume));
+    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectSoundPitch), SET_FUNCTION(SetObjectPlayingSoundPitch),
+        LOAD_FUNCTION(SetObjectSoundPitch));
+    PROPERTY_2(ARG_PAIR, GET_FUNCTION(GetObjectSoundInterval), LOAD_FUNCTION(SetObjectSoundInterval));
     CALLABLE_PROPERTY(ARG_FUNCTION, StartScriptSoundWithParams, 5);
     CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptPlayingSound, 0);
-    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetSoundStartParam), LOAD_FUNCTION(SetSoundStartParam));
+    PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundDopplerScale), LOAD_FUNCTION(SetObjectSoundDopplerScale));
     PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetMeleeEventFlags), SET_FUNCTION(SetMeleeEventFlags),
         LOAD_FUNCTION(SetMeleeEventFlags));
     PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetCaneEventFlags), SET_FUNCTION(SetCaneEventFlags),
@@ -2663,8 +2663,8 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindScriptTrackPlayer, 0);
     PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetObjectCameraTracked), LOAD_FUNCTION(SetObjectCameraTracked));
     CALLABLE_PROPERTY(ARG_FUNCTION, CopyScriptPlacedObjectFrame, 1);
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetPlacedObjectSpecialFlag), SET_FUNCTION(SetPlacedObjectSpecialFlag),
-        LOAD_FUNCTION(SetPlacedObjectSpecialFlag));
+    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetPlacedObjectHidden), SET_FUNCTION(SetPlacedObjectHidden),
+        LOAD_FUNCTION(SetPlacedObjectHidden));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptFollowObjects, 2);
 
     // CLASS_COLLIDER
@@ -2946,9 +2946,9 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, maxHeightAbove);
 
     // CLASS_TELEPORT_VOLUME
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTeleportVolumeId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTeleportVolumeObjectId));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddTeleportVolumeClassId));
-    PROPERTY_1(ARG_BOOL, LOAD_FIELD(TeleportVolume, acceptsListed));
+    PROPERTY_1(ARG_BOOL, LOAD_FIELD(TeleportVolume, ignoresListed));
     PROPERTY_1(ARG_ID, LOAD_FIELD(TeleportVolume, id));
 
     // CLASS_EFFECT_SPAWNER

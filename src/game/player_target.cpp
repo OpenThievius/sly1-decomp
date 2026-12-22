@@ -459,7 +459,7 @@ void ScorePlayerLeapToPoint(Player* self, PlacedObject* frame, f32 t, Vec4* poin
     // Where the player's fall puts it at t, and where the point will be then.
     Vu0::Set(fallPos, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(t), Vu0::Q(self->gravity), Vu0::Scalar(t * (t * 0.5f))));
     targetPos = *point;
-    TransformPointAtTime(frame, NULL, t, &targetPos, NULL, NULL, NULL);
+    TransformStateAtTime(frame, NULL, t, &targetPos, NULL, NULL, NULL);
     Vu0::Set(toTarget, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(fallPos)));
     // Already within reach of the cane: the plain fall does.
     f32 reach = g_caneReach;

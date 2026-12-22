@@ -208,30 +208,30 @@ void QueueObjectForRegroup(World* world, PlacedObject* obj)
 
 // Joins other's link list onto the end of self's, pointing every member of other at self as its
 // owner; nothing happens if they are the same object.
-void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other)
+void MergeObjectClusters(World* world, PlacedObject* self, PlacedObject* other)
 {
     ListFrame frame;
     if (self != other) {
-        for (PlacedObject* member = (PlacedObject*)other->linkList.head; member; member = (PlacedObject*)member->linkListEntry.next) {
-            member->linkListOwner = self;
+        for (PlacedObject* member = (PlacedObject*)other->cluster.head; member; member = (PlacedObject*)member->clusterLink.next) {
+            member->clusterOwner = self;
         }
-        SpliceListToEnd(&self->linkList, &other->linkList);
+        SpliceListToEnd(&self->cluster, &other->cluster);
     }
 }
 
 // Breaks the link list owned by owner apart: every other member gets a list of its own again,
 // and every member (the owner included) is queued for regrouping.
-void DissolveObjectLinkList(World* world, PlacedObject* owner)
+void DissolveObjectCluster(World* world, PlacedObject* owner)
 {
     ListFrame walk;
     PlacedObject* member;
-    BeginListWalk(&walk, &owner->linkList);
+    BeginListWalk(&walk, &owner->cluster);
     while ((member = NextInList<PlacedObject>(&walk))) {
         if (member != owner) {
-            RemoveFromList(&owner->linkList, member);
-            member->linkListOwner = member;
-            member->linkList.tail = member;
-            member->linkList.head = member;
+            RemoveFromList(&owner->cluster, member);
+            member->clusterOwner = member;
+            member->cluster.tail = member;
+            member->cluster.head = member;
         }
         QueueObjectForRegroup(world, member);
     }
@@ -240,7 +240,7 @@ void DissolveObjectLinkList(World* world, PlacedObject* owner)
 
 // Joins the link lists of the group's attached objects into one: starting from the first
 // attached member, each later attached member's list is merged into the first one's.
-void MergeObjectGroupMembers(World* self, FoundList* group)
+void MergeObjectGroupMembers(World* self, ObjectSet* group)
 {
     s32 i = 0;
     while (i < group->count) {
@@ -252,22 +252,22 @@ void MergeObjectGroupMembers(World* self, FoundList* group)
     s32 first = i;
     for (; i < group->count; i++) {
         if (IsObjectAttached(group->objects[i])) {
-            MergeObjectLinkLists(self, group->objects[first]->linkListOwner, group->objects[i]->linkListOwner);
+            MergeObjectClusters(self, group->objects[first]->clusterOwner, group->objects[i]->clusterOwner);
         }
     }
 }
 
 // Adds a group of two or more objects to each member's list of groups (at most four) and merges
 // the members' link lists. ResolveLookupIds registers the groups.
-void RegisterObjectGroup(World* world, FoundList* group)
+void RegisterObjectGroup(World* world, ObjectSet* group)
 {
     if (group->count >= 2) {
         for (s32 i = 0; i < group->count; i++) {
             PlacedObject* member = group->objects[i];
-            u32 groupCount = member->linkGroupCount;
-            if (groupCount < PLACED_OBJECT_LINK_GROUP_CAPACITY) {
-                member->linkGroups[groupCount] = group;
-                member->linkGroupCount = groupCount + 1;
+            u32 groupCount = member->activationGroupCount;
+            if (groupCount < PLACED_OBJECT_GROUP_CAPACITY) {
+                member->activationGroups[groupCount] = group;
+                member->activationGroupCount = groupCount + 1;
             }
         }
         MergeObjectGroupMembers(world, group);
@@ -295,19 +295,19 @@ void RemoveValueFromArray(s32* count, void** entries, void* value)
 
 // Takes a group of two or more objects out of each member's group list and then dissolves the
 // link list of the first member that has one.
-void UnregisterObjectGroup(World* world, FoundList* group)
+void UnregisterObjectGroup(World* world, ObjectSet* group)
 {
     s32 i;
     PlacedObject* member;
     if (group->count >= 2) {
         for (i = 0; i < group->count; i++) {
             member = group->objects[i];
-            RemoveValueFromArray(&member->linkGroupCount, (void**)member->linkGroups, group);
+            RemoveValueFromArray(&member->activationGroupCount, (void**)member->activationGroups, group);
         }
         for (i = 0; i < group->count; i++) {
             member = group->objects[i];
-            if (member->linkListOwner) {
-                DissolveObjectLinkList(world, member->linkListOwner);
+            if (member->clusterOwner) {
+                DissolveObjectCluster(world, member->clusterOwner);
                 break;
             }
         }
@@ -323,10 +323,10 @@ void RegroupQueuedObjects(World* world)
     for (i--; i >= 0; i--) {
         PlacedObject* obj = world->regroupObjects[i];
         obj->flags &= ~PLACED_FLAG_REGROUP_QUEUED;
-        if (obj->linkListOwner == obj) {
-            s32 j = obj->linkGroupCount;
+        if (obj->clusterOwner == obj) {
+            s32 j = obj->activationGroupCount;
             for (j--; j >= 0; j--) {
-                MergeObjectGroupMembers(world, obj->linkGroups[j]);
+                MergeObjectGroupMembers(world, obj->activationGroups[j]);
             }
         }
     }
@@ -408,15 +408,15 @@ void SetColliderFrozen(Collider* self, s32 frozen)
 void UpdateGroupsNearCamera(World* world)
 {
     for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root; root = (PlacedObject*)root->rootListLink.next) {
-        if (root->linkListOwner != root) {
+        if (root->clusterOwner != root) {
             continue;
         }
         // The group is active as soon as one member is forced on or seen by the camera within its
         // fade distance; a member forced off makes the whole group inactive.
-        PlacedObject* member = (PlacedObject*)root->linkList.head;
+        PlacedObject* member = (PlacedObject*)root->cluster.head;
         PlacedObject* first = member;
         s32 active;
-        for (; member; member = (PlacedObject*)member->linkListEntry.next) {
+        for (; member; member = (PlacedObject*)member->clusterLink.next) {
             Camera* cam = g_camera;
             s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
             if (mode == PLACED_GROUP_MODE_FORCE_ON) {
@@ -461,7 +461,7 @@ void UpdateGroupsNearCamera(World* world)
                 }
                 member->flags = (member->flags & keepMask) | activeBit;
             }
-            member = (PlacedObject*)member->linkListEntry.next;
+            member = (PlacedObject*)member->clusterLink.next;
         }
     }
 }
@@ -481,7 +481,7 @@ void ResolveLookupIds(ActivationGroup* self)
 {
     StartObject(self);
     World* world = self->world;
-    FoundList* found = &self->found;
+    ObjectSet* found = &self->found;
     found->items = (BaseObject**)AllocateFrontMemory(self->idCount * sizeof(BaseObject*));
     for (s32 i = 0; i < self->idCount; i++) {
         BaseObject* obj = FindDescendantById(world, self->ids[i], self->parent);

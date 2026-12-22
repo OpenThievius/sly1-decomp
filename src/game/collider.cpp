@@ -1101,7 +1101,7 @@ void CopyCollider(Collider* self, Collider* other)
 {
     // Keep this collider's own list links, contact table and handler across the copy.
     u64 listed = (self->colliderFlags >> COLLIDER_FLAG_PART_LISTED_BIT) & 1;
-    ObjectListLink bodyLink, partLink, updatedLink;
+    ListLink bodyLink, partLink, updatedLink;
     ObjectList parts;
     bodyLink = self->bodyLink;
     parts = self->parts;

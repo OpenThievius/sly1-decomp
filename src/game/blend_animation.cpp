@@ -345,7 +345,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
 // (aim_blend_grid.cpp) does this for the object with id 0x36 under the grid's root object.
 void SetBlendRotationsComposed(Animation* blend, void* object)
 {
-    AnimationTrack* track = FindEntryByObjectId(blend, (BaseObject*)object);
+    AnimationTrack* track = FindAnimationTrackForObject(blend, (BaseObject*)object);
     if (track && track->rot) {
         ((BlendedRotationCurve*)track->rot)->multiplyRotations = 1;
     }

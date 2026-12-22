@@ -17,7 +17,7 @@ func_0014C788	ShowChickenHuntDisplays	slot 0xC8 of class 0x68: while the device 
 func_0014C820	GetChickenHuntParams	Returns the address of the parameter set at 0x480 + editedSet * 0xB0 of a class 0x68 object, the property target of the script's parameter properties (object_host_functions.cpp).
 func_0014C838	AppendChickenHuntSpawn	Stores an object at slots[slotCount] of a class 0x68 object and increments the count.
 func_0014C858	ReleaseBombRoosterPair	original assembly: UpdateChickenHuntManager runs it when the timer at +0x45C has passed
-func_0014CBA8	ReleaseChickenAtRandomSpawn	picks at random one of the slots with no flag and no pc, sets up its object with the device vtable calls and CreateAnimationPlayerWithoutPresetTargets, sets flag 1 and schedules the next time at 0x460
+func_0014CBA8	ReleaseChickenAtRandomSpawn	picks at random one of the slots with no flag and no pc, sets up its object with the device vtable calls and CreateAnimationPlayerForObject, sets flag 1 and schedules the next time at 0x460
 func_0014CD70	RemoveBombRooster	when the gauge manager's count +0x458 equals +0x450, sets the timer +0x45C to the game time plus a random time between +0x43C and +0x440; then lowers the count (EnterBombRoosterState calls it)
 func_0014CDC8	CountWhackedChicken	Adds the argument's field to amount, clamps it to 0..maxAmount and acts when it reaches the maximum.
 func_0014CF30	HandleChickenHuntManagerNotification	slot 13 of class 0x68: kind 6 clears the key of the slot that holds the object; kind 0x14 from the device on state 0x3FD installs the gauge displays g_minigameCountCaption and g_timerElement

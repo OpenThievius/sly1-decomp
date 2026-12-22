@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PointObject (descriptor g_pointObjectClass, 0x50 bytes), an object with a point of its own, and
-// the four classes under it: 0x7F (0x80), the target point; 0x80 (0x70), the leap target point;
-// 0x81 (0x60), the spire point; and 0x82 (0x60), the Binocucom label.
-//
-// Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its offset. Fields are named for what the code does with
-// them; step 6 of the roadmap may rename them.
+// PointObject (descriptor g_pointObjectClass, 0x50 bytes), an object that is only a point, and the four
+// classes under it: the target point, the leap target point, the spire point and the Binocucom label.
 #ifndef POINT_OBJECT_H
 #define POINT_OBJECT_H
 
@@ -16,77 +11,56 @@ struct PointObject;
 struct BinocucomLabel;
 struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
 
-// The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, its field link (g_targetPointList,
-// g_pointObjects, World::spirePoints), which a copy keeps (the copy method: saved, the parent's
-// copy, restored).
+// A point's link in the list of its class (g_targetPointList, g_pointObjects, World::spirePoints).
 struct PointObjectLink {
     PointObject* next;
     PointObject* prev;
 };
 
-// 0x7E: a point, read from the level stream as three floats (LoadPointObject through
-// ReadStreamVector3) and moved into and out of another object's frame (ReparentPointObject,
-// ConvertPointObjectPosition through TransformPointBetweenFrames).
+// CLASS_POINT_OBJECT: a point, in its parent's frame.
 struct PointObject : BaseObject {
     Vec4 pos;
 };
 
-// 0x7F: registers itself in the table g_targetPointList (register and unregister methods); an
-// object id (-1 for none) resolved after loading (the post-load method) into an object whose 0x398
-// it clears.
+// CLASS_TARGET_POINT: a point the player lands beside and sneaks around.
 struct TargetPoint : PointObject {
-    PointObjectLink link;   // the link in g_targetPointList
-    s32 sneakMode;          // the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
-    f32 circleRadius;       // the radius of the circle round the point
-    s32 targetId;           // -1 for none (-1 at setup)
-    CameraZone* target;     // the object targetId names (forced off after loading)
-    s32 sneakUsesCameraZone; // 1 at setup: sneaking round it, the player hands his camera zone to target, or to his own orbiting the point (SetPlayerState)
-    s32 revealsPlayer;      // nonzero, the player sneaking round it is not hidden from agents on either
-                            // side (IsPlayerHiddenFromAgent)
-    f32 maxHeightAbove;     // how far the player may be above it for it to be a landing
-                            // target, no limit at setup (InitTargetPoint, ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    PointObjectLink link;   // in g_targetPointList
+    s32 sneakMode;          // the context mode the player takes on it: PLAYER_CONTEXT_MODE_SNEAK or
+                            // PLAYER_CONTEXT_MODE_SNEAK_REVERSED
+    f32 circleRadius;       // of the circle he sneaks along around it
+    s32 targetId;           // the id of target, -1 for none
+    CameraZone* target;     // the camera zone that takes over while he sneaks around it
+    s32 sneakUsesCameraZone; // whether one does: target or, without it, his own zone orbiting the point
+    s32 revealsPlayer;      // agents see him there from either side (IsPlayerHiddenFromAgent)
+    f32 maxHeightAbove;     // how far above it he may be to land on it
+    s32 skipsTargetMemo;    // not recorded among the places he has stood (RecordPlayerTargetMemo)
 };
 
-// 0x80, a leap target point: a point Sly leaps to from the air. ControlPlayerInAir walks the list
-// g_pointObjects (filled by the register and unregister methods) and, when Sly's path passes within
-// radius of a point, leaps to it (Player::leapTarget, PLAYER_SUBSTATE_LEAP_TO_TARGET), the point
-// competing with the barrels for the best target. Its target, an object id resolved by the start
-// method (FindFirstObjectById with 0x104), is a collider given part mode 3 during the leap
-// (SetPlayerState).
+// CLASS_LEAP_TARGET_POINT: a point Sly leaps to when he passes near it in the air
+// (PLAYER_SUBSTATE_LEAP_TO_TARGET).
 struct LeapTargetPoint : PointObject {
-    PointObjectLink link;   // the link in g_pointObjects
-    f32 radius;             // how close the player's flight must pass for him to leap to it (ControlPlayerInAir)
-    s32 targetId;           // -1 for none
-    BaseObject* target;     // what FindFirstObjectById returns for targetId; read as a Collider whose partMode the leap sets to 3 and clears after
+    PointObjectLink link;   // in g_pointObjects
+    f32 radius;             // how close his path must pass
+    s32 targetId;           // the id of target, -1 for none
+    BaseObject* target;     // a collider that is let through during the leap (Collider::partMode)
 };
 
-// 0x81, a spire point: a narrow point the player leaps onto with Circle in the air and stands on
-// (PLAYER_SUBSTATE_LEAP_TO_SPIRE, PLAYER_CONTEXT_MODE_SPIRE: the Ninja Spire Jump); registers itself
-// in a table inside its level (World::spirePoints, register and unregister methods).
+// CLASS_SPIRE_POINT: a narrow point Sly leaps onto and stands on, the Ninja Spire Jump
+// (PLAYER_SUBSTATE_LEAP_TO_SPIRE, PLAYER_CONTEXT_MODE_SPIRE).
 struct SpirePoint : PointObject {
-    PointObjectLink link;   // the link in World::spirePoints
-    f32 maxHeightAbove;     // how far the player may be above it for it to be a landing
-                            // target, no limit at setup (InitSpirePoint, ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    PointObjectLink link;   // in World::spirePoints
+    f32 maxHeightAbove;     // how far above it he may be to land on it
+    s32 skipsTargetMemo;    // not recorded among the places he has stood (RecordPlayerTargetMemo)
 };
 
-// 0x82, a Binocucom label: a text read from the level stream after the point (LoadBinocucomLabel
-// through ReadStreamString, which allocates it). With the Binocucom raised and the Computer
-// Hacking reward, DrawBinocucomPointLabels draws the labels within 4000 and in view, each one's
-// text in a frame with a pointer line to its point, the nearest the focus larger and more opaque.
+// CLASS_BINOCUCOM_LABEL: a text the Binocucom shows at a point, with Bentley's Computer Hacking reward
+// (DrawBinocucomPointLabels). The label nearest the focus is larger and more opaque.
 struct BinocucomLabel : PointObject {
     u8* text;               // the label's text; underscores are drawn as spaces
-    f32 labelAlpha;         // the label's alpha, ramped each frame toward the camera-distance
-                            // alpha (lower for all but the nearest point) by DrawBinocucomPointLabels; 0.5 when
-                            // the Binocucom screen gathers the object (ResetBinocucomLabelToHalf, SetBinocucomScreenOpen);
-                            // never read: the label's frame is drawn with the unramped target alpha
-    f32 labelScale;         // the label's font scale, ramped toward the nearest or the other
-                            // label scale by DrawBinocucomPointLabels, which scales the label's width, offsets
-                            // and padding by it; 0.5 at the same time as labelAlpha
+    f32 labelAlpha;         // ramped toward the alpha it should have; unused, as that one is drawn
+    f32 labelScale;         // the text's scale, ramped toward the one it should have
 };
 
-// Each class ends at its descriptor's size.
 typedef char check_PointObject[sizeof(PointObject) == 0x50 ? 1 : -1];
 typedef char check_TargetPoint[sizeof(TargetPoint) == 0x80 ? 1 : -1];
 typedef char check_LeapTargetPoint[sizeof(LeapTargetPoint) == 0x70 ? 1 : -1];

@@ -506,7 +506,7 @@ void StartPlayer(Player* self)
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
     if (self->textureObject) {
         self->textureObject->desc->addToParent(self->textureObject);
-        BuildTexturePackets(self->textureObject, self->rangeRecord);
+        BuildTexturePackets(self->textureObject, self->projector);
     }
     // The camera zone, the table objects, and the first state.
     self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
@@ -1343,7 +1343,7 @@ motion:
     ComputeObjectMotionInFrame(frame, NULL, contactPoint, &vel, NULL, NULL, NULL);
     TransformPointBetweenFrames(NULL, frame, contactPoint, &along);
     Vu0::Q(side) = Vu0::Zero();
-    TransformPointAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
+    TransformStateAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::ScalarAt(g_motionLookaheadTime));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
     if (dist > 0.0001f) {
@@ -2895,7 +2895,7 @@ void UpdatePlayer(Player* self, f32 dt)
 // The update used while an attached object drives the player's animation: a swing drops into a
 // fall and a roll ends (PLAYER_SUBSTATE_ROLL_END), the cane mode is cleared and, in the states
 // that do not carry on by themselves (all but AIR, SWING, ROLL, DECOY, STUN and MINE), the heading
-// and speed come from ComputeObjectSteeringHeading, standing or running by whether the speed is
+// and speed come from ComputeFollowSteering, standing or running by whether the speed is
 // positive (HURT and BINOCUCOM only zero the heading velocity).
 void UpdatePlayerWhileAnimationDriven(Player* self)
 {
@@ -2928,7 +2928,7 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
         f32 heading;
         f32 speed;
         state = PLAYER_STATE_STAND;
-        ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, NULL, &speed);
+        ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, NULL, &speed);
         if (speed > 0.0f) {
             state = PLAYER_STATE_RUN;
         }

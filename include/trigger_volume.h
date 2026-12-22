@@ -40,7 +40,7 @@ struct CarmelitaPerchZone : TriggerVolume {
     BaseObject* anchor;     // the perch: the object of anchorId, or its first child of kind 0x7E (post-load)
     s32 tuneObjectId;       // the id of its attack pattern; -1 at set-up
     CarmelitaAttackPattern* tuneObject; // its attack pattern (post-load), or none: Carmelita on its perch then idles without firing
-    ObjectListLink followablesLink; // the link in the current Carmelita's list of zones that are on (Carmelita::followables)
+    ListLink followablesLink; // the link in the current Carmelita's list of zones that are on (Carmelita::followables)
     u8 reserved[8];
 };
 

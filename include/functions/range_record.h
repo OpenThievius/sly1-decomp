@@ -27,7 +27,7 @@ void SetRangeRecordDirection(RangeRecord* self, Vec4* value);
 void StoreRangeRecordInner(RangeRecord* self, f32 distance);
 void StoreRangeRecordOuter(RangeRecord* self, f32 distance);
 void ScaleRangeRecordByAngle(RangeRecord* self, f32 angle);
-void StoreRangeRecordVector(RangeRecord* self, const Vec4* upHint);
+void StoreRangeRecordVector(RangeRecord* self, const Vec4* up);
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags);
 s32 IsRangeRecordBodyCandidate(void* context, Collider* collider);
 void UpdateRangeRecord(RangeRecord* self, f32 dt);

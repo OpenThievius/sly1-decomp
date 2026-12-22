@@ -91,8 +91,8 @@ enum WorldKeyedSlot {
     WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
     WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect or a security device that names none
     WORLD_KEYED_STRIP_EFFECT = 16,      // the long streak's and the phased effect's
-    WORLD_KEYED_SCALED_DRAW = 17,       // queues the model parts of an object with a positive xyScale, given its
-                                        // scaled transform (SubmitScaledPlacedObjectTransform)
+    WORLD_KEYED_SHADOW_CONE = 17,       // the drop shadow of every placed object with a shadow radius: a cone 100
+                                        // units in radius and depth, scaled to each (QueueObjectShadow)
     WORLD_KEYED_FACING_EFFECT = 18,
     WORLD_KEYED_CLUE_BOTTLE_MARKER = 23, // the marker the Binocucom shows on a clue bottle
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
@@ -158,9 +158,9 @@ struct World : BaseObject {
     FreeListPool rangeRecordPool; // RangeRecord
     ObjectList rangeRecords;
     FreeListPool touchNodePool; // TouchedObjectLink
-    FreeListPool clockNodePool; // WorldObjectNode
-    ObjectList worldClockNodes; // the nodes of objects on the world clock
-    ObjectList stepClockNodes; // the nodes of objects on the frame step clock
+    FreeListPool objectFadePool; // ObjectFade
+    ObjectList worldClockFades; // the nodes of objects on the world clock
+    ObjectList stepClockFades; // the nodes of objects on the frame step clock
 
     // The objects of some classes.
     ObjectList objectGroups;

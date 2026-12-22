@@ -168,7 +168,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
             self->hitPlayer = NULL;
         }
     } else if (self->hitPending) {
-        CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
+        CreateAnimationPlayerForObject(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft--;
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
     }

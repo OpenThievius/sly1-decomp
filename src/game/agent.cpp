@@ -69,7 +69,7 @@
 #include "scaled_quadword.h"
 
 // PlacedObject::flags: the state of the agent's walk after its patrol clip's point. It has arrived when
-// it is at the point and the point rests, a pause on the route (ComputeObjectSteeringHeading).
+// it is at the point and the point rests, a pause on the route (ComputeFollowSteering).
 #define AGENT_FOLLOW_STATE_BITS 0xC0000000
 #define AGENT_FOLLOW_STATE_ARRIVED 0x40000000
 
@@ -415,7 +415,7 @@ void SteerAgentAlongPatrolClip(Agent* self)
     f32 pitch = 0.0f;
     f32 speed;
 
-    ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->flies ? &pitch : NULL, &speed);
+    ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->flies ? &pitch : NULL, &speed);
     f32 walkSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
     if (speed > 0.0001f && walkSpeed > 0.0001f) {
         self->patrolPlayer->speed *= walkSpeed / speed;
@@ -959,7 +959,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
                     break;
                 case AGENT_PATROL_RETURN_WHERE_LEFT: {
                     self->patrolResumeTime = self->patrolSavedTime;
-                    PositionCurve* curve = FindEntryByObjectId(self->patrolClip, self)->pos;
+                    PositionCurve* curve = FindAnimationTrackForObject(self->patrolClip, self)->pos;
                     curve->vt->eval(curve, self, self->patrolResumeTime, 1.0f, 0, &goal, NULL);
                     break;
                 }
@@ -999,7 +999,7 @@ void PlayAgentPatrolStopAnimation(Agent* self)
         binding.key = patrolStop->id;
         binding.object = self;
         CreateAnimationPlayer(patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
-        AddAnimationPlayerRecordCallback(self->patrolPlayer, (PlacedObject**)self->patrolStop);
+        AddAnimationPlayerListener(self->patrolPlayer, self->patrolStop);
         Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
         if (attachment == self->positionAttachment) {
             attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
@@ -1029,7 +1029,7 @@ void UpdateAgentState(Agent* self)
             f32 heading;
             f32 pitch = 0.0f;
             f32 speed;
-            ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->flies ? &pitch : NULL, &speed);
+            ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->flies ? &pitch : NULL, &speed);
             SetAgentFacingAngles(self, heading, pitch);
         }
         QueuePatrolStopGroupUpdate(self->patrolStop->group);
@@ -1169,7 +1169,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
     case AGENT_STATE_PATROL:
         // The clip moves the point, not the agent, which walks after it (SteerAgentAlongPatrolClip)
         if (self->patrolClip && previousState != AGENT_STATE_IDLE) {
-            CreateAnimationPlayerWithoutPresetTargets(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed,
+            CreateAnimationPlayerForObject(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed,
                                                       ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
             Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
             if (attachment == self->positionAttachment) {
@@ -1270,7 +1270,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             playMode |= ANIMATION_PLAYER_SETTLE_POSES;
         }
         if (self->clipBinding.key == OBJECT_ID_NONE || !self->clipBinding.object) {
-            CreateAnimationPlayerWithoutPresetTargets(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
+            CreateAnimationPlayerForObject(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
         } else {
             CreateAnimationPlayer(clip, self, 1, &self->clipBinding, playMode, &self->statePlayer, phase * clip->length, 1.0f);
         }

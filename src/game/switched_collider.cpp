@@ -462,7 +462,7 @@ void FinishControllableHit(Controllable* self)
         lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
         Animation* animation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation) {
-            CreateAnimationPlayerWithoutPresetTargets(animation, lossObject, 0.0f, 1.0f, 0, NULL);
+            CreateAnimationPlayerForObject(animation, lossObject, 0.0f, 1.0f, 0, NULL);
         }
     } else {
         PlacedObject* charmDisplay = self->collector.charmDisplays[1];

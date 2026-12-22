@@ -1,33 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// A double-buffered stream reader, whose constructor takes its buffer (aligned to 64) and whose
-// destructor closes it: OpenSectorStreamRange, CloseStreamReader, StartChunkRead, IsReadPending,
-// PollChunkRead and CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one on its stack.
-// 0x2C bytes.
+// A stream read in chunks into a double buffer: while the reader's owner uses one half, the next chunk is
+// read into the other (placed_object.cpp). PlayMovie reads its movies through one.
 #ifndef STREAM_READER_H
 #define STREAM_READER_H
 
 #include "common.h"
 
-// StreamReader::sourceKind.
+// Where the stream comes from.
 enum StreamSourceKind {
     STREAM_SOURCE_CLOSED = -1,
-    STREAM_SOURCE_FILE = 0,  // through a file handle
-    STREAM_SOURCE_DISC = 1,  // through a sector stream
+    STREAM_SOURCE_FILE = 0,  // a file handle
+    STREAM_SOURCE_DISC = 1,  // sectors of the disc
 };
 
 struct StreamReader {
-    s32 sourceKind;         // StreamSourceKind: how the reader reads
-    s32 fileHandle;         // the file handle of kind 0 (ReadFile's); -1 at set-up and when closed
-    s32 sector;             // the next sector of kind 1 (StartLowLevelDiscReadUntilAccepted's), advanced by 1
-                            //       per 2048 bytes read
-    s32 pendingLength;      // bytes of the read in flight (at most 0x4000), 0 when none
-    sptr pendingDest;       // where that read lands: one of the buffer's two 0x4000-byte halves
-    sptr buffer;            // the buffer's address (the set-up argument aligned to 64)
-    s32 readyLength;        // bytes the last finished read delivered
-    sptr readyStart;        // where they are (the buffer's first half, or the second)
-    s32 usedLength;         // how many of them have been consumed
-    s32 remaining;          // bytes still to read
-    s32 total;              // bytes to read in all (the constructor, OpenSectorStream); never read
+    s32 sourceKind;         // a StreamSourceKind
+    s32 fileHandle;         // of a file; -1 for none
+    s32 sector;             // the next sector to read from the disc
+    s32 pendingLength;      // the bytes of the read under way; 0 for none
+    sptr pendingDest;       // the half of the buffer it reads into
+    sptr buffer;            // the buffer: two chunks, 64-aligned
+    s32 readyLength;        // the bytes of the chunk ready for use
+    sptr readyStart;        // the half it is in
+    s32 usedLength;         // how many of its bytes have been used
+    s32 remaining;          // the bytes still to read
+    s32 total;              // the stream's length; unused
 
     StreamReader(u8* memory);
     ~StreamReader();

@@ -401,7 +401,7 @@ void ApplyArcTarget(PortraitArc* self)
     if (self->current) {
         self->current->desc->addToParent(self->current);
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-            SetObjectTreeRecordsValue(self->current, self);
+            SetObjectTreePortraitArc(self->current, self);
         }
         self->current->flags |= PLACED_FLAG_HIDDEN;
     }

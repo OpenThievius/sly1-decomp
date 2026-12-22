@@ -523,11 +523,11 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             PlacedObject* availableMark = entry->availableObject;
             PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark) {
-                availableMark->rampNode->level = ApproachValueWithRamp(availableMark->rampNode->level, entry->availableLevel, dt,
+                availableMark->objectFade->level = ApproachValueWithRamp(availableMark->objectFade->level, entry->availableLevel, dt,
                                                        self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
             if (cursorMark) {
-                cursorMark->rampNode->level = ApproachValueWithRamp(cursorMark->rampNode->level, entry->cursorLevel, dt,
+                cursorMark->objectFade->level = ApproachValueWithRamp(cursorMark->objectFade->level, entry->cursorLevel, dt,
                                                        self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
         }
@@ -633,15 +633,15 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark) {
                 availableMark->desc->addToParent(availableMark);
-                EnsureObjectWorldNode(availableMark);
-                availableMark->rampNode->rate = 0;
-                availableMark->rampNode->level = entry->availableLevel;
+                EnsureObjectFade(availableMark);
+                availableMark->objectFade->rate = 0;
+                availableMark->objectFade->level = entry->availableLevel;
             }
             if (cursorMark) {
                 cursorMark->desc->addToParent(cursorMark);
-                EnsureObjectWorldNode(cursorMark);
-                cursorMark->rampNode->rate = 0;
-                cursorMark->rampNode->level = entry->cursorLevel;
+                EnsureObjectFade(cursorMark);
+                cursorMark->objectFade->rate = 0;
+                cursorMark->objectFade->level = entry->cursorLevel;
             }
         }
         break;
@@ -732,14 +732,14 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             PlacedObject* availableMark = self->entries[i].availableObject;
             PlacedObject* cursorMark = self->entries[i].cursorObject;
             if (availableMark) {
-                if (availableMark->rampNode) {
-                    RemoveObjectNodeFromWorld(availableMark->rampNode);
+                if (availableMark->objectFade) {
+                    RemoveObjectFade(availableMark->objectFade);
                 }
                 availableMark->desc->removeFromParent(availableMark);
             }
             if (cursorMark) {
-                if (cursorMark->rampNode) {
-                    RemoveObjectNodeFromWorld(cursorMark->rampNode);
+                if (cursorMark->objectFade) {
+                    RemoveObjectFade(cursorMark->objectFade);
                 }
                 cursorMark->desc->removeFromParent(cursorMark);
             }

@@ -15,7 +15,7 @@ g_activeListFrames
 g_systemCallError
 g_iopCommandRpc
 g_iopBankLoadRpc
-g_sharedRangeRecord
+g_defaultProjector
 g_discCheckSectorBuffer
 g_saveDataBlock
 g_meshQueueEntries

@@ -13,7 +13,7 @@
 #ifndef ATTACHMENT_H
 #define ATTACHMENT_H
 
-#include "activation_group.h"   // FoundList
+#include "activation_group.h"   // ObjectSet
 #include "placed_object.h"
 #include "shapes.h"   // Mat4A
 #include "value_range.h"
@@ -173,13 +173,13 @@ struct AnimationPlayer {
     AnimEvent* rotationFalloff; // the drive event slowing it by the driven object's angle (RunAnimationEvent)
     AnimationPlayer* next;  // the link in World::animationPlayers or World::listedAnimationPlayers (QueuePlayerEffectRingDraw)
     AnimationPlayer* prev;  // the previous one in that list
-    AnimationPlayer* animNext; // in its animation's list at Animation::players (FindAnimationPlayerByScope)
+    AnimationPlayer* animNext; // in its animation's list at Animation::players (FindAnimationPlayerForObject)
     AnimationPlayer* animPrev; // the previous one in its animation's list
     ObjectList followers;   // the attachments that follow it (linked through TrackFollowAttachment::playerLink)
     PlayingSound* sound;    // the PlayingSound its sound effect plays as (RunAnimationEvent starts it
                             // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord;
                             // StopAnimationPlayer clears it with ClearSoundRecordHandle)
-    FoundList roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
+    ObjectSet roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
                             // (NewAnimationPlayer): RegisterObjectGroup takes them (CreateAnimationPlayer),
                             // UnregisterObjectGroup gives them back (StopAnimationPlayer)
     PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // the roots, one per object tree the player drives (CreateAnimationPlayer)
@@ -296,7 +296,7 @@ enum PoseSourceMode {
     POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
     POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
     POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
-    POSE_SOURCE_MODE_SELF_DRIVEN = 5,  // not applied: the owner moves itself (MovePlacedObject skips it); an agent steers after it (ComputeObjectSteeringHeading), ANIM_EVENT_FREEZE_ATTACHMENT sets it
+    POSE_SOURCE_MODE_SELF_DRIVEN = 5,  // not applied: the owner moves itself (MovePlacedObject skips it); an agent steers after it (ComputeFollowSteering), ANIM_EVENT_FREEZE_ATTACHMENT sets it
     POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
     POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
     POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled

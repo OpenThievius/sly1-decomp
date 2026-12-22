@@ -360,7 +360,7 @@ void ActivateSignalRepeater(SignalRepeater* self)
     }
     SaveFlagTableSnapshot(&g_flagTable, self->arrivalId, aliasId);
     for (s32 i = 0; i < self->animationCount; i++) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
+        CreateAnimationPlayerForObject((Animation*)self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
     if (self->walker) {
         SetStateWalkerTarget(self->walker, stateKey);

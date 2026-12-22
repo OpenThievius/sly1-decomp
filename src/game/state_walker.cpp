@@ -712,10 +712,10 @@ void StartNextStateWalkerEdge(StateWalker* self)
             self->edge = chosen;
             self->animationPlayer = NULL;
             if (chosen->anim) {
-                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate,
+                CreateAnimationPlayerForObject(chosen->anim, self->object, startTime, rate,
                                                           self->playFlags, &self->animationPlayer);
                 if (self->animationPlayer) {
-                    AddAnimationPlayerCallback(self->animationPlayer, (void*)HandleStateWalkerAnimationEnd, self);
+                    AddAnimationPlayerCallback(self->animationPlayer, (NotificationFn)HandleStateWalkerAnimationEnd, self);
                 }
             }
             if (oldPlayer) {

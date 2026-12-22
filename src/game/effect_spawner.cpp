@@ -2243,10 +2243,10 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 // Per-frame step of a ramp of an object's level: adds rate times dt; it ends (and leaves the world)
 // when the level reaches 0 (the owner then gets its removeFromParent called), when it reaches 1, or when
 // the owner is no longer attached.
-void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
+void StepObjectFade(ObjectFade* self, f32 dt)
 {
     if (self->rate != 0.0f && !IsObjectAttached(self->owner)) {
-        RemoveObjectNodeFromWorld(self);
+        RemoveObjectFade(self);
         return;
     }
     f32 old = self->level;
@@ -2254,39 +2254,39 @@ void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
     if (self->level <= 0.0f && old > 0.0f) {
         PlacedObject* owner = self->owner;
         owner->desc->removeFromParent(owner);
-        RemoveObjectNodeFromWorld(self);
+        RemoveObjectFade(self);
         return;
     }
     if (self->level >= 1.0f && old < 1.0f) {
-        RemoveObjectNodeFromWorld(self);
+        RemoveObjectFade(self);
     }
 }
 
 // Takes a node from the world's pool and appends it, with the object as owner, to the world's list
 // for objects that run on the frame step clock or the one for those that do not.
-WorldObjectNode* AddObjectNodeToWorld(PlacedObject* self)
+ObjectFade* AddObjectFade(PlacedObject* self)
 {
-    WorldObjectNode* node = (WorldObjectNode*)PopZeroedFreeSlot(&g_currentWorld->clockNodePool);
+    ObjectFade* node = (ObjectFade*)PopZeroedFreeSlot(&g_currentWorld->objectFadePool);
     node->owner = self;
     if (self->frameStepClock != 0) {
-        AppendToList(&g_currentWorld->stepClockNodes, node);
+        AppendToList(&g_currentWorld->stepClockFades, node);
     } else {
-        AppendToList(&g_currentWorld->worldClockNodes, node);
+        AppendToList(&g_currentWorld->worldClockFades, node);
     }
     return node;
 }
 
 // Unlinks the node from the world's list it is on, clears the owner's ramp node and returns the
 // node to the pool.
-void RemoveObjectNodeFromWorld(WorldObjectNode* node)
+void RemoveObjectFade(ObjectFade* node)
 {
     if (node->owner->frameStepClock != 0) {
-        RemoveFromList(&g_currentWorld->stepClockNodes, node);
+        RemoveFromList(&g_currentWorld->stepClockFades, node);
     } else {
-        RemoveFromList(&g_currentWorld->worldClockNodes, node);
+        RemoveFromList(&g_currentWorld->worldClockFades, node);
     }
-    node->owner->rampNode = NULL;
-    PushFreeSlot(&g_currentWorld->clockNodePool, node);
+    node->owner->objectFade = NULL;
+    PushFreeSlot(&g_currentWorld->objectFadePool, node);
 }
 
 // Draws a full-screen color fill (a deferred request UpdateScreenFlash queues): builds the packet

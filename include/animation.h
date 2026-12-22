@@ -42,7 +42,7 @@ struct AnimationTrack {
 
 // The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives, then
 // the distance range over which the player slows down as the driven object strays from its track
-// (GetRangeFalloffScale).
+// (GetDriveFalloffScale).
 struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
 
 // The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
@@ -209,11 +209,11 @@ struct Animation : BaseObject {
     s32 trackCount;         // the tracks the players bind (movedTrack, when set, follows them)
     AnimationTrack* tracks;
     s32 subjectId;          // the id of the object it is played on, or -1: an auto-started player is
-                            // made for the object of that id (StartLinkedObjectAnimation), a state graph's
+                            // made for the object of that id (PlayAutoStartAnimation), a state graph's
                             // first walker too (CreateInitialStateWalker), and an object starting it binds
-                            // the tracks with that target id to itself (StartAnimationFromContext)
+                            // the tracks with that target id to itself (PlayStartAnimation)
     s32 endMode;            // ANIM_END_HOLD, ANIM_END_LOOP or ANIM_END_PING_PONG (ApplyAnimationLoopMode)
-    s32 autoStart;          // set, its start (StartAnimation) queues StartLinkedObjectAnimation, which
+    s32 autoStart;          // set, its start (StartAnimation) queues PlayAutoStartAnimation, which
                             // plays it from 0 at speed 1
     s32 padSelect;          // its players take the world's pad-select flag (SetAnimationPlayerPadSelect)
     s32 frameStepClock;     // set, its players run on the frame-step clock (World::listedAnimationPlayers,
@@ -224,7 +224,7 @@ struct Animation : BaseObject {
     AnimEvent* timedList;
     s32 endCount;           // the list that runs when it ends
     AnimEvent* endList;
-    ObjectList players;     // the list of its animation players, linked at AnimationPlayer::animNext (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
+    ObjectList players;     // the list of its animation players, linked at AnimationPlayer::animNext (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerForObject walks it)
     s32 key;                // the sort key a player's track attachments are given (CreateAnimationPlayer):
                             // a higher key comes first in the owner's attachments, so its pose wins;
                             // StartAimBlendGrid makes its blend's 0 one 1

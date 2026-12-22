@@ -5,7 +5,7 @@ func_001AECE8	EnterSecurityDeviceState	slot 77 of class 0x30, the end of every s
 func_001AED78	IsObjectInAcceptLists	returns 1 when everything is accepted (0x5B4) or the object matches an entry of the lists at 0x564/0x58C, 0 when IsObjectExcluded matches
 func_001AEE50	IsObjectExcluded	returns 1 when the key matches an entry of the lists at 0x578 or 0x5A0 (tested with MatchesObjectId and IsObjectOfKind)
 func_001AEF00	IsSoleAcceptedObject	returns 1 when the accept list holds exactly one object id, no class ids, nothing is accept-all and that id matches the argument
-func_001AEF68	StopTrackPlayer	takes the object's track player (FindTrackPlayer), keeps the value at its 0x18 in +0x5CC, zeroes it and keeps the player at +0x5C8; UpdateSecurityDevice gives it back, and the laser's, searchlight's and floor sensor's code calls it when Sly takes their burn or shock
+func_001AEF68	StopTrackPlayer	takes the object's track player (FindDrivingAnimationPlayer), keeps the value at its 0x18 in +0x5CC, zeroes it and keeps the player at +0x5C8; UpdateSecurityDevice gives it back, and the laser's, searchlight's and floor sensor's code calls it when Sly takes their burn or shock
 func_001AEFA0	UpdateSecurityDevice	slot 17 (update) of class 0x30: runs UpdateCollider, then gives the track player kept at +0x5C8 its value at 0x18 back once the player's state at 0x2220 is no longer 4 (hurt); the three subclasses' updates call it first
 func_001AF000	AddSecurityDeviceAcceptedObjectId	appends a value to the device's accepted object ids at 0x564 while its count is below 4
 func_001AF028	AddSecurityDeviceExcludedObjectId	appends a value to the device's excluded object ids at 0x578 while its count is below 4

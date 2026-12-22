@@ -243,7 +243,7 @@ struct BodyContactTable {
 
 // A list of up to four ids (SecurityDevice and TeleportVolume): AddSecurityDeviceAcceptedObjectId,
 // AddSecurityDeviceExcludedObjectId, AddSecurityDeviceAcceptedClassId,
-// AddSecurityDeviceExcludedClassId, AddTeleportVolumeId and AddTeleportVolumeClassId add one;
+// AddSecurityDeviceExcludedClassId, AddTeleportVolumeObjectId and AddTeleportVolumeClassId add one;
 // IsObjectInAcceptLists, IsObjectExcluded and TestTeleportVolumeIgnoresContact test an object's id
 // (MatchesObjectId) or its class (IsObjectOfKind) against them.
 #define OBJECT_ID_LIST_CAPACITY 4
@@ -372,9 +372,9 @@ enum ColliderPartMode {
 };
 
 struct Collider : PlacedObject {
-    ObjectListLink bodyLink;         // kept by the copy method
+    ListLink bodyLink;         // kept by the copy method
     ObjectList parts;                // (a body) its parts, linked at partLink (SetColliderPartListed)
-    ObjectListLink partLink;         // the link in the body's parts
+    ListLink partLink;         // the link in the body's parts
     u8 partLinkReserved[4];
     Mat3 inertia;           // the inertia tensor (the prefix; ComputeColliderInverseInertia scales it)
     Mat3 invInertia;        // its inverse (ComputeColliderInverseInertia)
@@ -403,7 +403,7 @@ struct Collider : PlacedObject {
     CollisionRefPair* refs; // the face references: for each, a draw part (a) and its strip (b) whose
                             // MeshRangeCache UpdateRangeRecord adds a range record to
     s32* faceStarts;        // meshCopy.faceCount + 1 of them, with refs
-    ObjectListLink updatedLink; // kept by the copy method
+    ListLink updatedLink; // kept by the copy method
     u8 updatedLinkReserved[4];
     Vec4 boundsMin;        // the low corner of its box on the sweep axes, tested against a query's (AddColliderToSweepAxes, GatherCollidersInBox)
     Vec4 boundsMax;        // the high corner

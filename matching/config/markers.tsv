@@ -87,10 +87,10 @@ src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistance(NearestTimeQuery* self
 src/game/path_curve.cpp	}	53	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	25		\nLINKER_REMNANT(func_001EFCE0);\n	
 src/game/pause_menu.cpp	}	253		\n// The style above is built by the file's static initializer (ConstructMenuBoxStyle), and its\n// startup entry (ConstructMenuBoxStyleAtStartup) follows the 16 bytes left of two layout setters\n// this file wrote out after it.\nLINKER_REMNANT_AFTER_INIT(func_001963A8);\n	
-src/game/placed_object.cpp	}	289	void SetPlacedObjectRotation(PlacedObject* self, const Mat3* src)	\nLINKER_REMNANT(func_00127468);\n\n	\n
+src/game/placed_object.cpp	}	289	void SetPlacedObjectRotation(PlacedObject* self, const Mat3* rot)	\nLINKER_REMNANT(func_00127468);\n\n	\n
 src/game/placed_object.cpp	}	624	#define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)	\nLINKER_REMNANT(func_0012B6A0);\n\n	\n
-src/game/placed_object.cpp	}	751	void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
-src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
+src/game/placed_object.cpp	}	751	union EventScratch {	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
+src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader* self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
 src/game/player.cpp	}	602		\nLINKER_REMNANT(func_001782A8);\n	
 src/game/ring_buffer.cpp	}	17		\nLINKER_REMNANT(func_0013CCF0);\n	
 src/game/screen_element.cpp	#endif	8	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n

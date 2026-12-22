@@ -467,8 +467,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
         }
         if (animation) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
-            AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
+            CreateAnimationPlayerForObject((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
+            AddAnimationPlayerListener(self->animationPlayer, self);
         }
         // The caption, typed in the speaker's color so that it ends with the clip or the duration.
         caption = msg->text;

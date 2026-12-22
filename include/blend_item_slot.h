@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// One item of a blend BuildCombinedBlendAnimation combines, in a 12-byte slot (its stride): the
-// item's weight (SetBlendItemWeights) and its clip, which the object's link table fills
-// (g_clockwerkBossLinks, g_playerObjectLinks).
+// One clip of a blend (BuildCombinedBlendAnimation) and its weight, in an object that keeps an array of
+// them for its link table to fill.
 #ifndef BLEND_ITEM_SLOT_H
 #define BLEND_ITEM_SLOT_H
 

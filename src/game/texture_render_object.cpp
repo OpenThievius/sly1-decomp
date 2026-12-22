@@ -48,7 +48,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     if (!range) {
         return;
     }
-    TextureHeader* tex = (TextureHeader*)*range->link->elems->entries;
+    TextureHeader* tex = (TextureHeader*)*range->image->elems->entries;
     // First packet: the texture as the target, cleared to black, then the projection constants
     // UploadProjectionConstants otherwise writes (VU1 addresses 0 and 1: the scale and offset onto
     // GS coordinates, centered on the texture rather than the screen; 0xC: the clipper's GIF tag,

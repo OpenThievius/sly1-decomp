@@ -324,7 +324,7 @@ void RemoveFromBarrelList(Barrel* self)
 // Copy of a barrel that keeps its own list link, so it stays on its own list.
 void CopyKeepingListLink(Barrel* self, Barrel* src)
 {
-    ObjectListLink link = self->listLink;
+    ListLink link = self->listLink;
     CopyCollider(self, src);
     self->listLink = link;
 }

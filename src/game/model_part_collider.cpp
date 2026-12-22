@@ -167,7 +167,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.block.matrix);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, &request.pos, &request.block.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // A part that changed the matrix leaves it as the identity for the parts after it.

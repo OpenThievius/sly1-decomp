@@ -790,7 +790,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     player->descriptor()->setSpin(player, &g_zeroVector);
     ActivateControllable(player);
     for (s32 i = 0; i < self->count; i++) {
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], NULL, 0.0f, 1.0f, 0, NULL);
+        CreateAnimationPlayerForObject((Animation*)self->objects[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
     SetGatheredWalkerTargets(self->world, self->keyedCount, self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
@@ -999,7 +999,7 @@ void StartLevelExitFinish(LevelExit* self)
         SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
         for (s32 i = 0; i < self->count; i++) {
             Animation* animation = (Animation*)self->items[i];
-            CreateAnimationPlayerWithoutPresetTargets(animation, NULL, 0.0f, 1.0f, 0, NULL);
+            CreateAnimationPlayerForObject(animation, NULL, 0.0f, 1.0f, 0, NULL);
             s32 next = 0;
             if (fadeByEvent != 0 || HasAnimationScreenFade(animation)) {
                 next = 1;

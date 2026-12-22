@@ -439,7 +439,7 @@ void SetSubmarineState(Submarine* self, s32 state)
         else SetStateWalkerTarget(self->stateWalker, walkerKey);
     }
     if (animation) {
-        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
+        CreateAnimationPlayerForObject(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
     }
     // Keep the loop sound when it is already the one playing, otherwise replace it
     if (self->stateSound) {
@@ -2115,7 +2115,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
             break;
         }
         }
-        if (animation) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
+        if (animation) CreateAnimationPlayerForObject(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
     }
 }
 

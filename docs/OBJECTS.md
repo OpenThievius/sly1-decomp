@@ -204,7 +204,7 @@ and 19/20 invert their on/off then. Role words marked (inf) are inference.
 | 0x19 | s16 value, s16 fade value, 32 bytes of text (fade request) | Starts a screen fade from the request | StartScreenFade |
 | 0x1A | same as 0x19 | Saves the fade request instead of starting it | SetFadeSkipRequest |
 | 0x1B | u8 value, s16 value | Begins a level exit with the two values unless the player is in state 9/sub 0x1C in the current level record | BeginLevelExit |
-| 0x1C | allocated 16: s16 animation id, s16 target id (-1 none), f32, f32 | Finds the animation object and an optional target, and starts a player of that animation (no preset targets) with the floats as start time and speed | FindNearestObjectById; CreateAnimationPlayerWithoutPresetTargets |
+| 0x1C | allocated 16: s16 animation id, s16 target id (-1 none), f32, f32 | Finds the animation object and an optional target, and starts a player of that animation (no preset targets) with the floats as start time and speed | FindNearestObjectById; CreateAnimationPlayerForObject |
 | 0x1D | s16 owner id | Track scale mode (mode2) set to 2 (enabled); notifies the owner if it changed | FindPlayerAttachmentByOwner; owner slot m2B |
 | 0x1E | s16 owner id | Scale mode set to -1 (disabled); notifies the owner | same |
 | 0x1F | s16 owner id | Morph mode (mode3) set to 2; notifies | same |

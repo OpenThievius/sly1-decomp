@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The reflected CRC-32 (zlib's) the game checks its own code with: the code checksum object
-// (placed_object.cpp), the background memory checksum (world_update.cpp), the movie player's
-// (movie_player.cpp) and the render frames' (render_frame.cpp). Each builds its own 256-entry table
-// and runs over the executable's code from a start of its own; a whole code range ends with the
-// word that brings the CRC to 0.
+// The reflected CRC-32 (zlib's) the game checks its own code with, in several places: the code checksum
+// object (placed_object.cpp), the background check (world_update.cpp), the movie player
+// (movie_player.cpp) and the frame's draw (render_frame.cpp). Each has its own table and starts at its
+// own address; a whole range of code ends with the word that brings the CRC to 0.
 #ifndef CRC32_H
 #define CRC32_H
 
@@ -13,8 +12,7 @@
 #define CRC32_INITIAL 0xFFFFFFFF        // a running CRC's start
 #define CODE_START_ADDRESS 0x00100000   // where the executable is loaded: the checksummed code's base
 
-// One byte (the low 8 bits of byte) added to a reflected CRC-32 through a 256-entry table of u32
-// whose entries are addressed by byte offset.
+// Adds a byte (the low 8 bits of byte) to a CRC through its table.
 static inline u32 Crc32AddByte(const u8* table, u32 crc, u32 byte)
 {
     return *(u32*)(table + (((crc ^ byte) & 0xFF) << 2)) ^ (crc >> 8);

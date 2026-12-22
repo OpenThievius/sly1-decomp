@@ -116,9 +116,9 @@ void UpdateWorldGameTime(World* self, f32 dt)
         EndListWalk(&walk);
     }
     ListFrame walk;
-    BeginListWalk(&walk, &self->worldClockNodes);
-    while (WorldObjectNode* node = NextInList<WorldObjectNode>(&walk)) {
-        StepObjectLevelRamp(node, dt);
+    BeginListWalk(&walk, &self->worldClockFades);
+    while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
+        StepObjectFade(node, dt);
     }
     EndListWalk(&walk);
     DispatchDelayedMessages(self);
@@ -161,9 +161,9 @@ void UpdateWorldStepClock(World* self, f32 dt)
         UpdateAnimationPlayer(player, dt);
     }
     EndListWalk(&walk);
-    BeginListWalk(&walk, &self->stepClockNodes);
-    while (WorldObjectNode* node = NextInList<WorldObjectNode>(&walk)) {
-        StepObjectLevelRamp(node, dt);
+    BeginListWalk(&walk, &self->stepClockFades);
+    while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
+        StepObjectFade(node, dt);
     }
     EndListWalk(&walk);
     BeginListWalk(&walk, &self->steppedRootObjects);
@@ -242,7 +242,7 @@ void UpdateWorld(World* self, f32 dt)
     // Release the animation players that ended this frame.
     BeginListWalk(&walk, &self->endedAnimationPlayers);
     while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-        ReleaseWorldListEntry(player);
+        FreeEndedAnimationPlayer(player);
     }
     EndListWalk(&walk);
     UpdateCamera(g_camera, 1, g_gameClock.dt);

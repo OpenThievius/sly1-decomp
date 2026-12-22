@@ -1,8 +1,8 @@
 symbol	name	evidence
 func_0015F678	QueueObjectForRegroup	sets bit 39 of the object's flags at +0x2C8 and appends it to the owner's item array unless the bit is already set
-func_0015F6C0	MergeObjectLinkLists	points every element of the other list's owner field at self then splices the other list onto self's with SpliceListToEnd
-func_0015F710	DissolveObjectLinkList	takes each node out of the owner's list, resets it to a list of its own and queues it with QueueObjectForRegroup
-func_0015F7D8	MergeObjectGroupMembers	for the group's items that IsObjectAttached accepts, merges each one's link list (+0x54) into the first accepted item's with MergeObjectLinkLists
+func_0015F6C0	MergeObjectClusters	makes self the owner (+0x60) of every root in the other owner's list and splices that list onto self's; RegisterObjectGroup merges so the clusters of an activation group's members
+func_0015F710	DissolveObjectCluster	takes each root out of the owner's list, makes it a cluster of its own and queues it with QueueObjectForRegroup
+func_0015F7D8	MergeObjectGroupMembers	for the group's items that IsObjectAttached accepts, merges each one's link list (+0x54) into the first accepted item's with MergeObjectClusters
 func_0015F8B0	RegisterObjectGroup	for a group of 2 or more, records it in each member's group table (max 4 at +0x6C/+0x70) then merges the members' link lists
 func_0015F930	RemoveValueFromArray	finds value scanning the array from its last entry, shifts the tail down with MoveMemory and decrements the count
 func_0015F9A0	UnregisterObjectGroup	removes the group from each member's group table (RemoveValueFromArray) and dissolves the first member's link list that still exists

@@ -1,46 +1,35 @@
 // SPDX-License-Identifier: CC0-1.0
-// TeleportVolume (descriptor g_teleportVolumeClass, 0x5B0 bytes), the teleport volume: whatever
-// touches it is moved, stopped, to a set place. Two lists of ids (object ids, then class ids) say
-// which objects it ignores, or which are all it does not (its ignores-contact test,
-// TestTeleportVolumeIgnoresContact). At set-up it takes the place from its one point child
-// (StartTeleportVolume, its start method) or finds an object by id whose position is the place. A
-// contact (HandleTeleportVolumeContact) makes the other party pendingTarget, unless the last object
-// it placed is still within twice that object's outer radius of the place; its update method
-// (UpdateTeleportVolume) then zeroes that object's velocity and spin and sets its position to the
-// place. [inference: Fire Down Below's hot coals, which the developer commentary says are
-// teleported back to the top]
-//
-// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
-// field at its offset. The class adds no slot to Collider's descriptor.
+// TeleportVolume (descriptor g_teleportVolumeClass, 0x5B0 bytes): whatever touches it is put, at rest, at a
+// set place. The hot coals of Fire Down Below probably go back to the top through one.
 #ifndef TELEPORT_VOLUME_H
 #define TELEPORT_VOLUME_H
 
 #include "collider.h"
+#include "point_object.h"
 
 struct TeleportVolume : Collider {
-    s32 acceptsListed;      // 1 when the lists name what it ignores (TestTeleportVolumeIgnoresContact), 0 when it ignores all but them
-    ObjectIdList objectIds; // object ids (AddTeleportVolumeId)
-    ObjectIdList classIds;  // class ids (AddTeleportVolumeClassId)
+    s32 ignoresListed;      // 1: the objects of the lists pass through it; 0: only they are moved
+    ObjectIdList objectIds;
+    ObjectIdList classIds;
     u8 reserved[4];
-    s32 mode;               // TeleportVolumeMode: TELEPORT_AT_POINT when pos holds the place, taken from
-                            // the one point child, TELEPORT_AT_FOUND when found holds the object found by id
+    s32 mode;               // a TeleportVolumeMode: which member below holds the place
     union {
-        s32 id;             // -1 at set-up, then the id to find
-        PlacedObject* found; // the object found by that id (mode 2): the place is its position
-        Vec4 pos;           // the point child's position (mode 1): the place
+        s32 id;             // before its start: the id of found, or -1
+        PointObject* found; // TELEPORT_AT_FOUND: the place is this point
+        Vec4 pos;           // TELEPORT_AT_POINT: the place
     };
-    PlacedObject* pendingTarget;     // the object that touched it, which the update method moves to the place, then keeps in placedTarget
-    PlacedObject* placedTarget;      // the last object it moved; while that is within twice its own outer radius of the place, no contact takes another
+    Collider* pendingTarget; // the object that touched it, moved at the next update
+    Collider* placedTarget; // the last one moved: nothing else is until it is twice its radius away
     u8 reservedTail[8];
 };
 
 typedef char check_TeleportVolume[sizeof(TeleportVolume) == 0x5B0 ? 1 : -1];
 
-// TeleportVolume::mode: where the volume puts the objects that touch it.
+// TeleportVolume::mode: where the volume puts what touches it.
 enum TeleportVolumeMode {
     TELEPORT_INACTIVE = 0,
-    TELEPORT_AT_POINT = 1,  // at the position of its point child, taken at set-up
-    TELEPORT_AT_FOUND = 2,  // at the position of the object its id names
+    TELEPORT_AT_POINT = 1,  // where its only child was at the start
+    TELEPORT_AT_FOUND = 2,  // at the point object its id names
 };
 
 #endif

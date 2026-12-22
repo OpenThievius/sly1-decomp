@@ -1056,7 +1056,7 @@ void UpdatePlayerInAir(Player* self)
         }
         targetPos = self->leapTarget->pos;
         targetVel = g_zeroVector;
-        TransformPointAtTime(self->leapTarget->parent, NULL, rec->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        TransformStateAtTime(self->leapTarget->parent, NULL, rec->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1071,7 +1071,7 @@ void UpdatePlayerInAir(Player* self)
         }
         targetPos = self->spire->pos;
         targetVel = g_zeroVector;
-        TransformPointAtTime(self->spire->parent, NULL, rec->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        TransformStateAtTime(self->spire->parent, NULL, rec->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1088,7 +1088,7 @@ void UpdatePlayerInAir(Player* self)
         if (curve->vt->sampleAtTime) {
             curve->vt->sampleAtTime(curve, self->railTime, &targetPos, NULL);
         }
-        TransformPointAtTime(self->rail->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, NULL, NULL);
+        TransformStateAtTime(self->rail->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, NULL, NULL);
         self->selfPoseSource->pos = targetPos;
         self->selfPoseSource->pos.z += LEAP_AIM_RAISE;
         break;
@@ -1105,7 +1105,7 @@ void UpdatePlayerInAir(Player* self)
         PlaceOnTargetPoint(self->targetPoint, &targetPos, NULL, self->targetPointPlace);
         TransformPointBetweenFrames(NULL, self->targetPoint->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformPointAtTime(self->targetPoint->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        TransformStateAtTime(self->targetPoint->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1121,7 +1121,7 @@ void UpdatePlayerInAir(Player* self)
         PlaceOnTargetCurve(self->targetCurve, &targetPos, NULL, self->targetCurvePos);
         TransformPointBetweenFrames(NULL, self->targetCurve->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformPointAtTime(self->targetCurve->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        TransformStateAtTime(self->targetCurve->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }

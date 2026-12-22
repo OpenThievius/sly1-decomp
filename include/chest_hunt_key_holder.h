@@ -17,7 +17,7 @@ struct ChestHuntKeyHolder : Collider {
     ChestHuntManager* controller; // the chest hunt manager whose watched object the key flies to (ResolveChestHuntManagerLinks); without one the start method takes it out of the world
     PlacedObject* key;      // the level's treasure key, found among its children by the start method (FindFirstObjectOfClass)
     Animation* startAnimation;
-    AnimationPlayer* activeHandle; // the handle SetChestHuntKeyHolderState starts (CreateAnimationPlayerWithoutPresetTargets)
+    AnimationPlayer* activeHandle; // the handle SetChestHuntKeyHolderState starts (CreateAnimationPlayerForObject)
     MemberObject* notifyRecord; // the member (MemberObject) or member group (0x78) the load method finds
                             //         (FindOrBuildMemberGroup); SetChestHuntKeyHolderState sends it a message
     u8 reserved[4];

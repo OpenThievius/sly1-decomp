@@ -44,7 +44,7 @@
 #include "libm.h"
 #include "object_finder.h"
 
-// What the range record's first unpack holds: the view-projection matrix, the link's color bytes
+// What the range record's first unpack holds: the view-projection matrix, the image's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
 struct RangeUniforms {
     u8 viewProjection[64];
@@ -68,7 +68,7 @@ struct RangeUniforms {
 #define RANGE_VU_UNIFORM_QUADS 6
 #define RANGE_VU_MESH 0x1C
 
-// True when the record's link is drawn in the camera's current area: every area, or every bit of
+// True when the record's image is drawn in the camera's current area: every area, or every bit of
 // the camera's area mask.
 static inline s32 IsRangeLinkInCameraArea(u32 linkMask, u32 areaMask)
 {
@@ -86,28 +86,28 @@ f32 g_rangeRecordClipMargin = 50.0f;
 // distances 100 and 400, and no texture object.
 void InitRangeRecord(RangeRecord* self)
 {
-    self->nearRange = -1.0f;
-    self->farRange = -1.0f;
-    self->upHint = g_unitYVector;
-    self->innerDistance = 100.0f;
-    self->outerDistance = 400.0f;
+    self->nearHalfWidth = -1.0f;
+    self->farHalfWidth = -1.0f;
+    self->up = g_unitYVector;
+    self->nearDistance = 100.0f;
+    self->farDistance = 400.0f;
     self->textureObjectId = OBJECT_ID_NONE;
     Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
 }
 
 // Prepares a range record for drawing: links it to the default record if unlinked, gives it the
-// default near and far ranges when it has none, and unless its link is drawn in every area
+// default near and far ranges when it has none, and unless its image is drawn in every area
 // reserves a cleared entry in the mesh queue while the queue has room.
 void PrepareRangeRecord(RangeRecord* self)
 {
-    if (!self->link) {
+    if (!self->image) {
         LinkRangeRecord(self, RANGE_RECORD_DEFAULT_KEY);
     }
     if (!HasRangeRecordRanges(self)) {
         StoreRangeRecordNear(self, RANGE_RECORD_DEFAULT_NEAR);
         StoreRangeRecordFar(self, RANGE_RECORD_DEFAULT_FAR);
     }
-    if ((self->link->maskC & ANIM_RECORD_ALL_AREAS) == 0) {
+    if ((self->image->maskC & ANIM_RECORD_ALL_AREAS) == 0) {
         s32 queued = g_meshQueueCount;
         if (queued < MESH_QUEUE_CAPACITY) {
             FrameTarget* entry = &g_meshQueueEntries[queued];
@@ -124,14 +124,14 @@ void InvalidateRangeRecordPacket(RangeRecord* self)
     self->packetQuads = 0;
 }
 
-// Recomputes the sphere around the record's slab (the part of its direction from innerDistance to
-// outerDistance, nearRange and farRange wide on each side there): boundsCenter on the axis and
+// Recomputes the sphere around the record's slab (the part of its direction from nearDistance to
+// farDistance, nearHalfWidth and farHalfWidth wide on each side there): boundsCenter on the axis and
 // boundsRadius. For equal ranges the center is halfway along and the radius half the length, which
 // leaves the slab's corners outside. Otherwise the slab is a frustum slice, and the code follows
 // the sphere through both rims, centered where the perpendicular bisector of the side meets the
-// axis, but it takes the side's slope as farRange / (outer - inner) where the side's is
-// (farRange - nearRange) / (outer - inner): the radius reaches the outer rim, and the inner rim lies
-// outside by more the larger nearRange is (computed from the code: inner 100, outer 400, ranges 20
+// axis, but it takes the side's slope as farHalfWidth / (outer - inner) where the side's is
+// (farHalfWidth - nearHalfWidth) / (outer - inner): the radius reaches the outer rim, and the inner rim lies
+// outside by more the larger nearHalfWidth is (computed from the code: inner 100, outer 400, ranges 20
 // and 80 give radius 154.5 with the inner rim 169.0 from the center; ranges 1 and 80, 160.4 and
 // 160.9).
 void UpdateRangeRecordBounds(RangeRecord* self)
@@ -140,26 +140,26 @@ void UpdateRangeRecordBounds(RangeRecord* self)
     f32 half;
     f32 centerDistance;
     // Equal ranges: a box, its sphere centered halfway between the inner and outer distances
-    if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON)) {
-        half = (fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
-        centerDistance = self->innerDistance + half;
+    if (AreFloatsNearlyEqual(self->nearHalfWidth, self->farHalfWidth, RANGE_RECORD_EPSILON)) {
+        half = (fabsf(self->farDistance - self->nearDistance)) * 0.5f;
+        centerDistance = self->nearDistance + half;
         self->boundsRadius = half;
     } else {
         // A frustum slice: the apex where the sides meet, then the sphere through the side's points
-        // at the inner and outer distances, taking the side's slope as farRange / span (see above)
-        f32 inner = self->innerDistance;
-        f32 farRange = self->farRange;
-        f32 outer = self->outerDistance;
-        f32 nearRange = self->nearRange;
-        f32 originFromApex = (inner * farRange - outer * nearRange) / (nearRange - farRange);
+        // at the inner and outer distances, taking the side's slope as farHalfWidth / span (see above)
+        f32 inner = self->nearDistance;
+        f32 farHalfWidth = self->farHalfWidth;
+        f32 outer = self->farDistance;
+        f32 nearHalfWidth = self->nearHalfWidth;
+        f32 originFromApex = (inner * farHalfWidth - outer * nearHalfWidth) / (nearHalfWidth - farHalfWidth);
         f32 span = outer - inner;
         f32 innerFromApex = inner + originFromApex;
         f32 outerFromApex = outer + originFromApex;
-        f32 slant = Fpu::Sqrt(span * span + farRange * farRange);
+        f32 slant = Fpu::Sqrt(span * span + farHalfWidth * farHalfWidth);
         f32 innerSlant = innerFromApex * slant / span;
         f32 midSlant = innerSlant + slant * 0.5f;
         f32 centerFromApex = innerSlant * midSlant / innerFromApex;
-        half = Fpu::Sqrt((outerFromApex - centerFromApex) * (outerFromApex - centerFromApex) + farRange * farRange);
+        half = Fpu::Sqrt((outerFromApex - centerFromApex) * (outerFromApex - centerFromApex) + farHalfWidth * farHalfWidth);
         centerDistance = centerFromApex - originFromApex;
         self->boundsRadius = half;
     }
@@ -172,7 +172,7 @@ void UpdateRangeRecordBounds(RangeRecord* self)
 void LinkRangeRecord(RangeRecord* self, s32 key)
 {
     AnimRecord* found = FindAnimRecord(key != -1 ? key : RANGE_RECORD_DEFAULT_KEY);
-    self->link = found;
+    self->image = found;
     if (found)
         InvalidateRangeRecordPacket(self);
 }
@@ -181,7 +181,7 @@ void LinkRangeRecord(RangeRecord* self, s32 key)
 s32 HasRangeRecordRanges(RangeRecord* self)
 {
     s32 hasRanges = 0;
-    if (self->nearRange >= 0.0f && self->farRange >= 0.0f)
+    if (self->nearHalfWidth >= 0.0f && self->farHalfWidth >= 0.0f)
         hasRanges = 1;
     return hasRanges;
 }
@@ -190,9 +190,9 @@ s32 HasRangeRecordRanges(RangeRecord* self)
 // Invalidates the packet.
 void StoreRangeRecordNear(RangeRecord* self, f32 range)
 {
-    self->nearRange = range;
-    if (self->farRange < 0.0f)
-        self->farRange = range;
+    self->nearHalfWidth = range;
+    if (self->farHalfWidth < 0.0f)
+        self->farHalfWidth = range;
     InvalidateRangeRecordPacket(self);
 }
 
@@ -200,9 +200,9 @@ void StoreRangeRecordNear(RangeRecord* self, f32 range)
 // Invalidates the packet.
 void StoreRangeRecordFar(RangeRecord* self, f32 range)
 {
-    self->farRange = range;
-    if (self->nearRange < 0.0f) {
-        self->nearRange = range;
+    self->farHalfWidth = range;
+    if (self->nearHalfWidth < 0.0f) {
+        self->nearHalfWidth = range;
     }
     InvalidateRangeRecordPacket(self);
 }
@@ -248,7 +248,7 @@ void SetRangeRecordDirection(RangeRecord* self, Vec4* value)
 // Stores the inner distance, updates the record's bounds and invalidates the packet.
 void StoreRangeRecordInner(RangeRecord* self, f32 distance)
 {
-    self->innerDistance = distance;
+    self->nearDistance = distance;
     UpdateRangeRecordBounds(self);
     InvalidateRangeRecordPacket(self);
 }
@@ -256,7 +256,7 @@ void StoreRangeRecordInner(RangeRecord* self, f32 distance)
 // Stores the outer distance, updates the record's bounds and invalidates the packet.
 void StoreRangeRecordOuter(RangeRecord* self, f32 distance)
 {
-    self->outerDistance = distance;
+    self->farDistance = distance;
     UpdateRangeRecordBounds(self);
     InvalidateRangeRecordPacket(self);
 }
@@ -266,25 +266,25 @@ void StoreRangeRecordOuter(RangeRecord* self, f32 distance)
 void ScaleRangeRecordByAngle(RangeRecord* self, f32 angle)
 {
     f32 halfTangent = Tangent(angle * HALF_RADIANS_PER_DEGREE);
-    self->nearRange = halfTangent * self->innerDistance;
-    self->farRange = halfTangent * self->outerDistance;
+    self->nearHalfWidth = halfTangent * self->nearDistance;
+    self->farHalfWidth = halfTangent * self->farDistance;
     InvalidateRangeRecordPacket(self);
 }
 
 // Stores the up hint of the record's basis and invalidates the packet.
-void StoreRangeRecordVector(RangeRecord* self, const Vec4* upHint)
+void StoreRangeRecordVector(RangeRecord* self, const Vec4* up)
 {
-    self->upHint = *upHint;
+    self->up = *up;
     InvalidateRangeRecordPacket(self);
 }
 
-// True when the record's link is drawn in the camera's area and its kind is one the part's flags
+// True when the record's image is drawn in the camera's area and its kind is one the part's flags
 // take (MODEL_PART_RANGE_BLENDED or _BRIGHTENED).
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
 {
     s32 matches = 0;
-    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-        if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == ANIM_RECORD_BRIGHTENED)) {
+    if (self->image && IsRangeLinkInCameraArea(self->image->maskC, g_camera->areaMask)) {
+        if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->image->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->image->kind == ANIM_RECORD_BRIGHTENED)) {
             matches = 1;
         }
     }
@@ -316,8 +316,8 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     GatherCollidersInSphere(g_currentWorld, NULL, self->boundsRadius, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, NULL, &count, &list);
     // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
-        Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance)).q;
-        Vu0::V(outerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
+        Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->nearDistance)).q;
+        Vu0::V(outerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->farDistance));
     }
     MeshHit hit;
     // For each face the segment crosses, add the record to the owners of the matching parts
@@ -351,15 +351,15 @@ done:
     PopBackMemoryMark();
 }
 
-// When its link is drawn in the camera's area, builds the draw packet of a range record (called by
+// When its image is drawn in the camera's area, builds the draw packet of a range record (called by
 // QueueRangeRecordPacket when the packet must be built again): a VIF packet that unpacks a uniform
-// block and the link's mesh data and runs the range microprogram. The uniforms hold the
-// view-projection matrix of the record's slab (orthographic when nearRange equals farRange, else a
-// perspective from the apex where its sides meet), the near, far and clip depths and the link's
+// block and the image's mesh data and runs the range microprogram. The uniforms hold the
+// view-projection matrix of the record's slab (orthographic when nearHalfWidth equals farHalfWidth, else a
+// perspective from the apex where its sides meet), the near, far and clip depths and the image's
 // color halved.
 void BuildRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+    if (self->image && IsRangeLinkInCameraArea(self->image->maskC, g_camera->areaMask)) {
         VifWriter packet;
         FrameTarget spareEntry;
         Vec4 eye;
@@ -375,7 +375,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
         }
         UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
         ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
-        FrameSource* mesh = self->link->sources;
+        FrameSource* mesh = self->image->sources;
         ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->stride, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
         meshEntry->source = (u8*)mesh->frames;
         meshEntry->flag = 0;
@@ -386,27 +386,27 @@ void BuildRangeRecordPacket(RangeRecord* self)
         // The slab's camera: an orthographic box for equal ranges, else a perspective
         // from the apex
         axis = self->direction;
-        BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
-        if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON) != 0) {
+        BuildBasisFromXAndZHint(&axis, &self->up, &basis);
+        if (AreFloatsNearlyEqual(self->nearHalfWidth, self->farHalfWidth, RANGE_RECORD_EPSILON) != 0) {
             // The box: x and y scaled by the range into 0..1 around the center, every depth
             eye = self->origin;
             InitIdentityMatrix(&projection);
-            f32 scale = 0.5f / self->nearRange;
+            f32 scale = 0.5f / self->nearHalfWidth;
             projection.m[0][0] = scale;
             projection.m[1][1] = scale;
             projection.m[3][0] = 0.5f;
             projection.m[3][1] = 0.5f;
             uniforms->nearZ = -F32_MAX;
             uniforms->farZ = F32_MAX;
-            uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
+            uniforms->clipZ = self->nearDistance - g_rangeRecordClipMargin;
         } else {
             // The perspective from the apex, apexDistance along the direction from the origin
             // (behind it when negative), its sides mapped to 0 and 1 across
-            f32 apexDistance = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
-            f32 innerDepth = self->innerDistance - apexDistance;
+            f32 apexDistance = (self->farHalfWidth * self->nearDistance - self->nearHalfWidth * self->farDistance) / (self->farHalfWidth - self->nearHalfWidth);
+            f32 innerDepth = self->nearDistance - apexDistance;
             Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
-            f32 outerDepth = self->outerDistance - apexDistance;
-            BuildProjectionMatrix(&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
+            f32 outerDepth = self->farDistance - apexDistance;
+            BuildProjectionMatrix(&projection, 0.5f / (self->nearHalfWidth / innerDepth), 0.5f / (self->nearHalfWidth / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
             if (innerDepth < outerDepth) {
                 uniforms->nearZ = innerDepth;
                 uniforms->farZ = outerDepth;
@@ -416,20 +416,20 @@ void BuildRangeRecordPacket(RangeRecord* self)
             }
             uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
         }
-        // The uniforms: the view-projection matrix and the link's color, halved (rounded)
+        // The uniforms: the view-projection matrix and the image's color, halved (rounded)
         BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
         CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
         for (s32 i = 0; i < 4; i++) {
-            uniforms->color[i] = (self->link->color[i] + 1) >> 1;
+            uniforms->color[i] = (self->image->color[i] + 1) >> 1;
         }
     }
 }
 
-// Draws a range record if its link is drawn in the camera's area: builds its packet when it has
+// Draws a range record if its image is drawn in the camera's area: builds its packet when it has
 // none and appends a reference to it to the frame's VIF packet.
 void QueueRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+    if (self->image && IsRangeLinkInCameraArea(self->image->maskC, g_camera->areaMask)) {
         // Build the packet the first time, then call it from the frame's VIF packet
         if (self->packetQuads == 0) {
             BuildRangeRecordPacket(self);
@@ -453,7 +453,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 // center lies within radius plus the record's boundsRadius of its boundsCenter.
 s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius)
 {
-    if (!node->link || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
+    if (!node->image || !IsRangeLinkInCameraArea(node->image->maskC, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;

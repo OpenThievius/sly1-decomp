@@ -174,7 +174,7 @@ s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object)
 // keeping its speed so that UpdateSecurityDevice can give it back once the player recovers.
 void StopTrackPlayer(SecurityDevice* self)
 {
-    AnimationPlayer* track = FindTrackPlayer(self);
+    AnimationPlayer* track = FindDrivingAnimationPlayer(self);
 
     if (track) {
         self->heldTrackSpeed = track->speed;

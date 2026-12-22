@@ -601,9 +601,9 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         if (released == 0) {
             firstSpawnPos = pos;
         }
-        CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
+        CreateAnimationPlayerForObject(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
         released++;
-        AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
+        AddAnimationPlayerListener(spawn->key, self);
         self->bombRoostersOut++;
         self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, roosterWait[1]);
         rooster->slot = spawn;
@@ -645,8 +645,8 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     chicken->descriptor()->setRotation(chicken, &rotation);
     chicken->descriptor()->setVelocity(chicken, &g_zeroVector);
     chicken->descriptor()->setSpin(chicken, &g_zeroVector);
-    CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
-    AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
+    CreateAnimationPlayerForObject(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
+    AddAnimationPlayerListener(spawn->key, self);
     self->chickensOut++;
     self->nextChickenTime = g_gameTime + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
     chicken->slot = spawn;

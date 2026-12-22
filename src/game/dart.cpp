@@ -209,7 +209,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
             SetDartState(self, DART_STATE_LANDED);
             if (self->landingClip) {
-                CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
+                CreateAnimationPlayerForObject(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
                 if (self->landingPlayer) {
                     SetDartState(self, DART_STATE_SETTLING);
                 }

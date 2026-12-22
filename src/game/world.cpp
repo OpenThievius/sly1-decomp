@@ -885,7 +885,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 32);
     InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
     InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
-    InitSlotPool(&self->clockNodePool, sizeof(WorldObjectNode), 256);
+    InitSlotPool(&self->objectFadePool, sizeof(ObjectFade), 256);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(WORLD_REGROUP_CAPACITY * sizeof(PlacedObject*));
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
     SetListLinkOffset(&self->rootPlacedObjects, offsetof(PlacedObject, rootListLink));
@@ -914,8 +914,8 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));
     SetListLinkOffset(&self->activeParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&self->freeParticleSystems, offsetof(ParticleSystem, next));
-    SetListLinkOffset(&self->worldClockNodes, offsetof(WorldObjectNode, link));
-    SetListLinkOffset(&self->stepClockNodes, offsetof(WorldObjectNode, link));
+    SetListLinkOffset(&self->worldClockFades, offsetof(ObjectFade, link));
+    SetListLinkOffset(&self->stepClockFades, offsetof(ObjectFade, link));
     SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
     SetListLinkOffset(&self->runningScreenFlashes, offsetof(ScreenFlash, link));
     SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? -900.0f : -1500.0f);

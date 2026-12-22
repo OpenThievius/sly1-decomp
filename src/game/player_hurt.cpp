@@ -503,7 +503,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 // (LoseLife).
 void FinishPlayerDeath(Player* self)
 {
-    SetCrossfadeRatioDeep(self, 1.0f);
+    SetObjectTreeCrossfadeRatio(self, 1.0f);
     LoseLife();
 }
 

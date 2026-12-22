@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// ClockwerkHead (descriptor g_clockwerkHeadClass, 0x570 bytes), Clockwerk's head at the end of the
-// fight: 16 hits on its power meter (4 segments of 4), then the boss is beaten (MarkBossBeaten(5))
-// and the ending movie plays (ClockwerkHeadState, boss_stage.h).
-//
-// Its fields follow Collider's; its size is the one the descriptor gives.
+// ClockwerkHead (descriptor g_clockwerkHeadClass, 0x570 bytes), Clockwerk's head at the end of the fight:
+// 16 hits on its power meter (4 segments of 4) beat the boss and start the ending movie
+// (ClockwerkHeadState, boss_stage.h).
 #ifndef CLOCKWERK_HEAD_H
 #define CLOCKWERK_HEAD_H
 
@@ -12,13 +10,13 @@
 struct AnimationPlayer;
 
 struct ClockwerkHead : Collider {
-    s32 state;              // its ClockwerkHeadState (SetClockwerkHeadState)
-    f32 startTime;          // the clock when the state was set; the ending movie starts 3 s into DEFEATED
-    s32 hitsLeft;           // 16 at set-up (InitClockwerkHead), a script property (0x2CE) the level may load or set; each damaging hit counts it down, and at 0 he is defeated
-    Animation* hitAnimation; // the animations a hit plays, set by the level's script (as the Panda King's)
-    Animation* altHitAnimation;
-    Animation* thirdHitAnimation;
-    AnimationPlayer* hitPlayer; // the player of the hit animation, stopped once its speed has run to 0 (UpdateClockwerkHead)
+    s32 state;              // a ClockwerkHeadState
+    f32 startTime;          // the clock when the state was set
+    s32 hitsLeft;           // 16 unless the level sets another number; at 0 he is defeated
+    Animation* hitAnimation; // what a hit plays: a cane swing's, or one with no animation of its own
+    Animation* altHitAnimation; // the other cane swing's
+    Animation* thirdHitAnimation; // the jump attack's
+    AnimationPlayer* hitPlayer; // the player of the last hit's animation, until it has run to its end
 };
 
 typedef char check_ClockwerkHead[sizeof(ClockwerkHead) == 0x570 ? 1 : -1];

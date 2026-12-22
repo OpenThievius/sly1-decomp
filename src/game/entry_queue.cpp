@@ -319,7 +319,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         if (!node || !IsObjectOfKind(node, CLASS_ANIMATION)) {
             break;
         }
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
+        CreateAnimationPlayerForObject((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
         if (command->noWait == 0) {
             self->animationPlayer = animationPlayer;
         }

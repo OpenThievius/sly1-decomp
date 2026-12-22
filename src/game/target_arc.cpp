@@ -102,7 +102,7 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
     }
     // Follow the target's motion over dt, then solve the launch for the offset end point.
     endMotion = g_zeroVector;
-    TransformPointAtTime(parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
+    TransformStateAtTime(parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
     u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(dt));
     launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt * -0.5f));

@@ -1001,7 +1001,7 @@ StartNextPlayerCommand (2026-11-10):
   the state argument and a store (`li a1,2; move s7,a1`), where `sub = 2; if (..) sub = 0;` does
   not. The drift update written with Vu0::Vec values (`MulAddX(Vec::Of(goal), Vec::Of(drift),
   Vec::Scalar(rise))`) puts the goal's load first in the luid order, which sched1's tie-break
-  needs for retail's vector registers. CreateAnimationPlayerWithoutPresetTargets declared void
+  needs for retail's vector registers. CreateAnimationPlayerForObject declared void
   (as five other files do) lets local-alloc give the next load v0.
 
 ### A float constant declared in the loop body: loop.c's hoist, cse2's copy (func_001D36F0)

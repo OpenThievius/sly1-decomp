@@ -2553,7 +2553,7 @@ caller can (2026-11-08, read from calls.c and haifa-sched.c with `-dS -fsched-ve
   track, owner, point, t, outT, outPos, outDir)`. With `t` third, `$f14` went first (only
   that differed once the step was named, below). The order also shifts global-alloc's ranking:
   with `t` sixth and the step still set twice, step and best time swapped $f23 and $f24. The
-  definition matches with either order. Before both, the near miss called FindEntryByObjectId
+  definition matches with either order. Before both, the near miss called FindAnimationTrackForObject
   without its key: declaring a callee with fewer parameters than it reads hides the argument
   register's copy and swapped s0 and s1.
 

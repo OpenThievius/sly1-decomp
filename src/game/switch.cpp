@@ -1070,7 +1070,7 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
         if (GatherObjectsWithId(self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
             return;
         }
-        StateWalker* walker = FindObjectHandle((PlacedObject*)found, entry->key);
+        StateWalker* walker = FindObjectStateWalker((PlacedObject*)found, entry->key);
         if (walker) {
             s32 state;
             if (on != 0) {
