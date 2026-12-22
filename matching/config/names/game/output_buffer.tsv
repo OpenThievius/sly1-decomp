@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_001D7100	ConstructOutputBuffer	the compiler's constructor of OutputBuffer from a handle: sets the handle (+0x0C) and zeroes the target, capacity, used, count and pending words; returns this (PrintFormattedVa constructs one with handle -1)
+func_001D7100	ConstructOutputBuffer	the compiler's constructor of OutputBuffer from a file handle: sets file and zeroes target, capacity, used, count and pending; returns this (PrintFormattedVa constructs one with handle -1)
 func_001D7120	ConstructStringOutputBuffer	the compiler's constructor of OutputBuffer from a memory target: target and capacity from its arguments, used, count and pending 0 and handle -1; returns this (FormatToStringVa, FormatToStringBoundedVa)
 func_001D7148	DestructOutputBuffer	the compiler's destructor of OutputBuffer: flushes the buffer with FlushOutputBuffer and, with bit 0 of its in-charge flag, frees it with FreeObjectMemory (__builtin_delete)
-func_001D7190	AppendToOutputBuffer	copies n bytes into target at used when a target is set, else into the 0x18 buffer, flushing at 0x400, and adds the count written to count
-func_001D72C8	FlushOutputBuffer	writes the pending bytes of buf to the handle with WriteFile (or to PrintBuffered in 0x80-byte pieces when handle is negative) and zeroes pending
+func_001D7190	AppendToOutputBuffer	copies size bytes into target at used when a target is set, else into buf, flushing at OUTPUT_BUFFER_STAGING_SIZE, and adds the count written to count
+func_001D72C8	FlushOutputBuffer	writes the pending bytes of buf to file with WriteFile (or to PrintBuffered in pieces of OUTPUT_BUFFER_PRINT_PIECE bytes when file is negative) and zeroes pending

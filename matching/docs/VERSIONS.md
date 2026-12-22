@@ -210,7 +210,7 @@ after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the t
 
 Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its
 `#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit
-text and a line record, 0x310 bytes more; `include/level_definition.h`, `include/level_entry.h`:
+text and a line record, 0x310 bytes more; `include/level_definition.h`, `include/level_bonus.h`:
 PAL's five keys per level, one per language, and its records without a key). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
 at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against
@@ -231,7 +231,7 @@ sections of the library only PAL links among them: its `.rodata`, 76 bytes at 0x
 with the padding between them they cover all of PAL's data. `matching/tools/data_check.py --check` fails
 when two matching rows overlap: a section PAL's unit builds larger than PAL's compares into the next
 file's bytes and counts them twice (it caught pad_input.cpp's timer, one word followed by padding,
-and commentary_best_time.cpp, whose PAL .data is `g_emptyText` where US has the best-time buffer).
+and sprint_commentary.cpp, whose PAL .data is `g_emptyText` where US has the best-time buffer).
 game_progress.cpp's `.data` begins in PAL with the languages it offers (`g_languageIds`,
 `g_languageCount`, 0x2636D8) before `g_saveData`, written in a `VERSION_EU` branch: a whole file's
 section starts that many bytes before its first US global (`matching/tools/data_check.py`, `section_lead`).

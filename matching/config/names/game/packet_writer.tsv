@@ -14,7 +14,7 @@ func_00152B38	BeginDmaTag	closes any open tag, writes a count tag (0x10000000) a
 func_00152B80	AddDmaRefTag	closes an open tag if there is one, writes a reference tag (0x40000000) with size lo and address hi, then reopens a count tag
 func_00152C18	AddDmaCallTag	same as AddDmaRefTag but writes a call tag (0x50000000) with the address hi
 func_00152CA0	AddDmaReturnTag	closes the open tag and writes a return tag (0x60000000)
-func_00152CE0	AppendPacketQuadwords	copies a number of quadwords to the packet buffer's cursor (+0x0C) and moves the cursor past them (CopyQuadwords)
+func_00152CE0	AppendPacketQuadwords	copies a number of quadwords to the packet writer's cur and moves cur past them (CopyQuadwords)
 func_00152D30	AddDmaEndTag	closes the open tag and writes an end tag (0x70000000) at the buffer's cursor
 func_00152D70	CloseDmaTag	pads the cursor to 16 bytes and ORs the open tag's quadword count (distance from the tag / 16 - 1) into its first word
 func_00152E18	SkipDisplayListWriterSlot	PacketWriter::Close, entry 1 of g_packetWriterVtable: does nothing

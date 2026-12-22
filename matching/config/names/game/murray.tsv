@@ -1,18 +1,18 @@
 symbol	name	evidence
-func_0018FEF8	InitMurray	slot 0 of class 0x0E: runs InitAgent, then clears the words at 0xBD0 and 0xBD4
-func_0018FF28	StartMurray	slot 16 of class 0x0E: runs StartAgent, resolves its two object links (g_murrayStartLinks) and looks up the clips 0xEF, 0x16C, 0x16D, 0x16A and 0x16B with ResolveAgentClip
-func_0018FFB0	EnterMurrayState	slot 92 of class 0x0E: in state 4 clears the object list and the state target, in states 0xB and 0x10 picks the clip by whether 0xC30 is 4, then runs EnterAgentState
-func_001900A0	LeaveMurrayState	slot 91 of class 0x0E: runs LeaveAgentState, then in state 0x10 calls slot 0x54 of the object at 0xC2C, or in state 8 calls its own slot 0x4F with 0 when 0x600 is 1
-func_00190128	UpdateMurrayGoal	slot 94 of class 0x0E: heads for the first attached object of its list (state 7), the target at 0xC24 (state 4), the state target at 0xC28 (states 12, 13), else runs UpdateAgentGoal
-func_00190258	UpdateMurrayState	slot 0x178 of class 0x0E (UpdateAgentState's slot): per state turns the agent towards the active switched collider or the camera (SetAgentFacingAngles), then UpdateAgentState
-func_001903F0	IsMurrayImmuneToHit	slot 75 of class 0x0E: returns 1 while bit 0 of g_buttonCodeFlags is set or IsPadSelectFlagHeld of its world is nonzero, else what IsAgentImmuneToHit returns
-func_00190450	ApplyHitToMurray	slot 76 of class 0x0E: refuses a request its slot 0x4B rejects, else keeps the request's kind at 0xC30 and a flag at 0xC34 from IsObjectInPool, then runs ApplyHitToAgent
-func_001904E0	HandleMurrayObjectEvent	slot 45 of class 0x0E: sets 0xA68 from HasLuckyCharm and the flag 0xC34, runs HandleAgentObjectEvent and on success sends message 0x17 with itself and the event's id through slot 0x0E
+func_0018FEF8	InitMurray	Murray's init method: runs InitAgent, then clears hitTurnFraction and fadesOut
+func_0018FF28	StartMurray	Murray's start method: runs StartAgent, resolves its two object links (g_murrayStartLinks) and looks up the clips KEY_COLLECTED_CLIP, MURRAY_DEFEAT_CLIP, MURRAY_HURT_CLIP, MURRAY_DEFEAT_SINK_CLIP and MURRAY_HURT_SINK_CLIP with ResolveAgentClip
+func_0018FFB0	EnterMurrayState	Murray's enterState method: in AGENT_STATE_RETURN clears threatCount and coverSpot, in AGENT_STATE_DEFEATED and AGENT_STATE_HURT picks the clip by whether hitKind is HIT_KIND_SINK, then runs EnterAgentState
+func_001900A0	LeaveMurrayState	Murray's leaveState method: runs LeaveAgentState, then in AGENT_STATE_HURT calls finishHit of its turret, or in AGENT_STATE_LOSE_TARGET calls its own setKeySceneMode with KEY_SCENE_MODE_NONE when keySceneMode is KEY_SCENE_MODE_COLLECTING
+func_00190128	UpdateMurrayGoal	Murray's updateGoal method: heads for the first attached object of threats (AGENT_STATE_NOTICE), walkTarget (AGENT_STATE_RETURN), coverSpot (AGENT_STATE_CHASE, AGENT_STATE_FACE_TARGET), else runs UpdateAgentGoal
+func_00190258	UpdateMurrayState	Murray's updateState method: per state turns the agent towards the active controllable or the camera (SetAgentFacingAngles), else runs UpdateAgentState
+func_001903F0	IsMurrayImmuneToHit	Murray's isImmuneToHit method: returns 1 while BUTTON_CODE_FLAG_INVINCIBLE is set in g_buttonCodeFlags or IsPadSelectFlagHeld of its world is nonzero, else what IsAgentImmuneToHit returns
+func_00190450	ApplyHitToMurray	Murray's applyHit method: refuses a request its isImmuneToHit rejects, else keeps the request's kind in hitKind and a flag in hitByTurretShot from IsObjectInPool, then runs ApplyHitToAgent
+func_001904E0	HandleMurrayObjectEvent	Murray's handleEvent method: sets hitsLeft from HasLuckyCharm and the flag hitByTurretShot, runs HandleAgentObjectEvent and on success sends OBJECT_NOTIFY_HIT with itself and the event's source through sendNotification
 func_00190570	CanMurraySeeThreat	his sight test: with a cover spot set, whether one of his threats is still attached and not beaten; else clears the cover spot
-func_00190658	CanMurrayAttackTarget	slot 0x184 of class 0x0E (CanAgentAttackTarget's slot): always 0
+func_00190658	CanMurrayAttackTarget	Murray's canAttackTarget method: always 0
 func_00190660	AddMurrayThreat	adds an attached, undefeated object to his threats (at most four) and returns whether it did; the scripts of Murray's Big Gamble add the guards that come out and then set his cover spot
 func_001906E8	SetMurrayCoverSpot	stores the object he heads for while a threat is left (AGENT_STATE_CHASE, _FACE_TARGET) [inference: his cover]
 func_001906F0	SetMurrayWalkTarget	stores the object he heads for and faces along while none is (AGENT_STATE_RETURN, _IDLE)
-func_001906F8	StartMurrayKeyScene	slot 78 of class 0x0E: runs StartControllableKeyScene and, for mode 0, changes to state 8 with the clip at 0x5F0
+func_001906F8	StartMurrayKeyScene	Murray's startKeyScene method: runs StartControllableKeyScene and, for KEY_SCENE_START_COLLECTED, changes to AGENT_STATE_LOSE_TARGET with the clip collector.keyAnimation
 func_00190740	GetMurrayHitPhase	his hit phase: hurt in AGENT_STATE_HURT, down in AGENT_STATE_DEFEATED, else none
-func_00190770	HandleMurrayNotification	slot 13 of class 0x0E: runs HandleAgentNotification, then for code 0x13 from its own object 0x7E0 with value 0x53A calls LoseLife
+func_00190770	HandleMurrayNotification	Murray's handleNotification method: runs HandleAgentNotification, then for OBJECT_NOTIFY_ANIMATION_MARKER from its own statePlayer with code MURRAY_MARKER_LOSE_LIFE calls LoseLife

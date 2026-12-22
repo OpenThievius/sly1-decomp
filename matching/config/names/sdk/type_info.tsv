@@ -23,6 +23,6 @@ func_00200638	DestroyCastError	destructor of the class a failed cast to a refere
 func_00200668	ConstructCastError	constructor of the class a failed cast to a reference throws: stores its vtable (type_info.cpp)
 func_00200680	GetTypeInfoOfCastError	returns the type information of the class a failed cast to a reference throws, building it on first use (type_info.cpp)
 func_002006D0	TypeInfosDiffer	the negation of TypeInfosEqual (type_info.cpp)
-func_002006F0	GetTypeInfoName	returns the name stored at +4 of a type information (type_info.cpp)
+func_002006F0	GetTypeInfoName	returns name_ of a type information (type_info.cpp)
 func_002006F8	ConstructTypeInfo	constructor of the type information base class: stores its vtable and name (type_info.cpp)
 func_00200710	GetTypeInfoOfTypeInfo	returns the type information of the type information base class, building it on first use (type_info.cpp)

@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_0019AF00	InitRail	slot 0 (+0x10) of class 0x71: InitObject, then sets the target id to -1 and +0x4C to the largest float
-func_0019AF38	RegisterRail	slot 6 (+0x28) of class 0x71: RegisterObject, then appends itself to the world's list at +0x1C90
-func_0019AF70	UnregisterRail	slot 7 (+0x2C) of class 0x71: UnregisterObject, then removes itself from the world's list at +0x1C90
-func_0019AFA8	StartRail	slot 16 (+0x50) of class 0x71: StartObject, then finds its target by its id (FindFirstObjectById)
-func_0019AFF0	CopyRail	slot 9 (+0x34) of class 0x71: keeps its own bits across the base copy CopyObjectData
+func_0019AF00	InitRail	Rail's init method: InitObject, then sets steerGuideId to OBJECT_ID_NONE and maxHeightAbove to the largest float
+func_0019AF38	RegisterRail	Rail's registerInWorld method: RegisterObject, then appends itself to the world's rails
+func_0019AF70	UnregisterRail	Rail's unregisterFromWorld method: UnregisterObject, then removes itself from the world's rails
+func_0019AFA8	StartRail	Rail's start method: StartObject, then finds its steerGuide by steerGuideId (FindFirstObjectById)
+func_0019AFF0	CopyRail	Rail's copyFrom method: keeps its own link across the base copy CopyObjectData

@@ -14,7 +14,7 @@ executable: no code, names, maps or splits are taken from other projects or from
   stripped functions, which the build leaves out. PAL's own functions and data are written in the
   shared files under `VERSION_EU`.
 - **The VU microprograms are our own** (`src/vu/`, [VU_MICROCODE.md](VU_MICROCODE.md)).
-- **Source files.** The code and data are split into 198 source files named by role, linked in
+- **Source files.** The code and data are split into 232 source files named by role, linked in
   the order `link/us.txt` and `link/eu.txt` list.
 - **Declarations** agree with their functions' definitions in parameters and return type, so
   the source links with a normal linker.
@@ -32,23 +32,17 @@ executable: no code, names, maps or splits are taken from other projects or from
 ## Next
 
 1. **Names and types.** Left:
-   - 33 globals still without a role name, each with its reason in `matching/config/unnamed.tsv`: 26 never
-     read and 7 whose role the code does not show (the descriptors and property lists of
-     classes 0x2B, 0x4F and 0x85, and a disc word nothing writes);
-   - 59 fields still named by offset, 32 of `include/` and 27 of the sources' local types,
-     listed the same way: 56 never read and 3 whose role the code does not show;
-   - 371 types still defined locally in a source file (268 in game code, 100 in the libraries,
-     3 in the assembly and PAL's code), down from 779. Every file has been reviewed: each kept
-     type is used by its file alone, or is a view whose shared form changes the code (a stack
-     slot, a copy width, a store's alignment), and its comment says which;
-   - 29 fields of `include/` still typed `void*`, down from 54, each with a comment saying why:
-     11 method slots that are 0 in every table and never called; generic lists, callback
-     contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
+   - No global, function or field is named by an address or offset. 38 entries of
+     `matching/config/unnamed.tsv` have no role name, each with its reason: 13 method slots that are 0
+     in every table and never called, 22 fields nothing reads, and 3 types whose number is a size;
+   - 265 types are defined in a source file (156 in game code, 107 in the libraries, 2 in
+     `src/asm/`): each is used by its file alone;
+   - 31 fields of `include/` are typed `void*`: 12 of the empty method slots; generic lists,
+     callback contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
      `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptBoundMethod::self`,
-     `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`,
-     `UnalignedPointer::value`); the library's callback arguments and handler type words; the
-     class descriptors' parent, whose two kinds a brace initializer cannot share; a table of zero
-     words nothing reads; and code addresses nothing dereferences.
+     `HitRequest::context`, `CameraControllerEntry::argument`, `MeshFeature::any`,
+     `UnalignedPointer::value`); the libraries' callback arguments; and the C++ runtime's handler
+     tables, handler types and code addresses.
 2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
    the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
 3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'

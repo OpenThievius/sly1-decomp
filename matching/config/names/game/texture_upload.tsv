@@ -4,12 +4,12 @@ func_00168D30	CeilLog2	returns the smallest count (at most 31) such that 1<<coun
 func_00168D68	InitBumpAllocator	stores its first argument as the start and the cursor and its second as the limit
 func_00168D78	ResetBumpAllocator	copies the start back into the cursor
 func_00168D88	AllocateBump	returns the cursor and moves it on by the size
-func_00168D98	BeginImageTransfer	writes GS registers 0x50 to 0x53 (BITBLTBUF with dbp, dbw and dpsm, TRXPOS 0, TRXREG with width and height, TRXDIR 0) into a packet, then sends the data with AddGifImageTag
-func_00168E78	BuildPaletteTexRegister	stores the VRAM address in the bit field at +0x10 that sits where TEX0 keeps its palette base, picks psm 0x14 or 0x13 by whether the color count is at most 16, and sets the load-palette field to 1
+func_00168D98	BeginImageTransfer	writes GS_BITBLTBUF (destination base, width and pixel format), GS_TRXPOS (0, 0), GS_TRXREG (width and height) and GS_TRXDIR (GS_TRXDIR_HOST_TO_LOCAL) into a packet, then adds the image tag for the data with AddGifImageTag
+func_00168E78	BuildPaletteTexRegister	stores the GS memory address in cbp, the palette base of the TEX0 value in texWord, picks GS_PSMT4 or GS_PSMT8 by whether colorCount is at most PALETTE_4BIT_COLORS, and sets the load-palette field cld to 1
 func_00168F48	StartPaletteUpload	calls BeginImageTransfer for a palette record with a width of 16 or 8 chosen by its color count, height rounded up from it, and its VRAM address v
-func_00168FB0	BuildImageTexRegister	fills the TEX0-shaped bit field at +0x18 of an image record: base address, width in 64-pixel units, psm, CeilLog2 of the width and of the height, and the color-component bit set
+func_00168FB0	BuildImageTexRegister	fills the TEX0 value in an image record's texWord: base address, bufferWidth, pixelFormat, CeilLog2 of the width and of the height, and the color-component bit tcc set
 func_00169088	StartImageUpload	calls BeginImageTransfer with an image record's psm, buffer width, width and height
-func_001690C0	PlaceMaskedImages	for each palette record and each image record whose flags contain the mask, takes its size from the bump allocator (aligned to 0x80 and 0x20), sets its register bits, and when given a packet starts the upload; returns whether the packet's write pointer moved
+func_001690C0	PlaceMaskedImages	for each palette record and each image record whose flags contain the mask, takes its bumpSize from the bump allocator (aligned to TEXTURE_IMAGES_ALIGN before the images and to GS_PAGE_BLOCKS for GS_PSMCT32 images), sets its texWord, and when given a packet starts the upload; returns whether the packet's cur moved
 func_001692B0	SendMaskedImagesToGif	places the masked images, appends TEXFLUSH and FINISH register writes, ends the packet and sends it down the GIF channel
 func_001693A8	BuildMaskedImagesGifPacket	places the masked images into a bump-allocated temporary packet, appends TEXFLUSH and copies the finished packet out to the caller
 func_001694A0	MakePacketCopy	copies the copy's source block to its destination with CopyMemory and, when its vertex count is set, ORs the end-of-packet bit into the packet's two GIF tags and the count into the first
@@ -18,4 +18,4 @@ func_00169608	AddTexCoordOffsetCopy	the same for the cursor's two texture coordi
 func_001696B8	RebasePacketCopies	for the copies from first on, a destination within the size bytes at oldBase is moved to the same offset from newBase
 func_00169718	RemakePacketCopies	runs MakePacketCopy over each of the g_packetCopyCount entries of g_packetCopies
 func_00169780	BuildMaskedImagesVifPacket	for every image and palette record whose flag word contains the mask, builds the texture register and upload packet and writes it through VIF direct
-func_00169B18	SetupTextureRenderTarget	writes GS registers 0x4D (FRAME_2), 0x4F (ZBUF_2), 0x19 (XYOFFSET_2), 0x41 (SCISSOR_2), 0x48 (TEST_2) and 0x43 into a packet from a texture header's TEX0 base and size, so drawing lands in that texture
+func_00169B18	SetupTextureRenderTarget	writes GS_FRAME_2, GS_ZBUF_2, GS_XYOFFSET_2, GS_SCISSOR_2, GS_TEST_2 and GS_ALPHA_2 into a packet from the TEX0 base and size in an image record's texWord, so drawing lands in that texture

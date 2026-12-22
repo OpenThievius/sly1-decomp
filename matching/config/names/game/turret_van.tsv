@@ -1,17 +1,17 @@
 symbol	name	evidence
-func_00180F68	InitTurretVan	slot 0 of class 0x1A: base init InitVehicle, then sets the time stamp at 0xBF4 to -10; the class is the Cooper Van's roof turret in A Hazardous Path [inference: a vehicle (the race vehicles' class) Sly rides on a path, aiming a reticle under the Turrets invert option and firing with Square]
-func_00180F98	StartTurretVan	slot 16 of class 0x1A: resolves its links, creates its state walker (CreateStateWalker) and sets mode 1
-func_00181078	ControlTurretVan	slot 0x134 of class 0x1A, the control slot ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its state walkers (SetStateWalkerTarget, TeleportStateWalker) and turns the turret mount, the gun and Sly's body toward the reticle (SteerTurretVanReticle, BuildAxisAngleMatrix)
-func_00181448	UpdateTurretVan	slot 17 of class 0x1A: after the base update walks the contact list at 0xC04, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on the object at 0xBCC
-func_00181658	RecomputeTurretVan	original assembly: slot 0x58 of class 0x1A
-func_00181780	HandleTurretVanActivation	slot 0x130 of class 0x1A, the slot HandleControllableActivation fills for 0x05: runs HandleVehicleActivation, then updates g_aimReticle through its slots by the activation
-func_00181818	ApplyTurretVanTint	slot 36 of class 0x1A: blends the base color with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to SetObjectTreeOutlineColor and runs ApplyPlacedObjectTransform
-func_00181A58	CaptureTurretVanTarget	slot 0x124 of class 0x1A: runs CaptureVehiclePose and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
-func_00181A98	IsTurretVanImmuneToHit	slot 0x13C of class 0x1A (as IsJetpackImmuneToHit for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and IsPadSelectFlagHeld does not hold for the world
-func_00181AE0	GetTurretVanHitPhase	slot 0x144 of class 0x1A: whether +0xBF0 is set
-func_00181AF0	FinishTurretVanHit	slot 0x150 of class 0x1A: runs FinishControllableHit, then SetTurretVanMode with 1
-func_00181B20	ThrowPlayerFromTurretVan	the callback ApplyHitToTurretVan gives the player: places it from g_turretVanThrowPoint through g_turretVanThrowApexHeight (ComputeColliderJumpVelocity), turns it to face the other way and sets state 4/0x2B (SetPlayerState)
-func_00181BC8	ApplyHitToTurretVan	slot 0x140 of class 0x1A: unless its slot 79 refuses, sets +0xBF0 when HasLuckyCharm holds; without one and with a player, takes the player over (state 2/2, mode 3, ThrowPlayerFromTurretVan as its callback), else mode 2; then sends itself message 0x17
-func_00181D28	HandleTurretVanNotification	slot 13 of class 0x1A: on message 0x13 from its state walker's player sets the flag at 0xC00 for 0x15E and clears it for 0x15F, then the base handler
-func_00181D88	ExtractTurretVanContacts	slot 63 (collectContacts) of class 0x1A: ExtractContactsByPartMode on its sub-record at 0xC04
-func_00181DA8	SetTurretVanMode	changes the mode word at 0xBB0 and drives its walker with SetStateWalkerTarget (0x35E, 0x35F) or TeleportStateWalker (0x361, 0x362)
+func_00180F68	InitTurretVan	TurretVan's init method: base init InitVehicle, then sets pulseStartTime to -10; the class is the Cooper Van's roof turret in A Hazardous Path [inference: a vehicle (the race vehicles' class) Sly rides on a path, aiming a reticle under the Turrets invert option and firing with Square]
+func_00180F98	StartTurretVan	TurretVan's start method: resolves its links, creates its stateWalker (CreateStateWalker) and sets TURRET_VAN_MODE_READY
+func_00181078	ControlTurretVan	TurretVan's control method, the method ControlPlayer and ControlJetpack fill: reads the pad (ClearPadPressedBits), moves its stateWalker (SetStateWalkerTarget, TeleportStateWalker) and turns turretMount, the gun and Sly's body toward the reticle (SteerTurretVanReticle, BuildAxisAngleMatrix)
+func_00181448	UpdateTurretVan	TurretVan's update method: after the base update walks the contact list hittingPartContacts, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on riderBody (SetScaledPositionSpring, SetScaledRotationSpring)
+func_00181658	RecomputeTurretVan	original assembly: TurretVan's recomputeFrame method
+func_00181780	HandleTurretVanActivation	TurretVan's handleActivation method, the method HandleControllableActivation fills for Controllable: runs HandleVehicleActivation, then updates g_aimReticle through its setMode method by the activation
+func_00181818	ApplyTurretVanTint	TurretVan's applyTransform method: blends g_defaultOutlineColor with TURRET_VAN_TINT_COLOR by two clamped ramps while pulseActive is set, passes it to SetObjectTreeOutlineColor and runs ApplyPlacedObjectTransform
+func_00181A58	CaptureTurretVanTarget	TurretVan's capturePose method: runs CaptureVehiclePose and copies the worldPos of its gun to the output pose's position
+func_00181A98	IsTurretVanImmuneToHit	TurretVan's isImmuneToHit method (as IsJetpackImmuneToHit for the jetpack): 1 unless its turretMode is TURRET_VAN_MODE_READY, its pulseActive is clear and IsPadSelectFlagHeld does not hold for the world
+func_00181AE0	GetTurretVanHitPhase	TurretVan's getHitPhase method: whether pulseActive is set
+func_00181AF0	FinishTurretVanHit	TurretVan's finishHit method: runs FinishControllableHit, then SetTurretVanMode with TURRET_VAN_MODE_READY
+func_00181B20	ThrowPlayerFromTurretVan	the onHit callback ApplyHitToTurretVan gives the player: throws him to g_turretVanThrowPoint through g_turretVanThrowApexHeight (ComputeColliderJumpVelocity), turns him to face the other way and sets PLAYER_STATE_HURT/PLAYER_SUBSTATE_KNOCKED_BACK (SetPlayerState)
+func_00181BC8	ApplyHitToTurretVan	TurretVan's applyHit method: unless its isImmuneToHit refuses, sets pulseActive when HasLuckyCharm holds; without one and with a player, puts the player back in (PLAYER_STATE_AIR/PLAYER_SUBSTATE_FALL, TURRET_VAN_MODE_THROWN, ThrowPlayerFromTurretVan as the onHit of his hit), else TURRET_VAN_MODE_HIT; then sends itself OBJECT_NOTIFY_HIT
+func_00181D28	HandleTurretVanNotification	TurretVan's handleNotification method: on OBJECT_NOTIFY_ANIMATION_MARKER from its stateWalker's animationPlayer sets pressArmed for ANIMATION_MARKER_PRESS_ARM and clears it for ANIMATION_MARKER_PRESS_DISARM, then the base handler (HandleVehicleNotification)
+func_00181D88	ExtractTurretVanContacts	TurretVan's collectContacts method: ExtractContactsByPartMode on its hittingPartContacts
+func_00181DA8	SetTurretVanMode	changes turretMode and drives its stateWalker with SetStateWalkerTarget (TURRET_VAN_KEY_OFF, TURRET_VAN_KEY_READY) or TeleportStateWalker (TURRET_VAN_KEY_HIT, TURRET_VAN_KEY_THROWN)

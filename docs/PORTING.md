@@ -59,10 +59,8 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   `sptr` or `uptr` (include/common.h): `s32` and `u32` here, `intptr_t` and `uintptr_t` in a port
   on 64-bit pointers, which changes only those two lines. They hold the property descriptors'
   getters and setters (include/property_descriptor.h), the stream readers' buffer addresses
-  (include/stream_reader.h, include/buffered_stream.h), the spawners' arrays (`SpawnSetup`,
-  src/game/effect_spawner.cpp), the plane trees' children (`PlaneNode`, include/plane_node.h) and
-  the node a point falls in
-  (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
+  (include/stream_reader.h), the plane trees' children (`PlaneNode`, include/plane_node.h) and
+  the node a point falls in (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
   trust to be aligned is stored with `STORE_POINTER` (include/unaligned_word.h).
   What still carries an address in 32 bits:
@@ -103,11 +101,11 @@ target), and `make check` fails if code a modern compiler rejects comes back
 (`config/modern_baseline.tsv`, zero port errors). What it reports separately, and what a port must
 change:
 
-- **g++ 2.95's named return values**, `T F(args) return r { ... }`: nine matrix functions
-  (`Vu0::Transpose` in include/vu0.h, `MultiplyMatrices` and `MultiplyByTransposedMatrix3x3` in
-  src/game/matrix.cpp, and small inline helpers in two_bone_chain.cpp, player_aim.cpp,
-  collider.cpp and hover_blaster.cpp) need them to keep retail's code. A port declares `r`
-  at the top of the body and returns it.
+- **g++ 2.95's named return values**, `T F(args) return r { ... }`: seven matrix functions
+  (`Vu0::Transpose` in include/vu0.h, `MulRotation` and `MulLinkRotation` in
+  include/mul_rotation.h, `MultiplyMatrices` and `MultiplyByTransposedMatrix3x3` in
+  src/game/matrix.cpp, and an inline helper each in collider.cpp and hover_blaster.cpp) need them
+  to keep retail's code. A port declares the named value at the top of the body and returns it.
 - **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
   `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
   `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_window.cpp.

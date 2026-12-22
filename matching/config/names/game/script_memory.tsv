@@ -1,16 +1,16 @@
 symbol	name	evidence
-func_0011C128	InitEntryPool	sets stride to size+8, allocates stride*count bytes, chains every entry into the free list and clears the live list
+func_0011C128	InitEntryPool	sets stride to payloadSize + POOL_ENTRY_HEADER_SIZE, allocates stride*count bytes, chains every entry into freeList and clears liveList
 func_0011C1D0	ShutDownEntryPool	empty; ShutDownScriptValuePools calls it on each of the five entry pools InitScriptValuePools set up with InitEntryPool
 func_0011C1D8	PopFreePoolEntry	takes the first entry off the pool's free list (collecting with CollectScriptGarbage first when empty), puts it at the head of the live list and returns its payload's address
 func_0011C240	PopZeroedPoolEntry	PopFreePoolEntry with the payload cleared to the pool's entry size, as PopZeroedFreeSlot is to PopFreeSlot
 func_0011C288	GetPoolEntry	returns mem + index * stride
 func_0011C2A0	SetPoolSweepStart	copies the head of the live list into sweepStart, from which SweepPool frees unmarked entries: the entries taken later stand ahead of it in the list
-func_0011C2B0	ClearPoolMarks	walks the live list and zeroes each entry's mark, the word at +4
+func_0011C2B0	ClearPoolMarks	walks liveList and zeroes each entry's marked
 func_0011C2E8	SweepPool	from sweepStart on, unlinks the live entries whose mark is 0 onto the free list, calling the pool's finalizer on each
 func_0011C3B8	GetPoolEntryPayload	returns the address 8 bytes past a pool entry's header
 func_0011C3C0	GetPoolEntryHeader	returns the address 8 bytes before a payload
-func_0011C3C8	IsPoolEntryUnmarked	returns whether the mark at +4 of a payload's entry header (GetPoolEntryHeader) is 0; the collector tests it before it marks and pushes an entry
-func_0011C3F0	MarkPoolEntry	sets the mark at +4 of the entry header of a payload, the word SweepPool tests
+func_0011C3C8	IsPoolEntryUnmarked	returns whether marked in a payload's entry header (GetPoolEntryHeader) is 0; the collector tests it before it marks and pushes an entry
+func_0011C3F0	MarkPoolEntry	sets marked in the entry header of a payload, the word SweepPool tests
 func_0011C418	CopyScriptBindings	copies the key, clones the value with CloneScriptValue and recurses over next, making a new binding for each
 func_0011C498	NewScriptBinding	takes a 0x10-byte binding from g_scriptBindingPool, clears it and sets its value to unset
 func_0011C4E8	DestroyScriptBinding	the finalizer of the binding pool: destroys the binding's value
@@ -21,14 +21,14 @@ func_0011C618	AcquireMatrixPayload	takes a 0x40-byte block from g_matrixPayloadP
 func_0011C690	AddRefMatrixPayload	adds one to the count at (addr - pool origin) >> 6 in g_matrixPayloadRefCounts and returns it
 func_0011C6C0	ReleaseMatrixPayload	subtracts one from that count and returns the block to the pool g_matrixPayloadPool at 0
 func_0011C720	FreeMatrixPayload	hands a block straight back to the pool g_matrixPayloadPool through PushFreeSlot
-func_0011C748	AcquireQuadraticPayload	takes a 16-byte block from g_quadraticPayloadPool; the payload of tag 0x18 (three curve coefficients)
+func_0011C748	AcquireQuadraticPayload	takes a 16-byte block from g_quadraticPayloadPool; the payload of SCRIPT_TAG_QUADRATIC (three curve coefficients)
 func_0011C7C0	AddRefQuadraticPayload	adds one to the count at (addr - pool origin) >> 4 in g_quadraticPayloadRefCounts and returns it
 func_0011C7F0	ReleaseQuadraticPayload	subtracts one from that count and returns the block to the pool g_quadraticPayloadPool at 0
-func_0011C858	AcquirePairPayload	takes an 8-byte block from g_pairPayloadPool; the payload of tag 0x19 (two floats)
+func_0011C858	AcquirePairPayload	takes an 8-byte block from g_pairPayloadPool; the payload of SCRIPT_TAG_FLOAT_PAIR (two floats)
 func_0011C8D0	AddRefPairPayload	adds one to the count at (addr - pool origin) >> 3 in g_pairPayloadRefCounts and returns it
 func_0011C900	ReleasePairPayload	subtracts one from that count and returns the block to the pool g_pairPayloadPool at 0
-func_0011C968	AcquireTriplePayload	takes a 12-byte block from g_triplePayloadPool; the payload of tag 0x1A (three floats)
+func_0011C968	AcquireTriplePayload	takes a 12-byte block from g_triplePayloadPool; the payload of SCRIPT_TAG_FLOAT_TRIPLE (three floats)
 func_0011C9E0	AddRefTriplePayload	adds one to the count at (addr - pool origin) / 12 in g_triplePayloadRefCounts and returns it
 func_0011CA20	ReleaseTriplePayload	subtracts one from that count and returns the block to the pool g_triplePayloadPool at 0
-func_0011CA90	InitPayloadPools	sets up the five payload pools (entry sizes 0x10, 0x40, 0x10, 0x8, 0xC) with InitSlotPool and allocates a count byte for each entry in the five count arrays (g_vectorPayloadRefCounts and the four after it)
+func_0011CA90	InitPayloadPools	sets up the five payload pools (entry sizes 0x10, 0x40, 0x10, 0x8, 0xC) with InitPayloadPool and allocates a count byte for each entry in the five count arrays (g_vectorPayloadRefCounts and the four after it)
 func_0011CBB0	ShutDownPayloadPools	empty; ShutDownScriptValuePools calls it where InitScriptValuePools calls InitPayloadPools

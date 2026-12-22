@@ -18,8 +18,8 @@ the compiler reads again, the cause is in how each memory reference is written
   0x200-byte record: one store rewritten as a member access brought that
   reload back, and the record as a struct written member by member gave every
   one. The same rule reloads a field read twice around a member store
-  (`rec.f1D4 = m->scale; rec.f1D0 = m->scale;` reads it twice, retail's
-  `rec.f1D4 = rec.f1D0 = m->scale` once). It is not a call or a pointer: the
+  (`rec.output.effects.scaleRange.hi = m->scale; rec.output.effects.scaleRange.lo = m->scale;` reads it twice, retail's
+  `rec.output.effects.scaleRange.hi = rec.output.effects.scaleRange.lo = m->scale` once). It is not a call or a pointer: the
   offset store was through a pointer as well. It does not reach a value stored
   and loaded back with nothing between (func_001C8920's `sqc2`/`lqc2`): with no
   store between them, CSE forwards the stored value whatever the type.
@@ -79,7 +79,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   insn anywhere in the function needs shifts the choice of every reload after
   it in the rotation: with a0 in the set, the reload after one in v1 takes a0;
   without it, it wraps to v0.
-- **func_001E31F0.** The spilled `limit = object->f41C` was reloaded into a0
+- **func_001E31F0.** The spilled `limit = object->returnDriftEnabled` was reloaded into a0
   where retail uses v0, and every reload after it was shifted (lw a0/v1,
   260(sp) for the spilled camera, the qmfc2 temporaries). The cause was 400
   instructions later: the stick from FromFloats (an asm with an "=&r" output)
@@ -100,17 +100,17 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   could not move the reads above the stores to the address-taken
   `placeDist`/`placeHeight` (scalars at fixed frame addresses), and jump2
   cross-jumped the identical tails of two switch cases. Read as fields of a
-  struct (`block->f58`), the MEMs are `mem/s` and
+  struct (`block->screenOffsetX`), the MEMs are `mem/s` and
   `fixed_scalar_and_varying_struct_p` separates them from the scalar slots:
   sched2 then hoists the reads as retail does, and every case, written in
   source order, matches.
 - **func_001F2840: the order of the insns decides the rotation (2026-11-08).** In the else
-  branch, retail reloads the spilled mesh into v0 for `mesh->f68` and the Transform's 1.0 into
+  branch, retail reloads the spilled mesh into v0 for `mesh->matrix` and the Transform's 1.0 into
   v1 (mfc1), ours the other way. Ours reaches the qmtc2's reload first, after the case blocks'
   VU0 reloads (vf3) left the rotation past the GPRs, so it wraps to v0 and the mesh takes v1.
   The mesh's load came after the qmtc2 because sched1 kept it behind the Scalar slot's store
   (`[sp+96]`, neither MEM flag) that it may alias. Reading the pointer before the Transform
-  (`void* skin = mesh->f68;` then `if (skin != 0)`) puts the load first in the insn order, so
+  (`void* skin = mesh->matrix;` then `if (skin != 0)`) puts the load first in the insn order, so
   it no longer depends on the store, takes v0 in the wrap, and the qmtc2 takes v1: retail's
   registers and its order (the slot store in the branch's delay slot).
 - **What the rotation shows when the final code is the same.** In the same function's vertex
@@ -139,7 +139,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   the rotation is retail's from there on: every difference after the loop head goes. When
   reload's rotation is one step off with no visible extra reload, look for code the original
   repeated that jump2 merged. The skin pointer's early read (above) is no longer needed since
-  Vu0::Scalar's slot became MEM_SCALAR_P: `if (mesh->f68 != 0)` read at its use matches too.
+  Vu0::Scalar's slot became MEM_SCALAR_P: `if (mesh->matrix != 0)` read at its use matches too.
 
 - **func_00187260.** One `madd` in a loop preheader (a strength-reduced address, loops.md, "A
   pointer set in an inner loop too is no giv of the outer loop") made a1 a spill register and
@@ -179,7 +179,7 @@ Read from the `-dS -dl -dg -fsched-verbose-6` dumps (2026-11-10, w15):
   gives it TI_REGS (`TI_REGS or none` in .lreg). local-alloc tries the suggested registers
   first: d's dot (r368), whose input rn dies in the asm, takes rn's vf1, and its qmfc2 is then
   the mtc1 asm's input reload (v0, reload's turn). offsetSq's dot (r393) has none (the offset
-  lives on to ro's Rotate), and the register order gives it v0 itself; retail's v1 is what
+  lives on to worldOffset's Rotate), and the register order gives it v0 itself; retail's v1 is what
   reload's round robin (above) would give a second qmfc2 reload after d's v0, i.e. offsetSq's
   dot in a VU0 register. Neither the conversion helper (ToFloat gives v1 but its mtc1 has the
   compiler's latency and moves), the member read inside the expression (o->mass) nor
@@ -193,18 +193,18 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   starts each reload one past the last one handed out, skipping a register live in the insn
   (a0 holds the next call's first argument here). d's mtc1 input reload takes v0; a second
   GPR reload in the next reloading insn takes v1 (retail's offsetSq), and the one after wraps
-  past a0 and vf3 to v0 (retail's roSq). So retail's offsetSq qmfc2 is a reload, its dot in a
+  past a0 and vf3 to v0 (retail's worldOffsetSq). So retail's offsetSq qmfc2 is a reload, its dot in a
   VU0 register at the conversion.
 - **Probe: the product made VU_REGS.** A test-only ToFpuFloat whose asm also takes the
   product as a dummy `"j"` gives v1 at once (the rotation above), but the third reference ranks
   the dot first in local-alloc (vf1 for the product, vf3 for the 1.0: retail has them the
   other way round). Retail's product has two references and the VU0 class.
-- **The second difference is roSq's conversion.** sched2 issues the t store (`sqc2 vf7`) in the
-  same cycle as roSq's qmfc2 when the qmfc2 is ToFloat's asm (no function unit); with the
+- **The second difference is worldOffsetSq's conversion.** sched2 issues the t store (`sqc2 vf7`) in the
+  same cycle as worldOffsetSq's qmfc2 when the qmfc2 is ToFloat's asm (no function unit); with the
   compiler's qmfc2 (a movti reload, unit vu0) the store waits a cycle and the mtc1 goes first,
-  retail's order. Every form with the compiler's qmfc2 for roSq (ToFpuFloat, the probe
+  retail's order. Every form with the compiler's qmfc2 for worldOffsetSq (ToFpuFloat, the probe
   below) gives retail's order; with ToFloat it never changes, whatever offsetSq does. But then
-  roSq's dot is TI_REGS in v0 and reload takes vf1 for the asm's output, where retail has vf5,
+  worldOffsetSq's dot is TI_REGS in v0 and reload takes vf1 for the asm's output, where retail has vf5,
   the register local-alloc gives the dot as a VU0 pseudo (ToFloat's): vel and the cross then
   take vf6 for retail's vf7. So retail has both products in VU_REGS with compiler qmfc2s: the
   wall of func_00186230 ("A compiler's qmfc2 of a VU0 product", sched1.md), twice.
@@ -212,13 +212,13 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   dot, makes the asm's operand `(subreg:DI (reg:TI))`. The dot stays TI_REGS in v0, but the
   subreg forces an input reload, reload inherits the value from the asm's output reload
   register (vf3) and deletes the now dead output reload into v0: `qmfc2 v1,$vf3` by the
-  rotation, every offsetSq line retail's (four differing lines down to two). For roSq it gives
+  rotation, every offsetSq line retail's (four differing lines down to two). For worldOffsetSq it gives
   retail's order but the dot's output reload register is vf1 again (no local VU0 placement).
   Not landed: no evidence the original wrote such a helper, and on func_00186230 the same probe
   adds a `por` (the reload copies the GPR instead of inheriting).
 - **Resolved (2026-11-10, w20).** Both products are VU_REGS when the conversion's operand adds
   no class preference: ToFpuFloat's `"*r"` (matching/docs/toolchain/vu0-helpers.md, "A GPR operand
-  that leaves the class to the producer"). func_001BC978 is EXACT with ToFpuFloat for roSq
+  that leaves the class to the producer"). func_001BC978 is EXACT with ToFpuFloat for worldOffsetSq
   (and with every conversion as ToFpuFloat).
 
 

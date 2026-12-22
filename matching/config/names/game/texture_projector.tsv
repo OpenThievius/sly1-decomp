@@ -1,9 +1,9 @@
 symbol	name	evidence
 func_001B1AC8	InitTextureProjector	sets a TextureProjector up: both half-widths -1 (unset), the up vector from the unit Y vector, the direction the unit Z vector negated (down), distances 100 and 400, no texture object (EnsureProjector, and GetProjector's default)
-func_001B1B38	PrepareTextureProjector	gives the projector the default image 0x2C when it has none and half-widths 100 and 400 when HasTextureProjectorSize says it has none, and takes a mesh-queue entry unless its image is loaded in every area; StartPlacedObject calls it
+func_001B1B38	PrepareTextureProjector	gives the projector the default image PROJECTOR_DEFAULT_IMAGE when it has none and half-widths PROJECTOR_DEFAULT_NEAR_HALF_WIDTH and PROJECTOR_DEFAULT_FAR_HALF_WIDTH when HasTextureProjectorSize says it has none, and takes a mesh-queue entry unless its image is loaded in every area; StartPlacedObject calls it
 func_001B1BF0	InvalidateTextureProjectorPacket	clears the packet's size, so that QueueTextureProjectorPacket builds the packet again; every setter of the projector calls it after a change
 func_001B1BF8	UpdateTextureProjectorBounds	works out the sphere (boundsCenter, boundsRadius) around the slab the projector covers, from its position, direction, half-widths and distances; the setters call it after a change
-func_001B1CF8	SetTextureProjectorImage	keeps the Material FindMaterial finds for a key (0x2C for -1) as the image the projector throws and drops its packet when there is one
+func_001B1CF8	SetTextureProjectorImage	keeps the Material FindMaterial finds for a key (PROJECTOR_DEFAULT_IMAGE for OBJECT_ID_NONE) as the image the projector throws and drops its packet when there is one
 func_001B1D38	HasTextureProjectorSize	1 when both half-widths are non-negative (InitTextureProjector sets them to -1)
 func_001B1D70	SetTextureProjectorNearHalfWidth	stores nearHalfWidth, copies it to farHalfWidth while that is negative and drops the packet; levels give Sly's shadow 150 near and 10 far
 func_001B1DA8	SetTextureProjectorFarHalfWidth	stores farHalfWidth, copies it to nearHalfWidth while that is negative and drops the packet
@@ -13,12 +13,12 @@ func_001B1FB0	SetTextureProjectorNearDistance	stores nearDistance, where the sla
 func_001B1FE0	SetTextureProjectorFarDistance	stores farDistance, where the slab ends along the direction, then recomputes the bounds and drops the packet
 func_001B2010	SetTextureProjectorAngle	sets the two half-widths to the near and far distances times the tangent (Tangent) of half the angle given in degrees
 func_001B2068	SetTextureProjectorUp	copies a vector to up, the z hint BuildTextureProjectorPacket builds the projection's basis with, and drops the packet
-func_001B2090	TextureProjectorAffectsPart	1 when the projector's image is loaded in the camera's area and is of kind 2 (the shadow images 0x2C and 0x15B in every level that has the kind) with ModelPart::flags bit 1 set, or of kind 3 (the three light images of the disc) with bit 2 set
-func_001B2118	IsTextureProjectorSurface	the filter UpdateTextureProjector passes when it gathers colliders: accepts one with face starts (which lead from a face to the model strips drawn there) that is not marked untouchable
+func_001B2090	TextureProjectorAffectsPart	1 when the projector's image is loaded in the camera's area and is of kind MATERIAL_KIND_PROJECTED_SHADOW (the shadow images 0x2C and 0x15B in every level that has the kind) with MODEL_PART_RECEIVES_SHADOWS set in ModelPart::flags, or of kind MATERIAL_KIND_PROJECTED_LIGHT (the three light images of the disc) with MODEL_PART_RECEIVES_PROJECTED_LIGHT set
+func_001B2118	IsTextureProjectorSurface	the filter UpdateTextureProjector passes when it gathers colliders: accepts one with faceStarts (which lead from a face to the model strips drawn there) that is not marked COLLIDER_FLAG_PART_UNTOUCHABLE
 func_001B2140	UpdateTextureProjector	UpdatePlacedObject's per-frame call: gathers the colliders around the projector (GatherCollidersInSphere through IsTextureProjectorSurface), finds the face its axis enters on each and adds itself to the projectors of the strips drawn there (StripDrawCache::projectors), which DrawModelPart draws again with its image
 func_001B2358	BuildTextureProjectorPacket	writes the projector's VIF packet into its own block: the view-projection matrix from the world to the image's coordinates (its half-widths onto 0 to 1), depths and color, the image's GIF set-up and the start of g_textureProjectorProgram
 func_001B2640	QueueTextureProjectorPacket	when the image is loaded in the camera's area, builds the packet if it is empty and writes a DMA reference to it into g_vifPacketWriter
 func_001B26F8	TextureProjectorReachesSphere	tests the projector's bounding sphere against a point and radius when its image is loaded in the camera's area; the part drawer DrawModelPart and CollectTextureProjectorsInReach call it
 func_001B2790	CollectTextureProjectorsInReach	walks World::projectors and stores up to max of those TextureProjectorReachesSphere accepts, with their count
-func_001B2840	LoadPathCurveObject	creates a path curve from a stream byte, lets the curve read its data through vt slot 0, then reads the property records
-func_001B28A8	ReparentPathCurveObject	builds the old parent's and the new parent's matrices, passes both to the curve's vt slot 1, then calls ReparentObject
+func_001B2840	LoadPathCurveObject	PathCurveObject's load method: creates a path curve from a stream byte, lets the curve read its data through its read method, then reads the property records
+func_001B28A8	ReparentPathCurveObject	builds the old parent's and the new parent's matrices, passes both to the curve's transformPoints method, then calls ReparentObject

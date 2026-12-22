@@ -1,9 +1,9 @@
 symbol	name	evidence
-func_0017FE00	CopyLeapTargetPoint	slot 0x34 of class 0x80: runs CopyObjectData, keeping its own kept bits
-func_0017FE48	StartLeapTargetPoint	slot 0x50 of class 0x80: runs StartObject and, when its target id is set, finds the object of kind 0x104 with that id (FindFirstObjectById): the collider whose partMode the leap to the point sets to 3
-func_0017FE90	InitRaccoonLogo	slot 0 of class 0x8E: runs the base init InitObject and stores itself in the global g_raccoonLogo; the lists draw a raccoon's head, Sly's calling card
-func_0017FEC0	LoadRaccoonLogo	reads the point list, two corner pairs and five lists of index triples from the stream, giving each list a color from FindMaterial; slot 10; the lists draw a raccoon's head, Sly's calling card
+func_0017FE00	CopyLeapTargetPoint	LeapTargetPoint's copyFrom method: runs CopyObjectData, keeping its own link
+func_0017FE48	StartLeapTargetPoint	LeapTargetPoint's start method: runs StartObject and, when its passThroughColliderId is set, finds the nearest unattached object with that id (FindFirstObjectById) and stores it in passThroughCollider: the collider whose partMode the leap to the point sets to 3
+func_0017FE90	InitRaccoonLogo	RaccoonLogo's init method: runs the base init InitObject and stores itself in the global g_raccoonLogo; the lists draw a raccoon's head, Sly's calling card
+func_0017FEC0	LoadRaccoonLogo	RaccoonLogo's load method: reads the points, two corner pairs (boundsMin and boundsMax) and the five lists of index triples (LOGO_PART_COUNT) from the stream, giving each list a color from FindMaterial; the lists draw a raccoon's head, Sly's calling card
 func_00180108	DrawRaccoonLogo	for each of four groups, emits a GIF color entry (alpha scaled by d) and the projected XYZF of every triangle's three vertices; the lists draw a raccoon's head, Sly's calling card
-func_00180398	DrawRaccoonLogoWipe	transforms the points by a matrix built from width and t and emits each list as colored triangles to the packet buffer g_gsPacketWriter, then a box over minX..maxX; the lists draw a raccoon's head, Sly's calling card
+func_00180398	DrawRaccoonLogoWipe	transforms the points by a matrix built from width and progress and emits each list as colored triangles to the packet buffer g_gsPacketWriter, then a frame around boundsMin..boundsMax that fills the rest of the screen; the lists draw a raccoon's head, Sly's calling card
 func_00180E38	ConstructLogoColors	the file's static initializer: builds the colors g_logoGray (0xBF, 0xBF, 0xBF, 0x7F) and g_logoBlue (0x00, 0x87, 0xFF, 0x7F); the lists draw a raccoon's head, Sly's calling card
 func_00180E90	ConstructLogoColorsAtStartup	the file's _GLOBAL_$I$: calls ConstructLogoColors with (1, 0xFFFF); an entry of the startup init-list g_constructorList; the lists draw a raccoon's head, Sly's calling card

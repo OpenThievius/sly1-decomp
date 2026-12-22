@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001F7BE8	InitRemoteCalls	once (g_remoteCallsReady), sets up the remote call state g_remoteCallState with its three pools of 0x40-byte packets and installs the handlers of the commands 0x80000008 to 0x8000000C (InitIopCommandChannels, LoadIopModules and the IOP clients call it)
+func_001F7BE8	InitRemoteCalls	once (g_remoteCallsReady), sets up the remote call state g_remoteCallState with its three pools of 0x40-byte packets and installs the handlers of the commands REMOTE_COMMAND_REPLY, REMOTE_COMMAND_LOOK_UP, REMOTE_COMMAND_CALL and REMOTE_COMMAND_READ (InitIopCommandChannels, LoadIopModules and the IOP clients call it)
 func_001F7D88	ShutDownRemoteCalls	shuts the command channel down (ShutDownCommandChannel) and clears g_remoteCallsReady (ResetIop calls it)
 func_001F7DB0	TakeRequestPacket	with interrupts disabled, marks the first free packet of the pool in use, gives it the next id and returns it, or 0 when none is free
 func_001F7E58	FreeRequestPacket	clears a packet's id and its in-use bit

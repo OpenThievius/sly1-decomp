@@ -4,7 +4,7 @@ func_001FA078	TerminateProgram	runs SetUpTlb, then ExitProgramSyscall with the s
 func_001FA0A0	ClearHeapBaseRecordWord	clears the first word of g_heapBaseRecord, a two-word record whose second word is the heap's base (g_heapBase); nothing else in retail reads or writes that word. IsIopResetDone calls it when the IOP has come back from a reset
 func_001FA0D8	GetProcessId	returns 1, the only process (GetProcessIdFor calls it)
 func_001FA0E0	SignalProcess	exits the program with the signal as status when the process is 1, else does nothing and returns 0 (SendSignalFor calls it)
-func_001FA140	PrintToDebugConsole	hands a line to CallDebugService with request 0x10 (BufferOutputChar calls it)
+func_001FA140	PrintToDebugConsole	hands a line to CallDebugService with request DEBUG_SERVICE_PRINT (BufferOutputChar calls it)
 func_001FA190	StoreChannelWord	the command channel's handler of command 1: stores the packet's value in the channel's table of words at its index
 func_001FA1B0	StoreIopChannelAddress	the command channel's handler of command 0: stores the IOP's address of its channel
 func_001FA1C0	GetChannelWord	returns the command channel's word at an index (InitRemoteCalls reads one)

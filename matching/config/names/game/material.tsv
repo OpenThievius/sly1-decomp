@@ -1,14 +1,14 @@
 symbol	name	evidence
-func_001B2988	GetTextureTex0	returns the image's word at 0x18 ORed with the pass's palette's word at 0x10; AddTextureRegisters and DrawTitleElement send it as GS register 6 (TEX0_1)
-func_001B29E0	AddTextureRegisters	writes GS registers 6, 0x14 and 8 (TEX0_1, TEX1_1, CLAMP_1), or those of context 2 for MATERIAL_KIND_RENDER_TO_TEXTURE, through AddGifRegisterWrite: GetTextureTex0's value, bilinear filters and the wrap modes of the texture set's flags
-func_001B2B50	ReadPalette	reads a 12-byte palette record from the stream, rebases its word at 8 by g_levelImageData and stores its size in quadwords (4 bytes a color) at +0xC; the word at 0x10 it is given when placed is ORed into TEX0 as CBP
-func_001B2BA8	LoadPalettes	reads the count, allocates g_palettes (0x18 bytes each) and reads each with ReadPalette, then keeps in g_paletteSlotCount the larger of those with bit 0x10000000 (IMAGE_MASK_RESIDENT) and the rest
-func_001B2CA8	ReadImage	reads a 0x14-byte image record from the stream, keeps its size in quadwords at +0x14 and rebases its offset at +0x10 by g_levelImageData; LoadImages calls it for each record
-func_001B2CF8	LoadImages	reads the count, allocates g_images (0x20 bytes each) and reads each with ReadImage, then keeps in g_imageSlotCount the larger of those with bit 0x10000000 (IMAGE_MASK_RESIDENT) and the rest
+func_001B2988	GetTextureTex0	returns the image's texWord ORed with the texWord of the pass's palette; AddTextureRegisters and DrawTitleElement send it as GS register 6 (TEX0_1)
+func_001B29E0	AddTextureRegisters	writes GS_TEX0_1, GS_TEX1_1 and GS_CLAMP_1, or those of context 2 for MATERIAL_KIND_RENDER_TO_TEXTURE, through AddGifRegisterWrite: GetTextureTex0's value, bilinear filters and the wrap modes of the texture set's flags
+func_001B2B50	ReadPalette	reads a 12-byte palette record from the stream, rebases its dataOffset by g_levelImageData into data and stores its size in quadwords (4 bytes a color) in blockCount; the texWord it is given when placed is ORed into TEX0 as CBP
+func_001B2BA8	LoadPalettes	reads the count, allocates g_palettes (0x18 bytes each) and reads each with ReadPalette, then keeps in g_paletteSlotCount the larger of those with IMAGE_MASK_RESIDENT and the rest
+func_001B2CA8	ReadImage	reads a 0x14-byte image record from the stream, keeps its size in quadwords in blockCount and rebases its dataOffset by g_levelImageData into data; LoadImages calls it for each record
+func_001B2CF8	LoadImages	reads the count, allocates g_images (0x20 bytes each) and reads each with ReadImage, then keeps in g_imageSlotCount the larger of those with IMAGE_MASK_RESIDENT and the rest
 func_001B2DF8	LoadFonts	reads a u16 count, allocates that many font records, loads each with LoadFont, tags it with bit i, then sets the default font to font 0
-func_001B2F00	ReadTextureSet	reads a material's 0x14-byte texture set: six bytes, then imageCount indexes into g_images and paletteCount indexes into g_palettes (0xFFFF for none), each table on front memory
+func_001B2F00	ReadTextureSet	reads a material's 0x14-byte texture set: six bytes, then imageCount indexes into g_images and paletteCount indexes into g_palettes (TEXTURE_PALETTE_NONE for none), each table on front memory
 func_001B3040	LoadGraphics	reads the palettes, the images and the materials with their per-kind packet buffers, texture sets and animators, loads the fonts, binds the animators, places the resident images, uploads the fonts and initializes the screen elements
-func_001B3450	SendResidentImages	sends the images of mask 0x10000000 to the GIF from a bump allocator at 0x1E00 and forgets the active image mask (g_activeImageMask = 0)
+func_001B3450	SendResidentImages	sends the images of IMAGE_MASK_RESIDENT to the GIF from a bump allocator at GS_IMAGE_BLOCK_START and forgets the active image mask (g_activeImageMask = 0)
 func_001B3488	SwitchActiveImageMask	flushes the cursors and, if the mask differs from g_activeImageMask, resets the bump allocator, places the mask's images, rebuilds the packets of its materials, makes the packet copies again (RemakePacketCopies) and rebuilds the texture frames of the particle systems drawn in its areas (RebuildParticleTexturesInAreas)
 func_001B3510	BuildMaterialPackets	for every material whose imageMask has the mask, builds each frame's GIF packet of each of its kind's passes: TEST, ALPHA, FOGCOL and texture register writes into the pass's buffer, which the drawing code sends ahead of the vertices
 func_001B40C8	ResetGraphics	clears every count and table LoadGraphics fills (images, palettes, fonts, materials, animators, the pending cursors and the per-mask uploads)
@@ -20,34 +20,34 @@ func_001B4688	FindMaterial	scans the g_materialCount records of g_materials for 
 func_001B46E0	SetCursorFrame	clamps the frame to [0, the material's frameCount - 1], stores it in the cursor and links the cursor into g_pendingCursors when it changed
 func_001B4750	SetCursorCoords	stores a coordinate pair in the cursor if it changed and links the cursor into the list to flush
 func_001B47C0	FlushCursors	walks g_pendingCursors, points each of the cursor's links at the packet of its frame or at its coordinates and makes the link's copy (MakePacketCopy), then empties the list
-func_001B4878	StepAnimators	for each of the g_materialAnimatorCount animators in g_materialAnimators calls slot 2 with dt when ClaimAnimatorStep returns 1
+func_001B4878	StepAnimators	for each of the g_materialAnimatorCount animators in g_materialAnimators calls its step method with dt when ClaimAnimatorStep returns nonzero
 func_001B4920	GetAnimatorSize	maps the type 1 to 8 to the byte size of its variant, used as the allocation size by ReadAnimator
 func_001B4980	GetAnimatorMethods	maps the type 1 to 8 to the address of its method table, stored by ReadAnimator
-func_001B4A10	ReadAnimator	reads a type from the stream, allocates GetAnimatorSize(type) bytes, stores the methods of GetAnimatorMethods(type) and the type, and calls slot 0 with a 0x1C-byte block
-func_001B4AA0	LoadMaterialAnimator	copies the stream block's material key into the animator and sets bit 0 (and bit 2 if the block's flag is set) of its cursor's flags; every type's slot 0 starts with it
-func_001B4AD0	BindAnimatorMaterial	stores FindMaterial(materialKey) in the cursor when its material is still null; slot 1 of four tables and called by the other binders
-func_001B4B08	ClaimAnimatorStep	returns 1 and stores g_gameTime into the stamp when the stamp differs, else 0; StepAnimators calls it before slot 2
-func_001B4B38	GetAnimatorZeroProgress	returns 0.0f; slot 3 of the tables of types 3, 4, 8 and 5
-func_001B4B48	FindAnimatorCursor	returns the animator's cursor when the material's key equals its materialKey, else 0; slot 5 of seven tables
-func_001B4B68	LoadFrameRunAnimator	slot 0 of g_frameRunAnimatorMethods: LoadMaterialAnimator then copies the duration and wait ranges and the start frame from the block
-func_001B4BC8	BindFrameRunAnimator	slot 1 of g_frameRunAnimatorMethods: binds the material, then draws a duration and a wait and sets rate = frameCount / duration
-func_001B4C30	StepFrameRunAnimator	slot 2 of g_frameRunAnimatorMethods: waits, then advances pos by rate*dt, wraps it at frameCount and sets the cursor's frame
-func_001B4D18	GetFrameRunProgress	slot 3 of g_frameRunAnimatorMethods: returns the fraction of the run plus wait that pos has covered
-func_001B4D48	LoadFramePingPongAnimator	slot 0 of g_framePingPongAnimatorMethods: LoadMaterialAnimator then copies the duration and wait ranges and the start frame from the block
-func_001B4DA8	BindFramePingPongAnimator	slot 1 of g_framePingPongAnimatorMethods: binds the material, then sets rate = 2 * frameCount / duration
-func_001B4E18	StepFramePingPongAnimator	slot 2 of g_framePingPongAnimatorMethods: advances pos, negates rate at frameCount and re-draws at zero, so the frame goes forwards then back
-func_001B4F18	GetFramePingPongProgress	slot 3 of g_framePingPongAnimatorMethods: returns the fraction of the 2*frameCount cycle plus wait that pos has covered
-func_001B4F80	LoadRandomJumpAnimator	slot 0 of g_randomJumpAnimatorMethods: LoadMaterialAnimator then copies the wait range from the block
-func_001B4FC0	StepRandomJumpAnimator	slot 2 of g_randomJumpAnimatorMethods: after the wait, moves the frame by a random 1 to frameCount-1 modulo frameCount and draws a new wait
-func_001B5060	LoadAngleFrameAnimator	slot 0 of g_angleFrameAnimatorMethods: stores the phase and the sector angle 2 pi / count from the block
-func_001B5108	BindAngleFrameAnimator	slot 1 of g_angleFrameAnimatorMethods: binds the material, then sets frameAngle = sectorAngle / frameCount
-func_001B5160	FollowObjectAngle	slot 4 of g_angleFrameAnimatorMethods: for a request drawn by DrawModelPart takes the angle of the camera's forward vector (or of the part's own axis when it is turned to the camera), subtracts it from the phase, wraps it by the sector and sets the cursor's frame to angle / frameAngle
-func_001B5200	LoadScrollAnimator	slot 0 of g_scrollAnimatorMethods: reads the scroll velocities and wrap sizes from the block and sets cursor flag bit 1 (coordinates)
-func_001B5278	StepScrollAnimator	slot 2 of g_scrollAnimatorMethods: adds velocity*scale*dt to the cursor's coordinates, wraps them and sets them
-func_001B5308	GetScrollProgress	slot 3 of g_scrollAnimatorMethods: returns half the u coordinate over wrapU plus half the v coordinate over wrapV (0.5 for an axis with no velocity), a value in [0, 1]
+func_001B4A10	ReadAnimator	reads a type from the stream, allocates GetAnimatorSize(type) bytes, stores the methods of GetAnimatorMethods(type) and the type, and calls the load method with a 0x1C-byte AnimatorParams block
+func_001B4AA0	LoadMaterialAnimator	copies the params' materialKey into the animator and sets MATERIAL_CURSOR_FRAMES (and MATERIAL_CURSOR_PER_INSTANCE if the params' perInstance is set) in its cursor's flags; every type's load method starts with it
+func_001B4AD0	BindAnimatorMaterial	stores FindMaterial(materialKey) in cursor.material when it is still null; the bind method of four tables and called by the other binders
+func_001B4B08	ClaimAnimatorStep	returns 1 and stores g_gameTime into lastStepTime when lastStepTime differs, else 0; StepAnimators calls it before the step method
+func_001B4B38	GetAnimatorZeroProgress	returns 0.0f; the getProgress method in the tables of types 3, 4, 8 and 5
+func_001B4B48	FindAnimatorCursor	returns the animator's cursor when the material's key equals its materialKey, else 0; the findCursor method of seven tables
+func_001B4B68	LoadFrameRunAnimator	the load method in g_frameRunAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
+func_001B4BC8	BindFrameRunAnimator	the bind method in g_frameRunAnimatorMethods: binds the material, then, if there is one, calls ChooseFrameRun, which draws a duration and a wait and sets rate = frameCount / duration
+func_001B4C30	StepFrameRunAnimator	the step method in g_frameRunAnimatorMethods: waits out waitLeft, then advances framePosition by rate*dt, wraps it at frameCount and sets the cursor's frame
+func_001B4D18	GetFrameRunProgress	the getProgress method in g_frameRunAnimatorMethods: returns the fraction of the run plus drawnWait that framePosition has covered
+func_001B4D48	LoadFramePingPongAnimator	the load method in g_framePingPongAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
+func_001B4DA8	BindFramePingPongAnimator	the bind method in g_framePingPongAnimatorMethods: binds the material, then has ChoosePingPongRun set rate = 2 * frameCount / duration
+func_001B4E18	StepFramePingPongAnimator	the step method in g_framePingPongAnimatorMethods: advances framePosition, negates rate at frameCount and draws the next run at zero, so the frame goes forward then back
+func_001B4F18	GetFramePingPongProgress	the getProgress method in g_framePingPongAnimatorMethods: returns the fraction of the 2*frameCount cycle plus drawnWait that framePosition has covered
+func_001B4F80	LoadRandomJumpAnimator	the load method in g_randomJumpAnimatorMethods: LoadMaterialAnimator then copies the wait range from the params (jumpWaitMin and jumpWaitMax into waitMin and waitMax)
+func_001B4FC0	StepRandomJumpAnimator	the step method in g_randomJumpAnimatorMethods: after the wait, moves the frame by a random 1 to frameCount-1 modulo frameCount and draws a new waitLeft
+func_001B5060	LoadAngleFrameAnimator	the load method in g_angleFrameAnimatorMethods: stores phase and sectorAngle = 2 pi / sectorCount from the params
+func_001B5108	BindAngleFrameAnimator	the bind method in g_angleFrameAnimatorMethods: binds the material, then sets frameAngle = sectorAngle / frameCount
+func_001B5160	FollowObjectAngle	the followObject method in g_angleFrameAnimatorMethods: for a request drawn by DrawModelPart takes the angle of g_camera's forward vector (or of the part's own axis when its cameraFacing is set), subtracts it from phase, wraps it by sectorAngle and sets the cursor's frame to angle / frameAngle
+func_001B5200	LoadScrollAnimator	the load method in g_scrollAnimatorMethods: reads velocityU, velocityV, wrapU and wrapV from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags
+func_001B5278	StepScrollAnimator	the step method in g_scrollAnimatorMethods: adds velocity*scale*dt to the cursor's u and v, wraps them by wrapU and wrapV and sets them
+func_001B5308	GetScrollProgress	the getProgress method in g_scrollAnimatorMethods: returns half the u coordinate over wrapU plus half the v coordinate over wrapV (0.5 for an axis with no velocity), a value in [0, 1]
 func_001B5388	SetScrollScale	sets scaleU and scaleV of the scroll animator
-func_001B5398	LoadCircleAnimator	slot 0 of g_circleAnimatorMethods: reads angularSpeed, radius and the center from the block and sets cursor flag bit 1 (coordinates)
-func_001B5400	StepCircleAnimator	slot 2 of g_circleAnimatorMethods: sets the coordinates to center + radius*(cos, sin) of g_gameTime*angularSpeed
-func_001B5488	GetCircleProgress	slot 3 of g_circleAnimatorMethods: returns the angle g_gameTime*angularSpeed wrapped to 2 pi, over 2 pi
-func_001B54D0	LoadEyeAnimator	slot 0 of g_eyeAnimatorMethods: reads the texture coordinates of the origin and their limits from the block and sets cursor flag bit 1 (coordinates); AimEyeAnimator moves them to where the line from the eye's center to its gaze target crosses the strip. On the disc its materials are the two eyes of a caption speaker's head
-func_001B5568	GetEyeStripOutputs	slot 6 of g_eyeAnimatorMethods: gives the addresses of the animator's count, points and coords, where the model's builder keeps the strip AimEyeAnimator intersects
+func_001B5398	LoadCircleAnimator	the load method in g_circleAnimatorMethods: reads angularSpeed, radius and the center from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags
+func_001B5400	StepCircleAnimator	the step method in g_circleAnimatorMethods: sets the coordinates to center + radius*(cos, sin) of g_gameTime*angularSpeed
+func_001B5488	GetCircleProgress	the getProgress method in g_circleAnimatorMethods: returns the angle g_gameTime*angularSpeed wrapped to 2 pi, over 2 pi
+func_001B54D0	LoadEyeAnimator	the load method in g_eyeAnimatorMethods: reads the texture coordinates of the origin and their limits from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags; AimEyeAnimator moves them to where the line from the eye's center to its gaze target crosses the strip. On the disc its materials are the two eyes of a caption speaker's head
+func_001B5568	GetEyeStripOutputs	the getOutputs method in g_eyeAnimatorMethods: gives the addresses of the animator's count, points and coords, where the model's builder keeps the strip AimEyeAnimator intersects

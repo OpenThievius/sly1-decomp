@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_00167D68	InitConeGuard	slot 0x10 of class 0x0A: runs InitAgent and sets its two ranges (1000, 1500), two angles (pi/4, pi), the distances 2000 and 300, the angle pi/3 at +0x74C and the ids +0xC18 and +0xC30 to -1
-func_00167E08	StartConeGuard	slot 0x50 of class 0x0A: runs StartAgent, finds the objects of its ids +0xC18 and +0xC30 (FindNearestObjectById) and gives each patrol stop its patrol clip names a PatrolStopGroup of its own (CreatePatrolStopGroup, AddPatrolStopToGroup)
-func_00167EF0	DrawConeGuard	slot 0xA4 of class 0x0A: runs DrawAgent
-func_00167F10	CanConeGuardSeeTarget	the cone guard's sight: all around within nearRange, in a cone out to farRange, inside its leash; slot 0x16C of class 0x0A, the slot CanMuggshotBossSeeTarget and CanBombRoosterSeeTarget fill: tests IsPadSelectFlagHeld for the world, the agent's state at +0x724 (0xB, 0x10) and its records at +0xC10..+0xC40
+func_00167D68	InitConeGuard	ConeGuard's init method: runs InitAgent and sets nearRange and farRange (1000, 1500), farAngle and nearAngle (pi/4, pi), leashDistance and leashHeight (2000 and 300), attackAngleLimit (pi/3), and leashZoneId and sightZoneId to OBJECT_ID_NONE
+func_00167E08	StartConeGuard	ConeGuard's start method: runs StartAgent, finds the objects of leashZoneId and sightZoneId (FindNearestObjectById) and gives each patrol stop its patrolClip names a PatrolStopGroup of its own (CreatePatrolStopGroup, AddPatrolStopToGroup)
+func_00167EF0	DrawConeGuard	ConeGuard's draw method: runs DrawAgent
+func_00167F10	CanConeGuardSeeTarget	the cone guard's sight: all around within nearRange, in a cone out to farRange, inside its leash; ConeGuard's canSeeTarget method, the one CanMuggshotBossSeeTarget and CanBombRoosterSeeTarget also implement: tests IsPadSelectFlagHeld for the world, the agent's state (AGENT_STATE_HURT, AGENT_STATE_DEFEATED) and its leashDistance, leashHeight, leashZone, sightZone and disabled

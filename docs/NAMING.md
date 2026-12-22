@@ -13,13 +13,14 @@ name is kept with the matching build, which needs the original's address for eve
 
 ## What has no readable name, and why
 
-Every global the source uses and every field has been read for a role. The ones the code gives
-no role keep the name made from their address or offset (`D_XXXXXXXX` for a global, `fNN` for a
-field), and `matching/config/unnamed.tsv` lists each with the reason: `role not shown` (used, but
-the code does not say what it is; the third column says what was seen), `no reader` (written or
-defined but never read), `value only` (a constant whose only role is its value). A type whose name
-holds a number keeps it with the reason `kept: the number is a size or standard` (`Quad16`,
-`Mat4A`). Name one when its role turns up, and take its row out.
+Every global and every field has been read for a role, and none is named by its address or offset.
+A field the code gives no role is called `reserved` or `unused`, with what is known of it
+(`unusedProperty`), and `matching/config/unnamed.tsv` lists each word and method slot of that kind
+with the reason `no reader` (written, loaded or defined but never read) and what was seen. The
+table leaves out `u8 reserved[N]`, the bytes between or after fields that no code touches, and the
+names that say what an unread field holds (`unusedRailLength`). A type whose name holds a number
+keeps it with the reason `kept: the number is a size or standard` (`Quad16`, `Mat4A`). Name one
+when its role turns up, and take its row out.
 
 ## Where the evidence is
 
@@ -72,7 +73,7 @@ header that holds a type is named after it in `snake_case` (`include/button_code
 A number with a meaning shown by the code (a menu page, a flag bit, an object's state) is written
 as a named constant where the meaning is known: an `enum` named for what the values are, in the
 header of the type or family they belong to (`include/pause_menu_page.h`,
-`include/button_code.h`), each enumerator with the evidence for its meaning. The compiler gives
+`include/button_code.h`), each enumerator with a comment where its name does not say enough. The compiler gives
 the same code for the enumerator as for the number. A value whose meaning is not known stays a
 number.
 
@@ -101,7 +102,8 @@ as players know them from the game, its manual or guides (`ClockwerkBoss`, `Luck
 `ClueBottle`, `Vault`). Such a name is used only for what the code is shown to be, and its
 evidence ties the code to it: what the code does, and where retail shows it (a string such as a
 level's title, a debug code, a call such as `MarkBossBeaten`'s episode). A name inferred from
-behavior alone says so in its evidence (`[inference]`). This never extends to internal names:
+behavior alone says so in its evidence (`[inference]`). The mark belongs in the evidence tables and
+the docs; a comment in the source uses plain words ("probably"). This never extends to internal names:
 nothing from the prototype, another decompilation or port, or memory of the original source's
 symbols, types, fields or files.
 

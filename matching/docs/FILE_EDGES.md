@@ -48,7 +48,7 @@ It is cut by role, and every cut inside it is a choice:
   DeliverAgentAttackHits' g_agentHitMaxSpeed) is read before 0x1CB328, the squad's first
   (g_guardSearchTimeRange) from 0x1CBEE8: the cut could lie from 0x1CB328 to 0x1CBEE8. It is at
   0x1CB5B8, CreateGuardSquad, where class 0x08's methods end and class 0x89's begin.
-- **src/game/chicken_hunt_agent.cpp, src/game/opening_credits.cpp, src/game/symmetric_solve.cpp**
+- **src/game/chicken_hunt_agent.cpp, src/game/opening_credits.cpp, src/game/lu_solve.cpp**
   (with camera_controller.cpp and chicken_hunt.cpp). chicken_hunt.cpp's .rodata provably starts
   a file: UpdateChickenFleeGoal's FLT_MAX lies on 16 at 0x249EF0, after 12 zero bytes that follow
   UpdateTargetCameraController's last jump table (camera_controller.cpp's .rodata, 0x249EA0 to
@@ -102,7 +102,7 @@ It is cut by role, and every cut inside it is a choice:
   0x139C38 reads .rodata or .data, so the cut to the particle systems could lie from 0x139B38 to
   0x139C38. particle_system.cpp ends at explosive.cpp's proved start.
 - **src/game/camera_zone.cpp, src/game/text_format.cpp.** text_format.cpp starts at
-  commentary_best_time.cpp's end and could itself be several files. camera_zone.cpp's .data
+  sprint_commentary.cpp's end and could itself be several files. camera_zone.cpp's .data
   provably starts at 0x275970: g_threadIds ends at 0x275968, where
   g_followCameraSightCheckDelay (aligned to 4) would follow in one file; retail has 8 bytes of zeros
   and puts it on 16. text_format.cpp's .rodata ends with FormatConversionArg's jump table

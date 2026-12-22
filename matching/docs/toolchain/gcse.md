@@ -66,9 +66,9 @@ func_001F0AE0):
   needed: cse leaves the second load, and later passes delete it.
 - **Two spill slots swapped, read off the formula before any compile** (2026-11-08,
   func_001841D0). RebuildLightPacket's last FitFalloffLine call spills two
-  addresses PRE hoists above an earlier call: `&self->rangeMin`, (plus (reg 116) 816), and
+  addresses PRE hoists above an earlier call: `&self->range`, (plus (reg 116) 816), and
   `&ramp[1][3]`, (plus (reg 1) 300). Ours had 319 insns at gcse, T = 161, buckets 22 and 35,
-  so rangeMin's pseudo came first and took the lower slot (0x140); retail has it at 0x144.
+  so range's pseudo came first and took the lower slot (0x140); retail has it at 0x144.
   The formula, (13258 + R + C) mod T, puts the frame address first for T in 145..157 and
   167..171 (and 183..187), so retail had 5 or more insns fewer or 10 to 21 more. Each
   expression written with Vu0::Vec values instead of u128 adds 6 or 7 movti copies and leaves
@@ -400,7 +400,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
   and base_alias_check lets it conflict with the frame stores. A pointer variable of the
   function (`Mat3* cur`), a reference variable, a pointer parameter's copy (integrate.c marks
   it) and a pointer an inline returns into a variable are all flagged, and their loads move to
-  the top; MulRotationRowsIndexed's own `q = (const u128*)&b` comes out unflagged in the
+  the top; a product helper's own `q = (const u128*)&b`, indexed for the rows, comes out unflagged in the
   caller's RTL (`.lreg`: `user var`, no `pointer`) and its loads wait. But that q is set after
   the two calls that build the turn, where retail sets s1 in the first call's delay slot (it
   lives across both). Only a pointer variable of an inline, set at the inline's top before
@@ -423,7 +423,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
   argument variable is reassigned) is expanded straight into the target variable. ValueRange's
   `Limit` (a local result `r` set in each arm, then `return r`) gives the copy when the target
   is a variable that lives past the block: the blend weight reused for the speed scale (`t =
-  g_unitRange.Limit(EvalCurve3(D_00263770, k))`), which makes cse keep t as the class's head.
+  g_unitRange.Limit(g_steeringScaleByStickCurve.Eval(k))`), which makes cse keep t as the class's head.
   The last five instructions then fell to `ToFpuFloat` for the ground speed (the other
   conversion first, as the brief's sched2 lever says).
 
@@ -498,8 +498,8 @@ Three independent causes, each fixed at its own pass; the function matched once 
 - **The minimum by an inline.** `n = maxOut < count ? maxOut : count` written in place, or as
   an if, gives `movn` into count's register or a `slt` that reads n's register: CSE makes the
   longer-lived n the copy's canonical register. Retail's `move s0,s7; slt v0,s7,v1; movz
-  s0,v1,v0` is `static inline s32 MinOfCounts(s32 a, s32 b) { return a < b ? a : b; }` called
-  as `MinOfCounts(maxOut, count)` (the helper player.cpp and guard_squad.cpp already have).
+  s0,v1,v0` is `static inline s32 MinInt(s32 a, s32 b) { return a < b ? a : b; }` called
+  as `MinInt(maxOut, count)` (the helper player.cpp and guard_squad.cpp already have).
 - **StoreX instead of ToBits for a float member.** With `*(u32*)&l->length =
   Vu0::ToBits(...)` the qmfc2's GPR is a local-alloc quantity that dies at the store, right
   before the reload of `node1.links` from its frame slot. local-alloc first tries each quantity
@@ -516,7 +516,7 @@ Three independent causes, each fixed at its own pass; the function matched once 
   registers; a counter per loop ranks below the corner pointer (42 insns of life against
   its 23) and takes t1 and a1. Sharing the first loop's or the copy loop's counter as
   well is worse: retail's registers show which loops share a variable.
-- Taking the records by index (`PathLink* l = &links1[i]; PathNode* c = tri0[i];`, loop.c
+- Taking the records by index (`GraphLink* l = &links1[i]; GraphPoint* c = tri0[i];`, loop.c
   reducing both) instead of walking pointers kept the order and the size; the near miss's
   pointer walks reused one `l` and one `tp` for both loops, which ties their registers.
 
@@ -803,8 +803,8 @@ miss is 96 of 107 instructions with it):
 ### The same lever for a parameter block's two quadwords (func_001EC190)
 
 - The scale of a static parameter block's two quadwords (`StoreFloatAsQuadword(&t, k);
-  CopyQuadword(&u, &params.q30); StoreQuadword(&params.q30, ScaleQuadword(t, u));`, twice)
-  kept `&params.q30` and `&params.q50` in two saved registers (a 0x160 frame for retail's
+  CopyQuadword(&u, &params.rows[1].shape); StoreQuadword(&params.rows[1].shape, ScaleQuadword(t, u));`, twice)
+  kept `&params.rows[1].shape` and `&params.rows[2].shape` in two saved registers (a 0x160 frame for retail's
   0x140). Through the file's inline `StoreScaledQuadword(dst, k, p)` (the one vehicle.cpp
   and agent.cpp use), called with the member's address for both `dst` and `p`, integrate.c
   substitutes each address at its use and retail's frame and saved registers follow; the

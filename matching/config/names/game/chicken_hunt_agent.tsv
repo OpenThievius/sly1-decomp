@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_0014B550	RegisterChickenHuntAgent	slot 6 of class 0x10 (the chicken hunt agent, base of the chicken 0x11 and the bomb rooster 0x12): runs RegisterAgent then adds itself to the world's list at 0x1CCC (World::chickenHuntAgents) with AppendToList
-func_0014B588	UnregisterChickenHuntAgent	slot 7 of class 0x10: runs UnregisterAgent then removes itself from the world's list at 0x1CCC (World::chickenHuntAgents) with RemoveFromList
-func_0014B5C0	CopyChickenHuntAgent	slot 9 of class 0x10: keeps its link in World::chickenHuntAgents (the AgentListLink record at 0xC10) across the base CopyAgent
-func_0014B608	InitChicken	slot 0 of class 0x11: runs InitAgent, sets 0xC24 to 1 and resets the running count g_chickenCounter that StartChicken draws from
-func_0014B640	StartChicken	a method of class 0x11 (overriding StartAgent): runs StartAgent and stores the running count g_chickenCounter, post-incremented, in 0xC2C
+func_0014B550	RegisterChickenHuntAgent	ChickenHuntAgent's registerInWorld method (the base of Chicken and BombRooster): runs RegisterAgent then adds itself to World::chickenHuntAgents with AppendToList
+func_0014B588	UnregisterChickenHuntAgent	unregisterFromWorld method of the chicken hunt agent class (CLASS_FLAG_STRIKE_BREAKABLE): runs UnregisterAgent then removes itself from the world's list World::chickenHuntAgents with RemoveFromList
+func_0014B5C0	CopyChickenHuntAgent	copyFrom method of the chicken hunt agent class (CLASS_FLAG_STRIKE_BREAKABLE): keeps its link in World::chickenHuntAgents (the AgentListLink record listLink) across the base CopyAgent
+func_0014B608	InitChicken	Chicken's init method: runs InitAgent, sets countValue to 1 and resets the running count g_chickenCounter that StartChicken draws from
+func_0014B640	StartChicken	Chicken's start method (overriding StartAgent): runs StartAgent and stores the running count g_chickenCounter, post-incremented, in number
 func_0014B678	SetHeadingDirection	writes the sine and cosine of its angle into the record's first two floats (ComputeSinCos) and clears the word after them; UpdateChickenFleeGoal of class 0x11 calls it

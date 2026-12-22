@@ -173,7 +173,7 @@ its CLUT's colors, every offset and size within the data, every glyph within its
 The objects are a tree. A list is an s16 count, then per object an s16 class (an index
 into the 149 entries of `g_classDescriptorTable`, of which 0x01–0x91 are classes; the loader
 checks neither range nor kind), an s16 id and an s16 script entry (-1 for none, see Scripts);
-the object is created and its class's load method (descriptor + 0x38) reads the rest. 56
+the object is created and its class's load method (its descriptor's `load`) reads the rest. 56
 classes have their own load method; the others inherit their parent's. Most objects end with
 the common block (LoadPlacedObject):
 
@@ -250,12 +250,14 @@ entries, each either an instance of an earlier entry or a set of meshes:
 | meshes | u16 count; each a bounding sphere, five u8 counts (positions, normals, colors, UVs, vertex records), then at a multiple of 4 the positions (3 f32), normals (3 f32), RGBA colors, UVs (2 f32) and four-byte vertex records; u16 material; u8 a 0–255 value the lit conversion scales to 0x7FA6 in its VIF header; u8 count of bone indices and their weights (f32 per position and bone); with channels, morph target positions and normals and per vertex u16 indices into them |
 | line meshes | u16 count; each positions (3 f32), four-byte records of position indices, bones and weights, and morph targets |
 
-An entry's flags select, in order: 0x2 a u32 never read; 0x4 an f32 sort depth, stored
+An entry's flags (`ModelPartReadFlag`, include/model_part.h) select, in order: 0x2 a u32 mask of the
+camera areas the entry is drawn in; 0x4 an f32 sort depth, stored
 squared with its sign (the largest float: the camera distance); 0x8 an f32 fog value; 0x10
 and 0x20 the far and near fade distances, used in per-part fade mode; 0x40 a texture
 animation; 0x80 a facing axis and cubic (32 bytes) that fade the entry as the camera sees it
-edge-on; 0x100 an attachment (s16 id, s8 bone and, for a bone, four f32 and a 4×4 matrix,
-then three u8, the first sizing the extra positions); 0x200 an f32 scale of its radius for
+edge-on; 0x100 an oscillator that deforms the entry (s16 id, s8 weight mode and, unless that is
+none, the weights' four f32 and a 4×4 frame, then three u8: its frame count, and whether it moves
+positions and texture coordinates); 0x200 an f32 scale of its radius for
 the lights' sphere tests. A draw kind of 3, 4, 7 or 8 becomes 0xD while the object fades,
 5 or 9 becomes 0xE.
 
@@ -335,7 +337,7 @@ payload and what it does, and every object class.
 
 Class 0x65, the step sequence (include/step_sequence.h: the game's conversations, captions and
 in-engine cutscenes; mostly created inline by 0x53) ends with a list of steps (ReadSequenceSteps): an s8
-count of steps, each an s8 kind (0–7, `SequenceStepType` in src/game/step_sequence.cpp) and its
+count of steps, each an s8 kind (0–7, `SequenceStepType`) and its
 payload; kind 0 plays a streamed sound and kind 7 queues a video from a disc record, kinds 1 and
 2 name the left and right speakers (two ids), kind 3 is a line (two floats, two bytes, four ids
 and a string), kind 4 a script event (an s16 argument), and kinds 5 and 6 show and hide the
@@ -372,7 +374,8 @@ unregistered, 6 and 7 a touch beginning and ending, 9 to 0xB an animation's play
 Scripts reach objects by id through the built-ins 103–106, which find objects out of the tree
 too, and by class through 110 (FindScriptObjectsOfClass); they read and write properties
 through 99–102, which look an id below 0x495 up in the object's class's list
-(FindPropertyDescriptor) and keep higher ids as extra values on the object. Built-in 97
+(FindPropertyDescriptor) and keep higher ids as custom properties of the object
+(BaseObject::customProperties). Built-in 97
 schedules a call after a delay (RunDueDelayedScriptCalls).
 
 ## Sound banks

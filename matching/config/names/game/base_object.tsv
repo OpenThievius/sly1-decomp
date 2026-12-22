@@ -1,36 +1,36 @@
 symbol	name	evidence
-func_00182C18	InitObject	slot 0 of the root class 0x01: runs its slot 1 (class defaults) then slot 2 (link into the parent's list); class 0x02's set-up InitPlacedObject calls it
-func_00182C58	StartObject	slot 16: calls TriggerScriptEvent with index 0, which looks up the event record 0 in the table at +0x2C and queues it with the world; class 0x02's override calls it first and then starts the children
-func_00182C80	AddObjectToParentList	slot 2: appends itself to its parent's children list (or the world's list at +0x48 when it has no parent) unless already linked, then runs slot 4 if the whole chain to the world is linked
-func_00182D00	AttachObject	slot 4: runs the hook slot 6, then slot 14 with kind 1 (class 0x02's override also attaches every child)
-func_00182D48	RegisterObject	slot 6: empty in the base; class 0x02's override (RegisterPlacedObject) is what puts the object into the world's lists and AttachObject calls it first
-func_00182D50	RemoveObjectFromParentList	slot 3: unlinks itself from its parent's children list (or the world's list at +0x48) if present, running slot 5 first when the chain to the world was linked
-func_00182DD8	QueueObjectRemovalAtStart	pushes a node with the object's id on the list at PlacedObject+0x2C4 of itself (class flag 1) or of its parent; StartPlacedObject starts each object the list names and calls its slot 3, so the object leaves the tree as its owner starts; the level's descriptor-2 property loads through it (QueueScriptObjectRemovalAtStart)
+func_00182C18	InitObject	the root class's init method: runs its applyClassDefaults (class defaults) then addToParent (link into the parent's list); PlacedObject's set-up InitPlacedObject calls it
+func_00182C58	StartObject	the root class's start method: calls TriggerScriptEvent with SCRIPT_EVENT_START, which looks up that event's record in the object's scriptScope and queues it with the world; PlacedObject's override calls it first and then starts the children
+func_00182C80	AddObjectToParentList	addToParent method: appends itself to its parent's children list (or World::rootObjects when it has no parent) unless already linked, then runs attach if the whole chain to the world is linked
+func_00182D00	AttachObject	attach method: runs the hook registerInWorld, then sendNotification with OBJECT_NOTIFY_ATTACHED (PlacedObject's override also attaches every child)
+func_00182D48	RegisterObject	registerInWorld method: empty in the base; PlacedObject's override (RegisterPlacedObject) is what puts the object into the world's lists and AttachObject calls it first
+func_00182D50	RemoveObjectFromParentList	removeFromParent method: unlinks itself from its parent's children list (or World::rootObjects) if present, running detach after the unlinking when the chain to the world was linked
+func_00182DD8	QueueObjectRemovalAtStart	pushes a node with the object's id on the removedAtStart list of itself (CLASS_FLAG_PLACED_OBJECT) or of its parent; StartPlacedObject starts each object the list names and calls its removeFromParent, so the object leaves the tree as its owner starts; the level's descriptor-2 property loads through it (QueueScriptObjectRemovalAtStart)
 func_00182E40	QueueObjectRemovalIfAssistInRange	runs QueueObjectRemovalAtStart when the range given holds g_currentLevel's assist level (LevelProgress::assistLevel, IsInsideRange); the loader of the level's descriptor-3 property
-func_00182E88	DetachObject	slot 5: runs the hook slot 7, then slot 14 with kind 2 (RemoveObjectFromParentList calls it)
-func_00182ED0	UnregisterObject	slot 7: empty in the base; class 0x02's override (UnregisterPlacedObject) takes the object out of the world's lists and DetachObject calls it first
-func_00182ED8	StartAndDetachObject	when the object is attached (IsObjectAttached), calls its post-load slot 15 if any, its start slot 16 and its slot 3, which takes it out of its parent's list and detaches it; the keepers of member objects and the world's keyed slots call it
+func_00182E88	DetachObject	detach method: runs the hook unregisterFromWorld, then sendNotification with OBJECT_NOTIFY_DETACHED (RemoveObjectFromParentList calls it)
+func_00182ED0	UnregisterObject	unregisterFromWorld method: empty in the base; PlacedObject's override (UnregisterPlacedObject) takes the object out of the world's lists and DetachObject calls it first
+func_00182ED8	StartAndDetachObject	when the object is attached (IsObjectAttached), calls its postLoad if any, its start and its removeFromParent, which takes it out of its parent's list and detaches it; the keepers of member objects and the world's keyedObjects call it
 func_00182F40	IsObjectDescendantOf	walks up the parent chain from node looking for target; returns 1 on a hit, and 1 for a null target
-func_00182F78	ReparentObject	slot 21: runs slot 3 (leave the old parent's list), stores the new parent at +0x18, runs slot 2 (join its list)
-func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is in its parent's children list (or the world's list at +0x48); 1 only when all are
+func_00182F78	ReparentObject	reparent method: runs removeFromParent (leave the old parent's list), stores the new parent in parent, runs addToParent (join its list)
+func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is in its parent's children list (or World::rootObjects); 1 only when all are
 func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of RegisterObjectProperties)
-func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateObject for the given world and parent, then calls its slot 8 with the original
-func_001830B0	CloneObject	slot 8: only calls slot 9 with the source; class 0x02's override also clones the children
-func_001830D8	CopyObjectData	slot 9: copies the source's bytes after the 0x34-byte header and its two property blocks (+0x04, +0x2C), re-registers the id in the world's id lists and takes the alias
+func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateObject for the given world and parent, then calls its cloneFrom with the original
+func_001830B0	CloneObject	the cloneFrom method of a plain object: only calls copyFrom with the source; PlacedObject's override also clones the children
+func_001830D8	CopyObjectData	the copyFrom method: copies the source's bytes after the 0x34-byte header and its two property blocks (customProperties, scriptScope), re-registers the id in the world's id lists and takes the alias
 func_001831E8	AddCallbackNode	takes a node from the pool TakeCallRecord, stores fn and ctx in it and pushes it on the list head (AddObjectCallback and AddObjectListener call it)
 func_00183238	RemoveCallbackNode	walks the list for the node whose two keys match, unlinks it and returns it to the pool with ReleaseCallRecords
-func_00183290	AddObjectCallback	slot 25: adds a function and context to the callback list at +0x28 through AddCallbackNode
-func_001832C0	RemoveObjectCallback	slot 26: removes a function and context from the callback list at +0x28 through RemoveCallbackNode
-func_001832F0	AddObjectListener	slot 23: adds to the callback list at +0x28 the listener's slot 13 with the listener as context (AddCallbackNode)
-func_00183320	RemoveObjectListener	slot 24: removes from the callback list at +0x28 the entry of the listener's slot 13 with the listener as context (RemoveCallbackNode)
-func_00183350	SendObjectNotification	slot 14: calls slot 13 (kind, arg) when it is set, then calls each callback of the list at +0x28 with the same kind and arg
-func_001833D0	LoadObjectProperties	slot 10: calls ReadPropertyRecords, which reads (index, value) records from the level stream until the stream ends and applies each with ApplyPropertyRecord using the table g_objectPropertyDescriptors
+func_00183290	AddObjectCallback	the addCallback method: adds a function and context to the callbacks list through AddCallbackNode
+func_001832C0	RemoveObjectCallback	the removeCallback method: removes a function and context from the callbacks list through RemoveCallbackNode
+func_001832F0	AddObjectListener	the addListener method: adds to the callbacks list the listener's handleNotification with the listener as context (AddCallbackNode)
+func_00183320	RemoveObjectListener	the removeListener method: removes from the callbacks list the entry of the listener's handleNotification with the listener as context (RemoveCallbackNode)
+func_00183350	SendObjectNotification	the sendNotification method: calls handleNotification (kind, payload) when it is set, then calls each callback of the callbacks list with the same kind and payload
+func_001833D0	LoadObjectProperties	the load method: calls ReadPropertyRecords, which reads (index, value) records from the level stream until the stream ends and applies each with ApplyPropertyRecord using the table g_objectPropertyDescriptors
 func_001833F0	MatchesObjectId	0 for id -1, else 1 when the id equals the object's own id or its alias's id
 func_00183438	GetAliasId	returns the alias's id, or -1 when the object has no alias
 func_00183458	GetEffectiveObjectId	returns the alias's id when the object has an alias, otherwise its own id
 func_00183478	GetObjectAliasId	writes GetAliasId through its out pointer (a script built-in of RegisterObjectProperties)
-func_001834A0	RunScriptEventHandler	the queued call TriggerScriptEvent appends: looks the event key up in the object's script scope (parents too), makes a scope under the handler's defining one, binds its first parameter to the object (tag 0x20) and the others to the argument list's items, and evaluates the handler's body there
-func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170: only 1 and 4 to 7 leave the return-0 case) whether TriggerScriptEvent should drop an event: the update while the timer at +0x29C has not run out, or for 4 to 7 the same event already queued for the object in the world's list at +0x1EC8 (6 and 7 only with the same other object), 4 and 5 also cancelling a queued opposite (which it unlinks); nonzero drops it
+func_001834A0	RunScriptEventHandler	the queued call TriggerScriptEvent appends: looks the event key up in the object's scriptScope (parents too), makes a scope under the handler's defining one, binds its first parameter to the object (SetScriptValueObject) and the others to the argument list's items, and evaluates the handler's body there
+func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170: only SCRIPT_EVENT_UPDATE, SCRIPT_EVENT_REGISTERED, SCRIPT_EVENT_UNREGISTERED, SCRIPT_EVENT_TOUCH_START and SCRIPT_EVENT_TOUCH_END leave the return-0 case) whether TriggerScriptEvent should drop an event: the update while eventTimer has not run out, or for the other four the same event already queued for the object in the world's queued calls (World::queuedCallHead; the two touch events only with the same other object), registered and unregistered also cancelling a queued opposite (which it unlinks); nonzero drops it
 func_001837E0	TriggerScriptEvent	when the object's scope has a handler under the event's number and SuppressScriptEvent declines, converts the arguments by the event's kinds (BuildScriptListFromValues with g_propertyRegistry.eventArgKinds) and queues RunScriptEventHandler for the world (AppendQueuedCall), which the world's next RunQueuedCalls runs
 func_00183910	SetCustomObjectPropertyBool	wraps a bool in a script value and passes it to SetCustomObjectProperty
 func_00183990	SetCustomObjectPropertyInt	wraps an integer in a script value and passes it to SetCustomObjectProperty (SetScriptCustomObjectPropertyInt calls it)
@@ -39,35 +39,35 @@ func_00183A90	SetCustomObjectPropertyQuadratic	copies 16 bytes into a quadratic 
 func_00183B20	SetCustomObjectPropertyPair	copies an 8-byte pair into a pair payload, wraps it with SetScriptValuePair and passes it to SetCustomObjectProperty
 func_00183BB8	SetCustomObjectPropertyId	the same body as SetCustomObjectPropertyInt: wraps an integer in a script value for SetCustomObjectProperty (SetScriptCustomObjectPropertyId calls it)
 func_00183C38	SetCustomObjectPropertyVector	copies a vector into a vector payload (AcquireVectorPayload, tag 0x16), wraps it and passes it to SetCustomObjectProperty
-func_00183CC8	InitLight	slot 0 (init) of class 0x51, the light: forces its group on (flags at 0x2C8), sets the kind to 0, the direction and up vectors to the unit Z and Y vectors, the range to 200 and 2000, the angles to 180, 240 and 180 and the outer angle to 60, calls UpdateLightConeTangents then the base set-up InitPlacedObject
-func_00183D88	ComputeLightWorldFrame	slot 19 of class 0x51: base ComputePlacedObjectWorldFrame, then RebuildLightPacket and UpdateLightAreaMask
-func_00183DC0	RemoveLightFromWorldList	removes itself from the world's list at +0x1BE8, then NoteStaticLightChange
-func_00183DF8	AddLightToWorldList	adds itself to the world's list at +0x1BE8 and calls slot 18 when it has one
-func_00183E40	RegisterLight	slot 6 of class 0x51: base register RegisterPlacedObject, then AddLightToWorldList
-func_00183E70	UnregisterLight	slot 7 of class 0x51: base unregister UnregisterPlacedObject, then RemoveLightFromWorldList
-func_00183EA0	CopyLight	slot 9 (copy) of class 0x51: calls the parent copy CopyPlacedObject while keeping the saved pair at 0x410 (its link in the world's light list); when the dynamic flag at 0x304 differs, takes the light off the list before and puts it back after (RemoveLightFromWorldList, AddLightToWorldList)
+func_00183CC8	InitLight	Light's init method: forces its group on (PLACED_FLAG_GROUP_FORCE_ON in flags), sets kind to LIGHT_KIND_DIRECTIONAL, direction and upVector to the unit Z and Y vectors, range to 200 and 2000, darkAngle, midAngle and brightAngle to 180, 240 and 180 and outerAngle to 60, calls UpdateLightConeTangents then the base set-up InitPlacedObject
+func_00183D88	ComputeLightWorldFrame	Light's computeWorldFrame method: base ComputePlacedObjectWorldFrame, then RebuildLightPacket and UpdateLightAreaMask
+func_00183DC0	RemoveLightFromWorldList	removes itself from World::lights, then NoteStaticLightChange
+func_00183DF8	AddLightToWorldList	adds itself to World::lights and calls its recomputeFrame method when it has one
+func_00183E40	RegisterLight	Light's registerInWorld method: base register RegisterPlacedObject, then AddLightToWorldList
+func_00183E70	UnregisterLight	Light's unregisterFromWorld method: base unregister UnregisterPlacedObject, then RemoveLightFromWorldList
+func_00183EA0	CopyLight	Light's copyFrom method: calls the parent copy CopyPlacedObject while keeping the saved listLink (its link in World::lights); when the light is attached and dynamic differs, takes the light off the list before and puts it back after (RemoveLightFromWorldList, AddLightToWorldList)
 func_00183F40	FitLineThroughPoints	returns the intercept and slope of the line through (a,b) and (c,d); a vertical pair gives slope 0 and intercept b
 func_00183FE0	FitReciprocalThroughPoints	solves out + t/x through (x,y) and (z,w): t = x*z*(w-y)/(x-z), out = y - t/x, with a zero fallback
 func_001840B8	FitFalloffLine	calls FitLineThroughPoints for the line that is 1 at the pair's x and 0 at its y
 func_001840F0	FitLineThroughAngleSamples	turns two angles (halved, to radians, t + t^3) and two bytes (scaled by 1/255) into two points and calls FitLineThroughPoints
-func_001841B0	NoteStaticLightChange	when the light is static (its dynamic flag at +0x304 is 0), stamps g_lightingChangeFrame with the frame count g_frameCount, so that DrawModelPart collects the parts' cached lights again; RebuildLightPacket and RemoveLightFromWorldList call it
+func_001841B0	NoteStaticLightChange	when the light is static (its dynamic is 0), stamps g_lightingChangeFrame with the frame count g_frameCount, so that DrawModelPart collects the parts' cached lights again; RebuildLightPacket and RemoveLightFromWorldList call it
 func_001841D0	RebuildLightPacket	original assembly: recomputes a light after any of its settings changes (SetLightKind, SetLightRange and every setter after them call it)
-func_00184768	SetLightKind	stores the light's kind at 0x2D0 (LightKind: 0 directional, 1 point, 2 and 3 spot [inference]), sets or clears two flag bits by whether it is 0, then calls the refresh functions RebuildLightPacket and UpdateLightAreaMask
-func_001847F0	SetLightColor	copies a hue, saturation, value quad into +0x2E0 (RebuildLightPacket turns it to red, green, blue with ConvertHsv255ToRgb255) and rebuilds the light's packet; CreateDefaultLights and CreatePortraitLight call it
-func_00184818	SetLightMidLevel	stores the level of the middle of the three tones (the second of docs/VU_MICROCODE.md) at +0x2F0, which RebuildLightPacket pairs with the angle at +0x2FC (FitLineThroughAngleSamples), and rebuilds the light's packet
-func_00184838	SetLightDarkLevel	stores the level of the dark tone, the one on the side turned away from the light, at +0x2F4, which RebuildLightPacket pairs with 360 less the angle at +0x300 (FitLineThroughAngleSamples), and rebuilds the light's packet
-func_00184858	SetLightBrightAngle	stores the width of the bright tone, whose level is the color's value, at +0x2F8 (180 at set-up), which RebuildLightPacket pairs with the color's value at +0x2E8, and rebuilds the light's packet
-func_00184878	SetLightMidAngle	stores the width of the middle tone at +0x2FC (240 at set-up), which RebuildLightPacket pairs with the level at +0x2F0, and rebuilds the light's packet
-func_00184898	SetLightDarkAngle	stores the width of the dark tone at +0x300 (180 at set-up), which RebuildLightPacket pairs with the level at +0x2F4, and rebuilds the light's packet
-func_001848B8	SetLightDirection	stores a vector at +0x310 and its negated unit vector at +0x320 (the unit z vector when it is shorter than 1e-4), then rebuilds the light's packet and the bounds (UpdateLightAreaMask)
-func_00184968	SetLightDynamic	when the dynamic flag at 0x304 changes stores it and runs RebuildLightPacket; a script property (RegisterObjectProperties), and CreatePortraitLight makes the portrait arc's light dynamic with it
-func_00184990	SetLightRange	copies one eight-byte pair into the adjacent rangeMin and rangeMax fields (default 200 and 2000) then calls the refresh functions
+func_00184768	SetLightKind	stores the light's kind in kind (LightKind: 0 directional, 1 point, 2 and 3 spot [inference]), sets the group mode in flags (the PLACED_FLAG_GROUP_MODE_MASK bits) to PLACED_FLAG_GROUP_FORCE_ON when it is LIGHT_KIND_DIRECTIONAL and clears those bits otherwise, then calls the refresh functions RebuildLightPacket and UpdateLightAreaMask
+func_001847F0	SetLightColor	copies a hue, saturation, value quad into hsv (RebuildLightPacket turns it to red, green, blue with ConvertHsv255ToRgb255) and rebuilds the light's packet; CreateDefaultLights and CreatePortraitLight call it
+func_00184818	SetLightMidLevel	stores the level of the middle of the three tones (the second of docs/VU_MICROCODE.md) in midLevel, which RebuildLightPacket pairs with midAngle (FitLineThroughAngleSamples), and rebuilds the light's packet
+func_00184838	SetLightDarkLevel	stores the level of the dark tone, the one on the side turned away from the light, in darkLevel, which RebuildLightPacket pairs with 360 less darkAngle (FitLineThroughAngleSamples), and rebuilds the light's packet
+func_00184858	SetLightBrightAngle	stores the width of the bright tone, whose level is the color's value, in brightAngle (180 at set-up), which RebuildLightPacket pairs with the color's value hsv.z, and rebuilds the light's packet
+func_00184878	SetLightMidAngle	stores the width of the middle tone in midAngle (240 at set-up), which RebuildLightPacket pairs with midLevel, and rebuilds the light's packet
+func_00184898	SetLightDarkAngle	stores the width of the dark tone in darkAngle (180 at set-up), which RebuildLightPacket pairs with darkLevel, and rebuilds the light's packet
+func_001848B8	SetLightDirection	stores a vector in propertyDirection and its negated unit vector in direction (g_unitZVector when it is not longer than LIGHT_EPSILON), then rebuilds the light's packet and the bounds (UpdateLightAreaMask)
+func_00184968	SetLightDynamic	when dynamic changes stores it and runs RebuildLightPacket; a script property (RegisterObjectProperties), and CreatePortraitLight makes the portrait window's light dynamic with it
+func_00184990	SetLightRange	copies one eight-byte pair into range (fullAt and zeroAt, default 200 and 2000) then calls RebuildLightPacket and UpdateLightAreaMask
 func_001849D0	SetLightOuterAngle	stores its float in outerAngle (60 at set-up), then calls UpdateLightConeTangents and the refresh functions
 func_00184A08	SetLightInnerAngle	stores its float in innerAngle, then calls UpdateLightConeTangents and RebuildLightPacket
-func_00184A38	SetLightUpVector	copies a quad into upVector (+0x340, the unit Y vector at set-up, InitLight) and rebuilds the light's packet and the bounds (UpdateLightAreaMask); a script built-in of RegisterObjectProperties
-func_00184A70	UpdateLightConeTangents	clamps outerAngle to 0..175 and innerAngle to 0..outerAngle, and stores Tangent of each angle times pi/360 and their ratios in the 0x350..0x36C fields
-func_00184B58	UpdateLightAreaMask	for a dynamic light (+0x304 set) stores at +0x3D0 the mask of the visibility areas it reaches, by kind: all of them (0xFFFFFFF) in kind 0, those within rangeMax of its position in kind 1, those in the sphere around its cone (from outerAngle and rangeMax) in kinds 2 and 3 (QueryVisibilityAreaMask)
-func_00184CD0	SetLightMidAndDarkLevels	stores one level as the middle and the dark tone's, in both +0x2F0 and +0x2F4 (SetLightMidLevel, SetLightDarkLevel)
-func_00184D10	GetLightMidLevel	writes the middle tone's level at +0x2F0 through its out pointer (a script built-in of RegisterObjectProperties)
+func_00184A38	SetLightUpVector	copies a quad into upVector (the unit Y vector at set-up, InitLight) and rebuilds the light's packet and the bounds (UpdateLightAreaMask); a script built-in of RegisterObjectProperties
+func_00184A70	UpdateLightConeTangents	clamps outerAngle to 0..175 and innerAngle to 0..outerAngle, takes Tangent of each angle times pi/360, and stores the outer tangent in tangentX and tangentY and the inner to outer ratios in squareFalloffX, squareFalloffY and (as a square root) roundFalloff
+func_00184B58	UpdateLightAreaMask	for a dynamic light (dynamic set) stores in areaMask the mask of the visibility areas it reaches, by kind: all of them (VISIBILITY_ALL_AREAS) for LIGHT_KIND_DIRECTIONAL, those within range.zeroAt of its position for LIGHT_KIND_POINT, those in the sphere around its cone (from outerAngle and range.zeroAt) for LIGHT_KIND_SPOT_SQUARE and LIGHT_KIND_SPOT_ROUND (QueryVisibilityAreaMask)
+func_00184CD0	SetLightMidAndDarkLevels	stores one level as the middle and the dark tone's, in both midLevel and darkLevel (SetLightMidLevel, SetLightDarkLevel)
+func_00184D10	GetLightMidLevel	writes the middle tone's level, midLevel, through its out pointer (a script built-in of RegisterObjectProperties)
 func_00184D20	SetLightColorRgb	converts a red, green, blue quad to hue, saturation, value with ConvertRgb255ToHsv255 and sets it with SetLightColor
-func_00184D58	GetLightColorRgb	converts the hue, saturation, value quad at +0x2E0 to red, green, blue with ConvertHsv255ToRgb255 into the caller's buffer
+func_00184D58	GetLightColorRgb	converts the hue, saturation, value quad hsv to red, green, blue with ConvertHsv255ToRgb255 into the caller's buffer

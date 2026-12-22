@@ -319,8 +319,8 @@ What retail shows, and what the compiler does:
   reference parameter of an inline function, a pseudo whose `(plus p 16)` CSE folds into the
   object's offset (`fold_rtx`); an address written in the load itself stays as it is
   (`find_best_addr` keeps an equal-cost address), and only the first row, `(mem p)`, takes the
-  object's offset. mul_rotation.h's MulRotationRowsIndexed, MulRotationRowsXIndexed and
-  MulRotationIntoRot (the result written through the object, `o->rot = r`, where a `Mat3*` to
+  object's offset. Two helpers of mul_rotation.h that read the second matrix's rows by index and
+  one that writes an object's rot (the result written through the object, `o->rot = r`, where a `Mat3*` to
   the matrix stores through a register of its own) matched func_001225D0, func_001EBDD0,
   func_001A11C0, func_00125440 and func_001B8148; seventeen retail functions have the pattern.
   (2) A vector added in place and then scaled (func_001B8148's spin) is read again from memory
@@ -376,10 +376,10 @@ so or has no outputs):
 - **sched1's dependents.** A volatile asm is a full barrier (haifa-sched.c, ASM_OPERANDS with
   MEM_VOLATILE_P), so the three field loads retail has before ctc2.i must be read before it. With
   separate asms the count's load has three forward dependents (its own ctc2.ni through flow's
-  LOG_LINK, the ctc2.i barrier, the block's jump) against two for fE's and kind's, and
+  LOG_LINK, the ctc2.i barrier, the block's jump) against two for firstSlot's and kind's, and
   rank_for_schedule, after equal priority and weight, prefers more dependents: count comes first
-  in every source order (matching/tools/permute.py tried all six). Only an asm that consumes fE and count
-  together ties them, and INSN_LUID then gives retail's fE, count, kind.
+  in every source order (matching/tools/permute.py tried all six). Only an asm that consumes firstSlot and count
+  together ties them, and INSN_LUID then gives retail's firstSlot, count, kind.
 - **reorg's redundant insn.** resource_conflicts_p counts any insn with `volatil` set as a
   conflict, so redundant_insn never looks back across a volatile asm. The join's `t7 = i + 1`
   (PRE's copy at the switch's end) is then not redundant with the identical insn in the earlier
@@ -387,7 +387,7 @@ so or has no outputs):
   `beqz` steal it (steal_delay_list_from_fallthrough). Retail's two empty slots need no volatile
   insn between that bnez and the b.
 
-With `__asm__("ctc2.i %1,$vi3; ctc2.ni %2,$vi4; cfc2.ni %0,$vi2; vnop" : "=r"(mask) : "r"(fE),
+With `__asm__("ctc2.i %1,$vi3; ctc2.ni %2,$vi4; cfc2.ni %0,$vi2; vnop" : "=r"(mask) : "r"(firstSlot),
 "r"(count))` and a plain `switch (grp->kind)` (the kind's load is then free to move up), both match
 (matching/build/swarm/w11-185150/h4.cpp, scratch only). What is left is a global-alloc tie: three fewer loop
 insns than the separate asms move the light table's address (3 refs over a 134-insn life, doubled by
@@ -509,8 +509,8 @@ numbers, from the `.lreg` dump and matching/tools/globalalloc.py:
   declared last, its copy (`$f12` to a pseudo that gets `$f12`: no code) follows outCount's.
   Declared before it, the copy takes a slot ahead of outCount's, which then also falls behind
   the float compare: its life starts two insns later.
-- So the radius is not the last parameter: `(world, center, radius, skipMask, maxLights,
-  flagged, outCount, out)`. A float parameter takes `$f12` wherever it is declared, so the
+- So the radius is not the last parameter: `(world, center, radius, allowedFlags, maxLights,
+  staticCount, outCount, out)`. A float parameter takes `$f12` wherever it is declared, so the
   callers' code is the same, and their declarations (placed_object_model.cpp, game_progress.cpp)
   already had it third, after the center it belongs with. outCount is then 2 references over
   88 insns (priority 227 against 223) and the function is EXACT, US and PAL.
@@ -595,7 +595,7 @@ and VU, with no `?` or `*`):
   either; its other uses decide, and none changed.
   Landed with it: func_00186230 and func_00186320 (ToFpuFloat for ToFloatFused),
   func_00130748 (ToFpuFloat at NormalizeAxis's return), func_001D4348 (ToFpuFloat for the
-  two ToFloatViaBits), func_001CEB18 (the squared distance), func_001BC978 (roSq), and
+  two ToFloatViaBits), func_001CEB18 (the squared distance), func_001BC978 (worldOffsetSq), and
   func_001EDA80 unchanged (StoreX's product now ranks first, vf1 with the 1.0 in vf2). Every
   conversion of func_00186230, func_00186320, func_001BC978 and func_001D4348 as ToFpuFloat
   is EXACT too, so the forms ToFloatFused and ToFloatViaBits stood in for were this one.

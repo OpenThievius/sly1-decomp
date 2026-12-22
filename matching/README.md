@@ -26,7 +26,7 @@ lists of `link/` name nothing under it. Paths below are relative to the reposito
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | the matching rules, the tables and every command of this build |
 | `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables, the compile) and their unit tests |
-| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` and retail's flags of the files the game builds with others (`cflags.tsv`), and the globals retail leaves to the linker as common symbols (`commons.txt`) |
+| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the fields that have no role name (`unnamed.tsv`), the flags of `matching/src/` and retail's flags of the files the game builds with others (`cflags.tsv`), and the globals retail leaves to the linker as common symbols (`commons.txt`) |
 | `layout/` | retail's link layout, one folder per version (`us`, `eu`): the functions, the source files and where their sections start, the regions of the executable, the runtime's names, the original assembly and linker leftovers, the linker script's skeleton, the labels, the code checksums, and for PAL its pairing with US's |
 | `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles, and `macro.inc` (the disassembly listings' label macros) |
 | `src/` | the files of retail that hold nothing but original assembly, at their `src/` paths |
@@ -102,7 +102,7 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
   them and the VU microprograms ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)).
 - **Original assembly**: the functions not made from C and the linker's leftovers, 260 in US
   (`matching/layout/us/original_asm.tsv`, plus PAL's own in `matching/config/eu/original_asm.tsv`).
-- **File boundaries**: every byte of code, 0x100000 to 0x211E0C, is in one of the 198 source
+- **File boundaries**: every byte of code, 0x100000 to 0x211E0C, is in one of the 232 source
   files of `matching/layout/us/files.tsv`, each proved by building it whole. Where retail does not
   prove an edge, [FILE_EDGES.md](docs/FILE_EDGES.md) gives the range it could lie in and why.
 - **Declarations** agree with their functions' definitions in parameters and return type

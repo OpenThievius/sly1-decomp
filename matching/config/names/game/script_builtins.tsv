@@ -3,59 +3,59 @@ func_00112698	AddScriptValues	built-in: sums its arguments by tag, ints and floa
 func_00112968	SubtractScriptValues	built-in: the same shape as AddScriptValues with sub.s and vsub: subtracts the later arguments from the first by tag
 func_00112C38	MultiplyScriptValues	built-in: multiplies its arguments by tag: numbers with mul.s, a vector by a number (vmulx, ScaleQuadword), matrices with MultiplyMatrices, into vector, pair or matrix payloads
 func_00113240	DivideScriptValues	built-in: divides the first argument by the others by tag with div.s, a vector or matrix by a number through its reciprocal
-func_00113730	PrintScriptValue	built-in 4, one argument, body empty but for the empty result (tag 0x22): the levels call it 13 times on quoted lists of symbols or a (list label value), as a debug print, and EvalScriptAssert calls it on its message after printing "Splice assert: "; compiled out in retail [inference]
+func_00113730	PrintScriptValue	built-in 4, one argument, body empty but for the empty result (tag 0x22) of ReturnScriptNothing: the levels call it 13 times on quoted lists of symbols or a (list label value), as a debug print, and EvalScriptAssert calls it on its message after printing "Splice assert: "; compiled out in retail [inference]
 func_00113780	PrintScriptValues	built-in 5, right after PrintScriptValue with the same empty body, taking any number of arguments: the print of several values; no level calls it [inference]
-func_001137D0	DiscardScriptArgument	built-in 6: one argument, never read, and the empty result (tag 0x22); no level calls it
+func_001137D0	DiscardScriptArgument	built-in 6: one argument, never read, and the empty result (ReturnScriptNothing); no level calls it
 func_00113820	TestScriptNumbersEqual	built-in 7, ahead of <, <=, > and >= in the table: a bool of args[0].i == args[1].i; the levels call it 198 times on ints (health, counts, ids), as the = of the numbers
-func_00113888	CompareScriptNumbers	converts the two arguments to floats (tag 0x15 as is, others from the int) and returns a bool of <, <=, > or >= by mode 0..3
+func_00113888	CompareScriptNumbers	converts the two arguments to floats (SCRIPT_TAG_FLOAT as is, others from the int) and returns a bool of <, <=, > or >= by comparison (SCRIPT_COMPARE_LESS to SCRIPT_COMPARE_GREATER_OR_EQUAL)
 func_001139E8	TestScriptLess	built-in: calls CompareScriptNumbers with mode 0 (first < second)
 func_00113A18	TestScriptLessOrEqual	built-in: calls CompareScriptNumbers with mode 1 (first <= second)
 func_00113A48	TestScriptGreater	built-in: calls CompareScriptNumbers with mode 2 (first > second)
 func_00113A78	TestScriptGreaterOrEqual	built-in: calls CompareScriptNumbers with mode 3 (first >= second)
-func_00113AA8	TestScriptValuesIdentical	built-in 12 (eqv?): bool of equal tags and, for the word-carrying tags (0x14, 0x1B to 0x21), equal words; the operator tags compare equal; EvalScriptCase uses it for each constant of a clause, and the levels to test an object against the null object
+func_00113AA8	TestScriptValuesIdentical	built-in 12 (eqv?): bool of equal tags and, for the word-carrying tags (SCRIPT_TAG_INT, SCRIPT_TAG_BOOL to SCRIPT_TAG_METHOD), equal words; the operator tags compare equal; EvalScriptCase uses it for each constant of a clause, and the levels to test an object against the null object
 func_00113B60	CompareScriptValues	deep equality of two values: the same tag, then lists item by item, closures by parameter counts, scope and body, methods by self and fn, plain words by value; TestScriptValuesEqual and TestScriptListContains call it
 func_00113E48	TestScriptValuesEqual	built-in 13 (equal?): CompareScriptValues of its two arguments
-func_00113E78	IsScriptBool	built-in: bool of args[0].tag == 0x1B
-func_00113EE0	IsScriptNumber	built-in: bool of tag 0x14 or 0x15 (int or float)
-func_00113F48	IsScriptFloat	built-in: bool of args[0].tag == 0x15
-func_00113FB0	IsScriptInt	built-in: bool of args[0].tag == 0x14
-func_00114018	IsScriptSymbol	built-in: bool of args[0].tag == 0x1C, the tag of a name (SetScriptValueSymbol)
-func_00114080	IsScriptVector	built-in: bool of args[0].tag == 0x16 (the pooled vector made from three floats by MakeScriptVector)
-func_001140E8	IsScriptMatrix	built-in: bool of args[0].tag == 0x17 (the 0x40-byte block MakeScriptMatrix builds)
-func_00114150	IsScriptQuadratic	built-in: bool of args[0].tag == 0x18, the quadratic (three curve coefficients) FitScriptQuadratic and MakeScriptQuadratic build
-func_001141B8	IsScriptFloatPair	built-in: bool of args[0].tag == 0x19 (two floats, built by MakeScriptFloatPair)
-func_00114220	IsScriptFloatTriple	built-in: bool of args[0].tag == 0x1A (three floats, built by MakeScriptFloatTriple)
-func_00114288	IsScriptList	built-in: bool of tag 0x1E (a list) or 0 (the empty list)
+func_00113E78	IsScriptBool	built-in: bool of args[0].tag == SCRIPT_TAG_BOOL
+func_00113EE0	IsScriptNumber	built-in: bool of args[0].tag being SCRIPT_TAG_INT or SCRIPT_TAG_FLOAT
+func_00113F48	IsScriptFloat	built-in: bool of args[0].tag == SCRIPT_TAG_FLOAT
+func_00113FB0	IsScriptInt	built-in: bool of args[0].tag == SCRIPT_TAG_INT
+func_00114018	IsScriptSymbol	built-in: bool of args[0].tag == SCRIPT_TAG_SYMBOL, the tag of a name (SetScriptValueSymbol)
+func_00114080	IsScriptVector	built-in: bool of args[0].tag == SCRIPT_TAG_VECTOR (the pooled vector made from three floats by MakeScriptVector)
+func_001140E8	IsScriptMatrix	built-in: bool of args[0].tag == SCRIPT_TAG_MATRIX (the 0x40-byte block MakeScriptMatrix builds)
+func_00114150	IsScriptQuadratic	built-in: bool of args[0].tag == SCRIPT_TAG_QUADRATIC, the quadratic (three curve coefficients) FitScriptQuadratic and MakeScriptQuadratic build
+func_001141B8	IsScriptFloatPair	built-in: bool of args[0].tag == SCRIPT_TAG_FLOAT_PAIR (two floats, built by MakeScriptFloatPair)
+func_00114220	IsScriptFloatTriple	built-in: bool of args[0].tag == SCRIPT_TAG_FLOAT_TRIPLE (three floats, built by MakeScriptFloatTriple)
+func_00114288	IsScriptList	built-in: bool of tag SCRIPT_TAG_LIST or SCRIPT_TAG_EMPTY_LIST
 func_00114300	IsScriptEmptyList	built-in: bool of args[0].tag == 0
-func_00114360	IsScriptObject	built-in: bool of args[0].tag == 0x20, a game object's pointer (SetScriptValueObject; MakeScriptObjectList, GetScriptWorld)
-func_001143C8	IsScriptNullObject	built-in: bool, true only for a tag 0x20 (object) value whose pointer is 0, as FindScriptObject gives when it finds nothing
-func_00114438	IsScriptMethod	built-in 28: bool of args[0].tag == 0x21, an object's method bound to it (ScriptBoundMethod), which EvalScriptCall calls through
-func_001144A0	IsScriptFunction	built-in: bool of tag 0x1F (a closure) or 0x1D (a built-in), the two kinds of function a script can hold by name
+func_00114360	IsScriptObject	built-in: bool of args[0].tag == SCRIPT_TAG_OBJECT, a game object's pointer (SetScriptValueObject; MakeScriptObjectList, GetScriptWorld)
+func_001143C8	IsScriptNullObject	built-in: bool, true only for a SCRIPT_TAG_OBJECT value whose pointer is NULL, as FindScriptObject gives when it finds nothing
+func_00114438	IsScriptMethod	built-in 28: bool of args[0].tag == SCRIPT_TAG_METHOD, an object's method bound to it (ScriptBoundMethod), which EvalScriptCall calls through
+func_001144A0	IsScriptFunction	built-in: bool of tag SCRIPT_TAG_CLOSURE or SCRIPT_TAG_BUILTIN, the two kinds of function a script can hold by name
 func_00114518	TestScriptNearlyEqual	built-in: converts three int or float arguments to floats, calls AreFloatsNearlyEqual (compare with epsilon, as the callers use it with 1e-4) and returns the result as a bool
 func_001145C8	IsScriptFalse	built-in 31 (not): bool, true for a bool whose word is 0; the levels call it 536 times, on conditions
 func_00114638	PrependScriptListItem	built-in 32 (cons): takes a cell from the pool, copies args[0] into it, links it before the list args[1] and returns it as a list
 func_001146E0	GetScriptListHead	built-in 33 (car): the value of the list's first cell
 func_00114740	GetScriptListTail	built-in 34 (cdr): the list after the first cell, or the empty list
-func_001147B8	SetScriptListCell	sets the value of args[0]'s first cell when given index 0x23 (SetScriptListHead's own in the table), or replaces the link to the rest with args[1]'s list
-func_00114858	SetScriptListHead	built-in 35 (set-car!): SetScriptListCell with its own index 0x23
-func_00114888	SetScriptListTail	built-in 36 (set-cdr!): SetScriptListCell with its own index 0x24
-func_001148B8	GetScriptListLength	built-in: counts the cells of a tag 0x1E list and returns the int
+func_001147B8	SetScriptListCell	sets the value of args[0]'s first cell when given index SCRIPT_BUILTIN_SET_LIST_HEAD (SetScriptListHead's own in the table), or replaces the link to the rest with args[1]'s list
+func_00114858	SetScriptListHead	built-in 35 (set-car!): SetScriptListCell with its own index SCRIPT_BUILTIN_SET_LIST_HEAD
+func_00114888	SetScriptListTail	built-in 36 (set-cdr!): SetScriptListCell with its own index SCRIPT_BUILTIN_SET_LIST_TAIL
+func_001148B8	GetScriptListLength	built-in: counts the cells of a SCRIPT_TAG_LIST list and returns the int
 func_00114950	GetScriptListItem	built-in: walks the list of args[0] i times where i is args[1].i and returns that cell's value (empty list when out of range)
 func_001149F0	TestScriptListContains	built-in: compares args[0] with each cell of the list of args[1] through TestScriptValuesEqual and returns true on the first bool true
 func_00114B80	MakeScriptList	built-in 40, no fixed arguments and the rest gathered: returns args[0], which is then the list of all its arguments; the levels call it as (list a b ...), such as the lists of ids map runs over
 func_00114BB0	AppendScriptLists	built-in taking its arguments as a list: links the lists among them end to end, copying each but the last with CopyScriptList, and returns the whole (the empty list when there is none)
 func_00114D18	MapScriptList	built-in 42: evaluates ((quote function) (quote item)) for each item of args[1] and returns the list of the results
 func_00114F48	FilterScriptList	built-in 43: evaluates the same call for each item as MapScriptList and returns the list of the items whose result is a true bool
-func_001151C0	ForEachScriptListItem	built-in 44: evaluates the same call for each item for its effect and returns the empty result (tag 0x22)
+func_001151C0	ForEachScriptListItem	built-in 44: evaluates the same call for each item for its effect and returns the empty result (SCRIPT_TAG_NOTHING)
 func_00115398	EvalScriptArgument	built-in: copies args[0] into a pool cell and evaluates it as an expression with EvalScriptExpression in the caller's scope
-func_00115440	MakeScriptVector	built-in: converts three arguments to floats (ConvertScriptValueToFloat) into a pooled 16-byte block (AcquireVectorPayload) and returns it as tag 0x16
-func_00115510	MakeScriptMatrix	built-in: fills the pooled 0x40-byte block of tag 0x17 from 3 or 4 vectors, or from 9 or 16 floats (3x3 or 4x4 with ResetMatrixHomogeneous on the 9 case)
+func_00115440	MakeScriptVector	built-in: converts three arguments to floats (ConvertScriptValueToFloat) into a pooled 16-byte block (AcquireVectorPayload) and returns it with SetScriptValueVector
+func_00115510	MakeScriptMatrix	built-in: fills the pooled 0x40-byte block of AcquireMatrixPayload from 3 or 4 vectors, or from 9 or 16 floats (3x3 or 4x4, with ResetMatrixHomogeneous first in all but the 16 case), and returns it with SetScriptValueMatrix
 func_001156B0	SetScriptLevelMusicParam	built-in: passes its two int arguments to SetMusicParam and returns the empty result
-func_00115710	MakeScriptQuadratic	built-in: converts three arguments to floats into a pooled block (AcquireQuadraticPayload) and returns it as tag 0x18, the quadratic's coefficients
-func_001157E0	MakeScriptFloatPair	built-in: converts two arguments to floats into the pooled block of AcquirePairPayload and returns it as tag 0x19
-func_001158B8	MakeScriptFloatTriple	built-in: converts three arguments to floats into the pooled block of AcquireTriplePayload and returns it as tag 0x1A
+func_00115710	MakeScriptQuadratic	built-in: converts three arguments to floats into a pooled block (AcquireQuadraticPayload) and returns it with SetScriptValueQuadratic, the quadratic's coefficients
+func_001157E0	MakeScriptFloatPair	built-in: converts two arguments to floats into the pooled block of AcquirePairPayload and returns it with SetScriptValuePair
+func_001158B8	MakeScriptFloatTriple	built-in: converts three arguments to floats into the pooled block of AcquireTriplePayload and returns it with SetScriptValueTriple
 func_001159B8	GetScriptElement	built-in 51: the component of a vector, quadratic, pair or triple at the index in the rest list, a matrix's row as a vector, or one element of the matrix with a second index
-func_00115B78	SetScriptRandomSeed	built-in: passes its int or float argument to SeedRandom, which stores the seed at +0x58 of the random state record, and returns the empty result (tag 0x22)
+func_00115B78	SetScriptRandomSeed	built-in: passes its int or float argument to SeedRandom, which stores the seed in LibraryState::randomSeed, and returns the empty result (SCRIPT_TAG_NOTHING)
 func_00115C00	GetScriptRandomFloat	built-in: converts two int or float arguments to floats and returns RandomFloatInRange of them
 func_00115CA0	CallScriptMathFunction	converts the argument to a float and calls g_scriptMathFunctions[index] on it, returning the float result; the eight wrappers GetScriptSquareRoot..WrapScriptAngle pass index 0..7
 func_00115D48	GetScriptSquareRoot	built-in: CallScriptMathFunction with index 0, g_scriptMathFunctions[0] being the math library's checked float square root SquareRoot
@@ -81,7 +81,7 @@ func_001166C0	TransposeScriptMatrix	built-in: allocates a matrix payload, fills 
 func_00116740	InvertScriptMatrix	built-in: allocates a matrix payload, fills it with InvertMatrix4x4 of the argument and returns it
 func_001167C0	MultiplyScriptInverseByMatrix	built-in 75: MultiplyInverseFrameByMatrix of its two matrix arguments into a new matrix payload
 func_00116840	InterpolateScriptRotation	built-in: MultiplyTransposedByMatrix3x3 of its two matrix arguments, MatrixToAxisAngle of the product, BuildAxisAngleMatrix with the angle scaled by the float argument, applied to the first matrix's rows into a new matrix payload
-func_00116978	GetScriptMatrixTranslation	built-in: copies the quadword at +0x30 of the matrix argument (its fourth row) into a new vector payload and returns it
+func_00116978	GetScriptMatrixTranslation	built-in: copies m[3] of the matrix argument (its fourth row) into a new vector payload and returns it
 func_001169E8	GetScriptMatrixRotation	built-in: copies the matrix argument into a new matrix payload and clears its translation with ResetMatrixHomogeneous (zero w column, fourth row 0 0 0 1)
 func_00116A88	GetScriptMatrixEulerAngles	built-in 79: MatrixToEulerAngles of its matrix argument, as a vector
 func_00116B08	GetScriptMatrixAxisAngle	built-in: MatrixToAxisAngle of its matrix argument, returned as a list of the angle (a float) and the axis (a new vector payload)
@@ -102,30 +102,30 @@ func_00117478	GetScriptMinimum	built-in: keeps the smallest of args[0] and every
 func_00117598	GetScriptRemainder	built-in: returns the int args[0].i % args[1].i
 func_00117610	GetScriptGameTime	built-in 96: returns the float g_gameTime, the clock other functions stamp their state changes with
 func_00117668	ScheduleScriptCall	built-in 97: builds an entry of a delay (the float argument) and a call of the closure args[1] on its quoted remaining arguments, and puts it at the head of the list in the world's scope variable g_currentWorld->scheduledCallsKey, which RunDueDelayedScriptCalls counts down each frame and evaluates when due
-func_00117880	SetScriptObjectEventTimer	built-in: stores its second argument, as a float, in the object argument's event timer at 0x29C (the timer SuppressScriptEvent drops events by)
-func_00117910	DispatchScriptObjectProperty	the body of built-ins 0x63 to 0x66, each of which passes its own index: AddCustomObjectProperty, SetCustomObjectProperty, UpdateObjectProperty or GetObjectProperty on the object args[0] and the id args[1]
-func_00117A30	AddScriptObjectProperty	built-in 99: DispatchScriptObjectProperty with its own index 0x63, which selects AddCustomObjectProperty; the levels give their objects ids from 1173 with it
-func_00117A60	SetScriptCustomObjectProperty	built-in 100: DispatchScriptObjectProperty with its own index 0x64, which selects SetCustomObjectProperty
-func_00117A90	UpdateScriptObjectProperty	built-in 101: DispatchScriptObjectProperty with its own index 0x65, which selects UpdateObjectProperty
-func_00117AC0	GetScriptObjectProperty	built-in 102: DispatchScriptObjectProperty with its own index 0x66, which selects GetObjectProperty
+func_00117880	SetScriptObjectEventTimer	built-in: stores its second argument, as a float, in the object argument's eventTimer (the timer SuppressScriptEvent drops events by)
+func_00117910	DispatchScriptObjectProperty	the body of built-ins SCRIPT_BUILTIN_ADD_OBJECT_PROPERTY to SCRIPT_BUILTIN_GET_OBJECT_PROPERTY, each of which passes its own index: AddCustomObjectProperty, SetCustomObjectProperty, UpdateObjectProperty or GetObjectProperty on the object args[0] and the id args[1]
+func_00117A30	AddScriptObjectProperty	built-in 99: DispatchScriptObjectProperty with its own index SCRIPT_BUILTIN_ADD_OBJECT_PROPERTY, which selects AddCustomObjectProperty; the levels give their objects ids from 1173 with it
+func_00117A60	SetScriptCustomObjectProperty	built-in 100: DispatchScriptObjectProperty with its own index SCRIPT_BUILTIN_SET_CUSTOM_OBJECT_PROPERTY, which selects SetCustomObjectProperty
+func_00117A90	UpdateScriptObjectProperty	built-in 101: DispatchScriptObjectProperty with its own index SCRIPT_BUILTIN_UPDATE_OBJECT_PROPERTY, which selects UpdateObjectProperty
+func_00117AC0	GetScriptObjectProperty	built-in 102: DispatchScriptObjectProperty with its own index SCRIPT_BUILTIN_GET_OBJECT_PROPERTY, which selects GetObjectProperty
 func_00117AF0	MakeScriptObjectList	builds a list with one object value (tag 0x20) for each of an array of count pointers, or the empty list when count is 0; the object-search built-ins use it
 func_00117BC8	FindScriptObject	built-in 103: FindFirstObjectById on g_currentWorld for the id args[0].i, under the object args[1] or, when it is null, in the whole world; returned as an object value
-func_00117C48	FindScriptObjects	built-in 104: FindScriptObject's search through GatherObjectsWithId, up to 0x40 objects, returned as a list
+func_00117C48	FindScriptObjects	built-in 104: FindScriptObject's search through GatherObjectsWithId, up to SCRIPT_FOUND_BY_ID_MAX objects, returned as a list
 func_00117D00	FindScriptNearestObject	built-in 105: FindFirstObjectById with OBJECT_SEARCH_NEAREST from the object args[1], returned as an object value; the levels find the other objects of a script's own group with it
-func_00117D78	FindScriptNearestObjects	built-in 106: FindScriptNearestObject's search through GatherObjectsWithId, up to 0x40 objects, returned as a list
-func_00117E20	GetScriptControlledObject	built-in: returns GetActiveControllable() (the controlled object SelectAgentTarget falls back to) as a tag 0x20 pointer
-func_00117E78	GetScriptWorld	built-in: returns g_currentWorld as a tag 0x20 pointer
-func_00117ED0	GetScriptCamera	built-in: returns g_camera (the class 0x6D object) as a tag 0x20 pointer
-func_00117F28	FindScriptObjectsOfClass	built-in 110: GatherObjectsOfClass (which tests IsObjectOfKind) for the class args[0].i, under the object args[1] or in the whole world, up to 0x100 objects, returned as a list; the levels pass class ids such as 25 and 123
+func_00117D78	FindScriptNearestObjects	built-in 106: FindScriptNearestObject's search through GatherObjectsWithId, up to SCRIPT_FOUND_BY_ID_MAX objects, returned as a list
+func_00117E20	GetScriptControlledObject	built-in: returns GetActiveControllable() (the controlled object SelectAgentTarget falls back to) as an object value (tag 0x20)
+func_00117E78	GetScriptWorld	built-in: returns g_currentWorld as an object value (tag 0x20)
+func_00117ED0	GetScriptCamera	built-in: returns g_camera (the Camera object) as an object value (tag 0x20)
+func_00117F28	FindScriptObjectsOfClass	built-in 110: GatherObjectsOfClass (which tests IsObjectOfKind) for the class args[0].i, under the object args[1] or in the whole world, up to SCRIPT_FOUND_BY_CLASS_MAX objects, returned as a list; the levels pass class ids such as 25 and 123
 func_00117FE0	FindScriptObjectsInBox	built-in 111: the box between the component-wise minimum and maximum of its two vector arguments, the colliders GatherCollidersInBox finds in it on g_currentWorld, returned as a list
 func_001180C0	FindScriptObjectsInSphere	built-in 112: the colliders within the radius args[1] of the point args[0] (GatherCollidersInSphere, inside a back-memory mark), returned as a list
-func_00118198	SearchScriptObjectHits	walks the list args[0], tests each object against the segment args[1] to args[2] with FindFirstColliderOnSegment and, for index 0x71, collects every hit as (object, entry point, exit point), otherwise returns the first hit as (object, exit point)
-func_001183B8	CollectScriptObjectHits	built-in 113: SearchScriptObjectHits with its own index 0x71 (every hit)
-func_00118458	FindScriptFirstObjectHit	built-in 114: SearchScriptObjectHits with its own index 0x72 (the first hit only)
+func_00118198	SearchScriptObjectHits	walks the list args[0], tests each object against the segment args[1] to args[2] with FindFirstColliderOnSegment and, for SCRIPT_BUILTIN_COLLECT_OBJECT_HITS, collects every hit as (object, entry point, exit point), otherwise returns the first hit as (object, exit point)
+func_001183B8	CollectScriptObjectHits	built-in 113: SearchScriptObjectHits with its own index SCRIPT_BUILTIN_COLLECT_OBJECT_HITS (every hit)
+func_00118458	FindScriptFirstObjectHit	built-in 114: SearchScriptObjectHits with its own index SCRIPT_BUILTIN_FIND_FIRST_OBJECT_HIT (the first hit only)
 func_001184F8	TransformScriptPointBetweenFrames	built-in: calls TransformPointBetweenFrames (the position frame conversion ReparentObjectKeepingTransform uses) into a vector payload
 func_00118580	TransformScriptDirectionBetweenFrames	built-in: calls TransformDirectionBetweenFrames (the frame conversion ReparentCollider applies to its anchor vectors) into a vector payload, as TransformScriptPointBetweenFrames does with TransformPointBetweenFrames
 func_00118608	TransformScriptRotationBetweenFrames	built-in: calls TransformRotationBetweenFrames (the rotation frame conversion) into a matrix payload and returns it
-func_00118698	GetScriptPointAheadOfCamera	built-in: g_camera's position (0x40) plus the first row of its frame (0x80) scaled by its float at 0x1E4, in a new vector payload
+func_00118698	GetScriptPointAheadOfCamera	built-in: g_camera's position plus its forward scaled by its nearDistance, in a new vector payload
 func_00118720	StartScriptSound	built-in 119: StartSoundEffect with the sound id args[0] at the object args[1], giving back the playing sound's address as an int and letting go of its handle (DetachPlayingSoundHandle)
 func_001187E8	StopScriptSound	built-in 120: EndPlayingSound of the playing sound args[0], and the empty result
 func_00118850	StartScriptPadVibration	built-in 121: StartPadRecordPattern on g_padRecord, which starts a vibration pattern of the pad's motors for a duration; the levels pass pattern 9 for 0.3 s

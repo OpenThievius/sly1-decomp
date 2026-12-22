@@ -281,7 +281,7 @@ Measured on this compiler; add to this list when you learn something.
     files' `.bss`. Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0, 0x14B608 and
     0x14B6A8 all printed `MATCH`. The cut is at 0x14B6A8 (chicken_hunt.cpp), where the second
     file's data provably begins; the functions before it could belong to either file or a third.
-    They are now three files cut by role only (opening_credits.cpp, symmetric_solve.cpp,
+    They are now three files cut by role only (opening_credits.cpp, lu_solve.cpp,
     chicken_hunt_agent.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.
   - A cut no signal shows, made because one unit at one set of flags cannot build its
     functions, is a choice too, decided by the maintainer: on 2026-11-12, on loop.c's threshold
@@ -303,7 +303,7 @@ Measured on this compiler; add to this list when you learn something.
     ReadPlacedObjectModel's FLT_MAX at 0x24A710 (placed_object_model.cpp).
   - Functions GCC emits after the static initializer and before `_GLOBAL_$I$` (the setters at
     0x137248 to 0x137268) look like inline functions it emitted out of line at the end of the file.
-  - The color objects (`Clr_180E38`, four bytes set in the constructor; `ColorWord` (placed_object_model.cpp), one word)
+  - The color objects (`Clr_180E38`, four bytes set in the constructor; `ConstructedRgba` (include/shapes.h), one word)
     and the 0x1C-byte style object (zeroed, then 0x2D, 0xFF7D4B00, two sizes given as integers,
     0.3 twice) recur in many files' static initializers.
   - The compiler has one read-only section. A test unit with a `const` table of function
@@ -320,7 +320,7 @@ Measured on this compiler; add to this list when you learn something.
     order of those files: oscillator's classes at 0x2178C0, switch.cpp's at 0x218970,
     oscillator's again at 0x21C038), property_registry.cpp (the property lists by class id),
     and global_tables.cpp (tables read all over: the sound table, the classes by id, the disc
-    check's checksum table, keys, the level table whose names are in commentary_best_time.cpp's
+    check's checksum table, keys, the level table whose names are in sprint_commentary.cpp's
     own `.rodata`). The last also holds the first 0x58 bytes of `.data`, just before
     object_host_functions.cpp's: a file with no code comes first in both. The game's GCC
     vtables, by contrast, are in their files' `.rodata`. Where one of these files ends and the

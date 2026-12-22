@@ -295,8 +295,8 @@ recorded; a new use adds its row.
 | File | Function | What | Section |
 | --- | --- | --- | --- |
 | src/game/base_object.cpp | SuppressScriptEvent (func_00183668) | `ASSERT(0);` after the chain of returns in the queued-call walk | [cse.md](cse.md), "A reload after an if whose body returns" |
-| src/game/binocucom.cpp | DrawBinocucomScreen (func_001366A0), PAL's definition under `VERSION_EU` | `ASSERT(p->count <= 32);` before the walk over the copied line record | [gcse.md](gcse.md), "A frame address computed after a block move" |
-| src/sdk/mpeg_decoder.cpp | AllocatePictureBuffers (func_0020BB18) | the stand-in test `if ((u32)p3 & (w & 15)) handle->pictureWidth = 0;`, never true | [sched1.md](sched1.md), "A block whose first cycle holds one insn" |
+| src/game/binocucom.cpp | DrawBinocucomScreen (func_001366A0), PAL's definition under `VERSION_EU` | `ASSERT(p->count <= PAL_TEXT_LINE_CAPACITY);` before the walk over the copied line record | [gcse.md](gcse.md), "A frame address computed after a block move" |
+| src/sdk/mpeg_decoder.cpp | AllocatePictureBuffers (func_0020BB18) | the stand-in test `if ((u32)firstTopField & (w & 15)) { handle->pictureWidth = 0; }`, never true | [sched1.md](sched1.md), "A block whose first cycle holds one insn" |
 
 ## Index of the techniques that matched
 
@@ -381,8 +381,9 @@ section explaining it; search for the title or the function name.
   (func_0017B8C0). The same shape lets a call end its arm, and flow's nop then
   takes an issue slot (func_0013BF68 "A call that ends an arm leaves flow's
   nop").
-- **Conversion helpers** (`ToFloat`, `ToFpuFloat`, `ToFloatViaBits`,
-  `ToFloatFused`) differ in latency, in unit, and in where the GPR comes from. Try
+- **Conversion helpers** (`ToFloat`, `ToFpuFloat`; the notes also name `ToFloatViaBits`,
+  `ToFloatFused` and `NormalizeOrMoved`, earlier forms that include/vu0.h no longer has) differ
+  in latency, in unit, and in where the GPR comes from. Try
   another one (func_001D4348, func_00186230, func_00141D88).
 - **Store, then scale in place** (`Q(*o) = Sum(..); Q(*o) = MulX(Q(*o), w)`).
   The dead store survives until flow2 and keeps the product out of the sum's
@@ -496,7 +497,7 @@ section explaining it; search for the title or the function name.
   try_constants keep the inline frame's base pseudo, and CSE then holds it in a
   saved register. Pass a variable (func_001366A0 "One layout helper for three
   layouts"). In the same section: a pointer argument to an inline
-  (`FrameStyleBox::Draw(.., &g_gsPacketWriter)`) keeps its %hi live across the
+  (`DrawFrameStyleBox(.., &g_gsPacketWriter)`) keeps its %hi live across the
   code before the call, which changes reload's spill registers.
 - **An inline's frame** is a single BLKmode temporary per call. Locals declared
   in an inner block release their slots when the block ends (func_00125138,

@@ -1,4 +1,4 @@
 symbol	name	evidence
-func_00180EB0	RegisterPerchCurve	slot 6 of class 0x72 (the curves bees perch on: FindBeeLandingPoint walks the list for the nearest point to land at): RegisterObject, then adds itself to the world's list at +0x1C9C
-func_00180EE8	UnregisterPerchCurve	slot 7 of class 0x72: UnregisterObject, then removes itself from the world's list at +0x1C9C
-func_00180F20	CopyPerchCurve	slot 9 of class 0x72: saves the kept 8 bytes, runs the base copy CopyObjectData and restores them
+func_00180EB0	RegisterPerchCurve	PerchCurve's registerInWorld method (the curves bees perch on: FindBeeLandingPoint walks the list for the nearest point to land at): RegisterObject, then adds itself to World::perchCurves
+func_00180EE8	UnregisterPerchCurve	PerchCurve's unregisterFromWorld method: UnregisterObject, then removes itself from World::perchCurves
+func_00180F20	CopyPerchCurve	PerchCurve's copyFrom method: saves its own link (8 bytes), runs the base copy CopyObjectData and restores it

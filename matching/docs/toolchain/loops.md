@@ -111,7 +111,7 @@ The two functions before it in the file (2026-11-10):
   bottom is PRE's copy of `axes + 1`, as for a counter, where `axes[i]` gives an indexed
   store); the zero written at each use (`Q(out[j]) = Vu0::Zero();`), which loop.c moves to the
   preheader after the entry test as retail (a `zero` local before the loop is scheduled into the
-  prologue); and the early-out first (`if (body == 0 || body->f4BC < 0) zero; else if (end 0)
+  prologue); and the early-out first (`if (body == 0 || body->solverIndex < 0) zero; else if (end 0)
   ...; else if (end 1) ...; else zero;`), whose two zero stores reload into the same register
   and cross-jump into one tail. The first loop reads `contact->end[i].body` by index, not
   through a walked `end` pointer, for retail's s4/s5. With the axes walk, a1 keeps s7 and the
@@ -254,8 +254,8 @@ dumps:
   q4, rotations, positions) say positions' giv came first: its address in case 1 is a memory
   giv, so the rotations' surviving giv (the add of the base) has to be found after case 1.
 - **Both at once: the multiply ahead, the add in case 2.** Computing the offsets at the top of
-  the body, `s32 quad = i * sizeof(ScriptVectorRow); s32 rot = i * sizeof(Mat3);`,
-  and adding them to the buffers in the cases (`rotations + rot`), puts the `li 48` first in
+  the body, `s32 vectorOffset = i * sizeof(Vec4); s32 rotationOffset = i * sizeof(Mat3);`,
+  and adding them to the buffers in the cases (`rotations + rotationOffset`), puts the `li 48` first in
   the movables (moved at 79) and the add giv in case 2: pass 1 reduces every giv, pass 2
   reverses the counter, and the registers are retail's. The buffers are AllocateBackMemory's
   untyped memory, so they are `u8*` and the cases cast at the read. Ruled out: a pointer local
@@ -331,8 +331,8 @@ never the lever; the lifetime was:
   `%hi` reloaded in round-robin registers, against a later hoisted one that took the saved
   register) points to a name bound to the global earlier in the body: a reference or pointer
   local, or a `const T&` parameter of an inline function.
-- **PAL fixes the declaration order (2026-11-09).** The results bestPointT, bestCurveT and
-  bestVectorT are each used 3 times over about 730 insns, so global-alloc's integer priority
+- **PAL fixes the declaration order (2026-11-09).** The results bestPointPlace, bestCurveLength and
+  bestClimbLength are each used 3 times over about 730 insns, so global-alloc's integer priority
   (`floor_log2(refs) * refs / live length * 10000`) is 41 or 40 and ties fall to the pseudo
   number, that is the declaration order. In US the point's life is 732 insns (priority 40),
   so only curve before vector showed. PAL's shorter checksum tail (RandomIntInRange instead of
@@ -597,8 +597,8 @@ Retail's preheader, after the entry test, is `li s8,1; addiu s2,s0,0x874; li s7,
 li s5,0x430; lui s4,%hi(D_00261EF0)`, with `move s3,zero` in the `blez` delay slot.
 
 - **The marker is taken by index.** `addiu s2` after the entry test is a reduced giv's start
-  value (loop.c puts it in the preheader), not a walked pointer's (`e = self->f874; ... e++`
-  sets it before the test, in the first block). `PathMarker* e = &self->f874[i];` at the top of
+  value (loop.c puts it in the preheader), not a walked pointer's (`e = self->markers; ... e++`
+  sets it before the test, in the first block). `PathMarker* e = &self->markers[i];` at the top of
   the body is retail's: `li 40; mult` reduced to s2, and the prologue's save order then matches
   too.
 - **1 in pass 1, the rest in pass 2.** The giv's start sits between 1 and -1, so pass 1 moved
@@ -619,7 +619,7 @@ li s5,0x430; lui s4,%hi(D_00261EF0)`, with `move s3,zero` in the `blez` delay sl
   moved constants, four call-result copies that combine removes, the `&key` copy, flow's
   `(use (const_int 0))`, two single-use pseudos pass 1 substitutes, a jump: ours' 91 is the
   final code's 74 plus exactly these. Statement forms change one insn at most (an if/else for
-  the key's switch: 90; `self->f874 + i` and byte-offset index forms: 91). Lifetimes can't do it:
+  the key's switch: 90; `self->markers + i` and byte-offset index forms: 91). Lifetimes can't do it:
   a compare's constant is forced into its register right before the jump (life 1), and a named
   constant at the loop's top moves in pass 1, before the giv's start, against retail's order.
 
@@ -713,7 +713,7 @@ the `-dL -dl -dg` dumps (2026-11-10):
   keeps its life (s4, as retail).
 - **Retail's shape is a reduced giv.** Retail sets i = 0 before the guard and the frame pointer
   after it, and PRE does not hoist `&fade` (sp+112, also the first loop's rotation): exactly
-  what `for (i...) { ViewedFrame* f = &frames[i]; ... }` gives when strength reduction finds f
+  what `for (i...) { ParticlePlacement* f = &frames[i]; ... }` gives when strength reduction finds f
   (the reduced giv's start value is emitted by loop.c in the preheader, after GCSE; a source
   `f = frames` inside the guard instead gives PRE a block to insert &fade in). Measured by
   removing calls: the giv is found once the `li 80` before the `mult` moves, which at life 1
@@ -724,7 +724,7 @@ the `-dL -dl -dg` dumps (2026-11-10):
   retail's tree and 7 insns fewer).
 
 - **The `li 80` needs a life of 2, not a second movable (w37-f2, 2026-11-12).** Three compiles
-  of the `for` form with `-dL`. (1) `ViewedFrame* f = &frames[i];` at the top of the body: the
+  of the `for` form with `-dL`. (1) `ParticlePlacement* f = &frames[i];` at the top of the body: the
   `li 80` is the loop's first movable in both passes (threshold 79), life 1, 95 and 84 insns:
   `not desirable` twice, the mult stays (1720 bytes). By my count the 84 are the final code
   plus three argument copies (`t0 = hdr[0] + n`) and two of flow's `(use (const_int 0))`. (2) A second index expression behind a CSE path break (a probe:
@@ -1063,11 +1063,14 @@ what that loop does and which sources cannot stand in for it.
   statement macro. Which macro held two assignments is not known; no plain form exists.
 
 Landed (2026-11-13): func_00130C58 is EXACT on US and PAL in curve_segment.cpp (vf30) with the
-two statements as a statement macro, `BEGIN_WINDOW_SCAN(found, k, w, windows)`, which expands to
-`do { (count) = (end) - (base); (cursor) = -1; } while (0)`. The maintainer judged a macro of
-that form plausible for this function; the search after it, with its `next:` label and gotos,
-reads like code written around such macros. Its only caller, func_0015B7B8, now declares it
-variadic as the definition is, and is still EXACT on both versions.
+two statements in a run-once loop. Its only caller, func_0015B7B8, declares it variadic as the
+definition is, and is still EXACT on both versions.
+
+The plain form that also is EXACT on both, and is the source now, reuses one variable instead: the
+number of roots each SolveQuadratic call returns and the number of window ends are the same
+`s32 count` (`count = SolveQuadratic(...)` in the `switch`, `count = windowEnd - windows;` after
+the loops), and the search is a `for` over `cursor`. No loop note is needed around the two
+statements, so "What is left" above no longer holds.
 
 ### What loop.c counts: a `use` after a call that ends a block, an argument through a local, and an ADDRESSOF variable's read (func_0013A618, matched 2026-11-13)
 
@@ -1076,7 +1079,7 @@ Measured and read from flow.c (find_basic_blocks) and loop.c on 2026-11-12 (w40-
 kinds of insn are in that count that the final code never shows:
 
 - **An extension between a load and its use** (func_0013A618, w44-fb 2026-11-13). A value read
-  into a local of another width (`s16 mode = self->f618;`) or passed to a parameter of another
+  into a local of another width (`s16 mode = self->spriteKind;`) or passed to a parameter of another
   width (`s64 mode` in the callee's prototype) is a load and a `sign_extend` until combine, which
   folds the two into one load: one counted insn that leaves no code when the load's width is
   retail's. Check the width against retail's load (lw, lh, lb) and against the callee's own
@@ -1191,7 +1194,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   insns and moves the `li 40` and the 1 and leaves the -1, so `T >= 91`, `T - 3 >= 91` and
   `T - 6 < 91`: T is 94, 95 or 96. Pass 2 (87 insns) then moves the rest at 94, 91, 88.
 - **func_0013AD80** (the section "A count-up loop with no vtop" above). The plain form that
-  section names as retail's shape, `for (s32 i = 0; i < count; i++) { ViewedFrame* f =
+  section names as retail's shape, `for (s32 i = 0; i < count; i++) { ParticlePlacement* f =
   &frames[i]; ... }`, is EXACT for every N from 23 to 30 (on US and PAL at 30), and not at 22
   or below (15, 18 to 22 tried) nor at 31. The `li 80` is the loop's first movable, life 1:
   it must stay in pass 1 (95 insns: `T < 95`) and move in pass 2 (84 insns), after which the

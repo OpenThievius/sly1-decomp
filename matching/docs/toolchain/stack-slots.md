@@ -45,7 +45,7 @@ a0 in the else arm are two variables: the else arm declares its own `parent`.
 From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026-11-10):
 
 - **expand_call allocates the return temporary before it expands the arguments.** For
-  `rot = MultiplyByTransposedMatrix3x3(a, RotatedRows(m, a))`, the out-of-line call's
+  `rot = MultiplyByTransposedMatrix3x3(a, TurnRotationRows(m, a))`, the out-of-line call's
   hidden return slot (a 48-byte BLKmode temporary) is taken first; the inline argument's
   frame (its local `t` and its named return value `out`, one BLKmode temporary of its saved
   size) is taken while the argument is expanded, after it. Retail's frame shows exactly that:
@@ -99,7 +99,7 @@ not only on their own sizes and order: with earlier blocks reaching 0x120, a blo
 an 80-byte FadedTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
 0x120 (0xE0..0x120 is too small), where retail had 0x50, 0xA0, 0xE0. Retail's frame reached
 0x130: the earlier block's rotation product is the 112-byte inline frame of the entry above
-(MulRotationIntoWorld's unset fourth row, in the same file). Read a shifted block's offsets
+(SetWorldRotationToProduct's unset fourth row, in the same file). Read a shifted block's offsets
 as "which earlier allocation was bigger", and simulate the free list before adding locals.
 
 ### A by-value result's slot is a movable; an address passed once is not (func_00125C90)
@@ -266,7 +266,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
   before each of the five setter calls and passes the color buffer from a fresh `addiu a1`.
   Written out at each layout, our `&box` stayed in a saved register (18 insns more over three
   layouts). One inline helper, `SetPlacedLayout(l, x, y, w, h, color)` (Pos, Size, the color
-  through a four-word buffer, the two words cleared; as PAL func_001316E8's ResetScreenLayout),
+  through a four-word buffer, the two words cleared; as PAL func_001316E8's),
   substitutes the unchanged pointer parameter at each use ("Integration: an inline function's
   parameters and results"). The glyph's layout, whose two words are then set to 1 through the
   pointer retail keeps in v0 (`addiu v0,sp,80; sw v1,24(v0)`), takes the helper's result:
@@ -281,8 +281,8 @@ and the `-dr -ds -dG -dl -dg` dumps:
   box (`drawBox` through the style's first word) written in place left the `lwl/lwr` copies of
   the colors (movstrsi with four scratches) choosing their scratches from {v0 .. a2}: retail
   uses a3 for several copies and a1/a0 for the style's, so a3 is one of retail's spill registers.
-  The file's FrameStyleBox::Draw (the inline other files use, `Draw(Font** h, out, tbl)`), called
-  as `FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
+  The file's DrawFrameStyleBox (the inline other files use, `Draw(Font** h, out, tbl)`), called
+  as `DrawFrameStyleBox(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
   the frame word's reload and `addiu a3,v0,%lo` at the call, and with it every scratch register
   of the copies (reload's round robin, "The reload register's round robin"); 40 lines at once.
 - **A two-character string from an aggregate initializer.** `char glyph[2] = { c, 0 };` builds a
@@ -303,7 +303,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **Constants the near miss had wrong.** The glyph's x in state 4 is 532.0 (`lui at,0x4405`), not
   533, and the cursor's string (D_00249D58) is `"&.~ffffff|"` with six f's: read both from the
   bytes (the `.word`s of a string are little-endian). The glyph's byte is a `char` (`lb` for the
-  test), BinocucomScreen::f2F8 in include/screen_element.h.
+  test), BinocucomScreen::buttonGlyph in include/screen_element.h.
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 
@@ -392,7 +392,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   first, which the ground push reuses for its own difference (C-style scratch locals).
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
-  (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].v10);` at the
+  (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].point);` at the
   block's top; `ContactEnd* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
   first also puts the load before the weight's computation, which gives the block's VU0
   registers.
@@ -407,35 +407,35 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   ToFpuFloat give the dot loads priority 18 against the profile loads' 19, and the profile
   loads go first as retail's do; with either ToFloat one dot load ties at 19 and wins on its
   dependents count (six against five).
-- **Still open: the tail's sched1 order.** Ours loads v640 first (its Vec::Of argument is
+- **Still open: the tail's sched1 order.** Ours loads headingVelocity first (its Vec::Of argument is
   expanded before Rotate's rows, so its LUID is lower), then rows 2 and 1 (their address
   pseudo has no known base, so they conflict with the weight-slot stores and have four
-  dependents against row 0's two), then row 0, and puts the f63C weight's qmtc2 early as
+  dependents against row 0's two), then row 0, and puts the headingWeight's qmtc2 early as
   filler. The lalloc2 emulator gives retail's VU0 registers for row 0 first, then row 2, then
-  row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the f63C one after
+  row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the headingWeight one after
   the dot. Row 0 has to beat v at the first cycle (rows 1 and 2 wait for the addiu of the
   matrix's address); Vec or u128 forms, RotateVecRows, RotateRowsKeepW over the rows, v named
-  first, and LoadScalar or LoadScalar for the f63C weight do not give it.
+  first, and LoadScalar or LoadScalar for the headingWeight do not give it.
 - **The rows read before v: rows as Vec values through a pointer (2026-11-10, w15).** Rotate's
   `u128 v` is a register parameter, and integrate.c's process_reg_param copies any memory
-  argument into a pseudo at the call, `const` or not, so v640's load always gets a lower LUID
+  argument into a pseudo at the call, `const` or not, so headingVelocity's load always gets a lower LUID
   than the rows the asm reads (it was the LUID that let it beat row 0 in the first cycle; row 2
   wins the second on INSN_REG_WEIGHT, being the last use of the matrix's address). Written as
-  `const Vu0::Vec* m = (const Vu0::Vec*)&self->m660;` and
-  `RotateRowsKeepW(m[0], m[1], m[2], Vec::Of(self->v640))`, the rows are loaded first, keep
+  `const Vu0::Vec* m = (const Vu0::Vec*)&self->headingMatrix;` and
+  `RotateRowsKeepW(m[0], m[1], m[2], Vec::Of(self->headingVelocity))`, the rows are loaded first, keep
   retail's `addiu v0, s1, 0x660` (a reference local or `Vec::Of(m.r[k])` lets CSE fold every row
   into `s1` offsets), and as Vec values they no longer wait for the weight-slot stores (two
   dependents each, not four): sched1 takes row 0, row 2, row 1, v and local-alloc gives
   retail's vf5, vf3, vf4 and vf2 (97.6%).
-- **Still open: the f63C weight's qmtc2 is ready at the block's start.** It is one insn (LoadX's
+- **Still open: the headingWeight's qmtc2 is ready at the block's start.** It is one insn (LoadX's
   memory operand, LoadScalar and LoadScalar alike, since combine folds the load back in),
   the block's last use of `self` (weight 0, as the -push weight's qmtc2, which kills the negated
   float), and has three dependents (its slot store, the sum, and an anti dependence on the
-  end->v30 store, as parameters may alias) against the -push qmtc2's two, so it takes the free
-  slot in the fourth cycle. The emulator wants it after the dot and before the end->v30 load.
+  end->velocity store, as parameters may alias) against the -push qmtc2's two, so it takes the free
+  slot in the fourth cycle. The emulator wants it after the dot and before the end->velocity load.
   Passing worldRot.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
   calls) lets the -push qmtc2 go first, but then `self` dies at worldRot's load, which wins the
-  sixth cycle on weight; the f63C weight takes vf4 and its reload takes s1 (17 lines). Naming
+  sixth cycle on weight; the headingWeight takes vf4 and its reload takes s1 (17 lines). Naming
   the weights as Vec locals changes the frame (224 bytes).
 
 ### Which induction variable loop.c keeps: combine_givs' totals (func_001575D8)
@@ -459,7 +459,7 @@ combine statistics" line says why:
   ...;` at the top of the body, used for every access including the copy, leaves no CSE pseudo
   after the join; `rec` (benefit 10 against p's 7+1) then wins and absorbs every memory
   reference; p and v die.
-- **A copy through a pointer of its own.** `ParticleState* last = &chunk->prev;` before the inner
+- **A copy through a pointer of its own.** `ParticleBank* last = &chunk->prev;` before the inner
   loop makes `last + k*16` a giv whose addend is a register, not `chunk + constant`, so it
   cannot be combined with the record's: loop.c moves `chunk + 0x840` out and reduces a second
   register, retail's s2. Written as `chunk->prev.pos[k]`, get_inner_reference folds 0x840 into
@@ -472,7 +472,7 @@ combine statistics" line says why:
   entry test as retail's does; `k++; i++;` reloads i.
 - **`x & 0xFFFFFFFE` is `lui; ori`.** An unsigned constant above 0x7FFFFFFF is not a SMALL_INT
   here; `~1` gives `li -2`.
-- **A 32-byte record taken by index.** `ParticleExtra* x = &chunk->extra[k]; x->a = ..; x->b =
+- **A 32-byte record taken by index.** `ParticleSecondEnd* x = &chunk->extra[k]; x->a = ..; x->b =
   ..;` gives retail's `addu a0, a0, v0` (base first); `chunk->extra[k].a = ..` repeated costs
   8 bytes, and the byte-offset form puts the index first.
 

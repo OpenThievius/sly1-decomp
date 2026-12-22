@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_001C1190	LoadScriptEntryTable	LoadWorld's step: reads a count and the name and extra-block counts from the stream, allocates count 8-byte entries at +0x1EF4, reads one script value chain per entry, makes the world's scope with the delayed-call list under the name count's key, then evaluates each entry through EvalScriptEntry
-func_001C1390	GetScriptEntryScope	returns -1 as 0, else the scope stored in entry index of the table at +0x1EF4 after AddScriptRootScope
-func_001C13E8	EvalScriptEntry	for entry index of the table at +0x1EF4 creates its scope (NewScriptScope) once and evaluates the entry's chain in it with EvalScriptExpression
+func_001C1190	LoadScriptEntryTable	LoadWorld's step: reads a count and the name and debug-block counts from the stream, allocates scriptEntryCount 8-byte entries in scriptEntries, reads one script value chain per entry, makes the world's scriptScope with the delayed-call list under the name count's key (scheduledCallsKey), then evaluates each entry through EvalScriptEntry
+func_001C1390	GetScriptEntryScope	returns NULL for index -1, else the scope of entry index in World::scriptEntries after AddScriptRootScope
+func_001C13E8	EvalScriptEntry	for entry index of World::scriptEntries creates its scope (NewScriptScope) once and evaluates the entry's expr in it with EvalScriptExpression
 func_001C14C0	FindPropertyDescriptor	binary search for key in the sorted pair table g_propertyRegistry[class index]; returns the matching value or 0
 func_001C1530	BuildScriptListFromCallback	runs a callback that fills a record, then makes a script value from the chain it collected (SetScriptValueList) or an empty one
 func_001C15D8	ReadPropertyValue	reads a property described by a Desc record (kind, flags, offset or getter) from an object and builds the matching script value for int, float, bool, vector, matrix, pair or triple kinds
@@ -10,12 +10,12 @@ func_001C1AD8	ScriptListContainsValue	builds a script value of the command's kin
 func_001C1BF8	StoreScriptArguments	for each of n script values, converts and stores it through the destination pointer of the same index according to its kind (int, float, vector, matrix, pair, triple)
 func_001C1E48	BuildScriptListFromValues	for count values (each given by a pointer) appends an AppendPropertyToScriptList node converting it by its kind from the kind array, and gives the chain (the empty list for none); TriggerScriptEvent builds a handler's arguments with it
 func_001C1F20	WritePropertyValue	counterpart of ReadPropertyValue: stores a script value into a property through its field offset or setter; called by UpdateObjectProperty with the object, the descriptor from FindPropertyDescriptor and the new value
-func_001C21A0	GetObjectProperty	keys below 0x495 go through FindPropertyDescriptor and ReadPropertyValue, other keys are looked up in the object's keyed list at +4 with LookupScriptBinding
-func_001C2238	UpdateObjectProperty	keys below 0x495 write through FindPropertyDescriptor and WritePropertyValue, other keys call UpdateScriptBinding on the list at +4
-func_001C22B8	AddCustomObjectProperty	after EnsureCustomPropertyList calls AddScriptBinding with key and value on the list at +4
-func_001C2320	SetCustomObjectProperty	after EnsureCustomPropertyList updates the key in the object's keyed list at +4 when LookupScriptBinding finds it, otherwise adds it
+func_001C21A0	GetObjectProperty	ids below PROPERTY_CUSTOM_ID_FIRST go through FindPropertyDescriptor and ReadPropertyValue, other ids are looked up in the object's customProperties with LookupScriptBinding
+func_001C2238	UpdateObjectProperty	ids below PROPERTY_CUSTOM_ID_FIRST write through FindPropertyDescriptor and WritePropertyValue, other ids call UpdateScriptBinding on the object's customProperties
+func_001C22B8	AddCustomObjectProperty	after EnsureCustomPropertyList calls AddScriptBinding with id and value on the object's customProperties
+func_001C2320	SetCustomObjectProperty	after EnsureCustomPropertyList updates the id in the object's customProperties when LookupScriptBinding finds it, otherwise adds it
 func_001C23B0	StoreScriptArgumentsVa	collects the variadic destination pointers (count of them) into an array and calls StoreScriptArguments
 func_001C2430	StartToSprChain	variadic (size,data) pairs become 16-byte-aligned entries and DMA tags of the current ring slot, then it kicks the to-scratchpad channel (g_toSprChannel) at the slot's tag list
 func_001C25B0	StartFromSprChain	variadic values are written into the tags of the current ring slot, the last marked as end, then it kicks the from-scratchpad channel (g_fromSprChannel)
 func_001C27B0	ConstructScratchpadTransfers	the file's static initializer: on the construction pass (first argument set, second 0xFFFF) builds the two 0x50-byte scratchpad transfer records g_sprTransfers[0] and [1] from constant templates
-func_001C29C8	ConstructScratchpadTransfersAtStartup	the file's _GLOBAL_$I: calls ConstructScratchpadTransfers(1, 0xFFFF); it is in the constructor list g_constructorList (+0x34)
+func_001C29C8	ConstructScratchpadTransfersAtStartup	the file's _GLOBAL_$I: calls ConstructScratchpadTransfers(1, 0xFFFF); it is in the constructor list g_constructorList

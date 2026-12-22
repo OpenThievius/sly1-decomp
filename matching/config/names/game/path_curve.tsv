@@ -6,38 +6,38 @@ func_0014D280	InterpolatePolyline	finds the segment of a parameter in a key arra
 func_0014D3A8	FindNearestPolylineSegment	measures a point against every segment of the curve's points (ConstrainVectorByAnchor) and returns the nearest segment and the fraction along it; FindPolylineNearestPoint calls it
 func_0014D680	WalkToNearestPolylineSegment	from a start segment steps forwards or backwards (wrapping when the curve wraps) while the next segment is nearer to the point (ConstrainVectorByAnchor), and returns the nearest segment and fraction; FindPolylineNearestPointNearTime and FindPolylineNearestPointNearLength call it
 func_0014D938	TransformPointsBetweenFrames	gets the matrix between two frames from MultiplyInverseFrameByMatrix and moves each of count points by it as a position; TransformPolylinePoints calls it
-func_0014D9A8	CreatePathCurve	allocates 0x1C or 0x1D0 bytes for kind 0 or 1, stores the table g_polylinePathCurveMethods or g_splinePathCurveMethods and the kind, returns 0 for other kinds
-func_0014DA18	GetBaseCurveLengthAtTime	slot 5 of the abstract curve table g_colliderClass: returns 0
-func_0014DA28	GetBaseCurveTimeAtLength	slot 6 of the abstract curve table g_colliderClass: returns 0
+func_0014D9A8	CreatePathCurve	allocates 0x1C or 0x1D0 bytes for PATH_CURVE_KIND_POLYLINE or PATH_CURVE_KIND_SPLINE, stores the table g_polylinePathCurveMethods or g_splinePathCurveMethods in vt and the kind in kind, returns null for other kinds
+func_0014DA18	GetBaseCurveLengthAtTime	the length-at-time method of the abstract curve table g_colliderClass, which both curve kinds override: returns 0
+func_0014DA28	GetBaseCurveTimeAtLength	the time-at-length method of the abstract curve table g_colliderClass, which both curve kinds override: returns 0
 func_0014DA38	FindPathCurveSegmentByTime	FindPathCurveSegment over the curve's times array
 func_0014DA68	FindPathCurveSegmentByLength	FindPathCurveSegment over the curve's arc-length array
 func_0014DA98	MeasurePathCurveDistanceToPoint	the function FindSplineNearestPointNearTime minimizes over time (FindLocalMinimum): the squared distance from sampleAtTime's point to the query's point, constrained by its anchor (ConstrainVectorByAnchor)
-func_0014DB40	GetPathCurveEndTime	table slot 7: returns the last entry of the times array
-func_0014DB58	GetPathCurveEndLength	table slot 8: returns the last entry of the arc-length array
+func_0014DB40	GetPathCurveEndTime	the endTime method of PathCurveVt: returns the last entry of times
+func_0014DB58	GetPathCurveEndLength	the endLength method of PathCurveVt: returns the last entry of lengths
 func_0014DB78	MeasurePathCurveDistanceToSegment	the function FindPathCurvePointNearestSegment minimizes over time (FindLocalMinimum): samples the curve and measures that point against the query's two points with MeasurePointToSegment
 func_0014DBD0	FindPathCurvePointNearestSegment	minimizes MeasurePathCurveDistanceToSegment over the curve's times from a start time (FindLocalMinimum), then samples the curve there and returns the time and its length; ChooseVehicleSideOffset gives it the line between its left and right ends
 func_0014DD00	GetPathCurveSearchStep	returns a tenth of the first time interval (times[1]-times[0]); FindPathCurvePointNearestSegment passes it as the step of its parameter search
-func_0014DD28	ReadPolyline	table slot 0: reads wrap, count, then a time and a 16-byte point per key from the stream into freshly allocated arrays, then calls table slot 9
-func_0014DE08	SamplePolylineAtTime	slot 1 of the path curve table g_polylinePathCurveMethods: interpolates its points (InterpolatePolyline) by its times
-func_0014DE40	SamplePolylineAtLength	slot 2 of the path curve table g_polylinePathCurveMethods: interpolates its points (InterpolatePolyline) by its lengths
+func_0014DD28	ReadPolyline	the read method of PathCurveVt: reads wrap, count, then a time and a 16-byte point per key from the stream into freshly allocated arrays, then calls fillLengths
+func_0014DE08	SamplePolylineAtTime	the sampleAtTime method in g_polylinePathCurveMethods: interpolates its points (InterpolatePolyline) by its times
+func_0014DE40	SamplePolylineAtLength	the sampleAtLength method in g_polylinePathCurveMethods: interpolates its points (InterpolatePolyline) by its lengths
 func_0014DE78	DrawPolylineSegment	transforms the segment's two end points (the last wraps to the first) with TransformByMatrixWithW and draws the line between them with DrawProjectedLine
-func_0014DF68	TransformPolylinePoints	table slot 4: passes the curve's count and points to TransformPointsBetweenFrames
-func_0014DF98	GetPolylineLengthAtTime	table slot 5: finds the segment of a time and linearly blends the arc lengths of its two keys
-func_0014E000	GetPolylineTimeAtLength	table slot 6: finds the segment of an arc length and linearly blends the times of its two keys
-func_0014E068	FillPolylineLengths	table slot 9: fills the arc-length array from the points with MeasurePolylineLength
-func_0014E090	FindPolylineNearestPoint	slot 10 of the path curve table g_polylinePathCurveMethods: finds the nearest segment and fraction (FindNearestPolylineSegment) and returns the time and length there
+func_0014DF68	TransformPolylinePoints	the transformPoints method of PathCurveVt: passes the curve's count and points to TransformPointsBetweenFrames
+func_0014DF98	GetPolylineLengthAtTime	the lengthAtTime method of PathCurveVt: finds the segment of a time and linearly blends the lengths of its two keys
+func_0014E000	GetPolylineTimeAtLength	the timeAtLength method of PathCurveVt: finds the segment of an arc length and linearly blends the times of its two keys
+func_0014E068	FillPolylineLengths	the fillLengths method of PathCurveVt: fills lengths from the points with MeasurePolylineLength
+func_0014E090	FindPolylineNearestPoint	the findNearestPoint method in g_polylinePathCurveMethods: finds the nearest segment and fraction (FindNearestPolylineSegment) and returns the time and length there
 func_0014E170	FindPolylineNearestPointNearTime	findNearestNearTime of g_polylinePathCurveMethods: from the segment at the given time finds the nearest point (WalkToNearestPolylineSegment) and returns its time and length; the point comes before the time in the parameters, the order retail's FindSplineNearestPointNearLength sets the slot's arguments in
-func_0014E2A0	FindPolylineNearestPointNearLength	slot 12 of the path curve table g_polylinePathCurveMethods: as FindPolylineNearestPointNearTime, from the segment at the given length
-func_0014E3D0	ReadSpline	table slot 0 of the kind 1 curve: reads wrap, count, then a time, a point and two tangent vectors per key, calls slot 9 and resets the sample cache
-func_0014E500	ResetSplineSegmentCache	stores -1 in the cached segment index at 0x1C0
+func_0014E2A0	FindPolylineNearestPointNearLength	the findNearestNearLength method in the path curve table g_polylinePathCurveMethods: as FindPolylineNearestPointNearTime, from the segment at the given length
+func_0014E3D0	ReadSpline	first method in the spline curve table g_splinePathCurveMethods: reads wrap, count, then a time, a point and two tangent vectors per key, calls fillLengths and resets the segment cache
+func_0014E500	ResetSplineSegmentCache	stores -1 in sampledSegment, the cached segment index
 func_0014E510	SampleSplineSegment	when a segment is not the cached one, fills 20 samples of it with SampleHermiteSegment and their running lengths with MeasurePolylineLength, then caches its index
-func_0014E5B8	SampleSplineAtTime	original assembly: slot 1 of the spline curve table g_splinePathCurveMethods, the counterpart of SamplePolylineAtTime
-func_0014E6A8	SampleSplineAtLength	slot 2 of the spline curve table g_splinePathCurveMethods: turns the length into a time (slot 6) and samples there through slot 1
-func_0014E710	DrawSplineSegment	original assembly: slot 3 of the spline curve table g_splinePathCurveMethods, the counterpart of DrawPolylineSegment
-func_0014E828	TransformSplinePoints	original assembly: slot 4 of the spline curve table g_splinePathCurveMethods, the counterpart of TransformPolylinePoints
-func_0014E910	GetSplineLengthAtTime	table slot 5 of kind 1: finds the segment of a time, adds the Hermite length of the part (MeasureHermiteSegmentLength) to the length at the segment start
-func_0014E990	GetSplineTimeAtLength	table slot 6 of kind 1: samples the segment of an arc length, locates the length among the 20 sample lengths and blends the segment's key times by the fraction (1/19 steps)
-func_0014EA48	FillSplineLengths	table slot 9 of kind 1: sets the first length to 0 and adds the Hermite length of each segment (MeasureHermiteSegmentLength) to the running total
-func_0014EB10	FindSplineNearestPoint	original assembly: slot 10 of the spline curve table g_splinePathCurveMethods, the counterpart of FindPolylineNearestPoint
-func_0014EC70	FindSplineNearestPointNearTime	slot 11 of the spline curve table g_splinePathCurveMethods: minimizes MeasurePathCurveDistanceToPoint over the curve's times from a start time, samples there through slot 1 and returns the time and its length (slot 5)
-func_0014ED98	FindSplineNearestPointNearLength	slot 12 of the spline curve table g_splinePathCurveMethods: turns the length into a time (slot 6) and calls slot 11 with it
+func_0014E5B8	SampleSplineAtTime	original assembly: the sampleAtTime method in the spline curve table g_splinePathCurveMethods, the counterpart of SamplePolylineAtTime
+func_0014E6A8	SampleSplineAtLength	the sampleAtLength method in the spline curve table g_splinePathCurveMethods: turns the length into a time (timeAtLength) and samples there through sampleAtTime
+func_0014E710	DrawSplineSegment	original assembly: the drawSegment method in the spline curve table g_splinePathCurveMethods, the counterpart of DrawPolylineSegment
+func_0014E828	TransformSplinePoints	original assembly: the transformPoints method in the spline curve table g_splinePathCurveMethods, the counterpart of TransformPolylinePoints
+func_0014E910	GetSplineLengthAtTime	the lengthAtTime method in the spline curve table g_splinePathCurveMethods: finds the segment of a time, adds the Hermite length of the part (MeasureHermiteSegmentLength) to the length at the segment start
+func_0014E990	GetSplineTimeAtLength	the timeAtLength method in the spline curve table g_splinePathCurveMethods: samples the segment of an arc length, locates the length among the 20 sampleLengths and blends the segment's key times by the fraction (1/19 steps)
+func_0014EA48	FillSplineLengths	the fillLengths method in the spline curve table g_splinePathCurveMethods: sets the first length to 0 and adds the Hermite length of each segment (MeasureHermiteSegmentLength) to the running total
+func_0014EB10	FindSplineNearestPoint	original assembly: the findNearestPoint method in g_splinePathCurveMethods, the counterpart of FindPolylineNearestPoint
+func_0014EC70	FindSplineNearestPointNearTime	the findNearestNearTime method in g_splinePathCurveMethods: minimizes MeasurePathCurveDistanceToPoint over the curve's times from a start time, samples there through sampleAtTime and returns the time and its length (lengthAtTime)
+func_0014ED98	FindSplineNearestPointNearLength	the findNearestNearLength method in g_splinePathCurveMethods: turns the length into a time (timeAtLength) and calls findNearestNearTime with it

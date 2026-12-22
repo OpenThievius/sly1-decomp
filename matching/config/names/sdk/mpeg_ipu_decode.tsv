@@ -5,7 +5,7 @@ func_0020E100	DecodeIpuDmvector	decodes one value with the IPU's variable-length
 func_0020E120	ComputeDualPrimeVectors	for a frame picture (mode 3) or a field, turns a vector and a signed difference into two or four derived vectors by half and three halves of the difference, rounded toward zero, plus the vector
 func_0020E2A8	ReadMacroblockAddressIncrement	reads the macroblock address increment with the IPU's table 0, adding 33 for each escape code and skipping the stuffing code, and reports an invalid code
 func_0020E3B8	DecodeAllMacroblocks	decodes every macroblock of a picture (half of them for a field) with DecodeSliceMacroblocks, then adds the residuals, reporting "= Skip to the next picture =" on an error
-func_0020E4C0	ReadSliceStart	finds the next start code, checks it is a slice code (0x101 to 0x1AF), reads the slice's quantizer and address increment and gives the first macroblock's index
+func_0020E4C0	ReadSliceStart	finds the next start code, checks it is a slice code (MPEG_START_SLICE_FIRST to MPEG_START_SLICE_LAST), reads the slice's quantizer and address increment and gives the first macroblock's index
 func_0020E5F0	DecodeSliceMacroblocks	decodes macroblocks up to a count, reading each slice's start and each macroblock's address increment, and returns 1 to 3 when it has to stop
 func_0020E7E0	SetUpSkippedMacroblock	sets up a skipped macroblock's motion fields by the picture structure and reports "skiped macroblock in I picure is not allowed" for an intra picture; the macroblocks it handles are those the address increment passes over
 func_0020E8A0	DecodeMacroblock	reads a macroblock's type, motion type, quantizer and motion vectors by the picture's coding and sends the IPU the command that decodes its blocks (DecodeSliceMacroblocks calls it)
@@ -21,7 +21,7 @@ func_0020F4C8	SkipIpuBits	sends the IPU a command that consumes n bits and refre
 func_0020F5B8	ReadIpuBits	returns the next n bits of the IPU's bit stream and consumes them
 func_0020F708	FindNextStartCode	aligns the IPU's bit stream to a byte and skips to the next start code prefix 0x000001
 func_0020F788	ReadSliceQuantizer	reads a slice's 5-bit quantizer scale and skips the extra slice information bytes
-func_0020F7F0	ParseMpegHeaders	reads start codes and their headers: a sequence header (0x1B3), a group of pictures (0x1B8), a picture (0x100), until the sequence's end (0x1B7)
+func_0020F7F0	ParseMpegHeaders	reads start codes and their headers: a sequence header (MPEG_START_SEQUENCE), a group of pictures (MPEG_START_GROUP), a picture (MPEG_START_PICTURE), until a picture's header is read or the sequence ends (MPEG_START_SEQUENCE_END)
 func_0020F900	ReadPictureHeader	reads a picture header: its temporal reference, coding type, delay and the forward and backward codes of P and B pictures
 func_0020F9C8	ReadExtensionsAndUserData	reads the extensions and user data after a header, dispatching each extension through the table g_mpegExtensionHandlers
 func_0020FAF0	ReadPictureCodingExtension	reads the picture coding extension's four 4-bit vector sizes, the intra DC precision, the picture structure and the flags of the picture's coding, setting the IPU's control register bits
@@ -36,14 +36,14 @@ func_00210160	OutputPictureIfDecoded	when its flag is set, outputs the current p
 func_002101F0	SelectPictureBuffer	chooses and rotates the picture buffers for the current picture, fills the chosen buffer's record from the header's fields and returns whether the references it needs are decoded
 func_002104A8	CheckPictureBufferSize	checks the output buffer is big enough for the picture, reporting "Too small buffer size for %dx%d picture" otherwise
 func_00210548	CopyPictureThroughScratchpad	copies a picture to the output buffer row by row, each through DMA channel 8 into the scratchpad and channel 9 back out, one or two passes by the picture's structure
-func_002107B8	SignalPictureReady	sets the state's mode word to 2, copies the current picture number to the output number and sets the flag at +0x820 that ends the picture loop
+func_002107B8	SignalPictureReady	sets the decoder's phase to MPEG_PHASE_OUTPUT and copies pictureNumber to firstPictureNumber unless it is already in that phase, and sets pictureReady, the flag that ends the picture loop
 func_002107E0	FillPictureOutputInfo	works out an output picture's timestamp and flags from its record and the decoder's running timestamps
 func_00210970	OutputFramePicture	outputs a frame picture: fills its timestamp and flags, checks the buffer size and, when the picture is decoded, copies or converts it to the output and signals it
 func_00210A80	OutputFieldPicturePair	outputs a pair of field pictures in the order the picture structure gives, fills the timestamps and flags, and converts or copies the interleaved fields to the output
 func_00210C38	StartBlockChainToScratchpad	builds a DMA chain of two source tags per block of the current picture in uncached memory and starts channel 9 on it with interrupts disabled
 func_00210D90	StartIpuOutputDma	with interrupts disabled, starts the IPU's output DMA channel 3 towards an address for a number of bytes
 func_00210E00	ConvertSmallPictureColors	converts a small picture's colors: starts the IPU's output DMA, sends the convert command and runs the callback of kind 4, then waits for both to end
-func_00210F18	ContinueColorConversionOutput	the DMA handler of the color conversion's output channel: counts a chunk done, starts the next chunk of 0x3FF quadwords or the rest, and flags an error when the channel is still busy
+func_00210F18	ContinueColorConversionOutput	the DMA handler of the color conversion's output channel: counts a chunk done, starts the next chunk of 0x3FF macroblocks or the rest, and flags an error when the channel is still busy
 func_00211090	ConvertLargePictureColors	converts a large picture's colors in chunks: installs ContinueColorConversionOutput on channel 3, starts the first chunk, runs the callback of kind 4 and waits for the chunks, reporting "CSC handler error" on failure
 func_00211240	ContinueColorConversionInput	the DMA handler of the color conversion's input channel: starts the next chunk of up to 0xFFFF quadwords to the IPU and ends with 1 when none is left
 func_00211348	ConvertPictureColors	converts a decoded picture's colors with the IPU by DMA, through interrupt handlers for large pictures

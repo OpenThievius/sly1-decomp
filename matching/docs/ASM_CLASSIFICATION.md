@@ -241,7 +241,7 @@ s32 func_001FAA00(void)
     s32 n, j;
     PrintToOutputHook(D_0024EC30, t.n0 - 1, t.n0, t.n0 + t.n1 - 1, t.n0 + t.n1,
                       t.n0 + t.n1 + t.n2 - 1);              // t is D_00277FE0's record
-    SetWired(0);                                            // mtc0 $zero, $6; sync.p
+    SetTlbWired(0);                                         // mtc0 $zero, $6; sync.p
     i = 0;
     n = t.n0;
     if (n > 0x30) { PrintToOutputHook(D_0024EC68); TerminateProgram(1); }
@@ -250,7 +250,7 @@ s32 func_001FAA00(void)
     if (n > 0x30) { PrintToOutputHook(D_0024EC80); TerminateProgram(1); }
     for (e = t.t1; i < n; i++, e++) func_001FA9B0(i, e->mask, e->hi, e->lo0, e->lo1);
     t.wired = i;
-    SetWired(i);
+    SetTlbWired(i);
     if (t.n2 > 0) {
         n = i + t.n2;
         if (n > 0x30) { PrintToOutputHook(D_0024EC98); TerminateProgram(1); }
