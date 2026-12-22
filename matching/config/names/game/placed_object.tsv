@@ -33,7 +33,7 @@ func_001249A8	PostLoadPlacedObject	slot 15 of class 0x02: prepares the record at
 func_00124A48	StartPlacedObject	slot 16 of class 0x02: runs StartObject, starts the attachments and effects, resolves the id keys at +0x2C4 and runs slot 16 of each key object and each child
 func_00124CC0	StartAnimationFromContext	reads the context at +0x2A0, picks a start time by its mode (the value, the value clamped to 0..1 times the node's length, or one computed with FindNearestAnimationPathTime) and starts CreateAnimationPlayer on the found node
 func_00124DF8	ResolveObjectLinks	walks count ObjectLink entries, finds each object by id with FindFirstObjectById, stores it at self + offset unless flag 8, and calls StartAndDetachObject / AddObjectListener by flags 4 and 0x10
-func_00124EE8	UpdateObjectTree	calls the object's slot 17 (UpdatePlacedObject) and, while it is attached, recurses into each child whose class flags have bit 0, under a list frame; UpdateWorldDeltaLists and UpdateWorldStepLists call it
+func_00124EE8	UpdateObjectTree	calls the object's slot 17 (UpdatePlacedObject) and, while it is attached, recurses into each child whose class flags have bit 0, under a list frame; UpdateWorldGameTime and UpdateWorldStepClock call it
 func_00124FC0	UpdatePlacedObject	slot 17 of class 0x02: advances the attachment block and the records by the frame time, calls each attached entry's update and fires event 1
 func_001250C8	ClearObjectRecordValues	sets the word at +8 to -1 in each 0x28-byte record of the object's block at +0x22C
 func_00125108	RecomputePlacedObjectFrame	slot 18 of class 0x02: calls slot 19 when it is set; the position, rotation and velocity setters call slot 18 after storing

@@ -26,7 +26,7 @@ struct ModelPart;
 struct ModelStrip;
 struct StripOutputs;
 
-// The 0x1C bytes the load method reads from the stream (ReadBufferedStreamBytes(stream, 0x1C,
+// The 0x1C bytes the load method reads from the stream (ReadStreamBytes(stream, 0x1C,
 // block)). The words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
 struct AnimatorParams {
     s16 recordKey;          // the record's key (LoadAnimatorBase)

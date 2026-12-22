@@ -184,7 +184,7 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, Gi
 // in the level's image data and works out its size in quadwords (four bytes a color).
 void ReadImageRecordB(BufferedStream* stream, PaletteRecord* record)
 {
-    ReadBufferedStreamBytes(stream, PALETTE_RECORD_STREAM_SIZE, record);
+    ReadStreamBytes(stream, PALETTE_RECORD_STREAM_SIZE, record);
     record->data = g_levelImageData + record->dataOffset;
     record->blockCount = (u32)((record->colorCount << 2) + 15) >> 4;
 }
@@ -193,7 +193,7 @@ void ReadImageRecordB(BufferedStream* stream, PaletteRecord* record)
 // the resident palettes' count and the others' count.
 void LoadImageRecordsB(BufferedStream* stream)
 {
-    s32 count = ReadBufferedU16(stream);
+    s32 count = ReadStreamU16(stream);
     g_imageRecordCountB = count;
     g_imageRecordsB = (PaletteRecord*)AllocateZeroedFrontMemory(count * sizeof(PaletteRecord));
     g_imageSlotsB = 0;
@@ -212,7 +212,7 @@ void LoadImageRecordsB(BufferedStream* stream)
 // turns its data offset into an address in the level's image data.
 void ReadImageRecordA(BufferedStream* stream, ImageRecord* record)
 {
-    ReadBufferedStreamBytes(stream, IMAGE_RECORD_STREAM_SIZE, record);
+    ReadStreamBytes(stream, IMAGE_RECORD_STREAM_SIZE, record);
     u8* imageData = g_levelImageData;
     record->blockCount = (record->bytes + 0xF) >> 4;
     record->data = imageData + record->dataOffset;
@@ -222,7 +222,7 @@ void ReadImageRecordA(BufferedStream* stream, ImageRecord* record)
 // LoadImageRecordsB does: the larger of the resident images' count and the others' count.
 void LoadImageRecordsA(BufferedStream* stream)
 {
-    s32 count = ReadBufferedU16(stream);
+    s32 count = ReadStreamU16(stream);
     g_imageRecordCountA = count;
     g_imageRecordsA = (ImageRecord*)AllocateZeroedFrontMemory(count * sizeof(ImageRecord));
     g_imageSlotsA = 0;
@@ -241,7 +241,7 @@ void LoadImageRecordsA(BufferedStream* stream)
 // sets the default font to font id 0.
 void LoadFonts(BufferedStream* self)
 {
-    g_fontCount = ReadBufferedU16(self);
+    g_fontCount = ReadStreamU16(self);
     g_fontRecords = new Font[g_fontCount];
     for (s32 i = 0; i < g_fontCount; i++) {
         LoadFont(&g_fontRecords[i], self);
@@ -255,18 +255,18 @@ void LoadFonts(BufferedStream* self)
 // TEXTURE_CELL_NONE for none), stored as arrays of record pointers.
 void ReadTextureTable(BufferedStream* stream, TextureTable* table)
 {
-    ReadBufferedStreamBytes(stream, TEXTURE_TABLE_STREAM_SIZE, table);
+    ReadStreamBytes(stream, TEXTURE_TABLE_STREAM_SIZE, table);
     if (table->entryCount != 0) {
         table->entries = (ImageRecord**)AllocateFrontMemory(table->entryCount * sizeof(void*));
         for (s32 i = 0; i < table->entryCount; i++) {
-            s32 index = ReadBufferedU16(stream);
+            s32 index = ReadStreamU16(stream);
             table->entries[i] = &g_imageRecordsA[index];
         }
     }
     if (table->cellCount != 0) {
         table->cells = (PaletteRecord**)AllocateFrontMemory(table->cellCount * sizeof(void*));
         for (s32 i = 0; i < table->cellCount; i++) {
-            const s32 index = ReadBufferedU16(stream);
+            const s32 index = ReadStreamU16(stream);
             if (index == TEXTURE_CELL_NONE) {
                 table->cells[i] = NULL;
             } else {
@@ -289,15 +289,15 @@ void LoadScreenResources(BufferedStream* stream)
 
     LoadImageRecordsB(stream);
     LoadImageRecordsA(stream);
-    g_animRecordCount = ReadBufferedU16(stream);
+    g_animRecordCount = ReadStreamU16(stream);
     g_animRecords = (AnimRecord*)AllocateZeroedFrontMemory(g_animRecordCount * sizeof(AnimRecord));
-    g_cursorAnimatorCount = ReadBufferedU16(stream);
+    g_cursorAnimatorCount = ReadStreamU16(stream);
     g_cursorAnimators = (CursorAnimator**)AllocateZeroedFrontMemory(g_cursorAnimatorCount * sizeof(CursorAnimator*));
     CursorAnimator** nextAnimator = g_cursorAnimators;
     for (s32 i = 0; i < g_animRecordCount; i++) {
         // The record, its animator (if it has one) and its texture tables.
         record = &g_animRecords[i];
-        ReadBufferedStreamBytes(stream, ANIM_RECORD_STREAM_SIZE, record);
+        ReadStreamBytes(stream, ANIM_RECORD_STREAM_SIZE, record);
         record->owner = ReadAnimator(stream);
         if (record->owner) {
             record->owner->cursor.record = record;
@@ -959,7 +959,7 @@ const CursorAnimatorMethods* GetAnimatorMethods(s32 type)
 // which loads itself (its load method) from the parameters that follow. Null for none.
 CursorAnimator* ReadAnimator(BufferedStream* stream)
 {
-    s32 type = ReadBufferedU16(stream);
+    s32 type = ReadStreamU16(stream);
     CursorAnimator* result = NULL;
     if (type != ANIMATOR_NONE) {
         CursorAnimator* animator = (CursorAnimator*)AllocateZeroedFrontMemory(GetAnimatorSize(type));
@@ -967,7 +967,7 @@ CursorAnimator* ReadAnimator(BufferedStream* stream)
         animator->type = type;
         animator->methods = methods;
         AnimatorParams params;
-        ReadBufferedStreamBytes(stream, ANIMATOR_PARAMS_STREAM_SIZE, &params);
+        ReadStreamBytes(stream, ANIMATOR_PARAMS_STREAM_SIZE, &params);
         animator->methods->load(animator, &params);
         result = animator;
     }

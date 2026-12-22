@@ -296,7 +296,7 @@ extern const ClassHead* const g_classDescriptorTable[] = {
     &g_objectPoolClass.head,
     &g_oscillatorClass.head,
     &g_coloredTriangleSetClass.head,
-    &g_entryQueueClass.head,
+    &g_playerCommandQueueClass.head,
     &g_mzRubyTimelineClass.head,
     &g_screenFlashClass.head,
     &g_animationPlayerMethods,

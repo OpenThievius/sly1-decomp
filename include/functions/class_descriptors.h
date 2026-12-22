@@ -174,7 +174,7 @@ extern const BaseObjectDescriptor g_climbableClass;
 extern const ColliderDescriptor g_teleportVolumeClass;
 extern const PlacedObjectDescriptor g_chainLinkClass;
 extern const ColliderDescriptor g_explosiveClass;
-extern const BaseObjectDescriptor g_entryQueueClass;
+extern const BaseObjectDescriptor g_playerCommandQueueClass;
 extern const CharacterDescriptor g_playerClass;
 extern const BaseObjectDescriptor g_leapTargetPointClass;
 extern const ColliderDescriptor g_explosiveHatClass;

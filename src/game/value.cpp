@@ -372,7 +372,7 @@ ScriptValue ConvertScriptValueToFloat(const ScriptValue* value)
 // or the cells of a nested list.
 ScriptCell* ReadScriptList(BufferedStream* stream)
 {
-    s32 tagByte = ReadBufferedU8(stream);
+    s32 tagByte = ReadStreamU8(stream);
     if (tagByte == SCRIPT_STREAM_END) {
         return NULL;
     }
@@ -381,11 +381,11 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
     cell->value.tag = tagByte & SCRIPT_STREAM_TAG_MASK;
     // A stream with extras has five more fields in each cell.
     if (g_scriptStreamHasDebugInfo) {
-        ReadBufferedU16(stream);
-        ReadBufferedU16(stream);
-        ReadBufferedU16(stream);
-        ReadBufferedU16(stream);
-        ReadBufferedU16(stream);
+        ReadStreamU16(stream);
+        ReadStreamU16(stream);
+        ReadStreamU16(stream);
+        ReadStreamU16(stream);
+        ReadStreamU16(stream);
     }
     // The payload kinds unset the tag before they set the value, which has no payload to release
     // yet.
@@ -393,28 +393,28 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
     case SCRIPT_TAG_EMPTY_LIST ... SCRIPT_TAG_INT - 1:
         break;
     case SCRIPT_TAG_INT:
-        SetScriptValueInt(&cell->value, ReadBufferedS32(stream));
+        SetScriptValueInt(&cell->value, ReadStreamS32(stream));
         break;
     case SCRIPT_TAG_FLOAT:
-        SetScriptValueFloat(&cell->value, ReadBufferedFloat(stream));
+        SetScriptValueFloat(&cell->value, ReadStreamFloat(stream));
         break;
     case SCRIPT_TAG_BOOL:
-        SetScriptValueBool(&cell->value, ReadBufferedU32(stream));
+        SetScriptValueBool(&cell->value, ReadStreamU32(stream));
         break;
     case SCRIPT_TAG_OBJECT:
-        SetScriptValueObject(&cell->value, (void*)ReadBufferedU32(stream));
+        SetScriptValueObject(&cell->value, (void*)ReadStreamU32(stream));
         break;
     case SCRIPT_TAG_SYMBOL:
-        SetScriptValueSymbol(&cell->value, ReadBufferedU32(stream));
+        SetScriptValueSymbol(&cell->value, ReadStreamU32(stream));
         break;
     case SCRIPT_TAG_BUILTIN:
-        SetScriptValueBuiltin(&cell->value, ReadBufferedU32(stream));
+        SetScriptValueBuiltin(&cell->value, ReadStreamU32(stream));
         break;
     case SCRIPT_TAG_VECTOR: {
         Vec4* vector = AcquireVectorPayload();
         f32* components = &vector->x;
         for (s32 i = 0; i < 3; i++) {
-            components[i] = ReadBufferedFloat(stream);
+            components[i] = ReadStreamFloat(stream);
         }
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueVector(&cell->value, vector);
@@ -424,7 +424,7 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
         Mat4A* matrix = AcquireMatrixPayload();
         f32* elements = matrix->m[0];
         for (s32 i = 0; i < 16; i++) {
-            elements[i] = ReadBufferedFloat(stream);
+            elements[i] = ReadStreamFloat(stream);
         }
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueMatrix(&cell->value, matrix);
@@ -433,7 +433,7 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
     case SCRIPT_TAG_QUADRATIC: {
         PaddedQuadratic* quadratic = AcquireQuadraticPayload();
         for (s32 i = 0; i < 3; i++) {
-            quadratic->c[i] = ReadBufferedFloat(stream);
+            quadratic->c[i] = ReadStreamFloat(stream);
         }
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueQuadratic(&cell->value, quadratic);
@@ -441,17 +441,17 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
         ScriptFloatPair* pair = AcquirePairPayload();
-        pair->v[0] = ReadBufferedFloat(stream);
-        pair->v[1] = ReadBufferedFloat(stream);
+        pair->v[0] = ReadStreamFloat(stream);
+        pair->v[1] = ReadStreamFloat(stream);
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValuePair(&cell->value, pair);
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
         ScriptFloatTriple* triple = AcquireTriplePayload();
-        triple->v[0] = ReadBufferedFloat(stream);
-        triple->v[1] = ReadBufferedFloat(stream);
-        triple->v[2] = ReadBufferedFloat(stream);
+        triple->v[0] = ReadStreamFloat(stream);
+        triple->v[1] = ReadStreamFloat(stream);
+        triple->v[2] = ReadStreamFloat(stream);
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueTriple(&cell->value, triple);
         break;

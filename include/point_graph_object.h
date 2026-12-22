@@ -18,7 +18,7 @@ struct GraphPoint;
 // them (MeasurePointGraphEdges), the cost SearchPointGraph adds for crossing it.
 struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
 
-// A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there. LoadPointGraph
+// A point (32 bytes): its position (ReadStreamVector3) and the links that meet there. LoadPointGraph
 // leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
 struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; };
 

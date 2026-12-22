@@ -103,7 +103,7 @@ struct Pickup : PlacedObject {
     f32 spinAngle;          // an angle about spinAxis, eased to 0 while orbiting (MovePickup)
     Vec4 spinAxis;          // its axis: the turn still to make toward facing the charm anchor as the orbit starts (SetPickupState)
     s32 orbitSettled;       // set once an orbiting charm has come to rest beside Sly (MovePickup)
-    PickupLink link;        // the link in the world's pickup list (World::pickupList), which CopyPickup keeps
+    PickupLink link;        // the link in the world's pickup list (World::pickups), which CopyPickup keeps
     s32 collectedFlagIndex; // its flag-table bit (InitPickup takes it), set when an extra life is collected
     BaseObject* collectListener; // told when it is collected, through its class's receiveMessage
     BaseObject* countListener; // told the whole units countAccum counts while pulled (UpdatePickup), through its class's receiveMessage

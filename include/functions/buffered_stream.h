@@ -15,37 +15,37 @@ struct Mat4A;
 struct MeshTree;
 struct PlaneNode;
 
-s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size);
+s32 OpenBufferedSectorStream(BufferedStream* self, s32 sector, s32 size);
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
-s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair);
+s32 OpenBufferedStreamForKey(BufferedStream* self, KeyId* key);
 void CloseBufferedStream(BufferedStream* self);
-s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n);
+s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 count);
 void RefillBufferedStreamFromSectors(BufferedStream* self);
 void RefillBufferedStreamFromFile(BufferedStream* self);
 void RefillBufferedStream(BufferedStream* self);
-void UnpackBufferedStream(BufferedStream* stream);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out);
-void AlignBufferedStreamPosition(BufferedStream* self, s32 alignment);
-s32 ReadBufferedU8(BufferedStream* self);
-s32 ReadBufferedU16(BufferedStream* self);
-u32 ReadBufferedU32(BufferedStream* self);
-s32 ReadBufferedS8(BufferedStream* self);
-s32 ReadBufferedS16(BufferedStream* self);
-s32 ReadBufferedS32(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* self);
-void ReadBufferedVector3(BufferedStream* self, void* out);
-void ReadBufferedVector4(BufferedStream* self, void* out);
-void ReadBufferedRotation3(BufferedStream* self, Mat3* out);
-void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out);
-void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh);
+void UnpackBufferedStream(BufferedStream* self);
+void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out);
+void AlignStreamPosition(BufferedStream* self, s32 alignment);
+s32 ReadStreamU8(BufferedStream* self);
+s32 ReadStreamU16(BufferedStream* self);
+u32 ReadStreamU32(BufferedStream* self);
+s32 ReadStreamS8(BufferedStream* self);
+s32 ReadStreamS16(BufferedStream* self);
+s32 ReadStreamS32(BufferedStream* self);
+f32 ReadStreamFloat(BufferedStream* self);
+void ReadStreamVector3(BufferedStream* self, void* out);
+void ReadStreamVector4(BufferedStream* self, void* out);
+void ReadStreamRotation(BufferedStream* self, Mat3* out);
+void ReadStreamMatrix4(BufferedStream* self, Mat4A* out);
+void ReadCollisionMesh(BufferedStream* self, CollisionMesh* mesh);
 void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out);
-void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out);
-void ReadBufferedString(BufferedStream* self, u8** out);
-void SkipBufferedBlock(BufferedStream* self);
+void ReadPlaneTree(BufferedStream* self, s32* count, PlaneNode** out);
+void ReadStreamString(BufferedStream* self, u8** out);
+void SkipStreamString(BufferedStream* self);
 void ReadOptionalKeyRecord(BufferedStream* self, KeyRecord** out);
 
 #ifdef VERSION_EU
-void ReadBufferedWideString(BufferedStream* self, void** out);
+void ReadStreamWideString(BufferedStream* self, void** out);
 #endif
 
 #endif

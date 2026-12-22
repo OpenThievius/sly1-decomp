@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vector copies, the triangle animator's cursor over a strip's triangles, the mapping of
-// Shift-JIS text to the font's character codes, the object kept at the camera, the free-list slot
-// pools, and the state graph with its walkers, which move an object along the graph's edges by
-// their animations toward a target state and tell the script of each change.
+// The state graphs and their walkers (state_walker.h), and before them the triangle animator, the
+// conversion of text to Shift-JIS, the sky dome and the pools of fixed-size slots.
 #include "common.h"
 #include "transform_object.h"
 #include "shapes.h"
@@ -44,22 +42,24 @@
 #include "functions/memory_move.h"
 #include "functions/memory_set.h"
 
-// A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
-struct SjisCharEntry { u16 code; u16 id; };
+// A Shift-JIS code and the ASCII character it stands for.
+struct ShiftJisCharacter { u16 code; u16 ascii; };
 
 // StripPoint::flags: no triangle of the strip ends at this point.
 #define STRIP_POINT_FLAG_NO_TRIANGLE 0x8000
 
 // StateEdge::flags.
-#define STATE_EDGE_FLAG_TWO_WAY 0x1   // can be walked from b to a too (its animation backwards)
-#define STATE_EDGE_FLAG_CUT_SHORT 0x2 // a new target ends it at once (SetStateWalkerTarget)
+#define STATE_EDGE_FLAG_TWO_WAY 0x1     // can be walked from its end to its start too, its animation backwards
+#define STATE_EDGE_FLAG_CUT_SHORT 0x2   // a new target ends it at once (SetStateWalkerTarget)
 
-// The file's globals.
-s32 g_stripOrderEven[] = { 0, 1, 2, 0 };
-s32 g_stripNextEven[] = { 2, 0, 1, 0 };
-s32 g_stripOrderOdd[] = { 0, 2, 1, 0 };
-s32 g_stripNextOdd[] = { 1, 0, 2, 0 };
-SjisCharEntry g_sjisCharTable[] = {
+// The corners of a strip's triangle in winding order, and for each of its edges the corner across
+// from it, for the even and the odd triangles of the strip.
+s32 g_stripCornersEven[] = { 0, 1, 2, 0 };
+s32 g_stripOppositeCornerEven[] = { 2, 0, 1, 0 };
+s32 g_stripCornersOdd[] = { 0, 2, 1, 0 };
+s32 g_stripOppositeCornerOdd[] = { 1, 0, 2, 0 };
+// The punctuation, in ASCII order, and the first digit, capital and small letter.
+ShiftJisCharacter g_shiftJisPunctuation[] = {
     { 0x8140, 0x0020 }, { 0x8149, 0x0021 }, { 0x8168, 0x0022 }, { 0x8194, 0x0023 },
     { 0x8190, 0x0024 }, { 0x8193, 0x0025 }, { 0x8195, 0x0026 }, { 0x8166, 0x0027 },
     { 0x8169, 0x0028 }, { 0x816A, 0x0029 }, { 0x8196, 0x002A }, { 0x817B, 0x002B },
@@ -70,7 +70,7 @@ SjisCharEntry g_sjisCharTable[] = {
     { 0x8165, 0x0060 }, { 0x816F, 0x007B }, { 0x8162, 0x007C }, { 0x8170, 0x007D },
     { 0x8150, 0x007E }, { 0x0000, 0x0000 }
 };
-SjisCharEntry g_sjisCharRanges[] = {
+ShiftJisCharacter g_shiftJisRanges[] = {
     { 0x824F, 0x0030 }, { 0x8260, 0x0041 }, { 0x8281, 0x0061 }, { 0x0000, 0x0000 }
 };
 
@@ -96,9 +96,10 @@ static inline void DropFirst(T* window)
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
-// The triangle animator's followObject method (g_triangleAnimatorMethods): where the segment
-// between the objects at LinkRecord::second and followed crosses the strip, the strip's coordinates
-// there, offset, clamped and eased into the cursor.
+// The triangle animator's followObject method: moves the cursor to the strip's texture coordinates
+// where the segment between the link record's two objects (second and followed) crosses the strip,
+// flipped, offset and clamped.
+// Bug: with no triangle crossed the coordinates are never set.
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
     if (!self->cursor.record || drawn->fn != DrawModelPart) {
@@ -122,14 +123,14 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     CopyVec2(&uv[1], (Point2*)&self->coords[0]);
     CopyVec2(&uv[2], (Point2*)&self->coords[1]);
     for (s32 i = 2; i < self->count; i++) {
-        s32* order;
-        s32* next;
+        s32* corners;
+        s32* opposite;
         if (i & 1) {
-            order = g_stripOrderOdd;
-            next = g_stripNextOdd;
+            corners = g_stripCornersOdd;
+            opposite = g_stripOppositeCornerOdd;
         } else {
-            order = g_stripOrderEven;
-            next = g_stripNextEven;
+            corners = g_stripCornersEven;
+            opposite = g_stripOppositeCornerEven;
         }
         DropFirst(tri);
         DropFirst(uv);
@@ -144,7 +145,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
         Vec4 crossing;
         s32 j;
         for (j = 0; j < 3; j++) {
-            Vu0::Q(edge[j]) = Vu0::Sub(Vu0::Q(tri[order[(j + 1) % 3]]), Vu0::Q(tri[order[j]]));
+            Vu0::Q(edge[j]) = Vu0::Sub(Vu0::Q(tri[corners[(j + 1) % 3]]), Vu0::Q(tri[corners[j]]));
         }
         Vu0::Vec e0 = Vu0::Vec::Of(edge[0]);
         Vu0::Vec e2 = Vu0::Vec::Of(edge[2]);
@@ -167,22 +168,24 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
         // Where the segment crosses the plane, and that point's strip coordinates from its
         // distances to the edges; it is inside when it is behind all three.
         f32 fraction = dEnd / (dEnd - dStart);
-        Vu0::Q(crossing) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(1.0f - fraction)), Vu0::MulX(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(fraction))).q;
+        Vu0::Q(crossing) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(1.0f - fraction)),
+                                    Vu0::MulX(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(fraction))).q;
         f32 sumU = 0.0f;
         f32 sumV = 0.0f;
         for (j = 0; j < 3; j++) {
             Vec4 edgeNormal;
             Vu0::Vec e = Vu0::Cross(Vu0::Vec::Of(edge[j]), Vu0::Vec::Of(normal));
             Vu0::Q(edgeNormal) = Vu0::DivX(e, Vu0::Length(e)).q;
-            f32 dEdge = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[order[j]])));
+            f32 dEdge = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[corners[j]])));
             f32 dCrossing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
             if (dCrossing > 0.0f) {
                 break;
             }
             // The share of the opposite corner: the crossing's distance to this edge over the corner's.
-            f32 weight = dCrossing / (Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[next[j]]))) - dEdge);
-            sumU += weight * uv[next[j]].x;
-            sumV += weight * uv[next[j]].y;
+            f32 weight = dCrossing / (Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal),
+                                                            Vu0::Vec::Of(tri[opposite[j]]))) - dEdge);
+            sumU += weight * uv[opposite[j]].x;
+            sumV += weight * uv[opposite[j]].y;
         }
         if (j >= 3) {
             hitU = sumU;
@@ -190,7 +193,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
             break;
         }
     }
-    // Ease the cursor toward the coordinates, flipped, offset and clamped.
+    // Bug: the eased values are dropped, so the cursor jumps to its new place.
     RampProfileHead ramp = { 1.0f, 0.1f, 0.1f };
     f32 flippedU = 1.0f - hitU;
     f32 flippedV = 1.0f - hitV;
@@ -203,13 +206,11 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
 
 extern const char g_unusedKanjiTag[] = ".Kanji.";
 
-// Maps an ASCII character (0x20 to 0x7E) to its 16-bit code in the font's character table:
-// digits, upper case and lower case letters by a range base, punctuation by a table lookup; any
-// other character gives 0.
-u16 MapCharToCode(u8 ch)
+// The Shift-JIS code of a printable ASCII character; 0 for any other.
+u16 MapAsciiToShiftJis(u8 ch)
 {
     // For punctuation, 1 + the digits and letters that come before its run in ASCII (so
-    // ch - 0x20 - (punctuationSkip - 1) is its index in g_sjisCharTable); 0 for a range.
+    // ch - 0x20 - (punctuationSkip - 1) is its index in g_shiftJisPunctuation); 0 for a range.
     s32 punctuationSkip = 0;
     s32 rangeIndex;
     if (ch >= ' ' && ch < '0') {
@@ -232,22 +233,21 @@ u16 MapCharToCode(u8 ch)
     // Punctuation from the table, digits and letters from their range's first code.
     u16 code;
     if (punctuationSkip != 0) {
-        SjisCharEntry* entry = &g_sjisCharTable[ch - (punctuationSkip + 0x1F)];
+        ShiftJisCharacter* entry = &g_shiftJisPunctuation[ch - (punctuationSkip + 0x1F)];
         code = entry->code;
     } else {
-        code = g_sjisCharRanges[rangeIndex].code + ch - g_sjisCharRanges[rangeIndex].id;
+        code = g_shiftJisRanges[rangeIndex].code + ch - g_shiftJisRanges[rangeIndex].ascii;
     }
     return code;
 }
 
-// Converts a string to 16-bit character codes (MapCharToCode) with the two bytes of each code
-// swapped, and a 0 at the end.
-void ConvertStringToCharCodes(const char* src, u16* dst)
+// Converts a string to Shift-JIS, each code's high byte first, with a 0 at the end.
+void ConvertStringToShiftJis(const char* src, u16* dst)
 {
     s32 length = GetStringLength(src);
     s32 i;
     for (i = 0; i < length; i++) {
-        u32 code = MapCharToCode(src[i]);
+        u32 code = MapAsciiToShiftJis(src[i]);
         u32 lo = (code & 0xFF) << 8;
         u32 hi = (code >> 8) & 0xFF;
         dst[i] = (u16)(hi | lo);
@@ -255,16 +255,15 @@ void ConvertStringToCharCodes(const char* src, u16* dst)
     dst[i] = 0;
 }
 
-// Starts the placed object and sets the two-bit field at flag bits 40-41 to 1.
+// Starts the sky dome with its group always on, wherever the camera is.
 void StartSkyDome(SkyDome* self)
 {
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
-// Updates the object, then moves it to the camera's position, keeping its own height unless it
-// follows the camera's.
-void MoveObjectToCamera(SkyDome* self, f32 dt)
+// Keeps the sky dome around the camera, at its own height unless it follows the camera's.
+void UpdateSkyDome(SkyDome* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     Vec4 position = g_camera->position;
@@ -274,8 +273,7 @@ void MoveObjectToCamera(SkyDome* self, f32 dt)
     self->descriptor()->setPosition(self, &position);
 }
 
-// Links count slots of slotSize bytes from the pool's base into a singly linked free list (each
-// slot's first word points to the next, the last to 0).
+// Links count slots of slotSize bytes from the pool's base into its free list.
 void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
 {
     FreeSlot* slot = (FreeSlot*)pool->base;
@@ -297,12 +295,13 @@ void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
     BuildFreeList(pool, stride, count);
 }
 
-// Allocates size*count bytes (plus 0x30 of slack) and builds a free list of count slots, with
-// the first slot aligned to 0x40.
+#define ALIGNED_POOL_ALIGNMENT 64           // a cache line; front memory comes aligned to 16
+
+// Allocates a pool whose first slot starts on a cache line, for records of a multiple of that size.
 void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
-    s32 addr = (s32)AllocateFrontMemory(size * count + 0x30);
-    pool->base = (u8*)((addr + 0x3F) & ~0x3F);
+    s32 block = (s32)AllocateFrontMemory(size * count + ALIGNED_POOL_ALIGNMENT - 16);
+    pool->base = (u8*)((block + ALIGNED_POOL_ALIGNMENT - 1) & -ALIGNED_POOL_ALIGNMENT);
     BuildFreeList(pool, size, count);
 }
 
@@ -316,7 +315,7 @@ void* PopFreeSlot(FreeListPool* pool)
     return slot;
 }
 
-// PopFreeSlot on the pool.
+// Takes a slot from the pool, or gives back 0 when it is empty.
 void* TakePoolSlot(FreeListPool* pool)
 {
     return PopFreeSlot(pool);
@@ -339,48 +338,47 @@ void PushFreeSlot(FreeListPool* pool, void* slot)
     }
 }
 
-// Reads a state graph from a stream: its states (a key and a next target each, targets resolved to
-// indexes), its edges (animation flag, the two states, flags and a weight), its property records,
-// and the animation object of each edge that has one (created, loaded and started).
+// Reads a state graph: its states, its edges, its property records and the animation object of each
+// edge that has one.
 void LoadStateGraph(StateGraph* self, BufferedStream* stream)
 {
     s32 j;
     SetListLinkOffset(&self->walkers, offsetof(StateWalker, next));
     // The states, then their next targets turned from keys into indexes.
-    self->stateCount = ReadBufferedU8(stream);
-    self->states = (StateEntry*)AllocateFrontMemory(self->stateCount * sizeof(StateEntry));
+    self->stateCount = ReadStreamU8(stream);
+    self->states = (GraphState*)AllocateFrontMemory(self->stateCount * sizeof(GraphState));
     for (s32 i = 0; i < self->stateCount; i++) {
-        StateEntry* state = &self->states[i];
-        state->key = ReadBufferedS16(stream);
-        state->nextTarget = ReadBufferedS16(stream);
+        GraphState* state = &self->states[i];
+        state->key = ReadStreamS16(stream);
+        state->nextTarget = ReadStreamS16(stream);
     }
     for (s32 i = 0; i < self->stateCount; i++) {
-        StateEntry* state = &self->states[i];
+        GraphState* state = &self->states[i];
         if (state->nextTarget != STATE_WALKER_KEY_NONE) {
-            state->nextTarget = FindStateEntryIndexOrZero(self, state->nextTarget);
+            state->nextTarget = FindGraphStateIndexOrZero(self, state->nextTarget);
         }
     }
     // The edges; anim holds only whether the edge has an animation until the objects are read.
-    self->edgeCount = ReadBufferedU8(stream);
+    self->edgeCount = ReadStreamU8(stream);
     self->edges = (StateEdge*)AllocateFrontMemory(self->edgeCount * sizeof(StateEdge));
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];
-        edge->anim = (Animation*)ReadBufferedS8(stream);
-        edge->from = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
-        edge->to = FindStateEntryIndexOrZero(self, ReadBufferedS16(stream));
-        edge->flags = ReadBufferedS32(stream);
-        edge->weight = ReadBufferedFloat(stream);
+        edge->anim = (Animation*)ReadStreamS8(stream);
+        edge->from = FindGraphStateIndexOrZero(self, ReadStreamS16(stream));
+        edge->to = FindGraphStateIndexOrZero(self, ReadStreamS16(stream));
+        edge->flags = ReadStreamS32(stream);
+        edge->weight = ReadStreamFloat(stream);
     }
     ReadPropertyRecords(self, stream);
-    ReadBufferedS16(stream);
+    ReadStreamS16(stream);
     // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];
         if (edge->anim) {
-            s32 kind = ReadBufferedS16(stream);
-            s32 recordArg1 = ReadBufferedS16(stream);
-            s32 recordArg2 = ReadBufferedS16(stream);
-            BaseObject* anim = CreateTypedRecord(kind, self->world, self->parent, recordArg1, recordArg2);
+            s32 classId = ReadStreamS16(stream);
+            s32 id = ReadStreamS16(stream);
+            s32 scriptEntry = ReadStreamS16(stream);
+            BaseObject* anim = CreateTypedRecord(classId, self->world, self->parent, id, scriptEntry);
             edge->anim = (Animation*)anim;
             anim->desc->load(anim, stream);
             StartAndDetachObject(anim);
@@ -388,18 +386,17 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     }
 }
 
-// Starts the object and, if the graph is armed, queues SpawnInitialStateWalker for it.
+// Starts the graph and, if it makes its first walker itself, queues that.
 void StartStateGraph(StateGraph* self)
 {
     StartObject(self);
-    if (self->armed != 0) {
-        AppendQueuedCall(self->world, (void*)SpawnInitialStateWalker, self, 0, 0);
+    if (self->createsWalker != 0) {
+        AppendQueuedCall(self->world, (void*)CreateInitialStateWalker, self, 0, 0);
     }
 }
 
-// Finds the object of the first edge that has an animation (by that animation's subjectId, lookup mode
-// 4) and creates the graph's first walker for it.
-void SpawnInitialStateWalker(StateGraph* self)
+// Creates the graph's first walker, for the object the graph's first animation is about.
+void CreateInitialStateWalker(StateGraph* self)
 {
     Animation* anim = NULL;
     for (s32 i = 0; i < self->edgeCount && !anim; i++) {
@@ -414,35 +411,33 @@ void SpawnInitialStateWalker(StateGraph* self)
     CreateStateWalker(self, object, STATE_WALKER_KEY_NONE, 0);
 }
 
-// Creates a walker on a state graph for an object, takes it from the world's pool and lists it,
-// optionally places it at the state with key startKey (notifying the change), picks its first edge
-// (StartNextStateWalkerEdge) and triggers SCRIPT_EVENT_WALKER_CREATED with the walker.
-StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playFlags)
+// Creates a walker on a state graph for an object, in the state with key startKey
+// (STATE_WALKER_KEY_NONE for none), and starts its first edge.
+StateWalker* CreateStateWalker(StateGraph* self, BaseObject* object, s32 startKey, s32 playFlags)
 {
-    StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
-    walker->object = (BaseObject*)object;
+    StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->stateWalkerPool);
+    walker->object = object;
     walker->vt = &g_stateWalkerMethods;
     walker->playFlags = playFlags;
     walker->speed = 1.0f;
-    walker->owner = self;
+    walker->graph = self;
     walker->nextState = -1;
-    AppendToList(&self->world->walkerHandles, walker);
-
+    AppendToList(&self->world->stateWalkers, walker);
     AppendToList(&self->walkers, walker);
     if (startKey != STATE_WALKER_KEY_NONE) {
-        s32 entry = FindStateEntryIndexOrZero(self, startKey);
-        walker->currentState = entry;
-        walker->targetState = entry;
-        NotifyStateWalkerChange(walker, -1, entry);
+        s32 state = FindGraphStateIndexOrZero(self, startKey);
+        walker->currentState = state;
+        walker->targetState = state;
+        NotifyStateWalkerChange(walker, -1, state);
     }
     StartNextStateWalkerEdge(walker);
     StateWalker** walkerArg = &walker;
-    TriggerScriptEvent(self, SCRIPT_EVENT_WALKER_CREATED, 1, (void*)&walkerArg);
+    TriggerScriptEvent(self, SCRIPT_EVENT_WALKER_CREATED, 1, &walkerArg);
     return walker;
 }
 
 // The walker in the graph's list that drives object, or 0.
-StateWalker* FindStateWalkerForObject(StateGraph* self, void* object)
+StateWalker* FindStateWalkerForObject(StateGraph* self, BaseObject* object)
 {
     ListFrame frame;
     for (StateWalker* node = (StateWalker*)self->walkers.head; node; node = node->next) {
@@ -454,7 +449,7 @@ StateWalker* FindStateWalkerForObject(StateGraph* self, void* object)
 }
 
 // The index of the state with that key in the graph, or -1.
-s32 FindStateEntryIndex(StateGraph* self, s32 key)
+s32 FindGraphStateIndex(StateGraph* self, s32 key)
 {
     for (s32 i = 0; i < self->stateCount; i++) {
         if (self->states[i].key == key) {
@@ -464,45 +459,42 @@ s32 FindStateEntryIndex(StateGraph* self, s32 key)
     return -1;
 }
 
-// FindStateEntryIndex, but 0 instead of -1 when the key is not there.
-s32 FindStateEntryIndexOrZero(StateGraph* self, s32 key)
+// FindGraphStateIndex, but 0 instead of -1 when the key is not there.
+s32 FindGraphStateIndexOrZero(StateGraph* self, s32 key)
 {
-    s32 index = FindStateEntryIndex(self, key);
+    s32 index = FindGraphStateIndex(self, key);
     return index < 0 ? 0 : index;
 }
 
 // The key of state number index of the graph.
-u32 GetStateEntryKey(StateGraph* self, s32 index)
+u32 GetGraphStateKey(StateGraph* self, s32 index)
 {
     return self->states[index].key;
 }
 
-// Tears a walker down: stops its animation player, releases its call records, takes it out of
-// the graph's and the world's lists, returns its slot to the pool and triggers
-// SCRIPT_EVENT_WALKER_DESTROYED on the graph.
+// Stops a walker's animation and gives the walker back to the world's pool.
 void DestroyStateWalker(StateWalker* self)
 {
-    StateGraph* owner = self->owner;
-    if (self->player) {
-        StopAnimationPlayer(self->player);
-        self->player = NULL;
+    StateGraph* graph = self->graph;
+    if (self->animationPlayer) {
+        StopAnimationPlayer(self->animationPlayer);
+        self->animationPlayer = NULL;
     }
-    ReleaseCallRecords(self->owner->world, self->calls);
-    self->calls = NULL;
-    RemoveFromList(&self->owner->walkers, self);
-    RemoveFromList(&self->owner->world->walkerHandles, self);
-    PushFreeSlot(&self->owner->world->walkerHandlePool, self);
-    TriggerScriptEvent(owner, SCRIPT_EVENT_WALKER_DESTROYED, 0, NULL);
+    ReleaseCallRecords(self->graph->world, (QueuedCall*)self->listeners);
+    self->listeners = NULL;
+    RemoveFromList(&self->graph->walkers, self);
+    RemoveFromList(&self->graph->world->stateWalkers, self);
+    PushFreeSlot(&self->graph->world->stateWalkerPool, self);
+    TriggerScriptEvent(graph, SCRIPT_EVENT_WALKER_DESTROYED, 0, NULL);
 }
 
-// Sets the state the walker is heading for (by key, STATE_WALKER_KEY_NONE for none); when that is a change it
-// commits the current edge at once if that edge may be cut short, stopping its player, and
-// starts the next edge if no player runs.
+// Sets the state the walker heads for (by key, STATE_WALKER_KEY_NONE for none). It finishes the
+// edge it is on first, unless that edge may be cut short.
 void SetStateWalkerTarget(StateWalker* self, s32 key)
 {
     s32 target;
     if (key != STATE_WALKER_KEY_NONE) {
-        target = FindStateEntryIndexOrZero(self->owner, key);
+        target = FindGraphStateIndexOrZero(self->graph, key);
     } else {
         target = -1;
     }
@@ -511,38 +503,39 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
         StateEdge* edge = self->edge;
         if (edge && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
             CommitStateWalkerArrival(self);
-            StopAnimationPlayer(self->player);
-            self->player = NULL;
+            StopAnimationPlayer(self->animationPlayer);
+            self->animationPlayer = NULL;
         }
-        if (!self->player) {
+        if (!self->animationPlayer) {
             StartNextStateWalkerEdge(self);
         }
+    }
+}
+
+// Gives through *out the key of one of the walker's states given by index, or
+// STATE_WALKER_KEY_NONE for -1.
+static inline void GetStateKeyOrNone(StateWalker* walker, s32 state, s32* out)
+{
+    if (state >= 0) {
+        *out = walker->graph->states[state].key;
+    } else {
+        *out = STATE_WALKER_KEY_NONE;
     }
 }
 
 // Gives through *out the key of the state the walker is heading for, or STATE_WALKER_KEY_NONE.
 void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
-    s32 entry = self->targetState;
     s32 key;
-    if (entry >= 0) {
-        key = self->owner->states[entry].key;
-    } else {
-        key = STATE_WALKER_KEY_NONE;
-    }
+    GetStateKeyOrNone(self, self->targetState, &key);
     *out = key;
 }
 
 // Gives through *out the key of the state the walker is in, or STATE_WALKER_KEY_NONE.
 void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
-    s32 entry = self->currentState;
     s32 key;
-    if (entry >= 0) {
-        key = self->owner->states[entry].key;
-    } else {
-        key = STATE_WALKER_KEY_NONE;
-    }
+    GetStateKeyOrNone(self, self->currentState, &key);
     *out = key;
 }
 
@@ -551,50 +544,41 @@ void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 void GetStateWalkerNextKey(StateWalker* self, s32* out)
 {
     s32 key;
-    if (self->nextState >= 0) {
-        key = self->owner->states[self->nextState].key;
-    } else {
-        key = STATE_WALKER_KEY_NONE;
-    }
+    GetStateKeyOrNone(self, self->nextState, &key);
     *out = key;
 }
 
-// Sets the walker's speed and passes it on to its animation player if one is playing.
+// Sets the speed the walker's animations play at.
 void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 {
     self->speed = speed;
-    if (self->player) {
-        SetAnimationPlayerSpeed(self->player, speed);
+    if (self->animationPlayer) {
+        SetAnimationPlayerSpeed(self->animationPlayer, speed);
     }
 }
 
-// Moves the walker at once to the state with that key (notifying the change), then starts its
-// next edge; nothing happens when it is already there and heading there or nowhere.
+// Puts the walker at once in the state with that key, then starts its next edge; does nothing when
+// it is already there and heading nowhere else.
 void TeleportStateWalker(StateWalker* self, s32 key)
 {
-    s32 entry = FindStateEntryIndexOrZero(self->owner, key);
-    if (self->currentState == entry) {
-        s32 target = self->targetState;
-        if (target == entry || target == -1) {
-            return;
-        }
+    s32 state = FindGraphStateIndexOrZero(self->graph, key);
+    if (self->currentState == state && (self->targetState == state || self->targetState == -1)) {
+        return;
     }
-    NotifyStateWalkerChange(self, self->currentState, entry);
-    self->targetState = entry;
-    self->currentState = entry;
+    NotifyStateWalkerChange(self, self->currentState, state);
+    self->targetState = state;
+    self->currentState = state;
     self->nextState = -1;
     StartNextStateWalkerEdge(self);
 }
 
-// Moves a state walker toward its target state (whenever it arrives somewhere or gets a new
-// target): a breadth-first search over the edges (two-way edges both ways) gives the step count,
-// then the path is walked choosing at random by weight among the edges on shortest paths. Edges
-// without an animation are taken at once, the first one with an animation is started as the
-// walker's animation; with no path the target becomes -1 and the walker stops. The listeners
-// hear OBJECT_NOTIFY_WALKER_EDGE_STARTED either way.
+// Starts a state walker on the next edge toward its target state. A breadth-first search over the
+// edges (two-way edges both ways) finds the shortest paths, and the walker picks among the edges on
+// them at random by weight. It takes edges without an animation at once and stops at the first that
+// has one, which then plays. With no path to the target, or no target, it stands still.
 void StartNextStateWalkerEdge(StateWalker* self)
 {
-    StateGraph* graph = self->owner;
+    StateGraph* graph = self->graph;
     PushBackMemoryMark();
     // At the target already: go on to the state's next target.
     if (self->targetState == self->currentState) {
@@ -621,7 +605,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
                     distance[edge->to] = level;
                     changed = 1;
                 }
-                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->to] == level - 1 && distance[edge->from] < 0) {
+                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->to] == level - 1
+                    && distance[edge->from] < 0) {
                     distance[edge->from] = level;
                     changed = 1;
                 }
@@ -660,7 +645,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
                     if (distance[edge->to] == level - 1 && distance[edge->from] == step - 1) {
                         distance[edge->from] = level;
                     }
-                    if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->from] == level - 1 && distance[edge->to] == step - 1) {
+                    if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->from] == level - 1
+                        && distance[edge->to] == step - 1) {
                         distance[edge->to] = level;
                     }
                 }
@@ -675,7 +661,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
                     StateEdge* candidate = &graph->edges[j];
                     if (distance[candidate->to] == level && candidate->from == current) {
                         candidates[candidateCount++] = candidate;
-                    } else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->from] == level && candidate->to == current) {
+                    } else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY)
+                        && distance[candidate->from] == level && candidate->to == current) {
                         candidates[candidateCount++] = candidate;
                     }
                 }
@@ -721,13 +708,14 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 rate = -self->speed;
                 startTime = chosen->anim->length;
             }
-            AnimationPlayer* oldPlayer = self->player;
+            AnimationPlayer* oldPlayer = self->animationPlayer;
             self->edge = chosen;
-            self->player = NULL;
+            self->animationPlayer = NULL;
             if (chosen->anim) {
-                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
-                if (self->player) {
-                    AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
+                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate,
+                                                          self->playFlags, &self->animationPlayer);
+                if (self->animationPlayer) {
+                    AddAnimationPlayerCallback(self->animationPlayer, (void*)HandleStateWalkerAnimationEnd, self);
                 }
             }
             if (oldPlayer) {
@@ -738,18 +726,17 @@ void StartNextStateWalkerEdge(StateWalker* self)
         }
     }
     self->edge = NULL;
-    if (self->player) {
-        ApplyListedPoseSources(self->player, 0);
-        StopAnimationPlayer(self->player);
-        self->player = NULL;
+    if (self->animationPlayer) {
+        ApplyListedPoseSources(self->animationPlayer, 0);
+        StopAnimationPlayer(self->animationPlayer);
+        self->animationPlayer = NULL;
     }
 done:
     PopBackMemoryMark();
     CallStateWalkerListeners(self, OBJECT_NOTIFY_WALKER_EDGE_STARTED, self);
 }
 
-// Notifies the change from the current to the next state and makes the next state the current
-// one.
+// The walker has reached the end of its edge: the next state becomes the current one.
 void CommitStateWalkerArrival(StateWalker* self)
 {
     NotifyStateWalkerChange(self, self->currentState, self->nextState);
@@ -757,22 +744,21 @@ void CommitStateWalkerArrival(StateWalker* self)
     self->nextState = -1;
 }
 
-// Callback on the walker's animation player: when its own player reaches the end of the edge's
-// animation, commits the arrival and starts the next edge.
-void HandleStateWalkerTrackEnd(StateWalker* self, s32 code, AnimationPlayer* player)
+// The callback of the walker's animation players: at the end of the edge's animation, goes on to
+// the next edge.
+void HandleStateWalkerAnimationEnd(StateWalker* self, s32 kind, AnimationPlayer* player)
 {
-    if (code == OBJECT_NOTIFY_ANIMATION_ENDED && player == self->player) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED && player == self->animationPlayer) {
         CommitStateWalkerArrival(self);
         StartNextStateWalkerEdge(self);
     }
 }
 
-// Moves the walker's animation forward by dt seconds: finished edges are committed and the next
-// edge started, until the time is used up inside one edge.
+// Moves the walker forward by dt seconds, over as many edges as that takes.
 void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 {
     AnimationPlayer* player;
-    while ((player = self->player)) {
+    while ((player = self->animationPlayer)) {
         f32 edgeTimeLeft = player->anim->length - player->time;
         if (dt < edgeTimeLeft) {
             SeekAnimationPlayer(player, ANIM_SEEK_RELATIVE, dt, 1.0f);
@@ -784,48 +770,39 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
     }
 }
 
-// Sends a message (kind, payload) to the walker's object and to each queued call on the walker's list.
+// Sends a notification to the walker's object and to each of its listeners.
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 {
     BaseObject* object = self->object;
     if (object) {
         object->desc->sendNotification(object, kind, payload);
     }
-    // Each call's next link is read before the call, which may take the call off the list.
-    QueuedCall* link = self->calls;
-    while (link) {
-        void* listener = link->arg;
-        void (*notify)(void* arg, s32 kind, void* payload) = link->notify;
-        link = link->next;
-        notify(listener, kind, payload);
+    // Read the next link before the call: a listener may remove itself.
+    ObjectCallback* node = self->listeners;
+    while (node) {
+        void* ctx = node->ctx;
+        NotificationFn fn = node->fn;
+        node = node->next;
+        fn(ctx, kind, payload);
     }
 }
 
-// Adds a listener for the walker's messages to its call list (AddCallbackNode on the world).
-void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
+// Has the object's notification handler called with each of the walker's notifications.
+void AddStateWalkerListener(StateWalker* self, BaseObject* listener)
 {
-    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (*listener)->activeRootLink.prev, listener);
+    AddCallbackNode(self->graph->world, &self->listeners, (NotificationFn)listener->desc->handleNotification, listener);
 }
 
-// Triggers SCRIPT_EVENT_STATE_CHANGED on the graph with the walker and the keys of the two states (STATE_WALKER_KEY_NONE for
-// none) it is moving between.
+// Tells the graph's script that the walker moves between two states, given by index (-1 for none).
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
 {
     void* args[3];
     s32 fromKey;
     s32 toKey;
-    if (from >= 0) {
-        fromKey = self->owner->states[from].key;
-    } else {
-        fromKey = STATE_WALKER_KEY_NONE;
-    }
-    if (to >= 0) {
-        toKey = self->owner->states[to].key;
-    } else {
-        toKey = STATE_WALKER_KEY_NONE;
-    }
+    GetStateKeyOrNone(self, from, &fromKey);
+    GetStateKeyOrNone(self, to, &toKey);
     args[0] = &self;
     args[1] = &fromKey;
     args[2] = &toKey;
-    TriggerScriptEvent(self->owner, SCRIPT_EVENT_STATE_CHANGED, 3, args);
+    TriggerScriptEvent(self->graph, SCRIPT_EVENT_STATE_CHANGED, 3, args);
 }

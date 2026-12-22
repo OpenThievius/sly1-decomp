@@ -20,25 +20,25 @@ struct PlacedObject;
 struct Vec4;
 struct World;
 
-s32 CompareObjectsForSort(void* a, void* b);
+s32 CompareLightsForGrouping(void* a, void* b);
 void UploadLightVolumes(World* world);
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, Light** out);
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights, s32* staticCount, s32* outCount, Light** out);
 void InitAim(AimAttachment* self, PlacedObject* owner);
-void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
+void AssignAimTarget(AimAttachment* self, void* object, const Vec4* point);
 PlacedObject* ResolveAimTarget(AimAttachment* self);
 void SwitchAimByTargetDistance(AimAttachment* self, f32 dt);
-void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec);
+void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* offset);
 void LoadIopModules();
-void SendVif0StartupPacket(void);
-void SendVif1StartupPacket();
+void LoadVu0Microprograms(void);
+void LoadVu1Microprograms();
 void RunStartupInitializers(void);
 
 #include <placed_object.h>
 #include <value_range.h>
 
 extern s32 g_lightingChangeFrame;
-extern s32 g_lightCount;
-extern void* g_sortedLights[256];
+extern s32 g_hasDynamicLights;
+extern Light* g_sortedLights[256];
 extern s32 g_lightGroupCount;
 extern Vec4 g_defaultAimYawCurve;
 extern ValueRange g_defaultAimYawLimits;

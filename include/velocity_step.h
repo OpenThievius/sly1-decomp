@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// How a velocity changes over a step (BuildVelocityStepMatrix): a drag, an acceleration, and a
-// swirl that turns the velocity about an axis, so that what moves by it curls around the axis. An
-// effect keeps one starting at Effect::drag, a particle system one for all its moving particles
-// (ParticleSystem::velocityStep); FillVelocityStep fills both from a spawn record.
+// VelocityStep: how the velocity of an effect or of a system's particles changes over time
+// (BuildVelocityStepMatrix): a drag, an acceleration, and a swirl that turns the velocity about an
+// axis, so that what moves by it curls around the axis. FillVelocityStep fills one from a spawn
+// record.
 #ifndef VELOCITY_STEP_H
 #define VELOCITY_STEP_H
 
 #include "common.h"
 #include "shapes.h"
-#include "placed_object.h"  // Vec4
-
-struct BaseObject;      // base_object.h
+#include "placed_object.h"
 
 struct VelocityStep {
     f32 drag;           // the velocity's change per second, as a share of it (negative slows it)
@@ -18,8 +16,7 @@ struct VelocityStep {
     f32 swirlRate;      // the turn of the velocity about swirlAxis, in radians a second
     Vec4 swirlAxis;     // unit length
     s32 swirlMode;      // 1 takes swirlAxis in swirlFrame's axes
-    PlacedObject* swirlFrame; // the object the axis is given in (the spawn record's target, SpawnShape::target;
-                        // FillVelocityStep); BuildVelocityStepMatrix turns the axis by its frame
+    PlacedObject* swirlFrame; // the object the axis is given in
 };
 
 typedef char check_VelocityStep[sizeof(VelocityStep) == 0x50 ? 1 : -1];

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// An object sort, the aim helpers, the main loop with the IOP modules it loads and the startup
-// initializers it runs.
+// The main loop with the game's startup, the world's lights sent to VU0 and gathered there for what
+// they reach, and the aim attachment's helpers.
 #include "common.h"
 #include "switched_collider.h"
 #include "functions/collider.h"
@@ -56,45 +56,6 @@
 #include "ee_registers.h"
 #include "load_progress.h"
 #include "math_constants.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct LoadProgress;
-
-#define LIGHT_GROUP_MAX_LIGHTS 16
-#define LIGHT_POINT_SLOTS 1         // VU0 quadwords of a point light
-#define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a spot light (its planes)
-#define LIGHT_PACKET_QUADWORDS 258
-// The VU0 light test's interface (CollectLightsForSphere, Vu0::NextLightGroup): the sphere in
-// $vf31 (x, y, z center, w radius), the microprogram of each light kind, and the mask a test
-// leaves in $vi2, a bit per light of the group that reaches the sphere.
-enum {
-    LIGHT_TEST_SPHERE_VF = 31,
-    LIGHT_TEST_MASK_VI = 2,
-    LIGHT_TEST_POINT_PROGRAM = 0x60,
-    LIGHT_TEST_SPOT_PROGRAM = 0x168,
-};
-// The mask of a group of directional lights, which reach every sphere: every light's bit.
-#define LIGHT_TEST_ALL_PASS 0xFFFF
-
-#define IOP_MODULE_COUNT 6
-#define STARTUP_INITIALIZER_COUNT 29
-// RunStartupInitializers' progress bar starts after the first three initializers (placed objects,
-// heap, DMA: what it needs to draw [inference]).
-#define STARTUP_FIRST_SHOWN 3
-// The screen owner the startup holds (SetScreenOwner's codes: 1 the startup, 2 a world load, 3 the
-// render frames, 4 a movie).
-#define SCREEN_OWNER_STARTUP 1
-
-// A light's position as UploadLightVolumes sends it, four words copied one by one.
-struct LightVector { f32 x, y, z, w; };
-
-// A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
-// CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
-// the mode that picks the VU0 test (LightKind, the round spot light grouped as the square).
-struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
-
-typedef void (*StartupFn)(void);
-
 #include "functions/pause_menu.h"
 #include "functions/cdvd.h"
 #include "functions/dma.h"
@@ -106,50 +67,87 @@ typedef void (*StartupFn)(void);
 #include "vu_programs.h"
 #include "object_finder.h"
 
+#define LIGHT_GROUP_MAX_LIGHTS 16
+#define LIGHT_POINT_SLOTS 1         // the VU0 quadwords of a point light
+#define LIGHT_SPOT_SLOTS 6          // the VU0 quadwords of a spot light's planes
+#define LIGHT_PACKET_QUADWORDS 258
+
+// The VU0 light tests: the register that holds the sphere (its center, and the radius in w), the one
+// a test leaves its mask in, a bit for each light of the group that reaches the sphere, and the
+// start of the test for each kind of light.
+enum {
+    LIGHT_TEST_SPHERE_VF = 31,
+    LIGHT_TEST_MASK_VI = 2,
+    LIGHT_TEST_POINT_PROGRAM = 0x60,
+    LIGHT_TEST_SPOT_PROGRAM = 0x168,
+};
+// The mask of directional lights, which reach every sphere.
+#define LIGHT_TEST_ALL_PASS 0xFFFF
+
+#define IOP_MODULE_COUNT 6
+#define STARTUP_INITIALIZER_COUNT 29
+#define STARTUP_UNSHOWN_COUNT 3     // the first initializers, before the progress bar can be drawn
+
+// What startup holds the screen as (SetScreenOwner).
+#define SCREEN_OWNER_STARTUP 1
+
+// A point light as VU0 takes it: its position negated, and its range in w.
+struct LightVector {
+    f32 x, y, z, w;
+};
+
+// A run of up to LIGHT_GROUP_MAX_LIGHTS lights in g_sortedLights that VU0 tests together.
+struct LightGroup {
+    Light** lights;
+    s32 count;
+    s32 flags;              // LightGroupFlag bits
+    u16 kind;               // LightKind, a round spot light's as a square one's
+    s16 firstSlot;          // its first quadword in VU0 memory
+};
+
+typedef void (*StartupFn)(void);
+
+// The last frame a light that is not dynamic changed: what was lit before then is lit again.
 s32 g_lightingChangeFrame = 0;
-s32 g_lightCount = 0;
-void* g_sortedLights[256] = {NULL};
+s32 g_hasDynamicLights = 0;
+Light* g_sortedLights[256] = { NULL };
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
+
 Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ValueRange g_defaultAimYawLimits = { -F32_MAX, F32_MAX };
 Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
+
 const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
     "sio2man.irx", "padman.irx", "mcman.irx",
     "mcserv.irx", "libsd.irx", "989snd.irx",
 };
-// The start-up, in RunStartupInitializers' order: the heap and the DMA channels; the render thread
-// (created, not started) and the display with its interrupt handlers; the IOP reset and its modules;
-// the disc check, the pad and the button codes; the render frames, the font, the script builtins,
-// the camera, the sound system, the screen elements, the element stack and the object lists' link
-// offsets; the VU0 and VU1 microprograms; the alpha packets and group markers; the clock's tick count;
-// the memory card; the session reset that opens the title screen; and the movie decode thread.
+
+// What startup runs, in order. The last but one opens the title screen.
 StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     InitPlacedObjectModule, InitHeap, InitDmaChannels, CreateRenderThread, InitDisplay, LoadIopModules,
     InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
     ClearDefaultFont, InitObjectProperties, InitCameraModule, InitSoundSystem, InstallScreenElements,
     InitGlobalElementStack, InitAimSpotList, SetPointObjectListLinkOffset, SetClimbableListLinkOffset,
-    SetObjectListLinkOffsets, SendVif0StartupPacket, SendVif1StartupPacket, InitAlphaStatePackets,
-    InitGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,
+    SetObjectListLinkOffsets, LoadVu0Microprograms, LoadVu1Microprograms, InitAlphaStatePackets,
+    InitDrawGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,
 };
-// RunMainLoop's arguments, from the program's argument block (g_programArguments); nothing reads
-// them, so no argument changes how the game runs.
+
+// The program's arguments, which the game ignores.
 s32 g_mainArgumentCount;
 s32 g_mainArguments;
 
-// HeapSortRecords' comparison for UploadLightVolumes: orders lights by their dynamic flag, then
-// the second sort key, then the frozen flag, then mode, so that lights of one group lie together.
-s32 CompareObjectsForSort(void* a, void* b)
+// Sort comparison of pointers to lights: lights that can share a group come out next to each other.
+s32 CompareLightsForGrouping(void* a, void* b)
 {
     Light* first = *(Light**)a;
     Light* second = *(Light**)b;
-
-    s32 difference = first->value - second->value;
+    s32 difference = first->dynamic - second->dynamic;
     if (difference != 0) {
         return difference;
     }
-    difference = first->sortKey - second->sortKey;
+    difference = first->skipsSkinned - second->skipsSkinned;
     if (difference != 0) {
         return difference;
     }
@@ -157,12 +155,11 @@ s32 CompareObjectsForSort(void* a, void* b)
     if (difference != 0) {
         return difference;
     }
-    return first->mode - second->mode;
+    return first->kind - second->kind;
 }
 
-// Sorts the world's lights (its lights list, at most 256), groups the runs of one kind and
-// flags (at most 16 to a group, 16 groups) for CollectLightsForSphere and sends each light's
-// position or planes to VU0 memory in one unpack.
+// Sorts the world's lights into groups of one kind and the same flags, and sends VU0 each light's
+// position or planes, for CollectLightsForSphere.
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
@@ -172,29 +169,26 @@ void UploadLightVolumes(World* world)
     s32 slots = 0;
     LightGroup* group = NULL;
     Light* light;
-    // Sort the lights so that each run of one kind and flags is together.
-    for (light = (Light*)world->lights.head;
-         light && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
+    for (light = (Light*)world->lights.head; light && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
         g_sortedLights[count++] = light;
     }
-    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareObjectsForSort);
+    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareLightsForGrouping);
     g_lightGroupCount = 0;
-    g_lightCount = 0;
+    g_hasDynamicLights = 0;
+
     s32 i;
-    // Group the runs, at most 16 lights to a group; each group knows its first slot in VU0 memory
-    // (one quadword for a point light, six for a spot light).
     for (i = 0; i < count; i++) {
-        light = (Light*)g_sortedLights[i];
-        s32 kind = light->mode;
+        light = g_sortedLights[i];
+        s32 kind = light->kind;
         if (kind == LIGHT_KIND_SPOT_ROUND) {
             kind = LIGHT_KIND_SPOT_SQUARE;
         }
         s32 flags = 0;
-        if (light->value == 0) {
+        if (light->dynamic == 0) {
             flags |= LIGHT_GROUP_STATIC;
         }
-        if (light->sortKey != 0) {
-            flags |= LIGHT_GROUP_KEYED;
+        if (light->skipsSkinned != 0) {
+            flags |= LIGHT_GROUP_SKIPS_SKINNED;
         }
         if ((light->flags & PLACED_FLAG_FROZEN) != 0) {
             flags |= LIGHT_GROUP_FROZEN;
@@ -211,8 +205,8 @@ void UploadLightVolumes(World* world)
             group->kind = kind;
             group->lights = &g_sortedLights[i];
             group->firstSlot = slots;
-            if (light->value != 0) {
-                g_lightCount = 1;
+            if (light->dynamic != 0) {
+                g_hasDynamicLights = 1;
             }
         }
         switch (kind) {
@@ -220,11 +214,12 @@ void UploadLightVolumes(World* world)
             slots += LIGHT_POINT_SLOTS;
             break;
         case LIGHT_KIND_SPOT_SQUARE:
-            slots += LIGHT_VOLUME_SLOTS;
+            slots += LIGHT_SPOT_SLOTS;
             break;
         }
     }
-    // Send every light's data to VU0 memory in one unpack and wait for it.
+
+    // Send the lights to VU0 in one packet and wait for it.
     VifWriter writer;
     LightVector position;
     PushBackMemoryMark();
@@ -232,10 +227,9 @@ void UploadLightVolumes(World* world)
     BeginDmaTag(&writer);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_32, slots, 0, &unpackSize, &out);
     for (i = 0; i < count; i++) {
-        light = (Light*)g_sortedLights[i];
-        switch (light->mode) {
+        light = g_sortedLights[i];
+        switch (light->kind) {
         case LIGHT_KIND_POINT:
-            // A point light: its position negated, and its range
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
@@ -256,33 +250,29 @@ void UploadLightVolumes(World* world)
     PopBackMemoryMark();
 }
 
-// The lights that reach a sphere: each group's lights are tested on VU0 (the microprogram at
-// 0x60 for point lights, at 0x168 for spot lights; directional lights pass), a group with a flag
-// (LightGroupFlag) that skipMask lacks is left out (skipMask is the flags a group may have), and
-// the mask of a group is read when the next one is set up, or after the last. Writes up to
-// maxLights lights, their number, and how many have the flag
-// bit 0 (LIGHT_GROUP_STATIC); returns the highest shape among them (LightShape; at least 1
-// when the world's lightingParamA is set).
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  Light** out)
+// Finds the lights that reach a sphere, up to maxLights of them, among the groups that have no flag
+// beyond allowedFlags. Gives the lights, how many, and how many of those are not dynamic; returns
+// the brightest tone any of them has. VU0 tests one group while the lights of the previous one are
+// taken, so the loop runs once more after the last group.
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights,
+                           s32* staticCount, s32* outCount, Light** out)
 {
-    u32 keepOut = ~skipMask;
+    u32 excludedFlags = ~allowedFlags;
     s32 found = 0;
-    s32 flaggedCount = 0;
+    s32 foundStatic = 0;
     LightGroup* previous = NULL;
     u32 mask;
-    s32 strongest = world->lightingParamA != 0.0f;
+    s32 brightestTone = world->ambientMidLevel != 0.0f;
     Vec4 sphere = *center;
     sphere.w = radius;
     Vu0::LoadVf<LIGHT_TEST_SPHERE_VF>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
         LightGroup* group;
-        // Start the next group's test (the last pass only reads the final mask).
         if (i == g_lightGroupCount) {
             mask = Vu0::ReadViWait<LIGHT_TEST_MASK_VI>();
         } else {
             group = &g_lightGroups[i];
-            if (group->flags & keepOut) {
+            if (group->flags & excludedFlags) {
                 continue;
             }
             mask = Vu0::NextLightGroup((u16)group->firstSlot, group->count);
@@ -298,32 +288,31 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
                 break;
             }
         }
-        // Take the lights of the previous group whose bit is set in its mask.
+        // The mask read now is the previous group's: its first light has the highest bit.
         if (previous) {
             s32 bit = 1 << previous->count;
             for (s32 index = 0; index < previous->count; index++) {
                 bit >>= 1;
                 if (((s32)mask & bit) && found < maxLights) {
-                    Light* light = (Light*)previous->lights[index];
+                    Light* light = previous->lights[index];
                     out[found++] = light;
-                    if (strongest < light->shape) {
-                        strongest = light->shape;
+                    if (brightestTone < light->brightestTone) {
+                        brightestTone = light->brightestTone;
                     }
-                    flaggedCount += previous->flags & LIGHT_GROUP_STATIC;
+                    foundStatic += previous->flags & LIGHT_GROUP_STATIC;
                 }
             }
         }
         previous = group;
     }
     *outCount = found;
-    if (flagged) {
-        *flagged = flaggedCount;
+    if (staticCount) {
+        *staticCount = foundStatic;
     }
-    return strongest;
+    return brightestTone;
 }
 
-// Initializes the pose source with an aim range of 800, four constant vectors and the near and far
-// keys at 1 and -1.
+// Starts the attachment with no target and an aim that follows one straight, without limits on the yaw.
 void InitAim(AimAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
@@ -337,22 +326,22 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     self->farKey = -1;
 }
 
-// Sets the aim target and the point on it; no object, or the active switched collider itself, means
-// no target and the zero point.
-void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
+// Sets what to aim at and the point on it, in its own frame. None, or what the player controls, leaves
+// the aim on whatever the player controls.
+void AssignAimTarget(AimAttachment* self, void* object, const Vec4* point)
 {
-    if (!obj || obj == GetActiveControllable()) {
+    if (!object || object == GetActiveControllable()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;
     } else {
-        self->target = (BaseObject*)obj;
+        self->target = (BaseObject*)object;
         self->hasTarget = 1;
-        self->point = *src;
+        self->point = *point;
     }
 }
 
-// Gives the aim target, or the active switched collider when none was assigned.
+// What it aims at: the target set, or else what the player controls.
 PlacedObject* ResolveAimTarget(AimAttachment* self)
 {
     if (self->hasTarget == 0) {
@@ -361,9 +350,8 @@ PlacedObject* ResolveAimTarget(AimAttachment* self)
     return (PlacedObject*)self->target;
 }
 
-// The aim attachment's key from the owner's distance to the target: the far key beyond the aim
-// range, else the near key, after clearing the root's rest count. The owner is resorted in its list
-// when the key changes.
+// Takes the attachment's near key while the target is within its aim range, which also keeps the
+// owner awake, and its far key beyond; a new key means the owner's attachments are sorted again.
 void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
@@ -384,22 +372,22 @@ void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
     }
 }
 
-// The aim's rotation: the owner's own while the aim is held, its initial rotation when the target
-// is beyond the aim range, else a yaw and pitch toward the target, each through its axis's
-// quadratic and clamp (AimAttachment::yaw, pitch).
-void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
+// The rotation that aims the owner at where the target will be dt from now, each angle through its
+// curve and limits. A held aim keeps the owner's rotation; a target out of range turns it back to
+// its initial one. The attachment turns it only: the offset is zero.
+void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* offset)
 {
     Vec4 pos;
     Vec4 toTarget;
     Mat3 targetRot;
     f32 angles[2];
     PlacedObject* owner = self->owner;
-    *vec = g_zeroVector;
+    *offset = g_zeroVector;
     if (self->hold != 0) {
         *rot = owner->rot;
         return;
     }
-    // The aimed point at time dt, in the owner's parent's frame.
+    // The aimed point, in the owner's parent's frame.
     ComputeObjectFrameAtTime(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
     TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
@@ -416,31 +404,17 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     BuildYawPitchMatrix(angles[0], angles[1], rot);
 }
 
-// The game's top-level loop, called by the program's entry (EnterProgram) with the argument block's
-// count and words; never returns. It runs the C++ constructors and the startup initializers once,
-// then each pass is one frame:
-//   1. a queued movie plays (unless a fade-out is running), before and after a pending world load
-//      (RunPendingWorldLoad: a level change, a reload, the title); each first waits for the render
-//      thread to finish the frames it holds (DrainRenderFrames);
-//   2. the pad is polled (UpdatePadConnection), a button code entered in full runs, the memory card
-//      and the element stack (title, pause, map and menus) step, and the save's play time grows by
-//      the game step of the previous frame (AddElapsedTime: 0 while paused);
-//   3. while a world is loaded, its frame: the camera's place in the world's tree, a render frame
-//      begun (BeginRenderFrame waits until the render thread has drawn one of its two frames, which
-//      paces the loop to the display), the game clock advanced, the world's update (UpdateWorld,
-//      through its class's slot), its frame lists, the screen elements' queued draws, the deferred
-//      requests, the screen elements drawn, and the frame handed to the render thread;
-//   4. g_frameCount counts the pass, with a world or without.
-// No world means no clock and no frame: the title screen comes from a world load too.
+// The program: startup, then one pass a frame, for good. The frame's world update and drawing are
+// skipped while no world is loaded; BeginRenderFrame waits for a free render frame and so keeps the
+// loop to the display's rate.
 extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 {
-    // Start-up: constructors, arguments, then the startup initializers.
     RunConstructorsOnce();
     g_mainArgumentCount = argumentCount;
     g_mainArguments = arguments;
     RunStartupInitializers();
     while (1) {
-        // A movie queued and no fade-out running plays now, before and after any world load.
+        // A queued movie waits for the fade-out; it plays before the next world loads, or after it.
         if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
@@ -453,20 +427,21 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
-        // Input, memory card and menus.
+
         UpdatePadConnection(&g_padRecord);
         RunCompletedButtonCode();
         UpdateMemoryCard(&g_memoryCard);
         UpdateElementStack(&g_elementStack);
         AddElapsedTime(g_gameClock.dt);
-        // The world's frame: clock, camera, objects, deferred requests, screen elements.
+
         if (g_currentWorld) {
             UpdateCameraLocation(g_camera);
             BeginRenderFrame();
             AdvanceGameClock(&g_gameClock);
-            if (g_currentWorld->desc->update)
+            if (g_currentWorld->desc->update) {
                 g_currentWorld->desc->update(g_currentWorld, g_gameClock.dt);
-            RunWorldFrameLists(g_currentWorld, g_camera);
+            }
+            QueueWorldDraws(g_currentWorld, g_camera);
             QueueScreenElementDraws(&g_elementStack);
             SubmitDeferredRequests(g_currentWorld, g_camera);
             DrawAllScreenElements(&g_elementStack);
@@ -476,14 +451,12 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
     }
 }
 
-// Boot-time IOP setup: builds the path of the IOP image ("ioprp243.img"), initializes the remote
-// calls and the disc library (hanging forever if the disc is not ready), resets the IOP with that
-// image and waits for it, initializes them again, then loads the six IOP modules named in
-// g_iopModuleNames, retrying each until it loads.
+// Restarts the IOP with the disc's own image and loads the game's modules there. The remote calls and
+// the disc have to be set up both before the reset, to read the image, and after it. With no disc
+// ready it hangs.
 void LoadIopModules()
 {
-    u8 path[256];
-    // Reset the IOP with the replacement image, bringing the remote calls and disc back up.
+    char path[256];
     FormatDiscPath(path, "ioprp243.img", 1);
     InitRemoteCalls(0);
     InitDiscLibrary(0);
@@ -493,7 +466,7 @@ void LoadIopModules()
     }
     SendDiscCommand22WhenReady();
     ForgetFileClient();
-    while (ResetIop((char*)path) == 0) {
+    while (ResetIop(path) == 0) {
     }
     while (!IsIopResetDone()) {
     }
@@ -508,7 +481,6 @@ void LoadIopModules()
     ForgetFileClient();
     WaitDiscReady(0);
     TestDiscReadDone(1);
-    // The game's IOP modules.
     for (u32 i = 0; i < IOP_MODULE_COUNT; i++) {
         FormatDiscPath(path, g_iopModuleNames[i], 1);
         while (LoadIopModuleFile((const char*)path, 0, NULL) < 0) {
@@ -516,10 +488,8 @@ void LoadIopModules()
     }
 }
 
-// A startup initializer: sends the VU0 program chain on the VIF0 DMA channel (with CHCR's tag
-// transfer on, so the chain's tags carry the VIF codes that load the microprograms) and waits for
-// it to finish.
-void SendVif0StartupPacket(void)
+// Loads VU0's microprograms: the codes that load them travel in the chain's DMA tags.
+void LoadVu0Microprograms(void)
 {
     g_vif0Channel->chcr.control.transferTags = 1;
     SyncCache(0);
@@ -528,8 +498,8 @@ void SendVif0StartupPacket(void)
     g_vif0Channel->chcr.control.transferTags = 0;
 }
 
-// A startup initializer: the same for the VU1 program chain on the VIF1 DMA channel.
-void SendVif1StartupPacket()
+// Loads VU1's microprograms.
+void LoadVu1Microprograms()
 {
     g_vif1Channel->chcr.control.transferTags = 1;
     SyncCache(0);
@@ -538,35 +508,27 @@ void SendVif1StartupPacket()
     g_vif1Channel->chcr.control.transferTags = 0;
 }
 
-// Runs the table of 29 startup initializers in order behind a load-progress bar, holding screen
-// owner 1. RunMainLoop calls it once at boot. The count of steps left goes down by one per
-// initializer from 26 (PAL's 29); from the fourth initializer on (PAL: once the GIF channel is set,
-// which is the same call) the bar takes it before each call, so US gives 23 down to -2, PAL 26 down
-// to 1; then 0, and the bar ends. Nothing in the game's code sets LoadProgress::active, which
-// UpdateLoadProgress needs, so the bar is never drawn [inference: no writer of the field but the
-// clears of Begin- and EndLoadProgress].
+// Runs the startup initializers behind a progress bar, which can be drawn only once the first few
+// have run.
 void RunStartupInitializers(void)
 {
     LoadProgress progress;
-    Rgba barColor, color0, color1, color2;
+    Rgba barColor, restColor, slowColor, stalledColor;
     s32 stepsLeft;
 
-    // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
-    // and red as updates stall.
+    // The bar is blue on gray, which turns yellow and then red when an initializer takes long.
     barColor.word = 0x7F0000;
-    color0.word = 0x3F3F3F;
-    color1.word = 0x3F3F;
-    color2.word = 0x3F;
-    InitLoadProgress(&progress, &barColor, &color0, &color1, &color2);
+    restColor.word = 0x3F3F3F;
+    slowColor.word = 0x3F3F;
+    stalledColor.word = 0x3F;
+    InitLoadProgress(&progress, &barColor, &restColor, &slowColor, &stalledColor);
 #ifdef VERSION_EU
     stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else
-    stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
+    stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_UNSHOWN_COUNT;
 #endif
     SetScreenOwner(SCREEN_OWNER_STARTUP);
     BeginLoadProgress(&progress);
-    // Run each initializer, the progress bar counting down before each one: in PAL from the first
-    // once the GIF channel is set up, in US from the fourth.
     u32 i = 0;
     do {
 #ifdef VERSION_EU
@@ -574,7 +536,7 @@ void RunStartupInitializers(void)
             UpdateLoadProgress(&progress, stepsLeft);
         }
 #else
-        if ((s32)i >= STARTUP_FIRST_SHOWN) {
+        if ((s32)i >= STARTUP_UNSHOWN_COUNT) {
             UpdateLoadProgress(&progress, stepsLeft);
         }
 #endif

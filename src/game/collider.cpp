@@ -192,7 +192,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
         RemoveFromList(&self->body()->parts, self);
     }
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | ((u64)(flag & 1) << COLLIDER_FLAG_PART_LISTED_BIT);
-    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+    InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     Collider* sub = self->body();
     sub->descriptor()->updateBounds(sub);
 }
@@ -456,7 +456,7 @@ void RecomputeColliderFrame(Collider* self)
 {
     RecomputePlacedObjectFrame(self);
     self->body()->descriptor()->updateBounds(self->body());
-    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+    InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     MarkSweepAxesUnsorted(self->world);
 }
 
@@ -900,7 +900,7 @@ void SetColliderVelocity(Collider* self, const Vec4* velocity)
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*velocity), Vu0::Q(self->velocity));
     if (!IsVectorNegligible(Vu0::Q(change), 2.0f)) {
-        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_MOTION_CURRENT);
+        InvalidateContactState(self->world, self, CONTACT_STATE_MOTION_CURRENT);
     }
 }
 
@@ -912,7 +912,7 @@ void SetColliderSpin(Collider* self, const Vec4* spin)
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*spin), Vu0::Q(self->angularVelocity));
     if (!IsVectorNegligible(Vu0::Q(change), 0.02f)) {
-        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_MOTION_CURRENT);
+        InvalidateContactState(self->world, self, CONTACT_STATE_MOTION_CURRENT);
     }
 }
 
@@ -1061,7 +1061,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
 // Whether there is a contact between a descendant of this collider and a descendant of other.
 s32 IsContactBetweenParts(Collider* self, void* other)
 {
-    BodyContact* contact = GetContactRowHead(self, (Collider*)other);
+    BodyContact* contact = GetContactsBetween(self, (Collider*)other);
     PlacedObject* root = self->root;
     for (; contact; contact = contact->next) {
         // The contact's end on this collider's body, and the far end.
@@ -1378,9 +1378,9 @@ void LoadCollider(Collider* self, BufferedStream* in)
 {
     CollisionRefPair* pair;
     // The first mesh and its face tree, used as loaded when the stream says it needs no copy.
-    u8 shared = ReadBufferedU8(in) & 1;
+    u8 shared = ReadStreamU8(in) & 1;
     self->flags = (self->flags & ~PLACED_FLAG_MESH_SHARED) | ((u64)shared << PLACED_FLAG_MESH_SHARED_BIT);
-    ReadMeshFromStream(in, &self->mesh);
+    ReadCollisionMesh(in, &self->mesh);
     self->outerRadius = self->mesh.radius;
     self->sphereRadius = self->mesh.radius;
     if (self->flags & PLACED_FLAG_MESH_SHARED) {
@@ -1390,45 +1390,45 @@ void LoadCollider(Collider* self, BufferedStream* in)
     }
     ReadFaceTree(in, &self->meshCopy, &self->tree);
     // Mass properties.
-    self->mass = ReadBufferedFloat(in);
-    ReadBufferedRotation3(in, &self->inertia);
-    ReadBufferedVector3(in, &self->offset);
+    self->mass = ReadStreamFloat(in);
+    ReadStreamRotation(in, &self->inertia);
+    ReadStreamVector3(in, &self->offset);
     ComputeColliderInverseInertia(self, 1.0f);
     // The groups, the node groups, the face references and, with references, where each face's
     // references start.
     s32 i = 0;
-    self->groupCount = ReadBufferedU16(in);
+    self->groupCount = ReadStreamU16(in);
     self->groups = (CollisionRefPair*)AllocateFrontMemory(self->groupCount * sizeof(CollisionRefPair));
     if (self->groupCount > 0) {
         do {
             pair = self->groups;
             pair += i++;
-            pair->a = ReadBufferedS16(in);
-            pair->b = ReadBufferedU16(in);
+            pair->a = ReadStreamS16(in);
+            pair->b = ReadStreamU16(in);
         } while (i < self->groupCount);
     }
-    s32 nodeGroupCount = ReadBufferedU32(in);
+    s32 nodeGroupCount = ReadStreamU32(in);
     self->nodeGroups = (s32*)AllocateFrontMemory(nodeGroupCount * sizeof(s32));
     for (s32 j = 0; j < nodeGroupCount; j++) {
-        self->nodeGroups[j] = ReadBufferedS16(in);
+        self->nodeGroups[j] = ReadStreamS16(in);
     }
-    self->refCount = ReadBufferedU32(in);
+    self->refCount = ReadStreamU32(in);
     i = 0;
     self->refs = (CollisionRefPair*)AllocateFrontMemory(self->refCount * sizeof(CollisionRefPair));
     while (i < self->refCount) {
         pair = self->refs;
         pair += i++;
-        pair->a = ReadBufferedS16(in);
-        pair->b = ReadBufferedS16(in);
+        pair->a = ReadStreamS16(in);
+        pair->b = ReadStreamS16(in);
     }
     if (self->refCount > 0) {
         self->faceStarts = (s32*)AllocateFrontMemory((self->meshCopy.faceCount + 1) * sizeof(s32));
         for (s32 j = 0; j <= self->meshCopy.faceCount; j++) {
-            self->faceStarts[j] = ReadBufferedS16(in);
+            self->faceStarts[j] = ReadStreamS16(in);
         }
     }
     // The camera's mesh and its face tree, then the placed object's own part.
-    ReadMeshFromStream(in, &self->cameraMesh);
+    ReadCollisionMesh(in, &self->cameraMesh);
     if (self->flags & PLACED_FLAG_MESH_SHARED) {
         self->cameraMeshCopy = self->cameraMesh;
     } else {

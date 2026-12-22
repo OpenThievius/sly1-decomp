@@ -1716,7 +1716,7 @@ extern const PropertyEntry g_oscillatorProperties[] = {
 extern const PropertyEntry g_coloredTriangleSetProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES,
 };
-extern const PropertyEntry g_entryQueueProperties[] = {
+extern const PropertyEntry g_playerCommandQueueProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES,
     PROPERTY(0x124, PROPERTY_PLAYER_COMMAND_QUEUE_TAKES_PAD_SELECT),
     PROPERTY(0x12A, PROPERTY_PLAYER_COMMAND_QUEUE_BIND),
@@ -1930,7 +1930,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_objectPoolProperties),
         PROPERTY_LIST(g_oscillatorProperties),
         PROPERTY_LIST(g_coloredTriangleSetProperties),
-        PROPERTY_LIST(g_entryQueueProperties),
+        PROPERTY_LIST(g_playerCommandQueueProperties),
         PROPERTY_LIST(g_mzRubyTimelineProperties),
         PROPERTY_LIST(g_screenFlashProperties),
         PROPERTY_LIST(g_animationPlayerProperties),
@@ -1962,9 +1962,9 @@ extern const PropertyRegistry g_propertyRegistry = {
         ARG_OBJECT, ARG_INT,                            // SCRIPT_EVENT_HIT_COUNT
         ARG_OBJECT,                                     // SCRIPT_EVENT_SEQUENCE_ENDED
         ARG_OBJECT,                                     // SCRIPT_EVENT_RESTORED
-        ARG_OBJECT,                                     // SCRIPT_EVENT_QUEUE_BOUND
-        ARG_OBJECT, ARG_ID,                             // SCRIPT_EVENT_QUEUE_SIGNAL
-        ARG_OBJECT,                                     // SCRIPT_EVENT_QUEUE_UNBOUND
+        ARG_OBJECT,                                     // SCRIPT_EVENT_COMMANDS_BOUND
+        ARG_OBJECT, ARG_ID,                             // SCRIPT_EVENT_COMMAND_SIGNAL
+        ARG_OBJECT,                                     // SCRIPT_EVENT_COMMANDS_UNBOUND
         ARG_OBJECT,                                     // SCRIPT_EVENT_TIMELINE_RESTART
         ARG_OBJECT, ARG_ID,                             // SCRIPT_EVENT_TIMELINE_ENTRY
         ARG_OBJECT,                                     // SCRIPT_EVENT_TIMELINE_END

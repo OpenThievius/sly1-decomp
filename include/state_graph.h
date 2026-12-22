@@ -7,9 +7,9 @@
 
 #include "base_object.h"
 
-// An entry of the graph's state table: its key (the script's name for it, FindStateEntryIndex looks
+// An entry of the graph's state table: its key (the script's name for it, FindGraphStateIndex looks
 // one up) and the state a walker that arrives here as its target heads for next.
-struct StateEntry {
+struct GraphState {
     s32 key;
     s32 nextTarget;         // a state index (a key in the stream, LoadStateGraph), -1 none: the walker stops (StartNextStateWalkerEdge)
 };
@@ -21,7 +21,7 @@ struct Animation;
 // its flags (state_walker.cpp) and its weight in the random choice among edges on equally short
 // ways (StartNextStateWalkerEdge).
 struct StateEdge {
-    Animation* anim;        // its id picks the object the first walker drives (SpawnInitialStateWalker)
+    Animation* anim;        // its id picks the object the first walker drives (CreateInitialStateWalker)
     s32 from;               // the state index its animation starts at
     s32 to;                 // the state index its animation ends at
     u32 flags;
@@ -30,10 +30,10 @@ struct StateEdge {
 
 struct StateGraph : BaseObject {
     s32 stateCount;         // the entries in states
-    StateEntry* states;     // the state table
+    GraphState* states;     // the state table
     s32 edgeCount;
     StateEdge* edges;
-    s32 armed;              // set, StartStateGraph makes the graph's first walker itself (SpawnInitialStateWalker); otherwise its user makes it (CreateStateWalker)
+    s32 createsWalker;              // set, StartStateGraph makes the graph's first walker itself (CreateInitialStateWalker); otherwise its user makes it (CreateStateWalker)
     ObjectList walkers;     // its walkers (StateWalker::next, CreateStateWalker)
 };
 

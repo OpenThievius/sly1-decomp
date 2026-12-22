@@ -154,14 +154,14 @@ void CreateArcLight(PortraitArc* self)
     SetupScreenElementText(self);
     self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, -1);
     SetLightKind(self->light, LIGHT_KIND_POINT);
-    SetLightColor(self->light, &g_lightColor);
-    SetLightFirstAngle(self->light, g_lightFirstAngle);
-    SetLightSecondLevel(self->light, g_lightSecondLevel);
-    SetLightSecondAngle(self->light, g_lightSecondAngle);
-    SetLightThirdLevel(self->light, g_lightThirdLevel);
-    SetLightThirdAngle(self->light, g_lightThirdAngle);
+    SetLightColor(self->light, &g_defaultLightColor);
+    SetLightBrightAngle(self->light, g_defaultLightBrightAngle);
+    SetLightMidLevel(self->light, g_defaultLightMidLevel);
+    SetLightMidAngle(self->light, g_defaultLightMidAngle);
+    SetLightDarkLevel(self->light, g_defaultLightDarkLevel);
+    SetLightDarkAngle(self->light, g_defaultLightDarkAngle);
     SetLightRange(self->light, &g_arcLightRange);
-    SetLightValue(self->light, 1);
+    SetLightDynamic(self->light, 1);
     self->light->desc->removeFromParent(self->light);
 }
 

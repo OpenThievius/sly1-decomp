@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A point of two floats: the ring's outline points, a sound's position on the map, a texture
-// coordinate pair.
+// Point2: two floats, a point in a plane or a pair of texture coordinates.
 #ifndef POINT2_H
 #define POINT2_H
 

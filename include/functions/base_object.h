@@ -5,6 +5,7 @@
 #define FUNCTIONS_BASE_OBJECT_H
 
 #include "common.h"
+#include <base_object.h>
 
 struct BaseObject;
 struct BufferedStream;
@@ -37,20 +38,20 @@ void GetObjectAttached(BaseObject* self, s32* attached);
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent);
 void CloneObject(BaseObject* self, BaseObject* src);
 void CopyObjectData(BaseObject* self, BaseObject* src);
-void AddCallbackNode(World* world, ObjectCallback** head, void* fn, void* ctx);
-void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx);
-void AddObjectCallback(BaseObject* self, void* fn, void* ctx);
-void RemoveObjectCallback(BaseObject* self, void* fn, void* ctx);
-void AddObjectListener(BaseObject* self, BaseObject* src);
-void RemoveObjectListener(BaseObject* self, BaseObject* src);
+void AddCallbackNode(World* world, ObjectCallback** head, NotificationFn fn, void* ctx);
+void RemoveCallbackNode(World* world, ObjectCallback** link, NotificationFn fn, void* ctx);
+void AddObjectCallback(BaseObject* self, NotificationFn fn, void* ctx);
+void RemoveObjectCallback(BaseObject* self, NotificationFn fn, void* ctx);
+void AddObjectListener(BaseObject* self, BaseObject* listener);
+void RemoveObjectListener(BaseObject* self, BaseObject* listener);
 void SendObjectNotification(BaseObject* self, s32 kind, void* payload);
 void LoadObjectProperties(BaseObject* self, BufferedStream* stream);
 s32 MatchesObjectId(BaseObject* self, s32 id);
 s32 GetAliasId(BaseObject* self);
 s32 GetEffectiveObjectId(BaseObject* self);
 void GetObjectAliasId(BaseObject* self, s32* aliasId);
-void RunScriptEventHandler(BaseObject* self, s32 key, ScriptCell* list);
-s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args);
+void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args);
+s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args);
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args);
 void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag);
 void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n);
@@ -60,7 +61,7 @@ void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src);
 void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n);
 void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src);
 void InitLight(Light* self);
-void RefreshLight(Light* self);
+void ComputeLightWorldFrame(Light* self);
 void RemoveLightFromWorldList(Light* self);
 void AddLightToWorldList(Light* self);
 void RegisterLight(Light* self);
@@ -70,25 +71,25 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1);
 void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope);
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope);
-void NoteLightLightingChange(Light* self);
-void RefreshLightShape(Light* self);
-void SetLightKind(Light* self, s32 mode);
-void SetLightColor(Light* self, Vec4* src);
-void SetLightSecondLevel(Light* self, f32 level);
-void SetLightThirdLevel(Light* self, f32 level);
-void SetLightFirstAngle(Light* self, f32 angle);
-void SetLightSecondAngle(Light* self, f32 angle);
-void SetLightThirdAngle(Light* self, f32 angle);
+void NoteStaticLightChange(Light* self);
+void RebuildLightPacket(Light* self);
+void SetLightKind(Light* self, s32 kind);
+void SetLightColor(Light* self, Vec4* hsv);
+void SetLightMidLevel(Light* self, f32 level);
+void SetLightDarkLevel(Light* self, f32 level);
+void SetLightBrightAngle(Light* self, f32 angle);
+void SetLightMidAngle(Light* self, f32 angle);
+void SetLightDarkAngle(Light* self, f32 angle);
 void SetLightDirection(Light* self, Vec4* dir);
-void SetLightValue(Light* self, s32 value);
-void SetLightRange(Light* self, LightFalloff* src);
+void SetLightDynamic(Light* self, s32 dynamic);
+void SetLightRange(Light* self, LightFalloff* range);
 void SetLightOuterAngle(Light* self, f32 angle);
 void SetLightInnerAngle(Light* self, f32 angle);
-void SetLightUpVector(Light* self, Vec4* src);
-void UpdateLightTangents(Light* self);
+void SetLightUpVector(Light* self, Vec4* up);
+void UpdateLightConeTangents(Light* self);
 void UpdateLightBounds(Light* self);
-void SetLightOuterLevels(Light* self, f32 level);
-void GetLightSecondLevel(Light* self, f32* level);
+void SetLightMidAndDarkLevels(Light* self, f32 level);
+void GetLightMidLevel(Light* self, f32* level);
 void SetLightColorRgb(Light* self, ColorQuad* rgb);
 void GetLightColorRgb(Light* self, f32* rgb);
 

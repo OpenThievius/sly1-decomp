@@ -95,18 +95,18 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 
     ReadPropertyRecords(self, reader);
     // The points, flipped to screen y, and the bounds.
-    self->pointCount = ReadBufferedU16(reader);
+    self->pointCount = ReadStreamU16(reader);
     self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(TrianglePoint));
     for (s32 i = 0; i < self->pointCount; i++) {
-        self->points[i].x = ReadBufferedFloat(reader);
-        self->points[i].y = -ReadBufferedFloat(reader);
+        self->points[i].x = ReadStreamFloat(reader);
+        self->points[i].y = -ReadStreamFloat(reader);
         self->points[i].w = 1.0f;
     }
-    self->boundsMin.x = ReadBufferedFloat(reader);
-    self->boundsMin.y = ReadBufferedFloat(reader);
+    self->boundsMin.x = ReadStreamFloat(reader);
+    self->boundsMin.y = ReadStreamFloat(reader);
     self->boundsMin.w = 1.0f;
-    self->boundsMax.x = ReadBufferedFloat(reader);
-    self->boundsMax.y = ReadBufferedFloat(reader);
+    self->boundsMax.x = ReadStreamFloat(reader);
+    self->boundsMax.y = ReadStreamFloat(reader);
     self->width = self->boundsMax.x - self->boundsMin.x;
     self->boundsMax.w = 1.0f;
     // Five lists of triangles, each with its color from the animated record (halved to GS
@@ -124,13 +124,13 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
             gray.word = TRIANGLE_COLOR_GRAY;
             list->col = gray;
         }
-        list->count = ReadBufferedU16(reader);
+        list->count = ReadStreamU16(reader);
         list->triangles = (TriangleIndices*)AllocateFrontMemory(list->count * sizeof(TriangleIndices));
         for (j = 0; j < list->count; j++) {
             TriangleIndices* triangle = &list->triangles[j];
-            triangle->a = ReadBufferedU16(reader);
-            triangle->b = ReadBufferedU16(reader);
-            triangle->c = ReadBufferedU16(reader);
+            triangle->a = ReadStreamU16(reader);
+            triangle->b = ReadStreamU16(reader);
+            triangle->c = ReadStreamU16(reader);
         }
     }
 }

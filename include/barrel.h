@@ -1,29 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// Barrel (descriptor g_barrelClass, 0x570 bytes), the barrel Sly leaps into and walks in: the
-// leap's target (ControlPlayerInAir) for PLAYER_CONTEXT_MODE_BARREL, which takes and drops it
-// (SetBarrelHeldByPlayer); a hit then only knocks him out of it, a searchlight ignores him standing
-// still in it, and darts (Dart) stick in it. The game's barrel is named after that mode
-// [inference: the mode's name and its barrel sounds]. The barrels are kept in a list of their own
-// (g_barrelList, linked through listLink).
-//
-// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
-// field at its offset.
+// Barrel: the barrel Sly hides in. He leaps into it from near by (PLAYER_CONTEXT_MODE_BARREL) and
+// walks about inside; a hit then only knocks him out of it, a searchlight ignores him while he
+// stands still, and darts stick in it. The barrels are kept in a list of their own (g_barrelList).
 #ifndef BARREL_H
 #define BARREL_H
 
 #include "collider.h"
-struct BufferedStream;
 
-// 0x3A: its register method appends it to the list (AppendToList), its unregister method removes
-// it (RemoveFromList), its copy method keeps the link across the copy.
 struct Barrel : Collider {
-    s32 heldByPlayer;       // 1 while the player holds it (SetBarrelHeldByPlayer); its step method (StepBarrel) steers it upright only while 0
-    f32 holdTime;           // the clock when heldByPlayer last changed; never read
-    ObjectListLink listLink; // the link in the list (SetListLinkOffset gets the offset)
-    f32 ringRadius;         // the radius of the ring round it the player circles
-                            // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)
-    s32 heldLimit;          // how many darts it holds at most (a thrown one past it makes the earliest let go)
-    f32 maxHeightAbove;     // how far the player may be above it for it to be a leap target, 300.0 at set-up (ControlPlayerInAir)
+    s32 heldByPlayer;       // 1 while the player is in it (SetBarrelHeldByPlayer); StepBarrel keeps it upright only while 0
+    f32 heldChangeTime;     // when heldByPlayer last changed; unused
+    ObjectListLink listLink; // in g_barrelList
+    f32 ringRadius;         // the radius of the ring around it the player circles (ChooseNearbyPlayerTarget)
+    s32 maxDarts;           // the darts it holds; one more makes the earliest let go
+    f32 maxHeightAbove;     // how far above it the player may be to leap into it, 300 at set-up
 };
 
 typedef char check_Barrel[sizeof(Barrel) == 0x570 ? 1 : -1];

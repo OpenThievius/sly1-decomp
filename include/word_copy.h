@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// A copy of words: the odd ones one at a time, then four at a time, each four read before they are
-// written: the packet builders' copies (FlushVertexBatch in game_progress.cpp, UploadLightVolumes in
-// main_loop.cpp).
+// An inline copy of words, for the small blocks of a packet.
 #ifndef WORD_COPY_H
 #define WORD_COPY_H
 
 #include "common.h"
 
-inline void CopyWords(void* to, void* from, s32 n)
+// Copies count words: the odd ones first, then four at a time.
+inline void CopyWords(void* to, void* from, s32 count)
 {
     s32* dst = (s32*)to;
     s32* src = (s32*)from;
-    s32 rem = n & 3;
-    s32 bulk = n - rem;
+    s32 leftover = count & 3;
+    s32 blockTotal = count - leftover;
     s32 i;
-    for (i = 0; i < rem; i++) {
+    for (i = 0; i < leftover; i++) {
         *dst++ = *src++;
     }
-    for (i = 0; i < bulk; i += 4) {
+    for (i = 0; i < blockTotal; i += 4) {
         s32 a = src[0];
         s32 b = src[1];
         s32 c = src[2];

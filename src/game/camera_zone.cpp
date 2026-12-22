@@ -180,14 +180,14 @@ void UnregisterCameraZone(CameraZone* self)
 // property records.
 void LoadCameraZone(CameraZone* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
     const BaseObjectDescriptor* desc = self->desc;
     if (desc->recomputeFrame) {
         desc->recomputeFrame(self);
     }
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
-    s32 curveIndex = ReadBufferedS8(stream);
+    s32 curveIndex = ReadStreamS8(stream);
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->curve = curve;
@@ -197,8 +197,8 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
         }
         self->lastCurveValue = self->curve->lengths[self->curve->count - 1];
     } else {
-        ReadBufferedRotation3(stream, &self->fixedFrame);
-        ReadBufferedVector3(stream, &self->frameOrigin);
+        ReadStreamRotation(stream, &self->fixedFrame);
+        ReadStreamVector3(stream, &self->frameOrigin);
         self->lastCurveValue = 0.0f;
     }
     // A curve rail has both sides; the object's own frame only side 1 (both allow free turning).
@@ -1106,19 +1106,19 @@ static inline void SetChild(FaceTreeNode* node, s32 side, FaceTreeNode* nodes, s
 // allocated from front memory; gives the counts and tables through the four out pointers.
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
 {
-    s32 pointCount = ReadBufferedU16(stream);
+    s32 pointCount = ReadStreamU16(stream);
     FaceTreePlane* points = (FaceTreePlane*)AllocateFrontMemory(pointCount * sizeof(FaceTreePlane));
     for (s32 i = 0; i < pointCount; i++) {
-        points[i].dist = ReadBufferedFloat(stream);
-        ReadBufferedVector3(stream, &points[i].normal);
+        points[i].dist = ReadStreamFloat(stream);
+        ReadStreamVector3(stream, &points[i].normal);
     }
-    s32 linkCount = ReadBufferedU16(stream);
+    s32 linkCount = ReadStreamU16(stream);
     FaceTreeNode* links = (FaceTreeNode*)AllocateFrontMemory(linkCount * sizeof(FaceTreeNode));
     for (s32 i = 0; i < linkCount; i++) {
         FaceTreeNode* link = &links[i];
-        link->plane = &points[ReadBufferedU16(stream)];
-        SetChild(link, 0, links, ReadBufferedS16(stream));
-        SetChild(link, 1, links, ReadBufferedS16(stream));
+        link->plane = &points[ReadStreamU16(stream)];
+        SetChild(link, 0, links, ReadStreamS16(stream));
+        SetChild(link, 1, links, ReadStreamS16(stream));
     }
     *pointCountOut = pointCount;
     *pointsOut = points;
@@ -1206,7 +1206,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
         stream.SetProgress(&progress);
         if (stream.progress) BeginLoadProgress(stream.progress);
-        if (OpenBufferedSectorStreamRange(&stream, &key) == 0) goto end;
+        if (OpenBufferedStreamForKey(&stream, &key) == 0) goto end;
         ResetWorldSubsystems(g_currentWorld);
         g_currentWorld = NULL;
         ReadLevelFileHeader(isNewLevel, &stream);

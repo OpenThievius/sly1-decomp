@@ -8,9 +8,9 @@ src/game/binocucom.cpp	}	119	void ReadMarkerTargetPosition(PlacedObject* self, V
 src/game/binocucom.cpp	}	120	s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points)	\nLINKER_REMNANT(func_00135E40);\n\n	\n
 src/game/binocucom.cpp	}	121	void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow)	\nLINKER_REMNANT(func_00135E70);\n\n	\n
 src/game/blend_animation.cpp	}	49	void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items)	\nLINKER_REMNANT(func_001399F0);\n\n	\n
-src/game/buffered_stream.cpp	}	49	s32 ReadBufferedS8(BufferedStream* self)	\nLINKER_REMNANT(func_00137CB8);\n\n	\n
-src/game/buffered_stream.cpp	}	55	f32 ReadBufferedFloat(BufferedStream* self)	\nLINKER_REMNANT(func_00137DF0);\n\n	\n
-src/game/buffered_stream.cpp	}	74	void SkipBufferedBlock(BufferedStream* self)	\nLINKER_REMNANT(func_00138510);\n\n	\n
+src/game/buffered_stream.cpp	}	49	s32 ReadStreamS8(BufferedStream* self)	\nLINKER_REMNANT(func_00137CB8);\n\n	\n
+src/game/buffered_stream.cpp	}	55	f32 ReadStreamFloat(BufferedStream* self)	\nLINKER_REMNANT(func_00137DF0);\n\n	\n
+src/game/buffered_stream.cpp	}	74	void SkipStreamString(BufferedStream* self)	\nLINKER_REMNANT(func_00138510);\n\n	\n
 src/game/buffered_stream.cpp	}	76	#endif	\nLINKER_REMNANT(func_eu_00138840);\n	\n
 src/game/camera.cpp	}	94	static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)	\nLINKER_REMNANT(func_00145080);\n\n	\n
 src/game/camera_zone.cpp	}	128		\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_001E6350);\n#endif\n	\n
@@ -99,7 +99,7 @@ src/game/screen_fade.cpp	}	26	void SetScreenFadeMode(ScreenFade* self, s32 mode)
 src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	
 src/game/sound_system.cpp	}	45	void StopStreamVoice(void)	\nLINKER_REMNANT(func_001BE990);\n\n	\n
 src/game/sound_system.cpp	}	91	s32 IsSoundEmitterUpdateDisabled(void) { return g_soundEmitterUpdateDisabled; }	\nLINKER_REMNANT(func_001BF1E8);\n\n	\n
-src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapCharToCode(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
+src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapAsciiToShiftJis(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
 src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_REMNANT(func_001B5E98);\n\n	\n
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
 src/game/switch.cpp	}	130	sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n

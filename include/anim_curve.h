@@ -20,7 +20,7 @@
 #include "placed_object.h"
 #include "attachment.h"
 
-struct BufferedStream;     // the level stream a curve is read from (ReadBufferedS16 and friends)
+struct BufferedStream;     // the level stream a curve is read from (ReadStreamS16 and friends)
 struct Animation;
 struct BlendAnimation;
 struct PositionCurve;

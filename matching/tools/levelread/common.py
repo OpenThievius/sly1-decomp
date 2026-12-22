@@ -8,7 +8,7 @@
     ReadPlacedObjectModel src/game/placed_object_model.cpp read_placed_object_model
     ReadAnimator          src/game/anim_record.cpp         read_animator
     LoadCollider          src/game/collider.cpp            load_collider
-    ReadMeshFromStream    src/game/buffered_stream.cpp     read_mesh
+    ReadCollisionMesh    src/game/buffered_stream.cpp     read_mesh
     ReadFaceTree          src/game/buffered_stream.cpp     read_face_tree
     ReadPlaneTree         src/game/buffered_stream.cpp     read_plane_tree
     ReadMeshTables        src/game/camera_zone.cpp         read_mesh_tables
@@ -168,7 +168,7 @@ def read_placed_object_model(s):
             source = s.s16()
             if not 0 <= source < i:
                 raise ValueError("ReadPlacedObjectModel: part %d copies part %d (at 0x%X)" % (i, source, s.pos))
-            s.skip(48)                     # ReadBufferedMatrix4
+            s.skip(48)                     # ReadStreamMatrix4
             copies += 1
         if flags & MODEL_PART_HAS_AREA_MASK:
             s.skip(4)                      # pose->mask (u32)
@@ -300,7 +300,7 @@ def load_collider(s, obj, ctx):
 
 
 def read_mesh(s):
-    """ReadMeshFromStream: radius, u16 vertices (3 f32), u16 faces, u16 edges; per face three
+    """ReadCollisionMesh: radius, u16 vertices (3 f32), u16 faces, u16 edges; per face three
     u16 corners, f32 radius, 3 f32 center, u8 edge count and per edge u16 two vertices and u16
     the face across. Returns {radius, vertCount, faceCount, edgeCount}."""
     radius = s.f32()
@@ -315,16 +315,16 @@ def read_mesh(s):
         s.skip(_FACE_HEAD.size)
         a, b, c, _r, _x, _y, _z, n = _FACE_HEAD.unpack_from(data, p)
         if a >= vert_count or b >= vert_count or c >= vert_count:
-            raise ValueError("ReadMeshFromStream: a face's corner past %d vertices (at 0x%X)" % (vert_count, p))
+            raise ValueError("ReadCollisionMesh: a face's corner past %d vertices (at 0x%X)" % (vert_count, p))
         p = s.pos
         s.skip(n * 6)
         for i in range(n):
             if struct.unpack_from("<H", data, p + 6 * i + 4)[0] >= face_count:
-                raise ValueError("ReadMeshFromStream: an edge's face past %d faces (at 0x%X)" % (face_count, p + 6 * i))
+                raise ValueError("ReadCollisionMesh: an edge's face past %d faces (at 0x%X)" % (face_count, p + 6 * i))
         edges += n
     if edges > edge_count:
         # the edges fill an array of edge_count records
-        raise ValueError("ReadMeshFromStream: %d edges for %d (at 0x%X)" % (edges, edge_count, s.pos))
+        raise ValueError("ReadCollisionMesh: %d edges for %d (at 0x%X)" % (edges, edge_count, s.pos))
     return {"radius": radius, "vertCount": vert_count, "faceCount": face_count, "edgeCount": edge_count}
 
 

@@ -86,10 +86,10 @@ struct NotifyFrame {
 
 ObjectLink g_pickupLinks[] = {
     { 0, 0x25F, offsetof(Pickup, stateGraph) },
-    { OBJECT_LINK_UNREAD, 0x25B, offsetof(Pickup, glintAnchorAway) },
-    { OBJECT_LINK_UNREAD, 0x25C, offsetof(Pickup, glintAnchorToward) },
-    { OBJECT_LINK_UNREAD, 0x25E, offsetof(Pickup, collectListener) },
-    { OBJECT_LINK_UNREAD, 0x25D, offsetof(Pickup, countListener) },
+    { OBJECT_LINK_OPTIONAL, 0x25B, offsetof(Pickup, glintAnchorAway) },
+    { OBJECT_LINK_OPTIONAL, 0x25C, offsetof(Pickup, glintAnchorToward) },
+    { OBJECT_LINK_OPTIONAL, 0x25E, offsetof(Pickup, collectListener) },
+    { OBJECT_LINK_OPTIONAL, 0x25D, offsetof(Pickup, countListener) },
 };
 f32 g_pickupDragRate = -5.0f;
 f32 g_pickupAimZScale = 0.25f;
@@ -135,8 +135,8 @@ void InitConveyorBelt(ConveyorBelt* self)
 void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    self->factorX = ReadBufferedFloat(stream);
-    self->factorY = ReadBufferedFloat(stream);
+    self->scrollPerSpeedU = ReadStreamFloat(stream);
+    self->scrollPerSpeedV = ReadStreamFloat(stream);
 }
 
 // Starts the placed object and sets its texture scrolling.
@@ -166,13 +166,13 @@ void ResolveConveyorBeltContact(ConveyorBelt* self, BodyContact* contact, s32 en
 }
 
 // Sets the belt's speed (a level and script property) and, when it changed, clears the settled
-// state of its root's contacts (ClearRootObjectStateBits), sets the texture scrolling again and
+// state of its root's contacts (InvalidateContactState), sets the texture scrolling again and
 // clears the root's rest count, so what rests on it is carried at the new speed.
 void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed)
 {
     if (speed != self->speed) {
         self->speed = speed;
-        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+        InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
         ApplyConveyorBeltScroll(self);
         ResetRootRestFrames(self);
     }
@@ -185,14 +185,14 @@ void ApplyConveyorBeltScroll(ConveyorBelt* self)
     for (s32 i = 0; i < self->model.animatorCount; i++) {
         if (self->model.animators[i]->type == ANIMATOR_SCROLL) {
             ScrollAnimator* element = (ScrollAnimator*)self->model.animators[i];
-            element->velU = -(self->speed * self->factorX);
-            element->velV = -(self->speed * self->factorY);
+            element->velU = -(self->speed * self->scrollPerSpeedU);
+            element->velV = -(self->speed * self->scrollPerSpeedV);
             break;
         }
     }
 }
 
-// Initializes the placed object, adds the pickup to the world's pickup list (World::pickupList),
+// Initializes the placed object, adds the pickup to the world's pickup list (World::pickups),
 // takes a flag-table index for it and sets the defaults: initially at rest, count rate 30, a strike
 // (OBJECT_EVENT_FLAG_STRIKE) from the jump attack, dive, cane and projectiles, collectible.
 void InitPickup(Pickup* self)
@@ -201,7 +201,7 @@ void InitPickup(Pickup* self)
     self->countRate = 30.0f;
     self->state = self->idleKey = -1;
     InitPlacedObject(self);
-    AppendToList(&self->world->pickupList, self);
+    AppendToList(&self->world->pickups, self);
     s32 flagIndex = TakeFlagTableIndex(&g_flagTable);
     self->collectedFlagIndex = flagIndex;
     self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
@@ -393,7 +393,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     }
     // The walker's animation adds an offset and a turn, in a frame facing the camera
     StateWalker* walker = self->stateWalker;
-    if (walker && walker->player && walker->player->anim->movedTrack) {
+    if (walker && walker->animationPlayer && walker->animationPlayer->anim->movedTrack) {
         Vec4 toCamera;
         Vec4 offset;
         Vec4 offsetVelocity;
@@ -403,14 +403,14 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
         toCamera.z = 0.0f;
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &cameraFacing);
-        AnimationPlayer* anim = self->stateWalker->player;
+        AnimationPlayer* anim = self->stateWalker->animationPlayer;
         PositionCurve* source = anim->anim->movedTrack->pos;
         if (source) {
             source->vt->eval(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
             Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
             Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
         }
-        anim = self->stateWalker->player;
+        anim = self->stateWalker->animationPlayer;
         RotationCurve* spin = anim->anim->movedTrack->rot;
         if (spin) {
             spin->vt->eval(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
@@ -1159,13 +1159,13 @@ void HandleSprintHourglassNotification(SprintHourglass* self, s32 kind, void* ta
 }
 
 // Updates the hourglass; at rest it starts vanishing once the game clock, which every world load
-// sets to 0, reaches the world's deadlineTime (a level property, 15 seconds at set-up): the
+// sets to 0, reaches the world's hourglassVanishTime (a level property, 15 seconds at set-up): the
 // sprint can be started only in the level's first seconds after a load or a restart.
 void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
-    if (self->world->deadlineTime <= g_gameTime) self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
+    if (self->world->hourglassVanishTime <= g_gameTime) self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
 }
 
 // The hourglass's state setter: collected, it starts the Master Thief Sprint (SetSprintCaptionState,
@@ -1222,8 +1222,8 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     // Each dropped pickup of the class, by its squared distance from the viewer, gone ones as far
     // as can be
     s32 n = 0;
-    PickupCandidate* recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * sizeof(PickupCandidate));
-    for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup; pickup = pickup->link.next) {
+    PickupCandidate* recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickups) * sizeof(PickupCandidate));
+    for (Pickup* pickup = (Pickup*)self->pickups.head; pickup; pickup = pickup->link.next) {
         if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
             PickupCandidate* candidate = &recs[n++];
             candidate->obj = pickup;
@@ -1293,7 +1293,7 @@ void RemoveLuckyCharmPickups(World* world)
     if (save->luckyCharms < GetMaxLuckyCharms()) {
         if (g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING) return;
     }
-    Pickup* pickup = (Pickup*)world->pickupList.head;
+    Pickup* pickup = (Pickup*)world->pickups.head;
     if (!pickup) return;
     do {
         if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP)) {

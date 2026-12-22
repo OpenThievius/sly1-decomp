@@ -9,10 +9,10 @@
 struct World;
 
 void StepMemoryChecksum(void);
-void UpdateWorldDeltaLists(World* self, f32 dt);
-void UpdateUnflaggedParts(World* self);
-void UpdateWorldStepLists(World* self, f32 dt);
-void StepWorldValueTowardTarget(World* self, f32 dt);
+void UpdateWorldGameTime(World* self, f32 dt);
+void SavePreviousPartPositions(World* self);
+void UpdateWorldStepClock(World* self, f32 dt);
+void UpdateWorldBrightness(World* self, f32 dt);
 void UpdateWorld(World* self, f32 dt);
 
 #include <ramp_profile.h>
@@ -20,8 +20,8 @@ void UpdateWorld(World* self, f32 dt);
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
-extern RampProfile g_worldValueFallRamp;
-extern RampProfileHead g_worldValueRiseRamp;
+extern RampProfile g_brightnessFallRamp;
+extern RampProfileHead g_brightnessRiseRamp;
 extern s32 g_memoryChecksumFailed;
 
 #endif

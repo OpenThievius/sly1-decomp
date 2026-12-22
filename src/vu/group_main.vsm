@@ -8,7 +8,7 @@
 ;   8       fog terms (Camera::fogTerms: x: 2^23 plus the fog's constant term, the integer base;
 ;           y: the fog's term in z / depth; z: the fog's near distance, the largest w the
 ;           tails use; w: the integer base of a vertex that needs clipping)
-;   9       alpha scale, lighting mode (y), backface flag (z), strongest light (w, a LightShape)
+;   9       alpha scale, lighting mode (y), backface flag (z), strongest light (w, a LightTone)
 ;   10      the world value (the object's position for the lights)
 ;   11      x: first vertex array, y: its end, z: bone matrices, w: weights / extra stream
 ;   12      w: the light accumulator array (one quadword a vertex)

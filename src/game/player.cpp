@@ -152,10 +152,10 @@ ObjectLink g_playerCharacterLinks[] = {
     {0, 0x145, offsetof(Player, stateGraph)},
     {0, 0x82, offsetof(Player, sixWayItems[0].anim)},
     {0, 0x83, offsetof(Player, sixWayItems[1].anim)},
-    {OBJECT_LINK_UNREAD, 0x84, offsetof(Player, sixWayItems[2].anim)},
-    {OBJECT_LINK_UNREAD, 0x85, offsetof(Player, sixWayItems[3].anim)},
-    {OBJECT_LINK_UNREAD, 0x86, offsetof(Player, sixWayItems[4].anim)},
-    {OBJECT_LINK_UNREAD, 0x87, offsetof(Player, sixWayItems[5].anim)},
+    {OBJECT_LINK_OPTIONAL, 0x84, offsetof(Player, sixWayItems[2].anim)},
+    {OBJECT_LINK_OPTIONAL, 0x85, offsetof(Player, sixWayItems[3].anim)},
+    {OBJECT_LINK_OPTIONAL, 0x86, offsetof(Player, sixWayItems[4].anim)},
+    {OBJECT_LINK_OPTIONAL, 0x87, offsetof(Player, sixWayItems[5].anim)},
     {0, 0x92, offsetof(Player, eightWaySlots[0].anim)},
     {0, 0x93, offsetof(Player, eightWaySlots[1].anim)},
     {0, 0x94, offsetof(Player, eightWaySlots[2].anim)},
@@ -188,22 +188,22 @@ ObjectLink g_playerCharacterLinks[] = {
     {0, 0xB3, offsetof(Player, sneakReversedEndRightAnim)},
     {0, 0xB5, offsetof(Player, barrelItems[0].anim)},
     {0, 0xB6, offsetof(Player, barrelItems[1].anim)},
-    {OBJECT_LINK_UNREAD, 0xB7, offsetof(Player, barrelItems[2].anim)},
-    {OBJECT_LINK_UNREAD, 0xB8, offsetof(Player, barrelItems[3].anim)},
-    {OBJECT_LINK_UNREAD, 0xB9, offsetof(Player, barrelItems[4].anim)},
-    {OBJECT_LINK_UNREAD, 0xBA, offsetof(Player, barrelItems[5].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xB7, offsetof(Player, barrelItems[2].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xB8, offsetof(Player, barrelItems[3].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xB9, offsetof(Player, barrelItems[4].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xBA, offsetof(Player, barrelItems[5].anim)},
     {0, 0xBB, offsetof(Player, barrelIdleAnim)},
     {0, 0xBC, offsetof(Player, unreadBarrelAnim)},
     {0, 0xBD, offsetof(Player, barrelExitAnim)},
-    {OBJECT_LINK_UNREAD, 0xBE, offsetof(Player, railItems[0].anim)},
-    {OBJECT_LINK_UNREAD, 0xBF, offsetof(Player, railItems[1].anim)},
-    {OBJECT_LINK_UNREAD, 0xC0, offsetof(Player, railItems[2].anim)},
-    {OBJECT_LINK_UNREAD, 0xC1, offsetof(Player, railItems[3].anim)},
-    {OBJECT_LINK_UNREAD, 0xC2, offsetof(Player, railItems[4].anim)},
-    {OBJECT_LINK_UNREAD, 0xC3, offsetof(Player, railItems[5].anim)},
-    {OBJECT_LINK_UNREAD, 0xC4, offsetof(Player, reachIdleAnim)},
-    {OBJECT_LINK_UNREAD, 0xDD, offsetof(Player, climbGrabAnim)},
-    {OBJECT_LINK_UNREAD, 0xDE, offsetof(Player, climbReleaseAnim)},
+    {OBJECT_LINK_OPTIONAL, 0xBE, offsetof(Player, railItems[0].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xBF, offsetof(Player, railItems[1].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xC0, offsetof(Player, railItems[2].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xC1, offsetof(Player, railItems[3].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xC2, offsetof(Player, railItems[4].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xC3, offsetof(Player, railItems[5].anim)},
+    {OBJECT_LINK_OPTIONAL, 0xC4, offsetof(Player, reachIdleAnim)},
+    {OBJECT_LINK_OPTIONAL, 0xDD, offsetof(Player, climbGrabAnim)},
+    {OBJECT_LINK_OPTIONAL, 0xDE, offsetof(Player, climbReleaseAnim)},
     {0, 0x8C, offsetof(Player, jumpAnimDefault)},
     {0, 0x8D, offsetof(Player, jumpAnimRunning)},
     {0, 0x8E, offsetof(Player, jumpAnimFromHold)},
@@ -213,7 +213,7 @@ ObjectLink g_playerCharacterLinks[] = {
     {0, 0x158, offsetof(Player, linkBlendItems[1].clip)},
     {0, 0x159, offsetof(Player, linkBlendItems[2].clip)},
     {0, 0x8B, offsetof(Player, ledgeGrabAnim)},
-    {OBJECT_LINK_UNREAD, 0x9E, offsetof(Player, pathGrabAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x9E, offsetof(Player, pathGrabAnim)},
     {0, 0x9A, offsetof(Player, pathIdleAnim)},
     {0, 0x9D, offsetof(Player, pathTurnAnim)},
     {0, 0x9B, offsetof(Player, pathBlendEntries[0].anim)},
@@ -223,43 +223,43 @@ ObjectLink g_playerCharacterLinks[] = {
     {0, 0xF7, offsetof(Player, attackBlendA[1].clip)},
     {0, 0xF5, offsetof(Player, attackBlendB[0].clip)},
     {0, 0xF9, offsetof(Player, attackBlendB[1].clip)},
-    {OBJECT_LINK_UNREAD, 0xFB, offsetof(Player, attackBlendAStanding[0].clip)},
-    {OBJECT_LINK_UNREAD, 0xFF, offsetof(Player, attackBlendAStanding[1].clip)},
-    {OBJECT_LINK_UNREAD, 0xFD, offsetof(Player, attackBlendBStanding[0].clip)},
-    {OBJECT_LINK_UNREAD, 0x101, offsetof(Player, attackBlendBStanding[1].clip)},
-    {OBJECT_LINK_UNREAD, 0x103, offsetof(Player, recoilAnimA)},
-    {OBJECT_LINK_UNREAD, 0x104, offsetof(Player, recoilAnimB)},
+    {OBJECT_LINK_OPTIONAL, 0xFB, offsetof(Player, attackBlendAStanding[0].clip)},
+    {OBJECT_LINK_OPTIONAL, 0xFF, offsetof(Player, attackBlendAStanding[1].clip)},
+    {OBJECT_LINK_OPTIONAL, 0xFD, offsetof(Player, attackBlendBStanding[0].clip)},
+    {OBJECT_LINK_OPTIONAL, 0x101, offsetof(Player, attackBlendBStanding[1].clip)},
+    {OBJECT_LINK_OPTIONAL, 0x103, offsetof(Player, recoilAnimA)},
+    {OBJECT_LINK_OPTIONAL, 0x104, offsetof(Player, recoilAnimB)},
     {0, 0x105, offsetof(Player, diveAnim)},
     {0, 0x107, offsetof(Player, jumpAttackAnim)},
     {0, 0x1B8, offsetof(Player, markerAnim)},
-    {OBJECT_LINK_UNREAD, 0x106, offsetof(Player, unusedDiveAnim)},
-    {OBJECT_LINK_UNREAD, 0x108, offsetof(Player, unreadAnim)},
-    {OBJECT_LINK_UNREAD, 0x11A, offsetof(Player, rollAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x106, offsetof(Player, unusedDiveAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x108, offsetof(Player, unreadAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x11A, offsetof(Player, rollAnim)},
     {0, 0x64, offsetof(Player, stateNodes[0])},
-    {OBJECT_LINK_UNREAD, 0x65, offsetof(Player, stateNodes[1])},
-    {OBJECT_LINK_UNREAD, 0x66, offsetof(Player, stateNodes[2])},
-    {OBJECT_LINK_UNREAD, 0x67, offsetof(Player, stateNodes[7])},
-    {OBJECT_LINK_UNREAD, 0x68, offsetof(Player, stateNodes[8])},
-    {OBJECT_LINK_UNREAD, 0x69, offsetof(Player, contextModeNodes[0])},
-    {OBJECT_LINK_UNREAD, 0x6A, offsetof(Player, contextModeNodes[1])},
-    {OBJECT_LINK_UNREAD, 0x6B, offsetof(Player, contextModeNodes[2])},
-    {OBJECT_LINK_UNREAD, 0x6C, offsetof(Player, contextModeNodes[3])},
-    {OBJECT_LINK_UNREAD, 0x6D, offsetof(Player, contextModeNodes[6])},
-    {OBJECT_LINK_UNREAD, 0x6E, offsetof(Player, unreadNodes[0])},
-    {OBJECT_LINK_UNREAD, 0x6F, offsetof(Player, unreadNodes[1])},
-    {OBJECT_LINK_UNREAD, 0x70, offsetof(Player, unreadNodes[2])},
-    {OBJECT_LINK_UNREAD, 0x71, offsetof(Player, unreadNodes[3])},
-    {OBJECT_LINK_UNREAD, 0x72, offsetof(Player, unreadNodes[4])},
-    {OBJECT_LINK_UNREAD, 0x73, offsetof(Player, unreadNodes[5])},
-    {OBJECT_LINK_UNREAD, 0x74, offsetof(Player, unreadNodes[6])},
-    {OBJECT_LINK_UNREAD, 0x75, offsetof(Player, unreadNodes[7])},
-    {OBJECT_LINK_UNREAD, 0x76, offsetof(Player, unreadNodes[9])},
-    {OBJECT_LINK_UNREAD, 0x78, offsetof(Player, unreadNodes[10])},
-    {OBJECT_LINK_UNREAD, 0x77, offsetof(Player, unreadNodes[11])},
-    {OBJECT_LINK_UNREAD, 0x79, offsetof(Player, unreadNodes[12])},
-    {OBJECT_LINK_UNREAD, 0x7A, offsetof(Player, unreadNodes[13])},
-    {OBJECT_LINK_UNREAD, 0x7B, offsetof(Player, specialNode)},
-    {OBJECT_LINK_UNREAD, 0x7C, offsetof(Player, stateNodes[13])},
+    {OBJECT_LINK_OPTIONAL, 0x65, offsetof(Player, stateNodes[1])},
+    {OBJECT_LINK_OPTIONAL, 0x66, offsetof(Player, stateNodes[2])},
+    {OBJECT_LINK_OPTIONAL, 0x67, offsetof(Player, stateNodes[7])},
+    {OBJECT_LINK_OPTIONAL, 0x68, offsetof(Player, stateNodes[8])},
+    {OBJECT_LINK_OPTIONAL, 0x69, offsetof(Player, contextModeNodes[0])},
+    {OBJECT_LINK_OPTIONAL, 0x6A, offsetof(Player, contextModeNodes[1])},
+    {OBJECT_LINK_OPTIONAL, 0x6B, offsetof(Player, contextModeNodes[2])},
+    {OBJECT_LINK_OPTIONAL, 0x6C, offsetof(Player, contextModeNodes[3])},
+    {OBJECT_LINK_OPTIONAL, 0x6D, offsetof(Player, contextModeNodes[6])},
+    {OBJECT_LINK_OPTIONAL, 0x6E, offsetof(Player, unreadNodes[0])},
+    {OBJECT_LINK_OPTIONAL, 0x6F, offsetof(Player, unreadNodes[1])},
+    {OBJECT_LINK_OPTIONAL, 0x70, offsetof(Player, unreadNodes[2])},
+    {OBJECT_LINK_OPTIONAL, 0x71, offsetof(Player, unreadNodes[3])},
+    {OBJECT_LINK_OPTIONAL, 0x72, offsetof(Player, unreadNodes[4])},
+    {OBJECT_LINK_OPTIONAL, 0x73, offsetof(Player, unreadNodes[5])},
+    {OBJECT_LINK_OPTIONAL, 0x74, offsetof(Player, unreadNodes[6])},
+    {OBJECT_LINK_OPTIONAL, 0x75, offsetof(Player, unreadNodes[7])},
+    {OBJECT_LINK_OPTIONAL, 0x76, offsetof(Player, unreadNodes[9])},
+    {OBJECT_LINK_OPTIONAL, 0x78, offsetof(Player, unreadNodes[10])},
+    {OBJECT_LINK_OPTIONAL, 0x77, offsetof(Player, unreadNodes[11])},
+    {OBJECT_LINK_OPTIONAL, 0x79, offsetof(Player, unreadNodes[12])},
+    {OBJECT_LINK_OPTIONAL, 0x7A, offsetof(Player, unreadNodes[13])},
+    {OBJECT_LINK_OPTIONAL, 0x7B, offsetof(Player, specialNode)},
+    {OBJECT_LINK_OPTIONAL, 0x7C, offsetof(Player, stateNodes[13])},
     {0, 0xE2, offsetof(Player, subStateAnims[36])},
     {0, 0xE3, offsetof(Player, subStateAnims[37])},
     {0, 0xE4, offsetof(Player, subStateAnims[38])},
@@ -273,62 +273,62 @@ ObjectLink g_playerCharacterLinks[] = {
     {0, 0xEB, offsetof(Player, subStateAnims[47])},
     {0, 0xED, offsetof(Player, subStateAnims[48])},
     {0, 0xEE, offsetof(Player, subStateAnims[49])},
-    {OBJECT_LINK_UNREAD, KEY_COLLECTED_CLIP, offsetof(Player, subStateAnims[28])},
-    {OBJECT_LINK_UNREAD, 0xF1, offsetof(Player, subStateAnims[29])},
-    {OBJECT_LINK_UNREAD, 0xF2, offsetof(Player, subStateAnims[30])},
-    {OBJECT_LINK_UNREAD, 0x109, offsetof(Player, binocucomRaiseAnim)},
-    {OBJECT_LINK_UNREAD, 0x10A, offsetof(Player, binocucomLowerAnim)},
-    {OBJECT_LINK_UNREAD, 0x172, offsetof(Player, textureObject)},
-    {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x51, offsetof(Player, tailChain)},
-    {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x5A, offsetof(Player, secondChain)},
-    {OBJECT_LINK_UNREAD, 0x17D, offsetof(Player, hitStamps[0].obj)},
-    {OBJECT_LINK_UNREAD, 0x17E, offsetof(Player, hitStamps[1].obj)},
-    {OBJECT_LINK_UNREAD, 0x17F, offsetof(Player, hitStamps[2].obj)},
-    {OBJECT_LINK_UNREAD, 0x180, offsetof(Player, hitStamps[3].obj)},
-    {OBJECT_LINK_UNREAD, 0x181, offsetof(Player, hitStamps[4].obj)},
-    {OBJECT_LINK_UNREAD, 0x182, offsetof(Player, hitStamps[5].obj)},
-    {OBJECT_LINK_UNREAD, 0x183, offsetof(Player, hitStamps[6].obj)},
-    {OBJECT_LINK_UNREAD, 0x184, offsetof(Player, hitStamps[7].obj)},
-    {OBJECT_LINK_UNREAD, 0x185, offsetof(Player, landingListener)},
-    {OBJECT_LINK_UNREAD, 0x186, offsetof(Player, perchLandingListener)},
-    {OBJECT_LINK_UNREAD, 0x18B, offsetof(Player, invisibilityObject)},
+    {OBJECT_LINK_OPTIONAL, KEY_COLLECTED_CLIP, offsetof(Player, subStateAnims[28])},
+    {OBJECT_LINK_OPTIONAL, 0xF1, offsetof(Player, subStateAnims[29])},
+    {OBJECT_LINK_OPTIONAL, 0xF2, offsetof(Player, subStateAnims[30])},
+    {OBJECT_LINK_OPTIONAL, 0x109, offsetof(Player, binocucomRaiseAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x10A, offsetof(Player, binocucomLowerAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x172, offsetof(Player, textureObject)},
+    {OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x51, offsetof(Player, tailChain)},
+    {OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x5A, offsetof(Player, secondChain)},
+    {OBJECT_LINK_OPTIONAL, 0x17D, offsetof(Player, hitStamps[0].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x17E, offsetof(Player, hitStamps[1].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x17F, offsetof(Player, hitStamps[2].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x180, offsetof(Player, hitStamps[3].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x181, offsetof(Player, hitStamps[4].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x182, offsetof(Player, hitStamps[5].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x183, offsetof(Player, hitStamps[6].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x184, offsetof(Player, hitStamps[7].obj)},
+    {OBJECT_LINK_OPTIONAL, 0x185, offsetof(Player, landingListener)},
+    {OBJECT_LINK_OPTIONAL, 0x186, offsetof(Player, perchLandingListener)},
+    {OBJECT_LINK_OPTIONAL, 0x18B, offsetof(Player, invisibilityObject)},
     {OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Player, charmLossObject)},
-    {OBJECT_LINK_UNREAD, 0x11B, offsetof(Player, pathLeanItems[PATH_LEAN_RIGHT].clip)},
-    {OBJECT_LINK_UNREAD, 0x11C, offsetof(Player, pathLeanItems[PATH_LEAN_CENTER].clip)},
-    {OBJECT_LINK_UNREAD, 0x11D, offsetof(Player, pathLeanItems[PATH_LEAN_LEFT].clip)},
-    {OBJECT_LINK_UNREAD, 0x153, offsetof(Player, decoyAnim)},
-    {OBJECT_LINK_UNREAD, 0x154, offsetof(Player, stunAnim)},
-    {OBJECT_LINK_UNREAD, 0x155, offsetof(Player, mineDropAnim)},
-    {OBJECT_LINK_UNREAD, 0x156, offsetof(Player, mineDetonateAnim)}
+    {OBJECT_LINK_OPTIONAL, 0x11B, offsetof(Player, pathLeanItems[PATH_LEAN_RIGHT].clip)},
+    {OBJECT_LINK_OPTIONAL, 0x11C, offsetof(Player, pathLeanItems[PATH_LEAN_CENTER].clip)},
+    {OBJECT_LINK_OPTIONAL, 0x11D, offsetof(Player, pathLeanItems[PATH_LEAN_LEFT].clip)},
+    {OBJECT_LINK_OPTIONAL, 0x153, offsetof(Player, decoyAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x154, offsetof(Player, stunAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x155, offsetof(Player, mineDropAnim)},
+    {OBJECT_LINK_OPTIONAL, 0x156, offsetof(Player, mineDetonateAnim)}
 };
 ObjectLink g_playerObjectLinks[] = {
     { OBJECT_LINK_NO_START, 0x60, offsetof(Player, rigObject) },
-    { OBJECT_LINK_UNREAD, 0x161, offsetof(Player, collector.charmDisplays[0]) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(Player, collector.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(Player, collector.charmDisplays[2]) },
+    { OBJECT_LINK_OPTIONAL, 0x161, offsetof(Player, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(Player, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(Player, collector.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x5B, offsetof(Player, unreadLinkObjects[0]) },
-    { OBJECT_LINK_UNREAD, 0x62, offsetof(Player, unreadLinkObjects[1]) },
-    { OBJECT_LINK_UNREAD, 0x63, offsetof(Player, unreadLinkObjects[2]) },
+    { OBJECT_LINK_OPTIONAL, 0x62, offsetof(Player, unreadLinkObjects[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x63, offsetof(Player, unreadLinkObjects[2]) },
     { OBJECT_LINK_NO_START, 0x16F, offsetof(Player, cane) },
     { OBJECT_LINK_NO_START, 0x170, offsetof(Player, caneTip) },
-    { OBJECT_LINK_UNREAD, 0x173, offsetof(Player, climbCane) },
+    { OBJECT_LINK_OPTIONAL, 0x173, offsetof(Player, climbCane) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(Player, collector.charmAnchor) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x164, offsetof(Player, collector.trailSources[0]) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x165, offsetof(Player, collector.trailSources[1]) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x166, offsetof(Player, collector.trailSources[2]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x169, offsetof(Player, keyCollectedCameraZone) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x7E, offsetof(Player, attackVolumes[0]) },
-    { OBJECT_LINK_UNREAD, 0x7F, offsetof(Player, attackVolumes[1]) },
-    { OBJECT_LINK_UNREAD, 0x80, offsetof(Player, attackVolumes[2]) },
-    { OBJECT_LINK_UNREAD, 0x1B9, offsetof(Player, attackVolumes[3]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x81, offsetof(Player, attackVolumes[4]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x50, offsetof(Player, hatDropMount) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18E, offsetof(Player, wornHats[0]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18F, offsetof(Player, wornHats[1]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x190, offsetof(Player, wornHats[2]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x191, offsetof(Player, wornHats[3]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x192, offsetof(Player, mine) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x151, offsetof(Player, decoy) }
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_SEARCH_UNATTACHED, 0x169, offsetof(Player, keyCollectedCameraZone) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_SEARCH_UNATTACHED, 0x7E, offsetof(Player, attackVolumes[0]) },
+    { OBJECT_LINK_OPTIONAL, 0x7F, offsetof(Player, attackVolumes[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x80, offsetof(Player, attackVolumes[2]) },
+    { OBJECT_LINK_OPTIONAL, 0x1B9, offsetof(Player, attackVolumes[3]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_SEARCH_UNATTACHED, 0x81, offsetof(Player, attackVolumes[4]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x50, offsetof(Player, hatDropMount) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18E, offsetof(Player, wornHats[0]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18F, offsetof(Player, wornHats[1]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x190, offsetof(Player, wornHats[2]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x191, offsetof(Player, wornHats[3]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_SEARCH_UNATTACHED, 0x192, offsetof(Player, mine) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x151, offsetof(Player, decoy) }
 };
 FootstepCues g_runFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
 FootstepCues g_eightWayFootstepCues = { 0.0f, 0.25f, 0.45f, 0.45f };
@@ -968,7 +968,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
         AnimationPlayer* animPlayer = notice->player;
         if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer) {
             StateWalker* walker = self->stateWalker;
-            if (!walker || animPlayer != (void*)walker->player) {
+            if (!walker || animPlayer != (void*)walker->animationPlayer) {
                 break;
             }
         }
@@ -1016,10 +1016,10 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - notice->time;
             self->collector.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = self->keyLock->objectCount;
+            s32 count = self->keyLock->padlockCount;
             s32 keyCount = MinInt(count, most);
             for (s32 i = 0; i < keyCount; i++) {
-                Padlock* padlock = self->keyLock->objects[i];
+                Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
                 self->collector.effects[self->collector.effectCount++] = keyEffect;
                 if (keyEffect) {
@@ -1044,9 +1044,9 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             s32 i;
 #ifdef VERSION_EU
             // PAL opens them all only when every key is found and the memory checksum has not failed.
-            s32 all = g_currentEpisode->keysFound >= self->keyLock->objectCount && g_memoryChecksumFailed == 0;
-            for (i = 0; i < self->keyLock->objectCount; i++) {
-                Padlock* padlock = self->keyLock->objects[i];
+            s32 all = g_currentEpisode->keysFound >= self->keyLock->padlockCount && g_memoryChecksumFailed == 0;
+            for (i = 0; i < self->keyLock->padlockCount; i++) {
+                Padlock* padlock = self->keyLock->padlocks[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (all) {
                         SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
@@ -1059,16 +1059,16 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             }
             if (all) {
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
-                g_currentEpisode->flags |= self->keyLock->flagMask;
+                g_currentEpisode->flags |= self->keyLock->episodeFlag;
             } else {
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
             }
 #else
-            for (i = 0; i < self->keyLock->objectCount; i++) {
-                Padlock* padlock = self->keyLock->objects[i];
+            for (i = 0; i < self->keyLock->padlockCount; i++) {
+                Padlock* padlock = self->keyLock->padlocks[i];
                 s32 most = g_currentEpisode->keysFound;
                 if (i < most) {
-                    if (most >= self->keyLock->objectCount) {
+                    if (most >= self->keyLock->padlockCount) {
                         SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
                     } else {
                         SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
@@ -1077,9 +1077,9 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
                 }
             }
-            if (g_currentEpisode->keysFound >= self->keyLock->objectCount) {
+            if (g_currentEpisode->keysFound >= self->keyLock->padlockCount) {
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
-                g_currentEpisode->flags |= self->keyLock->flagMask;
+                g_currentEpisode->flags |= self->keyLock->episodeFlag;
             } else {
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
             }
@@ -1091,10 +1091,10 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             f32 timeLeft = marker[0] - self->stateAnimPlayer->time;
             self->collector.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
-            s32 count = self->keyLock->objectCount;
+            s32 count = self->keyLock->padlockCount;
             s32 keyCount = MinInt(count, most);
             for (i = 0; i < keyCount; i++) {
-                Padlock* padlock = self->keyLock->objects[i];
+                Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
                 self->collector.effects[self->collector.effectCount++] = keyEffect;
                 if (keyEffect) {
@@ -1383,15 +1383,15 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     if (self->state == PLAYER_STATE_STAND) {
         if (self->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
             if (self->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
-                node = (self->stateWalker)->player;
+                node = self->stateWalker->animationPlayer;
             } else {
                 node = self->caneAnimPlayer;
             }
         } else {
-            node = (self->stateWalker)->player;
+            node = self->stateWalker->animationPlayer;
         }
     } else if (self->stateWalker) {
-        node = (self->stateWalker)->player;
+        node = self->stateWalker->animationPlayer;
     } else {
         node = self->stateAnimPlayer;
     }
@@ -1489,7 +1489,7 @@ void UpdatePlayerStanding(Player* self)
     }
     // A foot over nothing: teeter at the edge, once.
     if (self->edgeEntered == 0 && self->stateGraph) {
-        if (FindStateEntryIndex(self->stateGraph, PLAYER_WALKER_ENTRY_EDGE) >= 0) {
+        if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_EDGE) >= 0) {
             TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_EDGE);
         }
         self->edgeEntered = 1;
@@ -2250,19 +2250,19 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         FillMemory(&blank, 0, sizeof(blank));
         pad = &blank;
     }
-    // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
+    // While the command queue walks Sly through a scripted entrance, the pad is cleared and the
     // queue drives him; Start (0x800) reloads the level, with the slow fade, at the first arrival
-    // point the queue's remaining entries name (the opening before the title screen skips this way).
+    // point the queue's remaining commands name (the opening before the title screen skips this way).
     if (self->state != PLAYER_STATE_HURT) {
-        if (self->entryQueue && IsEntryQueueRunning(self->entryQueue)) {
-            EntryQueue* queue = self->entryQueue;
+        if (self->commandQueue && IsPlayerCommandQueueRunning(self->commandQueue)) {
+            PlayerCommandQueue* queue = self->commandQueue;
             if ((g_padRecord.pressed & PAD_BUTTON_START) && g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
-                s32 start = queue->entryIndex;
+                s32 start = queue->commandIndex;
                 if (start >= 0) {
-                    for (s32 i = start; i < queue->entryCount; i++) {
-                        QueueEntry* entry = &queue->buffer[i];
-                        if (entry->kind == QUEUE_ENTRY_PLACE_PLAYER) {
-                            BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
+                    for (s32 i = start; i < queue->commandCount; i++) {
+                        PlayerCommand* command = &queue->commands[i];
+                        if (command->kind == PLAYER_COMMAND_PLACE) {
+                            BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, command->id, (void*)queue->lastFoundObject);
                             if (object && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
                                 StartLevelFade(&g_worldLoadRequest.current, object->id, SCREEN_FADE_STYLE_SLOW);
                                 ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
@@ -2274,10 +2274,10 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             }
             FillMemory(&blank, 0, sizeof(blank));
             pad = &blank;
-            DrivePlayerFromEntryQueue(self->entryQueue, &blank);
+            DrivePlayerFromCommandQueue(self->commandQueue, &blank);
         } else {
-            if (self->entryQueue) {
-                UnbindEntryQueue(self->entryQueue);
+            if (self->commandQueue) {
+                UnbindPlayerCommandQueue(self->commandQueue);
             }
             ReadCharacterStickHeading(self, pad);
         }
@@ -3408,9 +3408,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     hard = limit < g_gameClock.time - self->stateStartTime;
                 }
-                if (hard == 1 && FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
+                if (hard == 1 && FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND_HARD;
-                } else if (FindStateEntryIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
+                } else if (FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND;
                 }
             }
@@ -4723,8 +4723,8 @@ void RunPlayerQueuedActivations(Player* self)
         SetPlayerState(g_player, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_UNLOCK);
         return;
     }
-    for (s32 i = 0; i < lock->objectCount; i++) {
-        SetStateWalkerTarget(lock->objects[i]->walker, KEY_LOCK_MISSING);
+    for (s32 i = 0; i < lock->padlockCount; i++) {
+        SetStateWalkerTarget(lock->padlocks[i]->walker, KEY_LOCK_MISSING);
     }
     Vec4 toLock;
     Vu0::Q(toLock) = Vu0::Sub(Vu0::Q(lock->worldPos), Vu0::Q(g_player->worldPos));

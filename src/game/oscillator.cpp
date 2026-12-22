@@ -139,7 +139,7 @@ void RefreshOscillatorFrames(Oscillator* self)
         PlacedObject* obj = part->object;
         ModelPart* mesh = part->part;
         Mat4A toPart;
-        TimePolynomial ramp;
+        QuadraticCurve ramp;
         ValueRange rampClamp;
         u128 pivotInPart;
         // The part's weight ramp: its clamp, the line from start to end weight over distance, and
@@ -151,9 +151,9 @@ void RefreshOscillatorFrames(Oscillator* self)
             toPart = part->frame;
             rampClamp.lo = Lesser(part->endWeight, part->startWeight);
             rampClamp.hi = Greater(part->endWeight, part->startWeight);
-            ramp.y = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
-            ramp.x = part->endWeight - ramp.y * part->endDistance;
-            ramp.z = 0.0f;
+            ramp.c[1] = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
+            ramp.c[0] = part->endWeight - ramp.c[1] * part->endDistance;
+            ramp.c[2] = 0.0f;
             // The pivot: halfway between the ramp's ends along its axis (the origin for the
             // distance modes).
             switch (part->weightMode) {
@@ -616,8 +616,8 @@ void InitTransformObject(TransformObject* self)
 // property records.
 void ReadTransformObject(TransformObject* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
 }
 
@@ -711,24 +711,24 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
 // then loaded) and the ids of the objects it starts.
 void LoadArrivalPoint(TransformSet* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
-    self->count = ReadBufferedS16(stream);
+    self->count = ReadStreamS16(stream);
     self->objects = (BaseObject**)AllocateFrontMemory(self->count << 2);
     for (s32 i = 0; i < self->count; i++) {
-        s32 classId = ReadBufferedS16(stream);
-        s32 id = ReadBufferedS16(stream);
-        s32 scriptId = ReadBufferedS16(stream);
+        s32 classId = ReadStreamS16(stream);
+        s32 id = ReadStreamS16(stream);
+        s32 scriptId = ReadStreamS16(stream);
         BaseObject* object = CreateTypedRecord(classId, self->world, NULL, id, scriptId);
         self->objects[i] = object;
         object->desc->load(object, stream);
     }
-    SkipBufferedBlock(stream);
-    self->idCount = ReadBufferedS16(stream);
+    SkipStreamString(stream);
+    self->idCount = ReadStreamS16(stream);
     self->ids = (s32*)AllocateFrontMemory(self->idCount << 2);
     for (s32 i = 0; i < self->idCount; i++) {
-        self->ids[i] = ReadBufferedS16(stream);
+        self->ids[i] = ReadStreamS16(stream);
     }
 }
 
@@ -902,8 +902,8 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
 {
     ReadOptionalKeyRecord(stream, (KeyRecord**)&self->levelEntry);
     ReadOptionalKeyRecord(stream, (KeyRecord**)&self->flaggedLevelEntry);
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
     if (recomputeFrame) {
         recomputeFrame(self);
@@ -911,13 +911,13 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
-    s32 count = ReadBufferedS16(stream);
+    s32 count = ReadStreamS16(stream);
     self->count = count;
     self->items = (BaseObject**)AllocateFrontMemory(count * sizeof(BaseObject*));
     for (s32 i = 0; i < self->count; i++) {
-        s32 classId = ReadBufferedS16(stream);
-        s32 id = ReadBufferedS16(stream);
-        s32 scriptId = ReadBufferedS16(stream);
+        s32 classId = ReadStreamS16(stream);
+        s32 id = ReadStreamS16(stream);
+        s32 scriptId = ReadStreamS16(stream);
         BaseObject* item = CreateTypedRecord(classId, self->world, self->parent, id, scriptId);
         self->items[i] = item;
         item->desc->load(item, stream);

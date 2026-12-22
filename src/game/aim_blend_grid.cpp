@@ -53,40 +53,40 @@ void InitAimBlendGrid(AimBlendGrid* obj)
 void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
 {
     for (s32 slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
-        self->slots[slot].id = ReadBufferedS16(stream);
+        self->slots[slot].id = ReadStreamS16(stream);
     }
     // The mesh, and each point's blend weights from its place in the grid.
-    self->resolution = ReadBufferedS16(stream);
-    ReadMeshFromStream(stream, &self->mesh);
+    self->resolution = ReadStreamS16(stream);
+    ReadCollisionMesh(stream, &self->mesh);
     self->pointRecords = (GridRecord*)AllocateZeroedFrontMemory(self->mesh.vertCount * sizeof(GridRecord));
     for (s32 point = 0; point < self->mesh.vertCount; point++) {
         f32 x;
         f32 y;
         f32 z;
         GridRecord* record = &self->pointRecords[point];
-        self->pointRecords[point].id = ReadBufferedS8(stream);
+        self->pointRecords[point].id = ReadStreamS8(stream);
         DecodeAimBlendGridIndex(self, point, &x, &y, &z);
         ComputeGridBlendWeights(self, record->weights, x, y, z);
     }
     // The cells: four corner indices each.
-    self->cellCount = ReadBufferedS16(stream);
+    self->cellCount = ReadStreamS16(stream);
     self->cells = (u8*)AllocateZeroedFrontMemory(self->cellCount * sizeof(GridCell));
     for (s32 cell = 0; cell < self->cellCount; cell++) {
         s32* corner = ((GridCell*)self->cells)[cell].corner;
         for (s32 j = 0; j < GRID_CELL_CORNER_COUNT; j++) {
-            corner[j] = ReadBufferedS16(stream);
+            corner[j] = ReadStreamS16(stream);
         }
     }
     // The plane tree: each node's plane face and its two children.
-    self->nodeCount = self->loadedNodeCount = ReadBufferedS16(stream);
+    self->nodeCount = self->loadedNodeCount = ReadStreamS16(stream);
     self->nodes = (AimPlaneNode*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneNode));
     self->leaves = (AimPlaneEdge*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneEdge));
     for (s32 n = 0; n < self->nodeCount; n++) {
         AimPlaneNode* node = &self->nodes[n];
         AimPlaneEdge* leaf = &self->leaves[n];
-        s32 face = ReadBufferedS16(stream);
-        s32 behind = ReadBufferedS16(stream);
-        s32 front = ReadBufferedS16(stream);
+        s32 face = ReadStreamS16(stream);
+        s32 behind = ReadStreamS16(stream);
+        s32 front = ReadStreamS16(stream);
         node->face = &self->mesh.faces[face];
         if (behind > 0) {
             behind--;
@@ -103,7 +103,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
             leaf->frontCell = self->cells + (front << 4);
         }
     }
-    self->trailingValue = ReadBufferedFloat(stream);
+    self->trailingValue = ReadStreamFloat(stream);
     ReadPropertyRecords(self, stream);
 }
 

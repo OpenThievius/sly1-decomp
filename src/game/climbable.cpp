@@ -82,7 +82,7 @@ void CopyClimbable(Climbable* self, Climbable* src)
 // Reads the point's position (3 floats) from the stream and then its property records.
 void LoadPointObject(PointObject* self, BufferedStream* stream)
 {
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
 }
 
@@ -112,9 +112,9 @@ void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 {
     LoadPointObject(self, stream);
 #ifdef VERSION_EU
-    ReadBufferedWideString(stream, (void**)&self->text);
+    ReadStreamWideString(stream, (void**)&self->text);
 #else
-    ReadBufferedString(stream, &self->text);
+    ReadStreamString(stream, &self->text);
 #endif
 }
 

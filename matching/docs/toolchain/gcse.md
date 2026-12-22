@@ -57,7 +57,7 @@ func_001F0AE0):
 - **What costs pseudos and not insns.** Pseudos are numbered as the front end expands, and
   cse deletes the copies that leave no use, so a source form can add pseudos and leave the
   insn count alone: a count read into its own named local and its byte size written at each
-  use (`s32 nverts = ReadBufferedU16(stream);` and `nverts * 12` twice, +6 each against one
+  use (`s32 nverts = ReadStreamU16(stream);` and `nverts * 12` twice, +6 each against one
   reused `size`), a multiplication by an element size where we had a shift (`n * 16` against
   `n << 4`: +1 each), and an inline's body (each call copies its arguments into new pseudos
   and every pseudo of the body: `u32& v = *(u32*)p; ... v += d;` costs 4 more per call than
@@ -65,7 +65,7 @@ func_001F0AE0):
   (`if (strip->extra != 0) { StripExtra* e = strip->extra;`) adds the one insn the table
   needed: cse leaves the second load, and later passes delete it.
 - **Two spill slots swapped, read off the formula before any compile** (2026-11-08,
-  func_001841D0). RefreshLightShape's last FitUnitRampBetweenPair call spills two
+  func_001841D0). RebuildLightPacket's last FitUnitRampBetweenPair call spills two
   addresses PRE hoists above an earlier call: `&self->rangeMin`, (plus (reg 116) 816), and
   `&ramp[1][3]`, (plus (reg 1) 300). Ours had 319 insns at gcse, T = 161, buckets 22 and 35,
   so rangeMin's pseudo came first and took the lower slot (0x140); retail has it at 0x144.

@@ -2501,16 +2501,16 @@ Attachment* CreateTrackAttachment(BaseObject* item)
 // record, per-id baked value rows and slot objects.
 void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
-    self->visibilityMaskMode = ReadBufferedU8(stream);
-    self->areaCullMode = ReadBufferedU8(stream);
-    self->fadeCullMode = ReadBufferedU8(stream);
-    self->visibilityMask = ReadBufferedU32(stream);
-    self->fadeDistanceFar = ReadBufferedFloat(stream);
-    self->fadeDistanceNear = ReadBufferedFloat(stream);
-    self->extentRadius = ReadBufferedFloat(stream);
-    self->boundRadius = ReadBufferedFloat(stream);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
+    self->visibilityMaskMode = ReadStreamU8(stream);
+    self->areaCullMode = ReadStreamU8(stream);
+    self->fadeCullMode = ReadStreamU8(stream);
+    self->visibilityMask = ReadStreamU32(stream);
+    self->fadeDistanceFar = ReadStreamFloat(stream);
+    self->fadeDistanceNear = ReadStreamFloat(stream);
+    self->extentRadius = ReadStreamFloat(stream);
+    self->boundRadius = ReadStreamFloat(stream);
     // An unset far fade is 1e10; an unset near one is 2000 or the far one, whichever is lower
     if (self->fadeDistanceFar == FADE_DISTANCE_UNSET) {
         self->fadeDistanceFar = DEFAULT_FADE_DISTANCE_FAR;
@@ -2527,15 +2527,15 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
         self->desc->recomputeFrame(self);
     }
     // The baked value rows: an id and a value for each of the object's values
-    self->keyedValueCount = ReadBufferedU8(stream);
+    self->keyedValueCount = ReadStreamU8(stream);
     KeyedValues* rows = (KeyedValues*)AllocateFrontMemory(self->keyedValueCount * sizeof(KeyedValues));
     self->keyedValues = rows;
     for (s32 i = 0; i < self->keyedValueCount; i++) {
         KeyedValues* row = &self->keyedValues[i];
-        row->key = ReadBufferedS16(stream);
+        row->key = ReadStreamS16(stream);
         row->values = (f32*)AllocateFrontMemory(self->model.valueCount * sizeof(f32));
         for (s32 j = 0; j < self->model.valueCount; j++) {
-            row->values[j] = ReadBufferedFloat(stream);
+            row->values[j] = ReadStreamFloat(stream);
         }
     }
     ReadSlotObjects(self->world, self, stream);
@@ -2550,7 +2550,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
 // present.
 void LoadFollowRecord(PlacedObject* self, BufferedStream* stream)
 {
-    s32 flags = ReadBufferedU32(stream);
+    s32 flags = ReadStreamU32(stream);
     if (flags) {
         LinkRecord* record = (LinkRecord*)AllocateZeroedFrontMemory(LINK_RECORD_ALLOC_SIZE);
         self->linkRecord = record;
@@ -2559,32 +2559,32 @@ void LoadFollowRecord(PlacedObject* self, BufferedStream* stream)
         Mat3* second = &record->m[1];
         record->m[0] = g_identityMatrix;
         *second = g_identityMatrix;
-        if (flags & LINK_FIRST_OFFSET) ReadBufferedRotation3(stream, &record->m[0]);
-        if (flags & LINK_SECOND_OFFSET) ReadBufferedRotation3(stream, second);
+        if (flags & LINK_FIRST_OFFSET) ReadStreamRotation(stream, &record->m[0]);
+        if (flags & LINK_SECOND_OFFSET) ReadStreamRotation(stream, second);
         if (flags & LINK_FOLLOWS_FRAME) {
-            s32 id = ReadBufferedS16(stream);
+            s32 id = ReadStreamS16(stream);
             if (id != OBJECT_ID_NONE) {
                 record->followed = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
             }
         }
         if (flags & LINK_FOLLOW) {
-            record->followed = (PlacedObject*)ReadBufferedS16(stream);
+            record->followed = (PlacedObject*)ReadStreamS16(stream);
         }
         if (flags & LINK_TWO_SEGMENT_CHAIN) {
-            record->chainEnd = (PlacedObject*)ReadBufferedS16(stream);
-            ReadBufferedVector3(stream, &record->chainTarget);
-            ReadBufferedVector3(stream, &record->chainEndOffset);
-            f32 angle = WrapAngle(ReadBufferedFloat(stream));
+            record->chainEnd = (PlacedObject*)ReadStreamS16(stream);
+            ReadStreamVector3(stream, &record->chainTarget);
+            ReadStreamVector3(stream, &record->chainEndOffset);
+            f32 angle = WrapAngle(ReadStreamFloat(stream));
             record->linkFlags = 0;
             record->initialAngle = angle;
             record->angle = angle;
         }
         if (flags & LINK_PAIR) {
-            record->followed = (PlacedObject*)ReadBufferedS16(stream);
-            record->second = (BaseObject*)ReadBufferedS16(stream);
+            record->followed = (PlacedObject*)ReadStreamS16(stream);
+            record->second = (BaseObject*)ReadStreamS16(stream);
         }
         if (flags & LINK_OWN_DRAW_MATRIX) {
-            record->unscaleByParent = ReadBufferedU8(stream);
+            record->unscaleByParent = ReadStreamU8(stream);
         }
     }
 }
@@ -3040,12 +3040,12 @@ AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 key)
 StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
 {
     ListFrame frame;
-    StateWalker* walker = (StateWalker*)self->world->walkerHandles.head;
+    StateWalker* walker = (StateWalker*)self->world->stateWalkers.head;
 
     while (walker) {
         if (walker->object == self) {
             if (key == OBJECT_ID_NONE) return walker;
-            if (MatchesObjectId(walker->owner, key) != 0) return walker;
+            if (MatchesObjectId(walker->graph, key) != 0) return walker;
         }
         walker = walker->worldNext;
     }
@@ -4034,49 +4034,49 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     s32 flags;
 
     // The id, the length and the target ids
-    self->subjectId = ReadBufferedS16(stream);
-    self->length = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
-    s32 targetCount = ReadBufferedU16(stream);
+    self->subjectId = ReadStreamS16(stream);
+    self->length = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+    s32 targetCount = ReadStreamU16(stream);
     self->targetCount = targetCount;
     self->targets = (s32*)AllocateFrontMemory(targetCount * sizeof(s32));
     for (s32 k = 0; k < self->targetCount; k++) {
-        self->targets[k] = ReadBufferedS16(stream);
+        self->targets[k] = ReadStreamS16(stream);
     }
     // Each track: its target and the curves its flags say it has, each made by its type and
     // reading its own keys
-    s32 trackCount = ReadBufferedS8(stream);
+    s32 trackCount = ReadStreamS8(stream);
     self->trackCount = trackCount;
     self->tracks = (AnimationTrack*)AllocateZeroedFrontMemory(trackCount * sizeof(AnimationTrack));
     for (s32 i = 0; i < self->trackCount; i++) {
         track = &self->tracks[i];
-        track->target = ReadBufferedS16(stream);
-        flags = ReadBufferedS8(stream);
+        track->target = ReadStreamS16(stream);
+        flags = ReadStreamS8(stream);
         if (flags & TRACK_STREAM_POSITION) {
-            positionCurve = CreatePositionCurve(ReadBufferedS8(stream));
+            positionCurve = CreatePositionCurve(ReadStreamS8(stream));
             track->pos = positionCurve;
             if (positionCurve->vt->read) positionCurve->vt->read(positionCurve, stream);
         }
         if (flags & TRACK_STREAM_ROTATION) {
-            rotationCurve = CreateRotationCurve(ReadBufferedS8(stream));
+            rotationCurve = CreateRotationCurve(ReadStreamS8(stream));
             track->rot = rotationCurve;
             if (rotationCurve->vt->read) rotationCurve->vt->read(rotationCurve, stream);
         }
         if (flags & TRACK_STREAM_SCALE) {
-            scaleCurve = CreateScaleCurve(ReadBufferedS8(stream));
+            scaleCurve = CreateScaleCurve(ReadStreamS8(stream));
             track->scale = scaleCurve;
             if (scaleCurve->vt->read) scaleCurve->vt->read(scaleCurve, stream);
         }
         if (flags & TRACK_STREAM_CHAIN_TWIST) {
-            scalarCurve = CreateScalarCurve(ReadBufferedS8(stream));
+            scalarCurve = CreateScalarCurve(ReadStreamS8(stream));
             track->chainTwist = scalarCurve;
             if (scalarCurve->vt->read) scalarCurve->vt->read(scalarCurve, stream);
         }
         if (flags & TRACK_STREAM_MORPHS) {
             // One scalar curve (of morph weights) per morph channel; type -1 leaves the channel without one
-            track->morphCount = ReadBufferedU8(stream);
+            track->morphCount = ReadStreamU8(stream);
             track->morph = (ScalarCurve**)AllocateZeroedFrontMemory(track->morphCount * sizeof(ScalarCurve*));
             for (j = 0; j < track->morphCount; j++) {
-                type = ReadBufferedS8(stream);
+                type = ReadStreamS8(stream);
                 if (type != -1) {
                     track->morph[j] = CreateScalarCurve(type);
                     scalarCurve = track->morph[j];
@@ -4102,13 +4102,13 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
 {
     AnimEvent* event;
     s32 merged;
-    *count = ReadBufferedS8(stream);
+    *count = ReadStreamS8(stream);
     *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * sizeof(AnimEvent));
     for (s32 i = 0; i < *count; i++) {
         event = &(*out)[i];
         // Each event: its kind, its time when the list is timed, and its kind's payload
-        event->kind = ReadBufferedS8(stream);
-        if (timed) event->time.f = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        event->kind = ReadStreamS8(stream);
+        if (timed) event->time.f = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
         switch (event->kind) {
         case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
@@ -4122,13 +4122,13 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             merged = 0;
             // A sound: its id joins the nearest earlier sound event at the same time and this
             // event is dropped (dropped too, without its id, when that one already holds six)
-            choice.ids[0] = ReadBufferedS16(stream);
-            choice.target = ReadBufferedS16(stream);
-            choice.nearRange = ReadBufferedS32(stream);
-            choice.farRange = ReadBufferedS32(stream);
-            choice.baseVolume = ReadBufferedFloat(stream);
-            choice.pitch = ReadBufferedFloat(stream);
-            choice.startParam = ReadBufferedFloat(stream);
+            choice.ids[0] = ReadStreamS16(stream);
+            choice.target = ReadStreamS16(stream);
+            choice.nearRange = ReadStreamS32(stream);
+            choice.farRange = ReadStreamS32(stream);
+            choice.baseVolume = ReadStreamFloat(stream);
+            choice.pitch = ReadStreamFloat(stream);
+            choice.startParam = ReadStreamFloat(stream);
             choice.count = 1;
             choice.cur = 0;
             // Search back for that earlier event
@@ -4153,58 +4153,58 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         }
         case ANIM_EVENT_SET_TIME_AND_SPEED:
         case ANIM_EVENT_SET_TIME_AND_SPEED_2:
-            event->firstArg.f = (f32)ReadBufferedS16(stream) * ANIMATION_SECONDS_PER_TICK;
-            event->secondArg.f = ReadBufferedFloat(stream);
+            event->firstArg.f = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+            event->secondArg.f = ReadStreamFloat(stream);
             break;
         case ANIM_EVENT_SCRIPTED_ON:
         case ANIM_EVENT_SCRIPTED_OFF:
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.i = ReadBufferedU8(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamU8(stream);
             break;
         case ANIM_EVENT_SET_COLLIDER_ANCHORS:
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.h.lo = ReadBufferedS8(stream);
-            event->secondArg.h.hi = ReadBufferedS8(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.h.lo = ReadStreamS8(stream);
+            event->secondArg.h.hi = ReadStreamS8(stream);
             break;
         case ANIM_EVENT_DRIVE_POSITION:
         case ANIM_EVENT_DRIVE_ROTATION:
             event->firstArg.drive = (EventAttachmentDrive*)AllocateZeroedFrontMemory(sizeof(EventAttachmentDrive));
-            event->firstArg.drive->owner = ReadBufferedS16(stream);
-            event->firstArg.drive->minimum = ReadBufferedFloat(stream);
-            event->firstArg.drive->maximum = ReadBufferedFloat(stream);
+            event->firstArg.drive->owner = ReadStreamS16(stream);
+            event->firstArg.drive->minimum = ReadStreamFloat(stream);
+            event->firstArg.drive->maximum = ReadStreamFloat(stream);
             break;
         case ANIM_EVENT_SCREEN_FADE:
         case ANIM_EVENT_FADE_SKIP:
-            event->firstArg.h.lo = ReadBufferedS16(stream);
+            event->firstArg.h.lo = ReadStreamS16(stream);
             event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
             // A level load: the fade request to the arrival key, then the level's key
             event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            event->secondArg.fade->arrivalKeyA = ReadBufferedS16(stream);
+            event->secondArg.fade->arrivalKeyA = ReadStreamS16(stream);
             event->secondArg.fade->arrivalKeyB = OBJECT_ID_NONE;
             event->secondArg.fade->flags = 0;
             event->secondArg.fade->key = (IdentityKey*)AllocateZeroedFrontMemory(sizeof(IdentityKey));
-            ReadBufferedStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);
+            ReadStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
-            event->firstArg.i = ReadBufferedU8(stream);
-            event->secondArg.i = ReadBufferedS16(stream);
+            event->firstArg.i = ReadStreamU8(stream);
+            event->secondArg.i = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_START_ANIMATION:
             event->firstArg.pair = (EventObjectPair*)AllocateZeroedFrontMemory(sizeof(EventObjectPair));
-            event->firstArg.pair->animationId = ReadBufferedS16(stream);
-            event->firstArg.pair->targetId = ReadBufferedS16(stream);
-            event->firstArg.pair->startTime = ReadBufferedFloat(stream);
-            event->firstArg.pair->speed = ReadBufferedFloat(stream);
+            event->firstArg.pair->animationId = ReadStreamS16(stream);
+            event->firstArg.pair->targetId = ReadStreamS16(stream);
+            event->firstArg.pair->startTime = ReadStreamFloat(stream);
+            event->firstArg.pair->speed = ReadStreamFloat(stream);
             break;
         case ANIM_EVENT_PAD_RECORD_PATTERN:
-            event->firstArg.h.lo = ReadBufferedS16(stream);
-            event->firstArg.h.hi = ReadBufferedS16(stream);
+            event->firstArg.h.lo = ReadStreamS16(stream);
+            event->firstArg.h.hi = ReadStreamS16(stream);
             break;
 #ifdef VERSION_EU
         // PAL reads this case apart, before the cases below.
         case ANIM_EVENT_NOTIFY_OBJECT:
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.i = ReadBufferedS16(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamS16(stream);
             break;
 #endif
         case ANIM_EVENT_TRIGGER_STEP_SEQUENCE:
@@ -4222,11 +4222,11 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_APPLY_TRACK_ROTATION:
         case ANIM_EVENT_MARKER:
         case ANIM_EVENT_OBJECT_CALLBACK:
-        case ANIM_EVENT_BIND_ENTRY_QUEUE:
-            event->firstArg.i = ReadBufferedS16(stream);
+        case ANIM_EVENT_BIND_PLAYER_COMMANDS:
+            event->firstArg.i = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_SCRIPT_EVENT:
-            event->firstArg.i = ReadBufferedU16(stream);
+            event->firstArg.i = ReadStreamU16(stream);
             break;
 #ifndef VERSION_EU
         case ANIM_EVENT_NOTIFY_OBJECT:
@@ -4234,47 +4234,47 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_SELECT_VALUE_ENTRY:
 #ifdef VERSION_EU
             // PAL reads this case apart too.
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.i = ReadBufferedS16(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamS16(stream);
             break;
 #endif
         case ANIM_EVENT_DESTROY_STATE_WALKER:
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.i = ReadBufferedS16(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_SEND_REQUEST:
             event->firstArg.pair = (EventObjectPair*)AllocateZeroedFrontMemory(sizeof(EventObjectPair));
-            event->firstArg.pair->animationId = ReadBufferedS16(stream);
-            event->firstArg.pair->targetId = ReadBufferedS16(stream);
-            event->firstArg.pair->linkedId = ReadBufferedS16(stream);
-            event->firstArg.pair->speed = ReadBufferedFloat(stream);
+            event->firstArg.pair->animationId = ReadStreamS16(stream);
+            event->firstArg.pair->targetId = ReadStreamS16(stream);
+            event->firstArg.pair->linkedId = ReadStreamS16(stream);
+            event->firstArg.pair->speed = ReadStreamFloat(stream);
             break;
         case ANIM_EVENT_SHOW_OBJECT:
         case ANIM_EVENT_HIDE_OBJECT:
-            event->firstArg.i = ReadBufferedS16(stream);
-            event->secondArg.f = ReadBufferedFloat(stream);
+            event->firstArg.i = ReadStreamS16(stream);
+            event->secondArg.f = ReadStreamFloat(stream);
             break;
         case ANIM_EVENT_CREATE_STATE_WALKER:
         case ANIM_EVENT_RESIZE_CAPTIONS:
-            event->firstArg.h.lo = ReadBufferedS16(stream);
-            event->firstArg.h.hi = ReadBufferedS16(stream);
-            event->secondArg.h.lo = ReadBufferedS16(stream);
+            event->firstArg.h.lo = ReadStreamS16(stream);
+            event->firstArg.h.hi = ReadStreamS16(stream);
+            event->secondArg.h.lo = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_POST_CAPTION:
-            event->firstArg.h.lo = ReadBufferedS16(stream);
-            event->firstArg.h.hi = ReadBufferedS16(stream);
+            event->firstArg.h.lo = ReadStreamS16(stream);
+            event->firstArg.h.hi = ReadStreamS16(stream);
 #ifdef VERSION_EU
             // PAL's caption is a text id, where US reads a string.
-            event->secondArg.i = ReadBufferedS16(stream);
+            event->secondArg.i = ReadStreamS16(stream);
 #else
-            ReadBufferedString(stream, (u8**)&event->secondArg.caption);
+            ReadStreamString(stream, (u8**)&event->secondArg.caption);
 #endif
             break;
         case ANIM_EVENT_SET_SPEED:
         case ANIM_EVENT_START_TIMER:
-        case ANIM_EVENT_SET_WORLD_VALUE:
-        case ANIM_EVENT_SET_WORLD_VALUE_TARGET:
-            event->firstArg.f = ReadBufferedFloat(stream);
+        case ANIM_EVENT_SET_WORLD_BRIGHTNESS:
+        case ANIM_EVENT_SET_WORLD_BRIGHTNESS_TARGET:
+            event->firstArg.f = ReadStreamFloat(stream);
             break;
         }
     }
@@ -5377,16 +5377,16 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         SetElementStackState(stack, ELEMENT_STACK_TITLE);
     }
         break;
-    case ANIM_EVENT_SET_WORLD_VALUE:
-        SetWorldValueAndTarget(world, event->firstArg.f);
+    case ANIM_EVENT_SET_WORLD_BRIGHTNESS:
+        SetWorldBrightness(world, event->firstArg.f);
         break;
-    case ANIM_EVENT_SET_WORLD_VALUE_TARGET:
-        SetWorldValueTarget(world, event->firstArg.f);
+    case ANIM_EVENT_SET_WORLD_BRIGHTNESS_TARGET:
+        SetWorldBrightnessTarget(world, event->firstArg.f);
         break;
-    case ANIM_EVENT_BIND_ENTRY_QUEUE: {
-        EntryQueue* target = (EntryQueue*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : anim);
+    case ANIM_EVENT_BIND_PLAYER_COMMANDS: {
+        PlayerCommandQueue* target = (PlayerCommandQueue*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : anim);
         if (target) {
-            BindEntryQueueToObject(target, g_player);
+            BindPlayerCommandQueue(target, g_player);
         }
         break;
     }
@@ -5947,13 +5947,13 @@ void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg)
 // Registers a callback (notify and its argument arg) on the player.
 void AddAnimationPlayerCallback(AnimationPlayer* self, void* notify, void* arg)
 {
-    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, notify, arg);
+    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (NotificationFn)notify, arg);
 }
 
 // Registers on the player the callback taken from the object slot points to, with slot as argument.
 void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot)
 {
-    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (*slot)->activeRootLink.prev, slot);
+    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (NotificationFn)(*slot)->activeRootLink.prev, slot);
 }
 
 // Initializer of the teleport volume: the collider's, with both anchors in mode 3

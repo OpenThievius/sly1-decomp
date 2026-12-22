@@ -18,6 +18,7 @@ PROVIDE(__divdi3 = DivideSigned64);
 PROVIDE(__moddi3 = RemainderSigned64);
 PROVIDE(__udivdi3 = DivideUnsigned64);
 PROVIDE(__umoddi3 = RemainderUnsigned64);
+PROVIDE(__floatdisf = ConvertS64ToFloat);
 PROVIDE(memset = FillMemory);
 PROVIDE(__builtin_new = AllocateObjectMemory__FUi);
 PROVIDE(__builtin_vec_new = AllocateOrThrow__FUi);

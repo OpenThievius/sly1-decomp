@@ -67,7 +67,7 @@ struct ImpulseRow {
     Vec4 angular;
 };
 
-// A collision mesh as the loader keeps it (ReadMeshFromStream reads it, CopyMeshTransformed copies it,
+// A collision mesh as the loader keeps it (ReadCollisionMesh reads it, CopyMeshTransformed copies it,
 // ClearRecordBody clears it): the radius of its bounding sphere, its vertices and its faces
 // (0x20 bytes each), the edge records, and each face's bounding sphere.
 struct CollisionMesh {
@@ -232,7 +232,7 @@ struct ContactRow {
 
 // A body's contact table (Collider::contacts): the world gives one to every body (TakeContactTable)
 // and takes it back (ReleaseContactTable), moving it between its free and used lists
-// (World::freeTables, World::usedTables; UnlinkContactTable takes one out, PushContactTable puts
+// (World::freeContactTables, World::usedContactTables; UnlinkContactTable takes one out, PushContactTable puts
 // one in).
 struct BodyContactTable {
     ContactRow* head;
@@ -344,7 +344,7 @@ struct ColliderDescriptor {
 };
 
 // Collider::stateBits of a body as the contact pass reads them (UpdateWorldContacts): a clear bit
-// says what changed since the last pass (ClearRootObjectStateBits clears them on the root). The
+// says what changed since the last pass (InvalidateContactState clears them on the root). The
 // pass sets all of them again at its end.
 enum ContactStateBit {
     CONTACT_STATE_CONTACTS_CURRENT = 1, // clear: the body's contacts with others are rebuilt [inference: it moved or changed shape]

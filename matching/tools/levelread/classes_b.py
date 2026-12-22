@@ -56,8 +56,8 @@ def load_signal_repeater(s, obj, ctx):
 @loader("LoadConveyorBelt")
 def load_conveyor_belt(s, obj, ctx):
     common.load_collider(s, obj, ctx)
-    obj.fields["factorX"] = s.f32()
-    obj.fields["factorY"] = s.f32()
+    obj.fields["scrollPerSpeedU"] = s.f32()
+    obj.fields["scrollPerSpeedV"] = s.f32()
 
 
 # LoadBarrel (target_lists.cpp)

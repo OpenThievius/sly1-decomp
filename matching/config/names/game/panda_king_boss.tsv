@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001A98F8	StartPandaKingBoss	slot 16 of class 0x0D: runs StartAgent, then makes itself its world's active follower (SetWorldActiveFollower)
+func_001A98F8	StartPandaKingBoss	slot 16 of class 0x0D: runs StartAgent, then makes itself its world's active follower (SetWorldHudOwner)
 func_001A9928	CanPandaKingBossSeeTarget	AgentDescriptor slot at 0x16C of class 0x0D (as CanMuggshotBossSeeTarget): returns 0 while IsPadSelectFlagHeld holds for its world, else its flag at +0xC24 (seesTarget), which only the level's script sets (property 0x48E)
 func_001A9960	UpdatePandaKingBossGoal	slot 94 of class 0x0D: runs UpdateAgentGoal and in AGENT_STATE_HURT heads for the position (+0x140) of the object its slot 98 (selectTarget) returns
 func_001A99B8	UpdatePandaKingBossState	slot 90 of class 0x0D: runs UpdateAgentState, then FaceAgentTowardGoalPoint in AGENT_STATE_HURT

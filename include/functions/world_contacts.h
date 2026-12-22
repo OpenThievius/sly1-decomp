@@ -14,15 +14,15 @@ struct World;
 
 void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clr);
 ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other);
-ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key);
+ContactRow* UnlinkContactRow(void* unused, ContactRow** head, BodyContactTable* other);
 ContactRow* FindContactRow(Collider* self, Collider* other);
-BodyContact* GetContactRowHead(Collider* self, Collider* other);
+BodyContact* GetContactsBetween(Collider* self, Collider* other);
 void AddColliderToSweepAxes(World* self, Collider* collider);
 void RemoveColliderFromSweepAxes(World* self, void* owner);
 void MarkSweepAxesUnsorted(World* self);
 void SortSweepAxes(World* self);
-void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask);
-void UpdateWorldContacts(World* w, s32 pass);
-void InitContactPairFlags(World* self, Collider* obj);
+void InvalidateContactState(void* unused, Collider* collider, u32 mask);
+void UpdateWorldContacts(World* w, s32 sweep);
+void InitContactPairFlags(World* self, Collider* body);
 
 #endif

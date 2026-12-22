@@ -20,10 +20,10 @@ struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // the request's draw function, called with the request (SubmitDeferredRequests):
                             // DrawPlacedObjectParts, DrawScreenFill (UpdateScreenFlash), DrawTrailRibbon, the bosses' and
                             // Sly's ring draws; DrawModelPart takes it through its own type (ModelPartRequest);
-                            // a group marker's prepares its group (InitGroupMarkers)
+                            // a group marker's prepares its group (InitDrawGroupMarkers)
     f32 depth;              // the object's distance along the camera's view direction, set by
                             // each queuer; its group's requests are drawn farthest first
-                            // (CompareEntriesByValueDescending)
+                            // (CompareRequestsByDepthDescending)
     s32 group;
     ScaledTransform block;  // the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade

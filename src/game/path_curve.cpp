@@ -410,15 +410,15 @@ f32 GetPathCurveSearchStep(PathCurve* self)
 // point's time and position; then calls the curve's fillLengths method, which fills the lengths.
 void ReadPathCurve(PathCurve* self, BufferedStream* src)
 {
-    self->wrap = ReadBufferedU8(src);
-    s32 count = ReadBufferedU8(src);
+    self->wrap = ReadStreamU8(src);
+    s32 count = ReadStreamU8(src);
     self->count = count;
     self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
     self->points = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     for (s32 i = 0; i < self->count; i++) {
-        self->times[i] = ReadBufferedFloat(src);
-        ReadBufferedVector3(src, &self->points[i]);
+        self->times[i] = ReadStreamFloat(src);
+        ReadStreamVector3(src, &self->points[i]);
     }
     if (self->vt->fillLengths) self->vt->fillLengths(self);
 }
@@ -438,7 +438,7 @@ void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 // Draws one segment of the path curve (its drawSegment method) as a line from point idx to the next
 // one (the first one, when wrap is set, for the last; otherwise nothing), with the points
 // transformed by matrix, in the color at color.
-void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest)
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -535,8 +535,8 @@ void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, Vect
 // method (which fills the lengths) and resets the segment cache.
 void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src)
 {
-    self->wrap = ReadBufferedU8(src);
-    s32 count = ReadBufferedU8(src);
+    self->wrap = ReadStreamU8(src);
+    s32 count = ReadStreamU8(src);
     self->count = count;
     self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
@@ -544,10 +544,10 @@ void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src)
     self->inTan = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     self->outTan = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     for (s32 i = 0; i < self->count; i++) {
-        self->times[i] = ReadBufferedFloat(src);
-        ReadBufferedVector3(src, &self->points[i]);
-        ReadBufferedVector3(src, &self->inTan[i]);
-        ReadBufferedVector3(src, &self->outTan[i]);
+        self->times[i] = ReadStreamFloat(src);
+        ReadStreamVector3(src, &self->points[i]);
+        ReadStreamVector3(src, &self->inTan[i]);
+        ReadStreamVector3(src, &self->outTan[i]);
     }
     if (self->vt->fillLengths) self->vt->fillLengths(self);
     ResetSplineSegmentCache(self);
@@ -600,7 +600,7 @@ void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4
 // Draws the segment from key idx to the next (kind 1's drawSegment method) as a curve through
 // matrix: its two points and their tangents, drawn in the
 // color at colorPtr (depthTest unused). The last key starts no segment.
-void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* colorPtr, s32 depthTest)
+void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* colorPtr, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;

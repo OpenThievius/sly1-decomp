@@ -529,12 +529,12 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
     s32 j;
     LoadObjectProperties(self, stream);
     s32 i = 0;
-    self->graph.pointCount = ReadBufferedU16(stream);
+    self->graph.pointCount = ReadStreamU16(stream);
     graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount * sizeof(GraphPoint));
-    graph->outerLinkCount = ReadBufferedU16(stream);
-    graph->linkCount = ReadBufferedU16(stream) + graph->outerLinkCount;
+    graph->outerLinkCount = ReadStreamU16(stream);
+    graph->linkCount = ReadStreamU16(stream) + graph->outerLinkCount;
     graph->links = (u8*)AllocateZeroedFrontMemory(graph->linkCount * GRAPH_LINK_SIZE);
-    graph->triCount = ReadBufferedU16(stream);
+    graph->triCount = ReadStreamU16(stream);
     graph->tris = (GraphTri*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
     // Each point: its position and its links, with room for one more (the goal link
     // FindPointGraphPath adds to a triangle's corners for one search).
@@ -543,12 +543,12 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
             GraphPoint* point = &graph->points[i];
             s32 nextPoint = i + 1;
             j = 0;
-            ReadBufferedVector3(stream, &point->pos);
-            point->linkCount = ReadBufferedU8(stream);
+            ReadStreamVector3(stream, &point->pos);
+            point->linkCount = ReadStreamU8(stream);
             point->links = (GraphLink**)AllocateFrontMemory((point->linkCount + 1) * sizeof(GraphLink*));
             if (point->linkCount > 0) {
                 do {
-                    point->links[j] = (GraphLink*)(graph->links + ReadBufferedU16(stream) * GRAPH_LINK_SIZE);
+                    point->links[j] = (GraphLink*)(graph->links + ReadStreamU16(stream) * GRAPH_LINK_SIZE);
                     j++;
                 } while (j < point->linkCount);
             }
@@ -560,26 +560,26 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
     for (e = 0; e < graph->linkCount; e++) {
         GraphPoint** end = (GraphPoint**)(graph->links + e * GRAPH_LINK_SIZE);
         for (j = 0; j < 2; j++) {
-            *end = &graph->points[ReadBufferedU16(stream)];
+            *end = &graph->points[ReadStreamU16(stream)];
             end++;
         }
     }
     for (e = 0; e < graph->triCount; e++) {
         GraphPoint** corner = graph->tris[e].corner;
         for (j = 0; j < 3; j++) {
-            *corner = &graph->points[ReadBufferedU16(stream)];
+            *corner = &graph->points[ReadStreamU16(stream)];
             corner++;
         }
     }
     // The plane tree: each face's plane and its two sides, below then above (-1 none, another
     // face, or a triangle as -2 - index, tagged with the low bit).
-    graph->faceCount = ReadBufferedU16(stream);
+    graph->faceCount = ReadStreamU16(stream);
     graph->faces = (PlaneNode*)AllocateZeroedFrontMemory(graph->faceCount * sizeof(PlaneNode));
     for (s32 e = 0; e < graph->faceCount; e++) {
         PlaneNode* face = &graph->faces[e];
-        ReadBufferedVector3(stream, face);
-        face->offset = ReadBufferedFloat(stream);
-        s32 side = ReadBufferedS16(stream);
+        ReadStreamVector3(stream, face);
+        face->offset = ReadStreamFloat(stream);
+        s32 side = ReadStreamS16(stream);
         if (side == -1) {
             face->below = 0;
         } else if (side >= 0) {
@@ -589,7 +589,7 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
             side = -side;
             face->below = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
-        side = ReadBufferedS16(stream);
+        side = ReadStreamS16(stream);
         if (side == -1) {
             face->above = 0;
         } else if (side >= 0) {

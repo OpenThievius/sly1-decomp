@@ -91,10 +91,10 @@ little-endian reads:
 | Part | Format | Reader |
 | --- | --- | --- |
 | header | s32 size of the texture data at the end; u32 time stamp | ReadLevelFileHeader |
-| flags | u8 debug-data flag (0 on retail); s16 sound bank (index into `g_soundBankKeys`); u32 count of debug blocks | LoadWorld, SkipBufferedBlocks |
+| flags | u8 debug-data flag (0 on retail); s16 sound bank (index into `g_soundBankKeys`); u32 count of debug blocks | LoadWorld, SkipDebugStrings |
 | script entries | u32 entry count, u32 count of the script's names and u32 count of further debug blocks, then each entry's program: a chain of tagged nodes (a u8 tag, bit 7 set when another node follows, 0xFF for an empty chain; the payload the tag needs); see Scripts | LoadScriptEntryTable, ReadScriptList |
 | world properties | s16 indices into the 1,179 property descriptors (`g_objectPropertyDescriptors`), ended by a negative one, each with its value | ReadPropertyRecords |
-| commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalKeyRecord, ReadBufferedString |
+| commentary | an optional disc record, the level's commentary voice, and a string, the credits text the sprint caption shows with it; when empty, as on US, the level entry's own are used (InitSprintCaption) | ReadOptionalKeyRecord, ReadStreamString |
 | level music | a disc record of the level's music bank, loaded in the background; its sound 0 starts once every object has started | ReadOptionalKeyRecord, LoadLevelMusic, StartLevelMusic |
 | textures | CLUTs, images, shaders and a short list, each counted by a u16 | LoadScreenResources |
 | objects | an s16 count, then per object its class, id and script entry and the class's own data; objects hold their children the same way | ReadSlotObjects |
@@ -107,7 +107,7 @@ before it (ReadLevelFileHeader); only a level read from a file or from memory co
 stamp to decide this. Every byte of every US level is read by retail's loaders (see Objects).
 
 The debug-data flag, when set, makes the loaders read and skip blocks the game never uses:
-count − 1 length-prefixed blocks after the flags (SkipBufferedBlocks), three per script entry and
+count − 1 length-prefixed blocks after the flags (SkipDebugStrings), three per script entry and
 the two counts' worth after the script entries (LoadScriptEntryTable), and five u16 per script node
 (ReadScriptList). It is 0 in every retail level, so none of these blocks is there and the count
 is read and ignored.
@@ -442,7 +442,7 @@ loader (LoadWorld):
 
 | Part | Format | Reader |
 | --- | --- | --- |
-| strings | after the flags: u16 count; per string a u16 length and that many 16-bit characters (190 in every level, the same in all levels of a language) | LoadTextTable, ReadBufferedWideString |
+| strings | after the flags: u16 count; per string a u16 length and that many 16-bit characters (190 in every level, the same in all levels of a language) | LoadTextTable, ReadStreamWideString |
 | voices | after the level music: 14 disc records | LoadWorld |
 | event kind 0x36 | s16, s16 and a string id, where US has a string | ReadAnimationEvents |
 | step kind 3, class 0x82 | the name in 16-bit characters | ReadSequenceSteps, LoadBinocucomLabel |

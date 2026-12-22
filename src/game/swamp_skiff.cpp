@@ -156,22 +156,22 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
 
     // The group's frame
     SetListLinkOffset(&self->cells, offsetof(GroupCell, next));
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
-    s32 memberCount = ReadBufferedU8(stream);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
+    s32 memberCount = ReadStreamU8(stream);
     if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
     // Its members: a clone of a spawned object, or a new record that loads itself
     for (i = 0; i < memberCount; i++) {
-        id = ReadBufferedS16(stream);
+        id = ReadStreamS16(stream);
         if (id == OBJECT_ID_NONE) {
-            member = PopSpawnedClone(self->world, ReadBufferedS16(stream));
+            member = PopCloneFromBatch(self->world, ReadStreamS16(stream));
         } else {
-            s32 recordArg = ReadBufferedS16(stream);
-            member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadBufferedS16(stream));
+            s32 recordArg = ReadStreamS16(stream);
+            member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadStreamS16(stream));
             member->desc->load(member, stream);
-            PushCloneBatch(self->world, member, ReadBufferedS16(stream));
+            PushCloneBatch(self->world, member, ReadStreamS16(stream));
         }
         GroupCell* cell = (GroupCell*)AllocateZeroedFrontMemory(sizeof(GroupCell));
         cell->node = member;
@@ -181,11 +181,11 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         members[i] = member;
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
-    s32 overrideCount = ReadBufferedU8(stream);
+    s32 overrideCount = ReadStreamU8(stream);
     for (s32 j = 0; j < overrideCount; j++) {
         f32 noFadeLimit = 1.0e10f;
         target = NULL;
-        id = ReadBufferedS16(stream);
+        id = ReadStreamS16(stream);
         for (i = 0; i < memberCount; i++) {
             member = members[i];
             if (member->id == id) {
@@ -198,7 +198,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
             }
         }
         // Its script scope, chained in front of the one it had
-        s32 scopeId = ReadBufferedS16(stream);
+        s32 scopeId = ReadStreamS16(stream);
         if (scopeId != OBJECT_ID_NONE) {
             ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
             if (target->scriptScope) {
@@ -206,15 +206,15 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
             }
             target->scriptScope = scope;
         }
-        s32 visibilityMask = ReadBufferedU32(stream);
+        s32 visibilityMask = ReadStreamU32(stream);
         if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             target->visibilityMask = visibilityMask;
         }
         // PLACED_FADE_CULL_WHOLE reads a far fade distance; the largest float stands for no limit
-        s32 fadeMode = ReadBufferedS8(stream);
+        s32 fadeMode = ReadStreamS8(stream);
         if (fadeMode == PLACED_FADE_CULL_WHOLE) {
             target->fadeCullMode = fadeMode;
-            target->fadeDistanceFar = ReadBufferedFloat(stream);
+            target->fadeDistanceFar = ReadStreamFloat(stream);
             if (target->fadeDistanceFar == F32_MAX) {
                 target->fadeDistanceFar = noFadeLimit;
             }
@@ -341,7 +341,7 @@ void StartSwampSkiff(SwampSkiff* self)
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
     self->stageWalker = CreateStateWalker(self->stageGraph, NULL, -1, 0);
-    AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
+    AddStateWalkerListener(self->stageWalker, self);
 }
 
 // Physics step of the swamp skiff: turns it toward the heading rotation tilted to the ground
@@ -810,7 +810,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             g_swampSkiffFuelCaption.target = &self->fuelShots;
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
-            SetWorldActiveFollower(self->world, self);
+            SetWorldHudOwner(self->world, self);
             StartTimer(&g_timerElement, self->timeLimit);
             SetTimerLimit(&g_timerElement, 0.0f, EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
@@ -824,7 +824,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
                 g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_swampSkiffFuelCaption.vt->hide(&g_swampSkiffFuelCaption);
                 g_timerElement.vt->hide(&g_timerElement);
-                SetWorldActiveFollower(self->world, NULL);
+                SetWorldHudOwner(self->world, NULL);
             }
         }
         return;

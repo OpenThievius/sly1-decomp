@@ -78,7 +78,7 @@ void StartVaultDial(VaultDial* self, s32 startKey)
 {
     self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
     StartAndDetachObject(self->object);
-    self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, startKey, 0);
+    self->walker = CreateStateWalker((StateGraph*)self->object, (BaseObject*)self->owner, startKey, 0);
 }
 
 // Starts a vault: resolves its links, starts its three dials on the digit 0 and its walker at

@@ -18,9 +18,9 @@ func_00199138	CollectPersistentCollectible	slot 73 of class 0x2D: sets its bit o
 func_00199170	LoadPadlock	slot 10 (+0x38) of class 0x5C (a key lock's padlock): LoadPlacedObject, then resolves the one table g_padlockLoadLinks (its state graph, ResolveObjectLinks)
 func_001991A8	StartPadlock	slot 16 (+0x50) of class 0x5C: StartPlacedObject, then resolves the table g_padlockStartLinks (keyTarget, where the key scene's key effects fly; ResolveObjectLinks)
 func_001991E0	LoadKeyLock	slot 10 (+0x38) of class 0x5D (the key lock): LoadPlacedObject, then resolves the table g_keyLockLoadLinks (its state graph, ResolveObjectLinks)
-func_00199218	StartKeyLock	slot 16 (+0x50) of class 0x5D: StartPlacedObject, gathers up to 8 padlocks, those under it (GatherObjectsOfClass, class 0x5C) and those its id list names (FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker) set to KEY_LOCK_OPEN_ALL when the current episode's flags have its flagMask, else KEY_LOCK_LOCKED (SetStateWalkerTarget)
-func_00199380	SetKeyLockMaskBit	sets the key lock's episode flag mask at +0x2D0 to the single bit after the given one
-func_00199398	AddKeyLockId	appends a padlock id to the key lock's array at +0x2E0 while its count at +0x2DC is below 8
+func_00199218	StartKeyLock	slot 16 (+0x50) of class 0x5D: StartPlacedObject, gathers up to 8 padlocks, those under it (GatherObjectsOfClass, class 0x5C) and those its id list names (FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker) set to KEY_LOCK_OPEN_ALL when the current episode's flags have its episodeFlag, else KEY_LOCK_LOCKED (SetStateWalkerTarget)
+func_00199380	SetKeyLockNumber	sets the key lock's episode flag mask at +0x2D0 to the single bit after the given one
+func_00199398	AddKeyLockPadlockId	appends a padlock id to the key lock's array at +0x2E0 while its count at +0x2DC is below 8
 func_001993C0	QueueWalkerActivationOnPlayer	QueuePlayerWalkerActivation of the key lock on g_player when there is one; the script built-in QueueScriptWalkerActivationOnPlayer calls it
 func_001993F0	InitClueBottle	slot 0 of class 0x2E (a clue bottle): InitCollectible, then takes the next number of the level's bottles (World::clueBottleCount, post-incremented) as its bottleNumber
 func_00199428	LoadClueBottle	slot 10 of class 0x2E: LoadCollectible, its links, and up to 0x20 keyframe objects (ids 0x318..0x337) for its bob

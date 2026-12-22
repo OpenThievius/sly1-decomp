@@ -489,7 +489,7 @@ void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCoun
 // its own data from the stream and then reads the property records.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 {
-    PathCurve* curve = CreatePathCurve(ReadBufferedU8(stream));
+    PathCurve* curve = CreatePathCurve(ReadStreamU8(stream));
     self->curve = curve;
     void (*read)(PathCurve* self, BufferedStream* stream) = curve->vt->read;
     if (read) {

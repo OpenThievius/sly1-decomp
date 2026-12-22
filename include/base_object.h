@@ -1,72 +1,61 @@
 // SPDX-License-Identifier: CC0-1.0
-// BaseObject, the root of every object class (descriptor g_objectClass, 0x34 bytes), and the class
-// descriptor every object points to.
-//
-// The fields are the ones the class's own methods (src/game/base_object.cpp, pose_source.cpp) and its
-// subclasses read; 0x0C, 0x10 and 0x24 stay padding until a reader names them.
+// BaseObject, the root of every object class, and the class descriptor every object points to.
 #ifndef BASE_OBJECT_H
 #define BASE_OBJECT_H
 
 #include "common.h"
+
 struct ScriptBindingList; // script_value.h
-struct ScriptScope;     // script_builtin.h
+struct ScriptScope;         // script_builtin.h
 
 struct BaseObject;
-struct PlacedObject; // placed_object.h: the class that holds a list of children, so every parent is one
-struct World;     // the world (include/world.h): the level every object lives in
-struct BufferedStream; // buffered_stream.h: the level stream an object loads from (the load slot)
+struct PlacedObject;        // placed_object.h: the class with children, so every parent is one
+struct World;               // world.h: the level every object lives in
+struct BufferedStream;      // buffered_stream.h
 
-// A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
-// first and the last element, and the offset inside an element of its link, the element's
-// next and previous ones. Generic by design: one set of functions (object_list.cpp, the walk
-// frames of list_iter.h) serves every list through the offset it is given at run time, and the
-// lists hold elements of more than thirty kinds (objects, colliders, attachments, active-set
-// items, aim spots, pool records, ...), so its ends stay `void*`; each owner's comment names what
-// its list holds, and a walk takes its elements as that type (NextInList<T>, list_walk.h).
+// A list linked through its elements (object_list.cpp; list_walk.h walks one). The same functions
+// serve lists of every kind of element: SetListLinkOffset gives each list the place of its link in
+// an element.
 struct ObjectList {
-    void* head;     // the first element, of whatever kind the list holds
-    void* tail;     // the last
-    s32 offset;
+    void* head;             // the first element
+    void* tail;             // the last
+    s32 offset;             // the bytes from an element's start to its ListLink for this list
 };
 
-// An item's link in an ObjectList (ObjectList::offset bytes into the item): the next and the
-// previous item (ClearListLinks, GetListLinks), of the kind the list holds. Generic as the list
-// is; an element whose list holds one kind declares a link typed for it (AttachmentListLink,
-// PointObjectLink, AgentListLink).
+// An element's link in an ObjectList. An element whose list holds one kind may declare a link typed
+// for it instead (AttachmentListLink, PointObjectLink, AgentListLink).
 struct ListLink {
-    void* next;     // the next item, of whatever kind the list holds
-    void* prev;     // the previous one
+    void* next;
+    void* prev;
 };
 
-// An entry of an object's callback list (callbacks): the add-listener method (AddObjectListener)
-// adds one that calls the listener's notification handler with the listener as context; the
-// send-notification method (SendObjectNotification) calls each. A function and its context, whose
-// types the function chooses: the context stays `void*`.
+// Told of a notification (ObjectNotification): what registered it, the kind, and what the kind
+// says of its argument.
+typedef void (*NotificationFn)(void* ctx, s32 kind, void* arg);
+
+// An entry of a callback list, an object's or an effect's, animation player's or state walker's. A
+// listener's entry calls its handleNotification method with the listener as context.
 struct ObjectCallback {
-    void (*fn)(void* ctx, s32 kind, void* arg);
-    void* ctx;                                     // fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), the trail segment, an Effect (OnTrailAnchorEnded, through AddObjectCallback and AddEffectCallback), or on an animation player's list (AddAnimationPlayerCallback, AddAnimationPlayerRecordCallback) or a state walker's StateWalker::calls (AddStateWalkerListener) a state walker or a PlacedObject** slot
-    u8 unusedArgs[8];                         // the words a QueuedCall (the same pool's records) keeps its second and third arguments in; cleared by TakeCallRecord, unused here
+    NotificationFn fn;
+    void* ctx;
+    u8 unusedArgs[8];       // where a QueuedCall, a record of the same pool, has its other arguments
     ObjectCallback* next;
 };
 
-// The record at alias, which only object groups (ObjectGroup) set: the GroupCell
-// (include/object_group.h) of the group the object is a member of, its id the group's. The object
-// answers to that id too (MatchesObjectId, GetEffectiveObjectId), CopyObjectData copies the
-// pointer, and the finders treat the members of a group as one instance: GatherObjectsWithId finds
-// a group's members through its own id, and its scopes do not reach into an aliased subtree from
-// outside it.
+// The object group (ObjectGroup) an object is a member of, by the group's cell for it (GroupCell,
+// object_group.h). The object answers to the group's id as well as its own, and the finders treat
+// the group as one instance: they find its members by the group's id, and a search from outside
+// does not reach into it.
 struct ObjectAlias {
-    BaseObject* member;     // the member the cell was made for (GroupCell::node): the object itself unless it is a copy, since CopyObjectData copies the pointer
-    s32 id;         // the group's id
+    BaseObject* member;     // the member the cell was made for; another object when this one is a copy
+    s32 id;                 // the group's id
 };
 
-// The head every class descriptor begins with: the parent class's head and the class id. A
-// descriptor of only a head has no size and no methods (CLASS_ANIMATION_PLAYER_METHODS and
-// CLASS_STATE_WALKER_METHODS); the root every chain of parents ends at, g_classRoot, is one of
-// zeros. IsObjectOfKind and IsClassOfKind walk the chain.
+// The head of a class descriptor, by which IsObjectOfKind and IsClassOfKind climb to the parent
+// classes. The animation players and the state walkers have a descriptor of only a head.
 struct ClassHead {
-    const ClassHead* parent;                // the parent class's head: g_classRoot for BaseObject; 0 in the root itself and in g_emptyClass (class table entry 0x94, all zeros)
-    s32 id;
+    const ClassHead* parent; // g_classRoot, a head of zeros, for BaseObject
+    s32 id;                 // ClassId
 };
 
 // The types of the object slots, each taking the object as BaseObject.
@@ -76,71 +65,70 @@ typedef void (*ObjectLoadFn)(BaseObject* self, BufferedStream* stream);
 typedef void (*ObjectNotificationFn)(BaseObject* self, s32 kind, void* arg);
 typedef void (*ObjectUpdateFn)(BaseObject* self, f32 dt);
 typedef void (*ObjectFlagFn)(BaseObject* self, s32 on);
-typedef void (*ObjectCallbackFn)(BaseObject* self, void* fn, void* ctx);
+typedef void (*ObjectCallbackFn)(BaseObject* self, NotificationFn fn, void* ctx);
 typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
 
-// The method slots every class has, 0 to 26, each named for what its
-// methods do (config/names/ gives the evidence). Every descriptor lists them after its head, flags
-// and size.
+// The method slots every class has, which every descriptor lists after its head, flags and size.
 #define OBJECT_DESCRIPTOR_SLOTS \
-    ObjectFn init;                  /* set up a new object: runs applyClassDefaults and addToParent (InitObject; InitPlacedObject and 105 overrides); CreateTypedRecord calls it on the zeroed record */ \
-    ObjectFn applyClassDefaults;    /* apply the class's entries of g_propertyRegistry (ApplyObjectClassDefaults, no override) */ \
-    ObjectFn addToParent;           /* into the parent's list, the world's at the top; runs attach when attached (AddObjectToParentList) */ \
-    ObjectFn removeFromParent;      /* out of the parent's list; runs detach when attached (RemoveObjectFromParentList; Dart: AddToWorldQueue, which also gives the object back to the world's free queue) */ \
-    ObjectFn attach;                /* entered the live tree: runs registerInWorld, then sendNotification with kind 1 (AttachObject, AttachPlacedObject) */ \
-    ObjectFn detach;                /* left the live tree: runs unregisterFromWorld, then sendNotification with kind 2 (DetachObject, DetachPlacedObject) */ \
-    ObjectFn registerInWorld;       /* into the world's lists (RegisterObject is empty; RegisterPlacedObject and 20 overrides) */ \
-    ObjectFn unregisterFromWorld;   /* out of the world's lists (UnregisterObject is empty; UnregisterPlacedObject and 22 overrides) */ \
-    ObjectPairFn cloneFrom;         /* copy other through copyFrom (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it */ \
-    ObjectPairFn copyFrom;          /* copy other's data (CopyObjectData, CopyPlacedObject and 39 overrides) */ \
-    ObjectLoadFn load;              /* from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides) */ \
-    void* reserved[2];              /* 0 in all 145 classes; nothing calls them */ \
-    ObjectNotificationFn handleNotification; /* told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; HoldingMember: ReleaseHeldObject); 0 in BaseObject and most classes not placed */ \
-    ObjectNotificationFn sendNotification; /* run its own handleNotification, then the callbacks and listeners (SendObjectNotification, SendColliderNotification) */ \
-    ObjectFn postLoad;              /* after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0 */ \
-    ObjectFn start;                 /* start: script event 0 (StartObject, StartPlacedObject and 83 overrides) */ \
-    ObjectUpdateFn update;          /* every frame (UpdatePlacedObject and 67 overrides) */ \
-    ObjectFn recomputeFrame;        /* after the position, rotation or rates change: runs computeWorldFrame (RecomputePlacedObjectFrame) */ \
-    ObjectFn computeWorldFrame;     /* the world position and matrix from the parent's frame (ComputePlacedObjectWorldFrame) */ \
-    ObjectFlagFn setFrozen;         /* stop or restore the velocity and spin (SetPlacedObjectFrozen; ObjectPool: ClearObjectPoolChoiceIfFlag) */ \
-    ObjectPairFn reparent;          /* make other the parent: removeFromParent, then addToParent (ReparentObject; ReparentPlacedObject keeps the world pose) */ \
-    ObjectPairFn reframe;           /* convert the position, rotation and rates from other's frame (ReframePlacedObject; TransformObjectIntoFrame and ConvertPointObjectPosition in TransformObject and PointObject and theirs) */ \
-    ObjectPairFn addListener;       /* call other's handleNotification on each notification (AddObjectListener) */ \
-    ObjectPairFn removeListener;    /* let go of other (RemoveObjectListener) */ \
-    ObjectCallbackFn addCallback;   /* (AddObjectCallback) */ \
-    ObjectCallbackFn removeCallback; /* (RemoveObjectCallback) */
+    ObjectFn init;                  /* set up a new, zeroed object: the class defaults, then into the parent's list */ \
+    ObjectFn applyClassDefaults;    /* apply the class's property defaults (g_propertyRegistry) */ \
+    ObjectFn addToParent;           /* into the parent's list, the world's at the top; runs attach when the parent is attached */ \
+    ObjectFn removeFromParent;      /* out of the parent's list; runs detach when attached */ \
+    ObjectFn attach;                /* entered the live tree: runs registerInWorld, then notifies OBJECT_NOTIFY_ATTACHED */ \
+    ObjectFn detach;                /* left the live tree: runs unregisterFromWorld, then notifies OBJECT_NOTIFY_DETACHED */ \
+    ObjectFn registerInWorld;       /* into the world's lists */ \
+    ObjectFn unregisterFromWorld;   /* out of the world's lists */ \
+    ObjectPairFn cloneFrom;         /* copy other through copyFrom, and its children */ \
+    ObjectPairFn copyFrom;          /* copy other's data */ \
+    ObjectLoadFn load;              /* from the level stream */ \
+    void* reserved[2];              /* unused */ \
+    ObjectNotificationFn handleNotification; /* told of something (ObjectNotification); may be 0 */ \
+    ObjectNotificationFn sendNotification; /* run handleNotification, then the callbacks and listeners */ \
+    ObjectFn postLoad;              /* after loading: resolve ids to objects; may be 0 */ \
+    ObjectFn start;                 /* the level starts, or the object enters it */ \
+    ObjectUpdateFn update;          /* every frame; may be 0 */ \
+    ObjectFn recomputeFrame;        /* after the position, rotation or rates change: runs computeWorldFrame */ \
+    ObjectFn computeWorldFrame;     /* the world position and matrix from the parent's frame */ \
+    ObjectFlagFn setFrozen;         /* stop, or go on: its group left or came back near the camera */ \
+    ObjectPairFn reparent;          /* make other the parent */ \
+    ObjectPairFn reframe;           /* convert the position, rotation and rates from other's frame */ \
+    ObjectPairFn addListener;       /* call other's handleNotification on each notification */ \
+    ObjectPairFn removeListener;    /* undo addListener */ \
+    ObjectCallbackFn addCallback;   /* call a function on each notification */ \
+    ObjectCallbackFn removeCallback; /* undo addCallback */
 
-// The descriptor of BaseObject and of every class that is not placed: the object slots, then the
-// message receiver. Placed objects (placed_object.h) have their mover (move) in its place.
+// The descriptor of BaseObject and of every class that is not placed. Placed objects
+// (placed_object.h) have their move method in place of receiveMessage.
 struct BaseObjectDescriptor {
-    ClassHead head;                 // IsObjectOfKind reads the id and walks the parents
-    u32 flags;                      // ClassFlag bits (class_id.h), what the class is; a class has its parent's and its own
+    ClassHead head;
+    u32 flags;                      // ClassFlag bits (class_id.h), the parent's and its own
     s32 size;                       // the size of its objects
     OBJECT_DESCRIPTOR_SLOTS
-    ObjectMessageFn receiveMessage; // receive a message (CLASS_MEMBER_OBJECT to CLASS_HOLDING_MEMBER: SendRecordMemberMessage, BroadcastMessageToMembers, ...)
+    ObjectMessageFn receiveMessage; // receive a message (object_message.h); 0 in most classes
 };
 
 struct BaseObject {
     const BaseObjectDescriptor* desc;
-    ScriptBindingList* customProperties; // a 4-byte block NewScriptBindingList makes (EnsureCustomPropertyList); copied through CopyScriptBindingList by the copy method
-    s32 id;                 // the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
-    BaseObject* nextHashed; // the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
-    BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link to nextHashed), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
+    ScriptBindingList* customProperties; // the properties the level gives the object beyond its class's, or 0
+    s32 id;                 // given by the level data or the creator; not unique
+    BaseObject* nextHashed; // the link in the list of its id's hash (World::hashLists)
+    BaseObject* prevHashed;
     World* world;
-    PlacedObject* parent;   // the object whose list of children (PlacedObject::children) holds it; 0 at the top, in the world's list
+    PlacedObject* parent;   // 0 at the top, in the world's list
     BaseObject* next;       // the link in the parent's list of children (PlacedObject::children)
     BaseObject* prev;
-    BaseObject* nextOfClass; // the next object of its class in World::objectsByClass (CreateTypedRecord pushes it; GatherObjectsOfClass walks them)
-    ObjectCallback* callbacks; // the send-notification method calls each
-    ScriptScope* scriptScope; // looked up by TriggerScriptEvent, copied through CopyScriptScope
-    ObjectAlias* alias;     // the cell of the object group it is a member of, or 0
+    BaseObject* nextOfClass; // the next object of its class (World::objectsByClass)
+    ObjectCallback* callbacks; // told of the object's notifications
+    ScriptScope* scriptScope; // the scope of the object's script, with its event handlers; or 0
+    ObjectAlias* alias;     // the object group it is a member of, or 0
 };
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_BaseObjectDescriptor[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
 
-// The script events an object raises (TriggerScriptEvent's event): the key of the handler in the object's script scope, called
-// with the object, then the arguments g_propertyRegistry.eventArgKinds types. 2 and 3 are a class's own "it happened" and its opposite.
+// The script events an object raises (TriggerScriptEvent): the key of the handler in the object's
+// script scope, called with the object and the event's arguments
+// (g_propertyRegistry.eventArgKinds gives their types).
 enum ScriptEvent {
     SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
     SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
@@ -153,7 +141,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_AFTER_TOUCH = 8,       // never raised
     SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
     SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
-    SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)
+    SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object)
     SCRIPT_EVENT_INSIDE_CHANGED = 0xC,  // the objects inside a reporting trigger volume changed
     SCRIPT_EVENT_LAUNCHED = 0xD,        // a pool launched or a holder threw an object (the argument)
     SCRIPT_EVENT_STATE_CHANGED = 0xE,   // to a state graph: a walker moves between two states (walker, from and to keys)
@@ -165,18 +153,18 @@ enum ScriptEvent {
     SCRIPT_EVENT_HIT_COUNT = 0x14,      // a masked collider was struck (its hit count)
     SCRIPT_EVENT_SEQUENCE_ENDED = 0x15, // a step sequence stopped running
     SCRIPT_EVENT_RESTORED = 0x16,       // as ACTIVATED or done, for a state restored from the flag table
-    SCRIPT_EVENT_QUEUE_BOUND = 0x17,    // BindEntryQueueToObject
-    SCRIPT_EVENT_QUEUE_SIGNAL = 0x18,   // a QUEUE_ENTRY_SCRIPT_EVENT, with its value
-    SCRIPT_EVENT_QUEUE_UNBOUND = 0x19,  // UnbindEntryQueue: the queue has finished
+    SCRIPT_EVENT_COMMANDS_BOUND = 0x17, // to a player command queue: it starts driving the player
+    SCRIPT_EVENT_COMMAND_SIGNAL = 0x18, // to a player command queue: a PLAYER_COMMAND_SCRIPT_EVENT, with its value
+    SCRIPT_EVENT_COMMANDS_UNBOUND = 0x19, // to a player command queue: it lets go of the player
     SCRIPT_EVENT_TIMELINE_RESTART = 0x1A, // Mz. Ruby's timeline restarts
     SCRIPT_EVENT_TIMELINE_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
     SCRIPT_EVENT_TIMELINE_END = 0x1C,   // the timeline ended
-    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // a teleport volume was touched (HandleTeleportVolumeContact; the other party's entry); never dropped
+    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // a teleport volume was touched (the other party's entry)
 };
 
-// The notification kinds (the send-notification method SendObjectNotification and the notification
-// handlers, the object's callbacks): what happened to the object, or what it heard from an
-// animation player, a state walker, a zone or a sound.
+// The notification kinds (sendNotification, handleNotification and the callbacks): what happened to
+// the object, or what it heard from an animation player, a state walker, a zone or a sound. "msg"
+// is the argument that comes with it.
 enum ObjectNotification {
     OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (msg: the object)
     OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (msg: the object)

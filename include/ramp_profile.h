@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // How ApproachValueWithRamp moves a value to a target: at most maxSpeed a second, slowing to
 // endSpeed over the last rampTime seconds; ApproachValueClampingVelocity also limits the change of
-// speed to maxAccel. The 16-byte records of .data (g_worldValueFallRamp, g_warpMarkRampFromMenu
+// speed to maxAccel. The 16-byte records of .data (g_brightnessFallRamp, g_warpMarkRampFromMenu
 // ...) are read as these.
 #ifndef RAMP_PROFILE_H
 #define RAMP_PROFILE_H

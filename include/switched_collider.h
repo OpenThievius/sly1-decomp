@@ -76,7 +76,7 @@ struct Rat;   // rat.h
 struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
-struct EntryQueue;       // entry_queue.h
+struct PlayerCommandQueue;       // entry_queue.h
 struct EffectSpawner;    // effect_spawner.h
 struct ChestHuntManager;   // chest_hunt_manager.h
 struct MzRubyTimeline;   // mz_ruby_timeline.h
@@ -757,7 +757,7 @@ struct Player : Character {
     f32 buttonPressTime;    // the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
     MeshMotion* savedHook;  // the hook put aside on entering state 13, given back on leaving it (SetPlayerState)
-    EntryQueue* entryQueue; // the entry queue that drives it (BindEntryQueueToObject, UnbindEntryQueue)
+    PlayerCommandQueue* commandQueue; // the entry queue that drives it (BindPlayerCommandQueue, UnbindPlayerCommandQueue)
     s32 slowMotionOn;       // set while the Slow power-up holds the game at g_slowTimeScale (UpdatePowerUps); without Perpetual Slow Motion cleared on landing (SetPlayerState) and on a jump in the air with Triangle up (ControlPlayer)
     f32 speedUpAmount;      // the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
     Animation* decoyAnim;   // link 0x153; SetPlayerState plays it in state DECOY; it sets the decoy out [inference: its script]
@@ -1488,7 +1488,7 @@ struct MzRubyDodgeCollider : Controllable {
     StateGraph* walkerGraph;
     StateWalker* walker;
     TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note's projectile flies to, by MzRubyNote
-    EntryQueue* entryQueue; // the entry queue it binds to the player (JudgeMzRubyDodgeInput)
+    PlayerCommandQueue* commandQueue; // the entry queue it binds to the player (JudgeMzRubyDodgeInput)
     s32 nextEntry;          // the index of the entry being judged
     s32 entryCount;         // the number of entries held
     MzRubyExpectedPress entries[MZ_RUBY_EXPECTED_PRESS_CAPACITY]; // the presses expected, entryCount of them, nextEntry the next (the control method, JudgeMzRubyDodgeInput)

@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// ConveyorBelt (descriptor g_conveyorBeltClass, 0x560 bytes), the conveyor belt: a collider that
-// carries what touches it. Its resolve-contact method (ResolveConveyorBeltContact) gives its own
-// touching point of each contact a surface velocity along the cross product of the belt's Y axis
-// and the contact normal, at its speed, which enters the contact's relative velocity and so moves
-// the other body; ApplyConveyorBeltScroll sets its first scroll animator (texture animator type 6)
-// moving at -speed times its two factors, so the surface's texture moves with it.
-// SetConveyorBeltSpeed (a level and script property) changes the speed and clears its root's
-// settled state, so what rests on it is carried at the new speed.
+// ConveyorBelt: a collider that carries what touches it. Each contact gets a surface velocity along
+// the cross product of the belt's y axis and the contact normal (ResolveConveyorBeltContact), and
+// the surface's texture scrolls to match (ApplyConveyorBeltScroll).
 #ifndef CONVEYOR_BELT_H
 #define CONVEYOR_BELT_H
 
 #include "collider.h"
-struct BufferedStream;  // buffered_stream.h
-struct ConveyorBelt;
 
 struct ConveyorBelt : Collider {
-    f32 speed;              // how fast it carries what touches it; 100.0 at set-up (the init method), SetConveyorBeltSpeed changes it
-    f32 factorX;            // the texture's U scroll per unit of speed, negated; read after the collision prefix (the load method)
-    f32 factorY;            // the texture's V scroll per unit of speed, negated; read after factorX
+    f32 speed;              // 100 at set-up; SetConveyorBeltSpeed changes it
+    f32 scrollPerSpeedU;    // the texture's scroll rate per unit of speed, negated
+    f32 scrollPerSpeedV;
 };
 
 typedef char check_ConveyorBelt[sizeof(ConveyorBelt) == 0x560 ? 1 : -1];

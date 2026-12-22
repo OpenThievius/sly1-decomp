@@ -383,7 +383,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_chickenHuntManagerLinks), g_chickenHuntManagerLinks);
     self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_START, 0);
     GetStateWalkerCurrentKey(self->stageWalker, &self->lastStage);
-    AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
+    AddStateWalkerListener(self->stageWalker, self);
     // Each spawn's object, its release animation and its anchor
     for (s32 i = 0; i < self->spawnCount; i++) {
         ChickenHuntSpawn* spawn = &self->spawns[i];
@@ -730,7 +730,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             if (out == CHICKEN_HUNT_STAGE_PLAYING) {
                 g_minigameCountCaption.target = &self->chickenCount;
                 g_minigameCountCaption.limit = &self->chickenGoal;
-                SetWorldActiveFollower(self->world, self);
+                SetWorldHudOwner(self->world, self);
                 StartTimer(&g_timerElement, self->timeLimit);
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);
                 StartTimerCounting(&g_timerElement);
@@ -738,7 +738,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             if (self->lastStage == CHICKEN_HUNT_STAGE_PLAYING) {
                 g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_timerElement.vt->hide(&g_timerElement);
-                SetWorldActiveFollower(self->world, NULL);
+                SetWorldHudOwner(self->world, NULL);
             }
             self->lastStage = out;
         }

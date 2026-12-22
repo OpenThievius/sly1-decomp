@@ -6,9 +6,9 @@ func_00191F68	RegisterClimbable	class 0x70 slot 6: RegisterObject, then appends 
 func_00191FA0	UnregisterClimbable	class 0x70 slot 7: UnregisterObject, then removes it from the list g_climbables
 func_00191FD8	StartClimbable	class 0x70 at table offset 0x50: StartObject, then when steerGuideId is not -1 stores in steerGuide what FindFirstObjectById finds for it
 func_00192020	CopyClimbable	class 0x70 slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
-func_00192068	LoadPointObject	reads the point (three floats via ReadBufferedVector3) from the level stream into pos, then runs the base load ReadPropertyRecords; PointObject slot 10
+func_00192068	LoadPointObject	reads the point (three floats via ReadStreamVector3) from the level stream into pos, then runs the base load ReadPropertyRecords; PointObject slot 10
 func_001920B0	ConvertPositionToWorld	converts the vector at +0x40 out of the object's parent frame (TransformPointBetweenFrames with frame 0) into the output, as GetObjectWorldPosition does
 func_001920E0	ReparentPointObject	class 0x7E at table offset 0x64: converts the position (&pos) against the parent and the new value with TransformPointBetweenFrames, then calls ReparentObject
 func_00192128	ConvertPointObjectPosition	slot 22 of class 0x7E: converts the position (&pos) into the other object's frame in place with TransformPointBetweenFrames
-func_00192150	LoadBinocucomLabel	loads the point through LoadPointObject, then reads a string from the stream into text via ReadBufferedString; slot 10
+func_00192150	LoadBinocucomLabel	loads the point through LoadPointObject, then reads a string from the stream into text via ReadStreamString; slot 10
 func_00192190	ResetBinocucomLabelToHalf	stores 0.5 in the label alpha and label scale (+0x54, +0x58) of a Binocucom label (class 0x82); SetBinocucomScreenOpen and DrawBinocucomPointLabels call it

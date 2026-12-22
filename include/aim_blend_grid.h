@@ -63,7 +63,7 @@ struct AimBlendGrid : BaseObject {
     f32 secondBlendY;
     f32 secondBlendZ;
     Vec4 originPoint;
-    CollisionMesh mesh;     // the grid's points (vertCount, verts) and faces, as read by ReadMeshFromStream
+    CollisionMesh mesh;     // the grid's points (vertCount, verts) and faces, as read by ReadCollisionMesh
     GridRecord* pointRecords; // one per mesh point
     s32 cellCount;
     u8* cells;              // cellCount records of 16 bytes

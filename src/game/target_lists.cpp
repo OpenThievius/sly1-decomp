@@ -381,7 +381,7 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     self->heldByPlayer = held;
-    self->holdTime = g_gameClock.time;
+    self->heldChangeTime = g_gameClock.time;
 }
 
 // The number of darts (Dart) stuck in the barrel (settling or landed), those it holds now.

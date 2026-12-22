@@ -204,7 +204,7 @@ struct IconSysHeader {
     f32 ambientGreen;
     f32 ambientBlue;
     u8 ambientUnused[4];
-    u16 title[34];          // the title in character codes (ConvertStringToCharCodes)
+    u16 title[34];          // the title in character codes (ConvertStringToShiftJis)
     IconFileName listIconName;
     u8 listIconNameRest[56];   // the rest of the 64-byte file name field
     IconFileName copyIconName;
@@ -1000,7 +1000,7 @@ s32 WriteMemoryCardSaveHeader(MemoryCard* owner, const char* dir, const char* ti
     header.ambientRed = 0.5f;
     header.ambientGreen = 0.5f;
     header.ambientBlue = 0.5f;
-    ConvertStringToCharCodes(title, header.title);
+    ConvertStringToShiftJis(title, header.title);
     header.listIconName = g_iconFileName;
     header.copyIconName = g_iconFileName;
     header.deleteIconName = g_iconFileName;
@@ -1032,7 +1032,7 @@ s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord*
     FormatToString(path, g_pathJoinFormat, dir, name);
     s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
-        if (!keyId.Set(key) || !OpenBufferedSectorStreamRange(&stream, &keyId)) {
+        if (!keyId.Set(key) || !OpenBufferedStreamForKey(&stream, &keyId)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
         } else {
             // A failed or short write jumps past the "copied" status to the closing.
@@ -1040,7 +1040,7 @@ s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord*
             while (left > 0) {
                 s32 chunkSize = KEYED_COPY_CHUNK;
                 if (left < KEYED_COPY_CHUNK) chunkSize = left;
-                ReadBufferedStreamBytes(&stream, chunkSize, chunk);
+                ReadStreamBytes(&stream, chunkSize, chunk);
                 status = WriteMemoryCardFile(self, fd, chunk, chunkSize, &written);
                 if (status) goto done;
                 left -= written;

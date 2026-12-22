@@ -181,16 +181,16 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         // Each argument: its type, then its value.
         s32 argCount = desc->argCount;
         for (s32 index = 0; index < argCount; index++) {
-            u32 type = ReadBufferedS16(stream);
+            u32 type = ReadStreamS16(stream);
             switch (type) {
             case ARG_BOOL:
-                { s32 value = ReadBufferedU8(stream); SetScriptValueBool(&args[index], value); }
+                { s32 value = ReadStreamU8(stream); SetScriptValueBool(&args[index], value); }
                 break;
             case ARG_INT:
-                { s32 value = ReadBufferedS32(stream); SetScriptValueInt(&args[index], value); }
+                { s32 value = ReadStreamS32(stream); SetScriptValueInt(&args[index], value); }
                 break;
             case ARG_FLOAT:
-                { f32 value = ReadBufferedFloat(stream); SetScriptValueFloat(&args[index], value); }
+                { f32 value = ReadStreamFloat(stream); SetScriptValueFloat(&args[index], value); }
                 break;
             case ARG_ID:
             case ARG_CLASS_KIND:
@@ -200,36 +200,36 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             case 17:
             case ARG_PROPERTY_ID:
             {
-                s32 value = ReadBufferedS16(stream);
+                s32 value = ReadStreamS16(stream);
                 SetScriptValueInt(&args[index], value);
                 break;
             }
             case ARG_QUADRATIC: {
                 PaddedQuadratic* value = AcquireQuadraticPayload();
-                value->c[0] = ReadBufferedFloat(stream);
-                value->c[1] = ReadBufferedFloat(stream);
-                value->c[2] = ReadBufferedFloat(stream);
+                value->c[0] = ReadStreamFloat(stream);
+                value->c[1] = ReadStreamFloat(stream);
+                value->c[2] = ReadStreamFloat(stream);
                 SetScriptValueQuadratic(&args[index], value);
                 break;
             }
             case ARG_PAIR: {
                 ScriptFloatPair* value = AcquirePairPayload();
-                value->v[0] = ReadBufferedFloat(stream);
-                value->v[1] = ReadBufferedFloat(stream);
+                value->v[0] = ReadStreamFloat(stream);
+                value->v[1] = ReadStreamFloat(stream);
                 SetScriptValuePair(&args[index], value);
                 break;
             }
             case ARG_VECTOR: {
                 Vec4* value = AcquireVectorPayload();
-                value->x = ReadBufferedFloat(stream);
-                value->y = ReadBufferedFloat(stream);
-                value->z = ReadBufferedFloat(stream);
+                value->x = ReadStreamFloat(stream);
+                value->y = ReadStreamFloat(stream);
+                value->z = ReadStreamFloat(stream);
                 SetScriptValueVector(&args[index], value);
                 break;
             }
             default:
                 if (((type & 0x7FFFFFFF) >> 12) == (ARG_ENUM >> 12)) {
-                    s32 value = ReadBufferedS16(stream);
+                    s32 value = ReadStreamS16(stream);
                     SetScriptValueInt(&args[index], value);
                 }
                 break;
@@ -245,40 +245,40 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         }
         switch (desc->type) {
         case ARG_BOOL:
-            *field = ReadBufferedU8(stream);
+            *field = ReadStreamU8(stream);
             break;
         case ARG_INT:
-            *(s32*)field = ReadBufferedS32(stream);
+            *(s32*)field = ReadStreamS32(stream);
             break;
         case ARG_FLOAT:
-            *(f32*)field = ReadBufferedFloat(stream);
+            *(f32*)field = ReadStreamFloat(stream);
             break;
         case ARG_PAIR:
-            ((f32*)field)[0] = ReadBufferedFloat(stream);
-            ((f32*)field)[1] = ReadBufferedFloat(stream);
+            ((f32*)field)[0] = ReadStreamFloat(stream);
+            ((f32*)field)[1] = ReadStreamFloat(stream);
             break;
         case ARG_VECTOR:
         case ARG_QUADRATIC:
         case ARG_TRIPLE:
-            ((f32*)field)[0] = ReadBufferedFloat(stream);
-            ((f32*)field)[1] = ReadBufferedFloat(stream);
-            ((f32*)field)[2] = ReadBufferedFloat(stream);
+            ((f32*)field)[0] = ReadStreamFloat(stream);
+            ((f32*)field)[1] = ReadStreamFloat(stream);
+            ((f32*)field)[2] = ReadStreamFloat(stream);
             break;
         case ARG_VECTOR4:
         case ARG_RAMP_PROFILE:
-            ((f32*)field)[0] = ReadBufferedFloat(stream);
-            ((f32*)field)[1] = ReadBufferedFloat(stream);
-            ((f32*)field)[2] = ReadBufferedFloat(stream);
-            ((f32*)field)[3] = ReadBufferedFloat(stream);
+            ((f32*)field)[0] = ReadStreamFloat(stream);
+            ((f32*)field)[1] = ReadStreamFloat(stream);
+            ((f32*)field)[2] = ReadStreamFloat(stream);
+            ((f32*)field)[3] = ReadStreamFloat(stream);
             break;
         case ARG_COLOR:
-            *(s32*)field = ReadBufferedU32(stream);
+            *(s32*)field = ReadStreamU32(stream);
             break;
         case ARG_MATRIX: {
             Vec4 angles;
-            angles.x = ReadBufferedFloat(stream);
-            angles.y = ReadBufferedFloat(stream);
-            angles.z = ReadBufferedFloat(stream);
+            angles.x = ReadStreamFloat(stream);
+            angles.y = ReadStreamFloat(stream);
+            angles.z = ReadStreamFloat(stream);
             BuildRotationFromVector(&angles, (Mat3*)field);
             break;
         }
@@ -292,7 +292,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_FUNCTION:
         case 19:
         default:
-            *(s32*)field = ReadBufferedS16(stream);
+            *(s32*)field = ReadStreamS16(stream);
             break;
         }
     } else {
@@ -312,18 +312,18 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         }
         switch (desc->type) {
         case ARG_BOOL:
-            ((PropertyIntSetter)setter)(target, ReadBufferedU8(stream));
+            ((PropertyIntSetter)setter)(target, ReadStreamU8(stream));
             break;
         case ARG_INT:
-            ((PropertyIntSetter)setter)(target, ReadBufferedS32(stream));
+            ((PropertyIntSetter)setter)(target, ReadStreamS32(stream));
             break;
         case ARG_FLOAT:
-            ((PropertyFloatSetter)setter)(target, ReadBufferedFloat(stream));
+            ((PropertyFloatSetter)setter)(target, ReadStreamFloat(stream));
             break;
         case ARG_PAIR: {
             f32 vec[2];
-            vec[0] = ReadBufferedFloat(stream);
-            vec[1] = ReadBufferedFloat(stream);
+            vec[0] = ReadStreamFloat(stream);
+            vec[1] = ReadStreamFloat(stream);
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
@@ -331,34 +331,34 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_QUADRATIC:
         case ARG_TRIPLE: {
             f32 vec[3];
-            vec[0] = ReadBufferedFloat(stream);
-            vec[1] = ReadBufferedFloat(stream);
-            vec[2] = ReadBufferedFloat(stream);
+            vec[0] = ReadStreamFloat(stream);
+            vec[1] = ReadStreamFloat(stream);
+            vec[2] = ReadStreamFloat(stream);
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
         case ARG_VECTOR4:
         case ARG_RAMP_PROFILE: {
             f32 vec[4];
-            vec[0] = ReadBufferedFloat(stream);
-            vec[1] = ReadBufferedFloat(stream);
-            vec[2] = ReadBufferedFloat(stream);
-            vec[3] = ReadBufferedFloat(stream);
+            vec[0] = ReadStreamFloat(stream);
+            vec[1] = ReadStreamFloat(stream);
+            vec[2] = ReadStreamFloat(stream);
+            vec[3] = ReadStreamFloat(stream);
             ((PropertyPointerSetter)setter)(target, vec);
             break;
         }
         case ARG_COLOR: {
             u32 word[2];
-            word[0] = ReadBufferedU32(stream);
+            word[0] = ReadStreamU32(stream);
             ((PropertyPointerSetter)setter)(target, word);
             break;
         }
         case ARG_MATRIX: {
             Vec4 angles;
             Mat3 rotation;
-            angles.x = ReadBufferedFloat(stream);
-            angles.y = ReadBufferedFloat(stream);
-            angles.z = ReadBufferedFloat(stream);
+            angles.x = ReadStreamFloat(stream);
+            angles.y = ReadStreamFloat(stream);
+            angles.z = ReadStreamFloat(stream);
             BuildRotationFromVector(&angles, &rotation);
             ((PropertyPointerSetter)setter)(target, &rotation);
             break;
@@ -369,10 +369,10 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_LEVEL:
         case 16:
         case 17:
-            ((PropertyIntSetter)setter)(target, ReadBufferedS16(stream));
+            ((PropertyIntSetter)setter)(target, ReadStreamS16(stream));
             break;
         default:
-            ((PropertyIntSetter)setter)(target, ReadBufferedS16(stream));
+            ((PropertyIntSetter)setter)(target, ReadStreamS16(stream));
             break;
         }
     }
@@ -382,7 +382,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
 void ReadPropertyRecords(void* self, BufferedStream* stream)
 {
     s32 index;
-    while ((index = ReadBufferedS16(stream)) >= 0) {
+    while ((index = ReadStreamS16(stream)) >= 0) {
         ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], stream);
     }
 }
@@ -401,11 +401,11 @@ s32 MapKeyToSlotIndex(s32 key)
 // object whose key maps to one of the world's slots is stored there and started.
 void ReadSlotObjects(World* self, PlacedObject* parent, BufferedStream* stream)
 {
-    s32 count = ReadBufferedS16(stream);
+    s32 count = ReadStreamS16(stream);
     for (s32 i = 0; i < count; i++) {
-        s32 classIndex = ReadBufferedS16(stream);
-        s32 key = ReadBufferedS16(stream);
-        s32 scriptId = ReadBufferedS16(stream);
+        s32 classIndex = ReadStreamS16(stream);
+        s32 key = ReadStreamS16(stream);
+        s32 scriptId = ReadStreamS16(stream);
         BaseObject* obj = CreateTypedRecord(classIndex, self, parent, key, scriptId);
         obj->desc->load(obj, stream);
         s32 slot = MapKeyToSlotIndex(key);
@@ -545,16 +545,16 @@ void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, f32** outTimes)
 // and the slopes into and out of the key.
 void ReadHermiteScalarCurve(HermiteScalarCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16(src);
+    self->count = ReadStreamU16(src);
     self->keys = (HermiteScalarKey*)AllocateFrontMemory(sizeof(HermiteScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
         HermiteScalarKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
-        entry->value = ReadBufferedFloat(src);
-        entry->inKind = ReadBufferedS8(src);
-        entry->outKind = ReadBufferedS8(src);
-        entry->inSlope = ReadBufferedFloat(src);
-        entry->outSlope = ReadBufferedFloat(src);
+        entry->time = (f32)ReadStreamS16(src) * ANIMATION_SECONDS_PER_TICK;
+        entry->value = ReadStreamFloat(src);
+        entry->inKind = ReadStreamS8(src);
+        entry->outKind = ReadStreamS8(src);
+        entry->inSlope = ReadStreamFloat(src);
+        entry->outSlope = ReadStreamFloat(src);
     }
 }
 
@@ -597,19 +597,19 @@ void GetHermiteScalarCurveTimes(HermiteScalarCurve* self, s32* outCount, f32** o
 // time and a value offset (the in-handle's below the value, the out-handle's above).
 void ReadBezierScalarCurve(BezierScalarCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16(src);
+    self->count = ReadStreamU16(src);
     self->keys = (BezierScalarKey*)AllocateFrontMemory(sizeof(BezierScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
         BezierScalarKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
-        entry->value = ReadBufferedFloat(src);
-        entry->inKind = ReadBufferedS8(src);
-        entry->outKind = ReadBufferedS8(src);
-        entry->inHandleTime = ReadBufferedFloat(src);
-        f32 inOffset = ReadBufferedFloat(src);
+        entry->time = (f32)ReadStreamS16(src) * ANIMATION_SECONDS_PER_TICK;
+        entry->value = ReadStreamFloat(src);
+        entry->inKind = ReadStreamS8(src);
+        entry->outKind = ReadStreamS8(src);
+        entry->inHandleTime = ReadStreamFloat(src);
+        f32 inOffset = ReadStreamFloat(src);
         entry->inHandleValue = entry->value - inOffset;
-        entry->outHandleTime = ReadBufferedFloat(src);
-        f32 outOffset = ReadBufferedFloat(src);
+        entry->outHandleTime = ReadStreamFloat(src);
+        f32 outOffset = ReadStreamFloat(src);
         entry->outHandleValue = entry->value + outOffset;
     }
 }
@@ -680,12 +680,12 @@ void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32
 // seconds) and the value.
 void ReadLinearScalarCurve(LinearScalarCurve* self, BufferedStream* src)
 {
-    self->count = ReadBufferedU16(src);
+    self->count = ReadStreamU16(src);
     self->keys = (LinearScalarKey*)AllocateFrontMemory(self->count * sizeof(LinearScalarKey));
     for (s32 i = 0; i < self->count; i++) {
         LinearScalarKey* entry = self->keys + i;
-        entry->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
-        entry->value = ReadBufferedFloat(src);
+        entry->time = (f32)ReadStreamS16(src) * ANIMATION_SECONDS_PER_TICK;
+        entry->value = ReadStreamFloat(src);
     }
 }
 
@@ -722,14 +722,14 @@ void EvaluateAxisCurves(ScalarCurve** axis, PlacedObject* owner, s32 flags, Vec4
 // (the kind byte, then the curve's own read) into curves[0..2].
 void ReadAxisCurves(ScalarCurve** curves, Vec4* base, BufferedStream* src)
 {
-    s32 axisMask = ReadBufferedU8(src);
+    s32 axisMask = ReadStreamU8(src);
     ScalarCurve** slot = curves;
-    ReadBufferedVector3(src, base);
+    ReadStreamVector3(src, base);
     for (s32 axis = 0; axis < 3; axis++) {
         s32 present = axisMask & 1;
         axisMask >>= 1;
         if (present) {
-            ScalarCurve* curve = CreateScalarCurve(ReadBufferedU8(src));
+            ScalarCurve* curve = CreateScalarCurve(ReadStreamU8(src));
             void (*read)(ScalarCurve*, BufferedStream*) = curve->vt->read;
             if (read)
                 read(curve, src);
@@ -796,14 +796,14 @@ void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, s32 flags, f32* values, 
 // seconds), the value, the in-tangent and the out-tangent. Gives the count and the allocated array.
 void ReadVectorKeys(s32* outCount, VectorKey** outItems, BufferedStream* src)
 {
-    s32 count = ReadBufferedU16(src);
+    s32 count = ReadStreamU16(src);
     VectorKey* items = (VectorKey*)AllocateFrontMemory(count * sizeof(VectorKey));
     for (s32 i = 0; i < count; i++) {
         VectorKey* key = &items[i];
-        key->time = (f32)ReadBufferedS16(src) * ANIMATION_SECONDS_PER_TICK;
-        ReadBufferedVector3(src, &key->value);
-        ReadBufferedVector3(src, &key->inTangent);
-        ReadBufferedVector3(src, &key->outTangent);
+        key->time = (f32)ReadStreamS16(src) * ANIMATION_SECONDS_PER_TICK;
+        ReadStreamVector3(src, &key->value);
+        ReadStreamVector3(src, &key->inTangent);
+        ReadStreamVector3(src, &key->outTangent);
     }
     *outCount = count;
     *outItems = items;

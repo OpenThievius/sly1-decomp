@@ -212,22 +212,22 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
 {
     s32 i;
     // The vertices, each with a zeroed normal to sum into.
-    mesh->vertexCount = ReadBufferedU16(stream);
+    mesh->vertexCount = ReadStreamU16(stream);
     mesh->vertices = (Vec4*)AllocateFrontMemory(mesh->vertexCount * sizeof(Vec4));
     mesh->normals = (Vec4*)AllocateZeroedFrontMemory(mesh->vertexCount * sizeof(Vec4));
     for (i = 0; i < mesh->vertexCount; i++) {
-        ReadBufferedVector3(stream, &mesh->vertices[i]);
+        ReadStreamVector3(stream, &mesh->vertices[i]);
     }
     // The triangles: each adds its area to the total and its face normal to its corners'.
-    mesh->triangleCount = ReadBufferedU16(stream);
+    mesh->triangleCount = ReadStreamU16(stream);
     mesh->triangles = (SpawnTriangle*)AllocateFrontMemory(mesh->triangleCount * sizeof(SpawnTriangle));
     mesh->totalArea = 0.0f;
     for (s32 index = 0; index < mesh->triangleCount; index++) {
         SpawnTriangle* tri = &mesh->triangles[index];
         for (i = 0; i < 3; i++) {
-            tri->corner[i] = ReadBufferedU16(stream);
+            tri->corner[i] = ReadStreamU16(stream);
         }
-        tri->area = ReadBufferedFloat(stream);
+        tri->area = ReadStreamFloat(stream);
         mesh->totalArea += tri->area;
         u128 first = Vu0::Q(mesh->vertices[tri->corner[0]]);
         u128 edge1 = Vu0::Sub(Vu0::Q(mesh->vertices[tri->corner[1]]), first);
@@ -239,7 +239,7 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
         }
     }
     // The extent, then each vertex normal made unit length.
-    ReadBufferedVector3(stream, &mesh->extent);
+    ReadStreamVector3(stream, &mesh->extent);
     for (i = 0; i < mesh->vertexCount; i++) {
         Vu0::Q(mesh->normals[i]) = Vu0::NormalizeOr(Vu0::Q(mesh->normals[i]), Vu0::Q(g_unitZVector));
     }
@@ -254,10 +254,10 @@ void ReadSpawnRecordColors(SpawnParticleParams* self, s32 count, void* owner, Bu
     s32 cap = (limit < count) ? PARTICLE_COLOR_CAPACITY : count;
     self->colorCount = cap;
     self->colors = (Rgba*)AllocateFrontMemory(cap * sizeof(Rgba));
-    self->pairedColors = ReadBufferedU8(stream);
+    self->pairedColors = ReadStreamU8(stream);
     for (s32 i = 0; i < count; i++) {
         Rgba color;
-        color.word = ReadBufferedU32(stream);
+        color.word = ReadStreamU32(stream);
         if (i < self->colorCount) {
             self->colors[i] = color;
         }
@@ -273,7 +273,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     self->rec = mem;
     InitSpawnRecord(mem);
     LoadPlacedObject(self, stream);
-    s32 curveIndex = ReadBufferedS8(stream);
+    s32 curveIndex = ReadStreamS8(stream);
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->rec->shape.keyCurve = curve;
@@ -286,7 +286,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     if (self->rec->shape.kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->rec->shape.mesh, stream);
     }
-    s32 colorCount = ReadBufferedU16(stream);
+    s32 colorCount = ReadStreamU16(stream);
     if (colorCount != 0) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         ReadSpawnRecordColors(&own->output.particles, colorCount, self, stream);
@@ -1675,12 +1675,12 @@ void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
 {
     void* created[MEMBER_GROUP_CAPACITY];
     ReadTransformObject(self, stream);
-    s32 total = ReadBufferedS16(stream);
+    s32 total = ReadStreamS16(stream);
     // Each member: created by kind and id, then reads its own data.
     for (s32 i = 0; i < total; i++) {
-        s32 kind = ReadBufferedS16(stream);
-        s32 id = ReadBufferedS16(stream);
-        s32 scriptEntry = ReadBufferedS16(stream);
+        s32 kind = ReadStreamS16(stream);
+        s32 id = ReadStreamS16(stream);
+        s32 scriptEntry = ReadStreamS16(stream);
         BaseObject* obj = CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
         s32 createdCount;
         obj->desc->load(obj, stream);
@@ -1771,7 +1771,7 @@ void LoadRecordMember(RecordMember* self, BufferedStream* stream)
     self->rec = fresh;
     InitSpawnRecord(fresh);
     ReadTransformObject(self, stream);
-    s32 curveIndex = ReadBufferedS8(stream);
+    s32 curveIndex = ReadStreamS8(stream);
     if (curveIndex != -1) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
         owned->shape.keyCurve = CreatePathCurve(curveIndex);
@@ -1783,7 +1783,7 @@ void LoadRecordMember(RecordMember* self, BufferedStream* stream)
     if (rec->shape.kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&rec->shape.mesh, stream);
     }
-    s32 colorCount = ReadBufferedU16(stream);
+    s32 colorCount = ReadStreamU16(stream);
     if (colorCount != 0) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
         ReadSpawnRecordColors(&owned->output.particles, colorCount, self, stream);
@@ -2705,7 +2705,7 @@ void InitFlashlightBeam(FlashlightBeam* self)
 void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ReadMeshTables(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
+    ReadMeshTables(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->nodes);
 }
 
 // Updates the placed object and eases the scale toward its target with the ramp profile.
@@ -2738,7 +2738,7 @@ s32 IsPointInsideObjectFaces(FlashlightBeam* self, void* point)
     TransformPointBetweenFrames(NULL, self, (Vec4*)point, &localPoint);
     Vu0::Q(inverseScale) = Vu0::FromFloat(1.0f / self->currentScale);
     Vu0::Q(localPoint) = Vu0::MulX(Vu0::Q(localPoint), Vu0::Q(inverseScale));
-    return IsPointInsideFaceTree(self->links, &localPoint);
+    return IsPointInsideFaceTree(self->nodes, &localPoint);
 }
 
 // The file's globals. InitSpawnRecord copies the spawn record defaults whole.

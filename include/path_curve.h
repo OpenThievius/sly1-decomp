@@ -20,6 +20,7 @@
 struct PathCurve;
 struct BufferedStream;
 struct Mat4A;
+struct Camera;
 struct Rgba;
 struct VectorConstraint;   // an axis and how a difference is constrained by it (collider.cpp)
 
@@ -43,7 +44,7 @@ struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);                       // load, then calls fillLengths (ReadPathCurve, ReadSplinePathCurve)
     void (*sampleAtTime)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);          // the point and direction at a time
     void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);   // the point and direction at an arc length
-    void (*drawSegment)(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest); // draws segment idx through matrix (kind 1 ignores depthTest)
+    void (*drawSegment)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest); // draws segment idx through matrix (kind 1 ignores depthTest)
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // moves the points from one frame to another
     f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // arc length at a time
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // the time of an arc length

@@ -1,10 +1,10 @@
 symbol	name	evidence
 func_00146100	InitConveyorBelt	slot 0 of class 0x39 (the conveyor belt): runs the base init InitCollider and sets its speed at +0x550 to 100.0 (ResolveConveyorBeltContact, SetConveyorBeltSpeed and ApplyConveyorBeltScroll use it)
-func_00146130	LoadConveyorBelt	slot 10 of class 0x39: runs the base load LoadCollider and reads factorX and factorY, the texture-scroll factors, as two floats from the stream
+func_00146130	LoadConveyorBelt	slot 10 of class 0x39: runs the base load LoadCollider and reads scrollPerSpeedU and scrollPerSpeedV, the texture-scroll factors, as two floats from the stream
 func_00146178	StartConveyorBelt	slot 16 of class 0x39: runs StartPlacedObject then ApplyConveyorBeltScroll
 func_001461A8	ResolveConveyorBeltContact	slot 0x104 of class 0x39, its resolve-contact method (called for the belt's own end of each contact): takes the cross product of its Y axis (+0x120) and the contact's normal and, when it is longer than 1e-4, adds it, normalized and times the speed at +0x550, to the velocity of its end's touching point (+0x30), so the surface carries the other body
-func_00146240	SetConveyorBeltSpeed	the setter of the belt's speed property: stores a new speed only when it differs, then clears its root's settled state (ClearRootObjectStateBits), sets the texture scrolling again (ApplyConveyorBeltScroll) and resets the root's rest frames
-func_00146298	ApplyConveyorBeltScroll	finds its first texture animator of type 6 (a ScrollAnimator) and sets its velU and velV to the negated product of the speed and factorX / factorY, so the texture moves with the belt
+func_00146240	SetConveyorBeltSpeed	the setter of the belt's speed property: stores a new speed only when it differs, then clears its root's settled state (InvalidateContactState), sets the texture scrolling again (ApplyConveyorBeltScroll) and resets the root's rest frames
+func_00146298	ApplyConveyorBeltScroll	finds its first texture animator of type 6 (a ScrollAnimator) and sets its velU and velV to the negated product of the speed and scrollPerSpeedU / scrollPerSpeedV, so the texture moves with the belt
 func_00146340	InitPickup	slot 0 of class 0x55, the base of every pickup (coin, lucky charm, extra life, treasure key, sprint hourglass, nitro): InitPlacedObject, then state PICKUP_STATE_NONE and its movement numbers
 func_001463C0	LoadPickup	slot 10 of class 0x55: LoadPlacedObject and its five links (0x25F, 0x25B, 0x25C, 0x25E, 0x25D)
 func_00146418	CopyPickup	slot 9 of class 0x55: CopyPlacedObject keeping its list link and collected flag index
@@ -33,7 +33,7 @@ func_00148698	InitSprintHourglass	slot 0 of class 0x5A (the Master Thief Sprint 
 func_00148718	StartSprintHourglass	slot 16 of class 0x5A: StartPickup and stores the object in g_sprintHourglass
 func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GONE; HandleSprintHourglassNotification queues it
 func_00148770	HandleSprintHourglassNotification	slot 0x44 of class 0x5A: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishSprintHourglassVanish
-func_00148828	UpdateSprintHourglass	slot 17 of class 0x5A: UpdatePickup, and at rest it starts vanishing once the game clock passes the world's deadlineTime
+func_00148828	UpdateSprintHourglass	slot 17 of class 0x5A: UpdatePickup, and at rest it starts vanishing once the game clock passes the world's hourglassVanishTime
 func_00148888	SetSprintHourglassState	slot 47 of class 0x5A: collected, starts the Master Thief Sprint (SetSprintCaptionState, SPRINT_CAPTION_STATE_RUNNING) and tells its listener
 func_00148910	CompareFloatsDescending	returns 1 when the first float is below the second, else -1
 func_00148938	GatherFreePickups	fills an array with up to n pickups of a class from the drop pool (Pickup::pooled) of the world's pickup list, gone ones first, then the farthest from the active collider or the camera; AwardLuckyCharm and ScatterPickups call it

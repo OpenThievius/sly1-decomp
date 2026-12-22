@@ -46,7 +46,7 @@
 
 // The loader's link table of SignalRepeater, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
-ObjectLink g_signalRepeaterLinks[] = { { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph) } };
+ObjectLink g_signalRepeaterLinks[] = { { OBJECT_LINK_OPTIONAL, 0x545, offsetof(SignalRepeater, stateGraph) } };
 FlagTable g_flagTable = { { 0 } };
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
@@ -155,8 +155,8 @@ void ClearFlagTableBit(FlagTable* self, s32 bit)
 // its property records from the stream.
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3(stream, &self->rot);
-    ReadBufferedVector3(stream, &self->pos);
+    ReadStreamRotation(stream, &self->rot);
+    ReadStreamVector3(stream, &self->pos);
     ReadMeshTables(stream, &self->pointCount, &self->points, &self->linkCount, &self->links);
     ReadPropertyRecords(self, stream);
 }

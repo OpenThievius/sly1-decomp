@@ -12,7 +12,7 @@
 #include "anim_curve.h"
 #include "quadratic_curve.h"
 
-struct BufferedStream;  // the level stream an animation is read from (ReadBufferedS16 and friends)
+struct BufferedStream;  // the level stream an animation is read from (ReadStreamS16 and friends)
 struct FadeRequest;     // screen_fade.h
 struct KeyRecord;       // key_record.h
 
@@ -98,7 +98,7 @@ struct AnimEvent {
         f32 f;
         FadeRequest* fade;          // ANIM_EVENT_SCREEN_FADE, ANIM_EVENT_FADE_SKIP
         char* caption;              // ANIM_EVENT_POST_CAPTION: the text PostItemColumnEntry posts: in US the string
-                                    // (ReadBufferedString), in PAL the text id read into i, which PostItemColumnEntry
+                                    // (ReadStreamString), in PAL the text id read into i, which PostItemColumnEntry
                                     // looks up (GetTextTableEntry)
         struct {
             s16 lo;
@@ -181,9 +181,9 @@ enum AnimEventKind {
     ANIM_EVENT_POST_CAPTION = 54,
     ANIM_EVENT_ENTER_MEMORY_CARD_CHECK = 55, // the element stack into its memory card state (the front end's level, at boot)
     ANIM_EVENT_ENTER_TITLE = 56,            // the element stack into its title state, resuming to it
-    ANIM_EVENT_SET_WORLD_VALUE = 57,        // the value and its target
-    ANIM_EVENT_SET_WORLD_VALUE_TARGET = 58,
-    ANIM_EVENT_BIND_ENTRY_QUEUE = 59,
+    ANIM_EVENT_SET_WORLD_BRIGHTNESS = 57,        // the value and its target
+    ANIM_EVENT_SET_WORLD_BRIGHTNESS_TARGET = 58,
+    ANIM_EVENT_BIND_PLAYER_COMMANDS = 59,
 };
 
 // An animation's end mode (Animation::endMode): what a player does past either end.
@@ -210,14 +210,14 @@ struct Animation : BaseObject {
     AnimationTrack* tracks;
     s32 subjectId;          // the id of the object it is played on, or -1: an auto-started player is
                             // made for the object of that id (StartLinkedObjectAnimation), a state graph's
-                            // first walker too (SpawnInitialStateWalker), and an object starting it binds
+                            // first walker too (CreateInitialStateWalker), and an object starting it binds
                             // the tracks with that target id to itself (StartAnimationFromContext)
     s32 endMode;            // ANIM_END_HOLD, ANIM_END_LOOP or ANIM_END_PING_PONG (ApplyAnimationLoopMode)
     s32 autoStart;          // set, its start (StartAnimation) queues StartLinkedObjectAnimation, which
                             // plays it from 0 at speed 1
     s32 padSelect;          // its players take the world's pad-select flag (SetAnimationPlayerPadSelect)
     s32 frameStepClock;     // set, its players run on the frame-step clock (World::listedAnimationPlayers,
-                            // UpdateWorldStepLists), as PlacedObject::frameStepClock; else on the game clock
+                            // UpdateWorldStepClock), as PlacedObject::frameStepClock; else on the game clock
     s32 startCount;         // the list that runs when it starts
     AnimEvent* startList;
     s32 timedCount;         // the timed list

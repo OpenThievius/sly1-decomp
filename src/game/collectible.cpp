@@ -63,8 +63,8 @@
 // The end of a clue bottle's keyframe objects (its bob): 32 ids from CLUE_BOTTLE_KEYFRAME_FIRST.
 #define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
 
-// EpisodeRecord::flags bits 1 to 4: the flags key locks follow (KeyLock::flagMask,
-// SetKeyLockMaskBit).
+// EpisodeRecord::flags bits 1 to 4: the flags key locks follow (KeyLock::episodeFlag,
+// SetKeyLockNumber).
 #define EPISODE_FLAG_KEY_LOCKS 0x1E
 
 #define SOUND_LAST_BOTTLE_RECORDED 0x6A
@@ -328,41 +328,41 @@ void LoadKeyLock(KeyLock* self, BufferedStream* stream)
 void StartKeyLock(KeyLock* self)
 {
     StartPlacedObject(self);
-    self->objectCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self, KEY_LOCK_MAX_PADLOCKS, self->objects);
-    Padlock* object;
-    for (s32 i = 0; i < self->idCount; i++) {
-        object = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
-        if (object) {
-            u32 count = self->objectCount;
+    self->padlockCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self, KEY_LOCK_MAX_PADLOCKS, self->padlocks);
+    Padlock* padlock;
+    for (s32 i = 0; i < self->padlockIdCount; i++) {
+        padlock = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->padlockIds[i], self);
+        if (padlock) {
+            u32 count = self->padlockCount;
             if (count < KEY_LOCK_MAX_PADLOCKS) {
-                self->objects[count] = object;
-                self->objectCount = count + 1;
+                self->padlocks[count] = padlock;
+                self->padlockCount = count + 1;
             }
         }
     }
-    s32 startKey = (g_currentEpisode->flags & self->flagMask) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
-    for (s32 i = 0; i < self->objectCount; i++) {
-        object = self->objects[i];
-        object->walker = CreateStateWalker(object->stateGraph, object, -1, 0);
-        SetStateWalkerTarget(object->walker, startKey);
+    s32 startKey = (g_currentEpisode->flags & self->episodeFlag) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
+    for (s32 i = 0; i < self->padlockCount; i++) {
+        padlock = self->padlocks[i];
+        padlock->walker = CreateStateWalker(padlock->stateGraph, padlock, -1, 0);
+        SetStateWalkerTarget(padlock->walker, startKey);
     }
     self->walker = CreateStateWalker(self->graph, self, -1, 0);
     SetStateWalkerTarget(self->walker, startKey);
 }
 
 // Sets the episode flag the key lock follows: bit number bit + 1.
-void SetKeyLockMaskBit(KeyLock* self, u32 bit)
+void SetKeyLockNumber(KeyLock* self, u32 bit)
 {
-    self->flagMask = 1 << (bit + 1);
+    self->episodeFlag = 1 << (bit + 1);
 }
 
 // Appends the id of a padlock to the key lock (at most KEY_LOCK_MAX_PADLOCKS).
-void AddKeyLockId(KeyLock* self, void* id)
+void AddKeyLockPadlockId(KeyLock* self, void* id)
 {
-    u32 count = self->idCount;
+    u32 count = self->padlockIdCount;
     if (count < KEY_LOCK_MAX_PADLOCKS) {
-        self->ids[count] = (s32)id;
-        self->idCount = count + 1;
+        self->padlockIds[count] = (s32)id;
+        self->padlockIdCount = count + 1;
     }
 }
 

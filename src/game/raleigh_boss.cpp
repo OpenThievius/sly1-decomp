@@ -25,8 +25,8 @@
 #include "math_constants.h"
 
 ObjectLink g_raleighBossLinks[] = {
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD, 0x2D5, offsetof(RaleighBoss, stateGraph) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD, 0x2E7, offsetof(RaleighBoss, returnObject) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E1, offsetof(RaleighBoss, platforms[0]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E2, offsetof(RaleighBoss, platforms[1]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E3, offsetof(RaleighBoss, platforms[2]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E4, offsetof(RaleighBoss, platforms[3]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E5, offsetof(RaleighBoss, platforms[4]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) }
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, 0x2D5, offsetof(RaleighBoss, stateGraph) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, 0x2E7, offsetof(RaleighBoss, returnObject) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E1, offsetof(RaleighBoss, platforms[0]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E2, offsetof(RaleighBoss, platforms[1]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E3, offsetof(RaleighBoss, platforms[2]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E4, offsetof(RaleighBoss, platforms[3]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E5, offsetof(RaleighBoss, platforms[4]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) }
 };
 
 // Sir Raleigh's bounces of each chase (more when, outside RALEIGH_PHASE_3, it starts within
@@ -60,7 +60,7 @@ extern const f32 g_platformSearchStartDistance[] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 void StartRaleighBoss(RaleighBoss* self)
 {
     ResolveObjectLinks(self, ARRAY_COUNT(g_raleighBossLinks), g_raleighBossLinks);
-    SetWorldActiveFollower(self->world, self);
+    SetWorldHudOwner(self->world, self);
     if (self->stateGraph) {
         self->stateWalker = CreateStateWalker(self->stateGraph, NULL, RALEIGH_PHASE_INTRO, 0);
     }

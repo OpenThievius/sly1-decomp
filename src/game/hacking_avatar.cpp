@@ -75,9 +75,9 @@ enum HackingAvatarState {
 ObjectLink g_hackingAvatarLinks[] = {
     { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, aimObject) },
     { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, drivenObject) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(HackingAvatar, collector.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(HackingAvatar, collector.charmDisplays[2]) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, collector.charmAnchor) },
+    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(HackingAvatar, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HackingAvatar, collector.charmDisplays[2]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, collector.charmAnchor) },
     { 0, 0x527, offsetof(HackingAvatar, walkerGraph) },
     { 0, 0x529, offsetof(HackingAvatar, stateAnims[0]) },
     { 0, 0x52A, offsetof(HackingAvatar, stateAnims[1]) },
@@ -131,7 +131,7 @@ void StartHackingAvatar(HackingAvatar* self)
     STORE_POINTER(&hitsCaption->target, &self->hitsLeft);
     collectedCaption->limit = &g_hackingCodeTotal;
     hitsCaption->rate = 4.0f;
-    SetWorldActiveFollower(self->world, self);
+    SetWorldHudOwner(self->world, self);
     self->items[self->itemCount++] = self;
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }

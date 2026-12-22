@@ -678,7 +678,7 @@ void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer
 void LoadFont(Font* font, BufferedStream* stream)
 {
     FontHeader header;
-    ReadBufferedStreamBytes(stream, sizeof(FontHeader), &header);
+    ReadStreamBytes(stream, sizeof(FontHeader), &header);
     s32 id = header.id;
     font->id = id;
     g_fonts[id] = font;
@@ -696,7 +696,7 @@ void LoadFont(Font* font, BufferedStream* stream)
     font->advance = advance;
     font->sy = scale;
     font->glyphs = (FontGlyph*)AllocateFrontMemory(glyphCount * sizeof(FontGlyph));
-    ReadBufferedStreamBytes(stream, font->glyphCount * sizeof(FontGlyph), font->glyphs);
+    ReadStreamBytes(stream, font->glyphCount * sizeof(FontGlyph), font->glyphs);
 }
 
 // Builds the packets that upload a font's glyph image (and its palette, if it has one) to the GS:

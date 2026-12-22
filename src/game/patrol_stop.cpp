@@ -21,7 +21,7 @@
 #include "functions/memory_move.h"
 
 PatrolStopLinks g_patrolStopLinks = {
-    { { OBJECT_LINK_UNREAD, 0x2EB, offsetof(PatrolStop, animation) } }
+    { { OBJECT_LINK_OPTIONAL, 0x2EB, offsetof(PatrolStop, animation) } }
 };
 
 void InitPatrolStop(PatrolStop* self)

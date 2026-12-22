@@ -72,11 +72,11 @@ void LoadStepSequence(StepSequence* self, BufferedStream* stream)
 // that type has (SequenceStep names them).
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr)
 {
-    *outCount = ReadBufferedS8(stream);
+    *outCount = ReadStreamS8(stream);
     *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * sizeof(SequenceStep));
     for (s32 i = 0; i < *outCount; i++) {
         SequenceStep* step = &(*outArr)[i];
-        step->type = ReadBufferedS8(stream);
+        step->type = ReadStreamS8(stream);
         switch (step->type) {
         case STEP_START_VOICE:
         case STEP_MOVIE:
@@ -85,27 +85,27 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
         case STEP_LEFT_SPEAKER:
         case STEP_RIGHT_SPEAKER:
             // The speaker's id and its partner's.
-            step->arg1.i = ReadBufferedS16(stream);
-            step->arg2.i = ReadBufferedS16(stream);
+            step->arg1.i = ReadStreamS16(stream);
+            step->arg2.i = ReadStreamS16(stream);
             break;
         case STEP_LINE:
-            step->arg1.f = ReadBufferedFloat(stream);
-            step->arg2.f = ReadBufferedFloat(stream);
-            step->waitsForKey = ReadBufferedU8(stream);
-            step->waitKey = ReadBufferedU8(stream);
-            step->speakerId = ReadBufferedS16(stream);
-            step->animationId = ReadBufferedS16(stream);
-            step->subjectId = ReadBufferedS16(stream);
-            step->anchorId = ReadBufferedS16(stream);
+            step->arg1.f = ReadStreamFloat(stream);
+            step->arg2.f = ReadStreamFloat(stream);
+            step->waitsForKey = ReadStreamU8(stream);
+            step->waitKey = ReadStreamU8(stream);
+            step->speakerId = ReadStreamS16(stream);
+            step->animationId = ReadStreamS16(stream);
+            step->subjectId = ReadStreamS16(stream);
+            step->anchorId = ReadStreamS16(stream);
 #ifdef VERSION_EU
-            ReadBufferedWideString(stream, (void**)&step->text);
+            ReadStreamWideString(stream, (void**)&step->text);
 #else
-            ReadBufferedString(stream, (u8**)&step->text);
+            ReadStreamString(stream, (u8**)&step->text);
 #endif
             break;
         case STEP_SCRIPT_EVENT:
             // The event's payload.
-            step->arg1.i = ReadBufferedS16(stream);
+            step->arg1.i = ReadStreamS16(stream);
             break;
         }
     }

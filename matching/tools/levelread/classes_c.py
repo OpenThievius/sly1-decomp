@@ -21,7 +21,7 @@ def _pos(v):
 
 
 def read_transform(s, obj):
-    """ReadBufferedRotation3 then ReadBufferedVector3 into rot and pos."""
+    """ReadStreamRotation then ReadStreamVector3 into rot and pos."""
     obj.fields["rot"] = s.rotation3()
     obj.fields["pos"] = _pos(s.vec3())
 
@@ -88,7 +88,7 @@ def load_object_group(s, obj, ctx):
     for _ in range(member_count):
         cls_id = s.s16()
         if cls_id == -1:
-            # PopSpawnedClone: the last copy left in the batch
+            # PopCloneFromBatch: the last copy left in the batch
             batch = batches[s.s16()]
             member = batch.pop()
             member.parent = obj
@@ -298,7 +298,7 @@ def load_point_object(s, obj, ctx):
 
 @loader("LoadBinocucomLabel")
 def load_binocucom_label(s, obj, ctx):
-    """LoadBinocucomLabel (climbable.cpp): ReadBufferedString; PAL ReadBufferedWideString."""
+    """LoadBinocucomLabel (climbable.cpp): ReadStreamString; PAL ReadStreamWideString."""
     load_point_object(s, obj, ctx)
     obj.fields["text"] = s.wide_string() if ctx.version == "eu" else s.string().decode("latin-1")
 

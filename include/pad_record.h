@@ -119,7 +119,7 @@ typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];
 // g_padRouting's bits, by the readers that test them.
 enum PadRouting {
     PAD_ROUTING_CAMERA = 1,   // the camera's own controls (camera.cpp)
-    PAD_ROUTING_PLAYER = 2,   // the controlled object's control slot (UpdateWorldDeltaLists: Sly or what he drives), the
+    PAD_ROUTING_PLAYER = 2,   // the controlled object's control slot (UpdateWorldGameTime: Sly or what he drives), the
                               // Binocucom's stick labels (binocucom.cpp) and the timer element's count, which stops without it
     PAD_ROUTING_SCREENS = 4,  // the element stack (UpdateElementStack: pause, map, menus), the screen fade, and the step
                               // sequences' skip and key waits (HandleStepSequenceSkipButtons, ControlPlayer, TestStepWaitConditions)
@@ -132,9 +132,9 @@ enum PadSelectFlag {
     PAD_SELECT_MENU = 0x1,        // a menu is open (pause, selection and warp menus): the camera and the screens read the pad
     PAD_SELECT_SCENE = 0x2,       // a scene holds the player (AcquirePadSelectFlag: an in-engine cutscene, a scripted path or
                                   // animation): only the screens read the pad, and play is not paused from it (UpdateElementStack)
-    PAD_SELECT_ENTRY_QUEUE = 0x4, // an entry queue that takes the pad holds the player
+    PAD_SELECT_PLAYER_COMMANDS = 0x4, // an entry queue that takes the pad holds the player
     PAD_SELECT_LEVEL_LOAD = 0x80, // a level is loading (cleared 0.1 s into it, element_stack.cpp)
-    PAD_SELECT_NONE_MASK = PAD_SELECT_ENTRY_QUEUE | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
+    PAD_SELECT_NONE_MASK = PAD_SELECT_PLAYER_COMMANDS | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
 };
 
 // The pad record's connection mode (g_padRecord.connectionMode) read as a variable of its own, a

@@ -1461,15 +1461,15 @@ void AddGifImageTag(GifWriter* self, s32 count)
 VertexBatch::VertexBatch()
 {
     FillMemory(&x, 0, sizeof(BatchVertex));
-    FillMemory(this, 0, offsetof(VertexBatch, flaggedLightCount));
+    FillMemory(this, 0, offsetof(VertexBatch, staticLightCount));
     Camera* camera = g_camera;
     cullBackfaces = 1;
     alphaScale = 1.0f;
     fogTerms = camera->fogTermBytes;
-    flaggedLightCount = 0;
+    staticLightCount = 0;
     lightCount = 0;
     lightingMode = LIGHTING_MODE_UNLIT;
-    worldValue = 1.0f;
+    worldBrightness = 1.0f;
     ResetVertexBatch(this);
 }
 
@@ -1500,10 +1500,10 @@ void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
     if (batch->record->kind != VERTEX_BATCH_MODE_LIT) {
         batch->lightCount = 0;
         batch->lightingMode = LIGHTING_MODE_UNLIT;
-        batch->flaggedLightCount = 0;
+        batch->staticLightCount = 0;
     } else {
-        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(batch->lights),
-                                                       &batch->flaggedLightCount, &batch->lightCount, batch->lights);
+        batch->brightestTone = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(batch->lights),
+                                                       &batch->staticLightCount, &batch->lightCount, batch->lights);
         batch->lightingMode = LIGHTING_MODE_GROUPED;
     }
 }

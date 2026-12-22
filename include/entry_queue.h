@@ -1,82 +1,81 @@
 // SPDX-License-Identifier: CC0-1.0
-// EntryQueue (descriptor g_entryQueueClass, 0x6C bytes), a direct child of BaseObject. Fields
-// follow the parent's 0x34 bytes; pads keep each at its offset.
+// PlayerCommandQueue: a list of commands a level's script gives Sly (walk to a node, jump, wait,
+// play an animation ...), carried out one after another in place of the pad: the entrances into a
+// level and the staged moments inside one. A script or an animation event binds the queue to the
+// player; it lets go of him after its last command.
 #ifndef ENTRY_QUEUE_H
 #define ENTRY_QUEUE_H
 
 #include "base_object.h"
 
-struct CameraZone;     // CLASS_CAMERA_ZONE (camera_zone.h)
+struct CameraZone;      // camera_zone.h
 struct Player;
 struct AnimationPlayer;
 
-// What a queue entry does (StartNextQueueEntry starts it, CheckQueueEntryDone tells when it ends).
-enum QueueEntryKind {
-    QUEUE_ENTRY_FIND_OBJECT = 0,        // remember the object, where the next entries look from
-    QUEUE_ENTRY_PLACE_PLAYER = 1,       // put the player at an arrival point or a node
-    QUEUE_ENTRY_SCRIPT_EVENT = 2,       // send SCRIPT_EVENT_QUEUE_SIGNAL with the value
-    QUEUE_ENTRY_FORCE_CAMERA_ZONE = 3,  // take over a camera zone
-    QUEUE_ENTRY_WAIT = 4,               // wait valueF seconds, facing the node
-    QUEUE_ENTRY_JUMP = 5,               // jump onto the node (value: QueueJumpVelocity)
-    QUEUE_ENTRY_WALK_TO_NODE = 6,       // walk to the node at stick level valueF (along a rail on one)
-    QUEUE_ENTRY_FOLLOW_AIM_CURVE = 7,   // move along the player's aim curve to the point nearest the node
-    QUEUE_ENTRY_MOVE = 8,               // a move (value: QueueMove)
-    QUEUE_ENTRY_PLAY_ANIMATION = 9,     // play the node's animation
-    QUEUE_ENTRY_LOOK_AT_NODE = 10,      // make the player look at the node
-    QUEUE_ENTRY_CLOCK_SCALE = 11,       // set the game clock's speed to valueF
-    QUEUE_ENTRY_WAIT_LEAP_END = 12,     // wait for the player's leap to a curve or point to end
+// What a command does (StartNextPlayerCommand starts it, IsPlayerCommandDone tells when it ends).
+// Its node is the object its id names.
+enum PlayerCommandKind {
+    PLAYER_COMMAND_FIND_OBJECT = 0,         // remember the object: the next ids are looked up near it
+    PLAYER_COMMAND_PLACE = 1,               // put the player at the node, an arrival point or any other
+    PLAYER_COMMAND_SCRIPT_EVENT = 2,        // send SCRIPT_EVENT_COMMAND_SIGNAL with the value
+    PLAYER_COMMAND_FORCE_CAMERA_ZONE = 3,   // force the camera zone on
+    PLAYER_COMMAND_WAIT = 4,                // wait valueF seconds, facing the node
+    PLAYER_COMMAND_JUMP = 5,                // jump onto the node (value: CommandJumpKind)
+    PLAYER_COMMAND_WALK_TO_NODE = 6,        // walk to the node at stick level valueF, along a rail when on one
+    PLAYER_COMMAND_FOLLOW_CLIMB_CURVE = 7,  // climb along the player's climbable to the point nearest the node
+    PLAYER_COMMAND_MOVE = 8,                // make a move (value: CommandMove)
+    PLAYER_COMMAND_PLAY_ANIMATION = 9,      // play the animation
+    PLAYER_COMMAND_LOOK_AT_NODE = 10,       // look at the node, or stop looking when there is none
+    PLAYER_COMMAND_CLOCK_SCALE = 11,        // set the game clock's speed to valueF
+    PLAYER_COMMAND_WAIT_LEAP_END = 12,      // wait for the player's leap to a curve or a point to end
 };
 
-// How a QUEUE_ENTRY_JUMP takes its starting velocity.
-enum QueueJumpVelocity {
-    QUEUE_JUMP_KEEP_VELOCITY = 0,       // the player's own, from a fall
-    QUEUE_JUMP_FRESH = 1,               // a jump's
-    QUEUE_JUMP_DOUBLE = 2,              // a jump's, then a double jump at its top
+// The jump of a PLAYER_COMMAND_JUMP.
+enum CommandJumpKind {
+    COMMAND_JUMP_FALL = 0,      // no jump: fall with the velocity he has
+    COMMAND_JUMP_SINGLE = 1,
+    COMMAND_JUMP_DOUBLE = 2,    // a double jump at the top of the first
 };
 
-// The move of a QUEUE_ENTRY_MOVE.
-enum QueueMove {
-    QUEUE_MOVE_CANE_ATTACK = 2,
-    QUEUE_MOVE_JUMP_ATTACK = 4,
-    QUEUE_MOVE_DIVE = 8,
+// The move of a PLAYER_COMMAND_MOVE.
+enum CommandMove {
+    COMMAND_MOVE_CANE_ATTACK = 2,
+    COMMAND_MOVE_JUMP_ATTACK = 4,
+    COMMAND_MOVE_DIVE = 8,
 };
 
-#define ENTRY_QUEUE_CAPACITY 128        // the entries the 0xA00-byte buffer holds
+#define PLAYER_COMMAND_QUEUE_CAPACITY 128
 
-// A 0x14-byte entry of the queue's buffer (0x80 of them, AddQueueEntry): its kind, an id, whether
-// the queue runs on without waiting for it (AdvanceEntryQueue) and one or two values.
-struct QueueEntry {
-    s32 kind;               // QueueEntryKind (the adders, AddQueueFindObjectEntry .. AddQueueWaitLeapEndEntry)
-    s32 id;                 // the object (node) the entry acts on, -1 for none
-    s32 noWait;             // the queue starts the next entry without waiting for this one
+struct PlayerCommand {
+    s32 kind;               // PlayerCommandKind
+    s32 id;                 // the object the command acts on, -1 for none
+    s32 noWait;             // start the next command without waiting for this one to end
     union {
-        s32 value;          // SCRIPT_EVENT's value, JUMP's QueueJumpVelocity, MOVE's QueueMove
-        f32 valueF;         // WAIT's seconds, WALK_TO_NODE's stick level, CLOCK_SCALE's scale
+        s32 value;          // by kind: the event's value, a CommandJumpKind or a CommandMove
+        f32 valueF;         // by kind: seconds, a stick level or a clock scale
     };
-    s32 landHard;            // QUEUE_ENTRY_JUMP: copied to Player::landHard
+    s32 landHard;           // PLAYER_COMMAND_JUMP: whether he lands hard (Player::landHard)
 };
 
-typedef char check_QueueEntry[sizeof(QueueEntry) == 0x14 ? 1 : -1];
+typedef char check_PlayerCommand[sizeof(PlayerCommand) == 0x14 ? 1 : -1];
 
-// 0x8F: a scripted sequence of entries that drives the player (the scripted entrances into a
-// level, ControlPlayer). InitEntryQueue (the init method) allocates the entry buffer.
-struct EntryQueue : BaseObject {
-    s32 entryCount;         // the entries in the queue's buffer
-    QueueEntry* buffer;     // the ENTRY_QUEUE_CAPACITY entries
-    Player* player;         // the player it drives (BindEntryQueueToObject binds it)
-    s32 entryIndex;         // the index of the entry being run
-    f32 entryStartTime;     // g_gameTime when the current entry started (QUEUE_ENTRY_WAIT counts from it)
-    QueueEntry* pendingEntry; // a queued entry (AdvanceEntryQueue hands it to CheckQueueEntryDone)
-    BaseObject* lastFoundObject; // the object the last entry found, where the next looks from
-    AnimationPlayer* animationPlayer; // the animation player a queue entry started
-    BaseObject* aimTarget;  // the object SetEntryQueueTargetNode aims the player at
-    CameraZone* forcedCameraZone; // the camera zone it forces on (ReplaceQueueCameraZone)
-    s32 startedForced;      // forcedCameraZone was not attached, so the queue put it in its parent's list
-    f32 targetTrackPos;     // QUEUE_ENTRY_WALK_TO_NODE: the place on the rail nearest the node
-    f32 targetPathPos;      // QUEUE_ENTRY_FOLLOW_AIM_CURVE: the aim curve length nearest the node (Player::pathPos)
-    s32 takesPadSelect;     // set at init: a bound queue holds pad select bit 4 and the world's pad select flag
+struct PlayerCommandQueue : BaseObject {
+    s32 commandCount;
+    PlayerCommand* commands;        // PLAYER_COMMAND_QUEUE_CAPACITY of them
+    Player* player;                 // the player it is bound to, or 0
+    s32 commandIndex;               // the current command; -1 before the first
+    f32 commandStartTime;           // g_gameTime when it started
+    PlayerCommand* pendingCommand;  // the command that drives the player until it is done
+    BaseObject* lastFoundObject;    // where ids are looked up from (PLAYER_COMMAND_FIND_OBJECT)
+    AnimationPlayer* animationPlayer; // plays the animation the queue waits for
+    BaseObject* lookTarget;         // the node the player looks at (SetCommandQueueLookTarget)
+    CameraZone* forcedCameraZone;   // the camera zone it forces on (SetCommandQueueCameraZone)
+    s32 attachedCameraZone;         // the queue put that zone into the tree and takes it out again
+    f32 railGoalTime;               // PLAYER_COMMAND_WALK_TO_NODE: the place on the rail nearest the node
+    f32 climbGoalLength;            // PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: the curve length nearest the node (Player::pathPos)
+    s32 takesPad;                   // while bound it takes the pad from the player and the camera; set at init
 };
 
-typedef char check_EntryQueue[sizeof(EntryQueue) == 0x6C ? 1 : -1];
+typedef char check_PlayerCommandQueue[sizeof(PlayerCommandQueue) == 0x6C ? 1 : -1];
 
 #endif

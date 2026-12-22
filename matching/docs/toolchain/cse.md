@@ -971,7 +971,7 @@ Matched 2026-11-10 from the -dG dumps. ComputeBlendedDuration has four loops ove
 ### A weight slot's address must not outlive the statement (func_0017BCD0)
 
 Read from cse.c (cse_end_of_basic_block, cse_basic_block) and the `.cse`/`.greg` dumps of
-StartNextQueueEntry (2026-11-10):
+StartNextPlayerCommand (2026-11-10):
 
 - **What differed.** Kind 5 builds a goal (`goal += drift * rise`, a MulAddX whose weight slot
   is 64(sp)), skips a lift for kind 0x76 (`if (IsObjectOfKind(obj, 0x76)) goal.z += D;`), calls
@@ -1319,7 +1319,7 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 ReadMeshTables (func_001E4C48) compares each link index with -1 in $v0 but multiplies a copy of
 it (`move v1,v0` in the branch's delay slot), with the point count and -1 in s6 and s7. It is
-EXACT only when its file declares ReadBufferedS16 (func_00137D10) as returning `s16`: MIPS
+EXACT only when its file declares ReadStreamS16 (func_00137D10) as returning `s16`: MIPS
 defines PROMOTE_FUNCTION_RETURN, so expand_call copies $v0 into a fresh promoted pseudo and the
 variable is set from that by a second move; the compare reads the older pseudo, the multiply the
 variable (one variable per read, `s32 a = ...; s32 b = ...;`). With an `s32` declaration no caller

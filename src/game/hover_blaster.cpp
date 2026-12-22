@@ -73,9 +73,9 @@ ObjectLink g_hoverBlasterLinks[] = {
     { OBJECT_LINK_NO_START, 0x60, offsetof(HoverBlaster, primaryPart) },
     { OBJECT_LINK_NO_START, 0x50, offsetof(HoverBlaster, secondaryPart) },
     { OBJECT_LINK_NO_START, 0x34E, offsetof(HoverBlaster, playerFrameObject) },
-    { OBJECT_LINK_UNREAD, 0x161, offsetof(HoverBlaster, collector.charmDisplays[0]) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(HoverBlaster, collector.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(HoverBlaster, collector.charmDisplays[2]) },
+    { OBJECT_LINK_OPTIONAL, 0x161, offsetof(HoverBlaster, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(HoverBlaster, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HoverBlaster, collector.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, collector.charmAnchor) }
 };
 f32 g_hoverBlasterSpringCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
@@ -682,7 +682,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         self->tinted = 1;
     }
     self->tintStartTime = g_gameClock.time;
-    ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+    InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     // A knockback with a reply: throw the collider and its part away along its heading.
     if (req->kind == HIT_KIND_KNOCKBACK && req->onHit) {
         req->onHit(req->context, self);
@@ -775,7 +775,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
     } else {
         StateWalker* walker = self->walker;
         AnimationPlayer* source = rec->player;
-        if (walker && source == walker->player) {
+        if (walker && source == walker->animationPlayer) {
             s32 marker = rec->code;
             if (marker != ANIMATION_MARKER_PRESS_ARM) {
                 if (marker == ANIMATION_MARKER_PRESS_DISARM) {

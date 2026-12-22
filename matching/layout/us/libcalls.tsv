@@ -5,6 +5,7 @@ __divdi3	func_001FAE38	64-bit signed divide
 __moddi3	func_001FB790	64-bit signed remainder
 __udivdi3	func_001FBE00	64-bit unsigned divide
 __umoddi3	func_001FC3D0	64-bit unsigned remainder
+__floatdisf	func_001FB6B0	signed 64-bit to float (an unsigned one is converted by halves)
 fptodp	func_001FD868	float to double
 __eh_alloc	func_001FE9D0	allocate an exception object
 __cp_push_exception	func_001FEA88	push a thrown C++ exception

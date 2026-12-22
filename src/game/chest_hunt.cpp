@@ -176,42 +176,42 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "state_walker.h"
 #include "unaligned_word.h"
 
-ObjectLink g_submarineLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
+ObjectLink g_submarineLoadLinks[] = { { OBJECT_LINK_OPTIONAL, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_OPTIONAL, 0x292, offsetof(Submarine, aimStateGraph) } };
 
 ObjectLink g_submarineStartLinks[] = {
     { OBJECT_LINK_NO_START, 0x291, offsetof(Submarine, aimedPart) },
     { OBJECT_LINK_NO_START, 0x299, offsetof(Submarine, spawnerScope) },
     { OBJECT_LINK_NO_START, 0x297, offsetof(Submarine, stopSpawnerA) },
     { OBJECT_LINK_NO_START, 0x298, offsetof(Submarine, stopSpawnerB) },
-    { OBJECT_LINK_UNREAD, 0x29A, offsetof(Submarine, startAnimation) },
-    { OBJECT_LINK_UNREAD, 0x29B, offsetof(Submarine, exitAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x29A, offsetof(Submarine, startAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x29B, offsetof(Submarine, exitAnimation) },
 };
 
 f32 g_submarineTurnRamp[] = { 20.0f, 0.0f, 0.3f, 0.0f };
 
 ObjectLink g_crabLinks[] = {
-    { OBJECT_LINK_UNREAD, 0x29C, offsetof(Crab, roamAnimation) },
-    { OBJECT_LINK_UNREAD, 0x29D, offsetof(Crab, pairedAnimation) },
-    { OBJECT_LINK_UNREAD, 0x29E, offsetof(Crab, attachAnimation) },
-    { OBJECT_LINK_UNREAD, 0x29F, offsetof(Crab, removeAnimation) },
-    { OBJECT_LINK_UNREAD, 0x2A1, offsetof(Crab, failureGraph) },
-    { OBJECT_LINK_UNREAD, 0x2A2, offsetof(Crab, successGraph) }
+    { OBJECT_LINK_OPTIONAL, 0x29C, offsetof(Crab, roamAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x29D, offsetof(Crab, pairedAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x29E, offsetof(Crab, attachAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x29F, offsetof(Crab, removeAnimation) },
+    { OBJECT_LINK_OPTIONAL, 0x2A1, offsetof(Crab, failureGraph) },
+    { OBJECT_LINK_OPTIONAL, 0x2A2, offsetof(Crab, successGraph) }
 };
 
-ObjectLink g_treasureChestLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x2A3, offsetof(TreasureChest, stateGraph) } };
+ObjectLink g_treasureChestLoadLinks[] = { { OBJECT_LINK_OPTIONAL, 0x2A3, offsetof(TreasureChest, stateGraph) } };
 
-ObjectLink g_treasureChestStartLinks[] = { { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
+ObjectLink g_treasureChestStartLinks[] = { { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
 f32 g_treasureChestTurnRamp[] = { 2.0f, 0.0f, 0.7f, 0.0f };
 
 s32 g_treasureChestStateIds[] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
-ObjectLink g_spawnPointLinks[] = { { OBJECT_LINK_UNREAD, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
+ObjectLink g_spawnPointLinks[] = { { OBJECT_LINK_OPTIONAL, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
 
 // The state keys of a spawn point's two states (SpawnPointState), its state walker's targets.
 s32 g_spawnPointStateKeys[] = { 688, 689 };
 
-ObjectLink g_chestHuntKeyHolderLinks[] = { { OBJECT_LINK_UNREAD, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
+ObjectLink g_chestHuntKeyHolderLinks[] = { { OBJECT_LINK_OPTIONAL, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
 
 PadPattern g_padPatterns[] = {
     { 1, { { { 0x1, 0x0 }, 0.05f } } },
@@ -922,7 +922,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_PLAYING: {
         g_chestCountCaption.target = &self->openedCount;
         g_chestCountCaption.limit = &self->chestTotal;
-        SetWorldActiveFollower(self->world, self);
+        SetWorldHudOwner(self->world, self);
         break;
     }
     case CHEST_HUNT_STATE_SUCCEEDED:
@@ -1770,14 +1770,14 @@ void InitTreasureChest(TreasureChest* self)
 {
     InitCollider(self);
     SetColliderAnchors(self, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
-    TimePolynomial* scale = &self->scalePoly;
+    QuadraticCurve* scale = &self->scaleCurve;
     self->recoverDelay = 1.0f;
-    scale->x = 1.0f;
+    scale->c[0] = 1.0f;
     self->hitLimit = 8;
     self->state = -1;
     self->hitInterval = 0.2f;
-    scale->y = 0.0f;
-    scale->z = 0.0f;
+    scale->c[1] = 0.0f;
+    scale->c[2] = 0.0f;
 }
 
 // The treasure chest's load method: loads the collider, resolves its object link and sets up its
@@ -1816,7 +1816,7 @@ void StartTreasureChest(TreasureChest* self)
 
 // The treasure chest's update method, each frame: settles its state, then drives its effect spawner
 // from how fast it falls: while falling the spawner runs with its interval range scaled by the
-// quadratic scalePoly of the fall speed (clamped to g_unitRange); otherwise it is held.
+// quadratic scaleCurve of the fall speed (clamped to g_unitRange); otherwise it is held.
 void UpdateTreasureChest(TreasureChest* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -1828,8 +1828,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
         f32 fallSpeed = -self->velocity.z;
         if (fallSpeed > 0.0001f) {
             ResumeEffectSpawner(self->scaledObject);
-            TimePolynomial* poly = &self->scalePoly;
-            f32 scale = poly->x + fallSpeed * (poly->y + fallSpeed * poly->z);
+            f32 scale = self->scaleCurve.Eval(fallSpeed);
             f32 clamped = g_unitRange.Limit(scale);
             f32 rateMin = self->spawnerIntervalMin * clamped;
             f32 rateMax = self->spawnerIntervalMax * clamped;

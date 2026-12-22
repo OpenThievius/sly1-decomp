@@ -11,8 +11,8 @@ struct GameClock;
 void SetGameClockScale(f32 scale);
 void AdvanceGameClock(GameClock* self);
 void AdvanceGameClockElapsed(GameClock* self);
-void SetGameClockTime(GameClock* self, f32 value);
-void SetGameClockRunning(GameClock* clock, s32 running);
+void SetGameClockTime(GameClock* self, f32 time);
+void SetGameClockRunning(GameClock* self, s32 running);
 void ResetGameClockTick(void);
 s64 ReadCycleCounter(void);
 

@@ -11,7 +11,7 @@
 #include "collider.h"
 #include "effect_spawner.h"
 #include "spawn_point.h"
-#include "time_polynomial.h"
+#include "quadratic_curve.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
 struct MemberObject;      // transform_object.h
@@ -37,8 +37,8 @@ struct TreasureChest : Collider {
         ParticleRange spawnerInterval;
     };
     u8 spawnerIntervalPadding[12];
-    TimePolynomial scalePoly;  // 1, 0, 0 at set-up
-    u8 scalePolyPadding[4];
+    QuadraticCurve scaleCurve;  // 1, 0, 0 at set-up
+    u8 scaleCurvePadding[4];
     UnalignedDword keptBytes; // kept across the copy method (CopyTreasureChest)
     u8 reserved[8];
 };

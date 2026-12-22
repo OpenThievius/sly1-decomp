@@ -25,7 +25,7 @@ struct PointObjectLink {
 };
 
 // 0x7E: a point, read from the level stream as three floats (LoadPointObject through
-// ReadBufferedVector3) and moved into and out of another object's frame (ReparentPointObject,
+// ReadStreamVector3) and moved into and out of another object's frame (ReparentPointObject,
 // ConvertPointObjectPosition through TransformPointBetweenFrames).
 struct PointObject : BaseObject {
     Vec4 pos;
@@ -72,7 +72,7 @@ struct SpirePoint : PointObject {
 };
 
 // 0x82, a Binocucom label: a text read from the level stream after the point (LoadBinocucomLabel
-// through ReadBufferedString, which allocates it). With the Binocucom raised and the Computer
+// through ReadStreamString, which allocates it). With the Binocucom raised and the Computer
 // Hacking reward, DrawBinocucomPointLabels draws the labels within 4000 and in view, each one's
 // text in a frame with a pointer line to its point, the nearest the focus larger and more opaque.
 struct BinocucomLabel : PointObject {

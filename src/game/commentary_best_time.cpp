@@ -148,8 +148,8 @@ void InitSprintCaption(SprintCaption* self)
     // has none of its own.
     const LevelEntry* entry = FindLevelEntry(CurrentLevelKey());
     if (entry) {
-        if (entry->timerDuration != 0.0f) {
-            g_currentWorld->timerDuration = entry->timerDuration;
+        if (entry->sprintDuration != 0.0f) {
+            g_currentWorld->sprintDuration = entry->sprintDuration;
         }
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
@@ -293,7 +293,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         StartSoundEffect(SOUND_SPRINT_START, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
-        StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
+        StartTimer(&g_timerElement, g_currentWorld->sprintDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);

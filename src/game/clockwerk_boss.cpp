@@ -135,11 +135,11 @@ ObjectLink g_clockwerkBossLinks[] = {
     { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[1].clip) },
     { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[2].clip) },
     { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[3].clip) },
-    { OBJECT_LINK_UNREAD, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
-    { OBJECT_LINK_UNREAD, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
-    { OBJECT_LINK_UNREAD, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
-    { OBJECT_LINK_UNREAD, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
-    { OBJECT_LINK_UNREAD, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
+    { OBJECT_LINK_OPTIONAL, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
+    { OBJECT_LINK_OPTIONAL, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
 };
 f32 g_clockwerkBlendLookaheadTime = 0.5f;
 f32 g_clockwerkFlyBlendSpeed = 1250.0f;
@@ -271,7 +271,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         // The jetpack drops out of the world's collision queries.
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+        InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     }
     if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {
         if (g_gameTime - self->pulseFadeStart > JETPACK_HURT_FLASH_TIME) {
@@ -874,11 +874,11 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             bar->segmentsLeft = bar->segmentCount;
             bar->cellsLeft = bar->cellsPerSegment;
             bar->fill = 0.0f;
-            SetWorldActiveFollower(self->world, self);
+            SetWorldHudOwner(self->world, self);
         } else if (mode < CLOCKWERK_BOSS_MODE_COUNT) {
             GaugeBar* bar = &g_gaugeBarElement;
             bar->vt->hide(bar);
-            SetWorldActiveFollower(self->world, NULL);
+            SetWorldHudOwner(self->world, NULL);
         }
     }
     ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modePlayer, 0.0f, 1.0f);
@@ -1032,7 +1032,7 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
         bar->fillTarget = 1.0f;
         bar->fill = 0.0f;
         bar->changedAt = -1.0f;
-        SetWorldActiveFollower(self->world, self);
+        SetWorldHudOwner(self->world, self);
         break;
     }
     case CLOCKWERK_HEAD_STATE_DEFEATED:

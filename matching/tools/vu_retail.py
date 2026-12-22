@@ -2038,7 +2038,7 @@ def scenario_unlit(prog, kind4=False, extras=False, mode1=False, bones=0, deltas
 
 
 def light_packet(P, mode, view=None):
-    """RefreshLightShape's packet for a light of `mode`: color, falloff lines, the mode's
+    """RebuildLightPacket's packet for a light of `mode`: color, falloff lines, the mode's
     data (a spot light's `view`: CAMERA by default), MSCAL of the mode's program, FLUSHE."""
     P.v4f(0x16, [(200.0, 180.0, 160.0, 1.0)])
     P.v4f(0x17, [(0.5, 0.5, 0.5, 0.0), (0.2, 0.2, 0.2, 0.0)])

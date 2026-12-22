@@ -12,9 +12,9 @@ struct GifWriter;
 struct World;
 
 void QueueDeferredRequest(DeferredRequest* request);
-s32 CompareEntriesByValueDescending(void* a, void* b);
-s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out);
-void RunWorldFrameLists(World* self, Camera* camera);
+s32 CompareRequestsByDepthDescending(void* a, void* b);
+s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, void** out);
+void QueueWorldDraws(World* self, Camera* camera);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void ClearFrameOnce(void);
@@ -22,11 +22,11 @@ void PrepareBasicGroup(DeferredRequest* marker);
 void PrepareBackgroundGroup(DeferredRequest* marker);
 void PreparePortraitGroup(DeferredRequest* marker);
 void PrepareStandardGroup(DeferredRequest* marker);
-void PrepareAlternateBlockGroup(DeferredRequest* marker);
+void PrepareAlternateProgramGroup(DeferredRequest* marker);
 void PrepareUnzoomedGroup(DeferredRequest* marker);
-void SubmitDeferredRequests(World* world, Camera* camera);
+void SubmitDeferredRequests(World* world, Camera* unused);
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, GifWriter* writer);
-void InitGroupMarkers(void);
+void InitDrawGroupMarkers(void);
 
 #include <deferred_request.h>
 #include <group_marker.h>
@@ -40,7 +40,7 @@ extern SharedBuffers g_sharedBuffers;
 extern f32 g_projectionScale[];
 extern f32 g_projectionOffset[];
 extern DeferredQueue g_deferredQueue;
-extern s32 g_projectionExtraConstants[4];
-extern DeferredRequest g_groupMarkers[18];
+extern s32 g_clipperGifTag[4];
+extern DeferredRequest g_drawGroupMarkers[DRAW_GROUP_COUNT];
 
 #endif

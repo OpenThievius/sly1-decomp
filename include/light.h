@@ -1,113 +1,91 @@
 // SPDX-License-Identifier: CC0-1.0
-// Light (g_lightClass; descriptor 0x620 bytes, parent PlacedObject), a light of the scene. The
-// world keeps every light in World::lights; each frame UploadLightVolumes sorts them, groups them
-// by kind and sends the point lights' positions and the spot lights' planes to VU0, and
-// CollectLightsForSphere picks the ones that reach a model part (DrawModelPart) or a vertex batch
-// (SelectVertexBatchLights), whose VU1 packets then take each picked light's own packet
-// (RefreshLightShape). A light has a kind (LightKind: directional, point, square or round spot
-// [inference]), a color in HSV, three falloff levels and angles and a range, all of them script
-// properties (RegisterObjectProperties), and a flag (`value`) that makes it dynamic. The world
-// creates default lights when its level has none (CreateLights), and each portrait arc makes one to
-// light the speaker it shows (CreateArcLight).
-//
-// Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its offset. Its set-up also uses PlacedObject::flags (include/placed_object.h).
+// Light: a light of the scene. The game shades in three tones: a surface that turns away from a
+// light goes from bright (the light's own color) over the middle tone (the surface's color) to
+// dark, each tone fading in over an angle of its own. The world keeps its lights in World::lights;
+// each frame UploadLightVolumes groups them and sends their volumes to VU0, and
+// CollectLightsForSphere picks the ones that reach a model part or a vertex batch, whose VU1
+// packets then call each light's own packet (RebuildLightPacket).
 #ifndef LIGHT_H
 #define LIGHT_H
 
 #include "placed_object.h"
 
-#include "shapes.h"   // Quad16 (packet)
+#include "shapes.h"   // Quad16
 
-// The world list's link (next, previous), which the copy method keeps through the parent's copy.
+// The link in World::lights.
 struct Light;
 struct LightListLink { Light* next; Light* prev; };
 
-// What kind of light a light is (Light::mode): what RefreshLightShape uploads,
-// which bounds UpdateLightBounds finds and which VU0 test CollectLightsForSphere gives its
-// group (UploadLightVolumes groups 3 with 2).
 enum LightKind {
-    LIGHT_KIND_DIRECTIONAL = 0,      // [inference] a directional light: its direction; it reaches
-                                    // every visibility area, and every sphere untested
-    LIGHT_KIND_POINT = 1,            // [inference] a point light: falloff over its range at its position;
-                                    // UploadLightVolumes sends its negated position and range (one
-                                    // quadword) for the microprogram at 0x60
-    LIGHT_KIND_SPOT_SQUARE = 2,      // [inference] a spot light, square falloff across it; its six
-                                    // planes are sent for the microprogram at 0x168
-    LIGHT_KIND_SPOT_ROUND = 3,       // [inference] a spot light, round falloff across it
+    LIGHT_KIND_DIRECTIONAL = 0,     // from one direction everywhere
+    LIGHT_KIND_POINT = 1,           // from its position, fading with the distance
+    LIGHT_KIND_SPOT_SQUARE = 2,     // a pyramid of light, fading toward its sides
+    LIGHT_KIND_SPOT_ROUND = 3,      // a cone of light, fading toward its rim
 };
 
-// Which falloff lines of a light have a level (Light::shape, RefreshLightShape);
-// CollectLightsForSphere returns the highest among the lights it finds.
-enum LightShape {
-    LIGHT_SHAPE_THIRD_ONLY = 0,     // only the third falloff line has a level
-    LIGHT_SHAPE_SECOND = 1,         // the second angle and level are non-zero
-    LIGHT_SHAPE_FIRST = 2,          // the first angle and level (the color's value) are non-zero
+// The brightest tone a light gives (Light::brightestTone), and the brightest among the lights
+// that reach a part, which says how many passes the part needs.
+enum LightTone {
+    LIGHT_TONE_DARK = 0,
+    LIGHT_TONE_MID = 1,
+    LIGHT_TONE_BRIGHT = 2,
 };
 
-// A light group's flags; CollectLightsForSphere leaves out a group with one its skipMask lacks.
+// A light group's flags; CollectLightsForSphere takes a group only when its caller allows them all.
 enum LightGroupFlag {
     LIGHT_GROUP_STATIC = 1,         // the lights are not dynamic
-    LIGHT_GROUP_KEYED = 2,          // the lights' second sort key is set
+    LIGHT_GROUP_SKIPS_SKINNED = 2,  // the lights leave skinned parts (the characters) unlit
     LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
 };
 
-// Where a light's falloff is full and where it reaches zero: FitUnitRampBetweenPair fits the
-// line that is 1 at the first and 0 at the second.
+// Where a falloff is full and where it reaches zero (FitUnitRampBetweenPair).
 struct LightFalloff {
     f32 fullAt;
     f32 zeroAt;
 };
 
-// The planes of a light's volume (Light::planes), and the quadwords of its VIF packet (Light::packet).
-#define LIGHT_PLANE_COUNT 6
-#define LIGHT_PACKET_CAPACITY 32
+#define LIGHT_PLANE_COUNT 6         // Light::planes
+#define LIGHT_PACKET_CAPACITY 32    // Light::packet, in quadwords
 
 struct Light : PlacedObject {
-    s32 mode;               // LightKind; 0 at setup
-    s32 shape;              // LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
-    Vec4 hsv;               // hue, saturation and value, 0 to 255 (SetLightColor, ConvertHsv255ToRgb255); the value is the first level
-    f32 secondLevel;        // paired with secondAngle
-    f32 thirdLevel;         // paired with 360 less thirdAngle
-    f32 firstAngle;         // 180.0 at setup
-    f32 secondAngle;        // 240.0 at setup
-    f32 thirdAngle;         // 180.0 at setup
-    s32 value;              // nonzero, the light is dynamic: its group lacks LIGHT_GROUP_STATIC, it sets
-                            // g_lightCount (UploadLightVolumes) and only then is its area mask kept
-                            // (UpdateLightBounds); zero, it is static, and a change to it stamps
-                            // g_lightingChangeFrame (NoteLightLightingChange) so that the parts' cached
-                            // lighting is collected again. A script flag (SetLightValue); the first key
-                            // CompareObjectsForSort sorts the lights by; compared by the copy method
-    s32 sortKey;            // the second sort key; nonzero, its group is keyed (UploadLightVolumes)
-    Vec4 givenDirection;    // the direction SetLightDirection stores; direction is its negated unit vector
-    Vec4 direction;         // the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
-    LightFalloff range;     // the distances the light is full to and reaches zero at: 200.0 and 2000.0 at setup
-    f32 outerAngle;         // 60.0 at setup
-    f32 innerAngle;
-    Vec4 upVector;          // the up direction RefreshLightShape takes with it; g_unitYVector at setup
-    f32 tangentX;
+    s32 kind;               // LightKind
+    s32 brightestTone;      // LightTone
+    Vec4 hsv;               // hue, saturation and value, 0 to 255; the value is the bright tone's level
+    f32 midLevel;           // the middle tone's level, 0 to 255
+    f32 darkLevel;          // the dark tone's level, 0 to 255
+    f32 brightAngle;        // the width in degrees of the bright tone about the direction to the light; 180 at set-up
+    f32 midAngle;           // the middle tone's; 240 at set-up
+    f32 darkAngle;          // the dark tone's, about the direction away from the light; 180 at set-up
+    s32 dynamic;            // the light moves or changes: the parts collect it every frame. A static one is
+                            // kept in their cached lighting, which a change to it makes them collect again
+    s32 skipsSkinned;       // the light leaves skinned parts unlit
+    Vec4 propertyDirection; // the direction as the level or a script gives it
+    Vec4 direction;         // the unit vector toward the light, in its own frame
+    LightFalloff range;     // the distances the light is full to and reaches zero at; 200 and 2000 at set-up
+    f32 outerAngle;         // the spot's whole angle, in degrees; 60 at set-up
+    f32 innerAngle;         // the angle within which the spot is at full strength
+    Vec4 upVector;          // turns the square spot about its axis
+    f32 tangentX;           // the tangent of half the outer angle
     f32 tangentY;
-    LightFalloff innerRatioRoot; // zeroAt 1.0 at set-up
-    LightFalloff innerRatioX; // zeroAt 1.0 at set-up
-    LightFalloff innerRatioY; // zeroAt 1.0 at set-up
-    Vec4 planes[LIGHT_PLANE_COUNT]; // the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w;
-                            // a spot light sends them to VU0 (UploadLightVolumes)
-    s32 mask;               // the visibility areas it reaches (QueryVisibilityAreaMask; all 28 bits for a directional light)
+    LightFalloff roundFalloff; // the round spot's falloff across the cone, as roots of the ratio to the rim
+    LightFalloff squareFalloffX; // the square spot's falloff across it, as ratios to the side
+    LightFalloff squareFalloffY;
+    Vec4 planes[LIGHT_PLANE_COUNT]; // a spot's volume in the world: its four sides, its far and its near plane,
+                            // each a unit normal with its distance in w
+    s32 areaMask;           // the visibility areas a dynamic light reaches (UpdateLightBounds)
     u8 reservedAfterMask[12];
     union {
-        Vec4 axis;          // a spot light's axis, scaled by half the range to its middle (UpdateLightBounds)
-        Mat3 basis;         // the frame RefreshLightShape builds from the direction and the up hint
+        Vec4 axis;          // basis.r[0], the spot's axis
+        Mat3 basis;         // the spot's frame, from its direction and up vector
     };
-    // One field named twice: the eight bytes a copy keeps (CopyLight) are the world list's
-    // link itself (next, prev), so a copied light stays where it was in World::lights.
+    // Named twice: a copied light keeps its place in World::lights (CopyLight).
     union {
-        LightListLink saved;   // kept through a copy
-        Light* next;        // the next in the world's list (World::lights)
+        LightListLink listLink;
+        Light* next;        // the next in the world's list
     };
-    s32 packetSize;         // DetachPacketBuffer's count for the packet below
-    Quad16 packet[LIGHT_PACKET_CAPACITY]; // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
-                            // and the start of its kind's microprogram), which the lit draws reference
-                            // (DrawModelPart, BuildLitVertexPacket)
+    s32 packetSize;
+    Quad16 packet[LIGHT_PACKET_CAPACITY]; // the VIF packet that lights a batch: the color, the tones' lines,
+                            // the kind's data and the start of the kind's microprogram
 };
 
 typedef char check_Light[sizeof(Light) == 0x620 ? 1 : -1];

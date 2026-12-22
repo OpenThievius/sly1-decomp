@@ -30,7 +30,7 @@
 void StartPandaKingBoss(PandaKingBoss* self)
 {
     StartAgent(self);
-    SetWorldActiveFollower(self->world, self);
+    SetWorldHudOwner(self->world, self);
 }
 
 // The Panda King's sight test (AgentDescriptor::canSeeTarget): never while the pad-select hold is

@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
+struct Camera;
 struct Mat4A;
 struct NearestTimeQuery;
 struct PathCurve;
@@ -36,7 +37,7 @@ f32 GetPathCurveSearchStep(PathCurve* self);
 void ReadPathCurve(PathCurve* self, BufferedStream* src);
 void SamplePathCurveAtTime(PathCurve* self, f32 time, Vec4* pos, Vec4* tan);
 void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan);
-void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest);
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest);
 void TransformPathCurvePoints(PathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetPathCurveLengthAtTime(PathCurve* self, f32 time);
 f32 GetPathCurveTimeAtLength(PathCurve* self, f32 length);
@@ -49,7 +50,7 @@ void ResetSplineSegmentCache(SplinePathCurve* self);
 void SampleSplineSegment(SplinePathCurve* self, s32 segment);
 void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir);
 void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir);
-void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* colorPtr, s32 depthTest);
+void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* colorPtr, s32 depthTest);
 void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetSplineLengthAtTime(SplinePathCurve* self, f32 time);
 f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 length);

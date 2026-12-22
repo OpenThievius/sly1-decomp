@@ -96,7 +96,7 @@ void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream)
     // Find the turn-to-leap edge
     for (i = 0; i < self->stateGraph->edgeCount; i++) {
         StateEdge* edge = &self->stateGraph->edges[i];
-        if (GetStateEntryKey(self->stateGraph, edge->from) == FOLLOWER_KEY_TURN && GetStateEntryKey(self->stateGraph, edge->to) == FOLLOWER_KEY_LEAP) {
+        if (GetGraphStateKey(self->stateGraph, edge->from) == FOLLOWER_KEY_TURN && GetGraphStateKey(self->stateGraph, edge->to) == FOLLOWER_KEY_LEAP) {
             break;
         }
     }
@@ -292,7 +292,7 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
     }
     self->followedObject = followable;
     if (tune) {
-        self->launchPool->entryIndex = followable->tuneObject->followerMode;
+        self->launchPool->entryIndex = followable->tuneObject->shotKind;
         ChooseObjectPoolItem(self->launchPool);
         if (self->soundLevel) {
             return;
@@ -525,7 +525,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
             self->lookTarget = ChooseAttackPatternTarget(tune);
             self->trailCountdown--;
         }
-        switch (tune->followerMode) {
+        switch (tune->shotKind) {
         case 0:
             key = FOLLOWER_KEY_LAUNCH_0;
             break;
@@ -549,7 +549,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     // Attacking with the attack pattern: the clip by its follower mode (mode 0 picks one of two at
     // random).
     case FOLLOWER_MODE_ATTACK: {
-        switch (self->followedObject->tuneObject->followerMode) {
+        switch (self->followedObject->tuneObject->shotKind) {
         default:
             key = FOLLOWER_KEY_ATTACK;
             break;
@@ -604,10 +604,10 @@ void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_ENTRY_CAPACITY, self->entries);
-    self->entryCount = count;
-    if ((u32)count > ATTACK_PATTERN_ENTRY_CAPACITY) {
-        self->entryCount = ATTACK_PATTERN_ENTRY_CAPACITY;
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_TARGET_CAPACITY, self->targetPoints);
+    self->targetPointCount = count;
+    if ((u32)count > ATTACK_PATTERN_TARGET_CAPACITY) {
+        self->targetPointCount = ATTACK_PATTERN_TARGET_CAPACITY;
     }
 }
 
@@ -622,19 +622,19 @@ void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 // active switched collider (the player); any other mode, or no target points, gives 0.
 TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 {
-    if (self->entryCount > 0) {
-        if (self->pickMode != ENTRY_PICK_NEAREST) {
-            if (self->pickMode != ENTRY_PICK_RANDOM) {
+    if (self->targetPointCount > 0) {
+        if (self->pickMode != ATTACK_PATTERN_PICK_NEAREST) {
+            if (self->pickMode != ATTACK_PATTERN_PICK_RANDOM) {
                 return NULL;
             }
-            s32 pick = RandomIntInRange(0, self->entryCount - 1);
-            return self->entries[pick];
+            s32 pick = RandomIntInRange(0, self->targetPointCount - 1);
+            return self->targetPoints[pick];
         }
         f32 nearest = F32_MAX;
         TransformObject* found = NULL;
         Collider* player = GetActiveControllable();
-        for (s32 i = 0; i < self->entryCount; i++) {
-            TransformObject* candidate = self->entries[i];
+        for (s32 i = 0; i < self->targetPointCount; i++) {
+            TransformObject* candidate = self->targetPoints[i];
             Vec4 candidatePos;
             GetObjectWorldPosition(candidate, &candidatePos);
             u128 toCandidate = Vu0::Sub(Vu0::Q(candidatePos), Vu0::Q(player->worldPos));

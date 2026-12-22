@@ -1099,20 +1099,20 @@ void DrawMovieSelector(MovieSelector* self)
 // The two styles are built by the file's static initializer (ConstructBoxStyles); their bytes are
 // zero until then.
 SouvenirDisplayLinks g_souvenirDisplayLinks = {
-    { { OBJECT_LINK_UNREAD, 0x51A, offsetof(SouvenirDisplay, souvenirs[0]) },
-      { OBJECT_LINK_UNREAD, 0x51B, offsetof(SouvenirDisplay, souvenirs[1]) },
-      { OBJECT_LINK_UNREAD, 0x51C, offsetof(SouvenirDisplay, souvenirs[2]) },
-      { OBJECT_LINK_UNREAD, 0x51D, offsetof(SouvenirDisplay, souvenirs[3]) },
-      { OBJECT_LINK_UNREAD, 0x51E, offsetof(SouvenirDisplay, souvenirs[4]) },
-      { OBJECT_LINK_UNREAD, 0x51F, offsetof(SouvenirDisplay, souvenirs[5]) },
-      { OBJECT_LINK_UNREAD, 0x520, offsetof(SouvenirDisplay, souvenirs[6]) },
-      { OBJECT_LINK_UNREAD, 0x521, offsetof(SouvenirDisplay, souvenirs[7]) },
-      { OBJECT_LINK_UNREAD, 0x522, offsetof(SouvenirDisplay, souvenirs[8]) } },
+    { { OBJECT_LINK_OPTIONAL, 0x51A, offsetof(SouvenirDisplay, souvenirs[0]) },
+      { OBJECT_LINK_OPTIONAL, 0x51B, offsetof(SouvenirDisplay, souvenirs[1]) },
+      { OBJECT_LINK_OPTIONAL, 0x51C, offsetof(SouvenirDisplay, souvenirs[2]) },
+      { OBJECT_LINK_OPTIONAL, 0x51D, offsetof(SouvenirDisplay, souvenirs[3]) },
+      { OBJECT_LINK_OPTIONAL, 0x51E, offsetof(SouvenirDisplay, souvenirs[4]) },
+      { OBJECT_LINK_OPTIONAL, 0x51F, offsetof(SouvenirDisplay, souvenirs[5]) },
+      { OBJECT_LINK_OPTIONAL, 0x520, offsetof(SouvenirDisplay, souvenirs[6]) },
+      { OBJECT_LINK_OPTIONAL, 0x521, offsetof(SouvenirDisplay, souvenirs[7]) },
+      { OBJECT_LINK_OPTIONAL, 0x522, offsetof(SouvenirDisplay, souvenirs[8]) } },
     0
 };
 // The hideout's links: the four walker graphs, the start animations of episodes 1 to 5, the
 // episode objects, and the step sequences 0x33B to 0x33E.
-#define HIDEOUT_SEQUENCE_LINK (OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START)
+#define HIDEOUT_SEQUENCE_LINK (OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START)
 ObjectLink g_hideoutLinks[18] = {
     { 0, 0x4F9, offsetof(Hideout, walkers[0].graph) },
     { 0, 0x4FA, offsetof(Hideout, walkers[1].graph) },

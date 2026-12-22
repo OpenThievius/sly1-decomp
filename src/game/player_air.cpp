@@ -179,7 +179,7 @@ void StepPlayerInAir(Player* self)
     // Jump or fall: in the frame of the horizontal velocity, brake or accelerate along it and
     // push sideways toward the stick's wanted velocity; cap the fall speed.
     default: {
-        if (self->entryQueue) {
+        if (self->commandQueue) {
             break;
         }
         Vec4 force;

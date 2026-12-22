@@ -129,7 +129,7 @@ void UpdateTurret(Turret* self, f32 dt)
 }
 
 // Works the turret with the pad. When it is Sly who is covered, he goes on by himself, with an empty pad, along
-// the places his entry queue gives.
+// the places his command queue gives.
 void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
 {
     PadRecord emptyPad;
@@ -139,7 +139,7 @@ void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
         ClearPadPressedBits(pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }
-    if (g_player && g_player->entryQueue && IsObjectAttached(g_player)) {
+    if (g_player && g_player->commandQueue && IsObjectAttached(g_player)) {
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
         Player* player = g_player;
         if (player->descriptor()->control) {
@@ -284,7 +284,7 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         AnimationPlayer* source = message->player;
-        if (source == walker->player) {
+        if (source == walker->animationPlayer) {
             if (message->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
@@ -338,5 +338,5 @@ Controllable* GetTurretEnemyTarget(Turret* self)
 ObjectLink g_turretLinks[3] = {
     { 0, 0x356, offsetof(Turret, pool) },
     { 0, 0x357, offsetof(Turret, stateGraph) },
-    { OBJECT_LINK_UNREAD, 0x35C, offsetof(Turret, cameraAnchor) }
+    { OBJECT_LINK_OPTIONAL, 0x35C, offsetof(Turret, cameraAnchor) }
 };

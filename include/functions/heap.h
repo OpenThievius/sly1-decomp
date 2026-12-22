@@ -13,7 +13,7 @@ extern "C" {
 #endif
 void* AllocateRuntimeMemory(u32 size);
 void* AllocateSignalTable(struct LibraryState* state, s32 size);
-void FreeRuntimeMemory(void* p);
+void FreeRuntimeMemory(void* block);
 #ifdef __cplusplus
 }
 
@@ -32,7 +32,7 @@ void* AllocateBackMemory(s32 size);
 void* AllocateZeroedBackMemory(s32 size);
 void PopBackMemoryMark(void);
 void* AllocateObjectMemory(u32 size);
-void FreeObjectMemory(void* self);
+void FreeObjectMemory(void* object);
 void CopyQuadwords(void* dst, const void* src, s32 count);
 void CopyMemory(void* dst, const void* src, u32 size);
 
@@ -46,7 +46,7 @@ extern u8* g_backCursor;
 extern u8* g_heapTop;
 extern RecursiveLock g_heapLock;
 extern s32 g_backMarkIndex;
-extern u8* g_backMarks[50];
+extern u8* g_backMarks[];
 extern u8* g_heapStart;
 extern u8* g_heapEnd;
 #endif

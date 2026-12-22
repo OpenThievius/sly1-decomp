@@ -69,11 +69,11 @@ ObjectLink g_turretVanLinks[] = {
     { OBJECT_LINK_NO_START, 0x364, offsetof(TurretVan, turretMount) },
     { OBJECT_LINK_NO_START, 0x60, offsetof(TurretVan, riderBody) },
     { OBJECT_LINK_NO_START, 0x365, offsetof(TurretVan, playerFrameObject) },
-    { OBJECT_LINK_UNREAD, 0x161, offsetof(TurretVan, collector.charmDisplays[0]) },
-    { OBJECT_LINK_UNREAD, 0x162, offsetof(TurretVan, collector.charmDisplays[1]) },
-    { OBJECT_LINK_UNREAD, 0x163, offsetof(TurretVan, collector.charmDisplays[2]) },
+    { OBJECT_LINK_OPTIONAL, 0x161, offsetof(TurretVan, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(TurretVan, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(TurretVan, collector.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(TurretVan, collector.charmAnchor) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
 };
 f32 g_turretVanRecoverPressWindow = 0.15f;
 RampProfileHead g_turretVanRotationRamp = { 30.0f, 0.0f, 0.5f };
@@ -363,7 +363,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* messag
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         AnimationPlayer* sender = message->player;
-        if (walker && sender == walker->player) {
+        if (walker && sender == walker->animationPlayer) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;

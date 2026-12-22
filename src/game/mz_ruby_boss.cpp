@@ -319,8 +319,8 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         // After a Cross note Sly is the active collider again and takes the queued entries.
         if (expected->note == MZ_RUBY_NOTE_CROSS) {
             ActivateControllable(g_player);
-            BindEntryQueueToObject(self->entryQueue, g_player);
-            self->entryQueue = NULL;
+            BindPlayerCommandQueue(self->commandQueue, g_player);
+            self->commandQueue = NULL;
         }
         AdvanceMzRubyExpectedPress(self);
     }
@@ -451,11 +451,11 @@ void LoadMzRubyBoss(MzRubyBoss* self, BufferedStream* reader)
 void StartMzRubyBoss(MzRubyBoss* self)
 {
     StartAgent(self);
-    SetWorldActiveFollower(self->world, self);
+    SetWorldHudOwner(self->world, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyBossStartLinks), g_mzRubyBossStartLinks);
     StateWalker* walker = CreateStateWalker(self->walkerGraph, NULL, -1, 0);
     self->walker = walker;
-    AddStateWalkerListener(walker, (PlacedObject**)self);
+    AddStateWalkerListener(walker, self);
     self->ringAnchorCount = ARRAY_COUNT(g_mzRubyBossRingAnchors);
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
     for (s32 i = 0; i < self->ringAnchorCount; i++) {

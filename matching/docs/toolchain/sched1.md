@@ -1608,7 +1608,7 @@ local-alloc's VU quantities) (2026-11-09):
 ### A store after the call makes the jump every insn's dependent (func_0017B8C0)
 
 Found from the `-dS -dR -fsched-verbose-6` dumps (2026-11-09). SetClockwerkHeadState's state-1
-block sets eight fields of g_gaugeBarElement, then calls SetWorldActiveFollower. Two separate
+block sets eight fields of g_gaugeBarElement, then calls SetWorldHudOwner. Two separate
 things decided its order:
 
 - **sched1: the stores by weight, then source order.** All eight stores are ready in the same
@@ -1696,12 +1696,12 @@ for the stores:
 
 A PAL-only loader stored a count read from a stream, allocated a word per entry and read each
 entry through a callee, `for (i = 0; i < count; i++) read(a0, &table[i]);`. Our attempt (53.8%)
-called the reader as `ReadBufferedU16()` and returned the table; retail has one more saved
+called the reader as `ReadStreamU16()` and returned the table; retail has one more saved
 register (s5), the counter in s2 from the prologue, and no load of the table after the loop.
 Both were signature errors, not scheduling ones:
 
 - **The reader takes the stream.** Retail's first `jal` has no argument move because `$a0` is
-  still the incoming parameter: ReadBufferedU16 is `s32 (void* self)` (its other callers pass
+  still the incoming parameter: ReadStreamU16 is `s32 (void* self)` (its other callers pass
   it). With the argument, the parameter's copy to `$a0` sits before the call, and sched1 then
   puts combine's `i = 0` (which combine sinks to the rotated loop test, merging the test into
   `blez count`) before the count's load instead of after it. The counter is born while the

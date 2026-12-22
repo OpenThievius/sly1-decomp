@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game's memory: the heap's bounds, its permanent, front and back cursors (the back one
-// with a stack of marks, under a lock), the copy routines, and the allocation hooks the
-// libraries call.
-//
-// The heap is all of main memory above the program's image and the main thread's stack, up to
-// 32 MB, and it has no free list: three cursors only move.
-//  - Permanent memory sits at the bottom (ReservePermanentMemory: AllocatePacketBuffer's packet
-//    buffers, InitPadRecord's pad buffers) and is never given back.
-//  - Front memory grows up from there: every level's data and objects (the world load,
-//    CreateTypedRecord, operator new through AllocateObjectMemory). It is freed all at once
-//    when the next world loads (ResetWorldSubsystems calls ResetFrontMemory), never block by
-//    block (FreeObjectMemory does nothing).
-//  - Back memory grows down from the top: scratch space a function takes after
-//    PushBackMemoryMark and gives back with PopBackMemoryMark.
-// Nothing checks that the two meet (CheckAllocationSize accepts every size): an allocation past
-// the other cursor is not detected. Every block starts and ends on 16 bytes.
+// The game's memory. The heap is all of main memory above the program and the main thread's stack,
+// and has no free list, only cursors:
+//  - permanent memory, at the bottom, is never given back;
+//  - front memory grows up from there and holds a level's data and objects: all of it is freed at
+//    once when the next world loads;
+//  - back memory grows down from the top: scratch space a function takes after PushBackMemoryMark
+//    and gives back with PopBackMemoryMark.
+// Bug: nothing notices when the front and the back meet.
+// Also the copy routines, and the allocation hooks the libraries call.
 #include "common.h"
 #include "key_id.h"
 #include "recursive_lock.h"
@@ -23,26 +16,24 @@
 #include "functions/memory_set.h"
 #include "link_symbols.h"
 
-// A 16-byte value, copied as one unit.
 typedef u64 Quadword __attribute__((mode(TI)));
+
+#define HEAP_TOP 0x2000000          // the end of the EE's 32 MB
+#define HEAP_ALIGNMENT 16           // every block starts and ends on a quadword
+#define HEAP_BACK_MARK_COUNT 50
 
 u8* g_heapBottom;
 u8* g_permanentCursor;
-u8* g_frontResetMark;
+u8* g_frontResetMark;               // where the front starts over, just above the permanent memory
 u8* g_frontCursor;
 u8* g_backCursor;
 u8* g_heapTop;
-RecursiveLock g_heapLock;
-s32 g_backMarkIndex;
-u8* g_backMarks[50];
+RecursiveLock g_heapLock;           // held while back memory is in use
+s32 g_backMarkIndex;                // the last mark pushed; -1 for none
+u8* g_backMarks[HEAP_BACK_MARK_COUNT];
 
 u8* g_heapStart = NULL;
 u8* g_heapEnd;
-
-// The top of the heap: the end of the EE's 32 MB of main memory.
-#define HEAP_TOP 0x2000000
-// Every heap block starts and ends on a quadword.
-#define HEAP_ALIGNMENT 16
 
 // A block size rounded up to HEAP_ALIGNMENT.
 static inline s32 RoundToHeapAlignment(s32 size)
@@ -50,32 +41,26 @@ static inline s32 RoundToHeapAlignment(s32 size)
     return (size + (HEAP_ALIGNMENT - 1)) & -HEAP_ALIGNMENT;
 }
 
-// Zeroes an 8-byte key id.
+// Clears a key id.
 void ClearKeyId(KeyId* keyId)
 {
     FillMemory(keyId, 0, sizeof(KeyId));
 }
 
-// Sets up the main heap: the front, permanent and back cursors all start at the heap's base (above
-// the image and the main thread's stack, rounded up to 16) or at the 32 MB top, the back-mark stack
-// is emptied and the heap lock is initialized.
+// Sets up the heap, empty.
 void InitHeap(void)
 {
     g_heapStart = (u8*)((s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT);
     g_heapEnd = (u8*)HEAP_TOP;
-    // Every front cursor starts at the bottom and the back cursor at the top; g_heapBottom and
-    // g_heapTop keep the two ends and nothing reads them.
     g_heapBottom = g_permanentCursor = g_frontResetMark = g_frontCursor = g_heapStart;
     g_backCursor = g_heapTop = g_heapEnd;
     g_backMarkIndex = -1;
     InitRecursiveLock(&g_heapLock);
 }
 
-// Takes size bytes (rounded up to 16) at the permanent cursor and moves the front cursor and its
-// reset mark past them, so ResetFrontMemory no longer frees them.
+// Takes a block that is never freed, and starts the front memory over above it. NULL for no bytes.
 void* ReservePermanentMemory(s32 size)
 {
-
     if (size == 0) {
         return NULL;
     }
@@ -86,17 +71,14 @@ void* ReservePermanentMemory(s32 size)
     return result;
 }
 
-// Checks nothing: every allocation size is accepted, and no allocation looks at the other
-// cursor, so running out of memory goes unnoticed.
+// Checks nothing: a block of any size is taken as fitting.
 void CheckAllocationSize(s32 size)
 {
 }
 
-// Bump-allocates size bytes (rounded up to 16) at the heap's front cursor; gives back 0 for a size
-// of 0. Never freed one by one: ResetFrontMemory drops all of them.
+// Takes a block of front memory. NULL for no bytes.
 void* AllocateFrontMemory(s32 size)
 {
-
     if (size == 0) {
         return NULL;
     }
@@ -106,26 +88,23 @@ void* AllocateFrontMemory(s32 size)
     return result;
 }
 
-// Frees every front allocation made since the permanent reservations, by putting the front cursor
-// back to its reset mark.
+// Frees all the front memory.
 void ResetFrontMemory(void)
 {
     g_frontCursor = g_frontResetMark;
 }
 
-// Allocates size bytes from the front of the heap and copies src into them; gives back the new
-// block, or 0 for a zero size.
+// Puts a copy of size bytes in front memory. NULL for no bytes.
 void* CopyToFrontMemory(s32 size, void* src)
 {
-    void* result = AllocateFrontMemory(size);
-
-    if (result) {
-        CopyMemory(result, src, size);
+    void* block = AllocateFrontMemory(size);
+    if (block) {
+        CopyMemory(block, src, size);
     }
-    return result;
+    return block;
 }
 
-// AllocateFrontMemory, then clears the size bytes; 0 if nothing was allocated.
+// Takes a block of front memory filled with zeros. NULL for no bytes.
 void* AllocateZeroedFrontMemory(s32 size)
 {
     void* block = AllocateFrontMemory(size);
@@ -135,19 +114,16 @@ void* AllocateZeroedFrontMemory(s32 size)
     return block;
 }
 
-// Takes the heap lock and records the back cursor on the mark stack, so PopBackMemoryMark can free
-// what is allocated from the back after this.
+// Begins a use of back memory, which PopBackMemoryMark ends; uses nest. Holds the heap lock between.
 void PushBackMemoryMark(void)
 {
     EnterRecursiveLock(&g_heapLock);
     g_backMarks[++g_backMarkIndex] = g_backCursor;
 }
 
-// Bump-allocates size bytes (rounded up to 16) downward from the heap's top end; gives back 0 for a
-// size of 0. PopBackMemoryMark releases everything allocated since the matching mark.
+// Takes a block of back memory. NULL for no bytes.
 void* AllocateBackMemory(s32 size)
 {
-
     if (size == 0) {
         return NULL;
     }
@@ -157,7 +133,7 @@ void* AllocateBackMemory(s32 size)
     return result;
 }
 
-// AllocateBackMemory, then clears the size bytes; 0 if nothing was allocated.
+// Takes a block of back memory filled with zeros. NULL for no bytes.
 void* AllocateZeroedBackMemory(s32 size)
 {
     void* block = AllocateBackMemory(size);
@@ -167,43 +143,42 @@ void* AllocateZeroedBackMemory(s32 size)
     return block;
 }
 
-// Restores the back cursor to the last mark pushed (freeing every back allocation made since) and
-// releases the heap lock PushBackMemoryMark took.
+// Frees the back memory taken since the matching PushBackMemoryMark.
 void PopBackMemoryMark(void)
 {
     g_backCursor = g_backMarks[g_backMarkIndex--];
     LeaveRecursiveLock(&g_heapLock);
 }
 
-// The C++ runtime's allocation hook (throw.c, unwind.c, exception.cpp): a size in, nothing
-// allocated. Every runtime allocation fails, and those that check it terminate the program
-// (AllocateExceptionContext, AllocateRuntimeBlockOrTerminate; PushThrownException takes the
-// record of a thrown exception from the latter).
+// The C++ runtime's allocator, for its exceptions: it never has any memory, so a throw terminates.
 extern "C" void* AllocateRuntimeMemory(u32 size)
 {
     return NULL;
 }
 
-// The runtime's signal table allocation: none is made.
-extern "C" void* AllocateSignalTable(LibraryState* state, s32 size) { return NULL; }
+// The C library's allocator for its signal table: none.
+extern "C" void* AllocateSignalTable(LibraryState* state, s32 size)
+{
+    return NULL;
+}
 
-// The C++ runtime's release hook: what AllocateRuntimeMemory gave comes back here, and nothing is
-// done.
-extern "C" void FreeRuntimeMemory(void* p) {}
+// The C++ runtime's way to free memory; it was never given any.
+extern "C" void FreeRuntimeMemory(void* block)
+{
+}
 
-// The allocator for game objects: zeroed memory from the front of the heap.
+// Operator new: front memory, filled with zeros.
 void* AllocateObjectMemory(u32 size)
 {
     return AllocateZeroedFrontMemory(size);
 }
 
-// Does nothing: front-heap memory is never freed one block at a time.
-void FreeObjectMemory(void* self)
+// Operator delete: nothing, front memory is freed all at once.
+void FreeObjectMemory(void* object)
 {
 }
 
-// Copies count quadwords (16 bytes each) from src to dst: the count % 4 leftovers first, one at
-// a time, then the rest four quadwords per pass (all four loaded before any is stored).
+// Copies count quadwords, four at a time after the odd ones.
 void CopyQuadwords(void* dst, const void* src, s32 count)
 {
     Quadword* to = (Quadword*)dst;
@@ -217,47 +192,38 @@ void CopyQuadwords(void* dst, const void* src, s32 count)
             *to++ = *from++;
         } while (--done != 0);
     }
-    if (blockTotal > 0) {
-        done = 0;
-        do {
-            Quadword q0 = from[0];
-            Quadword q1 = from[1];
-            Quadword q2 = from[2];
-            Quadword q3 = from[3];
-            from += 4;
-            done += 4;
-            to[0] = q0;
-            to[1] = q1;
-            to[2] = q2;
-            to[3] = q3;
-            to += 4;
-        } while (done < blockTotal);
+    for (done = 0; done < blockTotal; done += 4) {
+        Quadword q0 = from[0];
+        Quadword q1 = from[1];
+        Quadword q2 = from[2];
+        Quadword q3 = from[3];
+        from += 4;
+        to[0] = q0;
+        to[1] = q1;
+        to[2] = q2;
+        to[3] = q3;
+        to += 4;
     }
 }
 
-// memcpy of the game: byte by byte when the addresses or the size are not word aligned; word by
-// word (the remainder first, then four words per step) when they are word aligned only; and
-// CopyQuadwords when all three are 16-byte aligned.
+// Copies size bytes between blocks that do not overlap: by quadwords, by words or by bytes, whichever
+// the addresses and the size are all multiples of.
 void CopyMemory(void* dst, const void* src, u32 size)
 {
     u32 alignment = (u32)dst | (u32)src | size;
     if (alignment & 3) {
-        u32 i = 0;
-        if (size != 0) {
-            u8* to = (u8*)dst;
-            const u8* from = (const u8*)src;
-            do {
-                *to++ = *from++;
-                i++;
-            } while (i < size);
+        u8* to = (u8*)dst;
+        const u8* from = (const u8*)src;
+        for (u32 i = 0; i < size; i++) {
+            *to++ = *from++;
         }
     } else if (alignment & 0xF) {
-        s32 words = size >> 2;
         u32* to = (u32*)dst;
-        s32 leftover = words & 3;
         const u32* from = (const u32*)src;
-        s32 i;
+        s32 words = size >> 2;
+        s32 leftover = words & 3;
         s32 blockWords = words - leftover;
+        s32 i;
         if (leftover != 0) {
             i = leftover;
             do {
@@ -265,21 +231,17 @@ void CopyMemory(void* dst, const void* src, u32 size)
                 i--;
             } while (i != 0);
         }
-        if (blockWords > 0) {
-            i = 0;
-            do {
-                u32 w0 = from[0];
-                i += 4;
-                u32 w1 = from[1];
-                u32 w2 = from[2];
-                u32 w3 = from[3];
-                to[0] = w0;
-                from += 4;
-                to[1] = w1;
-                to[2] = w2;
-                to[3] = w3;
-                to += 4;
-            } while (i < blockWords);
+        for (i = 0; i < blockWords; i += 4) {
+            u32 w0 = from[0];
+            u32 w1 = from[1];
+            u32 w2 = from[2];
+            u32 w3 = from[3];
+            from += 4;
+            to[0] = w0;
+            to[1] = w1;
+            to[2] = w2;
+            to[3] = w3;
+            to += 4;
         }
     } else {
         CopyQuadwords(dst, src, size >> 4);

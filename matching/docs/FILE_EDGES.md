@@ -23,7 +23,7 @@ It is cut by role, and every cut inside it is a choice:
 |---|---|---|---|
 | 0x1E9088 | raleigh_boss.cpp, element_stack.cpp | 0x1E8DB0 to 0x1E9088 | the boss's last data (ChooseRaleighBossState's FLT_MAX at 0x24E66C, g_raleighBossLinks) is read before 0x1E8DB0, g_elementStack from 0x1E9088 |
 | element stack's end | element_stack.cpp, world_update.cpp | 0x1E98E8 to 0x1E9B30 | SetElementStackState, the last reader of the stack's .rodata, ends at 0x1E98E8; the next file's first datum (StepMemoryChecksum's g_memoryChecksumFailed) is read from 0x1E9B30 |
-| math helpers' start | world_update.cpp, math_helpers.cpp | 0x1EA118 to 0x1EB460 | StepWorldValueTowardTarget, the last reader of the world value's ramps, ends at 0x1EA118; Mz. Ruby's first datum is read from 0x1EB460; the helpers' data (g_unitRange) between is read only by InitMzRubyDodgeCollider (from 0x1EB460) and other files |
+| math helpers' start | world_update.cpp, math_helpers.cpp | 0x1EA118 to 0x1EB460 | UpdateWorldBrightness, the last reader of the world value's ramps, ends at 0x1EA118; Mz. Ruby's first datum is read from 0x1EB460; the helpers' data (g_unitRange) between is read only by InitMzRubyDodgeCollider (from 0x1EB460) and other files |
 | math helpers' end | math_helpers.cpp, mz_ruby_boss.cpp | 0x1EA118 to 0x1EB460 | as above; the data between the two neighbors' goes with the helpers |
 | Mz. Ruby's end | mz_ruby_boss.cpp, vector_math.cpp | 0x1ED558 to 0x1EE560 | AppendMzRubyTimelineEntry, the last reader of her data, ends at 0x1ED558; the VIF writer's g_unpackBytesPerElement is read from 0x1EE560 |
 | vector helpers' end | vector_math.cpp, vif_writer.cpp | 0x1ED558 to 0x1EE560 | the vector helpers (0x1ED650 to 0x1EE318) have no data |
@@ -195,7 +195,7 @@ It is cut by role, and every cut inside it is a choice:
   signal shows; the cut after it is a choice too, and world.cpp's end is proved.
 - **src/game/flashlight_guard.cpp, src/game/state_walker.cpp.** No file edge shows between them:
   their .data runs on with no padding, neither has a static initializer, and the guard has no
-  .rodata. The state walker's last data (g_sjisCharRanges) is read by MapCharToCode, which ends
+  .rodata. The state walker's last data (g_shiftJisRanges) is read by MapAsciiToShiftJis, which ends
   at 0x1B5C40, the guard's first (g_flashlightSightPointsAlerted) by CanFlashlightGuardSeeTarget
   at 0x1B7280: the cut could lie from 0x1B5C40 to 0x1B7280. It is at 0x1B6EC8,
   InitFlashlightGuard, where class 0x09's methods begin. The guard's end is collider.cpp's start.

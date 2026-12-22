@@ -147,7 +147,7 @@ enum ClassId {
     CLASS_OBJECT_POOL = 0x8C,                   // objects made ahead and launched by scripts
     CLASS_OSCILLATOR = 0x8D,
     CLASS_COLORED_TRIANGLE_SET = 0x8E,
-    CLASS_ENTRY_QUEUE = 0x8F,
+    CLASS_PLAYER_COMMAND_QUEUE = 0x8F,
     CLASS_MZ_RUBY_TIMELINE = 0x90,
     CLASS_SCREEN_FLASH = 0x91,
     CLASS_ANIMATION_PLAYER_METHODS = 0x92,      // not an object: a parent and an id, for scripts

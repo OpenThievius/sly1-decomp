@@ -77,7 +77,7 @@ def read_level_file_header(s):
 
 
 def skip_buffered_blocks(s, ctx):
-    """SkipBufferedBlocks."""
+    """SkipDebugStrings."""
     count = s.u32()
     if ctx.script_extras:
         for _ in range(1, count):

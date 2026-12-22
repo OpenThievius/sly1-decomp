@@ -27,12 +27,12 @@ Each block is followed by zeros (VIF NOPs) up to the next quadword. The names ar
 
 ### How the EE sends it
 
-- **At startup.** Two startup initializers, SendVif0StartupPacket and SendVif1StartupPacket, set
+- **At startup.** Two startup initializers, LoadVu0Microprograms and LoadVu1Microprograms, set
   bit 0x40 (TTE: the tag's upper half is sent as VIF codes) in the VIF0 or VIF1 channel's control
   word, send the chain, wait for it and clear the bit. VU0 then holds its whole program; VU1 has run
   its startup program (below).
 - **Per draw group.** Each group marker's prepare function (PrepareBasicGroup, PrepareBackgroundGroup,
-  PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareAlternateBlockGroup
+  PreparePortraitGroup, PrepareStandardGroup, PrepareUnzoomedGroup; PrepareAlternateProgramGroup
   for marker rows 5, 9, 14 and 15) and WriteGsFinishPacket call AddDmaRefTagIfChanged(writer,
   start, end): when `start` differs from the last block sent, it adds a DMA `ref` tag of
   `(end - start + 15) >> 4` quadwords at `start`. Both blocks load at VU1 address 0: the alternate
@@ -88,10 +88,10 @@ VU1's data memory (1,024 quadwords) is split by the EE as follows. Addresses are
 | 0x00 | UploadProjectionConstants | the projection's scale (V3-32: g_projectionScale) |
 | 0x01 | the same | its offset (g_projectionOffset) |
 | 0x02 | the programs | scratch (the finishing programs) |
-| 0x03 | UploadProjectionConstants | the world's lightingParamB (V2-32) |
+| 0x03 | UploadProjectionConstants | the world's ambientDarkLevel (V2-32) |
 | 0x04..0x07 | WriteCameraMatricesPacket | the camera's view-projection matrix |
 | 0x08..0x0B | the same | its inverse |
-| 0x0C | UploadProjectionConstants | a GIF tag (g_projectionExtraConstants: textured, fogged, blended gouraud triangle fans of ST, RGBAQ, XYZF2); the finishing programs write its count [inference: and kick it with the clipped polygons they build after it] |
+| 0x0C | UploadProjectionConstants | a GIF tag (g_clipperGifTag: textured, fogged, blended gouraud triangle fans of ST, RGBAQ, XYZF2); the finishing programs write its count [inference: and kick it with the clipped polygons they build after it] |
 | 0x0D..0x18 | the programs | the finishing programs' scratch [inference: clipped polygons and the clipper's constants] |
 | 0x28.. and 0x214.. | the draws | two batch buffers: BASE alternates between 0x28 and 0x214 (FlipVifBaseOffset: `0x23C - base`; SubmitDeferredRequests starts at 0x214) with OFFSET 0, so TOP is the buffer of the current batch |
 
@@ -104,7 +104,7 @@ batch, relative to TOP:
 | 0x00..0x0A | FlushVertexBatch (the batch's own first 0xB0 bytes) or DrawModelPart (the part's header) | the transform (0x00..0x03), its rigid inverse (0x04..0x07), the fog terms (0x08, ComputeCameraFogTerms: x is 2^23 plus the fog's constant term, a float whose low mantissa bits carry the integer; y the term multiplied by min(1, z / depth); z the fog's near distance; w x + 0x9000, the base of a vertex the clipper redraws), the alpha scale each vertex's alpha is multiplied by, lighting mode, light count and strongest light (0x09; lighting mode -1 unlit, 1..3, or 4 with lights), the world value (0x0A.w) |
 | 0x0B..0x0D | the packet builders (V4-16) | the unpack header: the first array's address (0x0B.x), the second's or the first frame's (0x0B.y), the bone matrices' and weights' addresses (0x0B.z, w), up to four frame (GIF data) addresses (0x0C), the array stride (0x0D.x: 3 unlit, 4 lit); the programs keep flags in 0x0D.y..w |
 | 0x0E..0x11 | the prologue programs | the transform combined with the camera (written by g_flushBatchProgram / g_outlineTransformProgram) |
-| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RefreshLightShape), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
+| 0x16..0x23 | per pass | the parameters of one pass: a light's color, falloff lines and its mode's data (RebuildLightPacket), the node link's offset (V2 at 0x16), a morph weight's index (S-32 at 0x16 or 0x1D), an extra stream's matrix (0x16..0x19), the range record's uniforms (0x16..0x1B) |
 | 0x24.. | the packet builders | the vertex arrays, interleaved with STCYCL: three quadwords a vertex unlit (UV, color, position; position w is the integer base plus 32768 for a strip restart, else 28672), four lit (normal or UV, color, second color, position); then the bones, weights, deltas and extra streams; then the frames: each a vertex GIF tag (NLOOP = the vertex count, EOP) and a state packet (a GIF tag of A+D writes and its data) |
 
 The particle programs use their own layout in the same buffers (particle_system.cpp,
@@ -139,7 +139,7 @@ where it rests on the arithmetic alone.
 | g_unlitExtraStreamSecondProgram | BuildStripMeshPacket | the second extra stream, unlit |
 | g_litExtraStreamSecondProgram | BuildLitStripMeshPacket | the second extra stream, lit |
 | g_litBatchProgram | BuildLitVertexPacket, BuildLitStripMeshPacket | starts the lighting: by the lighting mode (TOP+9.y) the vertex colors of modes 1..3, or the flags for the light passes of mode 4 |
-| g_directionalLightProgram | a light's stored packet (RefreshLightShape) sent by DrawModelPart or a batch | [inference] adds a directional light's color to each vertex by its normal and the light's falloff lines |
+| g_directionalLightProgram | a light's stored packet (RebuildLightPacket) sent by DrawModelPart or a batch | [inference] adds a directional light's color to each vertex by its normal and the light's falloff lines |
 | g_pointLightProgram | the same | [inference] a point light: distance falloff from the light's position |
 | g_spotLightProgram | the same | [inference] a spot light: projects each vertex through the cone's view (TOP+0x1C..0x1F) and applies its ramps |
 | g_litBatchSecondProgram | BuildLitVertexPacket, DrawModelPart | turns the accumulated light into the vertex colors (uses vf1) |
@@ -154,7 +154,7 @@ where it rests on the arithmetic alone.
 
 ### The alternate program (`g_alternateMicroprogram`)
 
-Sent by PrepareAlternateBlockGroup (marker rows 5, 9, 14, 15). Besides the particles, it holds the
+Sent by PrepareAlternateProgramGroup (marker rows 5, 9, 14, 15). Besides the particles, it holds the
 programs of the models' outlines: the ink lines along a part's silhouette, drawn after its strips
 (BuildOutlinePacket, DrawModelPart). They are unrelated to the finishing programs' outline mode
 (group_finish.vsm, B_CollectOutline and B_FillOutline), the clipped polygon fan of kind-4 strips.

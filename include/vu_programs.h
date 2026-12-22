@@ -55,9 +55,9 @@ extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
 
 // The constants at fixed places in VU1's data memory (quadword addresses, sent with BASE 0 and
-// OFFSET 0, docs/VU_MICROCODE.md): the projection's scale and offset and the world's lightingParamB
+// OFFSET 0, docs/VU_MICROCODE.md): the projection's scale and offset and the world's ambientDarkLevel
 // (UploadProjectionConstants), the camera's view-projection matrix and its inverse
-// (WriteCameraMatricesPacket), and the GIF tag of the clipped polygons (g_projectionExtraConstants).
+// (WriteCameraMatricesPacket), and the GIF tag of the clipped polygons (g_clipperGifTag).
 enum Vu1Address {
     VU1_PROJECTION_SCALE = 0x00,
     VU1_PROJECTION_OFFSET = 0x01,

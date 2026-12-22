@@ -152,7 +152,7 @@ extern const PropertyEntry g_aimBlendGridProperties[];
 extern const PropertyEntry g_objectPoolProperties[];
 extern const PropertyEntry g_oscillatorProperties[];
 extern const PropertyEntry g_coloredTriangleSetProperties[];
-extern const PropertyEntry g_entryQueueProperties[];
+extern const PropertyEntry g_playerCommandQueueProperties[];
 extern const PropertyEntry g_mzRubyTimelineProperties[];
 extern const PropertyEntry g_screenFlashProperties[];
 extern const PropertyEntry g_animationPlayerProperties[];

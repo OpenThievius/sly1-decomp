@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """The level stream: LZSS unpacking as UnpackBufferedStream does it, and the reads of
-buffered_stream.cpp (ReadBufferedU8 and the others), little-endian.
+buffered_stream.cpp (ReadStreamU8 and the others), little-endian.
 
 A level is unpacked whole into bytes first; Stream then reads it front to back. Reading past the
 end raises StreamError, where retail would mark the stream failed (remaining = -1).
@@ -92,7 +92,7 @@ class Stream:
         return len(self.data) - self.pos
 
     def bytes(self, n):
-        """ReadBufferedStreamBytes."""
+        """ReadStreamBytes."""
         p = self._take(n)
         return self.data[p:p + n]
 
@@ -121,36 +121,36 @@ class Stream:
         return _F32.unpack_from(self.data, self._take(4))[0]
 
     def vec3(self):
-        """ReadBufferedVector3: three floats."""
+        """ReadStreamVector3: three floats."""
         return _F32X3.unpack_from(self.data, self._take(12))
 
     def vec4(self):
-        """ReadBufferedVector4: four floats."""
+        """ReadStreamVector4: four floats."""
         return _F32X4.unpack_from(self.data, self._take(16))
 
     def rotation3(self):
-        """ReadBufferedRotation3: three rows of three floats."""
+        """ReadStreamRotation: three rows of three floats."""
         return (self.vec3(), self.vec3(), self.vec3())
 
     def matrix4(self):
-        """ReadBufferedMatrix4: four rows of three floats (the fourth column is implied)."""
+        """ReadStreamMatrix4: four rows of three floats (the fourth column is implied)."""
         return (self.vec3(), self.vec3(), self.vec3(), self.vec3())
 
     def align(self, alignment):
-        """AlignBufferedStreamPosition: retail aligns its window pointer, which the unpack window's
+        """AlignStreamPosition: retail aligns its window pointer, which the unpack window's
         alignment makes the same as aligning the stream offset."""
         self.pos = (self.pos + alignment - 1) & -alignment
 
     def string(self):
-        """ReadBufferedString: a u16 length, then that many bytes (no terminator on the disc)."""
+        """ReadStreamString: a u16 length, then that many bytes (no terminator on the disc)."""
         return self.bytes(self.u16())
 
     def wide_string(self):
-        """ReadBufferedWideString (PAL): a u16 count, then that many 16-bit characters."""
+        """ReadStreamWideString (PAL): a u16 count, then that many 16-bit characters."""
         return self.bytes(2 * self.u16()).decode("utf-16-le", "replace")
 
     def skip_block(self):
-        """SkipBufferedBlock: a u16 length and that many bytes."""
+        """SkipStreamString: a u16 length and that many bytes."""
         self.skip(self.u16())
 
     def key_record(self):

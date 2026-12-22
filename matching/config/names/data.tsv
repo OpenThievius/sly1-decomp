@@ -7,10 +7,10 @@ D_000002F8	g_unlitBatchFinishProgram	VU1 microprogram address BuildUnlitVertexPa
 D_00000398	g_stretchedParticleProgram	VU1 micro-memory address of the particle program that draws each sprite along its velocity: WriteParticlePacket gives it to WriteVifMscal for sprite kind 1
 D_000003B0	g_rangeRecordProgram	VU1 micro-memory address BuildRangeRecordPacket gives WriteVifMscal after the record's unpack
 D_00000880	g_spinningParticleProgram	VU1 micro-memory address of the particle program that turns each sprite by its angle: WriteParticlePacket gives it to WriteVifMscal for sprite kind 2
-D_00000BF0	g_directionalLightProgram	VU1 microprogram entry RefreshLightShape writes a call to (WriteVifMscal) at the end of a directional light's packet (kind 0, after its direction); DrawModelPart and BuildLitVertexPacket reference that packet
-D_00000D30	g_pointLightProgram	VU1 microprogram entry RefreshLightShape writes a call to (WriteVifMscal) at the end of a point light's packet (kind 1, after the reciprocal fit and position); DrawModelPart and BuildLitVertexPacket reference that packet
+D_00000BF0	g_directionalLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a directional light's packet (kind 0, after its direction); DrawModelPart and BuildLitVertexPacket reference that packet
+D_00000D30	g_pointLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a point light's packet (kind 1, after the reciprocal fit and position); DrawModelPart and BuildLitVertexPacket reference that packet
 D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlineMscal's prologue and g_outlineEdgeProgram)
-D_00000EF0	g_spotLightProgram	VU1 microprogram entry RefreshLightShape writes a call to (WriteVifMscal) at the end of a spot light's packet (kinds 2 and 3, after the ramps and view); DrawModelPart and BuildLitVertexPacket reference that packet
+D_00000EF0	g_spotLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a spot light's packet (kinds 2 and 3, after the ramps and view); DrawModelPart and BuildLitVertexPacket reference that packet
 D_00000FA0	g_outlineTransformProgram	WriteOutlineMscal gives WriteVifMscal this address for an outline that is its part's first batch (batch index 0): the outline's prologue, which multiplies the part's transform by the camera into TOP+14..17 (alternate.vsm)
 D_00000FD8	g_outlineHeaderCopyProgram	WriteOutlineMscal gives WriteVifMscal this address for an outline that is its part's second batch (batch index 1): the outline's prologue that copies the header and combined transform from the other VU1 buffer (alternate.vsm)
 D_00001210	g_litBatchSecondProgram	second WriteVifMscal address of BuildLitVertexPacket (2142)
@@ -40,8 +40,8 @@ D_00211E10	g_vu0ProgramChain	start of the .vutext block, the DMA chain main_loop
 D_00212110	g_vu1ProgramChain	the DMA chain main_loop starts on the VIF1 channel (StartDmaChain) to load the VU1 microprogram
 D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareBasicGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
 D_00215C50	g_groupMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_groupMicroprogram, ...) call
-D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
-D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
+D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
+D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
 D_00217380	g_cameraControllerBaseMethods	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, just before g_cameraControllerMethods): a CameraControllerVt of six empty slots [inference: the size of the five camera-controller method tables that follow it]; no code or data of US or PAL refers to it (no reader)
 D_00217398	g_cameraControllerMethods	method table InitCamera stores in the vt of baseController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
@@ -61,7 +61,7 @@ D_002178C0	g_transformObjectClass	class descriptor of TransformObject (class_des
 D_00217940	g_arrivalPointClass	class descriptor of ArrivalPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ArrivalPoint methods and its parent chain is read from the descriptor)
 D_002179C0	g_levelExitClass	class descriptor of LevelExit (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LevelExit methods and its parent chain is read from the descriptor)
 D_00217A90	g_cameraShotClass	class descriptor of CameraShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraShot methods and its parent chain is read from the descriptor). Identified as a placed camera: PushObjectCameraController pushes the camera's value controller with it under CAMERA_KEY_SHOT, and UpdateValueCameraController then places the camera at its worldPos, aimed at its lookObject or lookPoint or along its forward and up hints
-D_00217B60	g_lightClass	class descriptor of Light (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Light methods and its parent chain is read from the descriptor). Its objects are the scene's lights: World::lights holds them, UploadLightVolumes groups them by kind for VU0, and CollectLightsForSphere gives them to DrawModelPart and SelectVertexBatchLights, whose VU1 packets reference each light's packet (RefreshLightShape)
+D_00217B60	g_lightClass	class descriptor of Light (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Light methods and its parent chain is read from the descriptor). Its objects are the scene's lights: World::lights holds them, UploadLightVolumes groups them by kind for VU0, and CollectLightsForSphere gives them to DrawModelPart and SelectVertexBatchLights, whose VU1 packets reference each light's packet (RebuildLightPacket)
 D_00217C30	g_controllableClass	class descriptor of Controllable (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Controllable methods and its parent chain is read from the descriptor)
 D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (screen_element_set.cpp) stores in g_livesCaption
 D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (screen_element_set.cpp) stores in g_clueBottleCaption
@@ -189,7 +189,7 @@ D_0021B258	g_climbableClass	class descriptor of Climbable (class_descriptors.cpp
 D_0021B2D8	g_teleportVolumeClass	class descriptor of TeleportVolume (include/teleport_volume.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the teleport volume: HandleTeleportVolumeContact takes what touches it as pendingTarget, and UpdateTeleportVolume zeroes that object's velocity and spin and sets its position to the volume's point child or a found object's position
 D_0021B408	g_chainLinkClass	class descriptor of ChainLink, class 0x5E (include/chain_link.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). The levels hang its chains under Sly, under the van and under the fire slugs: the code of Sly's tail, which the developers say the slugs' bodies and the van's raccoon tail run
 D_0021B4D8	g_explosiveClass	class descriptor of Explosive, class 0x3B (class_descriptors.cpp defines it; its methods are InitExplosive, LoadExplosive, StartExplosive, UpdateExplosive and the others of explosive.cpp, and the classes 0x3C to 0x3F derive from it): an object that blows once hit, touched or set off (DetonateExplosive)
-D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EntryQueue methods and its parent chain is read from the descriptor)
+D_0021B608	g_playerCommandQueueClass	class descriptor of PlayerCommandQueue (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PlayerCommandQueue methods and its parent chain is read from the descriptor)
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
 D_0021B7F8	g_leapTargetPointClass	class descriptor of LeapTargetPoint, class 0x80 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to LeapTargetPoint methods and its parent chain is read from the descriptor). Identified as a leap target: ControlPlayerInAir leaps Sly to one (Player::leapTarget, PLAYER_SUBSTATE_LEAP_TO_TARGET) when his path passes within its radius
 D_0021B878	g_explosiveHatClass	class descriptor of ExplosiveHat, the Mine power-up's hat (Player::mine, link 0x192; class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ExplosiveHat methods and its parent chain is read from the descriptor)
@@ -203,7 +203,7 @@ D_0021C168	g_hazardZoneClass	class descriptor of HazardZone, class 0x37 (class_d
 D_0021C298	g_zoneShapeClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (ReadObjectTransformAndTables) that a SignalRepeater (class 0x38) keeps as its trigger shapes (SignalRepeater::triggers), activating when the player enters one of them (UpdateSignalRepeater, docs/OBJECTS.md). The levels also make it a cone guard's leash and sight zones (ConeGuard.zoneId, sightZoneId): a zone a point is tested against (TestPointAgainstObjectShape)
 D_0021C318	g_signalRepeaterClass	class descriptor of SignalRepeater, the checkpoint (include/signal_repeater.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors) [inference: Bentley's signal repeaters, by behavior]
 D_0021C448	g_pointGraphObjectClass	class descriptor of PointGraphObject (include/point_graph_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021C4C8	g_skyDomeClass	class descriptor of SkyDome (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SkyDome methods and its parent chain is read from the descriptor). Identified as the sky: the levels place exactly one in each outdoor level (39 of 46) and none in the indoor or virtual ones; MoveObjectToCamera keeps it centered on the camera and its group is never culled
+D_0021C4C8	g_skyDomeClass	class descriptor of SkyDome (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SkyDome methods and its parent chain is read from the descriptor). Identified as the sky: the levels place exactly one in each outdoor level (39 of 46) and none in the indoor or virtual ones; UpdateSkyDome keeps it centered on the camera and its group is never culled
 D_0021C598	g_beeClass	class descriptor of Bee (include/bee.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the bees: the levels of US and of each of PAL's five languages place the class only in A Stealthy Approach (two objects), whose bees break for coins, and in The Eye of the Storm (seven), one under Raleigh's boss object (class 0x0B), whose bees he swallows (the levels' object lists); all fly in mode 0 with a looping buzz (sound 0x41), and any object event strikes one, dropping coins as a caught rat does (HandleBeeObjectEvent)
 D_0021C6C8	g_pickupClass	class descriptor of Pickup (include/pickup.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C798	g_coinPickupClass	class descriptor of CoinPickup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CoinPickup methods and its parent chain is read from the descriptor). Identified as the game's coin: collecting one adds one to g_saveData->coins, the count the coin caption shows, and the 100th launches a lucky charm (CollectCoin, AwardLuckyCharm)
@@ -216,7 +216,7 @@ D_0021CC78	g_collectibleClass	class descriptor of Collectible (class_descriptors
 D_0021CDB8	g_persistentCollectibleClass	class descriptor of PersistentCollectible (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PersistentCollectible methods and its parent chain is read from the descriptor). Collecting it sets its g_flagTable bit (CollectPersistentCollectible), after which GetPersistentCollectibleActivationState reads it as detached, so it is collected only once
 D_0021CEF8	g_clueBottleClass	class descriptor of ClueBottle (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ClueBottle methods and its parent chain is read from the descriptor). Identified as the game's clue bottle: the button code players know as "Collect All Clue Bottles in Current Level" marks every class 0x2E object found (CollectAllClueBottles), and g_clueBottleCaption shows how many of the level's are found
 D_0021D038	g_padlockClass	class descriptor of Padlock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Padlock methods and its parent chain is read from the descriptor). Identified as a key lock's padlock: the key lock (g_keyLockClass) gathers its padlocks by this class (StartKeyLock) and the key scene sends a key effect to each one's keyTarget and opens it (HandlePlayerNotification)
-D_0021D108	g_keyLockClass	class descriptor of KeyLock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named KeyLock methods and its parent chain is read from the descriptor). Identified as the treasure-key lock: the key scene opens it, setting its flagMask in EpisodeRecord::flags, only when EpisodeRecord::keysFound reaches its padlock count (HandlePlayerNotification), as the game's key locks open once all of an episode's keys are found
+D_0021D108	g_keyLockClass	class descriptor of KeyLock (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named KeyLock methods and its parent chain is read from the descriptor). Identified as the treasure-key lock: the key scene opens it, setting its episodeFlag in EpisodeRecord::flags, only when EpisodeRecord::keysFound reaches its padlock count (HandlePlayerNotification), as the game's key locks open once all of an episode's keys are found
 D_0021D1D8	g_vaultClass	class descriptor of Vault, class 0x17 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to Vault methods and its parent chain is read from the descriptor). Identified as the game's vault: it becomes the player's target once every clue bottle of the level is found, and opened it gives a VaultReward, whose all-pages value is what the button code players know as "Unlock All Thievius Raccoonus Pages" stores (SetVaultRewards)
 D_0021D338	g_ratHoleClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterRatHole and UnregisterRatHole keep it in the world's list at +0x1C6C, which ChooseRatHole walks
 D_0021D3B8	g_ratClass	class descriptor of Rat (include/rat.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the rats: the levels place them in Paris, Into the Machine, A Cunning Disguise and The Gunboat Graveyard
@@ -241,7 +241,7 @@ D_0021E3D8	g_scrollAnimatorMethods	method table GetAnimatorMethods returns for c
 D_0021E3F8	g_circleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 7, the table of CircleAnimator (include/cursor_animator.h)
 D_0021E418	g_triangleAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 8, the table of TriangleAnimator (include/cursor_animator.h)
 D_0021E438	g_crossfadeAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
-D_0021E458	g_conveyorBeltClass	class descriptor of ConveyorBelt (include/conveyor_belt.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the conveyor belt: ResolveConveyorBeltContact gives its touching point a velocity along the cross product of its Y axis and the contact normal at its speed (100 by default), and ApplyConveyorBeltScroll scrolls its texture at -speed times factorX and factorY, as the game's conveyor belts and moving rugs carry Sly
+D_0021E458	g_conveyorBeltClass	class descriptor of ConveyorBelt (include/conveyor_belt.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the conveyor belt: ResolveConveyorBeltContact gives its touching point a velocity along the cross product of its Y axis and the contact normal at its speed (100 by default), and ApplyConveyorBeltScroll scrolls its texture at -speed times scrollPerSpeedU and scrollPerSpeedV, as the game's conveyor belts and moving rugs carry Sly
 D_0021E588	g_textureRenderObjectClass	class descriptor of TextureRenderObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TextureRenderObject methods and its parent chain is read from the descriptor)
 D_0021E658	g_patrolStopClass	class descriptor of PatrolStop (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PatrolStop methods and its parent chain is read from the descriptor)
 D_0021E728	g_raleighBossClass	class descriptor of RaleighBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RaleighBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 1 (Sir Raleigh): EnterRaleighBossState is one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
@@ -432,7 +432,7 @@ D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of cl
 D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_propertyRegistry[140]; ObjectProperties indexes that registry by the object's class id
 D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of class g_oscillatorClass in g_propertyRegistry[141]; ObjectProperties indexes that registry by the object's class id
 D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_propertyRegistry[142]; ObjectProperties indexes that registry by the object's class id
-D_002445A0	g_entryQueueProperties	the 38 (property id, descriptor) pairs of class g_entryQueueClass in g_propertyRegistry[143]; ObjectProperties indexes that registry by the object's class id
+D_002445A0	g_playerCommandQueueProperties	the 38 (property id, descriptor) pairs of class g_playerCommandQueueClass in g_propertyRegistry[143]; ObjectProperties indexes that registry by the object's class id
 D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_propertyRegistry[144]; ObjectProperties indexes that registry by the object's class id
 D_002447A8	g_screenFlashProperties	the 29 (property id, descriptor) pairs of class g_screenFlashClass in g_propertyRegistry[0x91]; ObjectProperties indexes that registry by the object's class id
 D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_propertyRegistry[146]; ObjectProperties indexes that registry by the object's class id
@@ -862,7 +862,7 @@ D_00262240	g_beeFadeInCurve	quadratic curve (0, 2, 0) DrawBee evaluates at the s
 D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': FindFontByKeyChar maps a key character to a font slot and screen_element.cpp writes entries 3 and 4 into text escapes
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
-D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadBufferedU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages (effect_spawner.cpp)
+D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp) from ReadStreamU16, which then allocates g_fontRecords with it; looped over in UploadAllFontImages (effect_spawner.cpp)
 D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts
 D_00262268	g_fonts	five font pointers by id, filled by LoadFont and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from GetFontById(0) and read by screen_element.cpp as the default font
@@ -1085,11 +1085,11 @@ D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead com
 D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to ResolveObjectLinks: his three hit animations (0x55C, 0x560, 0x564)
 D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
 D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling FadeOutToGoalMovie(LEVEL_FLAG_KEY), when the time since the defeat passes g_clockwerkHeadEndingDelay
-D_00263E34	g_queueHookGoalDrop	-200: StartNextQueueEntry aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
-D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (CheckQueueEntryDone, QUEUE_ENTRY_WALK_TO_NODE)
-D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for QUEUE_ENTRY_FOLLOW_AIM_CURVE: |Player::pathPos - EntryQueue::targetPathPos| below it (CheckQueueEntryDone)
-D_00263E40	g_queueFallLeapDelay	0.2: seconds in PLAYER_SUBSTATE_FALL before the entry queue lets the player pick a target
-D_00263E44	g_queueDoubleJumpLeapDelay	0.5: seconds in PLAYER_SUBSTATE_DOUBLE_JUMP before the entry queue lets the player pick a target
+D_00263E34	g_commandHookGoalDrop	-200: StartNextPlayerCommand aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
+D_00263E38	g_commandGoalReachDistance	completion test of a player command for the case that compares the player's distance to a node anchor with it (IsPlayerCommandDone, PLAYER_COMMAND_WALK_TO_NODE)
+D_00263E3C	g_commandCurveReachTolerance	completion test of a player command for PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: |Player::pathPos - PlayerCommandQueue::targetPathPos| below it (IsPlayerCommandDone)
+D_00263E40	g_commandFallLeapDelay	0.2: seconds in PLAYER_SUBSTATE_FALL before the command queue lets the player pick a target
+D_00263E44	g_commandDoubleJumpLeapDelay	0.5: seconds in PLAYER_SUBSTATE_DOUBLE_JUMP before the command queue lets the player pick a target
 D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to JUMP_RISE once g_gameTime - subStateStartTime exceeds it (to FALL sooner when falling)
 D_00263E54	g_airFaceVelocitySpeed	300: UpdatePlayerInAir with no cane mode (sub-states other than 0, 7, 8, 12, 13) turns the heading to the velocity when the horizontal speed is over it
 D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity steerDirection is ahead of the current speed
@@ -1150,11 +1150,11 @@ D_00264230	g_roboFalconLinks	the two ObjectLink entries StartRoboFalcon passes t
 D_00264248	g_roboFalconNearEndTime	UpdateRoboFalcon sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
 D_0026424C	g_roboFalconHitRange	UpdateRoboFalcon hits the player within this distance while the walker is at its near-end key (300)
 D_00264250	g_roboFalconRotationRamp	RampProfile MoveRoboFalcon approaches the object's rotation with
-D_00264260	g_lightingChangeFrame	set to the frame count g_frameCount whenever a lighting setting changes (NoteLightLightingChange, SetWorldLightingParamA and SetWorldLightingParamB for the world's +0x1D6C and +0x1D68); DrawModelPart reads it
-D_00264264	g_lightCount	set by UploadLightVolumes each frame: 1 when one of the world's lights is dynamic (Light::value), else 0; while it is set DrawModelPart also collects the dynamic lights for a part whose light cache is still valid
-D_00264268	g_sortedLights	256 light pointers: the world's lights in the order of CompareObjectsForSort (UploadLightVolumes fills it)
+D_00264260	g_lightingChangeFrame	set to the frame count g_frameCount whenever a lighting setting changes (NoteStaticLightChange, SetWorldAmbientMidLevel and SetWorldAmbientDarkLevel for the world's +0x1D6C and +0x1D68); DrawModelPart reads it
+D_00264264	g_hasDynamicLights	set by UploadLightVolumes each frame: 1 when one of the world's lights is dynamic (Light::dynamic), else 0; while it is set DrawModelPart also collects the dynamic lights for a part whose light cache is still valid
+D_00264268	g_sortedLights	256 light pointers: the world's lights in the order of CompareLightsForGrouping (UploadLightVolumes fills it)
 D_00264668	g_lightGroupCount	the number of runs in g_lightGroups (at most 16; UploadLightVolumes fills them, CollectLightsForSphere walks them)
-D_00264670	g_lightGroups	16 runs of g_sortedLights of one kind and one set of flags (static, keyed, frozen) each (struct LightGroup): first light, count, flags and the kind CollectLightsForSphere tests them with
+D_00264670	g_lightGroups	16 runs of g_sortedLights of one kind and one set of flags (static, leaving skinned parts out, frozen) each (struct LightGroup): first light, count, flags and the kind CollectLightsForSphere tests them with
 D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into yawCurve, the quadratic applied to the yaw toward the target (the identity)
 D_00264780	g_defaultAimYawLimits	{-FLT_MAX, FLT_MAX}: InitAim copies it into yawLimits, the low and high the yaw is clamped to
 D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into pitchCurve, the quadratic applied to the pitch (the identity)
@@ -1295,9 +1295,9 @@ D_0026ABD8	g_aimBlendGridRangeCounts	the key-range count per key sequence StartA
 D_0026ABE0	g_aimBlendGridRangeOffsets	the offset of the key ranges in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeOffsets)
 D_0026ABF0	g_projectionScale	DrawProjectedLine multiplies the projected x by it; UploadProjectionConstants also passes it as the scale quad of a request
 D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_projectionScale; UploadProjectionConstants passes it with it
-D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of the deferred request table (g_sharedBuffers); QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
-D_0026AC20	g_projectionExtraConstants	the 12 words UploadProjectionConstants copies to the packet after the projection scale and offset (217)
-D_0026AC30	g_groupMarkers	18 DeferredRequests, one marker per group of the deferred requests: InitGroupMarkers sets each one's callback to the function that prepares its group and its group to -1, BucketDeferredRequests puts a marker with a callback in front of its group's requests in the sorted list, and SubmitDeferredRequests calls it as it calls a request
+D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of the deferred request table (g_sharedBuffers); QueueDeferredRequest stores a request there and advances it, QueueWorldDraws resets it to the array's start, SubmitDeferredRequests clears it
+D_0026AC20	g_clipperGifTag	the GIF tag (four words) UploadProjectionConstants sends to VU1_CLIP_GIF_TAG after the projection scale and offset; InitDrawGroupMarkers writes it as a textured, fogged and blended triangle fan, and the VU's clipper starts each fan it draws with it
+D_0026AC30	g_drawGroupMarkers	18 DeferredRequests, one marker per group of the deferred requests: InitDrawGroupMarkers sets each one's callback to the function that prepares its group and its group to -1, SortRequestsIntoDrawGroups puts a marker with a callback in front of its group's requests in the sorted list, and SubmitDeferredRequests calls it as it calls a request
 D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawPhasedEffect evaluates over the life fraction until a kind replaces it
 D_0026B540	g_liquidHitDuration	0.5: HandleEffectContact, on an effect touching a liquid volume (CLASS_FLAG_LIQUID_VOLUME), sets the acceleration (flow - velocity) / this and shortens the effect's life to it
 D_0026B544	g_liquidHitBlend	0.5: HandleEffectContact moves the effect's velocity this fraction of the way toward the liquid's flow at the contact (GetLiquidFlowAtPoint)
@@ -1446,7 +1446,7 @@ D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveOb
 D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only security_device.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
 D_002744F0	g_rangeRecordClipMargin	50.0: BuildRangeRecordPacket subtracts it from the record's near distance for the clip z (clipZ)
-D_002744F8	g_animRecordCount	LoadScreenResources sets it from ReadBufferedU16 and sizes the record array by it; FindAnimRecord bounds its index by it
+D_002744F8	g_animRecordCount	LoadScreenResources sets it from ReadStreamU16 and sizes the record array by it; FindAnimRecord bounds its index by it
 D_002744FC	g_animRecords	the array of 0x28-byte AnimRecords LoadScreenResources allocates; FindAnimRecord indexes it
 D_00274500	g_imageRecordCountA	LoadImageRecordsA sets it to the count of the 0x20-byte image records of g_imageRecordsA; PlaceMaskedImages loops to it
 D_00274504	g_imageRecordsA	the array of ImageRecord records (0x20 bytes each) LoadImageRecordsA allocates; PlaceMaskedImages and LoadFont index it
@@ -1458,15 +1458,15 @@ D_00274518	g_activeImageMask	the image mask SwitchActiveImageMask last sent; it 
 D_0027451C	g_pendingCursors	head of the list of cursors SetCursorFrame and SetCursorCoords chain on; FlushCursors walks it, applies each frame and clears the head
 D_00274520	g_maskImageUploads	six results of UploadImagesByMask, one per mask bit 0 to 5 with 0x40000000, kept by LoadScreenResources
 D_00274538	g_maskedImagesPacket	what BuildMaskedImagesPacket returns for mask 0x20000000 at the end of LoadScreenResources
-D_0027453C	g_cursorAnimatorCount	LoadScreenResources sets it from ReadBufferedU16 and StepAnimators loops to it
+D_0027453C	g_cursorAnimatorCount	LoadScreenResources sets it from ReadStreamU16 and StepAnimators loops to it
 D_00274540	g_cursorAnimators	the array of CursorAnimator pointers LoadScreenResources allocates (count * 4); StepAnimators steps each
 D_00274544	g_lastPendingCursor	the first cursor SetCursorFrame or SetCursorCoords put in the pending list, so the list's last; a cursor is pushed only when its next link is empty and it is not this one
-D_00274548	g_stripOrderEven	vertex order table UpdateTriangleAnimatorCursor takes for an even strip point
-D_00274558	g_stripNextEven	next-vertex table UpdateTriangleAnimatorCursor pairs with g_stripOrderEven
-D_00274568	g_stripOrderOdd	vertex order table UpdateTriangleAnimatorCursor takes for an odd strip point (winding flipped)
-D_00274578	g_stripNextOdd	next-vertex table pairing with g_stripOrderOdd
-D_00274588	g_sjisCharTable	34 SjisCharEntry codes MapCharToCode indexes by the character minus its range base
-D_00274610	g_sjisCharRanges	four SjisCharEntry (first id and first code) MapCharToCode maps a character in a range with
+D_00274548	g_stripCornersEven	vertex order table UpdateTriangleAnimatorCursor takes for an even strip point
+D_00274558	g_stripOppositeCornerEven	next-vertex table UpdateTriangleAnimatorCursor pairs with g_stripCornersEven
+D_00274568	g_stripCornersOdd	vertex order table UpdateTriangleAnimatorCursor takes for an odd strip point (winding flipped)
+D_00274578	g_stripOppositeCornerOdd	next-vertex table pairing with g_stripCornersOdd
+D_00274588	g_shiftJisPunctuation	34 ShiftJisCharacter codes MapAsciiToShiftJis indexes by the character minus its range base
+D_00274610	g_shiftJisRanges	four ShiftJisCharacter (first id and first code) MapAsciiToShiftJis maps a character in a range with
 D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightGuardSeeTarget tests for state 2
 D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightGuardSeeTarget tests for states 0 and 1
 D_002746A0	g_defaultLookPoint	the beam's aim point in the guard's frame (1000,0,0) when there is no look target
@@ -1731,26 +1731,26 @@ D_002755D0	g_tireSlideVolumeRange	ValueRange clamp of that volume
 D_002755E0	g_tireSlideGainCurve	quadratic of fB9C the slide fraction is multiplied by
 D_002755F0	g_tireSlideGainRange	ValueRange clamp of that gain (0..1)
 D_002755F8	g_tireSlideForwardFactor	0.75: factor applied to the local x of the drift before its length is taken
-D_00275600	g_pushVelocity	vector (2000, 0, 2000, 0) PushVehicleContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)
-D_00275610	g_pushVelocityShare	0.5: PushVehicleContacts adds the follower's velocity times this to the push velocity
-D_00275614	g_pushSpinScale	0.002: PushVehicleContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
+D_00275600	g_vehiclePushVelocity	vector (2000, 0, 2000, 0) PushVehicleContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)
+D_00275610	g_vehiclePushVelocityShare	0.5: PushVehicleContacts adds the follower's velocity times this to the push velocity
+D_00275614	g_vehiclePushSpinScale	0.002: PushVehicleContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
 D_00275618	g_vehicleGripMinSpeed	800.0: ComputeVehicleContactMaterial (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
-D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdateVehicleBoneMatrices passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
-D_00275630	g_lightMask	CreateLights tests bits 1, 2, 4 and 8 of it and creates one Light (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
-D_00275640	g_lightColor	vector (0, 255, 255, 0): the color CreateLights and CreateArcLight give each light with SetLightColor
-D_00275650	g_lightFirstAngle	0.0: the first angle both CreateLights and CreateArcLight give the light (SetLightFirstAngle)
-D_00275654	g_lightSecondLevel	255.0: the level of the second band both give the light (SetLightSecondLevel)
-D_00275658	g_lightSecondAngle	240.0: the angle of the second band both give the light (SetLightSecondAngle)
-D_0027565C	g_lightThirdLevel	0.0: the level of the third band both give the light (SetLightThirdLevel)
-D_00275660	g_lightThirdAngle	180.0: the angle of the third band both give the light (SetLightThirdAngle)
-D_00275670	g_lightDirection	vector (-0.2, 0.3, -1, 0) CreateLights gives every light (SetLightDirection) in modes 0, 2 and 3
-D_00275680	g_lightPosition	vector (100, -150, 500, 0) CreateLights places the lights of modes 1, 2 and 3 at with the descriptor's setPosition
-D_00275690	g_pointLightRange	pair (500, 2500) CreateLights gives its LIGHT_KIND_POINT light (SetLightRange)
-D_00275698	g_squareSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_KIND_SPOT_SQUARE light (SetLightRange)
-D_002756A0	g_roundSpotLightRange	pair (500, 2500) CreateLights gives its LIGHT_KIND_SPOT_ROUND light (SetLightRange)
+D_00275620	g_wheelReturnRamp	ramp profile (2000, 0, 0.15, 0) UpdateVehicleBoneMatrices passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
+D_00275630	g_defaultLightKinds	CreateDefaultLights tests bits 1, 2, 4 and 8 of it and creates one Light (modes 0 to 3) for each bit set; one word (PAL puts g_textTableEntries just before it and the next vector's alignment after it)
+D_00275640	g_defaultLightColor	vector (0, 255, 255, 0): the color CreateDefaultLights and CreateArcLight give each light with SetLightColor
+D_00275650	g_defaultLightBrightAngle	0.0: the bright tone's width both CreateDefaultLights and CreateArcLight give the light (SetLightBrightAngle)
+D_00275654	g_defaultLightMidLevel	255.0: the middle tone's level both give the light (SetLightMidLevel)
+D_00275658	g_defaultLightMidAngle	240.0: the middle tone's width both give the light (SetLightMidAngle)
+D_0027565C	g_defaultLightDarkLevel	0.0: the dark tone's level both give the light (SetLightDarkLevel)
+D_00275660	g_defaultLightDarkAngle	180.0: the dark tone's width both give the light (SetLightDarkAngle)
+D_00275670	g_defaultLightDirection	vector (-0.2, 0.3, -1, 0) CreateDefaultLights gives every light (SetLightDirection) in modes 0, 2 and 3
+D_00275680	g_defaultLightPosition	vector (100, -150, 500, 0) CreateDefaultLights places the lights of modes 1, 2 and 3 at with the descriptor's setPosition
+D_00275690	g_defaultPointLightRange	pair (500, 2500) CreateDefaultLights gives its LIGHT_KIND_POINT light (SetLightRange)
+D_00275698	g_defaultSquareSpotLightRange	pair (500, 2500) CreateDefaultLights gives its LIGHT_KIND_SPOT_SQUARE light (SetLightRange)
+D_002756A0	g_defaultRoundSpotLightRange	pair (500, 2500) CreateDefaultLights gives its LIGHT_KIND_SPOT_ROUND light (SetLightRange)
 D_002756B0	g_clipVolumePlanes	six planes (x, y, z, w) of the cube -1..1 that ClipSegmentToPlanes clips each segment against, one after the other
 D_00275710	g_currentWorld	GetScriptWorld returns it, FindScriptObject and ResolveObjectLinks look objects up on it, and classes read it as their world (C6C*); about 220 uses.
-D_00275714	g_scriptStreamHasDebugInfo	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptList) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipBufferedBlocks skips blocks; 0 in every retail level (docs/DISC.md)
+D_00275714	g_scriptStreamHasDebugInfo	byte LoadWorld (world.cpp) reads first from the level stream: when nonzero, script value nodes (ReadScriptList) skip five extra 16-bit fields, LoadScriptEntryTable skips three blocks per entry and the name and extra blocks, and SkipDebugStrings skips blocks; 0 in every retail level (docs/DISC.md)
 D_00275718	g_levelImageData	the front-memory buffer of the level's image data (the CLUT colors and pixels at the end of the level file): ReadLevelFileHeader allocates it from the file's first word, ReadLevelImageData fills it, and ReadImageRecordA and ReadImageRecordB add each record's data offset to it
 D_0027571C	g_levelImageDataWanted	whether this world load reads the image data: ReadLevelFileHeader sets it from its argument (RunPendingWorldLoad passes whether the level changes) or, outside a sector stream, when the key differs; ReadLevelImageData reads only when it is set
 D_00275720	g_levelImageDataSize	the size of the level's image data, the level file's first word (ReadLevelFileHeader); ReadLevelImageData reads that many bytes
@@ -1819,8 +1819,8 @@ D_00275BC4	g_elementStackState	a label at g_elementStack's state (+0x04, Element
 D_00275BEC	g_elementStackCount	a label at g_elementStack's count (+0x2C, ElementStack::count); DrawItemColumn and DrawPauseMenu read it through this label
 D_00275BF0	g_elementStackResumeState	a label at g_elementStack's resumeState (+0x30, ElementStack::resumeState); the pause menu, the prompt element, the screen fade and the warp page read it through this label
 D_00275BF8	g_elementStackUnusedWords	eight words (3, 10, 6, 63, 3, 11, 5, 31) that end element_stack.cpp's .data; no code or data of US or PAL refers to them, through their own address or g_elementStack's (no reader)
-D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
-D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
+D_00275C18	g_brightnessFallRamp	UpdateWorldBrightness ramp when the target is below the world's brightness
+D_00275C28	g_brightnessRiseRamp	UpdateWorldBrightness ramp when the target is above the world's brightness
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepExplosiveHat uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and chest hunt initializers copy it into their q40 and q3D0 fields
@@ -2015,7 +2015,7 @@ D_002BE468	g_gsFinishWaiting	flag SendGsPacketAndWait sets before waiting; Handl
 D_002BE46C	g_vblankWaiting	flag SignalDisplaySync sets before waiting on the vblank semaphore; HandleVblankStart clears it and posts the semaphore
 D_002BE470	g_displayFlipBusy	set to 1 by FlipDisplayFrame and ResetDisplayBuffers while they change the display state; HandleVblankStart skips its mode 1 and 2 work while it is set
 D_002BE474	g_displayFlipPending	set by HandleVblankStart in mode 3 after it writes the registers; ApplyPendingDisplayFlip tests and clears it before updating the offset and drawing register packet
-D_002BE478	g_queueOverflowEntry	the entry AddQueueEntry returns when the queue's 0x80 entries are all used (entry_queue.cpp 729-735)
+D_002BE478	g_overflowCommand	the command AddPlayerCommand returns when the queue's 0x80 commands are all used (entry_queue.cpp 729-735)
 D_002BE540	g_cardDirectoryBuffer	0x480-byte buffer ListMemoryCardDirectory zeroes and ReadCardDirectory fills, then converts entry by entry
 D_002BE9C0	g_cardDirectoryPath	buffer ListMemoryCardDirectory copies its path argument into (or reads it from when none is given)
 D_002BEA10	g_backgroundJobStack	0x4000-byte stack StartBackgroundJob gives the thread it makes

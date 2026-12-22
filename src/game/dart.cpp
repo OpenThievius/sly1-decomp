@@ -197,7 +197,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             if (g_player && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
             }
-            if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->heldLimit) {
+            if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->maxDarts) {
                 Dart* earliest = FindEarliestDartInBarrel((Dart*)touched);
                 if (earliest) {
                     SetDartState(earliest, DART_STATE_FADING);
@@ -659,7 +659,7 @@ void RecordCollectedItem(DartShooter* self, BaseObject* object)
 }
 
 // The file's globals: those its functions read.
-ObjectLink g_dartLinks[1] = { { OBJECT_LINK_UNREAD, 0x2BC, offsetof(Dart, landingClip) } };
+ObjectLink g_dartLinks[1] = { { OBJECT_LINK_OPTIONAL, 0x2BC, offsetof(Dart, landingClip) } };
 f32 g_launchHorizontalSpeed = 500.0f;
 f32 g_launchLiftSpeed = 800.0f;
 ObjectLink g_takerLinks[3] = { { OBJECT_LINK_NO_START, 0x2B4, offsetof(DartShooter, aimPart) }, { OBJECT_LINK_NO_START, 0x2B5, offsetof(DartShooter, aimPartMount) }, { 0, 0x2B6, offsetof(DartShooter, stateGraph) } };

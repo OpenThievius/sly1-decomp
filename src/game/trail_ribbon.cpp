@@ -181,7 +181,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
     if (count >= 2) {
         FillMemory(&request, 0, sizeof(DeferredRequest));
         request.callback = DrawTrailRibbon;
-        // The translucent group, drawn farthest first (BucketDeferredRequests).
+        // The translucent group, drawn farthest first (SortRequestsIntoDrawGroups).
         request.group = DRAW_GROUP_TRANSLUCENT;
         Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
         request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->rotation)));

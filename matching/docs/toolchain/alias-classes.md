@@ -1369,7 +1369,7 @@ maintainer's decision.
   another constant calls no_equiv (which never halves it back). Two leading `x = 1` sets
   give four times sched1's life, three give eight. A switch's case bodies are in source
   order, so the order of its cases decides which constant sets come first.
-- func_0017C428 (CheckQueueEntryDone) sets its result in every case (17 sets, 19 refs,
+- func_0017C428 (IsPlayerCommandDone) sets its result in every case (17 sets, 19 refs,
   sched1 life 68). With `default: done = 1;` last, the first set in insn order is case 4's
   `done = 1` and the second its `done = 0`: one doubling, 4*19/136 = 0.559, above the entry
   pointer's 2*5/24 = 0.417, so the result took s2 and the entry s3, retail's the other way

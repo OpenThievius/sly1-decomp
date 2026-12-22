@@ -23,12 +23,12 @@ void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s
 void SpawnObjectPoolCopies(ObjectPool* self);
 void CopyObjectPool(ObjectPool* self, ObjectPool* other);
 void StartObjectPool(ObjectPool* self);
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag);
+void SetObjectPoolFrozen(ObjectPool* self, s32 frozen);
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* self, s32 id);
 void EnableObjectPoolEntry(ObjectPool* self, s32 id);
 void DisableObjectPoolEntry(ObjectPool* self, s32 id);
 void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count);
-s32 IsObjectInPool(ObjectPool* self, BaseObject* query);
+s32 IsObjectInPool(ObjectPool* self, BaseObject* object);
 s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object);
 void AdvanceObjectPoolEntry(ObjectPool* self);
 void ChooseObjectPoolItem(ObjectPool* self);
@@ -39,7 +39,7 @@ void ResetObjectPoolLaunch(ObjectPool* self);
 void ResetObjectPoolTarget(ObjectPool* self);
 void ClearObjectPoolHeading(ObjectPool* self);
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, PlacedObject* frame);
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, PlacedObject* to);
+void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* to);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* frame);
 

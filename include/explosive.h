@@ -10,7 +10,7 @@
 #define EXPLOSIVE_H
 
 #include "collider.h"
-#include "time_polynomial.h"
+#include "quadratic_curve.h"
 #include "value_range.h"
 struct Camera;          // camera.h
 
@@ -20,7 +20,7 @@ struct BufferedStream;
 
 // A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
 struct __attribute__((aligned(16))) ExplosiveCurve {
-    TimePolynomial poly;
+    QuadraticCurve poly;
     f32 unused;
 };
 

@@ -124,7 +124,7 @@ renamed to PAL's addresses like the rest of the unit. A marker whose function PA
 (no row of `matching/layout/eu/map.tsv` pairs it) is left out. A linker's leftover only PAL has
 (`matching/config/eu/original_asm.tsv`) is a marker row placed in the shared file where PAL has
 it, inside `#ifdef VERSION_EU` (`LINKER_REMNANT(func_eu_00138840);` after PAL's own
-ReadBufferedWideString in buffered_stream.cpp). The sections PAL starts further on than their
+ReadStreamWideString in buffered_stream.cpp). The sections PAL starts further on than their
 object asks are in `matching/config/eu/link_align.tsv`.
 
     python3 matching/tools/check.py src/game/binocucom.cpp DrawBinocucomScreen --version eu   # in PAL's unit
@@ -206,7 +206,7 @@ Data only PAL has (`D_eu_XXXXXXXX`) has no row of its own in `c_data_status.tsv`
 globals; it counts as part of the whole file's section it lies in. It is written where PAL has it,
 under `#ifdef VERSION_EU`: after the US global just before it (the pause menu's choice text ids
 after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the text tables after
-`g_wheelAttachRamp` in world.cpp), before a file's first global, or where US has globals PAL lacks
+`g_wheelReturnRamp` in world.cpp), before a file's first global, or where US has globals PAL lacks
 (`g_systemLanguageCodes`, where US has its level names).
 
 Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its

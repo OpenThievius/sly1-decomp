@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// SkyDome: the sky, one in every outdoor level. Each update moves it to the camera (MoveObjectToCamera),
+// SkyDome: the sky, one in every outdoor level. Each update moves it to the camera (UpdateSkyDome),
 // so that it has no parallax, and its start keeps its group active, so that it is never culled.
 #ifndef SKY_DOME_H
 #define SKY_DOME_H

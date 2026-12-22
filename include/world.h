@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// World (descriptor g_worldClass, 0x2360 bytes): the world, the object every level object has
-// as its level (BaseObject::world).
-//
-// The fields follow the parent's and end at the size the descriptor gives; the pads keep
-// every field at its offset. Only the fields the methods read are named, and
-// the lists and pools other classes' methods reach through BaseObject::world; the many sub-records
-// InitWorldPools sets up are reached by offset (its SUB macro).
+// World: the level being played, which every one of its objects points to (BaseObject::world). It
+// holds the tree's root and the lists the frame's work goes through, the pools the level's records
+// come from, and the level's own settings.
 #ifndef WORLD_H
 #define WORLD_H
 
@@ -13,58 +9,76 @@
 #include "shapes.h"
 #include "value_range.h"
 
-struct VisibilityAreaTree; // visibility_area_tree.h
-struct ScriptCell; // script_value.h
+struct VisibilityAreaTree;  // visibility_area_tree.h
+struct ScriptCell;     // script_value.h
 
 struct Vault;
 struct KeyRecord;
 struct EffectOwner;
-struct BodyContactTable;
-struct QueuedCall;     // an entry of the callback list at World::queuedCallHead (queued_call.h)
+struct BodyContactTable;    // collider.h
+struct Collider;
+struct QueuedCall;          // queued_call.h
 
-// The flag byte of a pair of contact tables (World::tablePairFlags, kept the same at both orders;
-// SetContactPairFlags sets and clears them).
+// The state of a pair of contact tables (World::contactPairFlags, the same at both orders;
+// SetContactPairFlags).
 enum ContactPairFlag {
     CONTACT_PAIR_OVERLAP_AXIS0 = 0x01,  // the bodies' boxes overlap on sweep axis 0 (SortSweepAxes)
     CONTACT_PAIR_OVERLAP_AXIS1 = 0x02,  // ... on sweep axis 1
     CONTACT_PAIR_OVERLAP_AXIS2 = 0x04,  // ... on sweep axis 2
-    CONTACT_PAIR_NOT_EXCLUDED = 0x08,   // neither body's class ignores the other (the contact-ignore test, InitContactPairFlags)
+    CONTACT_PAIR_NOT_EXCLUDED = 0x08,   // neither body's class ignores the other (InitContactPairFlags)
     CONTACT_PAIR_ACTIVE = 0x0F,         // all four: the pair gets contact rows
-    CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do (explosive.cpp, player_swing.cpp)
+    CONTACT_PAIR_FORCED = 0x40,         // rows whatever the boxes do
     CONTACT_PAIR_LINKED = 0x80,         // its contact rows are in both tables
 };
 
-// A free slot of a FreeListPool: its first word links the next.
+#define WORLD_CONTACT_TABLE_COUNT 256  // World::contactTables, one for each body
+#define SWEEP_AXIS_COUNT 3
+#define SWEEP_AXIS_ENTRIES 512          // two for each contact table; more bodies than those are never
+                                        // spawned (IsWorldBodyLimitReached), and nothing checks it
+
+// One end of a body's bounding box on a sweep axis.
+struct SweepEntry {
+    s32 end;                // 0 the low end, 1 the high one
+    Collider* body;
+    f32* bound;             // the end's place on the axis, in the body's bounds
+};
+
+typedef char check_SweepEntry[sizeof(SweepEntry) == 12 ? 1 : -1];
+
+// The ends of every body's box on one axis of the world, sorted by place (SortSweepAxes).
+struct SweepAxis {
+    SweepEntry entries[SWEEP_AXIS_ENTRIES];
+};
+
+// A free slot of a FreeListPool.
 struct FreeSlot { FreeSlot* next; };
 
-// A pool of free records of one size (PopFreeSlot takes the first, PopZeroedFreeSlot clears it).
+// A pool of records of one size, the free ones linked through their first word (PopFreeSlot,
+// PushFreeSlot).
 struct FreeListPool { s32 size; u8* base; FreeSlot* head; };
 
-// A sound of the level (20 bytes; AddWorldSoundEntry appends one, StartWorldSoundEntries starts them all):
-// an ambient sound repeating at random, its two ranges handed to StartSoundEffect.
+// An ambient sound of the level, played at random (AddWorldSoundEntry, StartWorldSoundEntries).
 struct WorldSoundEntry {
     s32 sound;              // its g_soundEntries row
-    ValueRange interval;    // the low and high seconds between its plays (4.0, 6.0 at first)
-    ValueRange distance;    // the low and high distance from the listener it plays at (3000.0, 8000.0 at
-                            // first; SetLastWorldSoundEntryDistance sets 8000 - 50 y and 8000 - 50 x)
+    ValueRange interval;    // the seconds between its plays; 4 to 6 by default
+    ValueRange distance;    // the distance from the listener it plays at; 3000 to 8000 by default
 };
 
 // A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
-struct IopChannelSetting { s32 index; s32 value; };   // base: the records' block (InitSlotPool)
+struct IopChannelSetting { s32 index; s32 value; };
 
-// A batch of copies of one object (PushCloneBatch): how many are left and the copies.
-struct CloneBatch { s32 count; PlacedObject** values; };
+// Copies of one object made ahead of time (PushCloneBatch): how many are left, and the copies.
+struct CloneBatch { s32 count; PlacedObject** copies; };
 
-// An entry of World::scriptEntries: an expression read from the level and the scope it was
-// evaluated in (0 until EvalScriptEntry evaluates it).
+// An expression of the level's script and the scope it was evaluated in, 0 until EvalScriptEntry
+// evaluates it.
 struct WorldScriptEntry { ScriptCell* expr; ScriptScope* scope; };
 
-// The slots of World::keyedObjects the code reads, each the object a level stores under that key
-// (ReadSlotObjects): most draw a kind of effect (the effect's object, effect.cpp) or are told of
-// something (their receiveMessage method).
+// The slots of World::keyedObjects the code reads, each the object a level stores under that key:
+// most draw a kind of effect (effect.cpp), or are told of something (their receiveMessage method).
 enum WorldKeyedSlot {
-    WORLD_KEYED_SPLASH_SPAWNERS = 0,    // a group of effect spawner records, each sent a spawn message where a
-                                        // fast collider enters a splashing liquid (BroadcastSpawnAtPoint)
+    WORLD_KEYED_SPLASH_SPAWNERS = 0,    // a group of effect spawners, sent a spawn message where a fast collider
+                                        // enters a splashing liquid (BroadcastSpawnAtPoint)
     WORLD_KEYED_FALLING_EFFECT = 1,
     WORLD_KEYED_IMPACT_EFFECT = 2,
     WORLD_KEYED_GROWING_EFFECT = 3,
@@ -75,139 +89,144 @@ enum WorldKeyedSlot {
     WORLD_KEYED_SPAWNING_EFFECT = 8,
     WORLD_KEYED_FOLLOW_UP_EFFECT = 9,   // also sent the effect spawners' point events (SendPointEventToWorldListener)
     WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
-    WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect and a security device that name none
-                                        // of their own (DrawStreakedEffect, StartSearchlight)
+    WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect or a security device that names none
     WORLD_KEYED_STRIP_EFFECT = 16,      // the long streak's and the phased effect's
     WORLD_KEYED_SCALED_DRAW = 17,       // queues the model parts of an object with a positive xyScale, given its
                                         // scaled transform (SubmitScaledPlacedObjectTransform)
     WORLD_KEYED_FACING_EFFECT = 18,
     WORLD_KEYED_CLUE_BOTTLE_MARKER = 23, // the marker the Binocucom shows on a clue bottle
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
-    WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a switched collider's trail [inference]
+    WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a controllable's trail
                                         // (EmitControllableKeyTrail)
-    WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected (its message: kind 1, the pickup)
+    WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected
 };
 
-// The slots of World::keyedObjects, one for each key a level's slot objects are stored under
-// (FIRST_SLOT_KEY on, MapKeyToSlotIndex).
-#define SLOT_KEY_COUNT 31
-
+#define SLOT_KEY_COUNT 31               // World::keyedObjects
 #define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked by it)
 #define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
 #define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
 #define WORLD_CLONE_BATCH_CAPACITY 8    // World::cloneBatches
-#define IOP_CHANNEL2_STACK_MAX 4        // the depth of World::channel2
+#define IOP_CHANNEL2_STACK_MAX 4        // World::channel2
+#define WORLD_REGROUP_CAPACITY 1024     // World::regroupObjects
 
 struct World : BaseObject {
-    s32 colliderCount;      // the colliders in the world (RegisterCollider, UnregisterCollider)
-    s32 bodyCount;          // the bodies among them (colliders without a parent)
-    ObjectList bodies;      // the bodies, linked at Collider::bodyLink
-    ObjectList rootObjects; // the objects without a parent (AddObjectToParentList)
-    ObjectList rootPlacedObjects; // the placed objects without a parent (RegisterPlacedObject)
-    ObjectList activeRoots; // the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
-    ObjectList updatedObjects; // the objects updated every frame
-    ObjectList steppedRootObjects; // the placed objects without a parent that are on the frame step clock (PlacedObject::frameStepClock set)
-    ObjectList hashLists[WORLD_HASH_LIST_COUNT];   // the hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
-    BaseObject* objectsByClass[CLASS_DESCRIPTOR_COUNT];  // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
-    u8* sweepAxes;          // 0x4800 bytes, the three sweep axes (world_contacts.cpp)
-    u8* tablePairFlags;     // 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
-    BodyContactTable* tables; // the bodies' contact tables (ReleaseContactTable numbers one by its place)
-    BodyContactTable* freeTables; // the tables not in use (TakeContactTable takes the first)
-    BodyContactTable* usedTables; // the tables in use
-    s32 sweepSorted;        // whether the sweep axes are sorted
-    FreeListPool contactRowPool; // 0x10-byte records, the contact rows (ReleaseContactTable gives them back)
-    FreeListPool contactPool; // 0xE0-byte records, the contacts (ExtractContactsByPartMode)
-    FreeListPool attachRecordPool; // the 0x10-byte attach records (TakeAttachRecord, ReleaseAttachRecords)
-    FreeListPool queuedCallPool; // the 0x14-byte QueuedCall entries (TakeCallRecord, ReleaseCallRecords)
-    FreeListPool attachmentPool; // the Attachment records (CreatePoseSource takes one, ReleasePoseSource gives it back)
-    FreeListPool effectPool; // the 0x140-byte Effect records (CreateEffect), 0x180 of them
-    EffectOwner* freeEffectOwners; // the unused effect owners, linked through nextFree
-    EffectOwner* sharedEffectOwner; // the owner handed to every flag 0 request
-    FreeListPool particleChunkPool; // the 0x10C0-byte particle chunks of the particle systems (AcquireParticleChunk)
-    FreeListPool particleSecondEndPool; // 0x20 records of a curved particle system's second ends, 0x580 bytes each (AcquireParticleChunk; ReleaseFrameNodes returns them)
-    FreeListPool animationPlayerPool; // the 0xEC-byte AnimationPlayer records (NewAnimationPlayer)
-    ObjectList animationPlayers; // the animation players (linked at AnimationPlayer::next)
-    ObjectList listedAnimationPlayers; // the animation players of listed objects (linked at AnimationPlayer::next)
-    ObjectList endedAnimationPlayers; // the players that ended, given back to animationPlayerPool after the update
-    FreeListPool walkerHandlePool; // the 0x40-byte StateWalker handles (CreateStateWalker)
-    ObjectList walkerHandles; // the handles in use (CreateStateWalker adds each)
-    FreeListPool soundRecordPool; // the free sound records (StopWorldSoundRecords)
-    ObjectList soundRecords; // the sound records (StopWorldSoundRecords walks them)
-    FreeListPool soundLevelEntryPool; // the sound level entries (RemoveSoundLevelEntry gives one back)
-    ObjectList soundLevelEntries; // the sound level entries in use (ClearSoundLevels walks them)
-    FreeListPool delayedMessagePool; // the 0x70-byte delayed messages SendMessageAfterDelay queues in delayedMessages
-    ObjectList delayedMessages; // the queued delayed messages (linked at DelayedMessage::link)
-    ObjectList lights; // the lights (Light, linked by Light::next; AddLightToWorldList), which UploadLightVolumes sorts each frame
-    FreeListPool rangeRecordPool; // the 0x2E0-byte records of PlacedObject::rangeRecord
-    ObjectList rangeRecords; // the PlacedObject::rangeRecord records in use
-    FreeListPool touchNodePool; // the 8-byte touch nodes (AllocateTouchNode, FreeTouchNodes)
-    FreeListPool clockNodePool; // the nodes of the two lists below (UpdateEffectSpawner's AddObjectNodeToWorld)
+    // The objects.
+    s32 colliderCount;
+    s32 bodyCount;          // the bodies: the colliders without a parent
+    ObjectList bodies;      // linked at Collider::bodyLink
+    ObjectList rootObjects; // the objects without a parent
+    ObjectList rootPlacedObjects; // the placed objects without a parent
+    ObjectList activeRoots; // those of them that are awake (their group is active) and run on game time
+    ObjectList updatedObjects; // the awake colliders: the contact passes, updateBody and the post-update
+    ObjectList steppedRootObjects; // the root placed objects that run on the frame step clock, while paused too
+                            // (PlacedObject::frameStepClock)
+    ObjectList hashLists[WORLD_HASH_LIST_COUNT]; // the objects by the hash of their id (GetHashedSlot)
+    BaseObject* objectsByClass[CLASS_DESCRIPTOR_COUNT]; // the objects of each class, newest first
+
+    // Contacts (world_contacts.cpp).
+    SweepAxis* sweepAxes;   // the three axes the bodies' boxes are sorted along
+    u8* contactPairFlags;   // ContactPairFlag bits for each pair of contact tables
+    BodyContactTable* contactTables; // one for each body
+    BodyContactTable* freeContactTables;
+    BodyContactTable* usedContactTables;
+    s32 sweepAxesSorted;
+    FreeListPool contactRowPool; // ContactRow
+    FreeListPool contactPool; // BodyContact
+
+    // The pools and lists of the level's other records.
+    FreeListPool attachRecordPool; // ColliderAttachment
+    FreeListPool queuedCallPool; // QueuedCall, and ObjectCallback
+    FreeListPool attachmentPool; // Attachment and its kinds
+    FreeListPool effectPool; // Effect
+    EffectOwner* freeEffectOwners;
+    EffectOwner* sharedEffectOwner; // owns the effects that ask for no owner of their own
+    FreeListPool particleChunkPool; // ParticleChunk
+    FreeListPool particleSecondEndPool; // the second ends of a curved particle system's chunk
+    FreeListPool animationPlayerPool; // AnimationPlayer
+    ObjectList animationPlayers; // the players that run on game time
+    ObjectList listedAnimationPlayers; // the players of objects on the frame step clock
+    ObjectList endedAnimationPlayers; // the players that ended this frame, given back after the update
+    FreeListPool stateWalkerPool; // StateWalker
+    ObjectList stateWalkers;
+    FreeListPool soundRecordPool; // PlayingSound
+    ObjectList soundRecords;
+    FreeListPool soundLevelEntryPool; // SoundLevelEntry
+    ObjectList soundLevelEntries;
+    FreeListPool delayedMessagePool; // DelayedMessage
+    ObjectList delayedMessages;
+    ObjectList lights;      // UploadLightVolumes sorts them each frame
+    FreeListPool rangeRecordPool; // RangeRecord
+    ObjectList rangeRecords;
+    FreeListPool touchNodePool; // TouchedObjectLink
+    FreeListPool clockNodePool; // WorldObjectNode
     ObjectList worldClockNodes; // the nodes of objects on the world clock
     ObjectList stepClockNodes; // the nodes of objects on the frame step clock
-    ObjectList objectGroups; // ObjectGroup's objects
-    ObjectList bees; // the bees (Bee) in mode 0 (linked at Bee::beeLink); only appended to and removed from, never read
-    ObjectList pickupList;  // the pickups (include/pickup.h)
-    ObjectList rats; // Rat's objects (linked at Rat::ratLink)
-    ObjectList ratHoles; // RatHole's objects (RegisterRatHole, UnregisterRatHole)
-    ObjectList darts; // Dart's objects (linked at Dart::ownWords)
-    ObjectList spirePoints; // SpirePoint's objects
-    ObjectList rails;       // the rails (Rail)
-    ObjectList perchCurves; // PerchCurve's objects, the curves bees land on (FindBeeLandingPoint)
-    ObjectList lasers; // Laser's objects (linked at Laser::listNext)
-    ObjectList activeParticleSystems; // the particle systems in use (ParticleSystem), from their register method (RegisterParticleSystem)
-    ObjectList freeParticleSystems; // the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
-    ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink
-    ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at ScreenFlash::link
-    Vault* vault;           // the level's vault while it is not opened (StartVault)
-    BaseObject* keyedObjects[SLOT_KEY_COUNT]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
-                                   //         [11] is Searchlight's default for its zapBeamObject (StartSearchlight),
-                                   //         [30] is told (its message receiver) when a 0x55-family object ends
-    union {
-        struct {
-            u8 fillRed;
-            u8 fillGreen;
-            u8 fillBlue;
-            u8 fillAlpha;   // 0x80 at load (LoadWorld)
-        };
-        Rgba fillColor;    // the color the screen is filled with at load
-    };
-    f32 lightingParamB;
-    f32 lightingParamA;
-    s32 soundBank;          // the level's sound bank (-1 for none), loaded by LoadWorld; StartSoundEffect drops sounds of other banks but 0
-    KeyRecord* levelMusic;  // the level music, its bank's disc location (LoadLevelMusic, StartLevelMusic)
-    s32 musicOn;            // a level property (1 by default); 0 has LoadWorld silence the level music (SilenceLevelMusic), but ResetVolumeChannelFactors at the end of RunPendingWorldLoad gives it back
-    f32 musicVolume;        // a level property (1.0 by default): the music's factor (VOLUME_ROW_LEVEL_MUSIC) after a world load
-    s32 soundCount;         // the number of soundEntries (AddWorldSoundEntry)
-    WorldSoundEntry soundEntries[WORLD_SOUND_ENTRY_MAX]; // the level's sounds, started by StartWorldSoundEntries
-    VisibilityAreaTree* visibilityAreaTree; // the level's visibility area tree (InitVisibilityAreaTree); the areas QueryVisibilityAreaMask and LookupVisibilityTreeLeaf look up
-    QueuedCall* queuedCallHead; // the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
-    QueuedCall* queuedCallTail; // its last
-    s32 regroupCount;       // objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
-    PlacedObject** regroupObjects; // 0x1000 bytes, the queue QueueObjectForRegroup appends to
-    Vec4 gravity;           // (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each collider's at set-up (InitCollider), which the player replaces (InitPlayer), CLASS_STRAIGHT_SHOT zeroes and the level's gravity property can override; and some effects' acceleration
-    s32 scriptEntryCount;   // the number of scriptEntries (LoadScriptEntryTable)
-    WorldScriptEntry* scriptEntries; // 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
-    s32 scheduledCallsKey;  // the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
+
+    // The objects of some classes.
+    ObjectList objectGroups;
+    ObjectList bees;        // the bees in mode 0; unused
+    ObjectList pickups;
+    ObjectList rats;
+    ObjectList ratHoles;
+    ObjectList darts;
+    ObjectList spirePoints;
+    ObjectList rails;
+    ObjectList perchCurves; // the curves bees land on (FindBeeLandingPoint)
+    ObjectList lasers;
+    ObjectList activeParticleSystems;
+    ObjectList freeParticleSystems;
+    ObjectList chickenHuntAgents;
+    ObjectList runningScreenFlashes;
+
+    Vault* vault;           // the level's vault while it is not opened
+    BaseObject* keyedObjects[SLOT_KEY_COUNT]; // the objects the level stores by key (WorldKeyedSlot)
+
+    // The level's look and sound.
+    Rgba fillColor;         // the color the screen is cleared to
+    f32 ambientDarkLevel;   // the light every surface gets in its dark tone (LightTone), 0 to 1; read as 0 to 255
+    f32 ambientMidLevel;    // and in its middle tone
+    s32 soundBank;          // the level's sound bank, -1 for none; sounds of other banks but 0 are not played
+    KeyRecord* levelMusic;
+    s32 musicOn;            // 0 silences the level music while the level loads
+    f32 musicVolume;        // the music's volume factor
+    s32 soundCount;
+    WorldSoundEntry soundEntries[WORLD_SOUND_ENTRY_MAX];
+    VisibilityAreaTree* visibilityAreaTree;
+
+    QueuedCall* queuedCallHead; // the calls RunQueuedCalls runs next (AppendQueuedCall)
+    QueuedCall* queuedCallTail;
+    s32 regroupCount;
+    PlacedObject** regroupObjects; // the objects RegroupQueuedObjects will sort into groups again
+    Vec4 gravity;           // each collider's at set-up, and some effects' acceleration
+
+    // The level's script (object_properties.cpp).
+    s32 scriptEntryCount;
+    WorldScriptEntry* scriptEntries;
+    s32 scheduledCallsKey;  // the key of the scope's list of delayed calls, one past the level's names
+
     s32 cloneBatchCount;
-    CloneBatch cloneBatches[WORLD_CLONE_BATCH_CAPACITY]; // the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
+    CloneBatch cloneBatches[WORLD_CLONE_BATCH_CAPACITY];
     u8 reservedAfterCloneBatches[960];
-    s32 clueBottleCount;    // the level's clue bottles (InitClueBottle numbers them)
-    s32 signalRepeaterCount; // numbers SignalRepeater's objects (InitSignalRepeater)
-    f32 deadlineTime;       // the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up
-    f32 timerDuration;      // the Master Thief Sprint's time in seconds (SetSprintCaptionState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitSprintCaption)
-    KeyRecord* commentaryRecord; // the level's commentary stream (LoadWorld's optional key record, else its LevelEntry's: InitSprintCaption); StartLockedStreamVoice plays it
-    const char* creditsText; // the credits text (LoadWorld's stream string, else its LevelEntry's: InitSprintCaption) the sprint caption shows with the commentary
-    f32 soundLevel;         // a script property: SetWorldSoundLevel sends it to the IOP as it is (no +20), overriding the stepping (g_previousSoundLevel = -100)
-    s32 padSelectHolds;     // how many holds of the pad select flag
-    s32 letterboxHolds;     // how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
-    PlacedObject* activeFollower; // the object whose screen elements are shown (SetWorldActiveFollower: the bosses, the minigame managers, the swamp skiff, the path followers); NotifyWorldActiveFollower calls its showScreenElements each frame
-    IopChannelSetting channel2[IOP_CHANNEL2_STACK_MAX]; // the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
+    s32 clueBottleCount;
+    s32 signalRepeaterCount;
+
+    // The Master Thief Sprint.
+    f32 hourglassVanishTime; // the game time after which an hourglass at rest vanishes; 15 at set-up
+    f32 sprintDuration;     // the sprint's time in seconds; 180 at set-up
+    KeyRecord* commentaryRecord; // the developer commentary the sprint unlocks
+    const char* creditsText; // the credits shown with it
+
+    f32 soundLevel;         // the sound level a script sets in place of the stepped one (SetWorldSoundLevel)
+    s32 padSelectHolds;     // the holds on PAD_SELECT_SCENE (AcquirePadSelectFlag)
+    s32 letterboxHolds;     // the holds that keep the letterbox bars shown (ShowLetterbox)
+    PlacedObject* hudOwner; // the boss, minigame manager or vehicle whose screen elements are shown (UpdateWorldHud)
+    IopChannelSetting channel2[IOP_CHANNEL2_STACK_MAX]; // the stack of IOP channel 2 settings
     s32 channel2Count;
-    f32 value;              // the value that approaches valueTarget
-    f32 valueTarget;
-    s32 coinsEnabled;       // set while guards and breakables drop coins (DropRewardPickups) and the coin counter shows; a level property, 1 at set-up
-    s32 beatBossLoaded;     // 1 after InitMzRubyBoss, the beat-keeping MzRubyBoss's set-up
-    s32 allowedVaultRewards; // the VaultReward bits usable in this world (GetUsableVaultRewards masks GameProgress::vaultRewards with it): all at set-up (0xF03FFFFF), a level's script takes some out (DisallowScriptVaultRewardBit)
+    f32 brightness;         // multiplies the color of everything but the model parts at full brightness
+    f32 brightnessTarget;   // eased to (UpdateWorldBrightness)
+    s32 coinsEnabled;       // guards and breakables drop coins and the coin counter shows
+    s32 beatBossLoaded;     // the level has Mz. Ruby, whose fight keeps the beat of the music
+    s32 allowedVaultRewards; // the VaultReward bits usable in the level (GetUsableVaultRewards)
 };
 
 typedef char check_World[sizeof(World) == 0x2360 ? 1 : -1];

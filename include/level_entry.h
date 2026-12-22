@@ -12,7 +12,7 @@
 
 struct LevelEntry {
     s32 levelId;            // FindLevelEntry's key, (episode << 8) | level
-    f32 timerDuration;      // the sprint's time, seconds (World::timerDuration; 0 keeps the world's)
+    f32 sprintDuration;      // the sprint's time, seconds (World::sprintDuration; 0 keeps the world's)
 #ifdef VERSION_EU
     // PAL has no record: entries are 12 bytes (FindLevelEntry).
     const char* credits;

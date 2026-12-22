@@ -171,7 +171,7 @@
 // The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
 typedef void (*PathLoad)(PathCurve* self, BufferedStream* stream);
 typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
-typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest);
+typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest);
 typedef void (*PathTransform)(PathCurve* self, Mat4A* from, Mat4A* to);
 typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
 typedef void (*PathFill)(PathCurve* self);
@@ -399,7 +399,7 @@ extern const PlacedObjectDescriptor g_lightClass = {
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     SendObjectNotification, (ObjectFn)PostLoadPlacedObject,
     (ObjectFn)StartPlacedObject, (ObjectUpdateFn)UpdatePlacedObject,
-    (ObjectFn)RecomputePlacedObjectFrame, (ObjectFn)RefreshLight,
+    (ObjectFn)RecomputePlacedObjectFrame, (ObjectFn)ComputeLightWorldFrame,
     (ObjectFlagFn)SetPlacedObjectFrozen, (ObjectPairFn)ReparentPlacedObject,
     (ObjectPairFn)ReframePlacedObject, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, MovePlacedObject,
@@ -1831,9 +1831,9 @@ extern const ColliderDescriptor g_explosiveClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
-extern const BaseObjectDescriptor g_entryQueueClass = {
-    { &g_objectClass.head, CLASS_ENTRY_QUEUE }, 0, sizeof(EntryQueue),
-    (ObjectFn)InitEntryQueue, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
+extern const BaseObjectDescriptor g_playerCommandQueueClass = {
+    { &g_objectClass.head, CLASS_PLAYER_COMMAND_QUEUE }, 0, sizeof(PlayerCommandQueue),
+    (ObjectFn)InitPlayerCommandQueue, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
     CloneObject, CopyObjectData, LoadObjectProperties, NULL,
     NULL, NULL, SendObjectNotification, NULL,
@@ -2214,7 +2214,7 @@ extern const PlacedObjectDescriptor g_skyDomeClass = {
     (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyPlacedObject, (ObjectLoadFn)LoadPlacedObject, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     SendObjectNotification, (ObjectFn)PostLoadPlacedObject,
-    (ObjectFn)StartSkyDome, (ObjectUpdateFn)MoveObjectToCamera,
+    (ObjectFn)StartSkyDome, (ObjectUpdateFn)UpdateSkyDome,
     (ObjectFn)RecomputePlacedObjectFrame, (ObjectFn)ComputePlacedObjectWorldFrame,
     (ObjectFlagFn)SetPlacedObjectFrozen, (ObjectPairFn)ReparentPlacedObject,
     (ObjectPairFn)ReframePlacedObject, AddObjectListener,
@@ -2953,7 +2953,7 @@ extern const BaseObjectDescriptor g_objectPoolClass = {
     CloneObject, (ObjectPairFn)CopyObjectPool, LoadObjectProperties, NULL,
     NULL, NULL, SendObjectNotification, NULL,
     (ObjectFn)StartObjectPool, NULL, NULL, NULL,
-    (ObjectFlagFn)ClearObjectPoolChoiceIfFlag, ReparentObject, NULL, AddObjectListener,
+    (ObjectFlagFn)SetObjectPoolFrozen, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
 extern const CursorAnimatorMethods g_cursorAnimatorMethods = {

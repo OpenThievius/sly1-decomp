@@ -75,8 +75,8 @@ func_001037A0	IsScriptSprintBeaten	builtin: one argument to IsSprintBeaten, retu
 func_00103850	IsScriptKeyUnlocked	builtin: one argument to IsKeyUnlocked, returned as a script bool
 func_00103900	IsScriptVaultUnlocked	builtin: one argument to IsVaultUnlocked, returned as a script bool
 func_001039B0	IsScriptSprintUnlocked	builtin: one argument to IsSprintUnlocked, returned as a script bool
-func_00103A60	SetScriptEntrySlotValue	builtin: three arguments forwarded to SetEntrySlotValue, empty result
-func_00103B40	GetScriptEntrySlotValue	builtin: two arguments to GetEntrySlotValue, result returned as a script int
+func_00103A60	SetScriptLevelSavedValue	builtin: three arguments forwarded to SetLevelSavedValue, empty result
+func_00103B40	GetScriptLevelSavedValue	builtin: two arguments to GetLevelSavedValue, result returned as a script int
 func_00103C10	IsScriptEpisodeVisited	builtin: one argument to IsEpisodeVisited, returned as a script bool
 func_00103CC0	IsScriptBossBeaten	builtin: one argument to IsBossBeaten, returned as a script bool
 func_00103D70	RecomputeScriptSaveCompletion	builtin: no arguments, the result of RecomputeSaveCompletion returned as a script int
@@ -164,22 +164,22 @@ func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, th
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of IsPointInsideObjectFaces on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
 func_00107898	AddScriptMurrayObject	builtin: one argument, the result of AddMurrayObject returned as a script bool
 func_00107948	SetScriptRoboFalconPath	builtin: a path curve object and a duration in seconds forwarded to BuildPathSpeedProfile, which stores the path at RoboFalcon::path and the duration at travelDuration and builds the class 0x24 object's travel-time table over the path's nodes, empty result
-func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls ResetEntryQueue
-func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to BindEntryQueueToObject
-func_00107B60	UnbindScriptEntryQueue	builtin wrapper: no arguments, calls UnbindEntryQueue
-func_00107C00	AddScriptQueueFindObjectEntry	builtin: one argument forwarded to AddQueueFindObjectEntry, empty result
-func_00107CB0	AddScriptQueuePlacePlayerEntry	builtin: one argument forwarded to AddQueuePlacePlayerEntry, empty result
-func_00107D60	AddScriptQueueLookAtNodeEntry	builtin: one argument forwarded to AddQueueLookAtNodeEntry, empty result
-func_00107E10	AddScriptQueueScriptEventEntry	builtin: one argument forwarded to AddQueueScriptEventEntry, empty result
-func_00107EC0	AddScriptQueueForceCameraZoneEntry	builtin: one argument forwarded to AddQueueForceCameraZoneEntry, empty result
-func_00107F70	AddScriptQueueWaitEntry	builtin: two arguments forwarded to AddQueueWaitEntry, empty result
-func_00108038	AddScriptQueueJumpEntry	builtin: four arguments forwarded to AddQueueJumpEntry, empty result
-func_00108128	AddScriptQueueWalkToNodeEntry	builtin: three arguments forwarded to AddQueueWalkToNodeEntry, empty result
-func_00108208	AddScriptQueueFollowAimCurveEntry	builtin: three arguments forwarded to AddQueueFollowAimCurveEntry, empty result
-func_001082E8	AddScriptQueueMoveEntry	builtin: three arguments forwarded to AddQueueMoveEntry, empty result
-func_001083C8	AddScriptQueuePlayAnimationEntry	builtin: two arguments forwarded to AddQueuePlayAnimationEntry, empty result
-func_00108498	AddScriptQueueClockScaleEntry	builtin: one argument forwarded to AddQueueClockScaleEntry, empty result
-func_00108548	AddScriptQueueWaitLeapEndEntry	builtin: no arguments, calls AddQueueWaitLeapEndEntry on the object, empty result
+func_00107A10	ResetScriptPlayerCommandQueue	builtin wrapper: no arguments, calls ResetPlayerCommandQueue
+func_00107AB0	BindScriptPlayerCommandQueue	builtin wrapper: one value (kind 0x2000, an object) to BindPlayerCommandQueue
+func_00107B60	UnbindScriptPlayerCommandQueue	builtin wrapper: no arguments, calls UnbindPlayerCommandQueue
+func_00107C00	AddScriptFindObjectCommand	builtin: one argument forwarded to AddFindObjectCommand, empty result
+func_00107CB0	AddScriptPlaceCommand	builtin: one argument forwarded to AddPlaceCommand, empty result
+func_00107D60	AddScriptLookAtNodeCommand	builtin: one argument forwarded to AddLookAtNodeCommand, empty result
+func_00107E10	AddScriptScriptEventCommand	builtin: one argument forwarded to AddScriptEventCommand, empty result
+func_00107EC0	AddScriptForceCameraZoneCommand	builtin: one argument forwarded to AddForceCameraZoneCommand, empty result
+func_00107F70	AddScriptWaitCommand	builtin: two arguments forwarded to AddWaitCommand, empty result
+func_00108038	AddScriptJumpCommand	builtin: four arguments forwarded to AddJumpCommand, empty result
+func_00108128	AddScriptWalkToNodeCommand	builtin: three arguments forwarded to AddWalkToNodeCommand, empty result
+func_00108208	AddScriptFollowClimbCurveCommand	builtin: three arguments forwarded to AddFollowClimbCurveCommand, empty result
+func_001082E8	AddScriptMoveCommand	builtin: three arguments forwarded to AddMoveCommand, empty result
+func_001083C8	AddScriptPlayAnimationCommand	builtin: two arguments forwarded to AddPlayAnimationCommand, empty result
+func_00108498	AddScriptClockScaleCommand	builtin: one argument forwarded to AddClockScaleCommand, empty result
+func_00108548	AddScriptWaitLeapEndCommand	builtin: no arguments, calls AddWaitLeapEndCommand on the object, empty result
 func_001085E8	StartScriptScreenFlash	builtin wrapper: no arguments, calls StartScreenFlash
 func_00108688	PlayScriptClockwerkBossHitAnimation	builtin: no arguments, calls PlayClockwerkBossHitAnimation on the object, empty result
 func_00108728	SetScriptClockwerkBossHitAnimation	builtin: one argument forwarded to SetClockwerkBossHitAnimation, empty result

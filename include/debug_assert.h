@@ -2,8 +2,7 @@
 #ifndef DEBUG_ASSERT_H
 #define DEBUG_ASSERT_H
 
-// The assertion macro of a debug build, as the release build compiles it: nothing, in the form a
-// statement macro takes.
+// Checks a condition in a debug build; in this one it compiles to nothing.
 #define ASSERT(cond) do { } while (0)
 
 #endif

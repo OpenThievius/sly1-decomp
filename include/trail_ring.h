@@ -5,7 +5,7 @@
 #define TRAIL_RING_H
 
 #include "placed_object.h"
-#include "time_polynomial.h"
+#include "quadratic_curve.h"
 
 struct AnimRecord;
 
@@ -20,7 +20,7 @@ struct TrailPoint { f32 time; f32 alpha; Vec4 firstEdge; Vec4 secondEdge; };
 // read), the oldest live one (oldest), the next free (next; ResetTrailRing empties it), and the
 // curves of a new point's alpha over the trail's speed and of a point's alpha over its age.
 // StartPlayer copies each curve as 16 bytes (sq): the polynomial and the 4 bytes after it, so
-// each is a TimePolynomial together with the whole vector it is set as.
+// each is a QuadraticCurve together with the whole vector it is set as.
 struct TrailRing {
     PlacedObject* target;   // the object the trail follows (the player's cane)
     AnimRecord* batchMode;  // the batch mode SetVertexBatchMode takes (the player's is FindAnimRecord(0x15A))
@@ -31,11 +31,11 @@ struct TrailRing {
     s32 edgeCount;          // the edges in use (1 or 2)
     Vec4 edgeOffsets[2];   // the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
     union {
-        TimePolynomial speedAlpha; // a new point's alpha over the trail's speed (AddTrailPoint)
+        QuadraticCurve speedAlpha; // a new point's alpha over the trail's speed (AddTrailPoint)
         Vec4 speedAlphaCurve;      // the same as StartPlayer sets it (g_caneTrailSpeedAlphaCurve)
     };
     union {
-        TimePolynomial ageAlpha;   // a point's alpha over its age (DrawTrailRibbon)
+        QuadraticCurve ageAlpha;   // a point's alpha over its age (DrawTrailRibbon)
         Vec4 ageAlphaCurve;        // the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
     };
     TrailPoint elems[TRAIL_RING_SIZE];

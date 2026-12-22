@@ -114,7 +114,7 @@ enum ModelPartReadFlag {
 enum ModelPartFlag {
     MODEL_PART_RANGE_BLENDED = 0x1,     // range records linking a blended record (ANIM_RECORD_BLENDED)
     MODEL_PART_RANGE_BRIGHTENED = 0x2,  // range records linking a brightening record (ANIM_RECORD_BRIGHTENED)
-    MODEL_PART_UNIT_WORLD_VALUE = 0x4,  // the header's last word is 1.0, not the world's value
+    MODEL_PART_FULL_BRIGHT = 0x4,  // the header's last word is 1.0, not the world's value
 };
 
 struct ModelPart {
@@ -186,7 +186,7 @@ struct ModelPartState {
     s32 lightFrame;         // the frame the part's lights were last collected by DrawModelPart:
                             // it collects them again when this is below g_lightingChangeFrame; -1
                             // (ClearObjectRecordValues) forces that
-    s32 strongestLight;     // the highest LightShape among the lights DrawModelPart collected then
+    s32 brightestTone;     // the highest LightTone among the lights DrawModelPart collected then
     f32 fade;               // the part's own fade, 1 when read in; eased to 1, or 0.5 until
                             // `until`, and the part's outer fade is scaled by it
     f32 until;

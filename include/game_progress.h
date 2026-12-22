@@ -143,7 +143,7 @@ struct LevelRecord {
     s32 playedFlags[PLAYED_FLAG_COUNT]; // the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
                             // which step sequences read and set); the first is the chest hunt
                             // manager's intro: nonzero, SetChestHuntState does not look it up again
-    EntrySlot entrySlots[LEVEL_ENTRY_SLOT_COUNT]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
+    EntrySlot entrySlots[LEVEL_ENTRY_SLOT_COUNT]; // the values scripts store by key (SetLevelSavedValue, GetLevelSavedValue)
     s32 clueBottlesFound;   // the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[LEVEL_CLUE_BOTTLE_CAPACITY / 8]; // one bit per clue bottle, by its number
     s32 progressMarkCount;  // the bits set in progressMarks (LowerAssistForProgress, RecordRaceProgress;

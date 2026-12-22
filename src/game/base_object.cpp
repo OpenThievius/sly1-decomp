@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The methods of BaseObject, the root of every object class (include/base_object.h), with its
-// callbacks, properties and script events, then the light and its fitting helpers.
+// The methods of BaseObject, the root of every object class, with its callbacks, properties and script
+// events; then the lights.
 #include "common.h"
 #include "property_descriptor.h"
 #include "class_id.h"
@@ -47,16 +47,14 @@
 #include "libm.h"
 #include "object_finder.h"
 
-// The light's constants (RefreshLightShape; its kinds and shapes: light.h).
-#define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero
+#define LIGHT_EPSILON 0.0001f           // below this an angle, a level or a length counts as zero
 #define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
-#define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area (a directional light reaches all)
+#define LIGHT_SPOT_MAX_ANGLE 175.0f
+#define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
-// Where a light's packet (RefreshLightShape) puts its parameters in a batch's pass area (quadword
-// addresses relative to TOP): its color, the two quadwords of its falloff lines, then its mode's
-// data (a directional light's direction, a point light's reciprocal falloff and its position, a
-// spot light's two ramp quadwords, its direction and its view matrix).
+// Where a light's packet puts what its microprogram needs, in the vertex packet's area for the pass:
+// the color, the two quadwords of the tones' lines, then what its kind needs.
 #define LIGHT_VU_COLOR VERTEX_PACKET_PASS_ADDR
 #define LIGHT_VU_FALLOFF_LINES (VERTEX_PACKET_PASS_ADDR + 1)
 #define LIGHT_VU_MODE_DATA (VERTEX_PACKET_PASS_ADDR + 3)
@@ -64,23 +62,21 @@
 #define LIGHT_VU_SPOT_DIRECTION (LIGHT_VU_MODE_DATA + 2)
 #define LIGHT_VU_SPOT_VIEW (LIGHT_VU_MODE_DATA + 3)
 
-// BaseObject's init method (set-up): applies the class's property defaults (applyClassDefaults),
-// then puts the object in its parent's list (addToParent), which attaches it when the parent is in
-// the live tree.
+// Sets the object up: its class's property defaults, and its place in its parent's list.
 void InitObject(BaseObject* self)
 {
     self->desc->applyClassDefaults(self);
     self->desc->addToParent(self);
 }
 
-// Runs script event 0 (the start event) on the object.
+// Tells the object's script that it starts.
 void StartObject(BaseObject* self)
 {
     TriggerScriptEvent(self, SCRIPT_EVENT_START, 0, NULL);
 }
 
-// Appends the object to its parent's child list (the world's list when it has no parent) unless
-// it is already there, and calls the class's method 4 on it when it is attached.
+// Puts the object into its parent's list, or the world's when it has no parent; it attaches there when
+// the parent is attached.
 void AddObjectToParentList(BaseObject* self)
 {
     ObjectList* list;
@@ -98,20 +94,19 @@ void AddObjectToParentList(BaseObject* self)
     }
 }
 
-// Calls the class's method 6 and then sends notification 1.
+// The object entered the live tree.
 void AttachObject(BaseObject* self)
 {
     self->desc->registerInWorld(self);
     self->desc->sendNotification(self, OBJECT_NOTIFY_ATTACHED, self);
 }
 
-// Does nothing: the base class has nothing to register.
+// A plain object is in none of the world's lists.
 void RegisterObject(BaseObject* self)
 {
 }
 
-// Takes the object out of its parent's child list (the world's list when it has no parent); when
-// it is attached it also calls the class's method 5 on it.
+// Takes the object out of its parent's list, or the world's; it detaches when it was attached.
 void RemoveObjectFromParentList(BaseObject* self)
 {
     ObjectList* list;
@@ -130,11 +125,9 @@ void RemoveObjectFromParentList(BaseObject* self)
     }
 }
 
-// Has the object removed when its owner starts: puts its id on the start list of its owner, the
-// object itself when its class is a placed one (CLASS_FLAG_PLACED_OBJECT), else its parent; nothing
-// if there is none. StartPlacedObject finds each id of the list, starts that object (when it is
-// attached and not the owner) and takes it out of its parent's list, so the object is loaded and
-// started but begins out of the live tree, for a script or its owner to add later.
+// Has the object start and leave its parent's list when its owner starts (StartPlacedObject), so that a
+// script or its owner can put it back later. The owner is the object itself when it is a placed one,
+// else its parent.
 void QueueObjectRemovalAtStart(BaseObject* self)
 {
     PlacedObject* owner;
@@ -151,8 +144,7 @@ void QueueObjectRemovalAtStart(BaseObject* self)
     }
 }
 
-// The same, only when the level's assist level (LevelRecord::assistLevel, 0 to 1) lies in the
-// range: an object the level has only at some assist levels.
+// The same when the level's assist level is in the range: an object only some assist levels have.
 void QueueObjectRemovalIfAssistInRange(BaseObject* self, ValueRange* levelRange)
 {
     if (IsInsideRange(levelRange, g_currentLevel->assistLevel)) {
@@ -160,25 +152,20 @@ void QueueObjectRemovalIfAssistInRange(BaseObject* self, ValueRange* levelRange)
     }
 }
 
-// Calls the class's method 7 and then sends notification 2.
+// The object left the live tree.
 void DetachObject(BaseObject* self)
 {
     self->desc->unregisterFromWorld(self);
     self->desc->sendNotification(self, OBJECT_NOTIFY_DETACHED, self);
 }
 
-// Does nothing: the base class has nothing to unregister.
+// A plain object is in none of the world's lists.
 void UnregisterObject(BaseObject* self)
 {
 }
 
-// Takes an object into its caller's keeping: when it is attached, runs its postLoad (if any) and
-// start now, since the world's passes over the live tree will no longer reach it, then takes it out
-// of its parent's list (removeFromParent, which detaches it). The objects a keeper holds are taken
-// so, among them CLASS_EXPLOSIVE's debris, the bee's, rat's and signal repeater's objects, an
-// collectible's, a masked collider's, an agent's clips, the world's keyed slots (ReadSlotObjects)
-// and the objects ResolveObjectLinks finds; a keeper puts one back into the tree (addToParent, or
-// reparent for a new parent) when it uses it.
+// Takes an object into its caller's keeping, out of its parent's list. It runs the object's postLoad and
+// start first, which the world would otherwise no longer do.
 void StartAndDetachObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
@@ -191,8 +178,7 @@ void StartAndDetachObject(BaseObject* self)
     }
 }
 
-// Whether node is target or has it among its parents; a null node never is, and a null target is
-// true for any non-null node.
+// Whether node is target or below it. With no target every object is.
 s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
 {
     if (!node) {
@@ -207,7 +193,7 @@ s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
     return target == NULL;
 }
 
-// Moves the object under parent: calls method 3 before and method 2 after the change.
+// Moves the object to another parent.
 void ReparentObject(BaseObject* self, BaseObject* parent)
 {
     self->desc->removeFromParent(self);
@@ -215,8 +201,7 @@ void ReparentObject(BaseObject* self, BaseObject* parent)
     self->desc->addToParent(self);
 }
 
-// Whether the object and every parent above it is in its parent's list (the world's list at the
-// top), i.e. it is part of the live tree.
+// Whether the object is in the live tree: it and each parent above it are in their parent's list.
 s32 IsObjectAttached(BaseObject* self)
 {
     BaseObject* node = self;
@@ -226,7 +211,6 @@ s32 IsObjectAttached(BaseObject* self)
         if (next) {
             list = &next->children;
         } else {
-            // The world's root list (World::rootObjects).
             list = node->world;
             list = &((World*)list)->rootObjects;
         }
@@ -238,14 +222,13 @@ s32 IsObjectAttached(BaseObject* self)
     return 1;
 }
 
-// Writes IsObjectAttached into *out (the script-facing form).
+// The object's attached property.
 void GetObjectAttached(BaseObject* self, s32* attached)
 {
     *attached = IsObjectAttached(self);
 }
 
-// Creates a new object of the same class and id under parent in world and has it copy this one's
-// data (method 8).
+// Creates a copy of the object, with the same id, under a parent.
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)
 {
     BaseObject* copy = CreateTypedRecord(self->desc->head.id, world, parent, self->id, -1);
@@ -253,30 +236,28 @@ BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* paren
     return copy;
 }
 
-// Has the object copy the data of src through its class's method 9.
+// A plain object has no children to copy.
 void CloneObject(BaseObject* self, BaseObject* src)
 {
     self->desc->copyFrom(self, src);
 }
 
-// Copies another object's data into this one: its custom properties and script scope are duplicated (and
-// registered with the script collector), the bytes after the base object header are copied, the id is
-// taken over (moving the object to the id's hash slot) and so is the alias.
+// Makes the object a copy of another: its custom properties, script scope, own fields, id and alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->customProperties) {
-        ScriptBindingList* keyedCopy = NewScriptBindingList();
-        CopyScriptBindingList(src->customProperties, keyedCopy);
-        self->customProperties = keyedCopy;
-        AddScriptRootList(&g_scriptCollector, keyedCopy);
+        ScriptBindingList* properties = NewScriptBindingList();
+        CopyScriptBindingList(src->customProperties, properties);
+        self->customProperties = properties;
+        AddScriptRootList(&g_scriptCollector, properties);
     }
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
     CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
-    ObjectList* slot = GetHashedSlot(world, self->id);
-    RemoveFromList(slot, self);
-    slot = GetHashedSlot(world, src->id);
-    AppendToList(slot, self);
+    ObjectList* hashList = GetHashedSlot(world, self->id);
+    RemoveFromList(hashList, self);
+    hashList = GetHashedSlot(world, src->id);
+    AppendToList(hashList, self);
     self->id = src->id;
     if (src->scriptScope) {
         ScriptCollector* collector = &g_scriptCollector;
@@ -289,23 +270,22 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     self->alias = src->alias;
 }
 
-// Adds a callback (function and context) at the head of the list, taking its node from the world.
-void AddCallbackNode(World* world, ObjectCallback** head, void* fn, void* ctx)
+// Adds a callback to a list, the first to be called.
+void AddCallbackNode(World* world, ObjectCallback** head, NotificationFn fn, void* ctx)
 {
     ObjectCallback* node = (ObjectCallback*)TakeCallRecord(world);
-    node->fn = (void (*)(void*, s32, void*))fn;
+    node->fn = fn;
     node->ctx = ctx;
     node->next = *head;
     *head = node;
 }
 
-// Removes the first callback of the list with this function and context, if any.
-void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx)
+// Takes a callback out of a list.
+void RemoveCallbackNode(World* world, ObjectCallback** link, NotificationFn fn, void* ctx)
 {
-    // Walk the links until one points at a matching node, then unlink and release that node.
     ObjectCallback* node;
     while ((node = *link)) {
-        if ((void*)node->fn == fn && node->ctx == ctx) {
+        if (node->fn == fn && node->ctx == ctx) {
             *link = node->next;
             node->next = NULL;
             ReleaseCallRecords(world, (QueuedCall*)node);
@@ -315,55 +295,53 @@ void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx
     }
 }
 
-// Registers a callback (function and context) on the object.
-void AddObjectCallback(BaseObject* self, void* fn, void* ctx)
+// Has a function called with the object's notifications.
+void AddObjectCallback(BaseObject* self, NotificationFn fn, void* ctx)
 {
     AddCallbackNode(self->world, &self->callbacks, fn, ctx);
 }
 
-// Removes a callback that AddObjectCallback registered.
-void RemoveObjectCallback(BaseObject* self, void* fn, void* ctx)
+// Undoes AddObjectCallback.
+void RemoveObjectCallback(BaseObject* self, NotificationFn fn, void* ctx)
 {
     RemoveCallbackNode(self->world, &self->callbacks, fn, ctx);
 }
 
-// Registers the object src as a listener: its notification method (0xD) is called with src as
-// context.
-void AddObjectListener(BaseObject* self, BaseObject* src)
+// Has another object told of this one's notifications.
+void AddObjectListener(BaseObject* self, BaseObject* listener)
 {
-    AddCallbackNode(self->world, &self->callbacks, (void*)src->desc->handleNotification, src);
+    AddCallbackNode(self->world, &self->callbacks, (NotificationFn)listener->desc->handleNotification, listener);
 }
 
-// Removes the listener AddObjectListener registered for src.
-void RemoveObjectListener(BaseObject* self, BaseObject* src)
+// Undoes AddObjectListener.
+void RemoveObjectListener(BaseObject* self, BaseObject* listener)
 {
-    RemoveCallbackNode(self->world, &self->callbacks, (void*)src->desc->handleNotification, src);
+    RemoveCallbackNode(self->world, &self->callbacks, (NotificationFn)listener->desc->handleNotification, listener);
 }
 
-// Sends a notification kind to the object: first its own handler (method 0xD), then every
-// callback registered on it with the kind and argument.
+// Tells the object something happened to it (ObjectNotification), then its callbacks and listeners.
 void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
 {
     if (self->desc->handleNotification) {
         self->desc->handleNotification(self, kind, payload);
     }
-    // Read the next link before the call: a callback may remove itself.
+    // A callback may remove itself.
     ObjectCallback* node = self->callbacks;
     while (node) {
         void* ctx = node->ctx;
-        void (*fn)(void*, s32, void*) = node->fn;
+        NotificationFn fn = node->fn;
         node = node->next;
         fn(ctx, kind, payload);
     }
 }
 
-// Reads the object's property records from the stream.
+// Loads the properties the level gives the object.
 void LoadObjectProperties(BaseObject* self, BufferedStream* stream)
 {
     ReadPropertyRecords(self, stream);
 }
 
-// Whether id is the object's id or its alias id; -1 never matches.
+// Whether the object answers to an id: its own, or its group's.
 s32 MatchesObjectId(BaseObject* self, s32 id)
 {
     if (id == OBJECT_ID_NONE) {
@@ -375,82 +353,74 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
     return 0;
 }
 
-// The id of the object's alias, or -1 if it has none.
+// The id of the object's group, or OBJECT_ID_NONE.
 s32 GetAliasId(BaseObject* self)
 {
-    ObjectAlias* link = self->alias;
-    if (link) {
-        return link->id;
+    ObjectAlias* alias = self->alias;
+    if (alias) {
+        return alias->id;
     }
-    return -1;
+    return OBJECT_ID_NONE;
 }
 
-// The alias id when the object has an alias, else its own id.
+// The id others find the object by: its group's, or else its own.
 s32 GetEffectiveObjectId(BaseObject* self)
 {
-    if (self->alias) return self->alias->id;
+    if (self->alias) {
+        return self->alias->id;
+    }
     return self->id;
 }
 
-// Writes the object's alias id (or -1) into *out.
+// The object's group property.
 void GetObjectAliasId(BaseObject* self, s32* aliasId)
 {
     *aliasId = GetAliasId(self);
 }
 
-// Runs the script handler stored under key in the object's script scope (nothing if there is
-// none): makes a new scope under the handler's own, defines the handler's self name as this
-// object and its parameters from list, and evaluates its body. Queued by TriggerScriptEvent.
-// The list arrives as QueuedCall's third word (thirdArg, a 32-bit word on the PS2, where RunQueuedCalls
-// passes it on unchanged): TriggerScriptEvent queues the call with the list's address in that word
-// (or 0), so the word is a pointer here. AppendQueuedCall takes its words as s32 because the other
-// queued calls (all but this one) pass plain integers.
-void RunScriptEventHandler(BaseObject* self, s32 key, ScriptCell* list)
+// Runs the object's script handler of an event, in a new scope under the one the handler was made in, with
+// the object and the event's arguments as its parameters. TriggerScriptEvent queues it.
+void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args)
 {
-    ScriptValue handler;
+    ScriptValue handlerValue;
     ScriptValue selfValue;
     ScriptValue result;
     SetScriptSweepStart(&g_scriptCollector);
-    if (LookupScriptVariable(self->scriptScope, key, 1, &handler) == 0) {
+    if (LookupScriptVariable(self->scriptScope, event, 1, &handlerValue) == 0) {
         return;
     }
-    // A fresh scope under the one the handler was made in, with the handler's self name bound to
-    // this object and each parameter to the next value of the list.
-    ScriptClosure* method = handler.closure;
+    ScriptClosure* handler = handlerValue.closure;
     ScriptScope* scope = NewScriptScope();
-    SetScriptScopeParent(scope, method->scope);
+    SetScriptScopeParent(scope, handler->scope);
     SetScriptValueObject(&selfValue, self);
-    result = DefineScriptVariable(scope, method->params->value.i, &selfValue);
-    if (list) {
-        ScriptCell* arg = list;
-        ScriptCell* param = method->params->next;
+    result = DefineScriptVariable(scope, handler->params->value.i, &selfValue);
+    if (args) {
+        ScriptCell* arg = args;
+        ScriptCell* param = handler->params->next;
         do {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
             param = param->next;
         } while (arg);
     }
-    result = EvalScriptBody(method->body, scope);
+    result = EvalScriptBody(handler->body, scope);
 }
 
-// Whether TriggerScriptEvent should drop an event. Only 1 and 4 to 7 can be dropped: the update
-// while eventTimer still runs; 4 to 7 when the object already has a handler of the same event
-// queued (for 6 and 7 the first such handler decides: dropped only when its other object is the
-// same); and 4 and 5 also when the opposite event is queued, which is then taken out of the
-// world's list and released with the new one. Every other event (0, 2, 3, 8 and up) is never
-// dropped. args points to the event's argument values (one pointer per argument).
-s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
+// Whether to drop an event. An update is dropped while the object's timer between updates runs; entering or
+// leaving the world's lists, and the start or end of a touch, when the same is already queued; and
+// entering cancels a queued leaving, or the other way around.
+s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     s32** argList = (s32**)args;
     s32 oppositeEvent = -1;
-    switch (key) {
-    // The update runs only once eventTimer has counted down past the update's time step.
+    switch (event) {
     case SCRIPT_EVENT_UPDATE: {
-        f32 timer = ((PlacedObject*)self)->eventTimer;
-        if (timer <= 0.0f) return 0;
-        f32 remaining = timer - *(f32*)argList[0];
-        ((PlacedObject*)self)->eventTimer = remaining;
-        return remaining > 0.0f;
+        PlacedObject* object = (PlacedObject*)self;
+        if (object->eventTimer <= 0.0f) {
+            return 0;
+        }
+        object->eventTimer -= *(f32*)argList[0];
+        return object->eventTimer > 0.0f;
     }
     case SCRIPT_EVENT_REGISTERED:
         oppositeEvent = SCRIPT_EVENT_UNREGISTERED;
@@ -466,23 +436,28 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
     default:
         return 0;
     }
-    // Look through the world's queued calls for this object's handlers.
+
     QueuedCall* prev = NULL;
     for (QueuedCall* call = self->world->queuedCallHead; call; call = call->next) {
-        if ((void*)call->fn == (void*)RunScriptEventHandler && (BaseObject*)call->arg == self) {
-            if (call->secondArg == key) {
-                // Only 4 to 7 get here, so the first test never holds
-                if (key >= SCRIPT_EVENT_AFTER_TOUCH) return 1;
-                else if (key >= SCRIPT_EVENT_TOUCH_START) { s32* value = argList[0]; return call->eventArgs->value.i == *value; }
-                else return 1;
-                // Not reached.
+        if (call->code == (void*)RunScriptEventHandler && call->arg == self) {
+            if (call->secondArg == event) {
+                if (event >= SCRIPT_EVENT_AFTER_TOUCH) {
+                    return 1;
+                } else if (event >= SCRIPT_EVENT_TOUCH_START) {
+                    // Only the same touch counts.
+                    s32* other = argList[0];
+                    return call->eventArgs->value.i == *other;
+                } else {
+                    return 1;
+                }
                 ASSERT(0);
             }
-            // The opposite event is still queued: the two cancel, so unlink it and release it.
             if (call->secondArg == oppositeEvent) {
                 if (prev) {
                     prev->next = call->next;
-                    if (!call->next) self->world->queuedCallTail = prev;
+                    if (!call->next) {
+                        self->world->queuedCallTail = prev;
+                    }
                 } else if (call->next) {
                     self->world->queuedCallHead = call->next;
                 } else {
@@ -500,15 +475,12 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
     return 0;
 }
 
-// Sends a script event to the object: when its scope has a handler under event (and
-// SuppressScriptEvent allows), converts the argCount values args points to (one pointer per value)
-// into a script list by the event's kinds (g_propertyRegistry.eventArgKinds, past the object itself) and queues RunScriptEventHandler
-// on the world, which runs it at its next RunQueuedCalls. Does nothing when there is no handler.
+// Raises an event for the object's script: when it has a handler, queues it with the event's arguments, one
+// pointer for each.
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     ScriptValue handler;
-    s32 list;
-
+    s32 argList;
     if (!self->scriptScope || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
@@ -517,15 +489,15 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
         if (argCount != 0) {
             handler = BuildScriptListFromValues(
                 argCount, &g_propertyRegistry.eventArgKinds[g_scriptEventArgKindOffsets[event] + 1], (void**)args);
-            list = (s32)handler.p;
+            argList = (s32)handler.p;
         } else {
-            list = 0;
+            argList = 0;
         }
-        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, list);
+        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, argList);
     }
 }
 
-// Sets the object's custom property key to a bool value.
+// Sets one of the object's custom properties to a boolean.
 void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
 {
     ScriptValue value;
@@ -533,7 +505,7 @@ void SetCustomObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to an int value.
+// Sets one of the object's custom properties to an integer.
 void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
@@ -541,7 +513,7 @@ void SetCustomObjectPropertyInt(BaseObject* self, s32 key, s32 n)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to a float value.
+// Sets one of the object's custom properties to a number.
 void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 {
     ScriptValue value;
@@ -549,7 +521,7 @@ void SetCustomObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
+// Sets one of the object's custom properties to a quadratic curve.
 void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
 {
     ScriptValue value;
@@ -559,8 +531,7 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to a pair value (a pooled copy of the 8 bytes at src),
-// dropping the old value.
+// Sets one of the object's custom properties to a pair of numbers.
 void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
@@ -570,7 +541,7 @@ void SetCustomObjectPropertyPair(BaseObject* self, s32 key, void* src)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to a word, stored as an int value.
+// Sets one of the object's custom properties to an integer, whatever the word stands for.
 void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;
@@ -578,7 +549,7 @@ void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the object's custom property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
+// Sets one of the object's custom properties to a vector.
 void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
 {
     ScriptValue value;
@@ -588,83 +559,79 @@ void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets the light's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,
-// 240, 180 and outer 60) and works out its tangents, then initializes the placed object.
+// Sets up a light: directional, 200 to 2000 far, 60 degrees wide.
 void InitLight(Light* self)
 {
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    self->mode = LIGHT_KIND_DIRECTIONAL;
+    self->kind = LIGHT_KIND_DIRECTIONAL;
     self->direction = g_unitZVector;
     self->upVector = g_unitYVector;
     self->range.fullAt = 200.0f;
     self->range.zeroAt = 2000.0f;
-    self->secondAngle = 240.0f;
-    self->firstAngle = 180.0f;
-    self->thirdAngle = 180.0f;
+    self->midAngle = 240.0f;
+    self->brightAngle = 180.0f;
+    self->darkAngle = 180.0f;
     self->outerAngle = 60.0f;
-    UpdateLightTangents(self);
+    UpdateLightConeTangents(self);
     InitPlacedObject(self);
 }
 
-// Recomputes the world frame, then the shape and bounds.
-void RefreshLight(Light* self)
+// A light's packet and the areas it reaches follow its world frame.
+void ComputeLightWorldFrame(Light* self)
 {
     ComputePlacedObjectWorldFrame(self);
-    RefreshLightShape(self);
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Takes the light off the world's list and notes the lighting change.
+// Takes the light off the world's list.
 void RemoveLightFromWorldList(Light* self)
 {
     RemoveFromList(&self->world->lights, self);
-    NoteLightLightingChange(self);
+    NoteStaticLightChange(self);
 }
 
-// Appends the light to the world's list and recomputes its frame (recomputeFrame).
+// Puts the light on the world's list.
 void AddLightToWorldList(Light* self)
 {
     AppendToList(&self->world->lights, self);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-    if (recomputeFrame) recomputeFrame(self);
+    if (recomputeFrame) {
+        recomputeFrame(self);
+    }
 }
 
-// Registers the placed object and adds the light to the world's list.
+// The light entered the live tree.
 void RegisterLight(Light* self)
 {
     RegisterPlacedObject(self);
     AddLightToWorldList(self);
 }
 
-// Unregisters the placed object and takes the light off the world's list.
+// The light left the live tree.
 void UnregisterLight(Light* self)
 {
     UnregisterPlacedObject(self);
     RemoveLightFromWorldList(self);
 }
 
-// Copies the placed object from other but keeps its own saved block (its link in the world's
-// list); when the light is attached and other differs in being dynamic, the light is taken off
-// the world's list around the copy (noting the lighting change while static) and put back.
+// Makes the light a copy of another. It keeps its own place in the world's list, and leaves the list for the
+// copy when it turns static or dynamic, so that what it lit is lit again.
 void CopyLight(Light* self, Light* other)
 {
-    s32 changed = 0;
-    if (IsObjectAttached(self)) {
-        changed = self->value != other->value;
-    }
+    s32 changed = IsObjectAttached(self) && self->dynamic != other->dynamic;
     if (changed) {
         RemoveLightFromWorldList(self);
     }
-    LightListLink keep = self->saved;
+    LightListLink keep = self->listLink;
     CopyPlacedObject(self, other);
-    self->saved = keep;
+    self->listLink = keep;
     if (changed) {
         AddLightToWorldList(self);
     }
 }
 
-// Fits y = intercept + slope * x through the points (x0, y0) and (x1, y1); when x0 and x1 are nearly equal it
-// gives a constant (slope = 0, intercept = y0).
+// The line y = intercept + slope * x through two points; level at y0 when the x's are the same.
 void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* slope)
 {
     if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON)) {
@@ -677,8 +644,7 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
     }
 }
 
-// Fits y = *offset + *scale / x through the two points (x0, y0) and (x1, y1); when the points
-// coincide or an x is nearly 0 it gives a constant (scale 0, offset = y0).
+// The curve y = offset + scale / x through two points; level at y0 when there is none.
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
 {
     if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON) || fabsf(x0) < LIGHT_EPSILON || fabsf(x1) < LIGHT_EPSILON) {
@@ -691,16 +657,14 @@ void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1,
     *offset = y0 - fitScale / x0;
 }
 
-// Fits the line through (fullAt, 1) and (zeroAt, 0): a ramp that is 1 at the first point and 0 at the
-// second.
+// The line of a falloff: 1 at fullAt, 0 at zeroAt.
 void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope)
 {
     FitLineThroughPoints(self->fullAt, 1.0f, self->zeroAt, 0.0f, intercept, slope);
 }
 
-// Fits a light's falloff line by angle through two samples: each angle (in degrees) is halved,
-// turned into radians and then into cos + cos^3, each level is scaled from 0..255 to 0..1, and the
-// two points go to FitLineThroughPoints.
+// The line of a tone between two angles in degrees, each with its level from 0 to 255: over cos + cos^3 of
+// half the angle, which the lighting microprograms compute.
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope)
 {
     f32 sample0 = Cosine(angle0 * HALF_RADIANS_PER_DEGREE);
@@ -710,29 +674,28 @@ void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, 
     FitLineThroughPoints(sample0, level0 * LEVEL_255_TO_UNIT, sample1, level1 * LEVEL_255_TO_UNIT, intercept, slope);
 }
 
-// Records the current frame as the last lighting change when the light is static.
-void NoteLightLightingChange(Light* self)
+// Has what a static light reaches collect its lights again.
+void NoteStaticLightChange(Light* self)
 {
-    if (self->value == 0) {
+    if (self->dynamic == 0) {
         g_lightingChangeFrame = g_frameCount;
     }
 }
 
-// Rebuilds the light's vertex-unit packet after a change: picks its shape (0, 1 or 2 by
-// which angles and levels are non-zero), writes its color, the lines fitted through its angle
-// and level samples, the mode's direction or range data and starts the mode's VU program.
-void RefreshLightShape(Light* self)
+// Rebuilds the packet that lights a batch, and the spot's volume, after any change.
+void RebuildLightPacket(Light* self)
 {
     VifWriter writer;
-    NoteLightLightingChange(self);
-    if (self->firstAngle > LIGHT_EPSILON && self->hsv.z > LIGHT_EPSILON) {
-        self->shape = LIGHT_SHAPE_FIRST;
-    } else if (self->secondAngle > LIGHT_EPSILON && self->secondLevel > LIGHT_EPSILON) {
-        self->shape = LIGHT_SHAPE_SECOND;
+    NoteStaticLightChange(self);
+    if (self->brightAngle > LIGHT_EPSILON && self->hsv.z > LIGHT_EPSILON) {
+        self->brightestTone = LIGHT_TONE_BRIGHT;
+    } else if (self->midAngle > LIGHT_EPSILON && self->midLevel > LIGHT_EPSILON) {
+        self->brightestTone = LIGHT_TONE_MID;
     } else {
-        self->shape = LIGHT_SHAPE_THIRD_ONLY;
+        self->brightestTone = LIGHT_TONE_DARK;
     }
-    // The color at full value, and the three falloff lines through the angle and level samples.
+
+    // The color at full strength; the bright tone's level carries its value.
     UsePacketBufferMemory(&writer, LIGHT_PACKET_CAPACITY, self->packet);
     Vec4 color;
     if (self->hsv.z > LIGHT_EPSILON) {
@@ -742,13 +705,15 @@ void RefreshLightShape(Light* self)
         Vu0::Q(color) = Vu0::Zero();
     }
     CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 1, (u32*)&color, LIGHT_VU_COLOR);
+
+    // The tones' lines, dark, middle and bright: the slopes, then the intercepts.
     f32 fit[2][4];
-    FitLineThroughAngleSamples(self->firstAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
-    FitLineThroughAngleSamples(self->secondAngle, 0.0f, 0.0f, self->secondLevel, &fit[1][1], &fit[0][1]);
-    FitLineThroughAngleSamples(360.0f - self->thirdAngle, 0.0f, 360.0f, self->thirdLevel, &fit[1][0], &fit[0][0]);
+    FitLineThroughAngleSamples(self->brightAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
+    FitLineThroughAngleSamples(self->midAngle, 0.0f, 0.0f, self->midLevel, &fit[1][1], &fit[0][1]);
+    FitLineThroughAngleSamples(360.0f - self->darkAngle, 0.0f, 360.0f, self->darkLevel, &fit[1][0], &fit[0][0]);
     CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)fit, LIGHT_VU_FALLOFF_LINES);
-    switch (self->mode) {
-    // Mode 0 [inference: a directional light]: its direction.
+
+    switch (self->kind) {
     case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
@@ -756,7 +721,6 @@ void RefreshLightShape(Light* self)
         WriteVifMscal(&writer, g_directionalLightProgram);
         break;
     }
-    // Mode 1 [inference: a point light]: falloff over its range, and its position.
     case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
@@ -765,8 +729,6 @@ void RefreshLightShape(Light* self)
         WriteVifMscal(&writer, g_pointLightProgram);
         break;
     }
-    // Modes 2 and 3 [inference: spot lights]: the cone's frame, side, near and far planes, its
-    // projection, and the falloff ramps across the cone (square in 2, round in 3) and along it.
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
         Vec4 dir;
@@ -782,18 +744,21 @@ void RefreshLightShape(Light* self)
             self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
         self->planes[4] = self->basis.r[0];
-        far.w = -self->range.zeroAt - Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
+        far.w = -self->range.zeroAt - Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(self->worldPos),
+                                                                   Vu0::Vec::Of(self->planes[4])));
         Mat4A proj;
         Mat4A view;
         f32 ramp[2][4];
         Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
-        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
-        BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->range.zeroAt);
+        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos),
+                                                                  Vu0::Vec::Of(self->planes[5])));
+        BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f,
+                              LIGHT_SPOT_NEAR_DISTANCE, self->range.zeroAt);
         BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
-        if (self->mode == LIGHT_KIND_SPOT_SQUARE) {
-            FitUnitRampBetweenPair(&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
-            FitUnitRampBetweenPair(&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
+        if (self->kind == LIGHT_KIND_SPOT_SQUARE) {
+            FitUnitRampBetweenPair(&self->squareFalloffX, &ramp[0][0], &ramp[1][0]);
+            FitUnitRampBetweenPair(&self->squareFalloffY, &ramp[0][1], &ramp[1][1]);
             ramp[0][2] = 1.0f;
             ramp[1][2] = 0.0f;
         } else {
@@ -801,7 +766,7 @@ void RefreshLightShape(Light* self)
             ramp[1][0] = 0.0f;
             ramp[0][1] = 1.0f;
             ramp[1][1] = 0.0f;
-            FitUnitRampBetweenPair(&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
+            FitUnitRampBetweenPair(&self->roundFalloff, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair(&self->range, &ramp[0][3], &ramp[1][3]);
         CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, LIGHT_VU_MODE_DATA);
@@ -815,188 +780,181 @@ void RefreshLightShape(Light* self)
     DetachPacketBuffer(&writer, &self->packetSize, NULL);
 }
 
-// Sets the light's mode; the directional mode (0) forces its group on, the others clear the
-// group mode; then rebuilds the shape and bounds.
-void SetLightKind(Light* self, s32 mode)
+// Sets the light's kind. A directional light lights everything, so it never sleeps with its group.
+void SetLightKind(Light* self, s32 kind)
 {
-    self->mode = mode;
-    if (mode == LIGHT_KIND_DIRECTIONAL) {
+    self->kind = kind;
+    if (kind == LIGHT_KIND_DIRECTIONAL) {
         self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     } else {
         self->flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     }
-    RefreshLightShape(self);
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Stores the color (in HSV) and rebuilds the shape.
-void SetLightColor(Light* self, Vec4* src)
+// Sets the light's color, given in HSV.
+void SetLightColor(Light* self, Vec4* hsv)
 {
-    self->hsv = *src;
-    RefreshLightShape(self);
+    self->hsv = *hsv;
+    RebuildLightPacket(self);
 }
 
-// Sets the second level and rebuilds the shape.
-void SetLightSecondLevel(Light* self, f32 level)
+// Sets the middle tone's level.
+void SetLightMidLevel(Light* self, f32 level)
 {
-    self->secondLevel = level;
-    RefreshLightShape(self);
+    self->midLevel = level;
+    RebuildLightPacket(self);
 }
 
-// Sets the third level and rebuilds the shape.
-void SetLightThirdLevel(Light* self, f32 level)
+// Sets the dark tone's level.
+void SetLightDarkLevel(Light* self, f32 level)
 {
-    self->thirdLevel = level;
-    RefreshLightShape(self);
+    self->darkLevel = level;
+    RebuildLightPacket(self);
 }
 
-// Sets the first angle and rebuilds the shape.
-void SetLightFirstAngle(Light* self, f32 angle)
+// Sets the bright tone's width.
+void SetLightBrightAngle(Light* self, f32 angle)
 {
-    self->firstAngle = angle;
-    RefreshLightShape(self);
+    self->brightAngle = angle;
+    RebuildLightPacket(self);
 }
 
-// Sets the second angle and rebuilds the shape.
-void SetLightSecondAngle(Light* self, f32 angle)
+// Sets the middle tone's width.
+void SetLightMidAngle(Light* self, f32 angle)
 {
-    self->secondAngle = angle;
-    RefreshLightShape(self);
+    self->midAngle = angle;
+    RebuildLightPacket(self);
 }
 
-// Sets the third angle and rebuilds the shape.
-void SetLightThirdAngle(Light* self, f32 angle)
+// Sets the dark tone's width.
+void SetLightDarkAngle(Light* self, f32 angle)
 {
-    self->thirdAngle = angle;
-    RefreshLightShape(self);
+    self->darkAngle = angle;
+    RebuildLightPacket(self);
 }
 
-// Stores the direction as given and its negated unit vector (the Z axis when it is too short),
-// then rebuilds the shape and bounds.
+// Sets the direction the light shines in; it keeps the opposite, toward the light.
 void SetLightDirection(Light* self, Vec4* dir)
 {
-    self->givenDirection = *dir;
+    self->propertyDirection = *dir;
     u128 dirQ = Vu0::Q(*dir);
     f32 len = Vu0::ToFloat(Vu0::Length(dirQ));
     if (len > LIGHT_EPSILON) {
-        Vec4 invNegLen;
-        Vu0::Q(invNegLen) = Vu0::FromFloat(-1.0f / len);
-        Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Q(invNegLen));
+        Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Scalar(-1.0f / len));
     } else {
         self->direction = g_unitZVector;
     }
-    RefreshLightShape(self);
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Sets whether the light is dynamic and rebuilds the shape when that changed.
-void SetLightValue(Light* self, s32 value)
+// Sets whether the light moves or changes.
+void SetLightDynamic(Light* self, s32 dynamic)
 {
-    if (value != self->value) {
-        self->value = value;
-        RefreshLightShape(self);
+    if (dynamic != self->dynamic) {
+        self->dynamic = dynamic;
+        RebuildLightPacket(self);
     }
 }
 
-// Copies the falloff range in and rebuilds the shape and bounds.
-void SetLightRange(Light* self, LightFalloff* src)
+// Sets the distances the light is full to and reaches zero at.
+void SetLightRange(Light* self, LightFalloff* range)
 {
-    self->range = *src;
-    RefreshLightShape(self);
+    self->range = *range;
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Sets the outer angle and recomputes the tangents, shape and bounds.
+// Sets the spot's angle.
 void SetLightOuterAngle(Light* self, f32 angle)
 {
     self->outerAngle = angle;
-    UpdateLightTangents(self);
-    RefreshLightShape(self);
+    UpdateLightConeTangents(self);
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Sets the inner angle and recomputes the tangents and shape.
+// Sets the angle the spot is at full strength within.
 void SetLightInnerAngle(Light* self, f32 angle)
 {
     self->innerAngle = angle;
-    UpdateLightTangents(self);
-    RefreshLightShape(self);
+    UpdateLightConeTangents(self);
+    RebuildLightPacket(self);
 }
 
-// Stores the up vector (the spot's roll) and rebuilds the shape and bounds.
-void SetLightUpVector(Light* self, Vec4* src)
+// Sets the vector that turns the square spot about its axis.
+void SetLightUpVector(Light* self, Vec4* up)
 {
-    self->upVector = *src;
-    RefreshLightShape(self);
+    self->upVector = *up;
+    RebuildLightPacket(self);
     UpdateLightBounds(self);
 }
 
-// Recomputes the light's constants from its outer and inner angles (limited to 175 and to
-// the outer; the half-angle tangents, the inner-to-outer ratio and its square root).
-void UpdateLightTangents(Light* self)
+// Works the spot's tangents and falloffs out from its two angles.
+void UpdateLightConeTangents(Light* self)
 {
-    f32 outer = ClampBetween(self->outerAngle, 0.0f, 175.0f);
+    f32 outer = ClampBetween(self->outerAngle, 0.0f, LIGHT_SPOT_MAX_ANGLE);
     f32 inner = ClampBetween(self->innerAngle, 0.0f, outer);
     f32 outerTangent = Tangent(outer * HALF_RADIANS_PER_DEGREE);
     self->tangentY = outerTangent;
     self->tangentX = outerTangent;
     f32 innerTangent = Tangent(inner * HALF_RADIANS_PER_DEGREE);
-    self->innerRatioX.fullAt = innerTangent / self->tangentX;
-    self->innerRatioY.fullAt = innerTangent / self->tangentY;
-    self->innerRatioY.zeroAt = self->innerRatioX.zeroAt = 1.0f;
-    self->innerRatioRoot.fullAt = Fpu::Sqrt(self->innerRatioX.fullAt);
-    self->innerRatioRoot.zeroAt = 1.0f;
+    self->squareFalloffX.fullAt = innerTangent / self->tangentX;
+    self->squareFalloffY.fullAt = innerTangent / self->tangentY;
+    self->squareFalloffY.zeroAt = self->squareFalloffX.zeroAt = 1.0f;
+    self->roundFalloff.fullAt = Fpu::Sqrt(self->squareFalloffX.fullAt);
+    self->roundFalloff.zeroAt = 1.0f;
 }
 
-// Updates the mask of the visibility areas a dynamic light reaches: all of them for a
-// directional light (kind 0), those within range.zeroAt of a point light (kind 1), and for a spot
-// light (kinds 2 and 3) those within the sphere that encloses its cone (center half way along
-// the axis).
+// Finds the visibility areas a dynamic light reaches: every one when directional, else those its range or a
+// sphere around the spot's cone reaches into.
 void UpdateLightBounds(Light* self)
 {
-    if (self->value == 0) {
+    if (self->dynamic == 0) {
         return;
     }
-    switch (self->mode) {
+    switch (self->kind) {
     case LIGHT_KIND_DIRECTIONAL:
-        self->mask = LIGHT_ALL_AREAS_MASK;
+        self->areaMask = LIGHT_ALL_AREAS_MASK;
         break;
     case LIGHT_KIND_POINT:
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->areaMask);
         break;
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
-        Vec4 apex;
+        Vec4 middle;       // the sphere's center and the cone's rim, in the spot's frame
         Vec4 rim;
         Vec4 offset;
         Vec4 center;
-        Vu0::Q(apex) = Vu0::FromFloats(0.0f, 0.0f, self->range.zeroAt * 0.5f);
+        Vu0::Q(middle) = Vu0::FromFloats(0.0f, 0.0f, self->range.zeroAt * 0.5f);
         f32 tangent = Tangent(self->outerAngle * HALF_RADIANS_PER_DEGREE);
         Vu0::Q(rim) = Vu0::FromFloats(tangent * self->range.zeroAt, 0.0f, self->range.zeroAt);
-        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(middle));
         f32 radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->range.zeroAt * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, &center, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, &center, &self->areaMask);
         break;
     }
     }
 }
 
-// Sets both the second and the third level to level.
-void SetLightOuterLevels(Light* self, f32 level)
+// Sets the levels of the middle and the dark tone together.
+void SetLightMidAndDarkLevels(Light* self, f32 level)
 {
-    SetLightSecondLevel(self, level);
-    SetLightThirdLevel(self, level);
+    SetLightMidLevel(self, level);
+    SetLightDarkLevel(self, level);
 }
 
-// Writes the second level into *level.
-void GetLightSecondLevel(Light* self, f32* level)
+// The light's middle level property.
+void GetLightMidLevel(Light* self, f32* level)
 {
-    *level = self->secondLevel;
+    *level = self->midLevel;
 }
 
-// Takes a color as RGB (0..255), converts it to HSV and sets it as the light's color.
+// Sets the light's color, given in RGB from 0 to 255.
 void SetLightColorRgb(Light* self, ColorQuad* rgb)
 {
     Vec4 hsv;
@@ -1004,7 +962,7 @@ void SetLightColorRgb(Light* self, ColorQuad* rgb)
     SetLightColor(self, &hsv);
 }
 
-// Writes the light's color, stored as HSV, into out as RGB (0..255).
+// The light's color in RGB, from 0 to 255.
 void GetLightColorRgb(Light* self, f32* rgb)
 {
     ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, rgb);

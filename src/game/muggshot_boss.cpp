@@ -99,7 +99,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
 {
 
     StartAgent(self);
-    SetWorldActiveFollower(self->world, self);
+    SetWorldHudOwner(self->world, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossStartLinks), g_muggshotBossStartLinks);
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;

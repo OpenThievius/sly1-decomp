@@ -1,29 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// VisibilityAreaTree (descriptor g_visibilityAreaTreeClass, 0x44 bytes), a direct child of
-// BaseObject: the level's visibility areas. It holds a tree of planes (a BSP tree) whose leaves are
-// masks of area bits, and a table with a mask for each area bit. The camera keeps the mask of the
-// leaf it is in (UpdateCameraLocation, LookupVisibilityTreeLeaf, Camera::areaMask); placed objects,
-// pickups, security devices and lights get the masks of the leaves their bounding sphere reaches,
-// each widened through the table (QueryVisibilityAreaMask, PlacedObject::visibilityMask,
-// Light::mask), and an object that culls by area is drawn only while its mask holds every bit of
-// the camera's, (visibilityMask & areaMask) == areaMask (ApplyPlacedObjectTransform). Fields follow
-// the parent's 0x34 bytes; pads keep each at its offset.
+// VisibilityAreaTree: the level's visibility areas, for drawing only what the camera's area can
+// see. A tree of planes splits the level into leaves, each a mask of the areas it belongs to, and a
+// table gives for each area the areas seen from it. The camera keeps the mask of the leaf it is in
+// (Camera::areaMask); an object keeps the mask of the areas its bounding sphere reaches, widened
+// through the table (PlacedObject::visibilityMask), and is drawn while it holds every bit of the
+// camera's.
 #ifndef VISIBILITY_AREA_TREE_H
 #define VISIBILITY_AREA_TREE_H
 
 #include "base_object.h"
 
-struct BufferedStream;
-struct PlaneNode;       // plane_node.h
+struct PlaneNode;           // plane_node.h
 
-// 0x86: registers itself as its world's tree (InitVisibilityAreaTree) and loads the plane tree and
-// the area table (LoadVisibilityAreaTree).
 struct VisibilityAreaTree : BaseObject {
-    s32 itemCount;          // the number of plane nodes ReadPlaneTree read
-    PlaneNode* root;        // the plane tree's nodes, the first its root (ReadPlaneTree); QueryVisibilityTreeMask and LookupVisibilityTreeLeaf walk it from there
-    s32 valueCount;         // the number of entries in the area table, one for each area bit
-    s32* values;            // the area table, one mask for each area bit: ExpandMaskThroughTable ANDs together
-                            // those of a leaf's bits and adds the result to the leaf's mask
+    s32 nodeCount;
+    PlaneNode* root;        // the tree's nodes, the root first
+    s32 areaCount;
+    s32* visibleAreas;      // for each area, the mask of the areas seen from it
 };
 
 typedef char check_VisibilityAreaTree[sizeof(VisibilityAreaTree) == 0x44 ? 1 : -1];

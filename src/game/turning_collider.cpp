@@ -55,12 +55,12 @@ s32 g_lastFootstepSoundId;
 // The sign that turns a contact's normal away from each of its two ends.
 f32 g_contactSideSigns[] = { 1.0f, -1.0f };
 ObjectLink g_characterLinks[] = {
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x36, offsetof(Character, armPartB) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x35, offsetof(Character, armPartA) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x37, offsetof(Character, footTipA) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3A, offsetof(Character, footTipB) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x38, offsetof(Character, legPartA) },
-    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, legPartB) }
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x36, offsetof(Character, armPartB) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x35, offsetof(Character, armPartA) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x37, offsetof(Character, footTipA) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3A, offsetof(Character, footTipB) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x38, offsetof(Character, legPartA) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, legPartB) }
 };
 f32 g_characterPushFactor = 0.5f;
 Vec4 g_characterHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
@@ -321,7 +321,7 @@ void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
         }
     }
     if (changed) {
-        ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
+        InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
         if (self->hook) {
             AdvanceColliderMeshMotion(self, 0.0f);
         }

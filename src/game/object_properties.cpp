@@ -74,26 +74,26 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
 {
     ScriptValue emptyList;
     s32 i;
-    self->scriptEntryCount = ReadBufferedU32(stream);
+    self->scriptEntryCount = ReadStreamU32(stream);
     self->scriptEntries = (WorldScriptEntry*)AllocateFrontMemory(self->scriptEntryCount * sizeof(WorldScriptEntry));
-    s32 nameCount = ReadBufferedU32(stream);
-    s32 debugBlockCount = ReadBufferedU32(stream);
+    s32 nameCount = ReadStreamU32(stream);
+    s32 debugBlockCount = ReadStreamU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
         WorldScriptEntry* entry = self->scriptEntries + i;
         entry->expr = ReadScriptList(stream);
         entry->scope = NULL;
         if (g_scriptStreamHasDebugInfo) {
-            SkipBufferedBlock(stream);
-            SkipBufferedBlock(stream);
-            SkipBufferedBlock(stream);
+            SkipStreamString(stream);
+            SkipStreamString(stream);
+            SkipStreamString(stream);
         }
     }
     if (g_scriptStreamHasDebugInfo) {
         for (s32 name = 0; name < nameCount; name++) {
-            SkipBufferedBlock(stream);
+            SkipStreamString(stream);
         }
         for (s32 block = 0; block < debugBlockCount; block++) {
-            SkipBufferedBlock(stream);
+            SkipStreamString(stream);
         }
     }
     self->scriptScope = NewScriptScope();

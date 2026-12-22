@@ -137,19 +137,19 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
 {
 
     self->animatorCount = 0;
-    s32 defaultSkinned = ReadBufferedU8(stream);
-    s32 headerByte = ReadBufferedU8(stream);
-    self->targetCount = ReadBufferedU8(stream);
+    s32 defaultSkinned = ReadStreamU8(stream);
+    s32 headerByte = ReadStreamU8(stream);
+    self->targetCount = ReadStreamU8(stream);
     self->targets = (AttachmentTarget*)AllocateZeroedFrontMemory(self->targetCount * sizeof(AttachmentTarget));
     self->targetIds = (s32*)AllocateZeroedFrontMemory(self->targetCount * sizeof(s32));
     for (s32 n = 0; n < self->targetCount; n++) {
-        self->targetIds[n] = ReadBufferedS16(stream);
+        self->targetIds[n] = ReadStreamS16(stream);
     }
-    self->valueCount = ReadBufferedU8(stream);
+    self->valueCount = ReadStreamU8(stream);
     self->currentValues = (f32*)AllocateZeroedFrontMemory(self->valueCount * sizeof(f32));
-    ReadBufferedStreamBytes(stream, self->valueCount * sizeof(f32), self->currentValues);
+    ReadStreamBytes(stream, self->valueCount * sizeof(f32), self->currentValues);
     self->defaultValues = (f32*)CopyToFrontMemory(self->valueCount * sizeof(f32), self->currentValues);
-    self->count = ReadBufferedU16(stream);
+    self->count = ReadStreamU16(stream);
     self->parts = (ModelPart*)AllocateZeroedFrontMemory(self->count * sizeof(ModelPart));
     self->partStates = (ModelPartState*)AllocateZeroedFrontMemory(self->count * sizeof(ModelPartState));
     for (s32 i = 0; i < self->count; i++) {
@@ -157,13 +157,13 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
         ModelPartState* pose = &self->partStates[i];
         s32 j;
         s32 packetIndex;
-        s32 flags = ReadBufferedU16(stream);
+        s32 flags = ReadStreamU16(stream);
         if (flags & MODEL_PART_COPIES_PART) {
-            s32 sourceIndex = ReadBufferedS16(stream);
+            s32 sourceIndex = ReadStreamS16(stream);
             *part = self->parts[sourceIndex];
             *pose = self->partStates[sourceIndex];
             part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4A));
-            ReadBufferedMatrix4(stream, part->matrix);
+            ReadStreamMatrix4(stream, part->matrix);
         } else {
             part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
             part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
@@ -174,13 +174,13 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             pose->fade = 1.0f;
         }
         if (flags & MODEL_PART_HAS_AREA_MASK) {
-            pose->mask = ReadBufferedU32(stream);
+            pose->mask = ReadStreamU32(stream);
         }
         if (flags & MODEL_PART_HAS_RADIUS_SCALE) {
-            part->radiusScale = ReadBufferedFloat(stream);
+            part->radiusScale = ReadStreamFloat(stream);
         }
         if (flags & MODEL_PART_HAS_SORT_DIST) {
-            f32 dist = ReadBufferedFloat(stream);
+            f32 dist = ReadStreamFloat(stream);
             if (dist == F32_MAX) {
                 part->dist = F32_MAX;
             } else {
@@ -188,16 +188,16 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             }
         }
         if (flags & MODEL_PART_HAS_FOG_STRENGTH) {
-            part->fogStrength = ReadBufferedFloat(stream);
+            part->fogStrength = ReadStreamFloat(stream);
         }
         if (flags & MODEL_PART_HAS_OUTER_FADE) {
-            part->outerFadeDistance = ReadBufferedFloat(stream);
+            part->outerFadeDistance = ReadStreamFloat(stream);
             if (part->outerFadeDistance == F32_MAX) {
                 part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
             }
         }
         if (flags & MODEL_PART_HAS_INNER_FADE) {
-            part->innerFadeDistance = ReadBufferedFloat(stream);
+            part->innerFadeDistance = ReadStreamFloat(stream);
             if (part->innerFadeDistance == F32_MAX) {
                 part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
             }
@@ -209,8 +209,8 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
         }
         if (flags & MODEL_PART_HAS_ANGLE_FADE) {
             part->fade = (ModelPartFade*)AllocateFrontMemory(sizeof(ModelPartFade));
-            ReadBufferedVector3(stream, &part->fade->axis);
-            ReadBufferedVector4(stream, &part->fade->cubic);
+            ReadStreamVector3(stream, &part->fade->axis);
+            ReadStreamVector4(stream, &part->fade->cubic);
         } else {
             part->fade = NULL;
         }
@@ -218,36 +218,36 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             ModelLink* link = (ModelLink*)AllocateZeroedFrontMemory(sizeof(ModelLink));
             link->object = owner;
             link->part = part;
-            link->id = ReadBufferedS16(stream);
-            link->weightMode = ReadBufferedS8(stream);
+            link->id = ReadStreamS16(stream);
+            link->weightMode = ReadStreamS8(stream);
             if (link->weightMode != OSC_PART_MODE_NONE) {
-                link->endDistance = ReadBufferedFloat(stream);
-                link->endWeight = ReadBufferedFloat(stream);
-                link->startDistance = ReadBufferedFloat(stream);
-                link->startWeight = ReadBufferedFloat(stream);
-                ReadBufferedMatrix4(stream, &link->frame);
+                link->endDistance = ReadStreamFloat(stream);
+                link->endWeight = ReadStreamFloat(stream);
+                link->startDistance = ReadStreamFloat(stream);
+                link->startWeight = ReadStreamFloat(stream);
+                ReadStreamMatrix4(stream, &link->frame);
             }
-            link->extraCount = ReadBufferedU8(stream);
-            link->secondStream = ReadBufferedU8(stream);
-            link->firstStream = ReadBufferedU8(stream);
+            link->extraCount = ReadStreamU8(stream);
+            link->secondStream = ReadStreamU8(stream);
+            link->firstStream = ReadStreamU8(stream);
             part->link = link;
             link->next = self->links;
             self->links = link;
         } else {
             part->link = NULL;
         }
-        ReadBufferedVector3(stream, part);
-        part->radius = ReadBufferedFloat(stream);
-        ReadBufferedS16(stream);
-        part->cameraFacing = ReadBufferedU8(stream);
-        part->kind = ReadBufferedU8(stream);
-        part->flags = ReadBufferedU8(stream);
+        ReadStreamVector3(stream, part);
+        part->radius = ReadStreamFloat(stream);
+        ReadStreamS16(stream);
+        part->cameraFacing = ReadStreamU8(stream);
+        part->kind = ReadStreamU8(stream);
+        part->flags = ReadStreamU8(stream);
         ComputeCameraFogTerms(g_camera, part->fogTerms, part->fogStrength);
         if (flags & MODEL_PART_COPIES_PART) {
             CopyAttachmentPart(self, part, pose);
         } else {
             packetIndex = 0;
-            part->nstrips = ReadBufferedU16(stream);
+            part->nstrips = ReadStreamU16(stream);
             part->strips = (ModelStrip*)AllocateZeroedFrontMemory(part->nstrips * sizeof(ModelStrip));
             pose->strips = (MeshRangeCache*)AllocateZeroedFrontMemory(part->nstrips * sizeof(MeshRangeCache));
             for (j = 0; j < part->nstrips; j++) {
@@ -263,48 +263,48 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 Vec3* verts;
                 Vec3* vnrms;
                 PushBackMemoryMark();
-                ReadBufferedVector3(stream, strip);
-                strip->radius = ReadBufferedFloat(stream);
-                s32 nvecs = ReadBufferedU8(stream);
-                s32 nnrms = ReadBufferedU8(stream);
-                s32 ntints = ReadBufferedU8(stream);
-                s32 nuvs = ReadBufferedU8(stream);
-                nrefs = ReadBufferedU8(stream);
-                AlignBufferedStreamPosition(stream, 4);
+                ReadStreamVector3(stream, strip);
+                strip->radius = ReadStreamFloat(stream);
+                s32 nvecs = ReadStreamU8(stream);
+                s32 nnrms = ReadStreamU8(stream);
+                s32 ntints = ReadStreamU8(stream);
+                s32 nuvs = ReadStreamU8(stream);
+                nrefs = ReadStreamU8(stream);
+                AlignStreamPosition(stream, 4);
                 vecs = (Vec3*)AllocateBackMemory(nvecs * sizeof(Vec3));
-                ReadBufferedStreamBytes(stream, nvecs * sizeof(Vec3), vecs);
+                ReadStreamBytes(stream, nvecs * sizeof(Vec3), vecs);
                 nrms = (Vec3*)AllocateBackMemory(nnrms * sizeof(Vec3));
-                ReadBufferedStreamBytes(stream, nnrms * sizeof(Vec3), nrms);
+                ReadStreamBytes(stream, nnrms * sizeof(Vec3), nrms);
                 tints = (u8 (*)[4])AllocateBackMemory(ntints * sizeof(*tints));
-                ReadBufferedStreamBytes(stream, ntints * sizeof(*tints), tints);
+                ReadStreamBytes(stream, ntints * sizeof(*tints), tints);
                 uvs = (MeshUv*)AllocateBackMemory(nuvs * sizeof(MeshUv));
-                ReadBufferedStreamBytes(stream, nuvs * sizeof(MeshUv), uvs);
+                ReadStreamBytes(stream, nuvs * sizeof(MeshUv), uvs);
                 refs = (VertexRefs*)AllocateBackMemory(nrefs * sizeof(VertexRefs));
-                ReadBufferedStreamBytes(stream, nrefs * sizeof(VertexRefs), refs);
-                AnimRecord* mesh = &g_animRecords[ReadBufferedU16(stream)];
+                ReadStreamBytes(stream, nrefs * sizeof(VertexRefs), refs);
+                AnimRecord* mesh = &g_animRecords[ReadStreamU16(stream)];
                 strip->mesh = mesh;
-                strip->litScale = ReadBufferedU8(stream);
-                strip->nbones = ReadBufferedU8(stream);
+                strip->litScale = ReadStreamU8(stream);
+                strip->nbones = ReadStreamU8(stream);
                 for (s32 n = 0; n < strip->nbones; n++) {
-                    strip->bones[n] = ReadBufferedU8(stream);
+                    strip->bones[n] = ReadStreamU8(stream);
                 }
                 s32 size = strip->nbones * nvecs * sizeof(f32);
                 f32* weights = (f32*)AllocateBackMemory(size);
-                ReadBufferedStreamBytes(stream, size, weights);
+                ReadStreamBytes(stream, size, weights);
                 if (self->valueCount != 0) {
                     s32 weight;
-                    s32 nverts = ReadBufferedU16(stream);
+                    s32 nverts = ReadStreamU16(stream);
                     verts = (Vec3*)AllocateBackMemory(nverts * sizeof(Vec3));
-                    ReadBufferedStreamBytes(stream, nverts * sizeof(Vec3), verts);
-                    s32 nvnrms = ReadBufferedU16(stream);
+                    ReadStreamBytes(stream, nverts * sizeof(Vec3), verts);
+                    s32 nvnrms = ReadStreamU16(stream);
                     vnrms = (Vec3*)AllocateBackMemory(nvnrms * sizeof(Vec3));
-                    ReadBufferedStreamBytes(stream, nvnrms * sizeof(Vec3), vnrms);
+                    ReadStreamBytes(stream, nvnrms * sizeof(Vec3), vnrms);
                     ents = (WeightIndices*)AllocateBackMemory(self->valueCount * sizeof(WeightIndices));
                     for (weight = 0; weight < self->valueCount; weight++) {
                         ents[weight].pos = (u16*)AllocateBackMemory(nrefs * 2);
-                        ReadBufferedStreamBytes(stream, nrefs * 2, ents[weight].pos);
+                        ReadStreamBytes(stream, nrefs * 2, ents[weight].pos);
                         ents[weight].nrm = (u16*)AllocateBackMemory(nrefs * 2);
-                        ReadBufferedStreamBytes(stream, nrefs * 2, ents[weight].nrm);
+                        ReadStreamBytes(stream, nrefs * 2, ents[weight].nrm);
                     }
                 }
                 VifWriter packets[MODEL_STRIP_PACKET_COUNT];
@@ -359,7 +359,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 BuildPartVifPackets(part, strip, stripPackets);
                 PopBackMemoryMark();
             }
-            part->noutlines = ReadBufferedU16(stream);
+            part->noutlines = ReadStreamU16(stream);
             part->outlines = (ModelOutline*)AllocateZeroedFrontMemory(part->noutlines * sizeof(ModelOutline));
             for (s32 outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
                 ModelOutline* outline = &part->outlines[outlineIndex];
@@ -368,28 +368,28 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 WeightIndices* ents;
                 Vec3* verts;
                 PushBackMemoryMark();
-                s32 nvecs = ReadBufferedU8(stream);
+                s32 nvecs = ReadStreamU8(stream);
                 vecs = (Vec3*)AllocateBackMemory(nvecs * sizeof(Vec3));
-                ReadBufferedStreamBytes(stream, nvecs * sizeof(Vec3), vecs);
-                s32 nextra = ReadBufferedU8(stream);
+                ReadStreamBytes(stream, nvecs * sizeof(Vec3), vecs);
+                s32 nextra = ReadStreamU8(stream);
                 void* extra = AllocateBackMemory(nextra * 4);
-                ReadBufferedStreamBytes(stream, nextra * 4, extra);
-                outline->nbones = ReadBufferedU8(stream);
+                ReadStreamBytes(stream, nextra * 4, extra);
+                outline->nbones = ReadStreamU8(stream);
                 for (n = 0; n < outline->nbones; n++) {
-                    outline->bones[n] = ReadBufferedU8(stream);
+                    outline->bones[n] = ReadStreamU8(stream);
                 }
                 s32 size = outline->nbones * nvecs * sizeof(f32);
                 f32* weights = (f32*)AllocateBackMemory(size);
-                ReadBufferedStreamBytes(stream, size, weights);
+                ReadStreamBytes(stream, size, weights);
                 if (self->valueCount != 0) {
                     s32 weight;
-                    s32 nverts = ReadBufferedU16(stream);
+                    s32 nverts = ReadStreamU16(stream);
                     verts = (Vec3*)AllocateBackMemory(nverts * sizeof(Vec3));
-                    ReadBufferedStreamBytes(stream, nverts * sizeof(Vec3), verts);
+                    ReadStreamBytes(stream, nverts * sizeof(Vec3), verts);
                     ents = (WeightIndices*)AllocateBackMemory(self->valueCount * sizeof(WeightIndices));
                     for (weight = 0; weight < self->valueCount; weight++) {
                         ents[weight].pos = (u16*)AllocateBackMemory(nvecs * 2);
-                        ReadBufferedStreamBytes(stream, nvecs * 2, ents[weight].pos);
+                        ReadStreamBytes(stream, nvecs * 2, ents[weight].pos);
                         ents[weight].nrm = NULL;
                     }
                 }
@@ -1385,8 +1385,8 @@ struct PartHeaderBatch {
                             // header: B_ScaleBaseColors multiplies each vertex's alpha by it
     s32 mode;               // LightingMode
     s32 cullBackfaces;      // 1 drops the triangles facing away (B_CullBackface, TOP+9.z)
-    s32 strongestLight;     // LightShape: the highest among the part's lights (CollectLightsForSphere)
-    Vec4 center;            // the part's center in the world; w: 1.0 for a part with MODEL_PART_UNIT_WORLD_VALUE, else World::value
+    s32 brightestTone;     // LightTone: the highest among the part's lights (CollectLightsForSphere)
+    Vec4 center;            // the part's center in the world; w: 1.0 for a part with MODEL_PART_FULL_BRIGHT, else World::value
 };
 // The header batch's size in quadwords (PartHeaderBatch).
 #define PART_HEADER_QWORDS 11
@@ -1551,40 +1551,40 @@ void DrawModelPart(ModelPartRequest* self)
             lights[0] = part->portraitArc->light;
             header.center = self->pos;
             header.mode = LIGHTING_MODE_GROUPED;
-            header.strongestLight = LIGHT_SHAPE_FIRST;
+            header.brightestTone = LIGHT_TONE_BRIGHT;
         } else if (part->skinned != 0) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             header.center = self->pos;
             header.mode = LIGHTING_MODE_GROUPED;
         } else if (!cache) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             header.mode = LIGHTING_MODE_COLLECTED;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
-            if (g_lightCount != 0) {
-                header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_KEYED, ARRAY_COUNT(lights), NULL, &lightCount, lights);
+            if (g_hasDynamicLights != 0) {
+                header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_SKIPS_SKINNED, ARRAY_COUNT(lights), NULL, &lightCount, lights);
             }
             if (lightCount != 0) {
                 header.mode = LIGHTING_MODE_CACHED_AND_DYNAMIC;
-                if (header.strongestLight < cache->strongestLight) {
-                    header.strongestLight = cache->strongestLight;
+                if (header.brightestTone < cache->brightestTone) {
+                    header.brightestTone = cache->brightestTone;
                 }
             } else {
                 header.mode = LIGHTING_MODE_CACHED;
-                header.strongestLight = cache->strongestLight;
+                header.brightestTone = cache->brightestTone;
             }
         } else {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED | LIGHT_GROUP_FROZEN, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED | LIGHT_GROUP_FROZEN, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = LIGHTING_MODE_COLLECTED;
             } else {
                 header.mode = LIGHTING_MODE_RECOLLECTED;
                 cache->lightFrame = g_frameCount;
             }
-            cache->strongestLight = header.strongestLight;
+            cache->brightestTone = header.brightestTone;
         }
     } else {
         header.mode = LIGHTING_MODE_UNLIT;
-        header.strongestLight = LIGHT_SHAPE_FIRST;
+        header.brightestTone = LIGHT_TONE_BRIGHT;
     }
 
     // 3. The range records in reach, unless the object caches them per strip.
@@ -1595,10 +1595,10 @@ void DrawModelPart(ModelPartRequest* self)
     }
     header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;
-    if (part->flags & MODEL_PART_UNIT_WORLD_VALUE) {
+    if (part->flags & MODEL_PART_FULL_BRIGHT) {
         header.center.w = 1.0f;
     } else {
-        header.center.w = g_currentWorld->value;
+        header.center.w = g_currentWorld->brightness;
     }
     s32 batchCount = 0;
 

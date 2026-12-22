@@ -155,7 +155,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectFn chooseActiveAttachments; /* pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
     PlacedObjectFn updateLinkConstraint; /* (UpdateLinkConstraint, SimulateChain); draw calls it */ \
     PlacedObjectEventFn handleEvent; /* take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent) */ \
-    PlacedObjectFn showScreenElements; /* 0 in PlacedObject: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdateVehicleScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower */
+    PlacedObjectFn showScreenElements; /* 0 in PlacedObject: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdateVehicleScreenElements, ...); UpdateWorldHud calls it on World::hudOwner */
 
 // The descriptor of PlacedObject and of the placed classes with no slots of their own: the object
 // slots, the placed object's, then one more, 0 in all of them. Colliders (collider.h) and pickups

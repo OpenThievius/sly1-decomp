@@ -741,19 +741,19 @@ void DrawEffect(Effect* self, Camera* camera)
 void AddEffectListener(Effect* effect, BaseObject* listener)
 {
     const BaseObjectDescriptor* desc = listener->desc;
-    AddCallbackNode(g_currentWorld, &effect->hooks, (void*)desc->handleNotification, listener);
+    AddCallbackNode(g_currentWorld, &effect->hooks, (NotificationFn)desc->handleNotification, listener);
 }
 
 // Adds fn(payload, message, effect) to the effect's end hooks (run when it ends).
 void AddEffectCallback(Effect* effect, void* fn, void* payload)
 {
-    AddCallbackNode(g_currentWorld, &effect->hooks, fn, payload);
+    AddCallbackNode(g_currentWorld, &effect->hooks, (NotificationFn)fn, payload);
 }
 
 // Takes fn with that payload off the effect's end hooks.
 void RemoveEffectCallback(Effect* effect, void* fn, void* payload)
 {
-    RemoveCallbackNode(g_currentWorld, &effect->hooks, fn, payload);
+    RemoveCallbackNode(g_currentWorld, &effect->hooks, (NotificationFn)fn, payload);
 }
 
 // The init method of the falling effect: lasts 5 s and falls with the world's gravity.
@@ -1019,7 +1019,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         break;
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = self->anchorObject;
-        object->desc->removeCallback(object, (void*)OnTrailAnchorEnded, self);
+        object->desc->removeCallback(object, (NotificationFn)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
             if (target) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(Vec4*)target);
@@ -1049,7 +1049,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         self->pos = object->worldPos;
         self->velocity = object->velocity;
         self->anchorObject = object;
-        object->desc->addCallback(object, (void*)OnTrailAnchorEnded, self);
+        object->desc->addCallback(object, (NotificationFn)OnTrailAnchorEnded, self);
         break;
     }
     case TRAIL_ANCHOR_FIXED:
