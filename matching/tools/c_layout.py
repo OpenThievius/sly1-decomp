@@ -303,6 +303,16 @@ def compile_sources(jobs, flow):
     out = {}
     headers = sorted((ROOT / "include").rglob("*.h")) + sorted((ROOT / "matching" / "include").glob("*.h"))
     wholes = layout_tables.whole_files()
+    # What shapes every object besides its source and the headers: the toolchain (a file that is
+    # newer only once its programs change), the compile's scripts and the tables they read.
+    toolchain = flow.out / "toolchain.txt"
+    cc.toolchain.stamp(toolchain)
+    common = headers + [toolchain, ROOT / "config" / "cflags.tsv", cc.OWN_CFLAGS, cc.COMMONS]
+    common += [versions.LAYOUT / name for name in ("generated.tsv", "statics.tsv")]
+    common += [ROOT / "tools" / name for name in ("compile.py", "toolchain.py")]
+    common += [Path(__file__).resolve().parent / name for name in (
+        "mcompile.py", "exact_compile.py", "short_loops.py", "volatile_slots.py", "asm_func.py",
+        "markers.py", "version_units.py")]
 
     def stale(obj, deps):
         return not obj.exists() or obj.stat().st_mtime < max(d.stat().st_mtime for d in deps if d.exists())
@@ -310,7 +320,7 @@ def compile_sources(jobs, flow):
     def one(src):
         obj = flow.object_of(src)
         obj.parent.mkdir(parents=True, exist_ok=True)
-        deps = [versions.source_file(src), ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)
+        deps = [versions.source_file(src)] + common + flow.deps(src)
         whole = str(src.relative_to(ROOT)) in wholes
         deps.append(layout_tables.LAYOUT / "files.tsv")
         if stale(obj, deps):
@@ -324,7 +334,7 @@ def compile_sources(jobs, flow):
         src, shared = row
         obj = flow.out / "asm" / (src.name + ".o")
         obj.parent.mkdir(parents=True, exist_ok=True)
-        if stale(obj, [src, ROOT / "config" / "cflags.tsv"] + headers + flow.deps(src)):
+        if stale(obj, [src] + common + flow.deps(src)):
             try:
                 with unfinished(obj):
                     if src.suffix == ".s":

@@ -38,6 +38,7 @@ The Makefile's variables:
 | `BUILD` | `build/$(VERSION)` | the output folder |
 | `PYTHON` | `python3` | |
 | `COMPILE` | `$(PYTHON) tools/compile.py` | the command that compiles one C or C++ file |
+| `COMPILE_DEPS` | | more files that `COMPILE` is made of: a change to one compiles everything again, as a change to `tools/compile.py`, `config/cflags.tsv` or the toolchain does |
 | `MIPS_PREFIX` | `mips-linux-gnu-` | the prefix of GNU as and ld |
 
 ## How it works
@@ -51,7 +52,9 @@ The Makefile's variables:
 - **Compiling.** `tools/compile.py SRC OUT` compiles each C or C++ file with its compiler and
   flags from `config/cflags.tsv` ([TOOLCHAIN.md](TOOLCHAIN.md)): the preprocessor, `cc1` or
   `cc1plus`, the compiler's assembler, then objcopy. For PAL the Makefile adds `-D VERSION_EU`.
-  It also writes `OUT.d`, the file's header dependencies, which the Makefile includes.
+  It also writes `OUT.d`, the file's header dependencies, which the Makefile includes. The
+  toolchain's programs are recorded in `build/<version>/toolchain.txt`, so that another toolchain
+  compiles everything again.
 - **Functions written in assembly.** Retail has functions its developers wrote in assembly. Their
   definitions here are the files of `src/asm/`, written from what each function does (below). A
   C or C++ file there is compiled like any other; a `.s` file is assembled with GNU as.

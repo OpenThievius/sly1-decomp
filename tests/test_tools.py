@@ -72,6 +72,17 @@ class ToolchainTest(unittest.TestCase):
             self.assertEqual(assembler("src/libm/sine.c", "2.9-ee-991111-01"), own)
         self.assertEqual(assembler("src/sdk/pad.c"), own)   # a toolchain without it
 
+    def test_the_stamp_changes_with_the_programs_alone(self):
+        folder = self.release("a", "2.95.3", "2.95.3 SN BUILD 1.14 for Playstation2")
+        stamp = self.tmp / "out" / "toolchain.txt"
+        toolchain.stamp(stamp)
+        os.utime(stamp, (1, 1))
+        toolchain.stamp(stamp)
+        self.assertEqual(stamp.stat().st_mtime, 1)
+        self.program(folder / "cc1plus", "2.95.3 SN BUILD 1.14, built again")
+        toolchain.stamp(stamp)
+        self.assertGreater(stamp.stat().st_mtime, 1)
+
     def test_a_windows_program_is_used_over_a_linux_file_that_cannot_run(self):
         folder = self.tmp / "sdk" / "lib" / "gcc-lib" / "ee" / "2.95.3"
         self.program(folder / "cc1plus", executable=False)

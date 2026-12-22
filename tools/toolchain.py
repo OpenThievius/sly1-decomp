@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: CC0-1.0
 """Find the compilers and the assembler, and the runner for them, and check that they work.
 
-    python3 tools/toolchain.py           # report what is found and compile a test unit
+    python3 tools/toolchain.py               # report what is found and compile a test unit
+    python3 tools/toolchain.py --stamp FILE  # record the programs in use (for the builds)
 
 The game is C++ built with SN Systems' GCC 2.95.3, and Sony's libraries with Sony's GNU EE
 compiler 2.9-ee-991111b and its Linux build 2.9-ee-991111-01 (docs/TOOLCHAIN.md). The compilers
@@ -28,6 +29,7 @@ package (LINUX_TREES, or SLY1_LINUX_TOOLCHAIN): `cc1.bin`, `cc1plus.bin` and `ee
 through the package's loader `lib/ld-2.3.6.so`.
 """
 
+import argparse
 import functools
 import os
 import platform
@@ -258,7 +260,36 @@ def has_compiler(release):
     return program(release, "cc1plus") is not None or program(release, "cc1") is not None
 
 
-def main():
+def in_use():
+    """One line for each program that shapes the objects: its path, size and time, or `missing`;
+    then the settings that change what they are asked to do."""
+    commands = [("%s %s" % (release, name), program(release, name))
+                for release in RELEASE_BANNERS for name in ("cpp", "cc1", "cc1plus")]
+    commands += [("assembler", assembler()), ("June-2000 as", slot_filling_assembler())]
+    lines = []
+    for what, cmd in commands:
+        files = [Path(word).resolve() for word in cmd or () if Path(word).is_file()]
+        lines.append("%s: %s" % (what, ", ".join("%s %d %d" % (f, f.stat().st_size, f.stat().st_mtime_ns)
+                                                 for f in files) or "missing"))
+    return lines + ["%s=%s" % (v, os.environ.get(v, "")) for v in ("SLY1_COMPILER", "SLY1_ASFLAGS")]
+
+
+def stamp(path):
+    """Write in_use() to `path` where it says something else, so that the file is newer than the
+    objects another toolchain compiled, and only than those."""
+    path, text = Path(path), "\n".join(in_use()) + "\n"
+    if not path.exists() or path.read_text() != text:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--stamp", metavar="FILE", help="only record the programs in use in FILE, if they changed")
+    args = parser.parse_args(argv)
+    if args.stamp:
+        stamp(args.stamp)
+        return 0
     found = trees()
     if not found:
         print("toolchain: not found. Set SLY1_TOOLCHAIN to the compilers' folder (the ee/gcc directory")

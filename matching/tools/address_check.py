@@ -74,6 +74,7 @@ def sext16(v):
 
 # The game's build with the assemblers that built retail (matching/tools/exact_compile.py).
 EXACT_COMPILE = "%s matching/tools/exact_compile.py" % sys.executable
+EXACT_COMPILE_DEPS = " ".join("matching/tools/%s.py" % m for m in ("exact_compile", "short_loops", "volatile_slots"))
 
 
 class Build:
@@ -87,7 +88,8 @@ class Build:
                   "the build checked here stands in for it, and what `make` builds has other delay slots in them")
         out = paths.BUILD / "game" / key
         proc = subprocess.run(["make", "-j%d" % (os.cpu_count() or 4), "VERSION=%s" % key,
-                               "BUILD=%s" % out.relative_to(ROOT), "COMPILE=%s" % EXACT_COMPILE],
+                               "BUILD=%s" % out.relative_to(ROOT), "COMPILE=%s" % EXACT_COMPILE,
+                               "COMPILE_DEPS=%s" % EXACT_COMPILE_DEPS],
                               cwd=ROOT, capture_output=True, text=True)
         if proc.returncode:
             raise SystemExit("error: the build failed:\n%s" % (proc.stderr or proc.stdout)[-4000:])
