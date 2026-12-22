@@ -44,12 +44,12 @@ s32 IsSecondKernelPatchNeeded(void)
 {
     ConfigWord original;
     ConfigWord probe;
-    ReadSystemConfig(&original);
+    ReadSystemConfig(&original.value);
     probe.value = (original.value & ~(CONFIG_PROBED_FIELD_MASK << CONFIG_PROBED_FIELD_SHIFT))
                 | (1 << CONFIG_PROBED_FIELD_SHIFT);
-    WriteSystemConfig(&probe);
-    ReadSystemConfig(&probe);
-    WriteSystemConfig(&original);
+    WriteSystemConfig(&probe.value);
+    ReadSystemConfig(&probe.value);
+    WriteSystemConfig(&original.value);
     return ((probe.value >> CONFIG_PROBED_FIELD_SHIFT) & CONFIG_PROBED_FIELD_MASK) == 0;
 }
 

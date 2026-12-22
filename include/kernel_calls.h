@@ -9,7 +9,6 @@
 #include "iop_dma_transfer.h"
 #include "semaphore_params.h"
 
-struct ConfigWord;
 struct ThreadParams;
 
 #ifdef __cplusplus
@@ -68,8 +67,8 @@ s32 WriteGsInterruptMask(u64 mask);
 void ExitProgramSyscall(s32 status);
 void SyncDataCache(s32 unused);
 s32 QueryMemorySize(void);
-void ReadSystemConfig(struct ConfigWord* word);
-void WriteSystemConfig(struct ConfigWord* word);
+void ReadSystemConfig(u32* word);
+void WriteSystemConfig(u32* word);
 s32 SetUpTlbSyscall(void);
 void CallDebugService(s32 request, void* arg);
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));

@@ -443,7 +443,7 @@ void UpdateGroupsNearCamera(World* world)
             continue;
         }
         u64 activeBit = (u64)active << PLACED_FLAG_IN_ACTIVE_LISTS_BIT;
-        u64 keepMask = ~PLACED_FLAG_IN_ACTIVE_LISTS;
+        u64 keepMask = ~(u64)PLACED_FLAG_IN_ACTIVE_LISTS;
         while (member) {
             if (active != ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
                 if (active != 0) {

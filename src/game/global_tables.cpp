@@ -812,7 +812,7 @@ extern const IdentityKey g_movieKeys[] = {
     { { { 0x1B7736BC, 0x08EA9779, 0x9ABAE153, 0x01F1543B, 0x48D846BE, 0x1B72254A, 0x9ABAE26B, 0x0D7F577D } } },
 };
 #endif
-extern ScreenElement* const g_screenElements[] = {
+ScreenElement* const g_screenElements[] = {
     &g_letterboxElement,
     &g_binocucomScreen,
     &g_spinningSpriteElement,
