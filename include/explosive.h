@@ -69,7 +69,7 @@ struct Explosive : Collider {
     s32 announceBlast;      // the blast makes its effects and its sound
     s32 selectable;         // an object pool can choose it to launch
     s32 hitKind;            // the HitKind of its blast
-    SoundRecord* blastSound; // made on first use (GetExplosiveBlastSound)
+    SoundParams* blastSound; // made on first use (GetExplosiveBlastSound)
     s32 tracksAimSpots;     // it hits the aim spots its moves go through
     s32 aimSpotHitCount;
     ExplosiveAimSpotHit* aimSpotHits;

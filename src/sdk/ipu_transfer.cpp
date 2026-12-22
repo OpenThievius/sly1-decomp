@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// The IPU library's transfers: the
-// start of a transfer from the IPU (StartIpuOutputTransfer, DMA channel 3) and to it (StartIpuInputTransfer,
-// channel 4), each with the DMA suspended while its control register is written, the saving of
-// both channels' state (SaveIpuDmaChannels) and its restoring (RestoreIpuDmaChannels), which the MPEG library
-// calls around a picture, and the wait for the IPU (SyncIpu). No data. src/sdk/ipu_reset.cpp has
-// its own copy of StartIpuInputTransfer.
+// The IPU library's transfers: starting and stopping the two DMA channels of the IPU, saving and
+// restoring their state, and waiting for the IPU.
 #include "common.h"
 #include "mpeg_decoder.h"
 #include "ee_registers.h"
 #include "kernel_calls.h"
 #include "functions/iop_reset.h"
 
-// Starts DMA channel 3 (from the IPU) with the DMA suspended while its control register is written.
+// Sets the control register of the DMA channel out of the IPU, with all DMA suspended while it is
+// written.
 void StartIpuOutputTransfer(u32 control)
 {
     DisableInterrupts();
@@ -21,7 +18,7 @@ void StartIpuOutputTransfer(u32 control)
     EnableInterrupts();
 }
 
-// Starts DMA channel 4 (to the IPU) the same way.
+// The same for the DMA channel into the IPU.
 void StartIpuInputTransfer(u32 control)
 {
     DisableInterrupts();
@@ -31,9 +28,8 @@ void StartIpuInputTransfer(u32 control)
     EnableInterrupts();
 }
 
-// Stops the IPU's two DMA channels and saves their state (SaveMpegDmaState calls it): the input
-// channel first, then, once the IPU's output FIFO has drained, the output channel and the IPU's own
-// registers.
+// Stops the IPU's two DMA channels, the output one once the IPU's output FIFO has drained, and saves
+// their state and the IPU's.
 void SaveIpuDmaChannels(IpuDmaState* out)
 {
     StartIpuInputTransfer(DMA_CHCR_FROM_MEMORY);
@@ -51,12 +47,11 @@ void SaveIpuDmaChannels(IpuDmaState* out)
     out->control = EE_REGISTER(IPU_CTRL);
 }
 
-// Restores the state of the IPU's two DMA channels and restarts them (RestoreMpegDmaState calls
-// it).
+// Restores the state of the IPU and its two DMA channels and restarts the transfers that had anything
+// left.
 void RestoreIpuDmaChannels(IpuDmaState* state)
 {
-    // The input channel resumes from the quadwords still queued in the IPU's input FIFO (IPU_BP's
-    // IFC and FP fields, 16 bytes a quadword), which go back into the transfer
+    // The quadwords the IPU had queued but not read are sent again.
     u32 bitPosition = state->bitPosition;
     u32 bitOffset = bitPosition & IPU_BP_BP;
     u32 queued = ((bitPosition >> IPU_BP_FP_SHIFT) & IPU_BP_FP_MASK) +
@@ -64,18 +59,15 @@ void RestoreIpuDmaChannels(IpuDmaState* state)
     s32 inAddress = state->inAddress - (s32)(queued * 16);
     s32 inCount = state->inCount + (s32)queued;
 
-    // Restart the output channel where it stopped
     if (state->outAddress != 0 && state->outCount != 0) {
         EE_REGISTER(DMA_FROM_IPU_MADR) = state->outAddress;
         EE_REGISTER(DMA_FROM_IPU_QWC) = state->outCount;
         StartIpuOutputTransfer(state->outControl | DMA_CHCR_STR);
     }
-    // Put the bit decoder back at the saved bit offset (command 0, BCLR), waiting for the IPU
-    // around it
+    // Clear the input FIFO, going on from the saved bit of the next quadword.
     WaitIpuIdle();
-    EE_REGISTER(IPU_CMD) = bitOffset;
+    EE_REGISTER(IPU_CMD) = IPU_COMMAND_BCLR | bitOffset;
     WaitIpuIdle();
-    // Restart the input channel, if it had anything left
     if (inAddress == 0 || inCount == 0) {
         return;
     }
@@ -86,7 +78,7 @@ void RestoreIpuDmaChannels(IpuDmaState* state)
 }
 
 // Waits while the IPU is busy (IPU_SYNC_WAIT) or tells whether it is (IPU_SYNC_QUERY).
-u32 SyncIpu(s32 mode, s32 unused)
+u32 SyncIpu(s32 mode, s32)
 {
     u32 busy = 0;
     switch (mode) {

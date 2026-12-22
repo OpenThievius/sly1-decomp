@@ -5,6 +5,7 @@
 #define FUNCTIONS_MPEG_DECODER_H
 
 #include "common.h"
+#include <mpeg_decoder.h>
 
 struct MpegDecoder;
 struct MpegHandle;
@@ -14,12 +15,12 @@ struct MpegRing;
 
 void InitMpegLibrary(void);
 s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size);
-s32 DeleteMpegDecoder(MpegHandle* self);
+s32 DeleteMpegDecoder(MpegHandle*);
 s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks);
-s32 GetMpegDecoderStatus(MpegHandle* device);
+s32 IsMpegStreamEnded(MpegHandle* self);
 void ResetMpegDecoder(MpegHandle* self);
-s32 ReleaseMpegPictures(MpegHandle* device);
-void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context);
+s32 ReleaseMpegPictures(MpegHandle* self);
+MpegCallbackFn SetMpegCallback(MpegHandle* self, s32 kind, MpegCallbackFn fn, void* arg);
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message);
 s32 RunMpegStallCallback(MpegHandle* self);
 void InitMpegRing(MpegRing* ring, u32 start, u32 size);
@@ -32,7 +33,7 @@ s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);
 s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit);
 s32 FlushPendingPicture(MpegHandle* self);
 void ResetMpegPictureMode(MpegDecoder* self);
-void OutputPendingPicture(MpegDecoder *self);
+void OutputPendingPicture(MpegDecoder* self);
 void SetUpMpegScratchpadBuffers(MpegDecoder* self);
 void ResetMpegDmaAndIpu(MpegDecoder* self);
 void PrintMpegError(const char* msg);
@@ -41,9 +42,9 @@ void ReportMpegError(MpegDecoder* self, const char* text);
 s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height);
 void ReadSequenceHeader(MpegDecoder* self);
 void AllocatePictureBuffers(MpegHandle* handle);
-void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
+void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* topField0, u32* topField1, u32* topField2, u32* bottomField0, u32* bottomField1, u32* bottomField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
 void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table);
-void ReadSequenceExtension(MpegDecoder *self);
+void ReadSequenceExtension(MpegDecoder* self);
 void ReadSequenceDisplayExtension(MpegDecoder* self);
 void RejectSequenceScalableExtension(MpegDecoder* self);
 void RejectUnknownExtension(MpegDecoder* self);

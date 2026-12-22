@@ -7,7 +7,7 @@
 
 #include "collider.h"
 struct HitRequest;
-struct ScaledTransform;
+struct FadedTransform;
 struct Camera;
 struct Rat;             // rat.h
 struct ContactHazard;

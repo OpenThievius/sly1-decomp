@@ -665,14 +665,14 @@ static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 
 // The transform a pickup is drawn with: an awarded charm changes size as it starts to orbit and as it
 // arrives.
-void ApplyPickupScale(Pickup* self, Camera* camera, ScaledTransform* transform)
+void ApplyPickupScale(Pickup* self, Camera* camera, FadedTransform* transform)
 {
     if (self->flags & PLACED_FLAG_HIDDEN) return;
     s32 state = self->state;
     switch (state) {
     case PICKUP_STATE_ORBITING:
     case PICKUP_STATE_ARRIVING: {
-        ScaledTransform scaled;
+        FadedTransform scaled;
         Vec4 scale;
         Mat4A scaleMatrix;
         if (state == PICKUP_STATE_ORBITING) {

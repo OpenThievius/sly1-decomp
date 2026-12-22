@@ -256,7 +256,7 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
 }
 
 // Flashes the van red after a hit, and lets the flash fade out once Sly has recovered.
-void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform)
+void ApplyTurretVanTint(TurretVan* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
     Rgba tint;

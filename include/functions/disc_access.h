@@ -11,21 +11,17 @@ struct DiscFileRange;
 void ResetDiscSectorCheck(void);
 s32 GetDiscFileRangeSize(DiscFileRange* range);
 s32 NormalizeDiscPath(char* path);
-s32 RefreshDiscStatus(void);
-void SendDiscCommand22WhenReady(void);
+s32 RefreshDiscType(void);
+void SetMediaModeForGameDisc(void);
 void InitDiscAccessModule(void);
 void StepDiscSectorCheck(void);
-void FormatDiscPath(void* self, const char* name, s32 withDevice);
+void FormatDiscPath(void* out, const char* name, s32 withDevice);
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
-s32 TestDiscReadDone(s32 value);
-extern u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
-extern s32 g_discStatus;
+s32 TestDiscReadDone(s32 wait);
+extern u8 g_discCheckSectorBuffer[] __attribute__((aligned(64)));
+extern s32 g_discType;
 extern s32 g_lastDiscReadResult;
-extern s32 g_discReadErrors[];
-extern const u16 g_discPathRootPrefix[];
-extern const char g_discPathFormat[];
-extern const char g_discDevicePrefix[];
-extern const char g_emptyPathPrefix[4];
+extern s32 g_discReadErrors[6];
 
 #endif

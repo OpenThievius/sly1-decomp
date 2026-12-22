@@ -7,6 +7,7 @@ address	size	align	before
 00249D63	1	4	src/game/particle_system.cpp .rodata
 00249D7C	4	8	src/game/ring_buffer.cpp .rodata
 00249E14	4	8	src/game/disc_access.cpp .rodata
+00249E39	3	4	src/game/signal_repeater.cpp .rodata
 00249E94	12	16	src/game/camera_controller.cpp .rodata
 00249EE4	12	16	src/game/chicken_hunt.cpp .rodata
 00249FD4	12	16	src/game/dart.cpp .rodata

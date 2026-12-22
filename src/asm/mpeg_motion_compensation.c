@@ -2,7 +2,7 @@
 // The motion compensation for the MPEG library (src/sdk/mpeg_motion_compensation.cpp): eighteen
 // routines built on the EE's 128-bit multimedia instructions, here in C over 128-bit values.
 //
-// Sixteen of them predict one block of a macroblock from the reference picture. PredictMacroblock
+// Sixteen of them predict one block of a macroblock from the reference picture. QueuePrediction
 // (src/sdk/mpeg_macroblock.cpp) picks one from g_lumaBlockFunctions or g_chromaBlockFunctions by
 // the motion vector's half-pixel bits and by whether the prediction is the first (Fetch...) or a
 // second one averaged with it (Blend...), and fills in the MpegBlockPart they read. The other two

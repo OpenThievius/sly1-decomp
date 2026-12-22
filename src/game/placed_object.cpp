@@ -287,7 +287,7 @@ void SetAlarmState(Alarm* self, s32 state)
     case ALARM_STATE_DISABLED:
         break;
     case ALARM_STATE_SOUNDING:
-        StopSoundRecord(self->siren, 0);
+        EndPlayingSound(self->siren, 0);
         ReleaseSoundLevel(self->alertSoundLevel);
         SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
@@ -750,9 +750,9 @@ void PostLoadPlacedObject(PlacedObject* self)
 // Starts the object's sound with its own ranges, volume and pitch.
 static inline void StartOwnSound(PlacedObject* self)
 {
-    SoundRecord* sound = self->soundRecord;
-    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume,
-                     sound->pitch, sound->startParam, &sound->interval, NULL);
+    SoundParams* sound = self->soundParams;
+    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->farRange, sound->nearRange, sound->baseVolume,
+                     sound->pitch, sound->dopplerScale, &sound->interval, NULL);
 }
 
 // Starts a placed object once its world is loaded: its start animation, its model, its projector
@@ -782,11 +782,11 @@ void StartPlacedObject(PlacedObject* self)
         PrepareTextureProjector(self->projector);
     }
     // Its sound, unless it has none (id -1)
-    if (self->soundRecord) {
-        if (self->soundRecord->soundId == -1) {
-            self->soundRecord = NULL;
+    if (self->soundParams) {
+        if (self->soundParams->soundId == -1) {
+            self->soundParams = NULL;
         }
-        if (self->soundRecord) {
+        if (self->soundParams) {
             StartOwnSound(self);
         }
     }
@@ -1186,7 +1186,7 @@ void TransformStateAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* po
 
 // Gives the transform to draw the object with: src when there is one, or the object's own world
 // frame without fades.
-void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, ScaledTransform* dst)
+void BuildPlacedObjectTransform(PlacedObject* self, FadedTransform* src, FadedTransform* dst)
 {
     if (src) {
         if (src != dst) {
@@ -1200,10 +1200,10 @@ void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, Scaled
 
 // Queues the object's drop shadow: the world's shadow cone (a disk of radius 100 with its tip 100
 // below), placed at the object, upright, and scaled to the shadow's radius and depth.
-void QueueObjectShadow(PlacedObject* self, Camera* cam, ScaledTransform* transform)
+void QueueObjectShadow(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     Vec4 scale;
-    ScaledTransform shadow;
+    FadedTransform shadow;
     Vu0::Q(scale) = Vu0::FromFloats(self->shadowRadiusScale, self->shadowRadiusScale, self->shadowDepthScale);
     BuildPlacedObjectTransform(self, transform, &shadow);
     BuildScaledTransformMatrix((const Vec4*)shadow.matrix.m[3], &g_identityMatrix, &scale, &shadow.matrix);
@@ -1235,9 +1235,9 @@ static inline void MulUnscaledRotation(Mat3* out, const Mat3& a, const Mat3& b)
 // frame). A hidden object, one outside the camera's areas, or one that culls as a whole and lies
 // outside the camera's planes or beyond its far distance is not drawn. The transform is faded by
 // distance and by a fade in or out, and scaled by the pose source that gives a scale.
-void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* transform)
+void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
-    ScaledTransform faded;
+    FadedTransform faded;
     if (self->hidden) {
         return;
     }
@@ -1325,9 +1325,9 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
     } else {
         for (; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                ScaledTransform childTransform;
+                FadedTransform childTransform;
                 Mat4A childMatrix;
-                ScaledTransform toOwnFrame;
+                FadedTransform toOwnFrame;
                 if (child->linkRecord && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
                     BuildMatrixFromRotationAndTranslation(&child->worldPos, &child->worldRot, &childMatrix);
                     InvertRigidTransform(&self->worldPos, &self->worldRot, &toOwnFrame.matrix);
@@ -1348,7 +1348,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
 }
 
 // Draws the object's model, keeping the transform in the link record for the objects linked to it.
-void DrawPlacedObject(PlacedObject* self, Camera* cam, ScaledTransform* transform)
+void DrawPlacedObject(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     self->descriptor()->updateLinkConstraint(self);
     LinkRecord* rec = self->linkRecord;
@@ -1367,7 +1367,7 @@ void DrawPlacedObject(PlacedObject* self, Camera* cam, ScaledTransform* transfor
 // areas hide it from the camera, its sphere is outside the camera's planes, or its fades leave
 // nothing of it. The bone matrices and morph weights are brought up to date only when some part is
 // drawn.
-void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransform* src)
+void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, FadedTransform* src)
 {
     ModelPartRequest request;
     ModelPartState* state = NULL;
@@ -1435,7 +1435,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         // A facing fade: by how squarely the part's axis points at the camera, through its cubic
         if (part->angleFade) {
             Vec4 axis;
-            ScaledTransform* transform = &request.block;
+            FadedTransform* transform = &request.block;
             u128 noAxis = Vu0::Q(g_zeroVector);
             u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->angleFade->axis));
             u128 len = Vu0::Length(facingAxis);
@@ -1522,7 +1522,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
 {
     Mat3 basis;
     Vec4 toStart;
-    ScaledTransform out;
+    FadedTransform out;
     Vu0::Q(basis.r[2]) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(viewer->position));
     Vu0::Q(basis.r[1]) = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
@@ -1727,8 +1727,8 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         self->projector = projector;
         AppendToList(&self->world->projectors, projector);
     }
-    if (src->soundRecord) {
-        self->soundRecord = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), src->soundRecord);
+    if (src->soundParams) {
+        self->soundParams = (SoundParams*)CopyToFrontMemory(sizeof(SoundParams), src->soundParams);
     }
     if (src->outlinePulse) {
         self->outlinePulse = (OutlinePulse*)CopyToFrontMemory(sizeof(OutlinePulse), src->outlinePulse);
@@ -1755,7 +1755,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
 void HandlePlacedObjectNotification(PlacedObject* self, s32 kind, void* arg)
 {
     if (kind == OBJECT_NOTIFY_ATTACHED) {
-        if (self->soundRecord && g_gameClock.time != 0.0f && !self->soundRecord->sound) {
+        if (self->soundParams && g_gameClock.time != 0.0f && !self->soundParams->sound) {
             StartOwnSound(self);
         }
     }
@@ -3341,128 +3341,128 @@ void SetObjectTreeCrossfadeRatio(PlacedObject* self, f32 ratio)
     }
 }
 
-// Gives the object a sound record with default parameters if it has none.
-void EnsureSoundRecord(PlacedObject* self)
+// Makes the object's sound parameters, with their defaults, if it has none.
+void EnsureSoundParams(PlacedObject* self)
 {
-    if (!self->soundRecord) {
-        InitSoundParams(&self->soundRecord);
+    if (!self->soundParams) {
+        InitSoundParams(&self->soundParams);
     }
 }
 
 // Sets the object's sound, without starting it.
 void SetObjectSoundId(PlacedObject* self, s32 soundId)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->soundId = soundId;
+    EnsureSoundParams(self);
+    self->soundParams->soundId = soundId;
 }
 
 // Stops the object's sound and starts another in its place.
 void ChangeObjectSound(PlacedObject* self, s32 soundId)
 {
-    EnsureSoundRecord(self);
-    StopSoundRecord(self->soundRecord->sound, 0);
-    self->soundRecord->soundId = soundId;
+    EnsureSoundParams(self);
+    EndPlayingSound(self->soundParams->sound, 0);
+    self->soundParams->soundId = soundId;
     StartOwnSound(self);
 }
 
 // The object's sound, or -1.
 void GetObjectSoundId(PlacedObject* self, s32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->soundId : -1;
+    *out = self->soundParams ? self->soundParams->soundId : -1;
 }
 
 // Sets how far the object's sound is heard.
 void SetObjectSoundFarRange(PlacedObject* self, f32 range)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->outerRange = range;
+    EnsureSoundParams(self);
+    self->soundParams->farRange = range;
 }
 
 // How far the object's sound is heard.
 void GetObjectSoundFarRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->outerRange : 3000.0f;
+    *out = self->soundParams ? self->soundParams->farRange : 3000.0f;
 }
 
 // Sets the distance within which the object's sound is at full volume.
 void SetObjectSoundNearRange(PlacedObject* self, f32 range)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->innerRange = range;
+    EnsureSoundParams(self);
+    self->soundParams->nearRange = range;
 }
 
 // Sets the shortest and longest time between two plays of the object's sound.
 void SetObjectSoundInterval(PlacedObject* self, ValueRange* interval)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->interval = *interval;
+    EnsureSoundParams(self);
+    self->soundParams->interval = *interval;
 }
 
 // The distance within which the object's sound is at full volume.
 void GetObjectSoundNearRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->innerRange : 300.0f;
+    *out = self->soundParams ? self->soundParams->nearRange : 300.0f;
 }
 
 // Sets the volume the object's sound starts at.
 void SetObjectSoundVolume(PlacedObject* self, f32 volume)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->baseVolume = volume;
+    EnsureSoundParams(self);
+    self->soundParams->baseVolume = volume;
 }
 
 // Sets the strength of the Doppler effect on the object's sound.
 void SetObjectSoundDopplerScale(PlacedObject* self, f32 scale)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->startParam = scale;
+    EnsureSoundParams(self);
+    self->soundParams->dopplerScale = scale;
 }
 
 // The strength of the Doppler effect on the object's sound.
 void GetObjectSoundDopplerScale(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->startParam : 0.0f;
+    *out = self->soundParams ? self->soundParams->dopplerScale : 0.0f;
 }
 
 // Changes the volume of the object's sound while it plays.
 void SetObjectPlayingSoundVolume(PlacedObject* self, f32 volume)
 {
-    if (self->soundRecord && self->soundRecord->sound) {
-        SetSoundRecordVolume(self->soundRecord->sound, volume);
+    if (self->soundParams && self->soundParams->sound) {
+        SetSoundVolume(self->soundParams->sound, volume);
     }
 }
 
 // The volume the object's sound starts at.
 void GetObjectSoundVolume(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->baseVolume : 1.0f;
+    *out = self->soundParams ? self->soundParams->baseVolume : 1.0f;
 }
 
 // Sets the pitch the object's sound starts at.
 void SetObjectSoundPitch(PlacedObject* self, f32 pitch)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->pitch = pitch;
+    EnsureSoundParams(self);
+    self->soundParams->pitch = pitch;
 }
 
 // Changes the pitch of the object's sound while it plays.
 void SetObjectPlayingSoundPitch(PlacedObject* self, f32 pitch)
 {
-    if (self->soundRecord && self->soundRecord->sound) {
-        SetSoundRecordPitch(self->soundRecord->sound, pitch);
+    if (self->soundParams && self->soundParams->sound) {
+        SetSoundPitch(self->soundParams->sound, pitch);
     }
 }
 
 // The pitch the object's sound starts at.
 void GetObjectSoundPitch(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord ? self->soundRecord->pitch : 0.0f;
+    *out = self->soundParams ? self->soundParams->pitch : 0.0f;
 }
 
 // The shortest and longest time between two plays of the object's sound, -1 for none.
 void GetObjectSoundInterval(PlacedObject* self, ValueRange* out)
 {
-    SoundRecord* record = self->soundRecord;
+    SoundParams* record = self->soundParams;
     if (record) {
         *out = record->interval;
     } else {
@@ -3474,21 +3474,21 @@ void GetObjectSoundInterval(PlacedObject* self, ValueRange* out)
 // Starts a sound on the object in place of the one it was playing.
 void PlayObjectSound(PlacedObject* self, s32 soundId, ValueRange* interval, f32 farRange, f32 nearRange, f32 volume)
 {
-    EnsureSoundRecord(self);
-    self->soundRecord->soundId = soundId;
-    self->soundRecord->outerRange = farRange;
-    self->soundRecord->innerRange = nearRange;
-    self->soundRecord->baseVolume = volume;
-    self->soundRecord->interval = *interval;
-    StopSoundRecord(self->soundRecord->sound, 0);
+    EnsureSoundParams(self);
+    self->soundParams->soundId = soundId;
+    self->soundParams->farRange = farRange;
+    self->soundParams->nearRange = nearRange;
+    self->soundParams->baseVolume = volume;
+    self->soundParams->interval = *interval;
+    EndPlayingSound(self->soundParams->sound, 0);
     StartOwnSound(self);
 }
 
 // Stops the object's sound.
 void StopObjectSound(PlacedObject* self)
 {
-    if (self->soundRecord) {
-        StopSoundRecord(self->soundRecord->sound, 0);
+    if (self->soundParams) {
+        EndPlayingSound(self->soundParams->sound, 0);
     }
 }
 
@@ -3928,7 +3928,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             choice.farRange = ReadStreamS32(stream);
             choice.baseVolume = ReadStreamFloat(stream);
             choice.pitch = ReadStreamFloat(stream);
-            choice.startParam = ReadStreamFloat(stream);
+            choice.dopplerScale = ReadStreamFloat(stream);
             choice.count = 1;
             choice.lastIndex = 0;
             // Search back for that earlier event
@@ -4753,7 +4753,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (target) {
             StartSoundEffect(soundId, looping ? &self->sound : NULL, (PlacedObject*)target, NULL, (f32)event->firstArg.sound->farRange,
                              (f32)event->firstArg.sound->nearRange, event->firstArg.sound->baseVolume, event->firstArg.sound->pitch,
-                             event->firstArg.sound->startParam, NULL, NULL);
+                             event->firstArg.sound->dopplerScale, NULL, NULL);
             if (looping && self->sound) {
                 target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
             }
@@ -4764,7 +4764,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_STOP_SOUND:
         if (self->sound) {
-            StopSoundRecord(self->sound, 0);
+            EndPlayingSound(self->sound, 0);
         }
         break;
     case ANIM_EVENT_RESTORE_MUSIC:
@@ -5304,7 +5304,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
         follower->vt->release(follower, RELEASE_CONSTRAIN_ALL);
     }
     if (self->sound) {
-        ClearSoundRecordHandle(&self->sound);
+        DetachPlayingSoundHandle(&self->sound);
     }
     BaseObject** object = &self->object;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &object);
@@ -5423,7 +5423,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     if (!anim->world->beatBossLoaded) {
         for (follower = (TrackPoseSource*)self->followers.head; follower; follower = follower->playerLink.next) {
             if (follower->owner->flags & PLACED_FLAG_FROZEN) {
-                StopSoundRecord(self->sound, 0);
+                EndPlayingSound(self->sound, 0);
                 return;
             }
         }

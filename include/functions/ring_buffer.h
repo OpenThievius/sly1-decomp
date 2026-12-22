@@ -10,11 +10,11 @@ struct ByteSource;
 struct RingBuffer;
 struct TransferSink;
 
-void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer);
-void ResetRingBuffer(RingBuffer* ring);
+void InitRingBuffer(RingBuffer* self, s32 size, u8* buffer);
+void ResetRingBuffer(RingBuffer* self);
 s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source);
 s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink);
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src);
-void ConsumeSpan(RingBuffer* ring, s32 count);
+void ReleaseRingBufferBytes(RingBuffer* self, s32 count);
 
 #endif

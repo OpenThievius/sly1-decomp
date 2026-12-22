@@ -526,7 +526,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
 
 // The particle system's draw method: queues the deferred request that draws its particles, with the
 // transform's fade.
-void QueueParticleSystemDraw(ParticleSystem* self, Camera* camera, ScaledTransform* transform)
+void QueueParticleSystemDraw(ParticleSystem* self, Camera* camera, FadedTransform* transform)
 {
     DeferredRequest request;
     FillMemory(&request, 0, sizeof(request));

@@ -305,7 +305,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
 
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self)
 {
-    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) {
         return 1;
     }
     if (!IsPadSelectFlagHeld(self->world)) {
@@ -497,10 +497,10 @@ s32 g_mzRubyPendingMusicSection = MZ_RUBY_SECTION_INTRO;
 s32 g_mzRubyMusicParams[4] = { MUSIC_PARAM_PLAYING_SECTION, MUSIC_PARAM_SONG_STOPPED }; // unused
 
 // Burning, she stays solid inside the ring of fire.
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf)
+void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, FadedTransform* xf)
 {
-    ScaledTransform own;
-    ScaledTransform* applied = xf;
+    FadedTransform own;
+    FadedTransform* applied = xf;
     if (self->state == AGENT_STATE_HURT) {
         BuildPlacedObjectTransform(self, xf, &own);
         own.innerFade = 0.0f;
@@ -509,7 +509,7 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf
     ApplyPlacedObjectTransform(self, cam, applied);
 }
 
-void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* xf)
+void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, FadedTransform* xf)
 {
     DrawAgent(self, cam, xf);
     if (self->state == AGENT_STATE_HURT) {

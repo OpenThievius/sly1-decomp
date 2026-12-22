@@ -23,7 +23,7 @@ src/game/collider_span.cpp	}	45	s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent
 src/game/collider_span.cpp	}	65	extern const f32 g_unusedSpanLimit = F32_MAX;	\nLINKER_REMNANT(func_00142EC8);\n\n	\n
 src/game/commentary_best_time.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
 src/game/commentary_best_time.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
-src/game/disc_access.cpp	}	32		\nLINKER_REMNANT(func_00140D88);\n	
+src/game/disc_access.cpp	}	33		\nLINKER_REMNANT(func_00140D88);\n	
 src/game/effect.cpp	}	146	void MoveFlashEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
 src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n	
 src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(void* point, void* liquid, f32 value)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
@@ -43,27 +43,26 @@ src/game/game_progress.cpp	}	165	void AddGifImageTag(GifWriter* self, s32 count)
 src/game/game_progress.cpp	}	195	void SetVertexColor(VertexBatch* batch, const Rgba* color)	\nLINKER_REMNANT(func_001626A0);\n\n	\n
 src/game/guard_squad.cpp	}	73		\nLINKER_REMNANT(func_001CC3F8);\n	
 src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
-src/game/iop_commands.cpp	}	18	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
-src/game/iop_commands.cpp	}	24	s32 LoadSoundBankAtLocation(s32 location, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
-src/game/iop_commands.cpp	}	34	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
-src/game/iop_commands.cpp	}	37	void SetIopMonoOutput(s32 flag)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
-src/game/iop_commands.cpp	}	39	void QueueIopCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
-src/game/iop_commands.cpp	}	42	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
-src/game/iop_commands.cpp	}	43	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
-src/game/iop_commands.cpp	}	45	void SuspendIopVoices(u32 voiceMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n
-src/game/iop_commands.cpp	}	50	void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan)	\nLINKER_REMNANT(func_0011D790);\n\n	\n
-src/game/iop_commands.cpp	}	52	void SetVoicePitch(s32 voice, s32 pitch)	\nLINKER_REMNANT(func_0011D808);\n\n	\n
-src/game/iop_commands.cpp	}	53	void FadeOutSoundVoice(s32 voice, s32 word1, s32 fadeTime, s32 word3)	\nLINKER_REMNANT(func_0011D848);\n\n	\n
-src/game/iop_commands.cpp	}	54	void SetVoiceParam(s32 voice, s32 index, s32 value)	\nLINKER_REMNANT(func_0011D8A0);\n\n	\n
-src/game/iop_commands.cpp	}	56	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
-src/game/iop_commands.cpp	}	57	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
-src/game/iop_commands.cpp	}	71	void StopAllIopSounds()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
-src/game/iop_commands.cpp	}	72	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
-src/game/iop_commands.cpp	#endif	8	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
-src/game/iop_commands.cpp	}	90	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
-src/game/iop_commands.cpp	}	96	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
-src/game/iop_commands.cpp	}	98	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
-src/game/iop_commands.cpp	#else	8	#endif	\nLINKER_REMNANT(func_0011E520);\n	\n
+src/game/iop_commands.cpp	}	25	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
+src/game/iop_commands.cpp	}	30	s32 LoadSoundBankAtLocation(s32 location, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
+src/game/iop_commands.cpp	}	40	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
+src/game/iop_commands.cpp	}	44	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
+src/game/iop_commands.cpp	}	45	void QueueIopCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
+src/game/iop_commands.cpp	}	48	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
+src/game/iop_commands.cpp	}	49	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
+src/game/iop_commands.cpp	}	51	void SuspendIopVoices(u32 voiceMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n
+src/game/iop_commands.cpp	}	56	void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan)	\nLINKER_REMNANT(func_0011D790);\n\n	\n
+src/game/iop_commands.cpp	}	58	void SetVoicePitch(s32 voice, s32 pitch)	\nLINKER_REMNANT(func_0011D808);\n\n	\n
+src/game/iop_commands.cpp	}	59	void FadeOutSoundVoice(s32 voice, s32 word1, s32 fadeTime, s32 word3)	\nLINKER_REMNANT(func_0011D848);\n\n	\n
+src/game/iop_commands.cpp	}	60	void SetVoiceParam(s32 voice, s32 index, s32 value)	\nLINKER_REMNANT(func_0011D8A0);\n\n	\n
+src/game/iop_commands.cpp	}	62	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
+src/game/iop_commands.cpp	}	63	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
+src/game/iop_commands.cpp	}	87	void StopAllIopSounds()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
+src/game/iop_commands.cpp	}	88	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
+src/game/iop_commands.cpp	#endif	7	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
+src/game/iop_commands.cpp	}	108	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
+src/game/iop_commands.cpp	}	111	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
+src/game/iop_commands.cpp	}	116	#endif	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n	
 src/game/matrix.cpp	}	6	void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out)	\nLINKER_REMNANT(func_001886F8);\n\n	\n
@@ -74,15 +73,15 @@ src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* a, f32* b)	\nLINKER_
 src/game/memory_card.cpp	}	93	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
 src/game/memory_card.cpp	}	119	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
 src/game/memory_card.cpp	}	122		\nLINKER_REMNANT(func_0018D408);\n	
-src/game/movie_player.cpp	#endif	25		\nLINKER_REMNANT(func_0018F938);\n	
+src/game/movie_player.cpp	#endif	23		\nLINKER_REMNANT(func_0018F938);\n	
 src/game/mz_ruby_boss.cpp	}	136		\nLINKER_REMNANT(func_001ED638);\n	
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/object_properties.cpp	}	80		\nLINKER_REMNANT(func_001C27A8);\n	
 src/game/packet_writer.cpp	}	17	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
 src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n
-src/game/pad_input.cpp	}	60	void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
-src/game/pad_input.cpp	}	84	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
-src/game/pad_input.cpp	}	99	void ShowPasswordMessage(s32 arg)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
+src/game/pad_input.cpp	}	66	void ResetPadStepRepeat(PadRecord* self)	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
+src/game/pad_input.cpp	}	97	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
+src/game/pad_input.cpp	}	115	void ShowPasswordMessage(s32)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
 src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistanceToSegment(void* context, f32 time)	\nLINKER_REMNANT(func_0014DB70);\n\n	\n
 src/game/path_curve.cpp	}	53	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	25		\nLINKER_REMNANT(func_001EFCE0);\n	
@@ -92,13 +91,13 @@ src/game/placed_object.cpp	}	624	#define CODE_CHECKSUM_START (CODE_START_ADDRESS
 src/game/placed_object.cpp	}	751	union EventScratch {	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
 src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader* self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
 src/game/player.cpp	}	602		\nLINKER_REMNANT(func_001782A8);\n	
-src/game/ring_buffer.cpp	}	17		\nLINKER_REMNANT(func_0013CCF0);\n	
+src/game/ring_buffer.cpp	}	22		\nLINKER_REMNANT(func_0013CCF0);\n	
 src/game/screen_element.cpp	}	36	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
 src/game/screen_element.cpp	}	267	void ConstructScreenTextStylesAtStartup(void) __attribute__((constructor));	\nLINKER_REMNANT(func_001AEC80);\n\n	\n
 src/game/screen_fade.cpp	}	22	void SetScreenFadeMode(ScreenFade* self, s32 mode)	\nLINKER_REMNANT(func_001F0218);\n\n	\n
 src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorStyle(FRAME_BOX_OUTLINED, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructSelectionMenuStatics) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructSelectionMenuStaticsAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	
-src/game/sound_system.cpp	}	45	void StopStreamVoice(void)	\nLINKER_REMNANT(func_001BE990);\n\n	\n
-src/game/sound_system.cpp	}	91	s32 IsSoundEmitterUpdateDisabled(void) { return g_soundEmitterUpdateDisabled; }	\nLINKER_REMNANT(func_001BF1E8);\n\n	\n
+src/game/sound_system.cpp	}	50	void StopStreamVoice(void)	\nLINKER_REMNANT(func_001BE990);\n\n	\n
+src/game/sound_system.cpp	}	98	s32 IsSoundUpdateDisabled(void) { return g_soundUpdateDisabled; }	\nLINKER_REMNANT(func_001BF1E8);\n\n	\n
 src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapAsciiToShiftJis(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
 src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_REMNANT(func_001B5E98);\n\n	\n
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
@@ -109,7 +108,7 @@ src/game/text_format.cpp	}	112	extern "C" s32 GetStringLength(const char* s)	\nL
 src/game/text_format.cpp	}	119	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
 src/game/text_format.cpp	}	141	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
 src/game/text_format.cpp	}	146	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
-src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* transform)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n
+src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n
 src/game/value_pools.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
 src/game/value_pools.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
 src/game/value_pools.cpp	}	31	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
@@ -119,7 +118,7 @@ src/game/warp_menu.cpp	}	137		\n// The style above (g_warpMenuStyle) and g_warpI
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world.cpp	}	289	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n
 src/sdk/cdvd.c	}	4	void EndDiscCommand(volatile s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
-src/sdk/cdvd.c	}	7	void CopyDiscReadTail(ReadHeadTail* reply)	\nLINKER_REMNANT(func_00202E40);\n\n	\n
+src/sdk/cdvd.c	}	7	void CopyDiscReadEnds(ReadHeadTail* reply)	\nLINKER_REMNANT(func_00202E40);\n\n	\n
 src/sdk/cdvd.c	}	16	void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)	\nLINKER_REMNANT(func_00203008);\n\n	\n
 src/sdk/cdvd.c	}	19	const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\\n";	\nLINKER_REMNANT(func_002030B8);\n\n	\n
 src/sdk/command_channel.cpp	}	1	extern "C" void TerminateProgram(s32 status)	\nLINKER_REMNANT(func_001FA070);\n\n	\n
@@ -132,7 +131,7 @@ src/sdk/dma.c	}	21	void StartDmaChainToMemory(DmaChannel* channel)	\nLINKER_REMN
 src/sdk/dma.c	}	22	s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)	\nLINKER_REMNANT(func_00202C30);\n\n	\n
 src/sdk/dma.c	}	27		\nLINKER_REMNANT(func_00202D00);\n	
 src/sdk/global_constructors.cpp	static s32 g_constructorsRun;	1	void RunConstructorsOnce(void)	\nASM_FUNC(func_001FAC00);\n\n	\n
-src/sdk/graph.c	VideoModeSettings g_videoModeSettings = { 1, GS_VIDEO_MODE_NTSC, 1, 3, 0, 0 };	1	typedef unsigned int u128 __attribute__((mode(TI)));	\nLINKER_REMNANT(func_002018E0);\n\n	\n
+src/sdk/graph.c	VideoModeSettings g_videoModeSettings = { 1, GS_VIDEO_MODE_NTSC, 1, 3, 0, 0 };	1	#define VIF1_STAT 0x10003C00	\nLINKER_REMNANT(func_002018E0);\n\n	\n
 src/sdk/iop_file_client.cpp	#endif	2	s32 ForgetFileClient(void)	\n#ifndef VERSION_EU\nLINKER_REMNANT(func_001F8BF0);\n#endif\n	\n
 src/sdk/iop_file_client.cpp	}	37	#ifdef VERSION_EU	\n#ifndef VERSION_EU\nLINKER_REMNANT(func_001F8C30);\n#endif\n	\n
 src/sdk/iop_file_client.cpp	}	84	const char* g_fileClientAnyVersion = "....";	\nLINKER_REMNANT(func_001F9638);\n\n	\n
@@ -146,14 +145,14 @@ src/sdk/memory_card_client.cpp	}	54	s32 ReadCardDirectory(s32 port, s32 slot, co
 src/sdk/memory_card_client.cpp	}	59	s32 RequestCardFormat(s32 port, s32 slot)	\nLINKER_REMNANT(func_00209FA0);\n\n	\n
 src/sdk/memory_card_client.cpp	}	62	s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)	\nLINKER_REMNANT(func_0020A070);\n\n	\n
 src/sdk/mpeg_decoder.cpp	}	4	s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)	\nLINKER_REMNANT(func_0020B050);\n\n	\n
-src/sdk/mpeg_decoder.cpp	}	5	s32 GetMpegDecoderStatus(MpegHandle* device)	\nLINKER_REMNANT(func_0020B0A0);\n\n	\n
-src/sdk/mpeg_decoder.cpp	}	14	void InitMpegRing(MpegRing* ring, u32 start, u32 size)	\nLINKER_REMNANT(func_0020B208);\n\n	\n
-src/sdk/mpeg_demultiplexer.cpp	}	3	s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ringSize)	\nLINKER_REMNANT(func_0020A218);\n\n	\n
-src/sdk/pad.c	}	20	s32 StorePadCommandResult(s32 port, s32 slot, s32 result)	\nLINKER_REMNANT(func_00204608);\n\n	\n
-src/sdk/pad.c	}	22	s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)	\nLINKER_REMNANT(func_002046C8);\n\n	\n
-src/sdk/pad.c	}	24	s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)	\nLINKER_REMNANT(func_002047F0);\n\n	\n
-src/sdk/pad.c	}	35	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
-src/sdk/pad.c	}	37	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
+src/sdk/mpeg_decoder.cpp	}	5	s32 IsMpegStreamEnded(MpegHandle* self)	\nLINKER_REMNANT(func_0020B0A0);\n\n	\n
+src/sdk/mpeg_decoder.cpp	}	20	void InitMpegRing(MpegRing* ring, u32 start, u32 size)	\nLINKER_REMNANT(func_0020B208);\n\n	\n
+src/sdk/mpeg_demultiplexer.cpp	}	3	s32 DemultiplexPacks(MpegHandle* handle, u8* data, s32 count, u8* ringStart, s32 ringSize)	\nLINKER_REMNANT(func_0020A218);\n\n	\n
+src/sdk/pad.c	}	32	s32 SetPadRequestState(s32 port, s32 slot, s32 result)	\nLINKER_REMNANT(func_00204608);\n\n	\n
+src/sdk/pad.c	}	36	s32 GetPadActuatorInfo(s32 port, s32 slot, s32 index, s32 kind)	\nLINKER_REMNANT(func_002046C8);\n\n	\n
+src/sdk/pad.c	}	43	s32 GetPadModeInfo(s32 port, s32 slot, s32 kind, s32 index)	\nLINKER_REMNANT(func_002047F0);\n\n	\n
+src/sdk/pad.c	}	77	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
+src/sdk/pad.c	}	86	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
 src/sdk/patch_installer_1.cpp	extern "C" u32 FindHandlerForAlarmPatch(s32 number);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
 src/sdk/patch_installer_1.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
 src/sdk/patch_installer_2.cpp	extern "C" u32 FindHandlerForLaunchPatch(s32 number);	1	s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
@@ -167,3 +166,4 @@ src/sdk/signal.c	}	10		\nLINKER_REMNANT(func_00201690);\n
 src/sdk/soft_float_single.c	}	11	u32 ConvertFloatToU32(f32 value)	\nLINKER_REMNANT(func_001FD770);\n\n	\n
 src/sdk/system_calls.cpp	#include "functions/iop_reset.h"	1	template <s32 (*SystemCall)(s32)>	\nASM_FUNC(func_001F6900);\n\nASM_FUNC(func_001F6910);\n\nASM_FUNC(func_001F6920);\n\nASM_FUNC(func_001F6930);\n\nASM_FUNC(func_001F6940);\n\nASM_FUNC(func_001F6950);\n\nASM_FUNC(func_001F6960);\n\nASM_FUNC(func_001F6970);\n\nASM_FUNC(func_001F6980);\n\nASM_FUNC(func_001F6990);\n\nASM_FUNC(func_001F69A0);\n\nASM_FUNC(func_001F69B0);\n\nASM_FUNC(func_001F69C0);\n\nASM_FUNC(func_001F69D0);\n\nASM_FUNC(func_001F69E0);\n\nASM_FUNC(func_001F69F0);\n\nASM_FUNC(func_001F6A00);\n\nASM_FUNC(func_001F6A10);\n\nASM_FUNC(func_001F6A20);\n\nASM_FUNC(func_001F6A30);\n\nASM_FUNC(func_001F6A40);\n\nASM_FUNC(func_001F6A50);\n\nASM_FUNC(func_001F6A60);\n\nASM_FUNC(func_001F6A70);\n\nASM_FUNC(func_001F6A80);\n\nASM_FUNC(func_001F6A90);\n\nASM_FUNC(func_001F6AA0);\n\nASM_FUNC(func_001F6AB0);\n\nASM_FUNC(func_001F6AC0);\n\nASM_FUNC(func_001F6AD0);\n\nASM_FUNC(func_001F6AE0);\n\nASM_FUNC(func_001F6AF0);\n\nASM_FUNC(func_001F6B00);\n\nASM_FUNC(func_001F6B10);\n\nASM_FUNC(func_001F6B20);\n\nASM_FUNC(func_001F6B30);\n\nASM_FUNC(func_001F6B40);\n\nASM_FUNC(func_001F6B50);\n\nASM_FUNC(func_001F6B60);\n\nASM_FUNC(func_001F6B70);\n\nASM_FUNC(func_001F6B80);\n\nASM_FUNC(func_001F6B90);\n\nASM_FUNC(func_001F6BA0);\n\nASM_FUNC(func_001F6BB0);\n\nASM_FUNC(func_001F6BC0);\n\nASM_FUNC(func_001F6BD0);\n\nASM_FUNC(func_001F6BE0);\n\nASM_FUNC(func_001F6BF0);\n\nASM_FUNC(func_001F6C00);\n\nASM_FUNC(func_001F6C10);\n\nASM_FUNC(func_001F6C20);\n\nASM_FUNC(func_001F6C30);\n\nASM_FUNC(func_001F6C40);\n\nASM_FUNC(func_001F6C50);\n\nASM_FUNC(func_001F6C60);\n\nASM_FUNC(func_001F6C70);\n\nASM_FUNC(func_001F6C80);\n\nASM_FUNC(func_001F6C90);\n\nASM_FUNC(func_001F6CA0);\n\nASM_FUNC(func_001F6CB0);\n\nASM_FUNC(func_001F6CC0);\n\nASM_FUNC(func_001F6CD0);\n\nASM_FUNC(func_001F6CE0);\n\nASM_FUNC(func_001F6CF0);\n\nASM_FUNC(func_001F6D00);\n\nASM_FUNC(func_001F6D10);\n\nASM_FUNC(func_001F6D20);\n\nASM_FUNC(func_001F6D30);\n\n	\n
 src/sdk/tlb.cpp	extern "C" void WriteTlbEntryForSetUp(s32 index, u32 pageMask, u32 entryHi, u32 entryLo0, u32 entryLo1);	1	#define TLB_ENTRY_COUNT 48	\nASM_FUNC(func_001FA9B0);\n\n	\n
+src/game/iop_commands.cpp	#endif	9	s32 ConvertSpeedToPitchOffset(s32 speed)	\n#ifndef VERSION_EU\nLINKER_REMNANT(func_0011E520);\n#endif\n	\n

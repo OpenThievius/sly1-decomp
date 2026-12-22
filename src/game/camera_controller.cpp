@@ -320,8 +320,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
                 ResumeIopVoice(sound->voice);
                 self->zoomSoundPaused = 0;
             }
-            SetSoundRecordPitch(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed), -1.0f, 1.0f));
-            SetSoundRecordVolume(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
+            SetSoundPitch(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed), -1.0f, 1.0f));
+            SetSoundVolume(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
         } else if (self->zoomSoundPaused == 0) {
             PauseIopVoice(sound->voice);
             self->zoomSoundPaused = 1;
@@ -518,8 +518,8 @@ void DeactivateTargetCameraController(TargetCameraController* self, void* arg)
     Vec4 target = GetTargetCameraAnchorPoint(self);
     Vec4 eye = GetTargetCameraEyePoint(self);
     Camera* cam = self->owner;
-    StopSoundRecord(self->zoomSound, 0);
-    StopSoundRecord(self->ambientSound, CAMERA_SOUND_AMBIENT_FADE);
+    EndPlayingSound(self->zoomSound, 0);
+    EndPlayingSound(self->ambientSound, CAMERA_SOUND_AMBIENT_FADE);
     PlaceCameraLookingAt(cam, &eye, &target);
     if (AreFloatsNearlyEqual(cam->fieldOfView, self->fieldOfViewMax, FIELD_OF_VIEW_EPSILON) == 0) {
         SnapCameraFieldOfView(cam, self->fieldOfViewMax);

@@ -96,7 +96,7 @@ off the rest of a BLKmode slot, and otherwise makes a new slot at the frame's en
 neighbors are combined at each block's end (combine_temp_slots, always at -O2). So the
 offsets of a block's locals depend on how far earlier, finished blocks pushed the frame's end,
 not only on their own sizes and order: with earlier blocks reaching 0x120, a block declaring
-an 80-byte ScaledTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
+an 80-byte FadedTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
 0x120 (0xE0..0x120 is too small), where retail had 0x50, 0xA0, 0xE0. Retail's frame reached
 0x130: the earlier block's rotation product is the 112-byte inline frame of the entry above
 (MulRotationIntoWorld's unset fourth row, in the same file). Read a shifted block's offsets

@@ -56,7 +56,7 @@ RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
 // Queues the ring of a shocked, burned or electrically rolling Sly, drawn with the translucent
 // objects, and pulses his outline red while a Lucky Charm protects him.
-void QueuePlayerEffectRingDraw(Player* self, Camera* camera, ScaledTransform* transform)
+void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* transform)
 {
     s32 subState = self->subState;
     if (subState >= PLAYER_SUBSTATE_HURT_SHOCKED && (subState <= PLAYER_SUBSTATE_HURT_BURNED || (subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {

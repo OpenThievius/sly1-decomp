@@ -8,12 +8,12 @@
 
 struct Camera;
 struct Collider;
+struct FadedTransform;
 struct LiquidVolume;
 struct Player;
-struct ScaledTransform;
 struct Vec4;
 
-void QueuePlayerEffectRingDraw(Player* self, Camera* camera, ScaledTransform* transform);
+void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* transform);
 s32 GetPlayerHitPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);

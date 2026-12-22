@@ -5,28 +5,21 @@
 #ifndef SOUND_VOLUME_CHANNEL_H
 #define SOUND_VOLUME_CHANNEL_H
 
-// The master volume channel [inference: it covers all the game's sound]: SetMasterVolume
-// sets it (ReloadLevel mutes it, ResetVolumeChannelFactors restores it), and a playing movie
-// turns it down to half (StartMovieStream, StopMovieStream). Channel 8, PAL's 16.
+// The master volume channel, over all the others: a level's reload mutes it, and a movie turns it
+// down to half.
 #ifdef VERSION_EU
 #define IOP_VOLUME_CHANNEL_MASTER 16
 #else
 #define IOP_VOLUME_CHANNEL_MASTER 8
 #endif
 
-// The four channels g_volumeChannelFactors has a column for (VOLUME_CHANNEL_COUNT).
-// Channel 1 is the music: the Music option silences it (ApplyMusicOption), and so do animation
-// events (SilenceLevelMusic). Channel 2 is the voices [inference]: the stream
-// voices are started with 2 as their channel argument (StartStreamedVoice), a movie's audio sets
-// its volume (StartMovieStream), and it is the one channel a locked stream voice does not duck and
-// that the pause slowdown, the Binocucom and the cutscenes do not dim. Channel 0 is the sound
-// effects [inference]: those rows dim it together with the music, and a world load mutes it alone.
-// Channel 3 is dimmed only by the world fade and a locked stream voice; its role is not shown.
+// The four channels g_volumeChannelFactors has a column for. The last, 3, is dimmed only by the world
+// fade and by a locked stream voice.
 #define VOLUME_CHANNEL_COUNT 4
 enum VolumeChannel {
     VOLUME_CHANNEL_EFFECTS = 0,
     VOLUME_CHANNEL_MUSIC = 1,
-    VOLUME_CHANNEL_VOICE = 2,
+    VOLUME_CHANNEL_VOICE = 2,       // the streamed voices, and a movie's audio
 };
 
 // The rows of g_volumeChannelFactors, each set by one user; every factor is 1 but those below.

@@ -18,7 +18,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // draws it
     f32 depth;              // its distance ahead of the camera: a group's farthest are drawn first
     s32 group;
-    ScaledTransform block;  // where and how faded it is drawn; a particle system uses only its outerFade
+    FadedTransform block;  // where and how faded it is drawn; a particle system uses only its outerFade
     union {                 // what is drawn, by callback
         AlignedRgba col;    // the color of a screen fill
         ShadowCaster* shadowCaster;

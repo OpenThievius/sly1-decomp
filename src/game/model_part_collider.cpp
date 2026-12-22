@@ -58,7 +58,7 @@ void InitContactlessCollider(ContactlessCollider* self)
 // camera planes and gets its distance fades. Runs from the object's draw, as its model-part queue
 // (queueModelParts); the transform that method is given goes unread: the parts are drawn in the
 // object's own frame (worldPos, worldRot) at their stored positions.
-void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused)
+void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* unused)
 {
     ModelPartRequest request;
     s32 blockStart = 0;

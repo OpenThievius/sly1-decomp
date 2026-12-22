@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The EE's hardware registers, from the public EE documentation: the IPU's registers, the fields
-// of its control register and of its commands, the DMA channels by number and their registers
-// (the GIF's, the IPU's, the IOP's and the scratchpad's), the DMA controller's status and enable
-// registers, the GIF's and VIF1's control registers, the VIF codes, the address segments, the DMA
-// source-chain tags, and the wait for the IPU. Each is a plain constant, so the code is the
-// constant written out.
+// The EE's hardware registers, from the public EE documentation: the IPU, the DMA controller and its
+// channels, the GIF and VIF1, with the codes and tags they take, and the address segments.
 #ifndef EE_REGISTERS_H
 #define EE_REGISTERS_H
 

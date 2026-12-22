@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's decoder (src/sdk/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the game's
-// code calls it by, and the decoder state that handle keeps (decoder). The fields are the ones the
-// library's functions read; the state's first words are also the table of callbacks
-// (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
-// handle.
+// The MPEG library's decoder: the handle its callers hold, and the decoder state behind it.
 #ifndef MPEG_DECODER_H
 #define MPEG_DECODER_H
 
@@ -14,51 +10,48 @@ struct MpegHandle;
 struct MpegDecoder;
 struct MpegMessage;
 
-// What SyncIpu (src/sdk/ipu_transfer.cpp) does: wait until the IPU is idle, or tell whether it is
-// busy. The MPEG decoder waits (ResetMpegDmaAndIpu, mpeg_decoder.cpp).
+// The modes of SyncIpu (src/sdk/ipu_transfer.cpp).
 enum IpuSyncMode {
     IPU_SYNC_WAIT = 0,  // wait until the IPU is idle
     IPU_SYNC_QUERY = 1, // return 1 while it is busy
 };
 
-// The IPU and its DMA channels as SaveIpuDmaChannels saves them (and RestoreIpuDmaChannels restores them): the
-// input channel's address, tag address, quadword count and control, the output channel's
-// address, count and control, then the IPU's bit position and control registers.
+// The registers of the IPU and its two DMA channels, saved while the IPU is stopped
+// (SaveIpuDmaChannels, RestoreIpuDmaChannels).
 struct IpuDmaState {
-    u32 inAddress;
+    u32 inAddress;          // the input channel's MADR, TADR, QWC and CHCR
     u32 inTagAddress;
     u32 inCount;
     u32 inControl;
-    u32 outAddress;
+    u32 outAddress;         // the output channel's MADR, QWC and CHCR
     u32 outCount;
     u32 outControl;
-    u32 bitPosition;
-    u32 control;
+    u32 bitPosition;        // IPU_BP
+    u32 control;            // IPU_CTRL
 };
 
-// The ring the decoder allocates its work memory from: the area, how big it is, where the next
-// allocation starts and the mark MarkMpegRing sets and RewindMpegRingToMark returns to.
+// The memory the decoder allocates from.
 struct MpegRing {
     u32 start;
     u32 size;
-    u32 cursor;
-    u32 mark;
+    u32 cursor;             // where the next allocation starts
+    u32 mark;               // where RewindMpegRingToMark returns the cursor to
 };
 
-// A callback of the decoder's table: RunMpegCallback runs the one at an index with its argument.
-typedef s32 (*MpegCallbackFn)(MpegHandle*, MpegMessage*, s32);
+// What the decoder calls for a kind of message, with the argument registered for it.
+typedef s32 (*MpegCallbackFn)(MpegHandle* handle, MpegMessage* message, void* arg);
 struct MpegCallback {
     MpegCallbackFn fn;
-    s32 arg;
+    void* arg;
 };
 
-// The kinds of MpegMessage, below.
+// What a message tells or asks (MpegMessage::kind).
 enum MpegMessageKind {
     MPEG_MESSAGE_ERROR = 0,             // an error, with its text
     MPEG_MESSAGE_STALL = 1,             // the decoder waits for the IPU's input
     MPEG_MESSAGE_DMA_START = 2,         // a stretch of the decoder's DMA starts
     MPEG_MESSAGE_DMA_END = 3,           // and ends
-    MPEG_MESSAGE_COLOR_CONVERSION = 4, // a color conversion is under way
+    MPEG_MESSAGE_COLOR_CONVERSION = 4,  // a color conversion is under way
     MPEG_MESSAGE_TIME_STAMPS = 5,       // asks for the time stamps of the picture just read
 };
 
@@ -87,62 +80,56 @@ enum MpegPictureSlot {
     MPEG_SLOT_BOTTOM_FIELD = 8,
 };
 
-// A message the decoder passes to the callback of its kind (RunMpegCallback runs it): the kind
-// first, then whatever that kind carries. 0 is an error (its text), 1 the decoder waiting on the
-// IPU, 2 and 3 the start and the end of a stretch of its DMA, 4 a color conversion under way,
-// 5 a request for the time stamps of the picture just read.
+// A message to the callback of its kind (RunMpegCallback), followed by what the kind carries.
 struct MpegMessage {
-    s32 kind;
+    s32 kind;               // an MpegMessageKind
 };
 
-// The kinds that carry nothing (the rest of the record is unused).
+// A message that carries nothing.
 struct MpegSignal : MpegMessage {
-    s32 reserved[7];
+    s32 unused[7];
 };
 
+// MPEG_MESSAGE_ERROR.
 struct MpegErrorMessage : MpegMessage {
     const char* text;
 };
 
+// MPEG_MESSAGE_TIME_STAMPS: the callback fills in the time stamps, or leaves -1.
 struct MpegPositionQuery : MpegMessage {
-    s64 pts;                // the callback sets them, -1 when it has none
+    s64 pts;
     s64 dts;
 };
 
-// A packet the demultiplexer hands to its stream's handler (src/sdk/mpeg_demultiplexer.cpp): what
-// kind of event it is, where the packet and its payload start in the ring buffer, the payload's
-// size and the packet's two time stamps.
+// What the demultiplexer calls a stream's handler for.
 enum MpegStreamEvent { MPEG_STREAM_PACKET = 6 };
 
+// A packet the demultiplexer hands to its stream's handler (src/sdk/mpeg_demultiplexer.cpp).
 struct MpegStreamPacket {
-    MpegStreamEvent kind;   // always MPEG_STREAM_PACKET here
-    u8* packet;
+    MpegStreamEvent kind;
+    u8* packet;             // the packet and its payload, in the demultiplexer's input
     u8* payload;
     s32 payloadSize;
-    u64 pts;
+    u64 pts;                // the packet's time stamps
     u64 dts;
 };
 
 // A stream's handler: the handle, the packet and the argument registered with the handler.
-typedef s32 (*MpegStreamFn)(MpegHandle*, MpegStreamPacket*, void*);
+typedef s32 (*MpegStreamFn)(MpegHandle* handle, MpegStreamPacket* packet, void* arg);
 
-// One entry of the table the demultiplexer looks packets up in: the stream id, the mask of its
-// significant bits, and the handler with its argument.
+// A stream the demultiplexer has a handler for (SetStreamCallback).
 struct MpegStreamEntry {
     u64 id;
-    u64 mask;
+    u64 mask;               // the bits of id a packet's must match
     MpegStreamFn handler;
-    void* arg;              // the argument registered with the handler (SetStreamCallback), handed back to it
-                            // by DemultiplexPacks: the caller's own, which the library never reads (the game's
-                            // one caller, movie_player.cpp, registers its MoviePlayer for every stream)
+    void* arg;
 };
 
-// The two words the decoder keeps for one picture it outputs: its time stamps and the flags of
-// its structure (OutputPictureIfDecoded's FillPictureOutputInfo writes them).
+// What the decoder tells of a picture it outputs.
 struct MpegPictureInfo {
     s64 pts;
     s64 dts;
-    s64 flags;
+    s64 flags;              // MPEG_INFO_*
 };
 
 // MpegPictureInfo::flags: the picture's coding type in bits 0-2, then these.
@@ -155,13 +142,11 @@ struct MpegPictureInfo {
 // The pictures (or fields) a handle reports for one output (MpegHandle::info).
 #define MPEG_OUTPUT_FIELD_COUNT 2
 
-// What the library hands out: the decoder state (decoder) and the information about the last
-// pictures output.
+// What a caller of the library holds.
 struct MpegHandle {
-    s32 pictureWidth;       // the size the picture buffers were laid out for (AllocatePictureBuffers);
-    s32 pictureHeight;      // the movie player sizes its GS packets by them
-    s32 pictureIndex;       // the output picture's number counted from the first one output (0 for
-                            // it), cleared by ResetMpegDecoder; StepMovieFrame builds its packets at 0
+    s32 pictureWidth;       // the movie's size
+    s32 pictureHeight;
+    s32 pictureIndex;       // the number of the last picture output, from 0
     MpegPictureInfo info[MPEG_OUTPUT_FIELD_COUNT]; // the first picture (or field) and the second field
     MpegDecoder* decoder;
 };
@@ -169,20 +154,17 @@ struct MpegHandle {
 // The picture display extension's center offsets (one per field displayed, up to three).
 #define MPEG_CENTER_OFFSET_CAPACITY 3
 
-// A picture buffer of the decoder, in three views of each of its three frames (the frame, its
-// top field, its bottom field): its address, its size in pixels and in macroblocks, its time
-// stamps, whether it has been decoded, and the sequence's and picture's parameters that were in
-// force when it was (SelectPictureBuffer, where SelectPictureBuffer fills them in).
+// One view of a frame buffer: the whole frame, its top field or its bottom field.
 struct MpegPicture {
     u32 address;
-    s32 width;
+    s32 width;              // in pixels
     s32 height;
-    s32 mbWidth;
+    s32 mbWidth;            // in macroblocks
     s32 mbHeight;
     s64 pts;
     s64 dts;
-    s32 decoded;            // cleared when the pictures are released (ReleaseMpegPictures)
-    s32 pictureType;
+    s32 decoded;            // it holds a picture
+    s32 pictureType;        // the headers' values when it was decoded (SelectPictureBuffer)
     s32 pictureStructure;
     s32 progressiveSequence;
     s32 progressiveFrame;
@@ -200,8 +182,7 @@ struct MpegMotionVector {
     s32 y;
 };
 
-// The bits of a macroblock's type (MPEG-2 macroblock_type, as the IPU's table decodes it), which
-// the decoder reads and the prediction is chosen by (mpeg_ipu_decode.cpp, mpeg_macroblock.cpp).
+// The bits of a macroblock's type (MPEG-2 macroblock_type, as the IPU's table decodes it).
 enum MpegMacroblockType {
     MPEG_MB_INTRA = 0x1,                // intra coded: no prediction
     MPEG_MB_PATTERN = 0x2,              // has a coded block pattern
@@ -223,83 +204,76 @@ typedef void (*MpegBlockFn)(MpegBlockPart*);
 // The predictions of one macroblock (MpegMacroblock::src0 and the rest).
 #define MPEG_PREDICTION_CAPACITY 4
 
-// One of the two macroblocks the decoder works on, one being predicted while the other has its
-// residual added (the decoder's currentMacroblock): its two scratchpad buffers, the sources
-// of its predictions, the routines that predict (and add) and their luma and chroma blocks, then
-// the picture's address it goes to and the flags of what was decoded.
+// One of the two macroblocks the decoder works on: one is predicted while the other has its residual
+// added.
 struct MpegMacroblock {
     u8* work;               // the scratchpad buffer the predictions are fetched to
     u8* output;             // the scratchpad buffer the IPU's output goes to
     u8* src0[MPEG_PREDICTION_CAPACITY]; // the source of each prediction's first transfer
     u8* src1[MPEG_PREDICTION_CAPACITY]; // and of its second
-    MpegBlockFn luma[MPEG_PREDICTION_CAPACITY];
+    MpegBlockFn luma[MPEG_PREDICTION_CAPACITY]; // the routines that predict or average each one's blocks
     MpegBlockFn chroma[MPEG_PREDICTION_CAPACITY];
     MpegBlockPart lumaPart[MPEG_PREDICTION_CAPACITY];
     MpegBlockPart chromaPart[MPEG_PREDICTION_CAPACITY];
     u8* destination;        // where the macroblock goes in the picture
     s32 count;              // the predictions
     s32 intra;
-    s32 codedPattern;       // 1 for a decoded (not skipped) macroblock with a coded block pattern; never read
-    s32 predicted;          // 1 for a non-intra macroblock: AddMacroblockResiduals runs its predictions
+    s32 codedPattern;       // it has a residual; unused
+    s32 predicted;          // it is not an intra macroblock, so FinishMacroblock runs its predictions
     s32 skipped;
 };
 
 // MpegDecoder::phase: how far the decoder has got with its pictures.
 enum MpegDecoderPhase {
     MPEG_PHASE_IDLE = 0,        // no picture decoded yet
-    MPEG_PHASE_DECODING = 1,    // a picture decoded (the handle's picture index is reset then)
-    MPEG_PHASE_OUTPUT = 2,      // a picture output (SignalPictureReady keeps its number)
+    MPEG_PHASE_DECODING = 1,    // a picture decoded, none output yet
+    MPEG_PHASE_OUTPUT = 2,      // a picture output
 };
 
-// MpegDecoder::overridePhase: the state of the override of the next time stamp (overridePts).
+// MpegDecoder::overridePhase: when overridePts replaces a picture's own time stamp.
 enum MpegOverridePhase {
     MPEG_OVERRIDE_NONE = 0,
     MPEG_OVERRIDE_ARMED = 1,    // due once the next picture is decoded; no code arms it
-    MPEG_OVERRIDE_DUE = 2,      // FillPictureOutputInfo gives the next output picture overridePts
+    MPEG_OVERRIDE_DUE = 2,      // the next picture output gets it
 };
 
-// The message kinds the decoder has a callback for (MpegDecoder::callbacks), the picture coding
-// types it counts (pictureLimit, pictureCount, by type - 1), its frame buffers, the views of
-// them (a frame, its top field and its bottom field each), the slots that point at those views
-// (MpegPictureSlot), and the macroblocks it alternates between.
-#define MPEG_CALLBACK_COUNT 7
+#define MPEG_CALLBACK_COUNT 7           // one for each kind of message
 #define MPEG_PICTURE_TYPE_COUNT 3
 #define MPEG_FRAME_BUFFER_COUNT 3
-#define MPEG_PICTURE_VIEW_COUNT 9
-#define MPEG_PICTURE_SLOT_COUNT 12
+#define MPEG_PICTURE_VIEW_COUNT 9       // three of each frame buffer
+#define MPEG_PICTURE_SLOT_COUNT 12      // four of each kind of view (MpegPictureSlot)
 #define MPEG_MACROBLOCK_COUNT 2
+#define MPEG_STREAM_CAPACITY 64         // the streams that can have a handler
+#define MPEG_MACROBLOCK_BYTES 384       // a macroblock in a picture: 16x16 luma and two 8x8 chroma bytes
 
-// The state of one decoder: the sequence and picture headers it has read, its pictures, and the
-// IPU's registers as it last left them.
+// The state of a decoder.
 struct MpegDecoder {
     s32 ended;              // the sequence's end code was read
     s32 pending;            // pictures decoded and not yet output
     s32 phase;              // an MpegDecoderPhase
-    MpegCallback callbacks[MPEG_CALLBACK_COUNT]; // the table SetMpegCallback fills in and RunMpegCallback runs
-    MpegStreamEntry* streamTable; // the demultiplexer's table (0x40 entries)
+    MpegCallback callbacks[MPEG_CALLBACK_COUNT]; // by MpegMessageKind
+    MpegStreamEntry* streamTable; // the streams with a handler
     s32 streamCount;
-    IpuDmaState dmaState;   // saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
-    s32 runningTimeStamps;  // set, a picture without a time stamp gets one from the last (FillPictureOutputInfo); always 0
-    s64 frameDuration;      // a frame's time in time-stamp units [inference]: FillPictureOutputInfo
-                            // makes a missing time stamp lastPts + frameDuration * lastFieldUnits / 2
-    s32 lastPts;            // -1 when none
-    s64 lastFieldUnits;
-    s32 halfTickCount;      // counts the odd halves FillPictureOutputInfo's time stamps drop;
-                            // its parity rounds every other one up [inference]
+    IpuDmaState dmaState;   // the IPU's registers while the decoder does not run
+    s32 runningTimeStamps;  // a picture without a time stamp gets one from the last; no code sets it
+    s64 frameDuration;      // a frame's time in time-stamp units, for runningTimeStamps
+    s32 lastPts;            // the last picture's time stamp, -1 for none
+    s64 lastFieldUnits;     // how many fields the last picture shows for
+    s32 halfTickCount;      // the odd halves runningTimeStamps has dropped: every other one rounds up
     s32 pictureLimit[MPEG_PICTURE_TYPE_COUNT]; // how many I, P and B pictures to decode (-1: all), by type - 1
     s32 pictureCount[MPEG_PICTURE_TYPE_COUNT]; // how many of each have been decoded
     s32 firstPictureNumber;
-    s32 convertColors;     // set by DecodeMpegPicture before it runs the picture loop
+    s32 convertColors;      // the output pictures are converted to RGB
     s32 outputCenterHorizontal[MPEG_CENTER_OFFSET_CAPACITY]; // the output picture's display extension
     s32 outputCenterVertical[MPEG_CENTER_OFFSET_CAPACITY];
     s32 outputDisplayWidth;
     s32 outputDisplayHeight;
     s32 firstStructure;     // the first picture's structure
-    u32 outputBuffer;       // where the picture is written (DecodeMpegPicture sets it)
+    u32 outputBuffer;       // where the picture is written
     s32 outputWidth;
     s32 outputHeight;
     s32 outputMacroblocks;
-    s32 olderReferenceLost; // like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
+    s32 olderReferenceLost; // like brokenLink, a B picture of an open group drops the older reference; no code sets it
     s64 overridePts;        // -1 when none
     s32 overridePhase;      // an MpegOverridePhase
     u32 frameBuffer[MPEG_FRAME_BUFFER_COUNT]; // the three frames' addresses
@@ -315,23 +289,22 @@ struct MpegDecoder {
     u32 vbvBufferSize;
     s32 progressiveSequence;
     s32 chromaFormat;
-    s32 matrixCoefficients; // the sequence display extension's matrix coefficients (its third
-                            // color byte, ReadSequenceDisplayExtension); 5 for an MPEG-1 stream
+    s32 matrixCoefficients; // the sequence display extension's; 5 for an MPEG-1 stream
     s32 displayWidth;
     s32 displayHeight;
-    s32 pictureType;        // 1 intra, 2 predicted, 3 bidirectional
+    s32 pictureType;        // an MpegPictureType
     s32 fullPelForward;
     s32 forwardFCode;
     s32 fullPelBackward;
     s32 backwardFCode;
     s32 fCode[4];
-    s32 pictureStructure;   // 1 top field, 2 bottom field, 3 frame
+    s32 pictureStructure;   // an MpegPictureStructure
     s32 topFieldFirst;
     s32 framePredFrameDct;
     s32 concealmentMotionVectors;
     s32 repeatFirstField;
     s32 progressiveFrame;
-    s32 centerHorizontal[MPEG_CENTER_OFFSET_CAPACITY]; // the picture display extension's offsets (ReadPictureDisplayExtension)
+    s32 centerHorizontal[MPEG_CENTER_OFFSET_CAPACITY]; // the picture display extension's
     s32 centerVertical[MPEG_CENTER_OFFSET_CAPACITY];
     s32 closedGop;
     s32 brokenLink;
@@ -342,11 +315,11 @@ struct MpegDecoder {
     MpegPicture views[MPEG_PICTURE_VIEW_COUNT];
     MpegMacroblock macroblock[MPEG_MACROBLOCK_COUNT];
     s32 currentMacroblock;
-    s32 pictureStartFlag;   // cleared with currentMacroblock at each picture's start; never read
+    s32 pictureStartFlag;   // cleared at each picture's start; unused
     u32 windowInvalid;      // the IPU's setting, as SendIpuCommand last wrote it
     u8* scratchDestination; // the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;
-    s64 pts;                // the picture's time stamps, as the callback of kind 5 gave them (-1: none)
+    s64 pts;                // the picture's time stamps, -1 for none
     s64 dts;
     s32 window;
     s32 windowBits;         // how many bits of window are still unread (32 when it is full)

@@ -291,7 +291,7 @@ def _is_use(row, path, code_of=_source_code):
 def declares_name(name, text):
     """Whether `text` declares `name` as a type, field, local or parameter (so the macro would
     rewrite that declaration too). A declaration of the symbol itself, which starts in the first
-    column (`extern u8 g_movieDecodeThreadStack[];`, `EntryPool g_pool;`), is not one. A `*` with a space on both
+    column (`extern u8 g_movieDisplayThreadStack[];`, `EntryPool g_pool;`), is not one. A `*` with a space on both
     sides is a product (`radius * g_scale)`), never a declaration's pointer. Only the statement around
     each occurrence is matched: neither pattern crosses the delimiter before it."""
     spots = [m.span() for m in re.finditer(r"%s\b" % re.escape(name), text)

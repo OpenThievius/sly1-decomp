@@ -522,7 +522,7 @@ Three independent causes, each fixed at its own pass; the function matched once 
 
 ### A `%hi` copied into a second register: the store's block began with a label when cse ran (func_00140968, matched 2026-11-12)
 
-RefreshDiscStatus (`if (g_discStatus != status) g_discStatus = status; return g_discStatus ==
+RefreshDiscType (`if (g_discType != status) g_discType = status; return g_discType ==
 0x14;`), read from cse.c (cse_end_of_basic_block, cse_main), gcse.c (pre_insert,
 pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (2026-11-10):
 
@@ -539,19 +539,19 @@ pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (20
   compare's; the arm's and the join's become copies of it, cse2 turns the insertion into a copy
   of the compare's pseudo, which lives on to the join, so the copy keeps a register of its own
   (a1) and sched1 raises the `lui` (it now has a dependent) above `move a0,v0`. Diagnostics
-  that show it: `if (g_discStatus != status || status == 0x7fffffff)` (a real second test) gives
-  retail's first seven instructions; `while (g_discStatus != status) g_discStatus = status;`
+  that show it: `if (g_discType != status || status == 0x7fffffff)` (a real second test) gives
+  retail's first seven instructions; `while (g_discType != status) g_discType = status;`
   (cse folds the loop's second test, after its top label made the store a block of its own)
   gives the whole shape, with status and the address in v1/a0 swapped and an extra `nop`.
 - **Ruled out** (all the same 60 bytes): the comparison's operands swapped, an empty then-arm
   with an `else`, a pointer local, a reference- or pointer-returning inline accessor, an inline
-  setter (`SetIfChanged(&g_discStatus, s)`), inline predicates (`bool`, `if/return`), a flag
+  setter (`SetIfChanged(&g_discType, s)`), inline predicates (`bool`, `if/return`), a flag
   (`s32 changed`, `bool changed`), a named old value, an unused named label, a returned copy
   in each arm, and an early return: jump.c's first pass removes every jump into the arm that
   plain forms make before cse sees it.
 - **Also ruled out (2026-11-10, wave 16)**, all 60 bytes with the same `bnel` unless noted:
-  `if (status != g_discStatus)` (any operand order) written as `g_discStatus - status`,
-  `g_discStatus ^ status`, `status - g_discStatus != 0`, `(g_discStatus == status) == 0`, a
+  `if (status != g_discType)` (any operand order) written as `g_discType - status`,
+  `g_discType ^ status`, `status - g_discType != 0`, `(g_discType == status) == 0`, a
   `?: 1 : 0` condition; `goto done` over the store; a `switch` on the comparison or on the
   difference (empty `case 0`, store under `default`); a conditional-expression statement
   (`c ? (void)(g = s) : (void)0`), `c && (g = s)` and `!c || (g = s)`; the store in
@@ -593,7 +593,7 @@ pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (20
   (alias-classes.md, func_001FA6B0: the word loaded again at each use, an empty branch slot)
   is absent: retail's equal path jumps past the second `lw` and compares the value the test
   loaded, which no volatile read allows, and the one reload is PRE's on the store's path.
-  Compiled as a check: `volatile s32 g_discStatus` gives this near miss's code unchanged
+  Compiled as a check: `volatile s32 g_discType` gives this near miss's code unchanged
   (bnel, one address register, the reload at the join), not retail's.
 
 - **Solved: the loop's shape without its notes (w44-fc, 2026-11-12).** The `while` form was

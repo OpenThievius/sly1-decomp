@@ -145,7 +145,7 @@ f32 g_muggshotBossUnusedTime = 0.1f;    // unused
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 
-void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform)
+void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transform)
 {
     DrawAgent(self, camera, transform);
     if (self->burning) {

@@ -634,7 +634,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     // Queue the object's model parts with the scaled transform.
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(size);
-    ScaledTransform draw;
+    FadedTransform draw;
     BuildScaledTransformMatrix(pos, rot, &scale, &draw.matrix);
     draw.outerFade = alpha * fade;
     draw.innerFade = 1.0f;
@@ -1366,7 +1366,7 @@ struct DashedOutlinePoint {
 void DrawDashedOutlineEffect(Effect* self, Camera* cam)
 {
     DashedOutlinePoint pts[64];
-    ScaledTransform draw;
+    FadedTransform draw;
     Vec4 v;
     Mat3 headingTurn;
     Mat3 rot;
@@ -1991,7 +1991,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
     Mat3 roll;
     Mat3 basis;
     Mat3 rot;
-    ScaledTransform draw;
+    FadedTransform draw;
     PlacedObject* model = (PlacedObject*)self->object;
     if (model) {
         TransformPointBetweenFrames(self->host, NULL, &self->pos, &pos);

@@ -20,14 +20,14 @@ struct TargetAimPoseSource;       // the aim attachment at targetAimSource (atta
 struct VelocityAimPoseSource; // the own-value attachment at velocityAimSource (attachment.h)
 struct LinkedPoseSource; // the value-pointer attachment at morphPresetSource (attachment.h)
 struct TextureProjector;         // range_record.h
-struct SoundRecord;         // sound_record.h
+struct SoundParams;         // sound_record.h
 struct Animation;           // animation.h
 struct ObjectEvent;         // object_event.h
 struct OscillatedPart;      // model_part.h
 struct ModelBone;           // placed_model_parts.h
 struct RampProfile;         // ramp_profile.h
 struct FaceTreeNode;        // collider.h
-struct ScaledTransform;     // scaled_transform.h
+struct FadedTransform;     // scaled_transform.h
 struct Camera;              // camera.h
 struct ParentFrame;         // model_build.h
 
@@ -109,7 +109,7 @@ typedef void (*PlacedObjectRotationFn)(PlacedObject* self, const Mat3* rot);
 typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
 typedef void (*PlacedObjectPositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
 typedef void (*PlacedObjectRotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
-typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, ScaledTransform* transform);
+typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, FadedTransform* transform);
 typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, ParentFrame* frame);
 typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
 typedef void (*PlacedObjectOffsetPoseFn)(PlacedObject* self, Mat3* rot, Vec4* v);
@@ -267,7 +267,7 @@ struct PlacedObject : BaseObject {
                             // MoveParticleSystem); a breakable's blast reaches the larger of it and
                             // sphereRadius
     f32 boundRadius;        // the radius for culling and ranges
-    SoundRecord* soundRecord; // its own sound; null for none
+    SoundParams* soundParams; // its own sound; null for none
     u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // what each kind of attack does to it (AttackEventSlot): ObjectEventFlag bits
     s32 morphPresetCount;
     MorphPreset* morphPresets; // morphPresetCount rows (LoadPlacedObject); SelectMorphPreset looks a key up

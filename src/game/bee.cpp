@@ -142,7 +142,7 @@ void SetBeeFrozen(Bee* self, s32 frozen)
 {
     if (self->mode == BEE_MODE_BUZZ) {
         if (frozen != 0) {
-            StopSoundRecord(self->loopSound, 0);
+            EndPlayingSound(self->loopSound, 0);
         } else {
             StartBeeLoopSound(self);
         }
@@ -297,9 +297,9 @@ static inline f32 GetBeeStateFraction(Bee* self)
 }
 
 // Draws the bee as the frame its state shows.
-void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform)
+void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
 {
-    ScaledTransform params;
+    FadedTransform params;
     BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
     case BEE_STATE_STRUCK: {

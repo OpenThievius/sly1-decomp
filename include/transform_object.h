@@ -84,7 +84,7 @@ struct EffectSource : TriggeredEffect {
 
 // A triggered effect that spawns a burst of effects or particles and plays a sound (SpawnEffectBurst).
 struct EffectBurst : EffectSource {
-    SoundRecord* soundParams; // made on first use, null for no sound
+    SoundParams* soundParams; // made on first use, null for no sound
     f32 countMin;           // how many are spawned, unless the message says
     f32 countMax;
     s32 shownObjectId;      // SpawnEffectParams::shownObject

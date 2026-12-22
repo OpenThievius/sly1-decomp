@@ -44,12 +44,12 @@ void LoadHookSpot(TransformObject* self, BufferedStream* stream)
     ReadTransformObject(self, stream);
 }
 
-void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* transform)
+void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform)
 {
     DrawCollider(self, camera, transform);
 }
 
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* transform)
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }

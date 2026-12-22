@@ -3,7 +3,7 @@ func_0020ADA0	InitMpegLibrary	the MPEG library's initialization: resets the IPU 
 func_0020AE40	CreateMpegDecoder	sets up a decoder in a work area, reporting "The size of work area is too small" when it is, with its ring buffer and DMA hooks (InitMoviePlayback calls it)
 func_0020B048	DeleteMpegDecoder	returns 1 (FinishMovie calls it)
 func_0020B058	DecodeMpegPicture	sets the output address and size of a decoder and runs its picture loop (StepMovieFrame calls it)
-func_0020B0B0	GetMpegDecoderStatus	returns the first word of a decoder's state (PlayMovie reads it)
+func_0020B0B0	IsMpegStreamEnded	returns the first word of a decoder's state (PlayMovie reads it); the word is set only when the headers reach the sequence's end
 func_0020B0C0	ResetMpegDecoder	clears a decoder's state words and its pictures' bookkeeping (FinishMovie and CreateMpegDecoder call it)
 func_0020B110	ReleaseMpegPictures	clears the word at +0x28 of each of the decoder's six picture pointers that is set
 func_0020B168	SetMpegCallback	stores a callback and its argument in a decoder's table at an index and returns the old one (InitMoviePlayback calls it)

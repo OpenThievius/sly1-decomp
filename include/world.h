@@ -148,8 +148,8 @@ struct World : BaseObject {
     ObjectList endedAnimationPlayers; // the players that ended this frame, given back after the update
     FreeListPool stateWalkerPool; // StateWalker
     ObjectList stateWalkers;
-    FreeListPool soundRecordPool; // PlayingSound
-    ObjectList soundRecords;
+    FreeListPool playingSoundPool; // PlayingSound
+    ObjectList playingSounds;
     FreeListPool soundLevelEntryPool; // SoundLevelEntry
     ObjectList soundLevelEntries;
     FreeListPool delayedEffectBurstPool; // DelayedEffectBurst

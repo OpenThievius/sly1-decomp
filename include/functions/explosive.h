@@ -13,7 +13,7 @@ struct Explosive;
 struct FaceTreeNode;
 struct ObjectEvent;
 struct ObjectNotice;
-struct SoundRecord;
+struct SoundParams;
 struct Vec4;
 
 void InitExplosive(Explosive* self);
@@ -30,7 +30,7 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
 void StartExplosiveCountdown(Explosive* self, f32 delay);
 void ApplyExplosiveKnockback(Explosive* self, Collider* other);
 void DetonateExplosive(Explosive* self);
-SoundRecord* GetExplosiveBlastSound(Explosive* self);
+SoundParams* GetExplosiveBlastSound(Explosive* self);
 
 #include <shapes.h>
 #include <value_range.h>

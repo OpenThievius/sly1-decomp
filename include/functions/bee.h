@@ -10,8 +10,8 @@ struct Bee;
 struct BufferedStream;
 struct Camera;
 struct Collider;
+struct FadedTransform;
 struct ObjectEvent;
-struct ScaledTransform;
 struct Vec4;
 
 void InitBee(Bee* self);
@@ -21,7 +21,7 @@ void SetBeeFrozen(Bee* self, s32 frozen);
 void StartBee(Bee* self);
 void StepBee(Bee* self, f32 dt);
 void UpdateBee(Bee* self, f32 dt);
-void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform);
+void DrawBee(Bee* self, Camera* camera, FadedTransform* transform);
 s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event);
 void SetBeeState(Bee* self, s32 state);
 void EmitBeeEffect(Bee* self);

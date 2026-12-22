@@ -12,16 +12,16 @@ struct Camera;
 struct Collider;
 struct ColliderSpan;
 struct DeferredRequest;
+struct FadedTransform;
 struct MuggshotBoss;
 struct ObjectNotice;
-struct ScaledTransform;
 struct Vec4;
 
 void InitMuggshotBoss(MuggshotBoss* self);
 void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* stream);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossBurnRing(DeferredRequest* request);
-void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform);
+void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transform);
 Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders, ColliderSpan* hitOut, f32 range);
 s32 IsMuggshotBossBlocker(void* boss, Collider* collider);
 s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end);

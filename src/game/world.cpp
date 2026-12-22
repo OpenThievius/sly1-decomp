@@ -585,13 +585,13 @@ void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
 
 // Draws the vehicle, then its body object, kept upright, and the beams between its front and its
 // rear wheels.
-void DrawVehicle(Vehicle* self, Camera* viewer, ScaledTransform* scale)
+void DrawVehicle(Vehicle* self, Camera* viewer, FadedTransform* scale)
 {
     DrawCollider(self, viewer, scale);
     // The body: upright, stretched as the vehicle is.
     if (self->shadow) {
         f32 axisLength[3];
-        ScaledTransform transform;
+        FadedTransform transform;
         Vec4 pos;
         Mat3 rot;
         for (s32 i = 0; i < 3; i++) {
@@ -880,7 +880,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->particleSecondEndPool, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd), 32);
     InitSlotPool(&self->animationPlayerPool, sizeof(AnimationPlayer), 256);
     InitSlotPool(&self->poseSourcePool, sizeof(OscillatorEntry), 1024);     // the largest kind
-    InitSlotPool(&self->soundRecordPool, sizeof(PlayingSound), 128);
+    InitSlotPool(&self->playingSoundPool, sizeof(PlayingSound), 128);
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
     InitSlotPool(&self->projectorPool, sizeof(TextureProjector), 32);
@@ -898,7 +898,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->listedAnimationPlayers, offsetof(AnimationPlayer, next));
     SetListLinkOffset(&self->endedAnimationPlayers, offsetof(AnimationPlayer, next));
     SetListLinkOffset(&self->stateWalkers, offsetof(StateWalker, worldNext));
-    SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
+    SetListLinkOffset(&self->playingSounds, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
     SetListLinkOffset(&self->lights, offsetof(Light, next));
     SetListLinkOffset(&self->projectors, offsetof(TextureProjector, next));

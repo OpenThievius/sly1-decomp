@@ -7,8 +7,8 @@
 #include "common.h"
 
 struct Camera;
+struct FadedTransform;
 struct PadRecord;
-struct ScaledTransform;
 struct WarpMenu;
 struct WarpPage;
 
@@ -21,7 +21,7 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry);
 void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed);
 void AnnouncePendingWarpEntry(WarpPage* self);
 void UpdateWarpPage(WarpPage* self, f32 dt);
-void ApplyWarpPageTransform(WarpPage* self, Camera* view, ScaledTransform* parent);
+void ApplyWarpPageTransform(WarpPage* self, Camera* view, FadedTransform* parent);
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);
 void SetWarpPageMode(WarpPage* self, s32 next);
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);

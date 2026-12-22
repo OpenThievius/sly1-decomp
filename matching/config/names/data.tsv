@@ -445,7 +445,7 @@ D_00244950	g_propertyRegistry	property registry: a property list per class id, e
 D_00244EC0	g_scriptEventArgKindOffsets	word offsets TriggerScriptEvent indexes by event number to find that event's argument kinds inside g_propertyRegistry.eventArgKinds
 D_00244F40	g_soundBankKeys	seven 32-byte records whose xored word pairs EnsureSoundBankLoaded decodes into the key it loads each bank with
 D_00245020	g_soundEntries	table of (bank, index) pairs indexed by sound id; StartSoundEffect and EnsureSoundEntryBankLoaded read the entry's bank before starting or loading
-D_00245024	g_soundEntryIndexes	a label at the second word of g_soundEntries (+4, the first entry's index in its bank); UpdateSoundEmitters indexes it by sound id * 8 for a sound's index in its bank
+D_00245024	g_soundEntryIndexes	a label at the second word of g_soundEntries (+4, the first entry's index in its bank); UpdateSoundSystem indexes it by sound id * 8 for a sound's index in its bank
 D_00246838	g_soundEntryForcedLoops	0x304 words ORed into the per-entry loops flag by EnsureSoundBankLoaded
 D_00247448	g_classDescriptorTable	the class descriptors listed by class id: IsClassOfKind and the pose-source lookup index it by id (src/game/global_tables.cpp lists the descriptors in it)
 D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck index to run a table-driven CRC-32
@@ -461,7 +461,7 @@ D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied b
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): effect_spawner, range_record, particle_system and point_graph copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	keyed data WriteMemoryCardIcon writes under the name sly.ico and GetDiscFileSize measures
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (IsSameDiscFile) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
-D_002484B0	g_movieKeys	16 file keys of 32 bytes, one per Movie; FindKeyIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
+D_002484B0	g_movieKeys	16 file keys of 32 bytes, one per Movie; FindMovieIndex looks an argument up in them and QueueMovieByIndex queues the movie key at index * 32; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
 D_00248748	g_levelEntries	the 33 LevelEntry records FindLevelEntry searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
@@ -561,8 +561,8 @@ D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in I
 D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with
 D_0024C9D0	g_chestHuntPoseTable	pose table InitChestHuntManager copies into the controller after the base set-up
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
-D_0024D2A8	g_randomWalkSteps	table StepBiasedRandomWalk copies (steps of -5 or +1) and indexes by a random row and the walk position
-D_0024D350	g_randomWalkRows	table StepBiasedRandomWalk copies and indexes with the walk position plus 12 to pick the row
+D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
+D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024DCB0	g_levelCredits0100	the credits text of the LevelEntry for level 0x0100 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
 D_0024DCC8	g_levelCredits0102	the credits text of the LevelEntry for level 0x0102 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry; level 0x0206 shares the same text)
 D_0024DCE8	g_levelCredits0103	the credits text of the LevelEntry for level 0x0103 (g_levelEntries record in global_tables.cpp; LevelEntry::credits, read by the commentary screen through FindLevelEntry)
@@ -739,7 +739,7 @@ D_002613B0	g_planeTreeAboveBounds	the same face with a plane distance of +1e8, t
 D_002613D0	g_planeTreeEmptyBelow	the stand-in node the plane tree's below link is set to (886)
 D_002613E0	g_planeTreeEmptyAbove	the stand-in node the plane tree's above link is set to (894)
 D_002613EC	g_discSectorCheckState	state of StepDiscSectorCheck: ResetDiscSectorCheck stores 3, the steps move it to 1 and 2, movie_player tests it for 3
-D_002613F0	g_discStatus	-1 at start; RefreshDiscStatus stores GetDiscStatus's result in it when it changes and tests it against 0x14, as SendDiscCommand22WhenReady does
+D_002613F0	g_discType	-1 at start; RefreshDiscType stores GetDiscType's result in it when it changes and tests it against 0x14, as SetMediaModeForGameDisc does; 0x14 is a PS2 DVD in the public CD/DVD command documentation
 D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin StartLowLevelDiscReadUntilAccepted
 D_002613F8	g_discReadErrors	array whose word 0 receives GetDiscReadError after each refused disc read in StartDiscReadUntilAccepted
 D_00261410	g_signalRepeaterLinks	one-entry link table LoadSignalRepeater (SignalRepeater, class 0x38) installs through ResolveObjectLinks
@@ -1187,7 +1187,7 @@ D_002699A8	g_heapEnd	InitHeap sets it to 0x2000000 and copies it into the heap's
 D_002699B0	g_explosiveShotLinks	the one ObjectLink of class 0x3C (kind 2, id 0x317, stored at +0x6B0) that LoadExplosiveShot resolves with ResolveObjectLinks
 D_002699BC	g_homingShotLookahead	0.5: how far ahead LaunchHomingShot and MoveHomingShot evaluate the anchor object's frame (ComputeObjectFrameAtTime), the latter at most the time left to arrival (<? remain); nothing of the movie player reads it
 D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns by Movie index
-D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDecodeThread, CreateMovieDecodeThread, InitMoviePlayback and the main loop's on flag all use it
+D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDisplayThread, CreateMovieDisplayThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
 D_00269B4C	g_logoMovieWatched	set to 1 by PlayMovie once the movie of g_logoMovieKey (the boot logo movie) has played; from then on PlayMovie lets the pad skip that movie
 D_00269B50	g_pointFadeRamp	RampProfile for ApproachValueWithRamp on the point graph state's fade
@@ -1478,23 +1478,23 @@ D_00274724	g_levelMusicKey	the DiscFileKey LoadLevelMusic last requested (World:
 D_00274728	g_levelMusicVoice	the voice StartLevelMusic starts from sound 0 of the level music's bank at full volume; StopLevelMusic and UnloadLevelMusic stop it, the pause and warp menus pause and resume it (PauseLevelMusic), and SetMusicParam and ReadBackMusicParam write and read its parameters (Mz. Ruby's music sections)
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and StartStreamVoice store; HasStreamVoice tests it and StopStreamVoice stops and clears it
 D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
-D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundEmitters
+D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundSystem
 D_00274738	g_previousSoundLevel	PushSoundLevel and RemoveSoundLevelAndRecompute keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
 D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)
 D_00274740	g_loadedSoundBank	index of the bank EnsureSoundBankLoaded has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
-D_00274748	g_soundEmitterUpdateDisabled	word IsSoundEmitterUpdateDisabled returns; InitSoundSystem sets it
-D_0027474C	g_nextSoundRecordId	counter InitSoundRecord post-increments to give each sound record a unique id
-D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSoundEmitters scheduled; another one waits until it is more than 1 s old
+D_00274748	g_soundUpdateDisabled	word IsSoundUpdateDisabled returns; InitSoundSystem sets it
+D_0027474C	g_nextPlayingSoundSerial	counter InitPlayingSound post-increments to give each playing sound a unique id; the record is a PlayingSound
+D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSoundSystem scheduled; another one waits until it is more than 1 s old
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
 D_00274758	g_defaultVolumeChannelFactors	the 0xB0-byte initial values ResetVolumeChannelFactors copies into g_volumeChannelFactors
 D_00274808	g_iopChannel2Values	the six values SetIopChannelValue(2, ...) is given, indexed by an IOP channel-2 setting
-D_00274820	g_defaultSoundInterval	two floats, 4 and 6, AddWorldSoundEntry stores as a new level sound's interval: the low and high seconds between its plays, which StartWorldSoundEntries passes to StartSoundEffect as interval and ScheduleAmbientSoundRecord draws from
-D_00274828	g_defaultSoundDistance	two floats, 3000 and 8000, AddWorldSoundEntry stores as a new level sound's distance: the low and high distance from the listener at which ScheduleAmbientSoundRecord places each play (StartSoundEffect's ambientDistance)
-D_00274830	g_randomWalkPosition	the position StepBiasedRandomWalk adds each step's value to
+D_00274820	g_defaultSoundInterval	two floats, 4 and 6, AddWorldSoundEntry stores as a new level sound's interval: the low and high seconds between its plays, which StartWorldSoundEntries passes to StartSoundEffect as interval and ScheduleNextAmbientPlay draws from
+D_00274828	g_defaultSoundDistance	two floats, 3000 and 8000, AddWorldSoundEntry stores as a new level sound's distance: the low and high distance from the listener at which ScheduleNextAmbientPlay places each play (StartSoundEffect's ambientDistance)
+D_00274830	g_sneakNoteSemitones	the position StepSneakNotePitch adds each step's value to; the pitch of the sneaking notes, in semitones (PlaySneakNote divides it by 12)
 D_00274838	g_volumeChannelFactors	the 11 x 4 float table SetVolumeChannelFactor writes and ApplyVolumeChannelFactors reads; ResetVolumeChannelFactors fills it from the defaults
 D_002748E8	g_worldSoundHandle	the PlayingSound slot StartWorldSoundEntries passes to StartSoundEffect for every entry
-D_002748EC	g_soundLevelBelowZero	1 while the sound level being stepped toward the wanted one is negative: UpdateSoundEmitters stores the sign bit of the stepped level, ClearSoundLevels, ReleaseSoundLevel and a rising positive level clear it, and PlaySoundWithWanderingPitch plays sound 0x77 only while it is set
+D_002748EC	g_soundLevelBelowZero	1 while the sound level being stepped toward the wanted one is negative: UpdateSoundSystem stores the sign bit of the stepped level, ClearSoundLevels, ReleaseSoundLevel and a rising positive level clear it, and PlaySneakNote plays sound 0x77 only while it is set
 D_002748F0	g_sprTransfers	two SprTransfer records (the scratchpad transfer buffers); g_sprTransferIndex picks the current one: StartToSprChain uses the other for the send, StartFromSprChain the current one
 D_00274990	g_sprTransferIndex	0 or 1: which g_sprTransfers record is the current one (StartToSprChain and StartFromSprChain index with it and 1 - it)
 D_00274998	g_trailOuterTexCoord	the texture coordinate (0, 1.0) DrawTrailRibbon gives each point's first edge
@@ -1715,18 +1715,18 @@ D_00275508	g_wheelParticleLowRiseRange	range (0.05, 0.3), the same angle in the 
 D_00275510	g_wheelParticleSpreadRange	range (0.1, 0.4) of the random angle about z by which a wheel particle leaves to the outer side of its wheel (EmitVehicleWheelParticles: positive on the right wheels, negative on the left)
 D_00275518	g_engineSoundSpeedRamp	RampProfile UpdateVehicleSound approaches the speed fraction fBA0 with
 D_00275524	g_engineSoundFullSpeed	4000: speed and forward speed are divided by it to get the 0..1 sound fractions
-D_00275530	g_engineIdlePitchCurve	quadratic giving the pitch offset of the sound record at fB84 from the mix fraction
-D_00275540	g_engineIdleVolumeCurve	quadratic giving the volume of the sound record at fB84 from the mix
+D_00275530	g_engineIdlePitchCurve	quadratic giving the pitch offset of the sound parameters at fB84 from the mix fraction
+D_00275540	g_engineIdleVolumeCurve	quadratic giving the volume of the sound parameters at fB84 from the mix
 D_00275550	g_engineIdleVolumeRange	ValueRange clamp of that volume (0..1)
-D_00275560	g_engineRevPitchCurve	quadratic giving the pitch offset of the sound record at fB80 from the mix
-D_00275570	g_engineRevVolumeCurve	quadratic giving the volume of the sound record at fB80 from the mix
+D_00275560	g_engineRevPitchCurve	quadratic giving the pitch offset of the sound parameters at fB80 from the mix
+D_00275570	g_engineRevVolumeCurve	quadratic giving the volume of the sound parameters at fB80 from the mix
 D_00275580	g_engineRevVolumeRange	ValueRange clamp of that volume
 D_00275590	g_engineSoundMixCurve	quadratic of fB9C that gives the weight between the forward-speed and the speed-ramp fractions
 D_002755A0	g_engineSoundMixRange	ValueRange limit (0.25..1) of that weight
 D_002755A8	g_engineSoundBoost	1.1: factor the ramped speed fraction is multiplied by in the mix
 D_002755AC	g_tireSlideFullSpeed	1000: the sideways drift speed is divided by it to get the slide fraction
-D_002755B0	g_tireSlidePitchCurve	quadratic giving the pitch offset of the sound record at fB7C from the slide fraction
-D_002755C0	g_tireSlideVolumeCurve	quadratic giving the volume of the sound record at fB7C from the slide fraction
+D_002755B0	g_tireSlidePitchCurve	quadratic giving the pitch offset of the sound parameters at fB7C from the slide fraction
+D_002755C0	g_tireSlideVolumeCurve	quadratic giving the volume of the sound parameters at fB7C from the slide fraction
 D_002755D0	g_tireSlideVolumeRange	ValueRange clamp of that volume
 D_002755E0	g_tireSlideGainCurve	quadratic of fB9C the slide fraction is multiplied by
 D_002755F0	g_tireSlideGainRange	ValueRange clamp of that gain (0..1)
@@ -1788,7 +1788,7 @@ D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's att
 D_002758E0	g_sprintCaptionStyle	the frame style the file's static initializer ConstructSprintCaptionStyle builds, which InitSprintCaption installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetSprintCaptionState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write
-D_00275958	g_threadIds	CreateRenderThread stores the current thread's id in word 0 and the id of the thread it creates (entry RunRenderThread) in word 1, which InitRenderFrames starts; StartBackgroundJob stores its thread's id in word 2, which RunBackgroundJob sets to -1 at its end; CreateMovieDecodeThread stores its thread's id in word 3. One record: StartBackgroundJob loads job->thread again after the store to word 2, as GCC does after a store to a member, not to a variable of its own
+D_00275958	g_threadIds	CreateRenderThread stores the current thread's id in word 0 and the id of the thread it creates (entry RunRenderThread) in word 1, which InitRenderFrames starts; StartBackgroundJob stores its thread's id in word 2, which RunBackgroundJob sets to -1 at its end; CreateMovieDisplayThread stores its thread's id in word 3. One record: StartBackgroundJob loads job->thread again after the store to word 2, as GCC does after a store to a member, not to a variable of its own
 D_00275970	g_followCameraSightCheckDelay	0.5 s: CheckFollowCameraTargetInSight does nothing while less than this has passed since lastSeenTime
 D_00275974	g_followCameraOutOfSightDelay	2.0 s: CheckFollowCameraTargetInSight queues a camera snap when lastSeenTime is longer ago than this
 D_00275978	g_followCameraPushDisabled	defined 0; while it is nonzero UpdateFollowCameraController does not push the camera out of the geometry (PushCameraOutOfGeometry) and CheckFollowCameraTargetInSight returns at once
@@ -1948,8 +1948,8 @@ D_00279430	g_discNCommandBusy	cleared by CreateDiscSemaphores and EndDiscCommand
 D_00279434	g_discReadFlags	ReadDiscSectors skips the drive-state check when bit 0 is set and the buffer's cache write-back when bit 1 is; InitDiscLibrary clears it
 D_00279438	g_discNBindState	-1 until BeginDiscNCommand binds g_discNClient (then 0); the library's init sets it back to -1
 D_0027943C	g_discCallbackHandlerState	-1 after the library's init, 1 once InstallDiscCallbackHandler has installed RunDiscCallback as the callback command's handler (cdvd.c)
-D_00279440	g_discUnusedBindState	a word -1 in cdvd.c's .data among the clients' bind states, which InitDiscLibrary sets back to -1 with g_discNBindState, g_discSBindState, g_discModeBindState, g_discInitBindState and g_discCallbackHandlerState; no code of US or PAL reads it or sets it otherwise [inference: the bind state of a client only a stripped function used] (no reader)
-D_00279444	g_discModeBindState	-1 until the mode call binds g_discModeClient (then 0); the library's init sets it back to -1
+D_00279440	g_discUnusedBindState	a word -1 in cdvd.c's .data among the clients' bind states, which InitDiscLibrary sets back to -1 with g_discNBindState, g_discSBindState, g_discReadyBindState, g_discInitBindState and g_discCallbackHandlerState; no code of US or PAL reads it or sets it otherwise [inference: the bind state of a client only a stripped function used] (no reader)
+D_00279444	g_discReadyBindState	-1 until the mode call binds g_discReadyClient (then 0); the library's init sets it back to -1
 D_00279448	g_discSBindState	-1 until BeginDiscSCommand binds g_discSClient (then 0); the library's init sets it back to -1
 D_0027944C	g_discInitBindState	-1 at the start of InitDiscLibrary, 0 once it has bound g_discInitClient to the init service (cdvd.c)
 D_00279450	g_discInitCount	incremented on every init and printed as CD_Init in the bind error message
@@ -1957,8 +1957,8 @@ D_00279454	g_discCommandResult	the status EndDiscCommand copies from the remote 
 D_00279458	g_discLastCommandResult	EndDiscCommand's copy of the status, volatile
 D_00279480	g_discNReceiveBuffer	the 128-byte buffer the N client receives its answer in for command 0xE (cdvd.c 279)
 D_00279500	g_discReadRequest	the 0x1000-byte area the read command builds its ReadRequest in (cdvd.c 553)
-D_0027A500	g_discReadTail	the 192-byte area the read's end callback CopyDiscReadTail copies from (a ReadHeadTail, the read request's tail; cache-flushed sizeof(ReadHeadTail), 0x90 bytes)
-D_0027A5C0	g_discReadResult	r->result of the read request: cleared before the call, read back uncached (cdvd.c 569, 584, 524)
+D_0027A500	g_discReadHeadTail	the 192-byte area the read's end callback CopyDiscReadEnds copies from (a ReadHeadTail, the read request's tail; cache-flushed sizeof(ReadHeadTail), 0x90 bytes); the pieces are the read's unaligned start and end
+D_0027A5C0	g_discReadPosition	r->result of the read request: cleared before the call, read back uncached (cdvd.c 569, 584, 524); GetDiscReadPosition gives it
 D_0027A5D0	g_discNClient	the first disc client, bound to the service 0x80000595 by BeginDiscNCommand
 D_0027A600	g_discReceiveBuffer	the buffer several S-client calls and the init receive their reply words in (cdvd.c 170, 511, 647)
 D_0027AA40	g_discSendBuffer	the word sent to the S client by the commands that take a value (cdvd.c 500-511, 662-671)
@@ -1967,7 +1967,7 @@ D_0027AE70	g_padLibraryVersion	the version string "PsIIlibpad  2410" the pad lib
 D_0027AE80	g_padLibraryInitialized	set to 1 by InitPadLibrary
 D_0027AE84	g_padDiagnosticsEnabled	initially 1: SendPadDma, InitPadLibrary and OpenPadPort print their failure messages only while it is non-zero
 D_0027AE88	g_padSlotStateNames	the names of a slot's eight states (DISCONNECT, FINDCTP1, EXECCMD, STABLE, ERROR ...)
-D_0027AEA8	g_padResultNames	the names of a command's results (COMPLETE, FAILED, BUSY)
+D_0027AEA8	g_padRequestStateNames	the names of a command's results (COMPLETE, FAILED, BUSY)
 D_0027AEB8	g_cardLibraryIdentification	the string "PsIIlibmc   2430" that begins the memory card library's .data
 D_0027AEC8	g_cardRequestInFlight	the operation of the card request in flight, 0 when none (each request sets it, SyncCardRequest clears it)
 D_0027AECC	g_cardSemaphore	the semaphore that keeps one card request at a time (SyncCardRequest releases it)
@@ -2026,7 +2026,7 @@ D_002C2A24	g_heapTop	InitHeap stores the heap's end in it with the back cursor; 
 D_002C2A28	g_heapLock	InitRecursiveLock is called on it from the heap init (InitHeap) and PushBackMemoryMark / PopBackMemoryMark take and release it.
 D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopBackMemoryMark decrements it, and the heap init sets it to -1.
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
-D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
+D_002C2B00	g_movieDisplayThreadStack	CreateMovieDisplayThread passes it as the stack (size 0x1000) of the thread it creates.
 D_002C3B00	g_sharedBuffers	the 0x340C00 bytes three phases take in turn: RunPendingWorldLoad streams the level through all of it; InitRenderFrames splits it into the two frames' 0x80000-byte GS packets, 0x100000-byte VIF packets and 0x10600-byte light captures, and QueueDeferredRequest fills the 1024 0x80-byte requests after them, which end it; PlayMovie and InitMoviePlayback lay the movie's stream buffer, data ring, decoder work area (0x152F68 bytes, running over the VIF packets), video ring, picture, packets and CRC table over it
 D_00604700	g_defaultPickupCollector	what GetActivePickupCollector returns when there is no active switched collider (switched_collider.cpp 379)
 D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
@@ -2094,9 +2094,9 @@ D_0062A7C8	g_discCallbackArguments	array whose first word RunDiscCallback passes
 D_0062A7D0	g_discThreadId	GetCurrentThreadId result saved at the init and given to QueryThreadStatus in the command starts
 D_0062A7D8	g_discThreadStatus	the 0x210-byte buffer QueryThreadStatus fills in the command starts
 D_0062A9E8	g_discInitClient	the RemoteCallClient the init binds to service 0x80000592 and calls with the mode word
-D_0062AA10	g_discModeClient	the RemoteCallClient bound to service 0x8000059A by the mode-setting call (cdvd.c 467-486)
+D_0062AA10	g_discReadyClient	the RemoteCallClient bound to service 0x8000059A by the mode-setting call (cdvd.c 467-486); the call is PollDiscReady's
 D_0062AA40	g_discInitModeBuffer	the 4-byte send buffer of the init call (holds mode, cache-flushed 4 bytes)
-D_0062AA50	g_discModeBuffer	the send buffer of the call through g_discModeClient (holds mode, 4 bytes flushed)
+D_0062AA50	g_discReadyModeBuffer	the send buffer of the call through g_discReadyClient (holds mode, 4 bytes flushed); the call is PollDiscReady's
 D_0062AA80	g_padClients	the two remote call clients InitPadLibrary binds to the pad module
 D_0062AAD0	g_padSlots	each port's four slots: the buffer of their two frames, their DMA words and whether they are open
 D_0062ABC0	g_padDmaBuffers	[2 ports][4 slots][8 words] 64-byte-aligned DMA buffers OpenPadPort hands out and SendPadDma sends

@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x50-byte transform BuildPlacedObjectTransform makes (UnregisterSneakPoint's callers scale
-// it before ApplyPlacedObjectTransform and DrawCollider draw with it): a 4x4 matrix, then the two
-// fades a part is drawn with (outerFade, innerFade), alpha factors that the distance fades
-// (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply (the outer one
-// is also the fade a beam is drawn with).
+// The transform and fades a collider is drawn with (BuildPlacedObjectTransform): the distance fades
+// (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply the two alphas.
 #ifndef SCALED_TRANSFORM_H
 #define SCALED_TRANSFORM_H
 
 #include "common.h"
 #include "shapes.h"
 
-struct __attribute__((aligned(16))) ScaledTransform {
-    Mat4A matrix;           // the 4x4 transform, rotation rows 0 to 2 and the position in row 3
-    f32 outerFade;          // the alpha of the part's strips (DrawModelPart's header alphaScale); a part
-                            // with less than 1 is drawn in a blended kind
-    f32 innerFade;          // the alpha of its outlines, times outerFade once queued
+struct __attribute__((aligned(16))) FadedTransform {
+    Mat4A matrix;           // the rotation in rows 0 to 2 and the position in row 3
+    f32 outerFade;          // the alpha of the model's strips, and of a beam
+    f32 innerFade;          // the alpha of its outlines, on top of outerFade
 };
 
 #endif

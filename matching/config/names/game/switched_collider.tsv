@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_001921A8	InitControllable	slot 0 of class 0x05: runs InitCollider, stores itself at 0x598, sets 0x580 to 1 and switches on through SetControllableEnabled
 func_001921E8	CopyControllable	slot 9 of class 0x05: runs CopyCollider and, if not yet on (0x550), sets it and switches on through SetControllableEnabled
-func_00192230	HandleControllableNotification	slot 13 of class 0x05: after the base HandlePlacedObjectNotification, kind 0xB hands the object at 0x574 to StopSoundRecord and kind 0x10 clears the matching entry of the list at 0x5AC
+func_00192230	HandleControllableNotification	slot 13 of class 0x05: after the base HandlePlacedObjectNotification, kind 0xB hands the object at 0x574 to EndPlayingSound and kind 0x10 clears the matching entry of the list at 0x5AC
 func_001922E8	HandleControllableActivation	table offset 0x130 of class 5, the call ActivateControllableByIndex makes with 1 or 0: for 1 copies worldPos to v560 and calls PushCameraController; for 0 calls RemoveCameraControllers for each of 1 to 6
 func_00192380	CaptureControllablePose	slot 69 (+0x124) of class 0x05, the slot CaptureTurretVanTarget fills: CaptureColliderPose, then, unless +0x554 is set or the camera has a record at +0x224, eases the output's +0x18 from +0x568 towards the height +0x148 (ApproachValueWithRamp)
 func_00192410	IsControllableCameraFree	slot 74 (+0x138) of class 0x05, the slot IsPlayerCameraFree fills for 0x07: returns 1

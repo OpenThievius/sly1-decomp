@@ -74,7 +74,7 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
-void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* transform)
+void DrawConeGuard(ConeGuard* self, Camera* camera, FadedTransform* transform)
 {
     DrawAgent(self, camera, transform);
 }

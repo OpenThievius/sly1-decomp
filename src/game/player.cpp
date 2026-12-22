@@ -1499,9 +1499,9 @@ void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
 
 // Prepares to draw Sly: fades him while he is invisible to the guards, adds this frame's point to
 // the cane's trail and queues his model, but not while the Binocucom or the map fills the screen.
-void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
+void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
 {
-    ScaledTransform faded;
+    FadedTransform faded;
     Vec4 canePos;
     Mat3 caneRot;
     Mat3 spinRotation;
@@ -1583,10 +1583,10 @@ void RecomputePlayerFrame(Player* self)
 
 // Draws Sly, his feet set on the ground and his spinning cane blurred, then queues the cane's trail
 // and his effects.
-void DrawPlayer(Player* self, Camera* camera, ScaledTransform* transform)
+void DrawPlayer(Player* self, Camera* camera, FadedTransform* transform)
 {
     Mat3 spinRotation;
-    ScaledTransform copy;
+    FadedTransform copy;
     if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT)) {
         PlaceFootAtProbeHit(self, self->leftFoot, self->leftFoot, &self->leftFootProbe);
         PlaceFootAtProbeHit(self, self->rightFoot, self->rightFoot, &self->rightFootProbe);

@@ -1,10 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
-// The modes of SyncDiscNCommand and SyncDiscSCommand (src/sdk/cdvd.c): wait for the client's
-// command to end, or only tell whether one is still running. C and C++.
+// The values the CD/DVD library (src/sdk/cdvd.c) and its callers share. C and C++.
 #ifndef DISC_SYNC_H
 #define DISC_SYNC_H
 
+/* The modes of SyncDiscNCommand, SyncDiscSCommand and SyncDiscRead: wait for the running command to
+ * end, or only tell whether one is still running. */
 #define DISC_SYNC_WAIT 0
 #define DISC_SYNC_POLL 1
+
+/* Whether the drive can take a command (WaitDiscReady, PollDiscReady). */
+#define DISC_READY 2
+#define DISC_NOT_READY 6
+
+/* A disc type (GetDiscType): a PlayStation 2 DVD. */
+#define DISC_TYPE_PS2_DVD 0x14
+
+/* A medium the drive is set up to read (SetDiscMediaMode): a DVD. */
+#define DISC_MEDIA_DVD 2
+
+/* The states of the disc check (StepDiscSectorCheck, g_discSectorCheckState). */
+enum DiscSectorCheckState {
+    DISC_CHECK_STATE_READ_SECTOR = 1,   /* a new disc is in: start reading the check sector */
+    DISC_CHECK_STATE_VERIFY_SECTOR = 2, /* the read is under way: compare its CRC-32 when done */
+    DISC_CHECK_STATE_WAIT_CHANGE = 3,   /* the disc is good: wait for it to be taken out */
+};
+
+/* A request of RequestDiscTray: only tell whether the tray has been opened. */
+#define DISC_TRAY_CHECK 2
 
 #endif

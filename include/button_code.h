@@ -1,36 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// The button codes: the nine static records in .data (g_reloadButtonCode ..
-// g_passwordMessageButtonCode), which src/game/pad_input.cpp matches the pad against.
-//
-// Each record holds a sequence of pad button masks (its data block precedes it in .data), the
-// callback to run when the player has pressed them in order, and the record's place in the list
-// g_buttonCodes. RegisterButtonCodes registers all nine through AddButtonCode, AdvanceButtonCodes advances
-// every record's position on a button change (a match moves it on, a miss back to 0), and
-// RunCompletedButtonCode runs the callback of the completed record with the longest sequence.
+// The button codes: the debug codes a player enters on the pad during play (pad_input.cpp).
 #ifndef BUTTON_CODE_H
 #define BUTTON_CODE_H
 
 #include "common.h"
 
-// The bits of g_buttonCodeFlags (pad_input.cpp). The codes share a ten-button prefix (Down, L2,
-// R2, Cross, Down, L2, R2, Cross, Left, Circle); the button each ends with is from its sequence.
-// What players call each code is from public guides to the game.
+// The effects the codes turn on (g_buttonCodeFlags). The codes share a ten-button prefix (Down, L2,
+// R2, Cross, Down, L2, R2, Cross, Left, Circle) and end with the button given here.
 enum ButtonCodeFlag {
-    BUTTON_CODE_FLAG_BLOCK_REQUESTS = 0x1,      // the request-blocked tests refuse every request; no code sets it
+    BUTTON_CODE_FLAG_INVINCIBLE = 0x1,      // whoever the player controls takes no hits; no code sets it
     BUTTON_CODE_FLAG_INFINITE_CHARMS = 0x2,     // ends in Circle, "Infinite Lucky Charms": hits never cost a life
-    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorldPools), which InitCollider gives each collider; InitPlayer replaces Sly's and CLASS_STRAIGHT_SHOT zeroes its own, and the level's gravity property can override any; players call it slippery movement [inference: friction is bounded by the normal force, so lighter bodies slide more]
+    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorldPools), though
+                                                // not for Sly himself; lighter bodies also grip less
     BUTTON_CODE_FLAG_SLIPPERY_OBJECTS = 0x8,    // ends in Right, "Slippery Objects": surface friction a fifth
     BUTTON_CODE_FLAG_RELOAD = 0x4000,           // not kept: SetButtonCodeFlags reloads the level instead
 };
 
 typedef void (*ButtonCodeFn)(s32 arg);
 
+// One code: the buttons to press in order, and what to do when they have been.
 struct ButtonCode {
-    const u16* buttons;     // the sequence
-    s32 length;             // how many masks (11 or 13)
+    const u16* buttons;     // the sequence, as masks of PadButton
+    s32 length;             // how many buttons
     ButtonCodeFn fn;        // run when the whole sequence has been pressed
     s32 arg;                // its argument
-    s32 pos;                // how many masks of the sequence matched so far
+    s32 pos;                // how many buttons of the sequence matched so far
     s32 drop;               // set to have RunCompletedButtonCode unlink the record
     ButtonCode* next;       // the next record in g_buttonCodes
 };

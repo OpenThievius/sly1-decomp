@@ -23,7 +23,7 @@ struct ThreadIds {
     s32 main;
     s32 render;             // CreateRenderThread
     s32 backgroundJob;      // StartBackgroundJob, for the memory card
-    s32 movieDecode;        // the movie player's
+    s32 movieDisplay;       // the movie player's
 };
 
 #endif

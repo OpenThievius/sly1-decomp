@@ -10,16 +10,16 @@
 struct BitReader;
 struct MpegDecoder;
 struct MpegHandle;
-struct PackHeaderInfo;
+struct PackHeader;
 struct PacketHeader;
 
 u64 GetStreamId(u32 kind, s32 number);
-s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ringSize);
-s32 DemultiplexBuffer(MpegHandle* ctx, s32 data, s32 size);
+s32 DemultiplexPacks(MpegHandle* handle, u8* data, s32 count, u8* ringStart, s32 ringSize);
+s32 DemultiplexBuffer(MpegHandle* handle, u8* data, s32 size);
 MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStreamFn handler, void* arg);
-s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
-s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
-s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
+s32 ParsePackHeader(BitReader* reader, PackHeader* info);
+s32 ParseSystemHeader(BitReader* reader, PackHeader*);
+s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* reader, PacketHeader* header);
 extern char g_mpegLibraryVersion[];
 
 #endif

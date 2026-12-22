@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's bit reader over a ring buffer (src/sdk/mpeg_bit_reader.cpp), which the
-// demultiplexer (src/sdk/mpeg_demultiplexer.cpp) reads its streams with.
+// The bit reader over a ring buffer that the MPEG demultiplexer reads its packs with
+// (src/sdk/mpeg_bit_reader.cpp).
 #ifndef MPEG_BIT_READER_H
 #define MPEG_BIT_READER_H
 
 #include "common.h"
 
-// The 64-bit window of bits not yet consumed, the byte the count of consumed bits starts from,
-// the next byte to load, how many bits of the window are loaded, the count of bits consumed, and
-// the ring buffer (its start, end and size).
 struct BitReader {
-    u64 window;
-    u8* origin;
-    u8* next;
-    u32 loaded;
-    u64 consumed;
-    u8* bufStart;
+    u64 window;             // the bits loaded and not yet consumed, from the top
+    u8* origin;             // where the count of consumed bits starts
+    u8* next;               // the next byte to load
+    u32 loaded;             // how many bits of the window are loaded
+    u64 consumed;           // how many bits have been consumed
+    u8* bufStart;           // the ring buffer
     u8* bufEnd;
     u32 bufSize;
 };

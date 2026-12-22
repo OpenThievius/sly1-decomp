@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The output buffer (output_buffer.h), a buffered writer into memory, a file or the debug print,
-// from its constructors to FlushOutputBuffer.
+// The output buffer, a buffered writer into memory, a file or the debug print.
 #include "common.h"
 #include "output_buffer.h"
 #include "functions/formatted_output.h"
@@ -11,10 +10,10 @@
 // The most FlushOutputBuffer prints at once.
 #define OUTPUT_BUFFER_PRINT_PIECE 0x80
 
-// A buffer that writes through the given handle, with no target memory.
-OutputBuffer::OutputBuffer(s32 handle)
+// A buffer that writes to a file, or to the debug print when file is negative.
+OutputBuffer::OutputBuffer(s32 file)
 {
-    this->handle = handle;
+    this->file = file;
     target = NULL;
     capacity = 0;
     used = 0;
@@ -22,13 +21,13 @@ OutputBuffer::OutputBuffer(s32 handle)
     pending = 0;
 }
 
-// A buffer that writes into a memory target of the given capacity (no file handle, handle -1).
+// A buffer that writes into memory of the given capacity.
 OutputBuffer::OutputBuffer(u8* target, s32 capacity)
 {
     this->target = target;
     this->capacity = capacity;
     used = 0;
-    handle = -1;
+    file = -1;
     count = 0;
     pending = 0;
 }
@@ -38,16 +37,14 @@ OutputBuffer::~OutputBuffer()
     FlushOutputBuffer(this);
 }
 
-// Appends size bytes to an output buffer: straight into its target memory when it has one (up to
-// its capacity), otherwise into its 0x400-byte staging area, flushing each time that fills. Gives
-// back the count taken.
+// Appends size bytes to an output buffer: straight into its target memory when it has one,
+// otherwise into its staging area, flushing each time that fills. Gives back the count taken.
 s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
 {
     s32 length = size;
     s32 done = 0;
 
-    // Into target memory: only what still fits. (A bug: the room left is subtracted from the
-    // length where clamping the length to it was meant.)
+    // Bug: this takes the room left off the length, instead of limiting the length to it.
     if (self->target && self->capacity != 0 && length != 0) {
         s32 room = self->capacity - self->used;
         if (room < length) {
@@ -62,7 +59,6 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
         self->used += length;
         done = length;
     } else if (length > 0) {
-        // Into the staging area, written out each time it fills.
         do {
             s32 room = OUTPUT_BUFFER_STAGING_SIZE - self->pending;
             s32 left = length - done;
@@ -81,11 +77,11 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
     return length;
 }
 
-// Writes the pending staged bytes out: to the debug print in 0x80-byte pieces when the buffer has
-// no file handle, otherwise to its file; does nothing when it writes to a target memory.
+// Writes the staged bytes out to the file, or to the debug print a piece at a time when there is
+// none; does nothing for a buffer that writes into memory.
 void FlushOutputBuffer(OutputBuffer* self)
 {
-    u8 piece[144];
+    u8 piece[OUTPUT_BUFFER_PRINT_PIECE + 16];
     u8* read;
     s32 chunk;
     s32 left;
@@ -96,8 +92,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     if (self->target) {
         return;
     }
-    // With no file, print in pieces of at most 0x80 bytes, each made a string.
-    if (self->handle < 0) {
+    if (self->file < 0) {
         read = self->buf;
         for (s32 done = 0; done < self->pending; done += chunk) {
             left = self->pending - done;
@@ -111,7 +106,7 @@ void FlushOutputBuffer(OutputBuffer* self)
             PrintBuffered("%s", piece);
         }
     } else {
-        WriteFile(self->handle, self->buf, self->pending);
+        WriteFile(self->file, self->buf, self->pending);
     }
     self->pending = 0;
 }

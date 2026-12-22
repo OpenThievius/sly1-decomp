@@ -131,7 +131,7 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     ClearDefaultFont, InitObjectProperties, InitCameraModule, InitSoundSystem, InstallScreenElements,
     InitGlobalElementStack, InitAimSpotList, InitLeapTargetPointList, InitClimbableList,
     InitTargetLists, LoadVu0Microprograms, LoadVu1Microprograms, InitParticleStatePackets,
-    InitDrawGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, InitGameSession, CreateMovieDecodeThread,
+    InitDrawGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, InitGameSession, CreateMovieDisplayThread,
 };
 
 // The program's arguments, which the game ignores.
@@ -460,11 +460,11 @@ void LoadIopModules()
     FormatDiscPath(path, "ioprp243.img", 1);
     InitRemoteCalls(0);
     InitDiscLibrary(0);
-    if (RefreshDiscStatus() == 0) {
+    if (RefreshDiscType() == 0) {
         for (;;) {
         }
     }
-    SendDiscCommand22WhenReady();
+    SetMediaModeForGameDisc();
     ForgetFileClient();
     while (ResetIop(path) == 0) {
     }
@@ -473,11 +473,11 @@ void LoadIopModules()
     InitRemoteCalls(0);
     ForgetModuleLoader();
     InitDiscLibrary(0);
-    if (RefreshDiscStatus() == 0) {
+    if (RefreshDiscType() == 0) {
         for (;;) {
         }
     }
-    SendDiscCommand22WhenReady();
+    SetMediaModeForGameDisc();
     ForgetFileClient();
     WaitDiscReady(0);
     TestDiscReadDone(1);
@@ -492,7 +492,7 @@ void LoadIopModules()
 void LoadVu0Microprograms(void)
 {
     g_vif0Channel->chcr.control.transferTags = 1;
-    SyncCache(0);
+    SyncCache(CACHE_WRITE_BACK_DATA);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
     WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     g_vif0Channel->chcr.control.transferTags = 0;
@@ -502,7 +502,7 @@ void LoadVu0Microprograms(void)
 void LoadVu1Microprograms()
 {
     g_vif1Channel->chcr.control.transferTags = 1;
-    SyncCache(0);
+    SyncCache(CACHE_WRITE_BACK_DATA);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
     WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
     g_vif1Channel->chcr.control.transferTags = 0;

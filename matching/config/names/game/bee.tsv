@@ -2,7 +2,7 @@ symbol	name	evidence
 func_0015AAE0	InitBee	slot 0 of the 0x40 class (the bee): runs the base set-up, sets state -1, loads its ranges from the doubleword tables g_beeTargetRadiusRange..g_beeSpawnIntervalRange and appends itself to the world list at +0x1C48 (World::bees, which nothing reads)
 func_0015AC08	LoadBee	slot 10 of the 0x40 class: runs the base load, finds its flying objects of ids 0x23C..0x24B (and its perched objects 0x24D..0x254 in mode 1) into its object arrays, and removes itself from the world list whenever its mode is not 0
 func_0015AD80	CopyBee	slot 9 of the 0x40 class: keeps the doubleword at 0x5DC across the base copy CopyCollider, then in mode 0 restarts its looping sound (0x41) and otherwise leaves the world list
-func_0015AE38	SetBeeFrozen	slot 20 (freeze) of the 0x40 class: in mode 0 stops its looping sound (StopSoundRecord) when flag is set and starts it again (StartSoundEffect) when not
+func_0015AE38	SetBeeFrozen	slot 20 (freeze) of the 0x40 class: in mode 0 stops its looping sound (EndPlayingSound) when flag is set and starts it again (StartSoundEffect) when not
 func_0015AEB0	StartBee	slot 16 of the 0x40 class: registers its table, draws the first check and step times in mode 1, enters its start state and sets 0x64C to twice its radius
 func_0015AF50	StepBee	original assembly: slot 0x80 of class 0x40
 func_0015B128	UpdateBee	slot 17 of the 0x40 class: moves the state on when its end time passes, steps the shown index (cycling in mode 0, back and forth in mode 1) and advances state 6

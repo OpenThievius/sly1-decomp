@@ -16,7 +16,7 @@ func_001F69D0	DisableDmaInterruptSyscall	system call stub 0x17; only the wrapper
 func_001F69E0	ScheduleAlarm	system call stub 0xFC, which arms a timed callback; the CD/DVD library's WaitDiscTicks and the memory card library's WaitCardTicks call it with a delay and a handler that wakes them
 func_001F69F0	SyscallFromInterrupt1A	system call stub -0x1A, the interrupt-time form of call 0x1A; nothing in retail calls it
 func_001F6A00	ScheduleAlarmFromInterrupt	system call stub -0xFE, the interrupt-time call that arms an alarm: the table at the end of g_alarmPatchCode gives 0xFE the kernel address 0x80076440 it gives 0xFC, ScheduleAlarm's call, while 0xFD and 0xFF share the other, 0x800762A0; nothing in retail calls it
-func_001F6A10	MakeThread	system call stub 0x20; StartBackgroundJob, CreateMovieDecodeThread, CreateRenderThread and StartRequestThread pass it a record of entry point, stack, stack size and priority and keep the id it returns
+func_001F6A10	MakeThread	system call stub 0x20; StartBackgroundJob, CreateMovieDisplayThread, CreateRenderThread and StartRequestThread pass it a record of entry point, stack, stack size and priority and keep the id it returns
 func_001F6A20	RunThread	system call stub 0x22; the same callers start the thread they made with it, passing its argument
 func_001F6A30	EndOwnThread	system call stub 0x24; RunBackgroundJob ends its own thread with it when the job is done
 func_001F6A40	StopThreadFromInterrupt	system call stub -0x26, the interrupt-time call that stops a thread and makes it dormant without rescheduling (public EE kernel documentation, ps2tek, "List of EE Syscalls"); nothing in retail calls it

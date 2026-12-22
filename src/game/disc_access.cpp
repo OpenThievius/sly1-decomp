@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game's disc access: the drive's status, the check that the disc in the drive is still the
-// game's (a CRC-32 of one sector, after a disc change that leaves the drive not ready), the disc
-// paths of the few files the game opens by name (the IOP image and modules, LoadIopModules) and the
-// sector reads that retry until the drive takes them. Every other read is by sector: a key record
-// names the data (its sector and size hidden by XOR, docs/DISC.md), and the buffered stream reads
-// it through StartDiscReadUntilAccepted or StartLowLevelDiscReadUntilAccepted.
+// The game's disc access: the type of the disc in the drive, the check that it is still the game's
+// (a CRC-32 of one sector, after the tray has been opened), the disc paths of the few files the
+// game opens by name (the IOP image and modules, LoadIopModules) and the sector reads that retry
+// until the drive takes them. Every other read is by sector: a disc file key names the data
+// (key_record.h), and the buffered stream reads it through
+// StartDiscReadUntilAccepted or StartLowLevelDiscReadUntilAccepted.
 #include "common.h"
+#include "crc32.h"
 #include "pause_menu_page.h"
 #include "key_id.h"
+#include "libc.h"
 #include "screen_element.h"
 #include "disc_sync.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
-
-// Defined in global_tables.cpp: the read mode every read here
-// passes, the checked sector and its CRC-32.
-u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
-
 #include "functions/pause_menu.h"
 #include "functions/cdvd.h"
 #include "functions/disc_access.h"
@@ -24,24 +21,15 @@ u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
 #include "functions/screen_element_set.h"
 #include "functions/switch.h"
 
-// The file's globals: the drive's state, the last result of a read request and the read errors (only
-// word 0 is ever written, with the error after a refused read, and nothing reads them).
-s32 g_discStatus = -1;
-s32 g_lastDiscReadResult = 0;
-s32 g_discReadErrors[] = { 0, 0, 0, 0, 0, 0 };
-
-// The drive status RefreshDiscStatus waits for: a disc in place and ready to read [inference].
-#define DISC_STATUS_READY 0x14
-
-// The states of StepDiscSectorCheck (g_discSectorCheckState).
-enum DiscSectorCheckState {
-    DISC_CHECK_STATE_READ_SECTOR = 1,   // a new disc is in: start reading the check sector
-    DISC_CHECK_STATE_VERIFY_SECTOR = 2, // the read is under way: compare its CRC-32 when done
-    DISC_CHECK_STATE_WAIT_CHANGE = 3    // the disc is good: wait for it to be changed
-};
-
-// The sector size the check's CRC-32 covers.
+// The size of a data sector.
 #define DISC_SECTOR_SIZE 2048
+
+// The sector the disc check reads.
+u8 g_discCheckSectorBuffer[DISC_SECTOR_SIZE] __attribute__((aligned(64)));
+
+s32 g_discType = -1;            // the type of the disc in the drive (GetDiscType)
+s32 g_lastDiscReadResult = 0;   // what the last read request returned: 1 when the drive took it
+s32 g_discReadErrors[6] = { 0 }; // the first: the error of the last read the drive refused
 
 // The characters NormalizeDiscPath keeps of a path component: before its dot, and after it.
 #define DISC_NAME_LENGTH 8
@@ -143,67 +131,64 @@ s32 NormalizeDiscPath(char* path)
     return count;
 }
 
-// Takes the drive's status into g_discStatus and says whether it is DISC_STATUS_READY. The store
-// is repeated until the word reads back as the status.
-s32 RefreshDiscStatus(void)
+// Asks the drive which type of disc it holds, keeps it in g_discType and gives whether it is a PS2
+// DVD, as the game's disc is.
+s32 RefreshDiscType(void)
 {
-    s32 status = GetDiscStatus();
-    if (g_discStatus != status) {
-again:
-        g_discStatus = status;
-        if (g_discStatus != status) goto again;
+    s32 type = GetDiscType();
+    if (g_discType != type) {
+store:
+        g_discType = type;
+        if (g_discType != type) {
+            goto store;
+        }
     }
-    return g_discStatus == DISC_STATUS_READY;
+    return g_discType == DISC_TYPE_PS2_DVD;
 }
 
-// When the disc is ready, sends the second disc client's command 0x22; LoadIopModules calls
-// it between its disc status waits.
-void SendDiscCommand22WhenReady(void)
+// Sets the drive up to read DVDs, when it holds the game's.
+void SetMediaModeForGameDisc(void)
 {
-    if (g_discStatus == DISC_STATUS_READY) {
-        SendDiscSCommand22(2);
+    if (g_discType == DISC_TYPE_PS2_DVD) {
+        SetDiscMediaMode(DISC_MEDIA_DVD);
     }
 }
 
-// Does nothing.
+// The disc access has nothing to set up at start.
 void InitDiscAccessModule(void) {}
 
-// A small state machine that checks the disc is still the right one, stepped once a frame: it
-// waits for a disc change and then pauses the game on the disc-removed page, waits for the drive
-// to be ready and starts reading a fixed sector, and compares the CRC-32 of that sector with the
-// expected value (a mismatch reads again, a match closes the page and waits for the next change).
+// Checks that the disc is still the game's, one step a frame: once the tray has been opened and the
+// disc is gone, pauses the game on the disc-removed page, waits for a PS2 DVD, reads a fixed sector
+// and compares its CRC-32 with the expected one. A mismatch reads again; a match closes the page
+// and waits for the tray to be opened again.
 void StepDiscSectorCheck(void)
 {
-    s32 changed[1];
+    s32 trayOpened;
     switch (g_discSectorCheckState) {
-    // Waiting for a disc change; a drive no longer ready shows the disc-removed page
+    // The tray was opened and the game's disc is gone: show the disc-removed page
     case DISC_CHECK_STATE_WAIT_CHANGE:
-        if (CheckDiscChanged(2, changed) && changed[0] != 0 && RefreshDiscStatus() == 0) {
+        if (RequestDiscTray(DISC_TRAY_CHECK, &trayOpened) && trayOpened != 0 && !RefreshDiscType()) {
             SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_DISC_REMOVED);
             g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
         }
         break;
-    // The drive is back: read the check sector
+    // A PS2 DVD is in: read the check sector
     case DISC_CHECK_STATE_READ_SECTOR:
-        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN && RefreshDiscStatus() != 0) {
-            if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
+        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN && RefreshDiscType()) {
+            if (StartDiscRead(g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
                 g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
             }
         }
         break;
-    // The sector is read: compare its CRC-32 (table-driven, reflected) with the expected one
+    // The sector is read: compare its CRC-32 with the expected one
     case DISC_CHECK_STATE_VERIFY_SECTOR:
         if (TestDiscReadDone(0)) {
             u8* byte = g_discCheckSectorBuffer;
-            const u32* table = g_crc32Table;
-            u32 crc = 0xFFFFFFFF;
-            s32 remaining = DISC_SECTOR_SIZE - 1;
-            do {
-                // The table's entry for the low byte of crc ^ *byte.
-                crc = *(u32*)((u8*)table + (((crc ^ *byte) & 0xFF) << 2)) ^ (crc >> 8);
-                byte++;
-                remaining--;
-            } while (remaining != -1);
+            const u8* table = (const u8*)g_crc32Table;
+            u32 crc = CRC32_INITIAL;
+            for (s32 remaining = DISC_SECTOR_SIZE; --remaining != -1;) {
+                crc = Crc32AddByte(table, crc, *byte++);
+            }
             if (crc != g_discCheckExpectedCrc[0]) {
                 g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
@@ -215,59 +200,55 @@ void StepDiscSectorCheck(void)
     }
 }
 
-// The path pieces FormatDiscPath formats with, after NormalizeDiscPath's ";1".
-extern const u16 g_discPathRootPrefix[] = { 0x5C, 0, 0, 0 };
-extern const char g_discPathFormat[] = "%s\\%s";
-extern const char g_discDevicePrefix[] = "cdrom0:";
-extern const char g_emptyPathPrefix[4] = "";
-
-// Builds the full disc path of a file name into self: normalized, with backslash separators, behind
+// Builds the full disc path of a file name into out: normalized, with backslash separators, behind
 // the "cdrom0:" device prefix when withDevice is set.
-void FormatDiscPath(void* self, const char* name, s32 withDevice)
+void FormatDiscPath(void* out, const char* name, s32 withDevice)
 {
-    char buf[256];
-    // Start with a root separator ("\\" and its terminator, copied as one halfword)
-    *(u16*)buf = g_discPathRootPrefix[0];
-    AppendString(buf, name);
-    s32 parts = NormalizeDiscPath(buf);
+    char path[256];
+    strcpy(path, "\\");
+    AppendString(path, name);
+    s32 componentCount = NormalizeDiscPath(path);
     // NormalizeDiscPath ended each component with a zero: turn all but the last back into '\\'
-    char* path = buf;
-    for (s32 i = 1; i < parts; i++) {
-        path[GetStringLength(path)] = '\\';
+    char* joined = path;
+    for (s32 i = 1; i < componentCount; i++) {
+        joined[GetStringLength(joined)] = '\\';
     }
-    FormatToString((char*)self, g_discPathFormat,
-                  withDevice ? g_discDevicePrefix : g_emptyPathPrefix, buf);
+    FormatToString((char*)out, "%s\\%s", withDevice ? "cdrom0:" : "", path);
 }
 
-// Starts a read of count sectors at a sector, retrying until the drive accepts it, with no limit:
-// after each refusal it waits for the drive's current command and records the read error, and
-// nothing else reacts to it. The stream's reads (SectorReadIssue) come here; an error found when a
-// read ends is the stream's own to retry (RefillBufferedStreamFromSectors).
+// Starts a read of count sectors at a sector, retrying without limit until the drive accepts it:
+// after each refusal it waits for the drive's current command and records the error. An error found
+// when a read ends is the caller's own to retry (RefillBufferedStreamFromSectors).
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
         result = StartDiscRead(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) { SyncDiscRead(DISC_SYNC_WAIT); g_discReadErrors[0] = GetDiscReadError(); }
+        if (result != 1) {
+            SyncDiscRead(DISC_SYNC_WAIT);
+            g_discReadErrors[0] = GetDiscReadError();
+        }
     } while (result != 1);
 }
 
-// The same retry loop as StartDiscReadUntilAccepted, through the direct (non-IOP) read functions.
+// The same as StartDiscReadUntilAccepted, straight through the CD/DVD library.
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
         result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) { SyncDiscNCommand(DISC_SYNC_WAIT); g_discReadErrors[0] = GetDiscError(); }
+        if (result != 1) {
+            SyncDiscNCommand(DISC_SYNC_WAIT);
+            g_discReadErrors[0] = GetDiscError();
+        }
     } while (result != 1);
 }
 
-// True when the disc read has finished: with 0 it only polls (StepDiscSectorCheck, once a frame),
-// with any other value it waits for the read to end.
-s32 TestDiscReadDone(s32 value)
+// Whether the disc read has finished, waiting for it to end when wait is set.
+s32 TestDiscReadDone(s32 wait)
 {
-    s32 result = SyncDiscRead((u32)value < 1u);
-    return result == 0;
+    s32 busy = SyncDiscRead(wait ? DISC_SYNC_WAIT : DISC_SYNC_POLL);
+    return busy == 0;
 }

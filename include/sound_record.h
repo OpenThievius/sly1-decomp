@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): EnsureSoundRecord has
-// InitSoundParams make it when the field is empty, PlacedObject's copy method (CopyPlacedObject)
-// copies it with CopyToFrontMemory(0x24, src), and the notification handler
-// (HandlePlacedObjectNotification) and the freeze method (SetPlacedObjectFrozen) read it.
-// InitSoundParams makes it with its defaults.
+// How an object's sound is played: made by InitSoundParams when the object first needs one.
 #ifndef SOUND_RECORD_H
 #define SOUND_RECORD_H
 
@@ -11,19 +7,17 @@
 #include "value_range.h"
 struct PlayingSound;    // playing_sound.h
 
-struct SoundRecord {
-    s32 soundId;            // HandlePlacedObjectNotification, SetPlacedObjectFrozen
-    f32 outerRange;         // HandlePlacedObjectNotification, SetPlacedObjectFrozen
-    f32 innerRange;
+struct SoundParams {
+    s32 soundId;            // the row of g_soundEntries, or SOUND_EFFECT_NONE
+    f32 farRange;           // not heard beyond it
+    f32 nearRange;          // at full volume up to it
     f32 baseVolume;
-    f32 pitch;
-    ValueRange interval;    // the low and high seconds between a repeating sound's plays
-                            // (StartSoundEffect's interval pair); a low of -1.0 at set-up for none
-                            // (InitSoundParams)
-    PlayingSound* sound;    // the sound playing (HandlePlacedObjectNotification, SetPlacedObjectFrozen)
-    f32 startParam;
+    f32 pitch;              // in octaves above the sound's own
+    ValueRange interval;    // the seconds between a repeating sound's plays, its low below 0 for none
+    PlayingSound* sound;    // the sound while it plays
+    f32 dopplerScale;       // how strongly the object's motion shifts the pitch
 };
 
-typedef char check_SoundRecord[sizeof(SoundRecord) == 0x24 ? 1 : -1];
+typedef char check_SoundParams[sizeof(SoundParams) == 0x24 ? 1 : -1];
 
 #endif

@@ -7,12 +7,12 @@
 #include "common.h"
 
 struct Camera;
-struct ScaledTransform;
+struct FadedTransform;
 struct ShadowCaster;
 struct TextureProjector;
 
 void InitShadowCaster(ShadowCaster* self);
 void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector);
-void QueueShadowCasterDraw(ShadowCaster* self, Camera*, ScaledTransform* transform);
+void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform);
 
 #endif

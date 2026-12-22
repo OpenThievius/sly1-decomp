@@ -349,9 +349,9 @@ static inline s32 HasRatMovedFrame(Rat* self, f32 distance)
 }
 
 // Shows the frame of the rat's state, the cycles turning as it covers ground.
-void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
+void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
 {
-    ScaledTransform transform;
+    FadedTransform transform;
     PlacedObject* shown;
     if (self->state == RAT_STATE_HIDDEN) {
         return;

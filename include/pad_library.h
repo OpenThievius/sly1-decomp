@@ -4,7 +4,7 @@
 #ifndef PAD_LIBRARY_H
 #define PAD_LIBRARY_H
 
-/* A slot's state (GetPadSlotState), named as the library's table of state names spells them. */
+/* A slot's state (GetPadSlotState). */
 enum PadSlotState {
     PAD_SLOT_STATE_DISCONNECT = 0,  /* no controller */
     PAD_SLOT_STATE_FINDCTP1 = 2,    /* the controller is being identified */
@@ -14,44 +14,42 @@ enum PadSlotState {
     PAD_SLOT_STATE_CLOSED = 0x63,   /* the slot is not open */
 };
 
-/* The state of a slot's last request (ReadPadCommandResult), named as the library's table of result
- * names spells them. */
+/* The state of a slot's last request (GetPadRequestState). */
 enum PadRequestState {
     PAD_REQUEST_COMPLETE = 0,   /* the last request is done */
     PAD_REQUEST_FAILED = 1,     /* it failed */
     PAD_REQUEST_BUSY = 2,       /* it is still in flight */
 };
 
-/* What ReadPadModeTable tells of a controller (its kind argument). */
-enum PadInfoKind {
-    PAD_INFO_ID = 1,            /* the controller's id (its type byte's high nibble) */
-    PAD_INFO_CURRENT_MODE_ID = 2, /* the id of its current mode (0 while only its type is known) */
-    PAD_INFO_MODE_INDEX = 3,    /* the index of its current mode */
-    PAD_INFO_MODE_ID = 4,       /* the id of the mode at an index (index -1: how many modes) */
+/* What GetPadModeInfo tells of a controller (its kind argument). */
+enum PadModeInfo {
+    PAD_MODE_INFO_TYPE = 1,             /* the controller's id (its type byte's high nibble) */
+    PAD_MODE_INFO_CURRENT_ID = 2,       /* the id of its current mode (0 while only its type is known) */
+    PAD_MODE_INFO_CURRENT_INDEX = 3,    /* the index of its current mode */
+    PAD_MODE_INFO_ID_AT_INDEX = 4,      /* the id of the mode at an index (index -1: how many modes) */
 };
 
-/* The controller ids PAD_INFO_ID gives. */
+/* The controller ids PAD_MODE_INFO_TYPE gives. */
 enum PadControllerId {
     PAD_ID_DIGITAL = 4,         /* a digital pad */
     PAD_ID_ANALOG = 7,          /* an analog pad (DualShock) */
 };
 
-/* SendPadSetModeCommand's first word: the mode the pad connection code asks for. */
+/* The modes RequestPadMode asks for. */
 enum PadMainMode {
-    PAD_MAIN_MODE_ANALOG = 1,   /* analog */
+    PAD_MAIN_MODE_ANALOG = 1,
 };
 
-/* The actuator bytes a slot's DMA words carry (the map SendPadActuatorTableCommand sends). */
+/* The bytes that drive the actuators, and of the map that assigns them (RequestPadActuatorMap). */
 #define PAD_ACTUATOR_BYTES 6
 
-/* What ReadPadActuatorTable tells of an actuator (its kind argument; the library returns byte
- * kind - 1 of the actuator's four-byte record). */
+/* What GetPadActuatorInfo tells of an actuator (its kind argument). */
 enum PadActuatorInfo {
     PAD_ACTUATOR_COUNT = 0,     /* with index -1: how many actuators */
-    PAD_ACTUATOR_BYTE_0 = 1,
-    PAD_ACTUATOR_BYTE_1 = 2,
-    PAD_ACTUATOR_BYTE_2 = 3,
-    PAD_ACTUATOR_BYTE_3 = 4,
+    PAD_ACTUATOR_FUNCTION = 1,
+    PAD_ACTUATOR_SUBFUNCTION = 2,
+    PAD_ACTUATOR_DATA_SIZE = 3,
+    PAD_ACTUATOR_CURRENT = 4,
 };
 
 #endif

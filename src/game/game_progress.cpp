@@ -347,8 +347,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->frozenVelocity = self->velocity;
         self->frozenAngularVelocity = self->angularVelocity;
         self->eventTimer = 0.0f;
-        if (self->soundRecord) {
-            StopSoundRecord(self->soundRecord->sound, 0);
+        if (self->soundParams) {
+            EndPlayingSound(self->soundParams->sound, 0);
         }
         self->descriptor()->setVelocity(self, &g_zeroVector);
         self->descriptor()->setSpin(self, &g_zeroVector);
@@ -357,9 +357,9 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->flags &= ~PLACED_FLAG_FROZEN;
         self->descriptor()->setVelocity(self, &self->frozenVelocity);
         self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
-        SoundRecord* sound = self->soundRecord;
+        SoundParams* sound = self->soundParams;
         if (sound) {
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->farRange, sound->nearRange, sound->baseVolume, sound->pitch, sound->dopplerScale, &sound->interval, NULL);
         }
     }
 }

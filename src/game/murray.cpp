@@ -218,7 +218,7 @@ void UpdateMurrayState(Murray* self)
 
 s32 IsMurrayImmuneToHit(Murray* self, s32 hitKind)
 {
-    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) {
         return 1;
     }
     if (!IsPadSelectFlagHeld(self->world)) {

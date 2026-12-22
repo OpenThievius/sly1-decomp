@@ -15,7 +15,7 @@ D_0024C594	0024C594	16	.rodata	src/game/particle_system.cpp
 D_0024C5A4	0024C5A4	8	.rodata	src/game/explosive.cpp
 D_0024C5B0	0024C5B0	48	.rodata	src/game/ring_buffer.cpp
 D_0024C5E0	0024C5E0	100	.rodata	src/game/switch.cpp
-D_0024C648	0024C648	36	.rodata	src/game/disc_access.cpp
+D_0024C648	0024C648	33	.rodata	src/game/disc_access.cpp
 D_0024C66C	0024C66C	8	.rodata	src/game/signal_repeater.cpp
 D_0024C674	0024C674	8	.rodata	src/game/collider_span.cpp
 D_0024C67C	0024C67C	4	.rodata	src/game/camera.cpp

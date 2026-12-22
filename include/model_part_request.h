@@ -17,7 +17,7 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     void (*fn)(ModelPartRequest* self);
     f32 dist;               // the sort depth: the part's own, or its squared distance from the camera
     s32 kind;               // the draw group (ModelPart::kind)
-    ScaledTransform block;  // the part's transform; its outer fade is the strips' alpha, the inner the outlines'
+    FadedTransform block;  // the part's transform; its outer fade is the strips' alpha, the inner the outlines'
     Vec4 pos;               // the part's center in the world
     PlacedObject* obj;
     PlacedObjectModel* model;

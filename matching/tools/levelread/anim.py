@@ -175,7 +175,7 @@ def read_animation_events(s, obj, ctx, timed=False):
             ev["farRange"] = s.s32()
             ev["baseVolume"] = s.f32()
             ev["pitch"] = s.f32()
-            ev["startParam"] = s.f32()
+            ev["dopplerScale"] = s.f32()
             # The search back for an earlier sound at the same time: past other kinds at that time,
             # stopping at the first event of another time or at the list's start. An untimed list's
             # times are all 0 (zeroed memory), so every earlier sound qualifies there.

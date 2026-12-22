@@ -486,7 +486,7 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
 #define JETPACK_HURT_PULSE_RATE 10.0f
 
 // Flashes the jetpack red after a hit.
-void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform)
+void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
     Rgba tint;
     Rgba hurtColor;

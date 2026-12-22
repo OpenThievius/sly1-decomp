@@ -418,7 +418,7 @@ void SetSubmarineState(Submarine* self, s32 state)
         if (loopSound == self->engineSound->entry) {
             return;
         }
-        StopSoundRecord(self->engineSound, 0);
+        EndPlayingSound(self->engineSound, 0);
         self->engineSound = NULL;
     }
     if (loopSound != SOUND_EFFECT_NONE) {
@@ -476,7 +476,7 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         if (loopSound == self->gunSound->entry) {
             return;
         }
-        StopSoundRecord(self->gunSound, 0);
+        EndPlayingSound(self->gunSound, 0);
         self->gunSound = NULL;
     }
     if (loopSound != SOUND_EFFECT_NONE) {

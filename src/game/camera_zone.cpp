@@ -282,7 +282,7 @@ void UpdateCameraZone(CameraZone* self, f32 dt)
 }
 
 // Draws the zone as the placed object it is.
-void DrawCameraZone(CameraZone* self, Camera* camera, ScaledTransform* matrix)
+void DrawCameraZone(CameraZone* self, Camera* camera, FadedTransform* matrix)
 {
     DrawPlacedObject(self, camera, matrix);
 }
@@ -1134,7 +1134,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         }
     }
     ResetCamera(g_camera, 1);
-    UpdateSoundEmitters();
+    UpdateSoundSystem();
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
     PlacePlayerAtArrival(g_currentWorld, self->arrivalPointId, self->arrivalScopeId);
     NotifyAssistControllerLoaded(&g_assistController);

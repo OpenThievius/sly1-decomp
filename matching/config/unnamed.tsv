@@ -13,7 +13,7 @@ include/screen_element.h:ScreenElementMethods.m19	no reader	slot 19: 0 in every 
 include/switched_collider.h:Player.f23DC	no reader	set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState), its only access in US and PAL besides CopyObjectData's copy of the whole object; no property or link table (g_playerObjectLinks, g_playerCharacterLinks) names it
 include/switched_collider.h:Player.f249C	no reader	set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState), its only access in US and PAL besides CopyObjectData's copy of the whole object; no property or link table names it
 include/text_reader.h:TextReader.u00	no reader	the plain-word member of the union at 0x00 (beside text and start); no code of US or PAL reads or writes the reader's 0x00 through it
-include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDecodeThread and CreateRenderThread leave it 0 from their FillMemory of the record, and StartRequestThread never sets it in its stack record; the record goes only to MakeThread (system call 0x20), and no code of the program reads it
+include/thread_params.h:ThreadParams.f00	no reader	StartBackgroundJob, CreateMovieDisplayThread and CreateRenderThread leave it 0 from their FillMemory of the record, and StartRequestThread never sets it in its stack record; the record goes only to MakeThread (system call 0x20), and no code of the program reads it
 src/sdk/pad.c:PadFrame.f67	no reader	OpenPadPort clears it in both frames of a slot's buffer before the IOP's pad module writes them; no EE code reads the byte
 src/sdk/pad.c:PadSlot.f14	no reader	ResetPadModule clears it in every slot of both ports; no other code writes or reads it (US, PAL)
 src/sdk/pad.c:PadSlot.f18	no reader	the same as f14

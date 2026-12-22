@@ -9,10 +9,10 @@
 struct BodyContact;
 struct BufferedStream;
 struct Camera;
+struct FadedTransform;
 struct ObjectEvent;
 struct Rat;
 struct RatHole;
-struct ScaledTransform;
 
 void InitRat(Rat* self);
 void LoadRat(Rat* self, BufferedStream* stream);
@@ -24,7 +24,7 @@ void StepRat(Rat* self, f32 dt);
 void UpdateRat(Rat* self, f32 dt);
 void ComputeRatContactMaterial(Rat* self, BodyContact* contact);
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
-void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf);
+void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf);
 s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event);
 void ChooseRatHole(Rat* self);
 void SetRatHidden(Rat* self, s32 hidden);

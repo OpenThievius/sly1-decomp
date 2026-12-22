@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's bit reader over a ring buffer: its set-up (InitBitReader), the peek at the
-// next bits (PeekBits), the advance that refills the 64-bit window a byte at a time, wrapping at
-// the buffer's end (AdvanceBits), the read of n bits and of one bit (ReadBits, ReadBit), the skip
-// of whole bytes (SkipBytes) and the position a number of bits ahead (GetPositionAhead). The
-// demultiplexer (src/sdk/mpeg_demultiplexer.cpp) is its only user; it reads no IPU register and
-// has no data.
+// The MPEG library's bit reader over a ring buffer (mpeg_bit_reader.h).
 #include "common.h"
 #include "mpeg_bit_reader.h"
 #include "functions/mpeg_bit_reader.h"
 
-// Sets the bit reader up to read from data on, in a ring buffer of ringSize bytes from
-// ringStart, and fills its window (DemultiplexPacks calls it).
+// Sets the bit reader up to read from data on, in a ring buffer of ringSize bytes from ringStart.
 void InitBitReader(BitReader* self, u8* data, u8* ringStart, u32 ringSize)
 {
     self->origin = data;
@@ -30,14 +24,12 @@ s32 PeekBits(BitReader* self, s32 bitCount)
     return self->window >> (64 - bitCount);
 }
 
-// Consumes bitCount bits and refills the window; returns the new count of consumed bits (no
-// caller reads it).
+// Consumes bitCount bits and refills the window; returns how many have been consumed in all.
 u64 AdvanceBits(BitReader* self, s32 bitCount)
 {
-    // Drop the consumed bits, then load whole bytes below the loaded ones while a byte still fits
-    // in the 64-bit window, wrapping at the ring buffer's end
     self->window <<= bitCount;
     u32 loaded = self->loaded -= bitCount;
+    // Load bytes while one still fits in the window.
     while (loaded <= 64 - 8) {
         u8* cursor = self->next;
         u8 byte = *cursor++;
@@ -67,9 +59,7 @@ s32 ReadBit(BitReader* self)
     return bit;
 }
 
-// Consumes a number of whole bytes: drops the window, moves to the byte that many bytes past the
-// consumed count (the reader must be on a byte boundary), wrapping at the ring buffer's end, and
-// refills the window.
+// Consumes a number of whole bytes; the reader must be on a byte boundary.
 void SkipBytes(BitReader* self, s32 bytes)
 {
     self->window = 0;
@@ -82,9 +72,7 @@ void SkipBytes(BitReader* self, s32 bytes)
     AdvanceBits(self, 0);
 }
 
-// Returns the buffer address of the byte at a bit count from where the reader started (its
-// origin), wrapping at the ring buffer's end (DemultiplexPacks: a packet's and its payload's
-// address).
+// Returns the address of the byte a number of bits after where the reader started.
 u8* GetPositionAhead(BitReader* self, s32 bitPosition)
 {
     u8* position = self->origin + (bitPosition >> 3);

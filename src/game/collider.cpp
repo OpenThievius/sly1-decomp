@@ -713,7 +713,7 @@ void StepCollider(Collider* self, f32 dt)
 }
 
 // Collider's draw method: draws the collider as a placed object.
-void DrawCollider(Collider* self, Camera* camera, ScaledTransform* transform)
+void DrawCollider(Collider* self, Camera* camera, FadedTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }
@@ -1362,7 +1362,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
         SpawnLiquidSplashes(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
-        StopSoundRecord(((Controllable*)self)->splashSound, 0);
+        EndPlayingSound(((Controllable*)self)->splashSound, 0);
     }
 }
 

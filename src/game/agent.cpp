@@ -1718,7 +1718,7 @@ s32 CanAgentAttackTarget(Agent* self)
     return 1;
 }
 
-void DrawAgent(Agent* self, Camera* camera, ScaledTransform* transform)
+void DrawAgent(Agent* self, Camera* camera, FadedTransform* transform)
 {
     DrawCharacter(self, camera, transform);
 }

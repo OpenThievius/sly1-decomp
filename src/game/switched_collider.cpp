@@ -117,7 +117,7 @@ void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
     HandlePlacedObjectNotification(self, kind, msg);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
-        StopSoundRecord(self->splashSound, 0);
+        EndPlayingSound(self->splashSound, 0);
         break;
     case OBJECT_NOTIFY_EFFECT_ENDED: {
         for (s32 i = 0; i < self->collector.effectCount; i++) {
@@ -176,7 +176,7 @@ void ActivateControllableUnlessActive(Controllable* self)
 // Nothing hits it under the invincibility code or while a scene holds the pad.
 s32 IsControllableImmuneToHit(Controllable* self, s32 kind)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) {
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;

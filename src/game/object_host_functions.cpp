@@ -442,9 +442,9 @@ ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue
     s32 kinds[] = { ARG_SOUND_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_PAIR };
     ValueRange pair;
     s32 soundId;
-    f32 outerRange, innerRange, volume;
-    result = StoreScriptArgumentsVa(5, args, kinds, &soundId, &outerRange, &innerRange, &volume, &pair);
-    PlayObjectSound(obj, soundId, &pair, outerRange, innerRange, volume);
+    f32 farRange, nearRange, volume;
+    result = StoreScriptArgumentsVa(5, args, kinds, &soundId, &farRange, &nearRange, &volume, &pair);
+    PlayObjectSound(obj, soundId, &pair, farRange, nearRange, volume);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2803,10 +2803,10 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_INT, Breakable, coinDropCount);
     FIELD_PROPERTY(ARG_VECTOR, Breakable, coinDropPoint);
     FIELD_PROPERTY(ARG_BOOL, Breakable, coinDropSkipsAssist);
-    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetBreakSoundParams, SoundRecord, soundId);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, outerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, innerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundRecord, baseVolume);
+    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetBreakSoundParams, SoundParams, soundId);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundParams, farRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundParams, nearRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetBreakSoundParams, SoundParams, baseVolume);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Breakable, breakEffectId));
     FIELD_PROPERTY(ARG_BOOL, Breakable, staysIntact);
 
@@ -3122,10 +3122,10 @@ void RegisterObjectProperties()
         IN_TARGET(GetEffectSourceSettings));
     PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, bounces), LOAD_FIELD(SpawnSettings, bounces),
         IN_TARGET(GetEffectSourceSettings));
-    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, EnsureEffectBurstSound, SoundRecord, soundId);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, outerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, innerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, baseVolume);
+    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, EnsureEffectBurstSound, SoundParams, soundId);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, farRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, nearRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, baseVolume);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffect, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffectWithMessage, 6);
     PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, trailEffectId), LOAD_FIELD(SpawnSettings, trailEffectId),
@@ -3439,10 +3439,10 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, Explosive, announceBlast);
     FIELD_PROPERTY(ARG_BOOL, Explosive, selectable);
     FIELD_PROPERTY(ARG_ENUM | ENUM_HIT_KIND, Explosive, hitKind);
-    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetExplosiveBlastSound, SoundRecord, soundId);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundRecord, outerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundRecord, innerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundRecord, baseVolume);
+    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetExplosiveBlastSound, SoundParams, soundId);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundParams, farRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundParams, nearRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundParams, baseVolume);
     FIELD_PROPERTY(ARG_FLOAT, Explosive, settleSpeed);
     PROPERTY_2(ARG_BOOL, GET_FIELD(Explosive, tracksAimSpots), LOAD_FIELD(Explosive, tracksAimSpots));
 

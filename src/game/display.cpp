@@ -129,7 +129,7 @@ static inline void FlipToNextDrawBuffer(void)
 {
     DrawRegisterWrites* packet = (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes : &g_displayDoubleBuffer.draw1;
     SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-    SyncCache(0);
+    SyncCache(CACHE_WRITE_BACK_DATA);
     g_displayFrameCounter++;
     FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
 }
@@ -169,7 +169,7 @@ void ApplyPendingDisplayFlip(void)
         g_drawFieldParity = (field == 0);
         DrawRegisterWrites* packet = (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes;
         SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-        SyncCache(0);
+        SyncCache(CACHE_WRITE_BACK_DATA);
         SendDrawRegisterWrites((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.drawTag1 : &g_displayDoubleBuffer.drawTag0);
     }
 }
@@ -208,7 +208,7 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
     *(volatile u64*)GS_REG_CSR |= GS_CSR_FINISH;
     s32 mask = GetGsInterruptMask();
     SwapGsInterruptMask(mask & ~GS_IMR_FINISH_MASK);
-    SyncCache(0);
+    SyncCache(CACHE_WRITE_BACK_DATA);
     StartDmaChain(channel, chain);
     AwaitSemaphore(g_gsFinishSemaphore);
 }
@@ -277,7 +277,7 @@ void InitDisplay(void)
 // Draws a DMA chain into both frame buffers.
 void SendPacketToBothBuffers(void* chain)
 {
-    SyncCache(0);
+    SyncCache(CACHE_WRITE_BACK_DATA);
     for (s32 i = 0; i < 2; i++) {
         SendDrawRegisterWrites(((i + g_displayFrameCounter) & 1) ? &g_displayDoubleBuffer.drawTag0 : &g_displayDoubleBuffer.drawTag1);
         StartDmaChain(g_gifChannel, chain);

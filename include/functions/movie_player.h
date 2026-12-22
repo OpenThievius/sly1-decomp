@@ -10,20 +10,20 @@ struct BufferedStream;
 struct Camera;
 struct DiscFileKey;
 struct ExplosiveShot;
+struct FadedTransform;
 struct IopRingSink;
+struct MovieAudioStream;
 struct MoviePlayer;
-struct MovieStream;
 struct MpegHandle;
 struct MpegMessage;
 struct MpegStreamPacket;
 struct PlacedObject;
-struct ScaledTransform;
 struct SteeredShot;
 struct StreamReader;
 struct Vec4;
 
 #ifdef VERSION_EU
-struct PalMovieStreamHeader;
+struct PalMovieAudioHeader;
 #endif
 
 void InitExplosiveShot(ExplosiveShot* self);
@@ -31,7 +31,7 @@ void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
 void UnregisterExplosiveShot(ExplosiveShot* self);
 void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt);
 void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, ScaledTransform* parentTransform);
+void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform);
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other);
 void AddShotIgnoredId(ExplosiveShot* self, s32 id);
 void AddShotIgnoredKind(ExplosiveShot* self, s32 kind);
@@ -40,7 +40,7 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
 void StepStraightShot(SteeredShot* self, f32 dt);
 void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
 void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt);
-s32 FindKeyIndex(const DiscFileKey* key);
+s32 FindMovieIndex(const DiscFileKey* key);
 #ifdef VERSION_EU
 u16* GetMovieTitle(s32 index);
 #else
@@ -48,24 +48,24 @@ const char* GetMovieTitle(s32 index);
 #endif
 void QueueMovieByIndex(s32 movie);
 void QueueMovieWithSuccessor(s32 movie, u32 nextMovie);
-void RunMovieDecodeThread(void);
-void CreateMovieDecodeThread(void);
+void RunMovieDisplayThread(void);
+void CreateMovieDisplayThread(void);
 void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase);
 void ResetIopRingSink(IopRingSink* self);
 s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data);
 void UpdateIopRingSink(IopRingSink* self);
-s32 StartMovieStream(MovieStream* self);
-void ResetMovieStream(MovieStream* self);
-void StopMovieStream(MovieStream* self);
-s32 FeedMovieStream(MovieStream* self, s32 size, u8* data);
-void UpdateMovieStream(MovieStream* self);
-s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, void* arg);
-s32 PassMovieDataToStream(MpegHandle* decoder, MpegStreamPacket* block, void* arg);
-s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self);
-s32 FeedMovieDecoderWithoutWaiting(MpegHandle* decoder, MpegMessage* message, MoviePlayer* player);
-s32 IgnoreMovieDecoderError(void);
-void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height);
-void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
+s32 StartMovieAudio(MovieAudioStream* self);
+void ResetMovieAudio(MovieAudioStream* self);
+void StopMovieAudio(MovieAudioStream* self);
+s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data);
+void UpdateMovieAudio(MovieAudioStream* self);
+s32 AcceptMovieVideo(MpegHandle* decoder, MpegStreamPacket* block, void* arg);
+s32 AcceptMovieAudio(MpegHandle* decoder, MpegStreamPacket* block, void* arg);
+s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, void* arg);
+s32 FeedMovieDecoderWithoutWaiting(MpegHandle* decoder, MpegMessage* message, void* arg);
+s32 IgnoreMovieDecoderError(MpegHandle*, MpegMessage*, void*);
+void BuildMovieUploadPacket(void* packetMemory, u8* picture, s32 width, s32 height);
+void BuildMovieDrawPacket(void* packetMemory, s32 width, s32 height);
 void QueueMovie(MoviePlayer* self, const DiscFileKey* key);
 void PlayQueuedMovies(MoviePlayer* self);
 void PlayMovie(MoviePlayer* self, const DiscFileKey* key);
@@ -79,7 +79,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 #include <movie_player.h>
 #include <object_link.h>
 
-extern u8 g_movieDecodeThreadStack[] __attribute__((aligned(16)));
+extern u8 g_movieDisplayThreadStack[] __attribute__((aligned(16)));
 extern ObjectLink g_explosiveShotLinks[];
 extern f32 g_homingShotLookahead;
 extern const char* g_movieTitles[MOVIE_COUNT];
@@ -88,7 +88,7 @@ extern s32 g_movieChecksumFailed;
 extern s32 g_logoMovieWatched;
 
 #ifdef VERSION_EU
-s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieStreamHeader* header);
+s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieAudioHeader* header);
 void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data);
 s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data);
 void UpdateIopRingSinkByFormat(IopRingSink* self);

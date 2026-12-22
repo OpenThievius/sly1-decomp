@@ -425,7 +425,7 @@ void SetLaserFrozen(Laser* self, s32 frozen)
     g_laserStaggerDirty = 1;
 }
 
-void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
+void DrawLaser(Laser* self, Camera* camera, FadedTransform* transform)
 {
     DrawCollider(self, camera, transform);
     s32 state = self->state;
@@ -691,7 +691,7 @@ void EnterLaserState(Laser* self, s32 state)
             endDuration = self->alarmEndDuration;
         }
         // Bug: the fraction of a second is dropped.
-        StopSoundRecord(self->sound, (s32)endDuration * 1000);
+        EndPlayingSound(self->sound, (s32)endDuration * 1000);
         self->desc->removeFromParent(self);
         g_laserStaggerDirty = 1;
         break;
@@ -860,10 +860,10 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
     self->descriptor()->enterState(self, state);
 }
 
-void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transform)
+void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transform)
 {
     Vec4 scale;
-    ScaledTransform drawTransform;
+    FadedTransform drawTransform;
     Collider* drawn;
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
         BuildPlacedObjectTransform(self, transform, &drawTransform);
@@ -1104,7 +1104,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
     case SEARCHLIGHT_ZAP_STEP_SHRINK:
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
-        StopSoundRecord(self->sound, 0);
+        EndPlayingSound(self->sound, 0);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
         break;
@@ -1303,7 +1303,7 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     switch (self->state) {
     case SECURITY_DEVICE_STATE_ARMED:
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        StopSoundRecord(self->sound, 0);
+        EndPlayingSound(self->sound, 0);
         self->armedStartTime = self->stateStartTime;
         break;
     case SECURITY_DEVICE_STATE_OFF:

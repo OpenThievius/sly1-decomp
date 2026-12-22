@@ -219,7 +219,7 @@ void PlaceFootAtProbeHit(Character*, PlacedObject* pivot, PlacedObject* foot, Fo
     }
 }
 
-void DrawCharacter(Character* self, Camera* camera, ScaledTransform* transform)
+void DrawCharacter(Character* self, Camera* camera, FadedTransform* transform)
 {
     DrawCollider(self, camera, transform);
 }
@@ -263,7 +263,7 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
     }
     g_lastFootstepSoundId = sound;
     StartSoundEffect(sound, NULL, NULL, &self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
-    PlaySoundWithWanderingPitch();
+    PlaySneakNote();
 }
 
 // Sends each vertex of the mesh toward the same vertex of the target shape, as fast as the ramp allows.

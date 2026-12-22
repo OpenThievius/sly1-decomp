@@ -123,7 +123,7 @@ void CopyBreakable(Breakable* self, Breakable* other)
     CopyCollider(self, other);
     self->flagIndex = ownFlagIndex;
     if (other->breakSound) {
-        self->breakSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->breakSound);
+        self->breakSound = (SoundParams*)CopyToFrontMemory(sizeof(SoundParams), other->breakSound);
     }
 }
 
@@ -356,9 +356,9 @@ void BreakOpen(Breakable* self)
             }
             TransformPointBetweenFrames(self, NULL, &self->coinDropPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropSkipsAssist);
-            SoundRecord* sound = self->breakSound;
+            SoundParams* sound = self->breakSound;
             if (sound) {
-                StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
             } else {
                 StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_OUTER_RANGE, SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }

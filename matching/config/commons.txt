@@ -34,7 +34,7 @@ g_heapTop
 g_heapLock
 g_backMarkIndex
 g_backMarks
-g_movieDecodeThreadStack
+g_movieDisplayThreadStack
 g_sharedBuffers
 g_colorCleared
 g_depthCleared

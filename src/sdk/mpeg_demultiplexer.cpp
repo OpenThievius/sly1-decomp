@@ -1,11 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's program stream demultiplexer: the table of stream ids (g_streamIds) and the
-// lookup that turns a stream number into its id (GetStreamId), the registration of a callback for
-// a stream (SetStreamCallback), the walk over a buffer of packs that hands each packet to its
-// stream's callback (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers
-// of a pack header (ParsePackHeader), a system header (ParseSystemHeader) and a packet header
-// (ParsePacketHeader). Its data is the packet header's table of field lengths, its one message,
-// the stream table and the library's identification string.
+// The MPEG library's demultiplexer: walks the packs of an MPEG-2 program stream and hands each packet
+// to the handler registered for its stream.
 #include "common.h"
 #include "mpeg_bit_reader.h"
 #include "mpeg_decoder.h"
@@ -19,8 +14,7 @@
 #define MPEG_PACK_START_CODE 0x1BA
 #define MPEG_SYSTEM_HEADER_START_CODE 0x1BB
 
-// Stream ids of a packet (its code byte), as the demultiplexer keeps them: in bits 32-39, below
-// them a private stream's 32-bit sub-stream id.
+// A packet's stream id: its code byte in bits 32-39, and a private stream's 32-bit sub-stream id below.
 #define MPEG_STREAM_ID(code) ((u64)(code) << 32)
 #define MPEG_STREAM_PROGRAM_MAP 0xBC
 #define MPEG_STREAM_PRIVATE_1 0xBD
@@ -32,65 +26,61 @@
 #define MPEG_STREAM_TYPE_E 0xF8
 #define MPEG_STREAM_DIRECTORY 0xFF
 
-// The masks of g_streamIds: the whole id with its sub-stream, the stream and the sub-stream's top
-// byte, or the stream byte alone (the number GetStreamId adds goes just below the mask).
+// The masks of g_streamIds: the whole id, the stream and the sub-stream's top byte, or the stream
+// alone.
 #define MPEG_STREAM_MASK_WHOLE 0xFFFFFFFFFFULL
 #define MPEG_STREAM_MASK_SUBSTREAM_BYTE 0xFFFF000000ULL
 #define MPEG_STREAM_MASK_STREAM 0xFF00000000ULL
-// The id of the private stream 1 catch-all handler DemultiplexPacks looks for.
+// The id whose handler gets every packet no other handler takes.
 #define MPEG_STREAM_ID_CATCH_ALL 0xBDFF000000ULL
 #define MPEG_STREAM_ID_KINDS 10      // entries of g_streamIds
-#define MPEG_STREAM_TABLE_SIZE 64    // entries of the decoder's streamTable
 
 // A PES header's PTS_DTS_flags (ISO/IEC 13818-1): which time stamps follow.
 #define MPEG_PTS_PRESENT 0x2        // a presentation time stamp
 #define MPEG_PTS_AND_DTS 0x3        // a presentation and then a decoding time stamp
 
 // A stream id and the mask of its significant bits.
-struct StreamIdMask { u64 id; u64 mask; };
+struct StreamIdMask {
+    u64 id;
+    u64 mask;
+};
 
-// What the pack header yields: its clock's 9-bit extension, its low 32 bits and its top bit, and
-// whether a system header follows.
-struct PackHeaderInfo {
-    s32 clockExtension;
+// What is kept of a pack's header.
+struct PackHeader {
+    s32 clockExtension;     // the system clock: its extension, its low 32 bits and its top one
     s32 clockLow;
     s32 clockHigh;
-    s32 hasSystemHeader;
+    s32 hasSystemHeader;    // a system header follows
 };
 
-// A packet's header: its stream id, its length, its scrambling, its time stamps (-1 when it has
-// none), and the positions, in bits, of its payload and of the header itself.
-struct PacketHeader
-{
-    u64 id;
-    s32 length;
+// What is kept of a packet's header.
+struct PacketHeader {
+    u64 id;                 // the stream's
+    s32 length;             // in bytes, from after this field
     s32 scrambling;
-    s64 pts;
+    s64 pts;                // the time stamps, -1 for none
     s64 dts;
-    s32 payloadPosition;
-    s32 payloadSize;
-    s32 position;
+    s32 payloadPosition;    // where the payload is, in bits
+    s32 payloadSize;        // in bytes
+    s32 position;           // where the packet is, in bits
 };
 
-// What DemultiplexPacks keeps of the pack and the packet it is on.
-struct DemuxRecord {
-    PackHeaderInfo pack;
-    u8 reserved[8];
+// The pack and the packet being read.
+struct DemultiplexedHeaders {
+    PackHeader pack;
+    u8 unused[8];
     PacketHeader packet;
 };
 
-// The lengths of the optional fields.
-struct FieldLengths
-{
+// The length in bits of the optional fields that a packet header's flags announce, by those flags.
+struct FieldLengths {
     u8 bits[16];
 };
 
 extern StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS];
 
-// Turns a stream kind (an index of g_streamIds) and a stream number into the id its packets
-// carry: the number is added at the lowest bit the kind's mask covers (the stream byte for a
-// video or audio stream, the sub-stream byte for most private ones). An unknown kind gives 0.
-// SetStreamCallback calls it.
+// Returns the id the packets of a stream carry, from its kind (an index of g_streamIds) and number, or
+// 0 for an unknown kind.
 u64 GetStreamId(u32 kind, s32 number)
 {
     u64 id = 0;
@@ -113,26 +103,23 @@ u64 GetStreamId(u32 kind, s32 number)
     return id;
 }
 
-// Walks a buffer of packs (a ring buffer from ringStart, ringSize bytes long, read from data on)
-// and hands each packet to the handler registered for its stream (SetStreamCallback), or else to
-// the catch-all handler, until a handler returns 0 or count bytes are read. Returns the bytes read
-// up to the last packet a handler accepted. DemultiplexBuffer calls it.
-s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ringSize)
+// Hands the packets in count bytes of packs, from data on in a ring buffer, to the handlers of their
+// streams (SetStreamCallback), or else to the catch-all handler, until a handler returns 0. Returns the
+// bytes read up to the last packet a handler accepted.
+s32 DemultiplexPacks(MpegHandle* handle, u8* data, s32 count, u8* ringStart, s32 ringSize)
 {
     BitReader bits;
-    DemuxRecord rec;
-    MpegStreamPacket args;
-    MpegStreamEvent kind;
+    DemultiplexedHeaders headerStorage;
+    MpegStreamPacket packet;
 
-    // The catch-all handler: the one registered for MPEG_STREAM_ID_CATCH_ALL.
-    DemuxRecord* record = &rec;
-    MpegDecoder* decoder = ctx->decoder;
+    DemultiplexedHeaders* headers = &headerStorage;
+    MpegDecoder* decoder = handle->decoder;
     MpegStreamFn catchAll = NULL;
     void* catchAllArg = NULL;
     s32 keepGoing = 1;
     s32 i = 0;
     MpegStreamEntry* table = decoder->streamTable;
-    InitBitReader(&bits, (u8*)data, (u8*)ringStart, ringSize);
+    InitBitReader(&bits, data, ringStart, ringSize);
     BitReader* reader = &bits;
     s32 result = 0;
     for (; !catchAll && i < decoder->streamCount; i++) {
@@ -141,43 +128,39 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
             catchAllArg = table[i].arg;
         }
     }
-    // One pack per pass: its header, then every packet up to the next pack or end code
+    // One pack at a time.
     for (;;) {
         if (PeekBits(reader, 32) == MPEG_PACK_START_CODE) {
-            ParsePackHeader(reader, &record->pack);
+            ParsePackHeader(reader, &headers->pack);
         }
-        kind = MPEG_STREAM_PACKET;
         while (PeekBits(reader, 24) == MPEG_START_CODE_PREFIX && PeekBits(reader, 32) != MPEG_PACK_START_CODE &&
                PeekBits(reader, 32) != MPEG_PROGRAM_END_CODE && reader->consumed < count * 8 && keepGoing != 0) {
-            ParsePacketHeader(decoder, reader, &record->packet);
+            ParsePacketHeader(decoder, reader, &headers->packet);
             if (reader->consumed > count * 8) {
                 continue;
             }
-            // Hand the packet to the first stream whose masked id it carries, else to the
-            // catch-all; a handler's 0 stops the walk.
             for (i = 0; i < decoder->streamCount; i++) {
                 MpegStreamEntry* entry = &table[i];
-                if (entry->id == (record->packet.id & entry->mask)) {
-                    args.kind = kind;
-                    args.packet = GetPositionAhead(reader, record->packet.position);
-                    args.payload = GetPositionAhead(reader, record->packet.payloadPosition);
-                    args.pts = record->packet.pts;
-                    args.payloadSize = record->packet.payloadSize;
-                    args.dts = record->packet.dts;
-                    keepGoing = entry->handler(ctx, &args, entry->arg);
+                if (entry->id == (headers->packet.id & entry->mask)) {
+                    packet.kind = MPEG_STREAM_PACKET;
+                    packet.packet = GetPositionAhead(reader, headers->packet.position);
+                    packet.payload = GetPositionAhead(reader, headers->packet.payloadPosition);
+                    packet.pts = headers->packet.pts;
+                    packet.payloadSize = headers->packet.payloadSize;
+                    packet.dts = headers->packet.dts;
+                    keepGoing = entry->handler(handle, &packet, entry->arg);
                     break;
                 }
             }
             if (i == decoder->streamCount && catchAll) {
-                args.kind = kind;
-                args.packet = GetPositionAhead(reader, record->packet.position);
-                args.payload = GetPositionAhead(reader, record->packet.payloadPosition);
-                args.pts = record->packet.pts;
-                args.payloadSize = record->packet.payloadSize;
-                args.dts = record->packet.dts;
-                keepGoing = catchAll(ctx, &args, catchAllArg);
+                packet.kind = MPEG_STREAM_PACKET;
+                packet.packet = GetPositionAhead(reader, headers->packet.position);
+                packet.payload = GetPositionAhead(reader, headers->packet.payloadPosition);
+                packet.pts = headers->packet.pts;
+                packet.payloadSize = headers->packet.payloadSize;
+                packet.dts = headers->packet.dts;
+                keepGoing = catchAll(handle, &packet, catchAllArg);
             }
-            // The bytes consumed up to the last packet a handler accepted
             if (keepGoing != 0) {
                 result = (s32)(reader->consumed >> 3);
             }
@@ -189,21 +172,20 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     return result;
 }
 
-// Runs DemultiplexPacks over a whole buffer (FeedMovieDecoder calls it).
-s32 DemultiplexBuffer(MpegHandle* ctx, s32 data, s32 size)
+// Hands the packets of a buffer that is not a ring to the handlers of their streams.
+s32 DemultiplexBuffer(MpegHandle* handle, u8* data, s32 size)
 {
-    return DemultiplexPacks(ctx, data, size, 0, -1);
+    return DemultiplexPacks(handle, data, size, NULL, -1);
 }
 
-// The stream kinds GetStreamId knows (by index), each a stream id with the mask of its
-// significant bits.
+// The kinds of stream (GetStreamId).
 StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
-    { 0xE000000000ULL, MPEG_STREAM_MASK_STREAM },           // 0: a video stream (0xE0 + its number)
-    { 0xBDFFC00000ULL, MPEG_STREAM_MASK_WHOLE },            // 1-4: whole private stream 1 sub-stream ids
+    { 0xE000000000ULL, MPEG_STREAM_MASK_STREAM },           // 0: a video stream
+    { 0xBDFFC00000ULL, MPEG_STREAM_MASK_WHOLE },            // 1-4: private stream 1 sub-streams by their whole id
     { 0xBDFFA00000ULL, MPEG_STREAM_MASK_WHOLE },
     { 0xBDFFA10000ULL, MPEG_STREAM_MASK_WHOLE },
     { 0xBDFF900000ULL, MPEG_STREAM_MASK_WHOLE },
-    { 0xC000000000ULL, MPEG_STREAM_MASK_STREAM },           // 5: an audio stream (0xC0 + its number)
+    { 0xC000000000ULL, MPEG_STREAM_MASK_STREAM },           // 5: an audio stream
     { 0xBD80000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },   // 6-9: private stream 1 sub-streams by their top byte
     { 0xBDA0000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },
     { 0xBD88000000ULL, MPEG_STREAM_MASK_SUBSTREAM_BYTE },
@@ -213,9 +195,9 @@ StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
 // The library's identification string, 16 characters without a terminator.
 char g_mpegLibraryVersion[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
-// Registers a handler and its argument for the stream of a kind and number (GetStreamId) in the
-// table DemultiplexPacks looks packets up in, and returns the handler registered before for the
-// same id. The entry goes at the found place, or at the end, and the count grows either way.
+// Sets the handler of a stream, given by kind and number (GetStreamId), with its argument, and returns
+// the one it replaces.
+// Bug: the count of streams grows even when the stream already has a handler.
 MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStreamFn handler, void* arg)
 {
     MpegStreamFn previous = NULL;
@@ -230,7 +212,7 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStrea
             break;
         }
     }
-    if (i < MPEG_STREAM_TABLE_SIZE) {
+    if (i < MPEG_STREAM_CAPACITY) {
         MpegStreamEntry* entry = &entries[i];
         decoder->streamCount = count + 1;
         entry->id = id;
@@ -241,13 +223,16 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStrea
     return previous;
 }
 
-// Parses a pack header (MPEG-2 layout): keeps its 33-bit system clock and extension, skips its
-// stuffing and parses the system header that may follow. DemultiplexPacks calls it.
-s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
+// Reads an MPEG-2 pack header, with the system header that may follow.
+s32 ParsePackHeader(BitReader* reader, PackHeader* info)
 {
-    u32 i; u32 stuffing; u32 clockTop; u32 clockMiddle; u32 clockBottom;
-    // The start code and the '01' of MPEG-2, then the 33-bit system clock in three pieces
-    // between marker bits, and its extension
+    u32 i;
+    u32 stuffing;
+    u32 clockTop;
+    u32 clockMiddle;
+    u32 clockBottom;
+    // The start code and the '01' of MPEG-2, then the 33-bit system clock in three pieces with marker
+    // bits between them, and its extension.
     ReadBits(reader, 32 + 2);
     clockTop = ReadBits(reader, 3);
     ReadBit(reader);
@@ -256,12 +241,11 @@ s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
     clockBottom = ReadBits(reader, 15);
     ReadBit(reader);
     info->clockExtension = ReadBits(reader, 9);
-    // A marker, the 22-bit multiplex rate, two markers and 5 reserved bits; the stuffing length
+    // A marker, the multiplex rate, two markers and 5 reserved bits; then the stuffing's length.
     ReadBits(reader, 1 + 22 + 2 + 5);
     stuffing = ReadBits(reader, 3);
     info->clockHigh = (clockTop >> 2) & 1;
     info->clockLow = (clockTop << 30) | (clockMiddle << 15) | clockBottom;
-    // Skip the stuffing bytes; a system header may follow
     for (i = 0; i < stuffing; i++) {
         ReadBits(reader, 8);
     }
@@ -274,44 +258,42 @@ s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
     return 1;
 }
 
-// Skips a system header: nothing of it is kept. ParsePackHeader calls it.
-s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info)
+// Skips a system header.
+s32 ParseSystemHeader(BitReader* reader, PackHeader*)
 {
-    // The start code, the header length and the first 8 bits of the fixed fields
-    ReadBits(self, 32 + 16 + 8);
-    // The other 40 bits of the fixed fields (rate bound, stream counts, flags)
-    ReadBits(self, 40);
-    // A 24-bit entry for each stream, while the next bit is 1
-    while (PeekBits(self, 1) == 1) {
-        ReadBits(self, 24);
+    // The start code, the header's length and its fixed fields.
+    ReadBits(reader, 32 + 16 + 8);
+    ReadBits(reader, 40);
+    // An entry for each stream.
+    while (PeekBits(reader, 1) == 1) {
+        ReadBits(reader, 24);
     }
     return 1;
 }
 
-// The total length in bits of the optional fields a packet header's four flags announce (an
-// index of its bits: elementary stream rate 24, trick mode 8, additional copy info 8, CRC 16).
-extern const FieldLengths g_packetOptionalFieldLengths = { { 0x00, 0x10, 0x08, 0x18, 0x08, 0x18, 0x10, 0x20, 0x18, 0x28, 0x20, 0x30, 0x20, 0x30, 0x28, 0x38 } };
+// The flags: elementary stream rate (24 bits), trick mode (8), additional copy info (8) and CRC (16).
+extern const FieldLengths g_packetOptionalFieldLengths = {
+    { 0, 16, 8, 24, 8, 24, 16, 32, 24, 40, 32, 48, 32, 48, 40, 56 },
+};
 
-// Reads a time stamp of a packet header: a 4-bit prefix, then 33 bits in three pieces (3, 15 and
-// 15 bits), each followed by a marker bit.
-static inline s64 ReadTimeStamp(BitReader* bs)
+// Reads a time stamp of a packet header: a 4-bit prefix, then its 33 bits in three pieces, each
+// followed by a marker bit.
+static inline s64 ReadTimeStamp(BitReader* reader)
 {
     u32 top, middle, bottom;
-    ReadBits(bs, 4);
-    top = ReadBits(bs, 3);
-    ReadBit(bs);
-    middle = ReadBits(bs, 15);
-    ReadBit(bs);
-    bottom = ReadBits(bs, 15);
-    ReadBit(bs);
+    ReadBits(reader, 4);
+    top = ReadBits(reader, 3);
+    ReadBit(reader);
+    middle = ReadBits(reader, 15);
+    ReadBit(reader);
+    bottom = ReadBits(reader, 15);
+    ReadBit(reader);
     u32 low = (top << 30) | (middle << 15) | bottom;
     return ((u64)((top >> 2) & 1) << 32) | low;
 }
 
-// Parses a packet header: its stream id (with a private stream's sub-stream id below it), its
-// length, scrambling and time stamps, where its payload starts and how long it is, and skips the
-// packet. Returns 0 on a header PS forbids (a pack header field), else 1. DemultiplexPacks calls it.
-s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
+// Reads a packet's header and skips the packet. Returns 0 on a header a program stream may not have.
+s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* reader, PacketHeader* header)
 {
     FieldLengths optionalBits;
     s32 timeStampFlags;
@@ -324,113 +306,107 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
     s32 skip;
     s32 rest;
 
-    // Start code, stream id (in the id's top byte) and packet length
-    hdr->position = bs->consumed;
+    header->position = reader->consumed;
     optionalBits = g_packetOptionalFieldLengths;
-    ReadBits(bs, 24);
-    hdr->id = MPEG_STREAM_ID(ReadBits(bs, 8));
-    hdr->length = ReadBits(bs, 16);
-    hdr->dts = -1;
-    hdr->pts = -1;
-    // Every stream but padding, private stream 2 and the system streams has the MPEG-2
-    // extension: flags, then the optional fields they announce
-    if (hdr->id != MPEG_STREAM_ID(MPEG_STREAM_PROGRAM_MAP) && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_PADDING)
-        && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2) && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_ECM)
-        && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_EMM) && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_DIRECTORY)
-        && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_DSMCC) && hdr->id != MPEG_STREAM_ID(MPEG_STREAM_TYPE_E))
-    {
-        // '10', scrambling, priority/alignment/copyright/original, the PTS/DTS flags, the ESCR
-        // flag, the four optional field flags, the extension flag and the header data length
-        ReadBits(bs, 2);
-        hdr->scrambling = ReadBits(bs, 2);
-        ReadBits(bs, 4);
-        timeStampFlags = ReadBits(bs, 2);
-        hasEscr = ReadBits(bs, 1);
-        optionalFlags = ReadBits(bs, 4);
-        hasExtension = ReadBits(bs, 1);
-        headerDataLength = ReadBits(bs, 8);
-        headerDataStart = bs->consumed;
-        // The presentation time stamp, then the decoding time stamp
+    ReadBits(reader, 24);
+    header->id = MPEG_STREAM_ID(ReadBits(reader, 8));
+    header->length = ReadBits(reader, 16);
+    header->dts = -1;
+    header->pts = -1;
+    // Every stream but padding, private stream 2 and the system streams has flags here, and the fields
+    // they announce.
+    if (header->id != MPEG_STREAM_ID(MPEG_STREAM_PROGRAM_MAP) && header->id != MPEG_STREAM_ID(MPEG_STREAM_PADDING)
+        && header->id != MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2) && header->id != MPEG_STREAM_ID(MPEG_STREAM_ECM)
+        && header->id != MPEG_STREAM_ID(MPEG_STREAM_EMM) && header->id != MPEG_STREAM_ID(MPEG_STREAM_DIRECTORY)
+        && header->id != MPEG_STREAM_ID(MPEG_STREAM_DSMCC) && header->id != MPEG_STREAM_ID(MPEG_STREAM_TYPE_E)) {
+        // '10', the scrambling, then priority, alignment, copyright and original.
+        ReadBits(reader, 2);
+        header->scrambling = ReadBits(reader, 2);
+        ReadBits(reader, 4);
+        timeStampFlags = ReadBits(reader, 2);
+        hasEscr = ReadBits(reader, 1);
+        optionalFlags = ReadBits(reader, 4);
+        hasExtension = ReadBits(reader, 1);
+        headerDataLength = ReadBits(reader, 8);
+        headerDataStart = reader->consumed;
         if (timeStampFlags & MPEG_PTS_PRESENT) {
-            hdr->pts = ReadTimeStamp(bs);
+            header->pts = ReadTimeStamp(reader);
         }
         if (timeStampFlags == MPEG_PTS_AND_DTS) {
-            hdr->dts = ReadTimeStamp(bs);
+            header->dts = ReadTimeStamp(reader);
         }
-        // The optional fields the game does not use are skipped
+        // The other fields are skipped.
         if (hasEscr == 1) {
-            ReadBits(bs, 48);
+            ReadBits(reader, 48);
         }
         if (optionalFlags != 0) {
-            ReadBits(bs, optionalBits.bits[optionalFlags]);
+            ReadBits(reader, optionalBits.bits[optionalFlags]);
         }
         if (hasExtension == 1) {
-            s32 hasPrivateData = ReadBits(bs, 1);
-            s32 hasPackHeader = ReadBits(bs, 1);
-            s32 hasSequenceCounter = ReadBits(bs, 1);
-            s32 hasStdBuffer = ReadBits(bs, 1);
-            ReadBits(bs, 3);
-            s32 hasExtension2 = ReadBits(bs, 1);
+            s32 hasPrivateData = ReadBits(reader, 1);
+            s32 hasPackHeader = ReadBits(reader, 1);
+            s32 hasSequenceCounter = ReadBits(reader, 1);
+            s32 hasStdBuffer = ReadBits(reader, 1);
+            ReadBits(reader, 3);
+            s32 hasExtension2 = ReadBits(reader, 1);
             if (hasPrivateData == 1) {
                 // 128 bits of private data
-                ReadBits(bs, 48);
-                ReadBits(bs, 48);
-                ReadBits(bs, 32);
+                ReadBits(reader, 48);
+                ReadBits(reader, 48);
+                ReadBits(reader, 32);
             }
             if (hasPackHeader == 1) {
                 ReportMpegError(decoder, "pack_header_field_flag needs to be '0' in PS\n");
                 return 0;
             }
             if (hasSequenceCounter == 1) {
-                ReadBits(bs, 16);
+                ReadBits(reader, 16);
             }
             if (hasStdBuffer == 1) {
-                ReadBits(bs, 16);
+                ReadBits(reader, 16);
             }
             if (hasExtension2 == 1) {
-                ReadBit(bs);
-                u32 count = ReadBits(bs, 7);
+                ReadBit(reader);
+                u32 count = ReadBits(reader, 7);
                 for (u32 i = 0; i < count; i++) {
-                    ReadBits(bs, 8);
+                    ReadBits(reader, 8);
                 }
             }
         }
-        // Skip the rest of the header data, then the payload; a private stream 1 payload starts
-        // with a 32-bit sub-stream id, which joins the stream id. The packet length counts the
-        // three bytes of flags and length after it
-        skip = headerDataLength - (s32)((bs->consumed - headerDataStart) >> 3);
+        // Skip the rest of the header, then the payload. The packet's length counts the three bytes of
+        // flags and header length too. Private stream 1's payload starts with the sub-stream id.
+        skip = headerDataLength - (s32)((reader->consumed - headerDataStart) >> 3);
         if (skip != 0) {
-            SkipBytes(bs, skip);
+            SkipBytes(reader, skip);
         }
-        rest = hdr->length - headerDataLength;
+        rest = header->length - headerDataLength;
         payload = rest - 3;
-        hdr->payloadSize = payload;
-        hdr->payloadPosition = bs->consumed;
-        if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_1)) {
-            hdr->id |= ReadBits(bs, 32);
+        header->payloadSize = payload;
+        header->payloadPosition = reader->consumed;
+        if (header->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_1)) {
+            header->id |= ReadBits(reader, 32);
             payload = rest - 3 - 4;
         }
         if (payload != 0) {
-            SkipBytes(bs, payload);
+            SkipBytes(reader, payload);
         }
     } else {
-        // Streams without the extension: skip their bytes (a private stream 2 id is read first)
-        if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PROGRAM_MAP) || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2)
-            || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_ECM) || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_EMM)
-            || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_DIRECTORY) || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_DSMCC)
-            || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_TYPE_E))
-        {
-            s32 remaining = hdr->length;
-            if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2)) {
-                hdr->id |= ReadBits(bs, 32);
+        // Private stream 2 also starts with a sub-stream id.
+        if (header->id == MPEG_STREAM_ID(MPEG_STREAM_PROGRAM_MAP) || header->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2)
+            || header->id == MPEG_STREAM_ID(MPEG_STREAM_ECM) || header->id == MPEG_STREAM_ID(MPEG_STREAM_EMM)
+            || header->id == MPEG_STREAM_ID(MPEG_STREAM_DIRECTORY) || header->id == MPEG_STREAM_ID(MPEG_STREAM_DSMCC)
+            || header->id == MPEG_STREAM_ID(MPEG_STREAM_TYPE_E)) {
+            s32 remaining = header->length;
+            if (header->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2)) {
+                header->id |= ReadBits(reader, 32);
                 remaining -= 4;
             }
             if (remaining != 0) {
-                SkipBytes(bs, remaining);
+                SkipBytes(reader, remaining);
             }
-        } else if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PADDING)) {
-            if (hdr->length != 0) {
-                SkipBytes(bs, hdr->length);
+        } else if (header->id == MPEG_STREAM_ID(MPEG_STREAM_PADDING)) {
+            if (header->length != 0) {
+                SkipBytes(reader, header->length);
             }
         }
     }

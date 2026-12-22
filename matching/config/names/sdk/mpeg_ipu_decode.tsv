@@ -1,13 +1,13 @@
 symbol	name	evidence
 func_0020DEE8	SetIpuMpeg1Mode	sets or clears bit 23 of the IPU's control register 0x10002010, the MPEG-1 mode, as the sequence header says
 func_0020DF10	WaitIpuDecodeDone	waits for the IPU's block decode, running the decoder's callback of kind 1 while its input runs dry, refreshes the bit window and reports "Error code detected(BDEC)" and resets the IPU on an error
-func_0020E100	DecodeIpuMotionCode	decodes one value with the IPU's variable-length table 3 (the motion vector's dmvector code, which ReadMotionVector reads after each component)
+func_0020E100	DecodeIpuDmvector	decodes one value with the IPU's variable-length table 3 (the motion vector's dmvector code, which ReadMotionVector reads after each component)
 func_0020E120	ComputeDualPrimeVectors	for a frame picture (mode 3) or a field, turns a vector and a signed difference into two or four derived vectors by half and three halves of the difference, rounded toward zero, plus the vector
 func_0020E2A8	ReadMacroblockAddressIncrement	reads the macroblock address increment with the IPU's table 0, adding 33 for each escape code and skipping the stuffing code, and reports an invalid code
 func_0020E3B8	DecodeAllMacroblocks	decodes every macroblock of a picture (half of them for a field) with DecodeSliceMacroblocks, then adds the residuals, reporting "= Skip to the next picture =" on an error
 func_0020E4C0	ReadSliceStart	finds the next start code, checks it is a slice code (0x101 to 0x1AF), reads the slice's quantizer and address increment and gives the first macroblock's index
 func_0020E5F0	DecodeSliceMacroblocks	decodes macroblocks up to a count, reading each slice's start and each macroblock's address increment, and returns 1 to 3 when it has to stop
-func_0020E7E0	HandleSkippedMacroblock	sets up a skipped macroblock's motion fields by the picture structure and reports "skiped macroblock in I picure is not allowed" for an intra picture
+func_0020E7E0	SetUpSkippedMacroblock	sets up a skipped macroblock's motion fields by the picture structure and reports "skiped macroblock in I picure is not allowed" for an intra picture; the macroblocks it handles are those the address increment passes over
 func_0020E8A0	DecodeMacroblock	reads a macroblock's type, motion type, quantizer and motion vectors by the picture's coding and sends the IPU the command that decodes its blocks (DecodeSliceMacroblocks calls it)
 func_0020ED48	ApplyMotionVectorDelta	adds a decoded motion code and residual to a motion vector component, wrapping it into the range of the vector size and halving it first and doubling it after for half-resolution
 func_0020EDD0	ReadFieldMotionVector	reads a motion vector of a macroblock in the MPEG-2 layout: a field select bit before each of the vector's two halves for field motion, copying the vector for the other half for frame motion

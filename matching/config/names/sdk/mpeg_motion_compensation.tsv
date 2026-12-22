@@ -15,5 +15,5 @@ func_0020DA48	BlendLumaBlockHalfHorizontal	original assembly: half-pixel horizon
 func_0020DB20	BlendChromaBlockHalfHorizontal	original assembly: half-pixel horizontal chroma fetch averaged with the buffer's prediction (entry 6 of the chroma table g_chromaBlockFunctions)
 func_0020DBF0	BlendLumaBlockHalfBoth	original assembly: half-pixel luma fetch both ways averaged with the buffer's prediction (entry 7 of the luma table g_lumaBlockFunctions)
 func_0020DD10	BlendChromaBlockHalfBoth	original assembly: half-pixel chroma fetch both ways averaged with the buffer's prediction (entry 7 of the chroma table g_chromaBlockFunctions)
-func_0020DE28	AddAndClampMacroblock	original assembly: adds the prediction and the decoded residual halfword by halfword, clamps each to 0 to 255 and packs them to bytes, 24 times 32 bytes (AddMacroblockResiduals calls it for a macroblock that is neither intra nor skipped)
-func_0020DE88	ClampMacroblock	original assembly: clamps a macroblock's halfwords to 0 to 255 and packs them to bytes, 24 times 32 bytes (AddMacroblockResiduals calls it for an intra or skipped macroblock)
+func_0020DE28	AddAndClampMacroblock	original assembly: adds the prediction and the decoded residual halfword by halfword, clamps each to 0 to 255 and packs them to bytes, 24 times 32 bytes (FinishMacroblock calls it for a macroblock that is neither intra nor skipped)
+func_0020DE88	ClampMacroblock	original assembly: clamps a macroblock's halfwords to 0 to 255 and packs them to bytes, 24 times 32 bytes (FinishMacroblock calls it for an intra or skipped macroblock)

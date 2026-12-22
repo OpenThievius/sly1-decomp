@@ -8,11 +8,11 @@
 
 struct Camera;
 struct ContactlessCollider;
+struct FadedTransform;
 struct PlacedObject;
-struct ScaledTransform;
 
 void InitContactlessCollider(ContactlessCollider* self);
-void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused);
+void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* unused);
 
 #include <ramp_profile.h>
 

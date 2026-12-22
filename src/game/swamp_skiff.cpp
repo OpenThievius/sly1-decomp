@@ -748,7 +748,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         SpawnLiquidSplashes(self, liquid, &flowVelocity, dt, &point, 0.1f,
                                    ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
-        StopSoundRecord(self->splashSound, 0);
+        EndPlayingSound(self->splashSound, 0);
     }
 }
 

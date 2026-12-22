@@ -121,7 +121,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
 
 // The shadow caster's draw method: queues the draw of its parts into the texture
 // (DrawPlacedObjectParts).
-void QueueShadowCasterDraw(ShadowCaster* self, Camera*, ScaledTransform* transform)
+void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform)
 {
     if (self->targetProjector) {
         self->descriptor()->updateBoneMatrices(self, (ParentFrame*)transform);

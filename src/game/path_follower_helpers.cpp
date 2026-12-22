@@ -260,10 +260,10 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     f32 forwardSpeed = ClampBetween(forwardFraction, 0.0f, 1.0f);
     f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->drive));
     mix = (1.0f - mix) * forwardSpeed + mix * g_engineSoundBoost * self->soundSpeed;
-    SetSoundRecordPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
-    SetSoundRecordVolume(self->engineIdleSound, g_engineIdleVolumeRange.Clamp(g_engineIdleVolumeCurve.Eval(mix)));
-    SetSoundRecordPitch(self->engineRevSound, g_engineRevPitchCurve.Eval(mix) + self->engineRevPitchOffset);
-    SetSoundRecordVolume(self->engineRevSound, g_engineRevVolumeRange.Clamp(g_engineRevVolumeCurve.Eval(mix)));
+    SetSoundPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
+    SetSoundVolume(self->engineIdleSound, g_engineIdleVolumeRange.Clamp(g_engineIdleVolumeCurve.Eval(mix)));
+    SetSoundPitch(self->engineRevSound, g_engineRevPitchCurve.Eval(mix) + self->engineRevPitchOffset);
+    SetSoundVolume(self->engineRevSound, g_engineRevVolumeRange.Clamp(g_engineRevVolumeCurve.Eval(mix)));
     Vec4 localVelocity;
     Vec4 drift;
     TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
@@ -272,6 +272,6 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_tireSlideFullSpeed;
     f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);
     slide *= g_tireSlideGainRange.Clamp(g_tireSlideGainCurve.Eval(self->drive));
-    SetSoundRecordPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
-    SetSoundRecordVolume(self->slideSound, g_tireSlideVolumeRange.Clamp(g_tireSlideVolumeCurve.Eval(slide)));
+    SetSoundPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
+    SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Clamp(g_tireSlideVolumeCurve.Eval(slide)));
 }

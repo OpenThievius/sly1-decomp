@@ -540,7 +540,7 @@ void QueuePortraitDraw(PortraitWindow* self)
     Vec4 aim;
     Vec4 dir;
     Mat3 basis;
-    ScaledTransform place;
+    FadedTransform place;
     s32 first;
     s32 last;
     f32 savedFieldOfView;

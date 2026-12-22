@@ -122,7 +122,7 @@ void UpdateWorldGameTime(World* self, f32 dt)
     }
     EndListWalk(&walk);
     DispatchDelayedEffectBursts(self);
-    UpdateSoundEmitters();
+    UpdateSoundSystem();
     RunQueuedCalls(self);
 }
 

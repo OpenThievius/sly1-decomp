@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// One transfer of a DMA chain to the IOP's memory, as the kernel library's StartIopDma (and
-// StartIopDmaFromInterrupt) takes an array of them: the data's EE address, its IOP address, its
-// size in bytes and the transfer's mode word. The command channel sends its packets this way
-// (SendCommandPacket, src/sdk/command_channel.cpp), the IOP reset its reset packet (SendIopReset,
-// iop_reset.cpp), the pad library a slot's DMA words (SendPadDma, pad.c) and the movie player its
-// audio blocks (WriteIopRingBlock, src/game/movie_player.cpp). C and C++.
+// One transfer of a DMA chain to the IOP's memory, which StartIopDma takes an array of. C and C++.
 #ifndef IOP_DMA_TRANSFER_H
 #define IOP_DMA_TRANSFER_H
 

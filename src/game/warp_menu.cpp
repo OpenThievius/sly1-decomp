@@ -523,9 +523,9 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
 
 // The warp page's transform method: the page is built and drawn at WARP_PAGE_ZOOM whatever the
 // camera's zoom, which is then put back.
-void ApplyWarpPageTransform(WarpPage* self, Camera* view, ScaledTransform* parent)
+void ApplyWarpPageTransform(WarpPage* self, Camera* view, FadedTransform* parent)
 {
-    ScaledTransform transform;
+    FadedTransform transform;
     Camera* camera = g_camera;
     f32 savedZoom = camera->fieldOfView;
     f32 savedZoomGoal = camera->fieldOfViewGoal;
@@ -576,7 +576,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
     switch (self->mode) {
     case WARP_PAGE_OPENING:
     case WARP_PAGE_CLOSING:
-        StopSoundRecord(self->sound, 0);
+        EndPlayingSound(self->sound, 0);
         break;
     case WARP_PAGE_BROWSING:
         if (self->warpChosen == 0) {

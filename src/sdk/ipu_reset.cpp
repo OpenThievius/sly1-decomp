@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// The IPU library's initialization: the start of the transfer to the
-// IPU (StartIpuInputForReset, this file's own copy of src/sdk/ipu_transfer.cpp's
-// StartIpuInputTransfer for channel 4) and the reset of the IPU with its default quantizer
-// matrices and color table (ResetIpu, which the MPEG library's initialization calls). Its data
-// is the library's identification string, the matrices and the table.
+// The IPU library's initialization: resets the IPU and loads its default quantizer matrices and color
+// table.
 #include "common.h"
 #include "asm_functions.h"
 #include "ee_registers.h"
 #include "kernel_calls.h"
 #include "functions/iop_reset.h"
 
-// One quadword of the IPU's input, written as two doublewords and read whole.
+// One quadword of the IPU's input.
 union IpuQuadword {
-    struct { u64 lo; u64 hi; } half;
+    struct {
+        u64 lo;
+        u64 hi;
+    } half;
     u128 whole;
 } __attribute__((aligned(16)));
 
@@ -34,8 +34,8 @@ IpuQuadword g_ipuColorTable[] = {
     { { 0x7C00294A2529001FULL, 0x39CE7FFF35AD318CULL } },
 };
 
-// The IPU initialization's own copy of StartIpuInputTransfer: writes channel 4's (into the IPU)
-// control register with every DMA channel suspended.
+// Sets the control register of the DMA channel into the IPU, with all DMA suspended while it is
+// written.
 void StartIpuInputForReset(u32 control)
 {
     DisableInterrupts();
@@ -63,14 +63,12 @@ static inline void ResetIpuAndClearInput(void)
 // Queues a quadword in the IPU's input FIFO.
 #define IPU_FIFO_WRITE(quadword) (*(volatile u128*)IPU_IN_FIFO = (quadword))
 
-// Resets the IPU and loads its default quantizer matrices and color table (InitMpegLibrary calls
-// it).
+// Resets the IPU and loads its default quantizer matrices and color table.
 void ResetIpu(void)
 {
     StartIpuInputForReset(DMA_CHCR_FROM_MEMORY);
     ResetIpuAndClearInput();
-    // SETIQ: the intra matrix (four quadwords), then the non-intra one (all 16s: one row sent
-    // four times).
+    // The intra matrix, then the non-intra one, whose rows are all the same.
     IPU_FIFO_WRITE(g_ipuQuantizerMatrices[0].whole);
     IPU_FIFO_WRITE(g_ipuQuantizerMatrices[1].whole);
     IPU_FIFO_WRITE(g_ipuQuantizerMatrices[2].whole);
@@ -81,7 +79,7 @@ void ResetIpu(void)
     IPU_FIFO_WRITE(g_ipuQuantizerMatrices[4].whole);
     RunIpuCommand(IPU_COMMAND_SETIQ);
     RunIpuCommand(IPU_COMMAND_SETIQ | IPU_SETIQ_NON_INTRA);
-    // SETVQ: the color table; SETTH: both thresholds 0; then a last reset and clear.
+    // The color table, and both transparency thresholds 0.
     IPU_FIFO_WRITE(g_ipuColorTable[0].whole);
     IPU_FIFO_WRITE(g_ipuColorTable[1].whole);
     RunIpuCommand(IPU_COMMAND_SETVQ);

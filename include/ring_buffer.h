@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
+// The ring buffers the movie player streams through (ring_buffer.cpp): FillRingBuffer writes into one
+// from a source of bytes and DrainRingBuffer hands what it holds to a sink. A sink that reads the
+// bytes in place keeps them held until ReleaseRingBufferBytes gives their space back.
 #ifndef RING_BUFFER_H
 #define RING_BUFFER_H
 
 #include "common.h"
 
-// The ring buffer the movie player streams through (StartMovieStream and its neighbors keep two):
-// InitRingBuffer gives it its memory and size, FillRingBuffer writes into it from a reader,
-// DrainRingBuffer hands what it holds to a sink, and ConsumeSpan gives back the space of what a
-// sink has taken but not yet released.
 struct RingBuffer {
-    u8* buf;                // the memory (InitRingBuffer)
+    u8* buf;                // the memory
     s32 size;               // its size
-    s32 writePos;           // where FillRingBuffer writes next
-    s32 readPos;            // where DrainRingBuffer reads next
-    s32 space;              // the bytes free to fill (the size at reset)
+    s32 writePos;           // where to write next
+    s32 readPos;            // where to read next
+    s32 space;              // the bytes free to fill
     s32 filled;             // the bytes filled and not drained yet
-    s32 held;               // drained to a sink that reads them in place (ReadsInPlace: the IPU's DMA), until ConsumeSpan releases them
+    s32 held;               // the bytes drained to a sink that still reads them in place
     s32 written;            // the bytes filled since the reset
 };
 

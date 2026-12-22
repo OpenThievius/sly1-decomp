@@ -2404,9 +2404,9 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
     return result;
 }
 
-// (start-sound id object): plays a sound, at the object if there is one. The sound's record is let
+// (start-sound id object): plays a sound, at the object if there is one. The sound is let
 // go of at once, so it plays to its end by itself, and the int given back, meant for `stop-sound`,
-// is the record's address, or 0.
+// is the playing sound's address, or 0.
 ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2415,7 +2415,7 @@ ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
                      3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetScriptValueInt(&result, (s32)sound);
     if (sound) {
-        ClearSoundRecordHandle(&sound);
+        DetachPlayingSoundHandle(&sound);
     }
     return result;
 }
@@ -2424,7 +2424,7 @@ ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue StopScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    StopSoundRecord(args[0].sound, 0);
+    EndPlayingSound(args[0].sound, 0);
     result.tag = SCRIPT_TAG_NOTHING;
     return result;
 }

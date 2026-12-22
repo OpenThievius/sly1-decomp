@@ -310,7 +310,7 @@ void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 
 
 s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) {
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;

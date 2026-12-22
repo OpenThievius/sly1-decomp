@@ -9,7 +9,7 @@
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 
 #ifdef VERSION_EU
-// PAL's InitIopCommandChannels flags, which it also sends the IOP with the shared packet's address.
+// The flags of PAL's InitIopCommandChannels, which the IOP is sent too.
 enum IopChannelsFlag {
     IOP_CHANNELS_DEBUG_PRINTS_OFF = 0x2,    // iop_commands.cpp prints none of its debug messages
 };

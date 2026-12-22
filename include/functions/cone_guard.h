@@ -8,11 +8,11 @@
 
 struct Camera;
 struct ConeGuard;
-struct ScaledTransform;
+struct FadedTransform;
 
 void InitConeGuard(ConeGuard* self);
 void StartConeGuard(ConeGuard* self);
-void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* transform);
+void DrawConeGuard(ConeGuard* self, Camera* camera, FadedTransform* transform);
 s32 CanConeGuardSeeTarget(ConeGuard* self);
 
 #endif

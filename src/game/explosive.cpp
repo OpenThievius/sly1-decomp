@@ -107,7 +107,7 @@ void CopyExplosive(Explosive* self, Explosive* other)
 {
     CopyCollider(self, other);
     if (other->blastSound) {
-        self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
+        self->blastSound = (SoundParams*)CopyToFrontMemory(sizeof(SoundParams), other->blastSound);
     }
 }
 
@@ -483,9 +483,9 @@ void DetonateExplosive(Explosive* self)
             SpawnSmokePuff(&self->worldPos, self->blastRadius);
         }
         Vec4* blastPos = &self->worldPos;
-        SoundRecord* sound = self->blastSound;
+        SoundParams* sound = self->blastSound;
         if (sound) {
-            StartSoundEffect(sound->soundId, NULL, NULL, blastPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(sound->soundId, NULL, NULL, blastPos, sound->farRange, sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
         } else {
             StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, blastPos, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
         }
@@ -528,7 +528,7 @@ void DetonateExplosive(Explosive* self)
 }
 
 // The blast's sound, set up with the defaults on first use.
-SoundRecord* GetExplosiveBlastSound(Explosive* self)
+SoundParams* GetExplosiveBlastSound(Explosive* self)
 {
     if (!self->blastSound) {
         InitSoundParams(&self->blastSound);

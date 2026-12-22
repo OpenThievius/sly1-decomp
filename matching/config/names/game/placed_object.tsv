@@ -176,7 +176,7 @@ func_0012AA00	SetAimSpotRadius	property setter: stores its float as the radius (
 func_0012AA28	SetAimSpotEnabled	property setter: stores its argument at +0x90 of the object's aim spot, which ApplyPlayerAttackHits skips while it is 0; LoadPickup sets it to 1
 func_0012AA50	SetObjectScrollScale	calls SetScrollScale with its two floats on each of the object's texture animators of the scrolling kind
 func_0012AAE8	SetObjectTreeCrossfadeRatio	calls SetCrossfadeRatio on each texture animator of the crossfading kind, of the object and the placed objects below it
-func_0012ABA8	EnsureSoundRecord	when +0x2AC is empty makes the 0x24-byte record with InitSoundParams
+func_0012ABA8	EnsureSoundParams	when PlacedObject's soundParams (+0x2AC) is empty makes them with InitSoundParams
 func_0012ABD0	SetObjectSoundId	stores the id of the object's sound, the one StartOwnSound hands StartSoundEffect
 func_0012AC08	ChangeObjectSound	stops the object's sound, stores a new id and starts it with the same ranges, volume and pitch
 func_0012AC88	GetObjectSoundId	stores the id of the object's sound, -1 when there is none
@@ -188,14 +188,14 @@ func_0012AD78	GetObjectSoundNearRange	gives the range SetObjectSoundNearRange se
 func_0012AD98	SetObjectSoundVolume	stores the volume the object's sound starts at
 func_0012ADD0	SetObjectSoundDopplerScale	stores the last float StartSoundEffect takes, which scales the pitch change by the source's speed toward the listener
 func_0012AE08	GetObjectSoundDopplerScale	gives the scale SetObjectSoundDopplerScale sets, 0.0 without a sound
-func_0012AE20	SetObjectPlayingSoundVolume	changes the volume of the object's sound while it plays (SetSoundRecordVolume on its handle)
+func_0012AE20	SetObjectPlayingSoundVolume	changes the volume of the object's sound while it plays (SetSoundVolume on its handle)
 func_0012AE58	GetObjectSoundVolume	gives the volume SetObjectSoundVolume sets, 1.0 without a sound
 func_0012AE78	SetObjectSoundPitch	stores the pitch the object's sound starts at
-func_0012AEB0	SetObjectPlayingSoundPitch	changes the pitch of the object's sound while it plays (SetSoundRecordPitch on its handle)
+func_0012AEB0	SetObjectPlayingSoundPitch	changes the pitch of the object's sound while it plays (SetSoundPitch on its handle)
 func_0012AEE8	GetObjectSoundPitch	gives the pitch SetObjectSoundPitch sets, 0.0 without a sound
 func_0012AF00	GetObjectSoundInterval	gives the range SetObjectSoundInterval sets, or -1.0 twice without a sound
 func_0012AF38	PlayObjectSound	sets the object's sound (id, interval, ranges and volume), stops the one playing and starts it with StartSoundEffect
-func_0012B010	StopObjectSound	stops the object's sound, if it has one (StopSoundRecord on its handle)
+func_0012B010	StopObjectSound	stops the object's sound, if it has one (EndPlayingSound on its handle)
 func_0012B040	EnsureOutlinePulse	gives the object an outline pulse, a copy of preset 4 of g_outlinePulsePresets with no preset index, when it has none
 func_0012B0B0	SetOutlinePulsePreset	stores the preset's index in the object's outline pulse and, unless it is -1, copies that preset over it
 func_0012B128	GetOutlinePulsePreset	stores the preset index of the object's outline pulse, -1 when there is none

@@ -50,7 +50,7 @@ the difference:
    (`ScreenElement`, `BinocucomScreen`, `PortraitWindow` in include/screen_element.h; PAL's fourth
    word of `TextBoxLayout`). No PAL view of a US type (a second struct with PAL's offsets) is
    written. PAL's own types, which view no US type (`PalTextReader`, `PalTextLines`,
-   `PalMovieStreamHeader`), are named so.
+   `PalMovieAudioHeader`), are named so.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
    (`PORTRAIT_SCAN_LINE_COUNT`, `PORTRAIT_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
@@ -149,7 +149,7 @@ What makes PAL differ, from the first `differs` rows read one by one:
   Where that changes a function's type, not only its body, the shared file declares the type
   for both: `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
   (src/game/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
-  `MovieStream` (src/game/movie_player.cpp) is a word longer in PAL, which the static initializer
+  `MovieAudioStream` (src/game/movie_player.cpp) is a word longer in PAL, which the static initializer
   GCC generates for that file needs.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
 

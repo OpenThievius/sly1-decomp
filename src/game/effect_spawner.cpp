@@ -847,7 +847,7 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
             SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &effects, &motion, NULL, NULL);
         }
     } else if (collider) {
-        StopSoundRecord(collider->splashSound, 0);
+        EndPlayingSound(collider->splashSound, 0);
     }
 }
 
@@ -1736,7 +1736,7 @@ void ReceiveEffectBurstMessage(EffectBurst* self, SlotMessage* message)
 }
 
 // The burst's sound settings, made on first use (a property's target).
-SoundRecord* EnsureEffectBurstSound(EffectBurst* self)
+SoundParams* EnsureEffectBurstSound(EffectBurst* self)
 {
     if (!self->soundParams) {
         InitSoundParams(&self->soundParams);
@@ -1838,8 +1838,8 @@ void SpawnEffectBurst(EffectBurst* self, SlotMessage* message)
             Vu0::Q(soundPos) = Vu0::Add(Vu0::Rotate(placed->rot, Vu0::Q(soundPos)), Vu0::Q(placed->pos));
         }
         TransformPointBetweenFrames(settings.shape.target, NULL, &soundPos, &soundPos);
-        SoundRecord* sound = self->soundParams;
-        StartSoundEffect(sound->soundId, NULL, NULL, &soundPos, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, 0.0f, NULL, NULL);
+        SoundParams* sound = self->soundParams;
+        StartSoundEffect(sound->soundId, NULL, NULL, &soundPos, sound->farRange, sound->nearRange, sound->baseVolume, sound->pitch, 0.0f, NULL, NULL);
     }
 }
 
@@ -2468,11 +2468,11 @@ void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
 }
 
 // The flashlight beam's draw method: draws it at its scale.
-void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, ScaledTransform* transform)
+void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, FadedTransform* transform)
 {
     Mat4A scale;
     BuildUniformScaleAboutPoint(NULL, &scale, self->currentScale);
-    ScaledTransform scaled;
+    FadedTransform scaled;
     BuildPlacedObjectTransform(self, transform, &scaled);
     Mat4A product = MultiplyMatrices(scaled.matrix, scale);
     scaled.matrix = product;

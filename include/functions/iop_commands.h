@@ -23,7 +23,7 @@ void NotifyIopBanksChanged(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
-void SetIopMonoOutput(s32 flag);
+void SetIopMonoOutput(s32 mono);
 void QueueIopCommandD(s32 word0, s32 word1);
 void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2);
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 word3, s32 pitch, s32 word5);
@@ -57,7 +57,7 @@ void QueryIopStreamVoice(s32 voice);
 void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
 void WaitForIopSoundStop(s32 value);
 s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode);
-s32 SyncDiscRead(s32 pollOnly);
+s32 SyncDiscRead(s32 mode);
 s32 CloseDiscStream();
 s32 GetDiscReadError();
 void SetIopChannelValue(s32 channel, s32 value);
@@ -98,22 +98,21 @@ extern s32 g_iopDiscAccess;
 extern s32 g_discReadPending;
 extern s32 g_discReadDone;
 extern s32 g_iopReplyCallbackPending;
-extern s32* g_iopCommandBuffers[];
 extern s32 g_iopCommandSpace[];
 extern s32* g_iopReplyTables[];
 extern s32 g_iopBufferIndex;
 extern s32 g_iopFlushDeferred;
-extern u64 g_iopReplyCallbackArg[];
+extern s32 g_soundBankLoadBusy;
+extern IopCallbackFn g_iopReplyCallback;
+extern u64 g_iopReplyCallbackArg;
 extern u8 g_iopCommandArgs[320] __attribute__((aligned(64)));
-extern s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64)));
-extern s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64)));
-extern s32 g_iopReplyTable0[272] __attribute__((aligned(64)));
-extern s32 g_iopReplyTable1[272] __attribute__((aligned(64)));
+extern s32 g_iopReplyTable0[] __attribute__((aligned(64)));
+extern s32 g_iopReplyTable1[] __attribute__((aligned(64)));
 extern s32 g_soundBankLoadArgs[8] __attribute__((aligned(64)));
 
 #ifdef VERSION_EU
 void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
-s32 GetIopRingBlockIndex(void);
+s32 GetIopRingChannelPosition(void);
 extern s32 g_iopDebugPrintsOff;
 #endif
 

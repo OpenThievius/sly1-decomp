@@ -21,7 +21,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
 s32 PollPadInput(PadRecord* self);
 void ClearPadPressedBits(PadRecord* self, u32 buttons);
 void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration);
-void ResetPadStepRepeat(PadRecord* pad);
+void ResetPadStepRepeat(PadRecord* self);
 s32 GetPadHorizontalStep(PadRecord* self);
 s32 GetPadVerticalStep(PadRecord* self);
 f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex);
@@ -29,9 +29,9 @@ void AddButtonCode(ButtonCode* code);
 void ResetButtonCodes(void);
 void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
 void RunCompletedButtonCode(void);
-void DisableButtonCodes(s32 arg);
+void DisableButtonCodes(s32);
 void SetButtonCodeFlags(s32 flags);
-void ShowPasswordMessage(s32 arg);
+void ShowPasswordMessage(s32);
 void RegisterButtonCodes(void);
 
 #include <button_code.h>

@@ -244,7 +244,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
     self->lastHit = *hit;
     // Water and a pit take him even while he is hurt or protected, but cost nothing more then.
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && !self->pulseActive &&
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 && !IsPadSelectFlagHeld(self->world)) {
+        (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) == 0 && !IsPadSelectFlagHeld(self->world)) {
         switch (self->lastHit.kind) {
         case HIT_KIND_WATER:
             if (!(GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY)) {
@@ -446,7 +446,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
         }
     }
     if (self->state == PLAYER_STATE_HURT || self->state == PLAYER_STATE_SCRIPTED || self->pulseActive ||
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) {
+        (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;

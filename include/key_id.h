@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file's place on the disc: its first sector and its size in bytes, as unmasked from its key
-// (key_record.h). OpenSectorStreamRange and OpenBufferedStreamForKey open one.
+// Where a file is on the disc: its first sector and its size in bytes, as unmasked from its key
+// (key_record.h).
 #ifndef KEY_ID_H
 #define KEY_ID_H
 

@@ -538,7 +538,7 @@ void HandleHoverBlasterActivation(HoverBlaster* self, s32 active)
 }
 
 // Draws it, flashing red while it recovers from a hit.
-void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf)
+void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, FadedTransform* xf)
 {
     Rgba out;
     Rgba hitColor;

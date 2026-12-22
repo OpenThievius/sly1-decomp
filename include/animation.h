@@ -58,7 +58,7 @@ struct SoundChoice {
     s32 nearRange;
     s32 farRange;
     f32 pitch;
-    f32 startParam;
+    f32 dopplerScale;
     f32 baseVolume;
 };
 

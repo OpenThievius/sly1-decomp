@@ -561,11 +561,11 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 
 // The transform a clue bottle is drawn with: it turns about the vertical, upright when it has a
 // parent, and bobs through its keyframes and back over each cycle.
-void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* transformIn)
+void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* transformIn)
 {
     Mat3 spin;
     Mat3 turned;
-    ScaledTransform transform;
+    FadedTransform transform;
     if (self->flags & PLACED_FLAG_HIDDEN) {
         return;
     }
