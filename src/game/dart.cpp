@@ -328,7 +328,7 @@ void PostLoadDartShooter(DartShooter* self)
 void SyncDartShooterWithPlayer(DartShooter* self)
 {
     if (g_player) {
-        self->throwTarget = g_player->rigObject;
+        self->throwTarget = g_player->bodyRoot;
     }
 }
 

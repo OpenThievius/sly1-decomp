@@ -17,7 +17,7 @@
 // follow what the receivers and the player do with each bit.
 enum ObjectEventFlag {
     OBJECT_EVENT_FLAG_STOP = 0x1,           // the attack stops: the player's hitbox leaves, a roll ends (ApplyPlayerAttackHits)
-    OBJECT_EVENT_FLAG_RECOIL = 0x2,         // the cane bounces off (PLAYER_CANE_MODE_RECOIL_A/B)
+    OBJECT_EVENT_FLAG_RECOIL = 0x2,         // the cane bounces off (PLAYER_CANE_MODE_FOREHAND_RECOIL/B)
     OBJECT_EVENT_FLAG_ABSORB = 0x4,         // the object takes the event without reacting: a breakable neither moves nor counts it, a struck switch is not turned on
     OBJECT_EVENT_FLAG_KNOCK = 0x8,          // pushes the object (HandleObjectEvent applies an impulse at pos from velocity)
     OBJECT_EVENT_FLAG_STRIKE = 0x10,        // collects a clue bottle or a pickup, steps a treasure chest, breaks a group of children
@@ -30,7 +30,7 @@ struct ObjectEvent {
     f32 strength;           // the sender's mass times a constant (ApplyPlayerAttackHits); HandleObjectEvent's impulse
     s32 eventFlags;         // ObjectEventFlag bits
     s32 attackMask;         // the AttackKind: guards pick their hit clip by it, the bosses their hit animation
-    f32 sortKey;            // the order ApplyPlayerAttackHits sends its events in (CompareKeysAscending)
+    f32 sortKey;            // the order ApplyPlayerAttackHits sends its events in (CompareEventsBySortKey)
     Vec4 pos;              // where it happened: Crab and TreasureChest play their hit sound there; a guard's height is its z
     Vec4 velocity;         // the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
 

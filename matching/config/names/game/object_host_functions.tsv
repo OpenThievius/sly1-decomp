@@ -124,9 +124,9 @@ func_00105AB0	GrabScriptPlayerClimbable	builtin: one argument forwarded to GrabC
 func_00105B60	SetScriptPlayerScripted	builtin: one int argument forwarded to SetPlayerScripted, empty result
 func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument; the only caller that turns the stun on [inference: from the stun clip's script, Player::stunAnim]
 func_00105CC0	DropScriptPlayerExplosiveHat	host function: no arguments, calls DropPlayerExplosiveHat on its object, returns the empty result
-func_00105D60	QueueScriptPlayerWalkerActivation	host function: one argument to QueuePlayerWalkerActivation on its object, returns the empty result
-func_00105E10	QueueScriptPlayerFirstActivation	host function: one argument to QueuePlayerFirstActivation on its object, returns the empty result
-func_00105EC0	QueueScriptPlayerSecondActivation	host function: one argument to QueuePlayerSecondActivation on its object, returns the empty result
+func_00105D60	QueueScriptPlayerKeyLock	host function: one argument to QueuePlayerKeyLock on its object, returns the empty result
+func_00105E10	QueueScriptPlayerTreasureKey	host function: one argument to QueuePlayerTreasureKey on its object, returns the empty result
+func_00105EC0	QueueScriptPlayerPickup	host function: one argument to QueuePlayerPickup on its object, returns the empty result
 func_00105F70	SetScriptAimBlendGridVector	builtin: three floats forwarded to SetAimBlendGridVector, empty result
 func_00106048	SetScriptAimBlendGridVectorFlagged	builtin: three floats forwarded to SetAimBlendGridVectorFlagged, empty result
 func_00106120	ResetScriptCollectedItems	builtin wrapper: no arguments; calls ResetCollectedItems which zeroes the collected count at 0x78C and the flag at 0x7B0

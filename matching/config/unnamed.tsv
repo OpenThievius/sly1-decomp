@@ -26,5 +26,3 @@ src/sdk/pad.c:PadFrame.f67	no reader	OpenPadPort clears it in both frames of a s
 src/sdk/pad.c:PadSlot.f14	no reader	ResetPadModule clears it in every slot of both ports; no other code writes or reads it (US, PAL)
 src/sdk/pad.c:PadSlot.f18	no reader	the same as f14
 src/game/font.cpp:FontHeader.b4	no reader	copied by LoadFont into FontBase.f00, which only CopyFontMetrics reads, to copy it to another font
-src/game/player.cpp:SpinRamp.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
-src/game/player.cpp:SpinRamp.f14	no reader	0x170, the link id of Player::caneTip, as f10

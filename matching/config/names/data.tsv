@@ -963,7 +963,7 @@ D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondSti
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
 D_00262E00	g_buttonCodeTimer	the time a button code is judged at: set one second ahead when a code completes (RunCompletedButtonCode), and AdvanceButtonCodes waits on it
-D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
+D_00262E10	g_player	singleton LoadPlayer (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
 D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where a jump or a launch starts (SetPlayerState); StepPlayerInAir turns the stick into a horizontal push of stickLevel * airSteerSpeed
 D_00262E18	g_highJumpAirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_HIGH
 D_00262E1C	g_ledgeJumpAirSteerScale	0.6: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_FROM_LEDGE (a jump from a ledge hang)
@@ -972,78 +972,79 @@ D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFE
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)
-D_00262E34	g_rollContactFriction	0.8: ComputePlayerSlideRates gives it as a contact's friction while the player is in PLAYER_STATE_ROLL (the Roll power-up)
-D_00262E38	g_rollContactBounce	0.5: ComputePlayerSlideRates gives it as a contact's bounce while the player is in PLAYER_STATE_ROLL
+D_00262E34	g_rollContactFriction	0.8: ComputePlayerContactRates gives it as a contact's friction while the player is in PLAYER_STATE_ROLL (the Roll power-up)
+D_00262E38	g_rollContactBounce	0.5: ComputePlayerContactRates gives it as a contact's bounce while the player is in PLAYER_STATE_ROLL
 D_00262E3C	g_rollMinDuration	0.25: ControlPlayer ends PLAYER_STATE_ROLL (PLAYER_SUBSTATE_ROLL_END) on Triangle's release only once g_gameClock.time - stateStartTime exceeds it
-D_00262E40	g_playerCharacterLinks	0x97-entry link table LoadPlayerCharacter (class 0x07 slot 10) installs through ResolveObjectLinks
-D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table InitPlayer-time LoadPlayer-side code passes to ResolveObjectLinks(self, 27, ...) (player.cpp:444)
-D_002636A0	g_runFootstepCues	(0, 0.5, 0.5, 0.5): the footstep cues InitPlayer copies whole into Player::footstepCues[0], those of the run and the context move: the two step points of the clip's phase and their volumes (PlayFootstepSound)
-D_002636B0	g_eightWayFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[1], the cues of the eight-way walk and of sneaking while invisible (PlayFootstepSound)
-D_002636C0	g_unreadFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[2]; no reader of that entry found
-D_002636D0	g_sneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[3], the sneak's cues (PlayFootstepSound in PLAYER_CONTEXT_MODE_SNEAK)
-D_002636E0	g_reversedSneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[4], the reversed sneak's cues (PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
+D_00262E40	g_playerCharacterLinks	the 151-entry ObjectLink table LoadPlayer gives ResolveObjectLinks: his clips, collision shapes, emitters
+D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table StartPlayer gives ResolveObjectLinks: his parts, cane, hats, attack volumes
+D_002636A0	g_runFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_RUN], the cues of the run and of moving in a barrel, on a rail or invisible: the two step points of the clip's phase and their volumes (PlayFootstepSound)
+D_002636B0	g_strafeFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_STRAFE], the cues of the strafe and of the invisible sneak (PlayFootstepSound)
+D_002636C0	g_climbFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[2], between the strafe's and the sneak's; no code reads that entry [inference]
+D_002636D0	g_sneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_SNEAK] (PlayFootstepSound in PLAYER_CONTEXT_MODE_SNEAK)
+D_002636E0	g_reversedSneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED] (PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
 D_00263700	g_playerGravityScale	1.3: passed to SetCharacterGravityScale in the player's start-up, turning InitPlayer's gravity -1750 into -2275 unless the level sets his gravity; the fixed jump speeds, g_airFallSpeedLimit and g_airSteerSpeed go with its square root, so it sets how fast Sly moves in the air, not how high he jumps, and his contact friction is divided by it, which cancels his larger weight on the ground
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
 D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into the cane trail ring at 0x1520 (TrailRing::speedAlpha at +0x40, a new point's alpha over the trail's speed)
 D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into the cane trail ring (TrailRing::ageAlpha at +0x50, the alpha curve over a point's age)
 D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
-D_00263740	g_steeringRampProfileSlow	RampProfile blended toward g_steeringRampProfileFast by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
-D_00263750	g_steeringRampProfileFast	the other end of the BlendRamp in ApplyPlayerDefaultSteering (t grows with speed)
-D_00263760	g_steeringBlendBySpeedCurve	EvalCurve3 curve turning the ground speed into the blend fraction t of the two steering ramp profiles
-D_00263770	g_steeringBlendByLeanCurve	(0.2, 0, 0.8): ApplyPlayerDefaultSteering in PLAYER_STATE_RUN evaluates it (EvalCurve3) at stickLevel, clamps it to 0..1 and scales the steering ramp's maxSpeed and endSpeed by it
+D_00263740	g_steeringRampProfileSlow	the ramp ApplyPlayerDefaultSteering turns him to his heading with, blended toward g_steeringRampProfileFast by his ground speed while running
+D_00263750	g_steeringRampProfileFast	the other end of that blend, taken at full ground speed
+D_00263760	g_steeringBlendBySpeedCurve	(-0.2, 0.002, 0): the quadratic of the ground speed, clamped to 0..1, that blends the two steering ramps
+D_00263770	g_steeringScaleByStickCurve	(0.2, 0, 0.8): ApplyPlayerDefaultSteering in PLAYER_STATE_RUN evaluates it at stickLevel, clamps it to 0..1 and scales the steering ramp's maxSpeed and endSpeed by it
 D_00263780	g_rollEndTurnGain	(40, 0, 0.1): the gain StepPlayer passes to TurnColliderTowardRotation in PLAYER_SUBSTATE_ROLL_END, turning the ball back upright to the heading
 D_00263790	g_rollSpinGain	(0, 2.5, 0): StepPlayer in the roll sub-states multiplies it by stickLevel and passes it as the gain of SteerColliderTowardRotation toward the roll's angular velocity (g_rollSpeed)
 D_002637A0	g_keySceneStopGain	(0, 5, 0): StepPlayer in PLAYER_STATE_KEY_SCENE, after 0.25 s, cancels gravity and passes it as the velocity gain (turn) of SteerColliderTowardPosition toward a zero velocity
-D_002637B0	g_hurtContactFriction	1.0: ComputePlayerSlideRates gives it as the friction in PLAYER_STATE_HURT (with bounce 0 in sub-states 0x28 and 0x31, else g_hurtContactBounce)
-D_002637B4	g_hurtContactBounce	0.3: ComputePlayerSlideRates gives it as the bounce in PLAYER_STATE_HURT except in sub-states 0x28 and 0x31
-D_002637B8	g_standContactFriction	1.5: ComputePlayerSlideRates gives it as the friction (bounce 0) of a contact the player can stand on (descriptor slot 90), except on a sliding rail
-D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_HURT, flags 0x10 and 1, lowers the contact limit to -mass * gravity.z * dt * it
-D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT, flag 0x10 without 1, lowers the contact limit to -mass * gravity.z * [0]
-D_002637CC	g_keyEffectScale	[inference] 0.876: HandlePlayerNotification message 0x13E starts an effect 0x1A per found key (keysFound) at the trail source with it as the scale argument of m00; message 0x140 starts the effects back from the key holders with 1 / it
+D_002637B0	g_hurtContactFriction	1.0: ComputePlayerContactRates gives it as the friction in PLAYER_STATE_HURT (with bounce 0 while sinking, else g_hurtContactBounce)
+D_002637B4	g_hurtContactBounce	0.3: ComputePlayerContactRates gives it as the bounce in PLAYER_STATE_HURT except while sinking
+D_002637B8	g_standContactFriction	1.5: ComputePlayerContactRates gives it as the friction (bounce 0) of a contact the player can stand on (descriptor slot 90), except on a sliding rail
+D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_HURT lowers a friction item's limit in a half step to -mass * gravity.z * dt * it
+D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT lowers a friction item's limit in a full step to -mass * gravity.z * [0]
+D_002637CC	g_keyEffectScale	0.876: the scale HandlePlayerNotification starts a key effect with where it leaves Sly, and 1 / it where it comes back from a padlock [inference]
 D_002637D0	g_spinTargetRateDefault	50: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) outside PLAYER_SUBSTATE_DIVE_COLLECTION, as a float
 D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
-D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformStateAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
-D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
-D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalized, times it, times the pull factor g of g_followPullCurve
-D_002637E4	g_followPullDrop	-7.5: the z of the same rig attachment offset is it times g (PosePlayerTargetPart)
-D_002637E8	g_followPullArmScale	{0.5, 0}: PosePlayerTargetPart with no cane mode gives the two arm attachments (armAttachmentA on armPartA, armAttachmentB on armPartB) the rig attachment offset times [0]
-D_002637F0	g_followPullCurve	EvalCurve3 curve of the clamped distance ratio, giving the pull factor g (player.cpp 1419)
-D_00263800	g_railWalkAttackRigOffset	(-20, 5, -25): PosePlayerTargetPart on a rail that does not slide, in PLAYER_CANE_MODE_ATTACK_A/B: the rig pose source's offset before it is turned about g_railWalkAttackRigPivot by the feet's tilt
-D_00263810	g_railWalkAttackRigAngles	(0, -0.6, 0.5): the Euler angles PosePlayerTargetPart gives BuildEulerRotationMatrix for the rig pose source in the same case
-D_00263820	g_railSlideAttackRigOffset	(-20, 5, -25): the rig pose source's offset PosePlayerTargetPart sets on a sliding rail (Rail::slides) in PLAYER_CANE_MODE_ATTACK_A/B
-D_00263830	g_railSlideAttackRigAngles	(0, -0.6, 0.5): the Euler angles of the rig pose source in that case
-D_00263840	g_railWalkAttackRigPivot	(0, 0, -100): the point PosePlayerTargetPart turns g_railWalkAttackRigOffset about (about the y axis): pivot + rotate(offset - pivot)
-D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of footAttachmentA over footAttachmentB, g_railWalkFootSpan)
-D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerTargetPart tilts the rig by the feet's height difference over it
-D_00263858	g_hookTurnRamp	ramp profile for ApproachValueClampingVelocity of f1098 (player.cpp 1392)
-D_00263870	g_followPullFootCurve	(0, 0.5, 0): PosePlayerTargetPart evaluates it (EvalCurve3) at each foot attachment's offset z and keeps the rig attachment's z at or below the results
+D_002637D8	g_motionLookaheadTime	0.1 s: PosePlayerBody moves the point he stands on by this time (TransformStateAtTime) and divides the change of its velocity by it
+D_002637DC	g_bodySwayRange	1000: PosePlayerBody divides the acceleration of what he stands on by it, up to 1, for g_bodySwayCurve; it scales the lean on a sliding rail too
+D_002637E0	g_bodySwayOffset	20: PosePlayerBody sways bodyOffset along the horizontal acceleration of what he stands on by it times g_bodySwayCurve's value
+D_002637E4	g_bodySwayDrop	-7.5: the z of the same offset is it times that value
+D_002637E8	g_bodySwayHandScale	{0.5, 0}: PosePlayerBody with no cane mode gives leftHandOffset and rightHandOffset bodyOffset's offset times [0]
+D_002637F0	g_bodySwayCurve	(0, 2, -1): the quadratic of the share of g_bodySwayRange that says how far his body sways (PosePlayerBody)
+D_00263800	g_railWalkAttackBodyOffset	(-20, 5, -25): PosePlayerBody in a forehand or backhand attack on a rail that does not slide: bodyPoseSource's position before it is turned about g_railWalkAttackBodyPivot by the feet's tilt
+D_00263810	g_railWalkAttackBodyAngles	(0, -0.6, 0.5): the Euler angles PosePlayerBody gives bodyPoseSource in the same case
+D_00263820	g_railSlideAttackBodyOffset	(-20, 5, -25): bodyPoseSource's position in such an attack on a sliding rail (Rail::slides)
+D_00263830	g_railSlideAttackBodyAngles	(0, -0.6, 0.5): its Euler angles in that case
+D_00263840	g_railWalkAttackBodyPivot	(0, 0, -100): the point PosePlayerBody turns g_railWalkAttackBodyOffset about (about the y axis): pivot + rotate(offset - pivot)
+D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of leftFootOffset over rightFootOffset, g_railWalkFootSpan)
+D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerBody tilts his body by the feet's height difference over it
+D_00263858	g_railLeanRamp	the ramp ApproachValueClampingVelocity eases pathLean with, the lean into a sliding rail's turn (PosePlayerBody)
+D_00263870	g_bodySwayFootCurve	(0, 0.5, 0): PosePlayerBody evaluates it at each foot attachment's z and keeps bodyOffset's z at or below the results
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
 D_00263888	g_playerFadeScaleRamp	RampProfile BlendPlayerPose passes to ApproachValueWithRamp to ease outerFadeScale and innerFadeScale, the multipliers of Sly's two fades (alphas), toward their targets
 D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedGuardSquad holds
 D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_playerFadeScaleRamp) in that case; 1 otherwise
-D_002638A0	g_spinRampParams	The spin ramp (SpinRamp) passed to ApproachValueWithRamp to return the spin angle f2434 to a full turn (player.cpp 1829)
-D_002638B8	g_cameraPoseMaxOffset	75: upper clamp of the camera pose z relative to the player's pos.z (zhi)
-D_002638BC	g_cameraPoseMinOffset	-325: lower clamp of the camera pose z relative to the player's pos.z (zlo)
-D_002638C0	g_cameraHeightMaxOffset	-50: upper clamp of cameraHeight relative to the player's pos.z
-D_002638C4	g_cameraHeightMinOffset	-350: lower clamp of cameraHeight relative to the player's pos.z
-D_002638C8	g_cameraHeightStartOffset	-300 in [0]: cameraHeight is set to pos.z plus it
-D_002638D0	g_standPoseWeightCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |angularVelocity.z|, clamps it to g_unitRange and multiplies pose->weight by it
-D_002638E0	g_pivotApproachRamp	RampProfile for ApproachPointWithRamp moving v2530 to the origin (player.cpp 2170)
-D_002638F0	g_heightApproachRamp	RampProfile for ApproachValueWithRamp following the height z (player.cpp 2152)
-D_00263900	g_forceApproachRamp	RampProfile for ApproachValueWithRamp of the force stored at 0x300 of f2678 (player.cpp 2365)
-D_00263910	g_hurtRecoverPressWindow	{0.15, 0.25}: ControlPlayer in PLAYER_STATE_HURT runs the hit's callback early (RunPlayerCallback) when Cross was pressed with a Lucky Charm (buttonPressTime) less than [0] ago while the hurt clip's press window is open (pressArmed, markers 0x15E to 0x15F)
-D_00263918	g_positionApproachRamp	RampProfile for ApproachPointWithRamp moving v24D0 to the origin (player.cpp 3036)
+D_002638A0	g_spinStopRamp	the ramp UpdatePlayerSpin gives ApproachValueWithRamp to bring the cane's spin on to a full turn once spinTargetRate is 0
+D_002638B0	g_unusedCaneIds	0x16F and 0x170, the link ids of Player::cane and Player::caneTip (g_playerObjectLinks), after g_spinStopRamp; no code of US or PAL reads them
+D_002638B8	g_focusMaxOffset	75: CapturePlayerPose keeps the camera's focus at most this far above his position
+D_002638BC	g_focusMinOffset	-325: and at least this far below it
+D_002638C0	g_cameraHeightMaxOffset	-50: CapturePlayerPose keeps cameraHeight, the height of the ground he is over, at most this above his position
+D_002638C4	g_cameraHeightMinOffset	-350: and at least this
+D_002638C8	g_hookCameraHeightOffset	-300: CapturePlayerPose in PLAYER_STATE_SWING sets cameraHeight this far above the hook
+D_002638D0	g_standLookAheadCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |angularVelocity.z|, clamps it to g_unitRange and scales ColliderPose::lookAheadDistance by it
+D_002638E0	g_poseOffsetRamp	the ramp CapturePlayerPose eases Player::poseOffset to zero with (ApproachPointWithRamp)
+D_002638F0	g_focusHeightRamp	the ramp CapturePlayerPose eases the camera focus's height with (ApproachValueWithRamp)
+D_00263900	g_sneakEndPushRamp	the ramp FillPlayerSneakPose eases his camera zone's push near a curve's end with (cameraSettings.placementCurves[0])
+D_00263910	g_hurtRecoverPressWindow	{0.15, 0.25}: ControlPlayer in PLAYER_STATE_HURT runs the hit's callback early (RunPlayerHurtCallback) when Cross was pressed with a Lucky Charm (recoverPressTime) less than [0] ago while the hurt clip's press window is open (pressArmed, markers 0x15E to 0x15F)
+D_00263918	g_ledgeSlackRamp	the ramp UpdatePlayer eases Player::ledgeSlack to zero with in PLAYER_STATE_LEDGE_HANG (ApproachPointWithRamp)
 D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it before UpdatePlayer ends a roll in PLAYER_SUBSTATE_ROLL_END (with g_rollEndSpinThreshold)
 D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of angularVelocity (the spin the roll start sets through slot m21) is under [0]
-D_00263930	g_stateFallbackChain	16 sub-states, one per hurt sub-state from PLAYER_SUBSTATE_HURT_RECOVER on: SelectPlayerStateAnimation follows it from a hurt sub-state with no mesh node of its own to the next that has one (-1 ends the chain)
-D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
-D_00263980	g_waterChainGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
+D_00263930	g_hurtShapeFallbacks	14 sub-states, one per hurt sub-state from PLAYER_SUBSTATE_HURT_RECOVER on: SelectPlayerStateShape goes from a hurt sub-state with no shape of its own to the next that has one (-1 ends the chain)
+D_00263970	g_hurtTailGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and maskTailChain to it
+D_00263980	g_waterTailGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
 D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets railReversed when the dot of the rail's horizontal tangent with the player's facing (worldRot.r[0]) is under it
 D_00263994	g_leapSoundVolume	1.0: the volume of SOUND_EFFECT_LEAP (0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
 D_00263998	g_leapSoundPitch	0.5: the pitch of the same SOUND_EFFECT_LEAP call
-D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)
+D_0026399C	g_jumpAttackStrikeDuration	0.25: SetPlayerState entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus it
 D_002639A0	g_knockedTurnCurve	(-1, 0.004, 0): SetPlayerState entering PLAYER_SUBSTATE_DEATH_KNOCKED while moving backward faster than 250 turns the heading toward the reverse of the velocity by this quadratic of the horizontal speed, clamped to g_unitRange
 D_002639B0	g_rollHeadingStartSpeed	{150, -0.75}: SetPlayerState entering PLAYER_SUBSTATE_ROLL with a ground speed under [0] starts the roll along the heading at g_rollMinStartSpeed instead of along the velocity
 D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PLAYER_SUBSTATE_HURT_SHOCKED or HURT_BURNED starts the animation at speed 0 when it is nonzero
@@ -1063,7 +1064,7 @@ D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fa
 D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
 D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward targetRot
 D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new lean values with the steer rates steerRateX and steerRateY as k*new + (1-k)*rate
-D_00263C50	g_jetpackRecoverPressWindow	0.15 s: in JETPACK_MODE_CHARM_HIT ControlJetpack calls the finishHit method (slot 80) while the clip's press window is open (pressArmed) and less than this time has passed since Cross (PAD_BUTTON_CROSS) was pressed (buttonPressTime); the jetpack's g_hurtRecoverPressWindow
+D_00263C50	g_jetpackRecoverPressWindow	0.15 s: in JETPACK_MODE_CHARM_HIT ControlJetpack calls the finishHit method (slot 80) while the clip's press window is open (pressArmed) and less than this time has passed since Cross (PAD_BUTTON_CROSS) was pressed (recoverPressTime); the jetpack's g_hurtRecoverPressWindow
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
 D_00263C68	g_jetpackAimSpeedRamp	RampProfile the reticle's aim rates aimRateX and aimRateY approach their goals with (ControlJetpack)
 D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim target's mapped place that the reticle's aim values (aimX, aimY) are clamped to (ControlJetpack)
@@ -1133,7 +1134,7 @@ D_00264098	g_logoGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawRaccoonLogo gives t
 D_002640A0	g_logoBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawRaccoonLogo gives the other groups
 D_002640A4	g_raccoonLogo	the single object InitRaccoonLogo (class 0x8E) stores itself in; DrawScreenFade passes it to DrawRaccoonLogoWipe with its opacity and the teardown code clears it; the lists draw a raccoon's head, Sly's calling card
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
-D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - buttonPressTime is under it
+D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - recoverPressTime is under it
 D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the turret mount's rotation
 D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderAttachment this fraction of aimPart's turned offset (rotated riderOffset minus riderOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
 D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales riderBody's position and rotation springs by it
@@ -1179,9 +1180,9 @@ D_002649C8	g_muggshotBossAimLookaheadTime	0.25: CanMuggshotBossAttackTarget, whe
 D_002649D0	g_muggshotBossLeadTimeLimits	{0, 0.25}: UpdateMuggshotBossState in state 14 blends the most lead time from [0] (level factor 1) to [1] (level factor 0) and aims at where the target will be after the smaller of it and the distance's lead
 D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase index fE28 (368)
 D_002649E8	g_muggshotBossRetreatStages	the value AdvanceMuggshotBossPhase stores in fE3C for the phase index (370)
-D_00264A00	g_muggshotBossPaceCurve	(0, 0.00125, 0): UpdateMuggshotBossState in state 12 evaluates it at the target's distance, limited to 0..1, for his blend weight (SetPlayerBlendWeights' walk-to-run amount) at level factor 0, the unassisted pace
+D_00264A00	g_muggshotBossPaceCurve	(0, 0.00125, 0): UpdateMuggshotBossState in state 12 evaluates it at the target's distance, limited to 0..1, for his blend weight (SetGaitBlendFromStick' walk-to-run amount) at level factor 0, the unassisted pace
 D_00264A10	g_muggshotBossAssistedPaceCurve	(0, 0.0004, 0): the same curve at level factor 1 (GetMuggshotBossLevelFactor, the assisted end), so he speeds up more slowly with distance
-D_00264A20	g_muggshotBossTurnBlendCurve	(1.3, -0.2546, 0): UpdateMuggshotBossState in state 12 evaluates it at |facing - heading|, clamps to g_unitRange and multiplies the weight it gives SetPlayerBlendWeights by it
+D_00264A20	g_muggshotBossTurnBlendCurve	(1.3, -0.2546, 0): UpdateMuggshotBossState in state 12 evaluates it at |facing - heading|, clamps to g_unitRange and multiplies the weight it gives SetGaitBlendFromStick by it
 D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_FIGHT_1 and FIGHT_2 sets the launched pool object's target z to the boss's z plus it
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
@@ -1533,16 +1534,16 @@ D_00274B78	g_characterUnusedFactor	the float 2.0 in turning_collider.cpp's .data
 D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
 D_00274B80	g_characterTurnRampDefaults	ScaleCharacterRamp resets turnGain and two more values from these three words
 D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
-D_00274B94	g_attackADuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
-D_00274B98	g_attackBDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
+D_00274B94	g_forehandDuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
+D_00274B98	g_backhandDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
 D_00274BA0	g_caneModeStanceCounterpart	each cane attack's counterpart in the other stance (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1): SetPlayerCaneMode continues the animation when the new mode is the old one's counterpart; the float after it, 0.15, is read by nothing
 D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's hit distance when the root of its parent has flag 8
 D_00274BD8	g_aimBlendOverride	-1.0: AimPlayerCaneAttackAhead uses it as the blend weight t instead of the computed one when it is not negative
 D_00274BE0	g_caneAttackAimOffset	(175, 0, 0): the point in the player's frame AimPlayerCaneAttackAhead looks for an aim spot of ATTACK_KIND_CANE from (FindNearestAimSpotAhead), ahead of Sly where the cane strikes
 D_00274BF0	g_diveAimOffset	(250, 0, 125): the point in the player's frame AimPlayerDiveAhead looks for an ATTACK_KIND_DIVE aim spot from (FindNearestAimSpotAhead)
 D_00274C00	g_jumpAttackAimOffset	(125, 0, 0): the point in the player's frame AimPlayerJumpAttackAhead looks for an ATTACK_KIND_JUMP_ATTACK aim spot from (FindNearestAimSpotAhead)
-D_00274C10	g_forceAttackA	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it
-D_00274C14	g_forceAttackB	[inference: a debug switch] when set (and g_forceAttackA is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
+D_00274C10	g_forceForehand	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it
+D_00274C14	g_forceBackhand	[inference: a debug switch] when set (and g_forceForehand is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
 D_00274C50	g_agentFlightTurnCurve	quadratic (1, -1, 0) StepAgent evaluates, for an agent with flies, at the angle between its rotation's first row and headingMatrix's, limited to 0..1, as the share of its heading velocity it steers with
@@ -1638,10 +1639,10 @@ D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to Appr
 D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
 D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
 D_00274F90	g_decoyLinks	the one ObjectLink StartDecoy resolves: id 0x152 into Decoy::spentListener
-D_00274FA0	g_playerBlendMarkerIdsA	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x30 of the six blend items (player_blend.cpp)
-D_00274FA8	g_playerBlendMarkerIdsB	the marker id pair given to FillBlendItemKeyRanges for the key ranges at 0x40 of the six blend items
-D_00274FB0	g_sixBlendKeyCounts	the key count of each of the six-entry blend's two sequences ({2, 2}), CreateSixEntryBlend's rangeCounts to BuildCombinedBlendAnimation
-D_00274FB8	g_sixBlendKeyOffsets	the offsets in a blend item of each sequence's key ranges ({0x30, 0x40}: timeAtFirstKey, timeAtSecondKey), CreateSixEntryBlend's rangeOffsets to BuildCombinedBlendAnimation
+D_00274FA0	g_leftFootStepMarkers	{0x11E, 0x11F}, the markers a gait clip puts where the left foot comes down and goes up: CreateGaitBlend finds GaitClip::leftFoot's key ranges with them
+D_00274FA8	g_rightFootStepMarkers	{0x120, 0x121}, the same for the right foot (GaitClip::rightFoot)
+D_00274FB0	g_gaitRangeCounts	{2, 2}: the key ranges of each foot in a GaitClip, CreateGaitBlend's rangeCounts to BuildCombinedBlendAnimation
+D_00274FB8	g_gaitRangeOffsets	the offsets of GaitClip::leftFoot and rightFoot, CreateGaitBlend's rangeOffsets to BuildCombinedBlendAnimation
 D_00274FC0	g_playerRingAnchors	the player's ring anchors (object id, reach, object): seven parts of Sly (ids 0x35, 0x36, 0x37, 0x3A, 0x50 reaching 60, 0x58, 0x170, the others 30) and a zero entry; ResolvePlayerRingAnchors copies seven to the front heap and finds each object, and the shock and burn rings go around them
 D_00275020	g_hurtHoldVelocityGain	(0, 10, 0.01): the velocity gain StepPlayerHurt passes to SteerColliderTowardPosition in PLAYER_SUBSTATE_HURT_SHOCKED, HURT_BURNED, PIT_SURVIVE and DEATH_PIT, easing Sly to rest while gravity is canceled
 D_00275030	g_knockbackTurnAwayRamp	the ramp with which UpdatePlayerHurt turns the heading in PLAYER_SUBSTATE_KNOCKED_BACK to face away from the velocity (ApproachAngleWithRamp)
@@ -1649,15 +1650,15 @@ D_00275040	g_sinkVelocity	(0, 0, -1000): ApplyHitToPlayer gives it to the player
 D_00275050	g_knockbackLandingVolumeCurve	(-0.5, -0.0025, 0): ContinueAfterPlayerKnockback's quadratic of velocity.z giving the volume of SOUND_EFFECT_LAND (0x49), louder the faster Sly falls
 D_00275060	g_knockbackLandingVolumeRange	{0, 0.7}: the clamp of g_knockbackLandingVolumeCurve's volume
 D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gives the landing sound (SOUND_EFFECT_LAND)
-D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
+D_0027506C	g_hullAngleStep	DrawAngleSortedRing divides the angle between two hull points by it for how many points to put between them
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
-D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_hurt.cpp 1207)
+D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 17, for the electric roll's ring (DrawPlayerElectricRollRing)
 D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
 D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's tint toward red (0x800000A0)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
 D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts this far above the player's position (the liquid volume's plane tree is searched for its surface between the two ends)
 D_00275168	g_waterProbeBottom	-100.0: and ends this far below it
-D_0027516C	g_waterFeetLift	50.0 added to the player's z for the point UpdatePlayerWaterContact tests against a liquid volume's plane tree, and for his height in ApplyPlayerLiquidContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
+D_0027516C	g_waterChestHeight	50.0 added to the player's z for the point UpdatePlayerWaterContact tests against a liquid volume's plane tree, and for his height in ApplyPlayerLiquidContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
 D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerLiquidContact multiplies the player's velocity less the liquid's flow at the point under him (GetLiquidFlowAtPoint) by for the drag force while swimming; the second is unread
 D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueClampingVelocity to raise a swimming player to the liquid volume's surface
 D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation

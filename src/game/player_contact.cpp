@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's hits and contacts (Player): the hurt rings and the charm pulse queued for
-// drawing, the hurt phase, the recovery from a hit, the ground object under him and the probe of
-// it, and his reaction to a liquid volume.
+// Sly's hits and his contacts with liquid: the red pulse of a Lucky Charm's protection and the
+// effect rings, how far a hit has gone, the recovery from it, and falling in water, floating in it
+// and the splashes his hands, feet and cane make.
 #include "common.h"
 #include "oscillator.h"
 #include "game_clock.h"
@@ -38,27 +38,31 @@
 #include "object_message.h"
 #include "scalar_math.h"
 
-float g_charmPulseFadeCurve[] = {1.0f, 0.0f, -0.75f, 0.0f};
-float g_charmPulseWaveCurve[] = {0.7f, 0.3f, 0.0f, 0.0f};
-float g_hitRecoverHopSpeed = 650.0f;
-float g_waterProbeTop = 100.0f;
-float g_waterProbeBottom = -100.0f;
-float g_waterFeetLift = 50.0f;
-float g_swimDrag[] = {-10.0f, 0.0f};
+// The charm's pulse: its strength over its fade, times that of a wave of CHARM_PULSE_RATE radians a
+// second, blends his outline toward CHARM_PULSE_COLOR.
+#define CHARM_PULSE_COLOR 0x800000A0
+#define CHARM_PULSE_RATE 10.0f
+PaddedQuadratic g_charmPulseFadeCurve = { { 1.0f, 0.0f, -0.75f } };
+PaddedQuadratic g_charmPulseWaveCurve = { { 0.7f, 0.3f, 0.0f } };
+f32 g_hitRecoverHopSpeed = 650.0f;
+f32 g_waterProbeTop = 100.0f;
+f32 g_waterProbeBottom = -100.0f;
+f32 g_waterChestHeight = 50.0f;
+f32 g_swimDrag = -10.0f;
 RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
-// While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
-// draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
-// and tints the player's object tree record with a color pulsing with time while he is
-// invulnerable after a charm.
-void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
+// The least wavelength of a liquid's waves that moves its surface under him.
+#define WATER_WAVE_MIN_LENGTH 50.0f
+
+// Queues the ring of a shocked, burned or electrically rolling Sly, drawn with the translucent
+// objects, and pulses his outline red while a Lucky Charm protects him.
+void QueuePlayerEffectRingDraw(Player* self, Camera* camera, ScaledTransform* transform)
 {
-    // The ring of the hurt or rolling state, drawn after the world in depth order.
-    s32 state = self->subState;
-    if (state >= PLAYER_SUBSTATE_HURT_SHOCKED && (state <= PLAYER_SUBSTATE_HURT_BURNED || (state == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
+    s32 subState = self->subState;
+    if (subState >= PLAYER_SUBSTATE_HURT_SHOCKED && (subState <= PLAYER_SUBSTATE_HURT_BURNED || (subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
-        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->forward)));
+        draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
         draw.group = DRAW_GROUP_TRANSLUCENT;
         draw.player = self;
         switch (self->subState) {
@@ -74,37 +78,32 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
         }
         QueueDeferredRequest(&draw);
     }
-    // The tint: pulse toward red while invulnerable after a charm, fading out over the pulse's
-    // duration.
-    Rgba tint;
-    u8 pulseColor[4];
-    *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
-    if (self->pulseActive != 0) {
+    Rgba outline;
+    AlignedRgba pulseColor;
+    pulseColor.word = CHARM_PULSE_COLOR;
+    if (self->pulseActive) {
         f32 fade;
         if (self->state != PLAYER_STATE_HURT) {
             fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
         } else {
             fade = 0.0f;
         }
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-        f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
-        f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
-        f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
-        f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
-        f32 pulseWeight = fadeWeight * waveWeight;
-        f32 baseWeight = 1.0f - pulseWeight;
-        tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
-        tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
-        tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
-        tint.a = g_defaultOutlineColor.a;
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * CHARM_PULSE_RATE);
+        f32 fadeWeight = ClampBetween(g_charmPulseFadeCurve.Eval(fade), g_unitRange.lo, g_unitRange.hi);
+        f32 waveWeight = ClampBetween(g_charmPulseWaveCurve.Eval(wave), g_unitRange.lo, g_unitRange.hi);
+        f32 pulse = fadeWeight * waveWeight;
+        f32 rest = 1.0f - pulse;
+        outline.r = (u8)(rest * g_defaultOutlineColor.r + pulse * pulseColor.r);
+        outline.g = (u8)(rest * g_defaultOutlineColor.g + pulse * pulseColor.g);
+        outline.b = (u8)(rest * g_defaultOutlineColor.b + pulse * pulseColor.b);
+        outline.a = g_defaultOutlineColor.a;
     } else {
-        tint = g_defaultOutlineColor;
+        outline = g_defaultOutlineColor;
     }
-    SetObjectTreeOutlineColor(self, tint.word);
+    SetObjectTreeOutlineColor(self, outline.word);
 }
 
-// Whether the player is hurt: in PLAYER_STATE_HURT 1, or 2 once dying (PLAYER_SUBSTATE_DEATH_KNOCKED
-// and up); in other states 1 while invulnerable after a charm, else 0.
+// 2 while Sly is dying, 1 while he is hurt or a Lucky Charm protects him, else 0.
 s32 GetPlayerHitPhase(Player* self)
 {
     if (self->state != PLAYER_STATE_HURT) {
@@ -116,192 +115,174 @@ s32 GetPlayerHitPhase(Player* self)
     return 2;
 }
 
-// The player recovers from a hit: finishes the switched collider if one was active, then either
-// calls the hit's callback or, if there is none, launches the player with his own velocity (z at
-// least a minimum) into PLAYER_SUBSTATE_LAUNCHED; clears his steering in the air.
+// Ends a hit Sly survived: it takes his Lucky Charm if it counted, then does what the hit asks, or
+// else he hops up out of it.
 void RecoverPlayerFromHit(Player* self)
 {
-    if (self->hitCounted != 0) {
+    if (self->hitCounted) {
         FinishControllableHit(self);
         self->hitCounted = 0;
     }
     if (self->lastHit.onPlayerHit) {
-        void (*fn)(void*, Player*) = self->lastHit.onPlayerHit;
+        void (*onHit)(void* context, Player* player) = self->lastHit.onPlayerHit;
         self->lastHit.onPlayerHit = NULL;
-        fn(self->lastHit.context, self);
+        onHit(self->lastHit.context, self);
     } else {
-        Vec4 v = self->velocity;
-        v.z = MaxF(g_hitRecoverHopSpeed, v.z);
-        const CharacterDescriptor* d = self->descriptor();
-        d->setVelocity(self, &v);
+        Vec4 velocity = self->velocity;
+        velocity.z = MaxF(g_hitRecoverHopSpeed, velocity.z);
+        self->descriptor()->setVelocity(self, &velocity);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
     self->airSteerSpeed = 0.0f;
     self->canDoubleJump = 0;
 }
 
-// For the player in a liquid volume that drowns him (containingCollider, drownsPlayer): when his
-// feet are inside its plane tree (the waves' offset taken out) while he falls or is not airborne,
-// the volume hits him with HIT_KIND_WATER; at its surface, each recently struck member whose motion
-// this frame crosses the surface is told (message 4, or 0x24 naming the volume), at most every
-// 0.05 s per object.
+// Sly in a liquid volume deep enough to drown him: once he falls or wades in up to his chest it
+// hits him with HIT_KIND_WATER, and the emitters on his hands, feet and cane splash as they cross
+// its surface.
 void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
-    // the liquid volume the player is in (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
-    if (self->containingCollider && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
-        Vec4 feet;
+    if (self->liquidVolume && self->liquidVolume->drownsPlayer) {
+        Vec4 chest;
         Vec4 moved;
-        feet = self->worldPos;
-        feet.z += g_waterFeetLift;
+        chest = self->worldPos;
+        chest.z += g_waterChestHeight;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
-            feet.z -= 10.0f;
+            chest.z -= 10.0f;
         }
-        // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->model.oscillatedParts) {
-            ComputeOscillatorDisplacement(self->containingCollider->model.oscillatedParts->oscillator, 50.0f, &feet, NULL, &moved, NULL, NULL);
-            Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
+        // The volume's faces do not move with its waves: take the wave back out of the point.
+        if (self->liquidVolume->model.oscillatedParts) {
+            ComputeOscillatorDisplacement(self->liquidVolume->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH, &chest, NULL, &moved, NULL, NULL);
+            Vu0::Q(chest) = Vu0::MulXSum(Vu0::Q(chest), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
-        inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
+        inWater = FindPlaneTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
     } else {
         inWater = 0;
     }
-    // Feet in the water (falling, or not in the air): the water takes him.
-    if (inWater != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
+    if (inWater && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
-        InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
-        if (self->containingCollider->descriptor()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
+        InitHitRequest(&hit, HIT_KIND_WATER, self->liquidVolume);
+        if (self->liquidVolume->descriptor()->prepareHit(self->liquidVolume, NULL, &hit)) {
             self->descriptor()->applyHit(self, &hit);
         }
     }
     Vec4 surface;
-    if (inWater == 0 || ProbeColliderSurfaceAtPlayer(self, self->containingCollider, &surface) == 0) {
+    if (!inWater || !ProbeColliderSurfaceAtPlayer(self, self->liquidVolume, &surface)) {
         return;
     }
-    // On the surface: each recently struck member whose height span holds the point is told,
-    // at most every 0.05 seconds.
-    f32 minInterval = 0.05f;
-    for (u32 i = 0; i < PLAYER_HIT_STAMP_COUNT; i++) {
-        HitStamp* stamp = &self->hitStamps[i];
-        TriggeredEffect* struck = stamp->obj;
-        if (!struck) {
+    f32 minInterval = 0.05f; // between two splashes of an emitter
+    for (u32 i = 0; i < PLAYER_SPLASH_EMITTER_COUNT; i++) {
+        SplashEmitter* splash = &self->splashEmitters[i];
+        TriggeredEffect* emitter = splash->emitter;
+        if (!emitter) {
             continue;
         }
-        if (g_gameClock.time - stamp->time < minInterval) {
+        if (g_gameClock.time - splash->time < minInterval) {
             continue;
         }
-        // A member group stands for its members, a lone member for itself
         TriggeredEffect* members[TRIGGERED_EFFECT_GROUP_CAPACITY];
         s32 count;
-        if (IsObjectOfKind(struck, CLASS_TRIGGERED_EFFECT_GROUP)) {
-            CopyMemory(members, ((TriggeredEffectGroup*)struck)->members, sizeof(members));
-            count = ((TriggeredEffectGroup*)struck)->count;
+        if (IsObjectOfKind(emitter, CLASS_TRIGGERED_EFFECT_GROUP)) {
+            CopyMemory(members, ((TriggeredEffectGroup*)emitter)->members, sizeof(members));
+            count = ((TriggeredEffectGroup*)emitter)->count;
         } else {
-            members[0] = struck;
+            members[0] = emitter;
             count = 1;
         }
         for (s32 j = 0; j < count; j++) {
             EffectSource* member = (EffectSource*)members[j];
-            Vec4 lo;
-            Vec4 hi;
-            s32 inSpan = 0;
-            // The member's span: from where it is to where it will be this frame
-            GetObjectWorldPosition(member, &lo);
-            hi = member->pos;
-            TransformStateAtTime(struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
-            if (surface.z <= lo.z) {
-                if (hi.z <= surface.z) {
-                    inSpan = 1;
+            Vec4 now;
+            Vec4 next;
+            s32 crosses = 0;
+            GetObjectWorldPosition(member, &now);
+            next = member->pos;
+            TransformStateAtTime(emitter->parent, NULL, g_gameClock.dt, &next, NULL, NULL, NULL);
+            if (surface.z <= now.z) {
+                if (next.z <= surface.z) {
+                    crosses = 1;
                 }
-            } else if (surface.z <= hi.z) {
-                inSpan = 1;
+            } else if (surface.z <= next.z) {
+                crosses = 1;
             }
-            if (inSpan != 0) {
-                // A spawn message (a SlotMessage, SpawnEffectBurst) with SPAWN_MESSAGE_POINT (the
-                // point, vb: the member's position at the surface's height), and SPAWN_MESSAGE_FOUND
-                // too (the volume, linkedObject) for a member that spawns EFFECT_KIND_DROPLET.
+            if (crosses) {
                 SlotMessage message;
-                message.vb = lo;
+                message.vb = now;
                 message.vb.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
+                // Falling effects end at the liquid.
                 SpawnSettings* settings = member->settings;
                 if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
-                    message.linkedObject = self->containingCollider;
+                    message.linkedObject = self->liquidVolume;
                 }
                 member->desc->receiveMessage(member, &message);
-                stamp->time = g_gameClock.time;
+                splash->time = g_gameClock.time;
             }
         }
     }
 }
 
-// Casts a short vertical segment at the player's position (shifted back through the collider's
-// oscillator motion) against the collider's plane tree; gives 1 and the hit point when it hits.
-s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint)
+// The point of a collider's surface straight above or below Sly, moved with its waves; 0 when it
+// has none within g_waterProbeTop above and g_waterProbeBottom below him.
+s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface)
 {
     Vec4 moved;
-    Vec4 shift;
+    Vec4 wave;
     Vec4 bottom;
     Vec4 top;
     ColliderSpan span;
-    // How far the collider's wave motion moves the player's position
     if (collider->model.oscillatedParts) {
-        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
-        Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
+        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH, &self->worldPos, NULL, &moved, NULL, NULL);
+        Vu0::Q(wave) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
-        shift = g_zeroVector;
+        wave = g_zeroVector;
     }
-    // A segment from 100 above to 100 below the unshifted position, against the plane tree
-    u128 base = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(shift));
-    Vu0::Q(top) = base;
-    Vu0::Q(bottom) = base;
+    u128 still = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(wave));
+    Vu0::Q(top) = still;
+    Vu0::Q(bottom) = still;
     top.z += g_waterProbeTop;
     bottom.z += g_waterProbeBottom;
-    if (CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span) == 0) {
+    if (!CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span)) {
         return 0;
     }
-    // The hit, moved back with the wave
-    Vu0::Q(*hitPoint) = Vu0::Add(Vu0::Q(span.q[0]), Vu0::Q(shift));
+    Vu0::Q(*surface) = Vu0::Add(Vu0::Q(span.q[0]), Vu0::Q(wave));
     return 1;
 }
 
-// The player's reaction to touching a liquid volume: launched or knocked back, the collider's own
-// reaction while falling; swimming or drowning, a damped force toward the liquid's flow at the
-// point below the player and a rise to its surface; otherwise the collider's reaction.
-void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt)
+// What a liquid does to Sly in it: surviving or drowning, he floats up to his chest and drifts with
+// the flow; in any other state he is buoyed like any collider, thrown up out of it only once he
+// falls back.
+void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
     case PLAYER_SUBSTATE_KNOCKED_BACK:
         if (self->velocity.z < 0.0f) {
-            ApplyColliderLiquidContact(self, other, dt);
+            ApplyColliderLiquidContact(self, liquid, dt);
         }
         return;
     case PLAYER_SUBSTATE_WATER_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_DROWN: {
-        Vec4 point;
+        Vec4 surface;
         Vec4 ownMotion;
         Vec4 flowVelocity;
         Vec4 flowSpin;
         Vec4 force;
-        Vec4 damping;
-        f32 nextSpeedZ;
-        // Swimming or drowning: float with the liquid's flow at the point below him.
-        if (ProbeColliderSurfaceAtPlayer(self, other, &point) == 0) {
+        Vec4 drag;
+        f32 riseSpeed;
+        if (!ProbeColliderSurfaceAtPlayer(self, liquid, &surface)) {
             return;
         }
-        // Drag toward the flow: -10 times his velocity (with his own motion) less the flow's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetLiquidFlowAtPoint(other, &point, &flowVelocity, &flowSpin);
-        Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
-        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
-        // Upward, at least the force that brings his height to the surface's
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, &g_swimSurfaceRamp, &nextSpeedZ);
-        force.z = MaxF((nextSpeedZ - self->velocity.z) / dt - self->gravity.z, force.z);
+        GetLiquidFlowAtPoint(liquid, &surface, &flowVelocity, &flowSpin);
+        Vu0::Q(drag) = Vu0::FromFloatAt(g_swimDrag);
+        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(drag)));
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z, surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
+        force.z = MaxF((riseSpeed - self->velocity.z) / dt - self->gravity.z, force.z);
         AddColliderForce(self, &force);
         return;
     }
     }
-    ApplyColliderLiquidContact(self, other, dt);
+    ApplyColliderLiquidContact(self, liquid, dt);
 }

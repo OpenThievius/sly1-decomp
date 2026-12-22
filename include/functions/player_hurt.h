@@ -18,17 +18,17 @@ struct Vec4;
 void ResolvePlayerRingAnchors(Player* self);
 void StepPlayerHurt(Player* self);
 void UpdatePlayerHurt(Player* self);
-void SetPlayerCallback(Player* self, void (*value)(Player* self));
-void RunPlayerCallback(Player* self);
-s32 ApplyHitToPlayer(Player* self, HitRequest* msg);
+void SetPlayerHurtCallback(Player* self, void (*callback)(Player* self));
+void RunPlayerHurtCallback(Player* self);
+s32 ApplyHitToPlayer(Player* self, HitRequest* hit);
 void ContinueAfterPlayerKnockback(Player* self);
 void ContinueAfterPlayerKnockdown(Player* self);
 void RecoverPlayerOrDie(Player* self);
 void RestorePlayerMotionAfterHold(Player* self);
 s32 IsPlayerImmuneToHit(Player* self, s32 kind);
 void FinishPlayerDeath(Player* self);
-s32 CompareSortedTargets(RingEntry* a, RingEntry* b);
-void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
+s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b);
+void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
 void DrawPlayerShockRing(DeferredRequest* request);
 void DrawPlayerBurnRing(DeferredRequest* request);
 void DrawPlayerElectricRollRing(DeferredRequest* request);
@@ -37,15 +37,17 @@ void DrawPlayerElectricRollRing(DeferredRequest* request);
 #include <point2.h>
 #include <ramp_profile.h>
 #include <ring_params.h>
+#include <shapes.h>
+#include <value_range.h>
 
 extern RingAnchor g_playerRingAnchors[];
-extern float g_hurtHoldVelocityGain[];
+extern SpringGains g_hurtHoldVelocityGain;
 extern RampProfile g_knockbackTurnAwayRamp;
 extern Vec4 g_sinkVelocity;
-extern f32 g_knockbackLandingVolumeCurve[];
-extern f32 g_knockbackLandingVolumeRange[];
+extern PaddedQuadratic g_knockbackLandingVolumeCurve;
+extern ValueRange g_knockbackLandingVolumeRange;
 extern f32 g_hurtLandingSoundPitch;
-extern float g_hullAngleStep;
+extern f32 g_hullAngleStep;
 extern Point2 g_ringSevenPoints[];
 extern Point2 g_ringSeventeenPoints[];
 

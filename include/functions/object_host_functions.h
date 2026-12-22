@@ -187,9 +187,9 @@ ScriptValue GrabScriptPlayerClimbable(Player* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args);
 ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* args);
-ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValue* args);
-ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue* args);
-ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValue* args);
+ScriptValue QueueScriptPlayerKeyLock(Player* obj, s32 count, ScriptValue* args);
+ScriptValue QueueScriptPlayerTreasureKey(Player* obj, s32 count, ScriptValue* args);
+ScriptValue QueueScriptPlayerPickup(Player* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimBlendGridVector(AimBlendGrid* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptAimBlendGridVectorFlagged(AimBlendGrid* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* args);

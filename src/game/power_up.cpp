@@ -84,7 +84,7 @@ ObjectLink g_decoyLinks[] = {
 #define DECOY_RELEASE_DISTANCE 2000.0f
 
 // Ends the power-up in use, selects another and shows its label. While Sly is not in control only the label
-// shows, and he gets the power-up when he is again (SetPlayerTracked).
+// shows, and he gets the power-up when he is again (HandlePlayerActivation).
 void SelectPowerUp(s32 powerUp)
 {
     switch (g_selectedPowerUp) {

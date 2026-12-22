@@ -9,26 +9,26 @@
 struct AnimationPlayer;
 struct BlendAnimation;
 struct BlendKeyRange;
-struct BlendSlot;
 struct Character;
+struct GaitClip;
 struct PlacedObject;
 struct Player;
-struct PlayerBlendItem;
+struct StrafeClip;
 struct Vec4;
 
-void CreateSixEntryBlend(Character* self, PlayerBlendItem* items, BlendAnimation** out);
-void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, BlendKeyRange* range, Vec4* out);
-void InterpolateBlendEntryPosition(Character* self, PlayerBlendItem* entries, f32 a, f32 b, s32 i, s32 j, Vec4* outPos);
-s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
-s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, ...);
-void UpdateSixEntryBlendWeights(Character* self, PlayerBlendItem* items, BlendAnimation* blend, AnimationPlayer* player);
-void SetPlayerBlendWeights(f32 heading, f32 amount, Character* self, PlayerBlendItem* items, BlendAnimation* blend);
-void CreateEightEntryBlend(Character* self, BlendSlot* slots, BlendAnimation** out);
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation* blend);
-void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimation* blend, f32 heading, f32 speed);
-extern s32 g_playerBlendMarkerIdsA[];
-extern s32 g_playerBlendMarkerIdsB[];
-extern s32 g_sixBlendKeyCounts[];
-extern s32 g_sixBlendKeyOffsets[];
+void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out);
+void SumGaitVelocities(s32 count, GaitClip* clips, BlendKeyRange* planted, Vec4* out);
+void PredictGaitFoothold(Character* self, GaitClip* clips, f32 swingLeft, f32 fastShare, s32 slow, s32 fast, Vec4* foothold);
+s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
+s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, void* out, ...);
+void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* blend, AnimationPlayer* player);
+void SetGaitBlendFromStick(f32 stickHeading, f32 stickLevel, Character* self, GaitClip* clips, BlendAnimation* blend);
+void CreateStrafeBlend(Character* self, StrafeClip* clips, BlendAnimation** out);
+void UpdateStrafeBlendWeights(Player* self, StrafeClip* clips, BlendAnimation* blend);
+void SetStrafeVelocityFromStick(Player* self, const StrafeClip* clips, BlendAnimation* blend, f32 stickHeading, f32 stickLevel);
+extern s32 g_leftFootStepMarkers[];
+extern s32 g_rightFootStepMarkers[];
+extern s32 g_gaitRangeCounts[];
+extern s32 g_gaitRangeOffsets[];
 
 #endif

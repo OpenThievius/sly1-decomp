@@ -152,8 +152,8 @@ void StepPlayerInAir(Player* self)
         break;
     // Dive collection: float against gravity until the lift marker, stop until the rest marker.
     case PLAYER_SUBSTATE_DIVE_COLLECTION: {
-        f32 restUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_REST);
-        f32 liftUntil = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
+        f32 restUntil = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_REST);
+        f32 liftUntil = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
         if (self->stateAnimPlayer->time < liftUntil) {
             Vu0::Q(work) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
             AddColliderForce(self, &work);
@@ -660,16 +660,16 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
 }
 
 // The ground state to go to when a move ends: PLAYER_STATE_STAND with the stick at rest; with it
-// pushed, PLAYER_STATE_RUN when the six-way blend is set, PLAYER_STATE_WALK_EIGHT_WAY when only the
+// pushed, PLAYER_STATE_RUN when the six-way blend is set, PLAYER_STATE_STRAFE when only the
 // eight-way one is, else PLAYER_STATE_STAND.
 s32 ChoosePlayerNextState(Player* self)
 {
     s32 next;
     if (self->stickLevel > 0.0f) {
-        if (self->sixWayBlend) {
+        if (self->runBlend) {
             next = PLAYER_STATE_RUN;
         } else {
-            next = self->eightWayBlend ? PLAYER_STATE_WALK_EIGHT_WAY : PLAYER_STATE_STAND;
+            next = self->strafeBlend ? PLAYER_STATE_STRAFE : PLAYER_STATE_STAND;
         }
     } else next = PLAYER_STATE_STAND;
     return next;
@@ -1039,7 +1039,7 @@ void UpdatePlayerInAir(Player* self)
     // Dive collection: on landing, the shock wave, then skip the clip to its landing marker.
     case PLAYER_SUBSTATE_DIVE_COLLECTION:
         if (self->groundContact != 0 && g_diveLandingDelay < g_gameTime - self->subStateStartTime) {
-            f32 markerTime = GetAnimationMarkerTime(self->markerAnim, DIVE_MARKER_LIFT);
+            f32 markerTime = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
             if (self->stateAnimPlayer->time < markerTime) {
                 SendDiveLandingEvents(self);
                 SeekAnimationPlayer(self->stateAnimPlayer, ANIM_SEEK_ABSOLUTE, markerTime, self->stateAnimPlayer->speed);

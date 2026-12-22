@@ -55,12 +55,12 @@ s32 g_lastFootstepSoundId;
 // The sign that turns a contact's normal away from each of its two ends.
 f32 g_contactSideSigns[] = { 1.0f, -1.0f };
 ObjectLink g_characterLinks[] = {
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x36, offsetof(Character, armPartB) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x35, offsetof(Character, armPartA) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x37, offsetof(Character, footTipA) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3A, offsetof(Character, footTipB) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x38, offsetof(Character, legPartA) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, legPartB) }
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x36, offsetof(Character, rightHand) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x35, offsetof(Character, leftHand) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x37, offsetof(Character, leftFootTip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3A, offsetof(Character, rightFootTip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x38, offsetof(Character, leftAnkle) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, rightAnkle) }
 };
 f32 g_characterPushFactor = 0.5f;
 Vec4 g_characterHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
@@ -92,15 +92,15 @@ void StartCharacter(Character* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_characterLinks), g_characterLinks);
     SetCharacterArmReachLimit(self, 1);
-    if (self->footTipA) {
-        self->footA = self->footTipA;
+    if (self->leftFootTip) {
+        self->leftFoot = self->leftFootTip;
     } else {
-        self->footA = self->legPartA;
+        self->leftFoot = self->leftAnkle;
     }
-    if (self->footTipB) {
-        self->footB = self->footTipB;
+    if (self->rightFootTip) {
+        self->rightFoot = self->rightFootTip;
     } else {
-        self->footB = self->legPartB;
+        self->rightFoot = self->rightAnkle;
     }
     Mat3* heading = &self->headingMatrix;
     *heading = g_identityMatrix;
@@ -110,7 +110,7 @@ void StartCharacter(Character* self)
 // it is too far from the shoulder) or let the hands go where they are put, as on a hook.
 void SetCharacterArmReachLimit(Character* self, s32 limit)
 {
-    PlacedObject* rightHand = self->armPartB;
+    PlacedObject* rightHand = self->rightHand;
     if (rightHand) {
         LinkRecord* record = rightHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
@@ -121,7 +121,7 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
             }
         }
     }
-    PlacedObject* leftHand = self->armPartA;
+    PlacedObject* leftHand = self->leftHand;
     if (leftHand) {
         LinkRecord* record = leftHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
@@ -129,7 +129,7 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
                 record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
             } else {
                 // Bug: clears the right hand's flag, not the left's.
-                self->armPartB->linkRecord->chainFlags &= ~LINK_CHAIN_LIMIT_REACH;
+                self->rightHand->linkRecord->chainFlags &= ~LINK_CHAIN_LIMIT_REACH;
             }
         }
     }

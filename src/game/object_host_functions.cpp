@@ -1516,7 +1516,7 @@ ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
-    Vec4U target;
+    Vec4 target;
     f32 angle;
     f32 speedScale;
     result = StoreScriptArgumentsVa(3, args, kinds, &target, &angle, &speedScale);
@@ -1588,35 +1588,35 @@ ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerKeyLock(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     KeyLock* keyLock;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &keyLock);
-    QueuePlayerWalkerActivation(obj, keyLock);
+    QueuePlayerKeyLock(obj, keyLock);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerTreasureKey(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Pickup* pickup;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &pickup);
-    QueuePlayerFirstActivation(obj, pickup);
+    QueuePlayerTreasureKey(obj, pickup);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValue* args)
+ScriptValue QueueScriptPlayerPickup(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Pickup* pickup;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &pickup);
-    QueuePlayerSecondActivation(obj, pickup);
+    QueuePlayerPickup(obj, pickup);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3459,9 +3459,9 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, Player, binocucomBlocked);
     PROPERTY_3(ARG_BOOL, GET_FIELD(Player, probeContactsDisabled), SET_FUNCTION(SetPlayerProbeContactsDisabled),
         LOAD_FIELD(Player, probeContactsDisabled));
-    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerWalkerActivation, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerFirstActivation, 1);
-    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerSecondActivation, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerKeyLock, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerTreasureKey, 1);
+    CALLABLE_PROPERTY(ARG_FUNCTION, QueueScriptPlayerPickup, 1);
 
     // CLASS_AIM_BLEND_GRID
     PROPERTY_1(ARG_ENUM | ENUM_AIM_BLEND_GRID_UNUSED, LOAD_FIELD(AimBlendGrid, unusedWordProperty));

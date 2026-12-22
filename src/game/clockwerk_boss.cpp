@@ -354,9 +354,9 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         } else {
             if (pad->pressed & PAD_BUTTON_CROSS) {
                 ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
-                self->buttonPressTime = g_gameTime;
+                self->recoverPressTime = g_gameTime;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_jetpackRecoverPressWindow[0]) {
+            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_jetpackRecoverPressWindow[0]) {
                 self->descriptor()->finishHit(self);
             }
         }
@@ -994,7 +994,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
                     animation = self->hitAnimation;
                 } else {
                     s32 caneMode = g_player->caneMode;
-                    if (caneMode == PLAYER_CANE_MODE_ATTACK_A || caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING) {
+                    if (caneMode == PLAYER_CANE_MODE_FOREHAND || caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                         animation = self->hitAnimation;
                     } else {
                         animation = self->altHitAnimation;

@@ -24,14 +24,14 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend);
 void AimPlayerDiveAhead(Player* self);
 void AimPlayerJumpAttackAhead(Player* self);
 extern f32 g_attackItemDelay;
-extern f32 g_attackADuration;
-extern f32 g_attackBDuration;
+extern f32 g_forehandDuration;
+extern f32 g_backhandDuration;
 extern float g_aimHitDistanceBias;
 extern f32 g_aimBlendOverride;
 extern f32 g_caneAttackAimOffset[];
 extern f32 g_diveAimOffset[];
 extern f32 g_jumpAttackAimOffset[];
-extern s32 g_forceAttackA;
-extern s32 g_forceAttackB;
+extern s32 g_forceForehand;
+extern s32 g_forceBackhand;
 
 #endif

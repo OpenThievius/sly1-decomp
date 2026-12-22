@@ -136,9 +136,9 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
         } else {
             if ((pad->pressed & TURRET_VAN_RECOVER_BUTTON) != 0) {
                 ClearPadPressedBits(pad, TURRET_VAN_RECOVER_BUTTON);
-                self->buttonPressTime = g_gameTime;
+                self->recoverPressTime = g_gameTime;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_turretVanRecoverPressWindow) {
+            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_turretVanRecoverPressWindow) {
                 self->descriptor()->finishHit(self);
                 TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_READY);
                 GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
@@ -189,8 +189,8 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
 {
     HitRequest request;
     UpdateVehicle(self, dt);
-    if (self->contactChainHead) {
-        for (BodyContact* contact = self->contactChainHead; contact; contact = contact->next) {
+    if (self->hittingPartContacts) {
+        for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
             s32 selfIsSecond = (contact->end[0].body != self);
             Collider* part = contact->end[1 - selfIsSecond].part;
             while (part && part->partMode == PART_MODE_NONE) {
@@ -207,8 +207,8 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
                 self->descriptor()->applyHit(self, &request);
             }
         }
-        FreePooledContactChain(self->world, self->contactChainHead);
-        self->contactChainHead = NULL;
+        FreePooledContactChain(self->world, self->hittingPartContacts);
+        self->hittingPartContacts = NULL;
     }
     f32 sincePulse = g_gameClock.time - self->pulseStartTime;
     f32 springScale = g_unitRange.Limit(g_turretVanSpringRampCurve.Eval(sincePulse));
@@ -379,7 +379,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* messag
 
 void ExtractTurretVanContacts(TurretVan* self)
 {
-    ExtractContactsByPartMode(self, &self->contactChainHead);
+    ExtractContactsByPartMode(self, &self->hittingPartContacts);
 }
 
 // Pickups come to the van only while it is ready.

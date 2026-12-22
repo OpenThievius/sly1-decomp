@@ -6,6 +6,8 @@
 #define SWITCHED_COLLIDER_H
 
 #include "hit_request.h"
+#include "target_hit.h"
+#include "anim_curve.h"        // BlendKeyRange
 #include "collider.h"
 #include "shapes.h"
 #include "point2.h"
@@ -33,10 +35,10 @@ struct Character;
 struct TriggeredEffect;     // transform_object.h
 struct PlayingSound;     // playing_sound.h
 struct TransformObject;  // transform_object.h
-// An object the player hit and the clock when (Player::hitStamps): a triggered effect,
-// or a group (CLASS_TRIGGERED_EFFECT_GROUP) of them, linked by id at load (UpdatePlayerWaterContact).
-struct HitStamp {
-    TriggeredEffect* obj;
+// One of the water splash emitters on Sly's body (Player::splashEmitters): a triggered effect, or a
+// group of them (CLASS_TRIGGERED_EFFECT_GROUP), and when it last splashed (UpdatePlayerWaterContact).
+struct SplashEmitter {
+    TriggeredEffect* emitter;
     f32 time;
 };
 
@@ -149,24 +151,22 @@ struct MzRubyExpectedPress {
     f32 beat;
 };
 
-// A 0x100-byte record Player keeps twice (footProbeA, footProbeB), one per foot: the ground probe
-// MeasurePlayerFootProbe fills, and from valid on the probe of a foot's placement on the ground
-// (BuildFootProbe, KeepNearestFootProbeHit, PlaceFootAtProbeHit).
+// How a foot of Sly's meets the ground. The first part places it while he stands
+// (MeasurePlayerFootProbe, ProbePlayerFootGround), the second before he is drawn (BuildFootProbe,
+// KeepNearestFootProbeHit, PlaceFootAtProbeHit).
 struct FootProbe {
-    Animation* animation;   // the clip the ground probe was measured for; MeasurePlayerFootProbe measures
-                            // again only when the clip driving the player is another
-    s32 hit;                // the probe's segment hit the ground (FitPlayerFootToRail does nothing without it)
-    f32 radius;             // the probe's radius: the leg's two extents plus 10
-    Vec4 footPoint;         // the foot's point at the marker time, lowered by the foot's lift; its x is
-                            // the offset along the rail FitPlayerFootToRail reads
-    Vec4 probeStart;        // where the probe starts
-    Vec4 segmentStart;      // the span the segment through the foot point hit (ProbePlayerFootGround
-    Vec4 segmentEnd;        // casts it again)
-    s32 valid;              // set by BuildFootProbe; cleared by RecomputePlayerFrame when a foot is missing and by PlaceFootAtProbeHit; KeepNearestFootProbeHit needs it set
-    Vec4 footEnd;           // the probe's end below the foot (BuildFootProbe's drop under it)
-    Vec4 hipEnd;            // its other end, back along the leg toward the leg chain's anchor; KeepNearestFootProbeHit casts from it to footEnd
-    f32 distance;           // the length from footEnd to hipEnd (BuildFootProbe)
-    ColliderSpan span;      // the nearest ground hit found (KeepNearestFootProbeHit); time FOOT_PROBE_NO_HIT when none
+    Animation* animation;   // the clip this was measured in
+    s32 hit;                // the leg reaches the line through the foot
+    f32 radius;             // how far the leg reaches from probeStart
+    Vec4 footPoint;         // where the clip sets the foot down, in Sly's frame
+    Vec4 probeStart;        // the hip, for the foot as it is set down
+    Vec4 segmentStart;      // the part of the line that the leg reaches
+    Vec4 segmentEnd;
+    s32 valid;              // the rest is set
+    Vec4 footEnd;           // the line from below the foot up the leg
+    Vec4 hipEnd;
+    f32 distance;           // its length
+    ColliderSpan span;      // the nearest ground on it; its time is FOOT_PROBE_NO_HIT when there is none
 };
 
 // One of the vault's six reaction groups (VaultReaction, Vault::reactionGroups): count keys, the
@@ -369,14 +369,14 @@ struct Controllable : Collider {
 // about the vertical toward its heading, stands on the ground on a probe vertex below its collision
 // mesh, and takes that mesh's shape from another collider's, one per state (targetShape).
 struct Character : Controllable {
-    PlacedObject* footA;    // the left foot: footTipA, or legPartA on a rig without one
-    PlacedObject* footB;    // the right foot
-    PlacedObject* armPartA; // the left hand
-    PlacedObject* armPartB; // the right hand, the one Sly's cane hangs from
-    PlacedObject* legPartA; // the left ankle, the end of the leg's two-bone chain
-    PlacedObject* legPartB; // the right ankle
-    PlacedObject* footTipA; // the ball of the left foot, which carries the ankle and the toe; only Sly's rig has one
-    PlacedObject* footTipB; // the same of the right foot
+    PlacedObject* leftFoot; // leftFootTip, or leftAnkle on a character without one
+    PlacedObject* rightFoot; // likewise
+    PlacedObject* leftHand;
+    PlacedObject* rightHand; // Sly's holds the cane
+    PlacedObject* leftAnkle; // the end of the leg's two-bone chain
+    PlacedObject* rightAnkle;
+    PlacedObject* leftFootTip; // the ball of the foot, which carries the ankle and the toe; only Sly has one
+    PlacedObject* rightFootTip;
     f32 stickHeading;       // the heading the stick asks for
     f32 stickLevel;         // how far the stick is pushed
     f32 heading;            // the angle about z it turns toward
@@ -408,63 +408,76 @@ struct Character : Controllable {
     const CharacterDescriptor* descriptor() const { return (const CharacterDescriptor*)desc; }
 };
 
-// An entry of the player's two-entry path blend (pathBlendEntries): its weight, its animation and
-// the speed it plays at (CreatePlayerClimbBlend, ControlPlayerClimbing).
+// One clip of the climbing blend (CreatePlayerClimbBlend).
 struct PlayerBlendEntry {
     f32 weight;
     Animation* anim;
     u8 reserved[4];
-    f32 speed;
+    f32 speed;              // how fast the clip climbs
 };
 
-struct TriggeredEffect;
+// One clip of a gait blend (CreateGaitBlend): Sly's run, barrel and rail moves and Muggshot's
+// chase. The clips form a grid of slopes by speeds (GAIT_CLIP); a clip that is missing leaves its
+// place out of the blend.
+enum GaitSlope { GAIT_SLOPE_LEVEL, GAIT_SLOPE_UP, GAIT_SLOPE_DOWN, GAIT_SLOPE_COUNT };
+enum GaitSpeed { GAIT_SPEED_SLOW, GAIT_SPEED_FAST, GAIT_SPEED_COUNT };
+#define GAIT_CLIP_COUNT (GAIT_SLOPE_COUNT * GAIT_SPEED_COUNT)
+#define GAIT_CLIP(slope, speed) ((slope) * GAIT_SPEED_COUNT + (speed)) // a clip's place in the grid
 
-// An item of the player's six-entry blends (0x50 bytes, a 3 by 2 grid; CreateSixEntryBlend builds
-// the blend from them, UpdateSixEntryBlendWeights and SetPlayerBlendWeights set their weights).
-// The six-entry blend's grid: three rows of two items (FillOuterProductTable).
-#define SIX_BLEND_ROWS 3
-#define SIX_BLEND_COLUMNS 2
-#define SIX_BLEND_ITEMS (SIX_BLEND_ROWS * SIX_BLEND_COLUMNS)
-struct PlayerBlendItem {
+// The two parts of a foot's cycle in a gait clip.
+enum FootPhase { FOOT_PHASE_PLANTED, FOOT_PHASE_SWINGING, FOOT_PHASE_COUNT };
+
+struct GaitClip {
     f32 weight;             // its weight in the blend (SetBlendItemWeights)
-    Animation* anim;        // its animation (a link of g_playerCharacterLinks); none leaves the item out
-    Vec4 velocity;          // the animation's motion over its length, per second (negated)
-    Vec4 keyMidpoint;       // the midpoint of the two feet's positions (footA, footB) at the two keys
-    f32 timeAtFirstKey;     // the time of marker 286 (FillBlendItemKeyRanges)
-    f32 firstKeySpan;       // the time from it to marker 287, wrapped round the end
-    f32 timeAtFirstKeyEnd;  // the time of marker 287
-    f32 firstKeyReturnSpan; // the time from it round to marker 286, wrapped round the end
-    f32 timeAtSecondKey;    // the time of marker 288
+    Animation* anim;
+    Vec4 velocity;          // the ground's motion under him: the clip's own, reversed, per second
+    Vec4 footMidpoint;      // the midpoint of where the two feet come down
+    BlendKeyRange leftFoot[FOOT_PHASE_COUNT];
+    BlendKeyRange rightFoot[FOOT_PHASE_COUNT];
 };
 
-// A slot of the player's eight-entry blends (0x20 bytes; CreateEightEntryBlend builds the blend,
-// UpdateEightEntryBlendWeights sets the weights from the heading velocity).
-#define EIGHT_BLEND_SLOTS 8
-struct BlendSlot {
+// One clip of a strafe blend (CreateStrafeBlend): the strafing walk and the two wall sneaks. Each
+// direction has a clip for either side he strafes to (STRAFE_CLIP).
+enum StrafeDirection { STRAFE_SIDEWAYS, STRAFE_AHEAD, STRAFE_BACK, STRAFE_STILL, STRAFE_DIRECTION_COUNT };
+enum StrafeSide {
+    STRAFE_SIDE_NONE = -1,      // not chosen yet (Player::strafeSide)
+    STRAFE_SIDE_RIGHT = 0,      // the left foot is down first
+    STRAFE_SIDE_LEFT = 1,       // the right foot is
+    STRAFE_SIDE_COUNT
+};
+#define STRAFE_CLIP_COUNT (STRAFE_DIRECTION_COUNT * STRAFE_SIDE_COUNT)
+#define STRAFE_CLIP(direction, side) ((direction) * STRAFE_SIDE_COUNT + (side)) // a clip's place
+
+struct StrafeClip {
     f32 weight;             // its weight in the blend
-    Animation* anim;        // its animation
-    Vec4 velocity;          // the animation's motion over its length, per second (negated); without a root mover, the foot's position at its start
+    Animation* anim;
+    Vec4 velocity;          // the ground's motion under him, as GaitClip's; in a clip that does not move
+                            //  him, the planted foot's
 };
 
-// The index of each of Player::attackVolumes: the collider ApplyPlayerAttackHits reaches with.
+// The two clips of each cane swing (Player::forehandClips ...), mixed by the height of the target
+// (AimPlayerCaneAttackAhead).
+enum CaneSwingClip { CANE_SWING_LOW, CANE_SWING_HIGH, CANE_SWING_CLIP_COUNT };
+
+// Player::attackVolumes: the collider each attack reaches with (ApplyPlayerAttackHits).
 enum AttackVolume {
-    ATTACK_VOLUME_CANE = 0,            // link 0x7E: the cane attacks A and B (hold mask 2)
-    ATTACK_VOLUME_JUMP_ATTACK = 1,     // link 0x7F: JUMP_ATTACK (mask 4)
-    ATTACK_VOLUME_DIVE = 2,            // link 0x80: state DIVE (mask 8)
-    ATTACK_VOLUME_DIVE_COLLECTION = 3, // link 0x1B9: DIVE_COLLECTION (mask 4)
-    ATTACK_VOLUME_ELECTRIC_ROLL = 4,   // link 0x81: ROLL with VAULT_REWARD_ELECTRIC_ROLL (mask 8)
+    ATTACK_VOLUME_CANE = 0,             // link 0x7E
+    ATTACK_VOLUME_JUMP_ATTACK = 1,      // link 0x7F
+    ATTACK_VOLUME_DIVE = 2,             // link 0x80
+    ATTACK_VOLUME_DIVE_COLLECTION = 3,  // link 0x1B9
+    ATTACK_VOLUME_ELECTRIC_ROLL = 4,    // link 0x81
     ATTACK_VOLUME_COUNT
 };
 
-// Player::padSelectMode: -1 while the stick moves the player along the path; 0 or 1 force a way
-// (and hold the pad-select flag, SetPlayerPadSelectMode).
+// What moves Sly along a climbable or a rail (Player::padSelectMode): the stick, or a script that
+// has him go one way.
 enum PathMoveMode {
     PATH_MOVE_STICK = -1,
-    PATH_MOVE_FORWARD = 0,      // along the path as it runs (backward when it is flipped)
+    PATH_MOVE_FORWARD = 0,
     PATH_MOVE_BACKWARD = 1,
 };
 
-// Player::pathStickSide: the way the stick last chose along a path or a rail, or none.
+// The way along a climbable or a rail that the stick holds (Player::pathStickSide).
 enum PathStickSide {
     PATH_STICK_NONE = -1,
     PATH_STICK_FORWARD = 0,
@@ -477,44 +490,33 @@ enum PathStickSide {
 #define PATH_STICK_RELEASE 0.25f
 #define PATH_STICK_REVERSE 0.7f
 
-// Player::jumpStickPhase: where the jump's stick hold is (UpdatePlayerInAir).
+// How the stick has been held since the jump (Player::jumpStickPhase, UpdatePlayerInAir).
 enum JumpStickPhase {
     JUMP_STICK_WAITING = 0,     // not yet pushed full
     JUMP_STICK_HELD_FULL = 1,   // pushed full
     JUMP_STICK_RELEASED = 2,    // let go after a full push
-    JUMP_STICK_NONE = 3,        // no hold tracked
+    JUMP_STICK_NONE = 3,        // not looked at
 };
 
-// Player::sneakPhase while sneaking along a target curve, by how the player moves
-// (SetPlayerSneakPhase); FillPlayerPushRecord turns the camera's look along the curve by it.
+// Player::sneakPhase: how Sly moves in PLAYER_CONTEXT_MODE_SNEAK (SetPlayerSneakPhase), by which the
+// camera looks along the wall (FillPlayerSneakPose).
 enum SneakPhase {
-    SNEAK_PHASE_NONE = -1,      // not sneaking (SetPlayerState)
-    SNEAK_PHASE_FAST = 0,       // moving faster than 45
-    SNEAK_PHASE_BACKWARD = 1,   // drifting back (heading velocity y below -20) [inference]
-    SNEAK_PHASE_FORWARD = 2,    // drifting ahead (heading velocity y above 20) [inference]
-    SNEAK_PHASE_STILL = 3,      // not moving
+    SNEAK_PHASE_NONE = -1,      // not sneaking
+    SNEAK_PHASE_CLOSING_IN = 0, // still moving onto the wall
+    SNEAK_PHASE_LEFT = 1,       // sidling to his left
+    SNEAK_PHASE_RIGHT = 2,      // to his right
+    SNEAK_PHASE_STILL = 3,
 };
 
-// Player::pathLeanItems: the blend items of the lean on a path, by the side it leans to.
+// The clips of a slide along a rail, by the side he leans to (Player::pathLeanItems).
 enum PathLeanItem {
-    PATH_LEAN_RIGHT = 0,    // weighted by a positive pathLean
-    PATH_LEAN_CENTER = 1,   // the weight of no lean
-    PATH_LEAN_LEFT = 2,     // weighted by a negative pathLean
+    PATH_LEAN_RIGHT = 0,
+    PATH_LEAN_CENTER = 1,
+    PATH_LEAN_LEFT = 2,
     PATH_LEAN_ITEM_COUNT = 3
 };
 
-// Player::eightWayHalf: which half of the eight-way blend's slots take the weights, the even ones
-// (init's set, footA's) or the odd ones (footB's); chosen once from the heading velocity
-// against init's (UpdateEightEntryBlendWeights) and cleared on leaving the eight-way walk and
-// the sneak.
-enum EightWayHalf {
-    EIGHT_WAY_HALF_UNCHOSEN = -1,
-    EIGHT_WAY_HALF_EVEN = 0,
-    EIGHT_WAY_HALF_ODD = 1,
-};
-
-// A walk clip's footstep cues (Player::footstepCues, PlayFootstepSound): the two points of the
-// clip's phase at which a step sounds, and each step's volume.
+// When a walk clip's two footsteps sound, as fractions of the clip, and how loud (PlayFootstepSound).
 struct FootstepCues {
     f32 firstStep;
     f32 secondStep;
@@ -522,270 +524,290 @@ struct FootstepCues {
     f32 secondVolume;
 };
 
-#define PLAYER_SUBSTATE_COUNT 59            // the sub-states, PlayerSubState (player_state.h)
+// Player::hatParts: Sly's cap on his head, burned, in his left hand and in the air; his clips show
+// one at a time.
+enum PlayerHat { PLAYER_HAT_WORN, PLAYER_HAT_BURNED, PLAYER_HAT_HELD, PLAYER_HAT_TOSSED, PLAYER_HAT_COUNT };
+
+// Player::footstepCues.
+enum FootstepGait {
+    FOOTSTEP_GAIT_RUN = 0,      // running, and moving in a barrel, on a rail or invisible
+    FOOTSTEP_GAIT_STRAFE = 1,   // strafing, and the invisible sneak
+    FOOTSTEP_GAIT_CLIMB = 2,    // unused: the climbing clips play their own sounds
+    FOOTSTEP_GAIT_SNEAK = 3,
+    FOOTSTEP_GAIT_SNEAK_REVERSED = 4,
+    FOOTSTEP_GAIT_COUNT
+};
+
 #define PLAYER_LINK_BLEND_ITEM_COUNT 3      // the hook's toward, away and idle clips
-#define PLAYER_WORN_HAT_COUNT 4
-#define PLAYER_FOOTSTEP_CUE_COUNT 5         // the walk clips with footstep cues
-#define PLAYER_FOUND_NODE_CAPACITY 32
-#define PLAYER_HIT_STAMP_COUNT 8
+#define PLAYER_ATTACKED_OBJECT_CAPACITY 32
+#define PLAYER_SPLASH_EMITTER_COUNT 8
 #define PLAYER_SAFE_PLACE_CAPACITY 32
 
 struct Player : Character {
-    PlayerBlendItem sixWayItems[SIX_BLEND_ITEMS]; // the six items of state 1's blend (CreateSixEntryBlend)
-    BlendAnimation* sixWayBlend; // the blend of state 1, six entries
-    BlendSlot eightWaySlots[EIGHT_BLEND_SLOTS]; // the eight slots of state 5's blend, and of the invisible sneak
-    BlendAnimation* eightWayBlend; // the blend of state 5, eight entries
-    s32 eightWayHalf;       // EightWayHalf: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
-    BlendSlot sneakSlots[EIGHT_BLEND_SLOTS]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
+    GaitClip runClips[GAIT_CLIP_COUNT]; // the tiptoe walk and the run (links 0x82 to 0x87)
+    BlendAnimation* runBlend;
+    StrafeClip strafeClips[STRAFE_CLIP_COUNT]; // PLAYER_STATE_STRAFE's, and the invisible sneak's (links 0x92
+                            //  to 0x99)
+    BlendAnimation* strafeBlend;
+    s32 strafeSide;         // the StrafeSide whose clips take the weights (UpdateStrafeBlendWeights)
+    StrafeClip sneakClips[STRAFE_CLIP_COUNT]; // PLAYER_CONTEXT_MODE_SNEAK's (links 0x9F to 0xA6)
     BlendAnimation* sneakBlend;
-    Animation* sneakIdleAnim; // link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
-    Animation* sneakEndLeftAnim; // link 0xA9; the animation of CONTEXT_END_LEFT in SNEAK (SetPlayerState)
-    Animation* sneakEndRightAnim; // link 0xA8; that of CONTEXT_END_RIGHT in SNEAK
-    BlendSlot sneakReversedSlots[EIGHT_BLEND_SLOTS]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
+    Animation* sneakIdleAnim; // link 0xA7: standing or turning into place
+    Animation* sneakEndLeftAnim; // link 0xA9: at an open end of the wall on his left, the stick pushing on
+    Animation* sneakEndRightAnim; // link 0xA8: the same on his right
+    StrafeClip sneakReversedClips[STRAFE_CLIP_COUNT]; // PLAYER_CONTEXT_MODE_SNEAK_REVERSED's (links 0xAA to
+                            //  0xB1)
     BlendAnimation* sneakReversedBlend;
-    Animation* sneakReversedIdleAnim; // link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
-    Animation* sneakReversedEndLeftAnim; // link 0xB4; the same two for SNEAK_REVERSED
+    Animation* sneakReversedIdleAnim; // link 0xB2: also standing invisible
+    Animation* sneakReversedEndLeftAnim; // link 0xB4
     Animation* sneakReversedEndRightAnim; // link 0xB3
-    PlayerBlendItem barrelItems[SIX_BLEND_ITEMS]; // the six items of PLAYER_CONTEXT_MODE_BARREL's blend
+    GaitClip barrelClips[GAIT_CLIP_COUNT]; // PLAYER_CONTEXT_MODE_BARREL's (links 0xB5 to 0xBA)
     BlendAnimation* barrelBlend;
-    Animation* barrelIdleAnim; // link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel
-    Animation* unreadBarrelAnim; // link 0xBC; nothing reads it
-    Animation* barrelExitAnim; // link 0xBD; SetPlayerState plays it in PLAYER_SUBSTATE_BARREL_EXIT
-    PlayerBlendItem railItems[SIX_BLEND_ITEMS]; // the six items of PLAYER_CONTEXT_MODE_RAIL's blend
+    Animation* barrelIdleAnim; // link 0xBB
+    Animation* barrelEnterAnim; // link 0xBC; unused: the leap into a barrel plays a jump clip
+    Animation* barrelExitAnim; // link 0xBD
+    GaitClip railClips[GAIT_CLIP_COUNT]; // PLAYER_CONTEXT_MODE_RAIL's (links 0xBE to 0xC3)
     BlendAnimation* railBlend;
-    Animation* reachIdleAnim; // link 0xC4; the animation of CONTEXT_IDLE and CONTEXT_ENTER in REACH
-    Animation* climbGrabAnim; // the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
-    Animation* climbReleaseAnim; // that of PLAYER_CANE_MODE_CLIMB_RELEASE
-    Animation* jumpAnimDefault; // the jump animation of kind 0 and the fallback
-    Animation* jumpAnimRunning; // the jump animation of PLAYER_JUMP_KIND_RUNNING
-    Animation* jumpAnimFromHold; // the jump animation of PLAYER_JUMP_KIND_FROM_HOLD, HIGH and FROM_LEDGE
+    Animation* reachIdleAnim; // link 0xC4: PLAYER_CONTEXT_MODE_REACH's
+    Animation* climbGrabAnim; // link 0xDD: PLAYER_CANE_MODE_CLIMB_GRAB's
+    Animation* climbReleaseAnim; // link 0xDE: PLAYER_CANE_MODE_CLIMB_RELEASE's
+    Animation* jumpAnimDefault; // link 0x8C: a standing jump, and the fallback for the others
+    Animation* jumpAnimRunning; // link 0x8D
+    Animation* jumpAnimFromHold; // link 0x8E: off a hook, a climbable or a ledge
     u8 reserved3[4];
-    Animation* leapAnim;    // link 0x90; SetPlayerState plays it in the leaps to a LeapTargetPoint, a spire and a rail
-    Animation* doubleJumpAnim; // link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP
-    Animation* ledgeGrabAnim; // link 0x8B; SetPlayerState plays it on entering PLAYER_STATE_LEDGE_HANG
-    PlayerBlendEntry pathBlendEntries[2]; // the two entries of the path blend (CreatePlayerClimbBlend, ControlPlayerClimbing)
-    BlendAnimation* pathBlendItem; // the blend item BuildCombinedBlendAnimation makes of pathBlendEntries
-    Animation* pathGrabAnim; // link 0x9E; SetPlayerState plays it in PLAYER_SUBSTATE_CLIMB_GRAB, else pathTurnAnim from its middle at half speed
-    Animation* pathIdleAnim; // link 0x9A; PLAYER_SUBSTATE_CLIMB_IDLE's; CreatePlayerClimbBlend samples the climb points from it
-    Animation* pathTurnAnim; // link 0x9D; PLAYER_SUBSTATE_CLIMB_TURN's
-    BlendItemSlot pathLeanItems[PATH_LEAN_ITEM_COUNT]; // by PathLeanItem: the clips (links 0x11B to 0x11D) and the weights PosePlayerTargetPart gives SetBlendItemWeights
-    BlendAnimation* pathLeanBlend; // the blend those items make (InitPlayer)
-    f32 pathLean;           // eased toward the side the path turns to (PosePlayerTargetPart)
-    f32 pathLeanRate;       // its rate
-    Animation* subStateAnims[PLAYER_SUBSTATE_COUNT]; // the animation of each sub-state (subState), by its number (SetPlayerState)
-    StateGraph* stateGraph; // the state graph the player's walker runs
-    s32 edgeEntered;        // set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
-    FootProbe footProbeA;   // footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
-    FootProbe footProbeB;   // the same for footB
-    Collider* stateNodes[PLAYER_STATE_COUNT];   // the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
-    Collider* contextModeNodes[17];   // those of state 6, by contextMode
-    Collider* subStateNodes[21];   // those of state 4, by sub-state
-    Collider* specialNode;  // the mesh of state 6's special cases
-    u8 reserved4[56];
-    Collider* unreadNodes[14]; // links 0x6E to 0x75 in [0] to [7], 0x76, 0x78, 0x77, 0x79 and 0x7A in [9] to [13] ([8] none); nothing reads them
-    u8 reserved5[36];
-    BaseObject* hatDropMount; // link 0x50; DropPlayerExplosiveHat drops mine from its place when none of wornHats is attached, and leaves it shown [inference]
-    BaseObject* wornHats[PLAYER_WORN_HAT_COUNT]; // links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (remove-from-parent) [inference: the cap Sly takes off]
-    ExplosiveHat* mine;     // link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (power_up.cpp)
-    BodyContact* contactChainHead; // the contacts with hitting parts, gathered by ExtractContactsByPartMode
-    TrailRing trail;        // the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
-    s32 trailEnabled;       // set, the trail ribbon is drawn
+    Animation* leapAnim;    // link 0x90: the leaps to a leap target point, a spire and a rail
+    Animation* doubleJumpAnim; // link 0x91
+    Animation* ledgeGrabAnim; // link 0x8B
+    PlayerBlendEntry pathBlendEntries[2]; // a slow and a fast climb (links 0x9B and 0x9C)
+    BlendAnimation* pathBlendItem;
+    Animation* pathGrabAnim; // link 0x9E; without one he grabs with half of pathTurnAnim
+    Animation* pathIdleAnim; // link 0x9A; where he holds on and stands in it says where a climbable meets him
+    Animation* pathTurnAnim; // link 0x9D
+    BlendItemSlot pathLeanItems[PATH_LEAN_ITEM_COUNT]; // by PathLeanItem, links 0x11B to 0x11D: his slide
+                            //  along a rail
+    BlendAnimation* pathLeanBlend;
+    f32 pathLean;           // how far he leans into the rail's turn, -1 to 1
+    f32 pathLeanRate;
+    Animation* subStateAnims[PLAYER_SUBSTATE_COUNT]; // by PlayerSubState: the hurt states' and the key scene's
+                            //  clips
+    StateGraph* stateGraph; // link 0x145: standing still and what goes with it (PLAYER_WALKER_ENTRY_STAND ...)
+    s32 edgeEntered;        // he already teeters at an edge; cleared on PLAYER_STATE_STAND
+    FootProbe leftFootProbe;
+    FootProbe rightFootProbe;
+    // The collision shapes his body's mesh moves toward (SelectPlayerStateShape), links 0x64 to 0x7C.
+    Collider* stateShapes[PLAYER_STATE_COUNT];           // by PlayerState
+    Collider* contextModeShapes[PLAYER_CONTEXT_MODE_COUNT]; // by PlayerContextMode
+    u8 reservedShapes[36];
+    Collider* subStateShapes[PLAYER_SUBSTATE_COUNT];     // by PlayerSubState: the hurt states', and that of a sneak
+                            //  target's turn into place
+    BaseObject* headBone;   // link 0x50; the mine is dropped from here when he wears no hat
+    BaseObject* hatParts[PLAYER_HAT_COUNT]; // by PlayerHat, links 0x18E to 0x191
+    ExplosiveHat* mine;     // link 0x192: the Mine power-up's explosive hat
+    BodyContact* hittingPartContacts; // this frame's contacts with hitting parts (ExtractContactsByPartMode)
+    TrailRing trail;        // the cane's swoosh
+    s32 trailEnabled;       // the swoosh is drawn
     AimBlendGrid* aimGrid;  // the aim grid TrackAimTargetObject and TrackAimTargetPoint blend
-    f32 squarePressTime;    // the clock when Square was last pressed (-1 once an attack starts)
-    s32 boundsPointCount;   // how many points boundsPoints holds
-    Vec4 boundsPoints[3];   // the points the player's bounds are expanded over
+    f32 squarePressTime;    // when Square was last pressed; -1 once an attack starts
+    s32 boundsPointCount;   // how many of boundsPoints count
+    Vec4 boundsPoints[3];   // the cane's reach this frame, which his bounds are grown over (MovePlayer)
     AimSpot* aimTarget;     // the aim spot aimed at (a hook too)
-    HookSpot* swingHook;    // the hook reached for (PLAYER_CONTEXT_MODE_REACH, PLAYER_SUBSTATE_LEAP_TO_HOOK) or swung on (PLAYER_STATE_SWING); set by ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost
-    Climbable* climbable;   // the climbable reached for (PLAYER_SUBSTATE_LEAP_TO_CLIMB) or climbed (PLAYER_STATE_CLIMB); set by the two target choosers and GrabClimbable
-    f32 climbablePos;       // the length along climbable where the player takes hold, kept nearest the cane while reaching (TrackAimTargetPoint); pathPos starts from it
-    HookSpot* releasedHook; // the hook just let go: both target choosers skip it until the cane's tip is more than 50 from it (ForgetReleasedGrabTargets); cleared by PLAYER_CANE_MODE_REACH (SetPlayerCaneMode)
-    Climbable* releasedClimbable; // the climbable just let go; ForgetReleasedGrabTargets clears it (when no hook is held in releasedHook) once its point nearest the cane's tip lies more than 50 from the origin of its frame; no chooser reads it; cleared by PLAYER_CANE_MODE_REACH
-    f32 releasedClimbablePos; // the place on releasedClimbable, climbablePos on leaving PLAYER_STATE_CLIMB, then kept nearest the cane tip
-    s32 pathFlipped;        // set, the player climbs climbable against its direction and his frame on it is turned about (ComputeClimbFrameAt): Climbable::climbFlip, or with none set where the climbable runs steeply down (SetPlayerState); PLAYER_SUBSTATE_CLIMB_TURN toggles it
-    s32 state;              // its PlayerState (player_state.h)
-    f32 stateStartTime;     // the time the state was entered
-    s32 subState;           // its PlayerSubState
-    f32 subStateStartTime;  // the time the sub-state was entered
-    AnimationPlayer* stateAnimPlayer; // the animation player of the state's clip; the notifications it
-                            // sends (OBJECT_NOTIFY_ANIMATION_MARKER, _LOOPED) are told from others by it, and an object
-                            // set lets go of it when it ends (HandleCollectibleNotification)
-    StateWalker* stateWalker; // the player's state walker
+    HookSpot* swingHook;    // the hook he reaches for or swings on
+    Climbable* climbable;   // the climbable he reaches for or climbs
+    f32 climbablePos;       // how far along it he is to take hold
+    HookSpot* releasedHook; // the hook he last let go, no target again until his cane is clear of it
+                            //  (ForgetReleasedGrabTargets)
+    Climbable* releasedClimbable; // the same for a climbable, though nothing stops him from taking it again
+    f32 releasedClimbablePos; // the point of it nearest his cane
+    s32 pathFlipped;        // he climbs against its direction
+    s32 state;              // a PlayerState
+    f32 stateStartTime;
+    s32 subState;           // a PlayerSubState
+    f32 subStateStartTime;
+    AnimationPlayer* stateAnimPlayer; // plays the state's clip
+    StateWalker* stateWalker; // walks stateGraph instead, in the states that use it
     f32 launchCheckTime;    // the clock when IsPlayerStuckInAir last looked; it looks once a second
-    s32 caneMode;           // the PlayerCaneMode
-    f32 caneModeStartTime;  // the clock when caneMode was set; a guard ignores the first 0.25 s of an attack (DeliverAgentAttackHits)
-    AnimationPlayer* caneAnimPlayer; // the cane mode's animation player (SetPlayerCaneMode replaces it)
-    s32 nextAttackAllowed;  // set by an attack animation's marker 0x143: Square may start the next attack of the combo; cleared on a change that is not a stance switch
-    s32 jumpKind;           // which jump the player makes (-1 none, 0..4)
-    s32 landHard;           // 1 makes the landing from PLAYER_STATE_AIR hard, -1 (set on entering it) decides by the time in the air (SetPlayerState); an entry queue sets it
-    s32 pendingFlags;       // which deferred changes ApplyPendingPlayerStateRequest carries out
-    s32 pendingState;       // the state of a pending change
-    s32 pendingSubState;    // the sub-state of a pending change
-    s32 pendingCaneMode;    // the PlayerCaneMode of a pending change
-    s32 pendingJumpKind;    // the jump kind a pending change sets
-    s32 airMomentumReleased; // clear, ControlPlayerInAir holds Sly's ground speed against a stick asking for less; set (a launch, the jump attack, Dive Collection, Cross released in JUMP, a stick not pushed full in 0.07 s or let go within 0.3 s), the stick's steer is taken as is and brakes him; cleared by a jump
-    f32 airSteerSpeed;      // how fast the stick pushes Sly sideways in the air (StepPlayerInAir), set when a jump or launch starts
-    s32 jumpStickPhase;     // a JumpStickPhase: where the jump's stick hold is
-    f32 jumpStartTime;      // the time the jump started
-    f32 stickFullTime;      // the time the stick reached full during the jump
-    f32 stickReleaseTime;   // the time the stick came off full during the jump (StartPlayerJump, UpdatePlayerAir); never read
+    s32 caneMode;           // a PlayerCaneMode
+    f32 caneModeStartTime;  // guards ignore the first 0.25 s of an attack (DeliverAgentAttackHits)
+    AnimationPlayer* caneAnimPlayer; // plays the cane mode's clip
+    s32 nextAttackAllowed;  // set by ANIMATION_MARKER_NEXT_ATTACK: Square may start the combo's next attack
+    s32 jumpKind;           // a PlayerJumpKind
+    s32 landHard;           // 1 makes the landing hard, 0 soft, -1 decides by the time in the air; an entry
+                            //  queue sets it
+    s32 pendingFlags;       // PlayerPendingFlag bits: the changes below that wait for the next frame
+    s32 pendingState;
+    s32 pendingSubState;
+    s32 pendingCaneMode;
+    s32 pendingJumpKind;
+    s32 airMomentumReleased; // the stick alone steers him in the air; until then he keeps the speed he
+                            //  jumped with
+    f32 airSteerSpeed;      // how fast the stick can move him in the air
+    s32 jumpStickPhase;     // a JumpStickPhase
+    f32 jumpStartTime;
+    f32 stickFullTime;      // when the stick was first pushed full in the jump
+    f32 stickReleaseTime;   // when it was let go; unused
     u8 reserved6[4];
     f32 jumpPressTime;      // when Cross was pressed without a jump; the press still jumps within 0.1 s
-    Vec4 steerDirection;    // the steer direction ControlPlayerInAir keeps
-    f32 linkPushTime;       // the time the stick last pushed toward or away from the hook (ControlPlayerOnHook)
-    s32 linkReturnState;    // the push sub-state (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY) held long enough to fall back to PLAYER_SUBSTATE_SWING, not taken again until the stick is let go; -1 for none (ControlPlayerOnHook)
-    s32 linkReversed;       // set when the player swings facing against the hook's x axis (HookSpot::swingFacing, SetPlayerState): the heading and the kick are turned round
-    ColliderAttachment* hookAttachment; // on catching a hook, SetPlayerState's attachment to the first collider above it that a spring moves: the body the hook hangs from, which the swing pulls (SolveHookSwingImpulse, ApplySwingToHookBody); 0 for a fixed hook
-    Vec4 linkAcceleration;  // the swing's acceleration on the player (SwingPlayerOnHook, through SolveHookSwingImpulse when hookAttachment is set), applied by TurnPlayerTowardHook
+    Vec4 steerDirection;    // where he steers in the air
+    f32 linkPushTime;       // when the stick last pushed his swing
+    s32 linkReturnState;    // the push he has held too long to go on with, until the stick is let go; -1
+                            //  for none
+    s32 linkReversed;       // he faces against the hook's direction
+    ColliderAttachment* hookAttachment; // ties him to what the hook hangs from, when that gives under his
+                            //  weight
+    Vec4 linkAcceleration;  // the pull of the hook on him
     u8 reserved8[16];
-    Vec4 linkForce;         // the force ApplySwingToHookBody hands the body of hookAttachment (SolveHookSwingImpulse's second row, beside linkAcceleration)
-    Vec4 linkTorque;        // the torque handed with it
-    Vec4 linkPoseOffset;    // armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdateHookArmPose)
-    Mat3 linkArmRotation;   // armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
-    Mat3 linkCaneRotation;  // the cane's, the same (snapshotPoseSecond)
-    BlendItemSlot linkBlendItems[PLAYER_LINK_BLEND_ITEM_COUNT]; // the toward, away and idle clips (links 0x157 to 0x159) and the
-                            //        weights ControlPlayerOnHook gives them (CreateThreeEntryBlend)
-    BlendAnimation* linkBlend; // the blend those weights go to
-    f32 linkTowardRamp;     // eased to 1 pushing toward, 0 pushing away (ControlPlayerOnHook): splits the push weight between the toward and away clips
-    f32 linkMoveRamp;       // eased to 1 while pushing, 0 while swinging free: the weight of the push clips against the idle one
-    BaseObject* unreadLinkObjects[3]; // links 0x5B, 0x62 and 0x63 (g_playerObjectLinks); nothing reads them
-    s32 contextMode;        // its PlayerContextMode, the Circle move it is doing (player_state.h)
-    TargetCurve* targetCurve; // the curve the player sneaks along (FillPlayerPushRecord); its revealsPlayer set keeps him seen by agents (IsPlayerHiddenFromAgent)
-    f32 targetCurvePos;     // the player's place along targetCurve
-    TargetPoint* targetPoint; // the point he sneaks round; its revealsPlayer the same (IsPlayerHiddenFromAgent)
-    f32 targetPointPlace;   // the place on targetPoint (UpdatePlayerInAir)
-    Barrel* heldObject;     // the barrel the player is in (PrunePlayerContacts, TestBarrelIgnoresContact)
-    LeapTargetPoint* leapTarget; // the leap target point the player leaps to (ControlPlayerInAir)
-    SpirePoint* spire;      // the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
-    Rail* rail;             // the rail leapt to (PLAYER_SUBSTATE_LEAP_TO_RAIL) or ridden (PLAYER_CONTEXT_MODE_RAIL), set by ChoosePlayerTargetByCost
-    f32 railTime;           // the curve time of the player's place on rail, kept nearest him (findNearestNearTime in ControlPlayerInContext and PinPlayerToSpireOrRail)
-    f32 railDistance;       // the same place as a length along the rail: the end ramps and the foot probes measure from it (FitPlayerFootToRail)
-    s32 railReversed;       // set while the player walks the rail against its direction (the stick's way, ControlPlayerInContext): his heading and the foot probes' offsets are turned round
-    Vault* vault;           // the vault Sly opens in PLAYER_CONTEXT_MODE_VAULT (ChooseNearbyPlayerTarget, HandleVaultNotification)
-    PlacedObject* cane;     // the cane (link 0x16F): the trail follows it, the tip hangs from it
-    PlacedObject* caneTip;  // its tip (link 0x170): what reaches a hook and picks an attack's side
-    PlacedObject* climbCane; // the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
-    s32 hurtExitMark;       // set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState); never read
-    Vec4 climbHandPoint;    // armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerClimbBlend): where the player holds the path
-    Vec4 climbFootPoint;    // footB's point in the same, likewise
-    Vec4 pathPoseOffset;    // the hand point's gap from the climbable on grabbing (SetPlayerState), eased to zero each frame (ControlPlayerClimbing) so that the grab closes smoothly; PinPlayerToClimbable and AddPlayerObjectContacts add it
-    f32 pathPos;            // the length along climbable the player climbs at (ControlPlayerClimbing moves it, StepPlayerClimbing and PinPlayerToClimbable place him there)
-    f32 pathSpeed;          // the speed along it (CapturePlayerPose scales the path's direction by it)
-    f32 pathSpeedEased;     // the climb's speed eased (g_pathSpeedEaseRate), signed by the way he faces; past g_pathTurnThreshold against it he turns round (ControlPlayerClimbing)
-    s32 pathStickSide;      // a PathStickSide: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
-    f32 boundsRadius;       // the radius the bounds are expanded by around each point
-    f32 caneModeEndTime;    // the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
-    TriggeredEffect* memberGroup; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) LoadPlayer finds or builds here (FindOrGroupTriggeredEffects), or 0; no code reads it back
-    f32 spinTargetRate;     // the angular rate the spin approaches
-    f32 spinRate;           // the angular rate
-    f32 spinAngle;          // the spin angle
-    Collider* containingCollider; // the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
-    ShadowCaster* shadowCaster;
-    FootstepCues footstepCues[PLAYER_FOOTSTEP_CUE_COUNT]; // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
-    ChainLink* tailChain;   // link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
-    ChainLink* secondChain; // link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
+    Vec4 linkForce;         // his pull on what the hook hangs from
+    Vec4 linkTorque;
+    Vec4 linkPoseOffset;    // how far his hand was from the hook as he caught it, eased to zero
+    Mat3 linkArmRotation;   // the same for the hand's rotation
+    Mat3 linkCaneRotation;  // and for the cane's
+    BlendItemSlot linkBlendItems[PLAYER_LINK_BLEND_ITEM_COUNT]; // links 0x157 to 0x159: pushing toward,
+                            //  pushing away and hanging
+    BlendAnimation* linkBlend;
+    f32 linkTowardRamp;     // how far he pushes toward rather than away, 0 to 1
+    f32 linkMoveRamp;       // how far he pushes at all, 0 to 1
+    BaseObject* bodyMeshes[3]; // links 0x5B, 0x62 and 0x63: his body, one no level has, and his burned body, which
+                            //  the burn's clip shows in its place
+    s32 contextMode;        // a PlayerContextMode
+    TargetCurve* targetCurve; // what he sneaks along: a curve,
+    f32 targetCurvePos;     // how far along it he is
+    TargetPoint* targetPoint; // or round a point
+    f32 targetPointPlace;   // where on it
+    Barrel* heldObject;     // the barrel he hides in
+    LeapTargetPoint* leapTarget; // the target of PLAYER_SUBSTATE_LEAP_TO_TARGET
+    SpirePoint* spire;      // the spire he leaps to or stands on
+    Rail* rail;             // the rail he leaps to or stands on
+    f32 railTime;           // where on it, as the curve's time
+    f32 railDistance;       // and as a length
+    s32 railReversed;       // he faces against its direction
+    Vault* vault;           // the vault he cracks
+    PlacedObject* cane;     // link 0x16F, in his right hand
+    PlacedObject* caneTip;  // link 0x170: what reaches a hook and picks an attack's side
+    PlacedObject* climbCane; // link 0x173: the cane upright on his back while he climbs
+    s32 hurtExitMark;       // unused, set to -1 on leaving PLAYER_STATE_HURT
+    Vec4 climbHandPoint;    // where his hands hold a climbable, in his frame
+    Vec4 climbFootPoint;    // and his feet
+    Vec4 pathPoseOffset;    // how far he was from the climbable as he grabbed it, eased to zero
+    f32 pathPos;            // how far along the climbable he is
+    f32 pathSpeed;          // how fast he climbs along it
+    f32 pathSpeedEased;     // eased, and signed by the way he faces: he turns round once it is far enough
+                            //  against him
+    s32 pathStickSide;      // a PathStickSide
+    f32 boundsRadius;       // the cane's reach around each of boundsPoints
+    f32 caneModeEndTime;    // when the cane's reach or strike ends (a pulled pickup arrives by then)
+    TriggeredEffect* memberGroup; // his group of members (FindOrGroupTriggeredEffects); unused
+    f32 spinTargetRate;     // the cane's spin, in radians a second: the rate asked for, 0 to stop
+    f32 spinRate;           // the rate now
+    f32 spinAngle;
+    LiquidVolume* liquidVolume; // the liquid volume he is in, or none
+    ShadowCaster* shadowCaster; // link 0x172: renders him to a texture with his range record
+    FootstepCues footstepCues[FOOTSTEP_GAIT_COUNT]; // by FootstepGait
+    ChainLink* tailChain;   // link 0x51: his ringed tail
+    ChainLink* maskTailChain; // link 0x5A: the loose end of his mask
     s32 canDoubleJump;      // set by a jump, cleared by the double jump and the air moves
-    f32 airEntryMark;       // set to F32_MAX on entering PLAYER_STATE_AIR (SetPlayerState); never read
-    Collider* ledgeCollider; // the collider whose ledge the player holds
-    Vec4 ledgeLocalPoint;   // filled by TransformPointBetweenFrames (PrunePlayerContacts)
-    Vec4 ledgeOffset;       // the offset ComputeLedgeOffsetForContact gives
-    Vec4 ledgeSlack;        // the difference that is eased back to zero
-    Vec4 ledgeHandOffset;   // the offset subtracted after rotating by the pose matrix
-    s32 ledgeKind;          // handed to ComputeLedgeOffsetForContact with ledgeFeature (UpdatePlayer)
-    MeshFeature ledgeFeature; // the mesh feature of the ledge contact on the ledge's side (BodyContact::featureEnd0 or featureEnd1, UpdatePlayerInAir): a vertex, an edge or a face by ledgeKind
-    PlacedObject* rigObject; // the object of link id 0x60 (g_playerObjectLinks); SetPlayerPartLayers calls its chooseActivePoseSources
-    PoseSource* rigSumPoseSource; // a child-sum pose source on rigObject (StartPlayer); the pointer is never read
-    StoredPoseSource* rigAttachment; // the matrix attachment on rigObject (StartPlayer); SetPlayerPartLayers sets its positionMode and the arms' and feet's
-    StoredPoseSource* armAttachmentA; // the matrix attachment on armPartA (StartPlayer); its offset follows the push while no cane mode is on
-    StoredPoseSource* armAttachmentB; // the same on armPartB
-    StoredPoseSource* footAttachmentA; // footA's matrix attachment (AddOffsetPoseSource kind 7), on while PLAYER_PART_LAYER_FEET is set (SetPlayerPartLayers); also given to MeasurePlayerFootProbe and ProbePlayerFootGround with footProbeA
-    StoredPoseSource* footAttachmentB; // the same for footB, with footProbeB
-    StoredPoseSource* selfPoseSource; // the player's own pose source
-    StoredPoseSource* rigPoseSource; // the pose source on rigObject
-    StoredPoseSource* snapshotPoseFirst; // a snapshot pose source on armPartB
-    StoredPoseSource* snapshotPoseSecond; // a snapshot pose source on cane
-    Vec4 poseOffset;        // an offset of the pose eased to zero (CapturePlayerPose)
-    BlendItemSlot attackBlendA[2]; // the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
-    Animation* attackAnimA; // the animation of PLAYER_CANE_MODE_ATTACK_A
-    BlendItemSlot attackBlendB[2]; // PLAYER_CANE_MODE_ATTACK_B's
-    Animation* attackAnimB; // the animation of PLAYER_CANE_MODE_ATTACK_B
-    BlendItemSlot attackBlendAStanding[2]; // PLAYER_CANE_MODE_ATTACK_A_STANDING's
-    s32 attackAnimAStanding; // the animation of PLAYER_CANE_MODE_ATTACK_A_STANDING
-    BlendItemSlot attackBlendBStanding[2]; // PLAYER_CANE_MODE_ATTACK_B_STANDING's
-    s32 attackAnimBStanding; // the animation of PLAYER_CANE_MODE_ATTACK_B_STANDING
-    Animation* recoilAnimA; // the animation of PLAYER_CANE_MODE_RECOIL_A (SetPlayerCaneMode)
-    Animation* recoilAnimB; // that of PLAYER_CANE_MODE_RECOIL_B
-    Animation* diveAnim;    // link 0x105; SetPlayerState plays it in PLAYER_SUBSTATE_DIVE
-    Animation* unusedDiveAnim; // link 0x106; SetPlayerState plays it in PLAYER_SUBSTATE_UNUSED_DIVE, which nothing enters
-    Animation* jumpAttackAnim; // link 0x107; SetPlayerState plays it in PLAYER_SUBSTATE_JUMP_ATTACK
-    Animation* unreadAnim;  // link 0x108; nothing reads it
-    Animation* markerAnim;  // the animation whose markers state 8 reads (StepPlayerInAir) and whose marker 0x1BB UpdatePlayerInAir reads
-    Animation* binocucomRaiseAnim; // link 0x109; SetPlayerState plays it on BINOCUCOM_RAISE, and its end queues BINOCUCOM_LOOK (HandlePlayerNotification); when it is null, ControlPlayer moves on after 0.5 s
-    Animation* binocucomLowerAnim; // link 0x10A; the same for BINOCUCOM_LOWER, whose end queues standing (after 0.25 s when it is null)
-    Animation* rollAnim;    // link 0x11A; SetPlayerState plays it in ROLL, ROLL_AIRBORNE and ROLL_END
-    Collider* attackVolumes[ATTACK_VOLUME_COUNT]; // by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
-    s32 foundNodeCount;     // the number of foundNodes entries (ApplyPlayerAttackHits adds up to PLAYER_FOUND_NODE_CAPACITY); cleared by the cane attacks (SetPlayerCaneMode)
-    PlacedObject* foundNodes[PLAYER_FOUND_NODE_CAPACITY]; // the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
-    BodyContact* queryContacts; // contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
-    CameraZone* forcedCameraZone; // the camera zone the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerSneakPhase compares it with ownCameraZone
-    CameraZone* ownCameraZone; // the record ResetPlayerCameraZone fills
-    CameraZone* keyCollectedCameraZone; // link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedCameraZone and forces it to state 1
-    f32 poseStampTime;      // the last time the pose was stamped (CapturePlayerPose)
+    f32 airEntryMark;       // unused, set to F32_MAX on entering PLAYER_STATE_AIR
+    Collider* ledgeCollider; // the collider whose ledge he holds
+    Vec4 ledgeLocalPoint;   // the point he holds, in its frame
+    Vec4 ledgeOffset;       // from the ledge out to him (ComputeLedgeOffsetForContact)
+    Vec4 ledgeSlack;        // his distance from the hang point on grabbing, eased to zero
+    Vec4 ledgeHandOffset;   // from him to his hands as he hangs
+    s32 ledgeKind;          // the BodyContact kind of the ledge contact, which says what ledgeFeature holds
+    MeshFeature ledgeFeature; // the ledge's vertex, edge or face
+    PlacedObject* bodyRoot; // link 0x60: the bone above his spine, hips and tail
+    PoseSource* bodySumPoseSource; // sums bodyOffset and bodyPoseSource with its clip's pose
+    StoredPoseSource* bodyOffset; // sways bodyRoot with what he rides (PosePlayerBody)
+    StoredPoseSource* leftHandOffset; // the hands sway too while the cane is at rest
+    StoredPoseSource* rightHandOffset;
+    StoredPoseSource* leftFootOffset; // sets the foot on the ground under it (ProbePlayerFootGround)
+    StoredPoseSource* rightFootOffset;
+    StoredPoseSource* selfPoseSource; // carries him through a leap to its target
+    StoredPoseSource* bodyPoseSource; // bodyRoot's pose for a cane attack on a rail
+    StoredPoseSource* hookHandPose; // holds his right hand on the hook
+    StoredPoseSource* hookCanePose; // holds the cane on the hook
+    Vec4 poseOffset;        // from him to the camera's focus after a clip that held it, eased to zero
+    BlendItemSlot forehandClips[CANE_SWING_CLIP_COUNT]; // links 0xF3 and 0xF7
+    BlendAnimation* forehandBlend;
+    BlendItemSlot backhandClips[CANE_SWING_CLIP_COUNT]; // links 0xF5 and 0xF9
+    BlendAnimation* backhandBlend;
+    BlendItemSlot standingForehandClips[CANE_SWING_CLIP_COUNT]; // links 0xFB and 0xFF
+    BlendAnimation* standingForehandBlend;
+    BlendItemSlot standingBackhandClips[CANE_SWING_CLIP_COUNT]; // links 0xFD and 0x101
+    BlendAnimation* standingBackhandBlend;
+    Animation* forehandRecoilAnim; // link 0x103
+    Animation* backhandRecoilAnim; // link 0x104
+    Animation* diveAnim;    // link 0x105
+    Animation* unusedDiveAnim; // link 0x106: PLAYER_SUBSTATE_UNUSED_DIVE's
+    Animation* jumpAttackAnim; // link 0x107
+    Animation* unusedAttackAnim; // link 0x108; unused
+    Animation* diveCollectionAnim; // link 0x1B8; its markers time the air move (DIVE_MARKER_REST,
+                            //  DIVE_MARKER_LIFT)
+    Animation* binocucomRaiseAnim; // link 0x109; without one the raise takes 0.5 s
+    Animation* binocucomLowerAnim; // link 0x10A; without one the lowering takes 0.25 s
+    Animation* rollAnim;    // link 0x11A
+    Collider* attackVolumes[ATTACK_VOLUME_COUNT]; // by AttackVolume: what each attack reaches
+    s32 attackedObjectCount;
+    PlacedObject* attackedObjects[PLAYER_ATTACKED_OBJECT_CAPACITY]; // what this attack has already hit, not hit
+                            //  again
+    BodyContact* attackVolumeContacts; // this frame's contacts of the attack volume (ApplyPlayerAttackHits)
+    CameraZone* forcedCameraZone; // the zone he forces on while sneaking or collecting a key
+    CameraZone* ownCameraZone; // one of his own, for a sneak whose target names no zone (ResetPlayerCameraZone)
+    CameraZone* keyCollectedCameraZone; // link 0x169: the zone of the key scene
+    f32 lastBusyTime;       // the last time he was not standing idle (CapturePlayerPose)
     s32 sneakPhase;         // a SneakPhase
-    f32 sneakPhaseTime;     // the time the phase was set (SetPlayerSneakPhase); never read
-    s32 cameraSpringMode;   // 0, 1 or 2: the camera's spring set
-    Vec4 cameraLookPoint;   // the point the follow camera looks at in spring mode 2: ahead of the player along the sneak by sneakPeakWeight (UpdatePlayerInAir sets it)
-    f32 sneakPeakWeight;    // the largest weight of the sneak's first or second slot in sneak phase 1 or 2 (UpdatePlayerContextAnimation); cleared by SetPlayerSneakPhase
-    SoundLevelEntry* soundLevelEntry; // the pushed sound level
-    s32 ringCount;          // the number of ring anchors (ResolvePlayerRingAnchors: 7)
-    RingAnchor* ringAnchors; // the parts the shock and burn rings go around (g_playerRingAnchors)
-    void (*pendingCallback)(Player* self); // set by SetPlayerCallback, taken and called once by RunPlayerCallback
-    HitRequest lastHit;     // the last hit taken (ApplyHitToPlayer); its callback is called once
-    s32 pulseActive;        // a Lucky Charm took a counted hit (ApplyHitToPlayer): Sly is immune to every hit but water and pits (IsPlayerImmuneToHit), which then cost nothing once RecoverPlayerFromHit has cleared hitCounted, and his outline pulses red (QueuePlayerEffectRingDraw); cleared pulseFadeDuration after he leaves PLAYER_STATE_HURT (UpdatePlayer)
-    f32 pulseStartTime;     // the clock at that hit, the phase of the red pulse
-    f32 pulseFadeStart;     // F32_MAX while hurt, the clock when PLAYER_STATE_HURT ended: the protection and the red fade from there (SetPlayerState)
-    f32 pulseFadeDuration;  // 2 s (InitPlayer): how long the protection lasts after the hurt state; Mz. Ruby's fight sets its own
-    KeyLock* keyLock;       // the key lock whose key scene the player plays (state 9, RunPlayerQueuedActivations)
-    HitStamp hitStamps[PLAYER_HIT_STAMP_COUNT];  // the objects UpdatePlayerWaterContact hit and when
+    f32 sneakPhaseTime;     // unused, when the phase was set
+    s32 cameraSpringMode;   // a CameraSpringMode
+    Vec4 cameraLookPoint;   // what the camera looks at in CAMERA_SPRING_POSITION_ONLY (FillPlayerSneakPose)
+    f32 sneakPeakWeight;    // the most that sneakClips' clip of this SneakPhase's side has weighed in it
+    SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel or the vault
+    s32 ringCount;
+    RingAnchor* ringAnchors; // the parts the shock and burn rings go around (ResolvePlayerRingAnchors)
+    void (*hurtCallback)(Player* self); // what follows the hurt sub-state, called once (RunPlayerHurtCallback)
+    HitRequest lastHit;     // the last hit taken; its callback is called once
+    s32 pulseActive;        // a Lucky Charm took a hit: he is immune to all but water and pits, which cost
+                            //  nothing, and his outline pulses red
+    f32 pulseStartTime;     // when it took the hit
+    f32 pulseFadeStart;     // when PLAYER_STATE_HURT ended, F32_MAX until then
+    f32 pulseFadeDuration;  // how long the protection lasts after that; Mz. Ruby's fight sets its own
+    KeyLock* keyLock;       // the lock of the key scene being played
+    SplashEmitter splashEmitters[PLAYER_SPLASH_EMITTER_COUNT]; // links 0x17D to 0x184
 
     s32 padSelectMode;      // a PathMoveMode (SetPlayerPadSelectMode)
-    TriggeredEffect* landingListener; // link 0x185; sent an empty message when the player lands from the air on the ground or in a sneak (SetPlayerState)
-    TriggeredEffect* perchLandingListener; // link 0x186; the same for a landing on a rail or a spire
-    f32 outerFadeScale;     // 1.0 at set-up (InitPlayer)
-    f32 innerFadeScale;     // 1.0 at set-up
-    BaseObject* invisibilityObject; // link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner under Sly in every level that places him
-    s32 hitCounted;         // set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishControllableHit) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
-    f32 buttonPressTime;    // the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
-    s32 pressArmed;         // set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
-    MeshMotion* savedHook;  // the hook put aside on entering state 13, given back on leaving it (SetPlayerState)
-    PlayerCommandQueue* commandQueue; // the entry queue that drives it (BindPlayerCommandQueue, UnbindPlayerCommandQueue)
-    s32 slowMotionOn;       // set while the Slow power-up holds the game at g_slowTimeScale (UpdatePowerUps); without Perpetual Slow Motion cleared on landing (SetPlayerState) and on a jump in the air with Triangle up (ControlPlayer)
-    f32 speedUpAmount;      // the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
-    Animation* decoyAnim;   // link 0x153; SetPlayerState plays it in state DECOY; it sets the decoy out [inference: its script]
-    Decoy* decoy;           // link 0x151, needed by POWER_UP_DECOY; entering state DECOY puts it under Sly, out of the world, for decoyAnim to set out [inference]; agents chase it (SetAgentDecoyTarget); the player hands it contacts (PrunePlayerContacts)
-    Animation* stunAnim;    // link 0x154; SetPlayerState plays it in state STUN; in the levels a clip event of it starts the Stun's flash bang, the screen flash under Sly
-    f32 stunTime;           // when the stun was last turned on or off (SetStunActive); UpdatePowerUps ends the stun 3 seconds after it
-    s32 stunActive;         // set while the stun is on (SetStunActive): guards keep their state and facing
-    Animation* mineDropAnim; // link 0x155; SetPlayerState plays it in MINE_DROP
-    Animation* mineDetonateAnim; // link 0x156; SetPlayerState plays it in MINE_DETONATE
-    s32 safePlaceCount;    // how many safePlaces entries are used (up to PLAYER_SAFE_PLACE_CAPACITY)
-    SafePlace safePlaces[PLAYER_SAFE_PLACE_CAPACITY]; // the places it has stood (RecordPlayerSafePlace)
-    union {
-        Vec4 contactQuads[2]; // the two quads TossPlayerAtTarget copies from what ComputeTargetArc takes
-        struct {
-            BaseObject* touchedObject; // the object it touches (UpdatePlayerHurt, ContinueAfterPlayerKnockback)
-            u8 reserved12[28];
-        };
-    };
+    TriggeredEffect* landingListener; // link 0x185: the dust of a landing on the ground
+    TriggeredEffect* perchLandingListener; // link 0x186: of a landing on a rail or a spire
+    f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (BlendPlayerPose)
+    f32 innerFadeScale;
+    BaseObject* invisibilityObject; // link 0x18B: the effect of the Invisibility move, in the world while it
+                            //  lasts
+    s32 hitCounted;         // the hit costs a charm or a life
+    f32 recoverPressTime;   // when Cross was last pressed while hurt with a Lucky Charm (ControlPlayer)
+    s32 pressArmed;         // the hurt clip is where such a press ends it early (ANIMATION_MARKER_PRESS_ARM)
+    MeshMotion* savedMeshMotion; // the collider's mesh motion, put aside while he rolls
+    PlayerCommandQueue* commandQueue; // the entry queue that drives him, if any
+    s32 slowMotionOn;       // the Slow power-up holds the game at g_slowTimeScale
+    f32 speedUpAmount;      // the Fast power-up's speed-up: 1 while Triangle is held, eased back to 0
+    Animation* decoyAnim;   // link 0x153; its events set the decoy out
+    Decoy* decoy;           // link 0x151: the Decoy power-up's cutout
+    Animation* stunAnim;    // link 0x154; its events start the Stun's screen flash
+    f32 stunTime;           // when the stun was last turned on or off (SetStunActive)
+    s32 stunActive;         // guards keep their state and facing
+    Animation* mineDropAnim; // link 0x155
+    Animation* mineDetonateAnim; // link 0x156
+    s32 safePlaceCount;
+    SafePlace safePlaces[PLAYER_SAFE_PLACE_CAPACITY]; // the places he has stood (RecordPlayerSafePlace)
+    TargetHit tossTarget;   // where he is tossed to in PLAYER_SUBSTATE_TOSSED_TO_SAFETY (TossPlayerAtTarget)
     u8 reserved13[32];
-    Vec4 savedVelocity;     // the velocity put aside by a request
-    Vec4 savedSpin;         // the spin put aside by a request
-    StepSequence* pendingCaption; // the conversation ShowSequenceToPlayer was handed, shown once the Binocucom is up (PLAYER_SUBSTATE_BINOCUCOM_LOOK)
-    s32 binocucomBlocked;   // a bool script property: the Binocucom is lowered and cannot be raised, and L1 replays only a framed caption (ControlPlayer)
-    s32 probeContactsDisabled; // set, the player adds no probe contacts
-    BaseObject* penalizedTarget; // the spot Sly last left for the air (a hook, climbable, target curve or point, spire or rail; SetPlayerState), cleared when he leaves the air: AddRepeatTargetPenalty adds g_repeatTargetPenalty to it
-    KeyLock* keyLockActivation; // a locked key lock Sly is to try (QueuePlayerWalkerActivation), taken by RunPlayerQueuedActivations
-    Pickup* firstActivation; // QueuePlayerFirstActivation
-    Pickup* secondActivation; // QueuePlayerSecondActivation
+    Vec4 savedVelocity;     // his motion before a shock or a burn held him still
+    Vec4 savedSpin;
+    StepSequence* pendingCaption; // the conversation to show once the Binocucom is up
+    s32 binocucomBlocked;   // a script property: the Binocucom cannot be raised; L1 replays only a framed
+                            //  caption
+    s32 probeContactsDisabled; // a script property: he makes no probe contacts
+    BaseObject* penalizedTarget; // what he last left for the air, a poorer target until he lands
+                            //  (AddRepeatTargetPenalty)
+    // What he is to do once he stands on the ground with the controls (RunPlayerPendingInteractions).
+    KeyLock* pendingKeyLock; // a lock to try
+    Pickup* pendingTreasureKey; // a treasure key to collect
+    Pickup* pendingPickup;  // another pickup to collect
 };
 
 // A character the AI drives: a state machine (AgentState) with a clip per state, a path to its goal,
@@ -979,10 +1001,10 @@ struct RaleighBoss : ConeGuard {
 #define MUGGSHOT_PHASE_COUNT 3  // the fights before he is beaten
 struct MuggshotBoss : Agent {
     s32 disabled;           // a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
-    PlayerBlendItem blendItems[SIX_BLEND_ITEMS]; // the six entries of his chase clip's blend (CreateSixEntryBlend)
+    GaitClip blendItems[GAIT_CLIP_COUNT]; // the six entries of his chase clip's blend (CreateGaitBlend)
     BlendAnimation* blendView;
-    s32 footAInFirstRange;  // footA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
-    s32 footBInFirstRange;  // the same for footB
+    s32 footAInFirstRange;  // leftFoot's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
+    s32 footBInFirstRange;  // the same for rightFoot
     StateGraph* walkerGraph;
     StateWalker* walker;    // his stage walker (MUGGSHOT_STAGE_* keys); a script property
     BaseObject* returnObject; // a frame (TransformObject) the level's script sets: AGENT_STATE_RETURN heads for it
@@ -1004,8 +1026,8 @@ struct MuggshotBoss : Agent {
 // hit goes the agent's way (hurt, or defeated at no hits left).
 struct PandaKingBoss : Agent {
     s32 hitCount;           // one more for each hit he takes with hit animations set; no C reads it, but it is script property 0x18E (read and set), so the level script can
-    Animation* hitAnimation; // the hit animations the script gives (SetPandaKingBossHitAnimations): the default, and a cane hit's in an A swing (PLAYER_CANE_MODE_ATTACK_A, _A_STANDING) or with no player
-    Animation* altHitAnimation; // a cane hit's in any other cane mode (the B swings)
+    Animation* hitAnimation; // the hit animations the script gives (SetPandaKingBossHitAnimations): the default, and a forehand cane hit's
+    Animation* altHitAnimation; // a backhand's
     Animation* thirdHitAnimation; // the jump attack's
     AnimationPlayer* hitPlayer; // the animation player of the hit it plays, stopped and cleared once its speed is 0 (UpdatePandaKingBoss)
     s32 seesTarget;         // set by the level's script (property 0x48E); his sight test (CanPandaKingBossSeeTarget) gives it
@@ -1416,9 +1438,9 @@ struct TurretVan : Vehicle {
     s32 pulseActive;        // the red flash; no hit lands while it lasts
     f32 pulseStartTime;     // the clock at the hit
     f32 pulseFadeStart;     // the clock when TURRET_VAN_MODE_HIT ended
-    f32 buttonPressTime;    // the clock when Cross was last pressed in TURRET_VAN_MODE_HIT
+    f32 recoverPressTime;    // the clock when Cross was last pressed in TURRET_VAN_MODE_HIT
     s32 pressArmed;         // Cross ends the hit now (set between the clip's PRESS markers)
-    BodyContact* contactChainHead; // the contacts with parts that hurt
+    BodyContact* hittingPartContacts; // the contacts with parts that hurt
     PlacedObject* pathFrameObject; // carried along the path with the van, level with it
 };
 
@@ -1465,7 +1487,7 @@ struct Jetpack : Controllable {
     s32 pulseActive;        // the hurt flash: set by a hit with a Lucky Charm (ApplyHitToJetpack), cleared 2 s after the hit clip ends (UpdateJetpack); immune to hits while set
     f32 pulseStartTime;     // the clock at the hit, the phase of the flash's pulse (ApplyJetpackHurtTint)
     f32 pulseFadeStart;     // the clock when the hit clip ended, from which the flash fades; FLT_MAX while it runs (SetJetpackMode)
-    f32 buttonPressTime;    // the clock when Cross was last pressed in JETPACK_MODE_CHARM_HIT (ControlJetpack)
+    f32 recoverPressTime;    // the clock when Cross was last pressed in JETPACK_MODE_CHARM_HIT (ControlJetpack)
     s32 pressArmed;         // set between the mode clip's events 0x15E and 0x15F (HandleJetpackNotification): a Cross press within g_jetpackRecoverPressWindow then ends the charm hit
     PlacedObject* playerFrameObject; // the object whose frame Sly takes when the fall releases him, then taken out of the world (UpdateJetpack)
     PlacedObject* follower; // an object that follows followTarget in position and rotation, and the jetpack itself in mode 4 (SetFollowObjects in StartJetpack, SetJetpackMode)

@@ -28,8 +28,8 @@ float g_explosiveHatAgeCurve[] = {0.0f, 4.0f, 0.0f, 0.0f};
 
 // Drops the player's explosive hat (the Mine power-up): the script built-in
 // DropScriptPlayerExplosiveHat calls it [inference: from the mine-drop clip's script,
-// Player::mineDropAnim]. The hat takes the place of the first attached of wornHats (the hats Sly
-// wears [inference]), else of hatDropMount, moves to the world root, starts running
+// Player::mineDropAnim]. The hat takes the place of the first attached of hatParts (the hats Sly
+// wears [inference]), else of headBone, moves to the world root, starts running
 // (StepExplosiveHat spins it and pushes it forward until it touches something), and the worn one
 // is taken out of the world.
 void DropPlayerExplosiveHat(Player* self)
@@ -38,22 +38,22 @@ void DropPlayerExplosiveHat(Player* self)
     if (hat) {
         BaseObject* target = NULL;
         u32 i = 0;
-        while (i < PLAYER_WORN_HAT_COUNT) {
-            target = self->wornHats[i];
+        while (i < PLAYER_HAT_COUNT) {
+            target = self->hatParts[i];
             if (target && IsObjectAttached(target)) {
                 break;
             }
             i++;
         }
-        if (i >= PLAYER_WORN_HAT_COUNT) {
-            target = self->hatDropMount;
+        if (i >= PLAYER_HAT_COUNT) {
+            target = self->headBone;
         }
         hat->desc->addToParent(hat);
         hat->descriptor()->reparent(hat, NULL);
         hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
         hat->startTime = g_gameClock.time;
         hat->running = 1;
-        if (target != self->hatDropMount) {
+        if (target != self->headBone) {
             target->desc->removeFromParent(target);
         }
     }

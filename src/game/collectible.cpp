@@ -343,7 +343,7 @@ void AddKeyLockPadlockId(KeyLock* self, s32 id)
 void TryKeyLock(KeyLock* self)
 {
     if (g_player) {
-        QueuePlayerWalkerActivation(g_player, self);
+        QueuePlayerKeyLock(g_player, self);
     }
 }
 

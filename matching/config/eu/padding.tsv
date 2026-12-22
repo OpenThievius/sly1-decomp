@@ -111,7 +111,7 @@ address	size	align	before
 0027E54C	4	16	src/game/player_target.cpp .data
 0027E64C	4	8	src/game/player_climb.cpp .data
 0027E6EC	4	8	src/game/player_blend.cpp .data
-0027E88C	4	8	src/game/player_contact.cpp .data
+0027E88C	4	16	src/game/player_contact.cpp .data
 0027EC4C	4	16	src/game/path_follower_helpers.cpp .data
 0027ED4C	4	16	src/game/world.cpp .data
 0027EED8	8	16	src/game/hover_blaster.cpp .data

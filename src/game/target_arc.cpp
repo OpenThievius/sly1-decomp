@@ -156,8 +156,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
     self->selfPoseSource->pos = endPos;
     self->selfPoseSource->velocity = endVelocity;
     self->descriptor()->setVelocity(self, &launchVelocity);
-    self->contactQuads[0] = target->objectQuad;
-    self->contactQuads[1] = target->point;
+    self->tossTarget = *target;
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_TOSSED_TO_SAFETY);
 }
 
@@ -426,7 +425,7 @@ void RecordPlayerSafePlace(Player* self)
         return;
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_RUN:
-    case PLAYER_STATE_WALK_EIGHT_WAY:
+    case PLAYER_STATE_STRAFE:
     case PLAYER_STATE_KEY_SCENE:
     case PLAYER_STATE_DIVE:
     case PLAYER_STATE_BINOCUCOM:

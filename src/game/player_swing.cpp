@@ -573,7 +573,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Mat3 tilt;
     Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
     HookSpot* source = self->swingHook;
-    PlacedObject* held = self->armPartB->linkRecord->upperSegment;
+    PlacedObject* held = self->rightHand->linkRecord->upperSegment;
     TransformPointBetweenFrames(source->parent, self, &source->pos, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));
@@ -588,7 +588,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     u128 turned = Vu0::Rotate(*caneRot, Vu0::Q(self->caneTip->pos));
     u128 caneTipInArm = Vu0::Add(Vu0::Q(self->cane->pos), turned);
     u128 tipFromArm = Vu0::Rotate(*armRot, caneTipInArm);
-    PlacedObject* arm = self->armPartB;
+    PlacedObject* arm = self->rightHand;
     u128 tipPos = Vu0::Add(Vu0::Q(arm->pos), tipFromArm);
     Vu0::Q(lastPoint) = tipPos;
     Vu0::Q(*armPos) = Vu0::Add(Vu0::Q(arm->pos), Vu0::Sub(Vu0::Q(hookPoint), tipPos));
@@ -622,11 +622,11 @@ void UpdateHookArmPose(Player* self)
     Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_linkPoseOffsetRamp, NULL);
     ApproachRotationWithRamp(&self->linkArmRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
     ApproachRotationWithRamp(&self->linkCaneRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
-    Vu0::Q(self->snapshotPoseFirst->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
-    MulRotationInto(self->snapshotPoseFirst, self->linkArmRotation, armRot);
-    MulRotationInto(self->snapshotPoseSecond, self->linkCaneRotation, caneRot);
-    ApplyPoseSource(self->snapshotPoseFirst, 1);
-    ApplyPoseSource(self->snapshotPoseSecond, 1);
+    Vu0::Q(self->hookHandPose->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
+    MulRotationInto(self->hookHandPose, self->linkArmRotation, armRot);
+    MulRotationInto(self->hookCanePose, self->linkCaneRotation, caneRot);
+    ApplyPoseSource(self->hookHandPose, 1);
+    ApplyPoseSource(self->hookCanePose, 1);
 }
 
 // Gives the player's rotation (and spin) at time: while swinging (PLAYER_STATE_SWING) as a plain

@@ -10,24 +10,26 @@ struct Camera;
 struct Collider;
 struct LiquidVolume;
 struct Player;
+struct ScaledTransform;
 struct Vec4;
 
-void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused);
+void QueuePlayerEffectRingDraw(Player* self, Camera* camera, ScaledTransform* transform);
 s32 GetPlayerHitPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);
-s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);
-void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt);
+s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface);
+void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt);
 
 #include <ramp_profile.h>
+#include <shapes.h>
 
-extern float g_charmPulseFadeCurve[];
-extern float g_charmPulseWaveCurve[];
-extern float g_hitRecoverHopSpeed;
-extern float g_waterProbeTop;
-extern float g_waterProbeBottom;
-extern float g_waterFeetLift;
-extern float g_swimDrag[];
+extern PaddedQuadratic g_charmPulseFadeCurve;
+extern PaddedQuadratic g_charmPulseWaveCurve;
+extern f32 g_hitRecoverHopSpeed;
+extern f32 g_waterProbeTop;
+extern f32 g_waterProbeBottom;
+extern f32 g_waterChestHeight;
+extern f32 g_swimDrag;
 extern RampProfile g_swimSurfaceRamp;
 
 #endif

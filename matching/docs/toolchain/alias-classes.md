@@ -877,7 +877,7 @@ other way.
   (u128, no flag) the earlier rows' two stores swap (7 lines). UpdateMountedCameraController
   (func_0014A8F8) matches with the same helper, so MulRotationIndexedSetRows is gone: one
   form for the three products.
-- **func_001721B0's 0.0 in $f12 was a missing argument.** OrientPlayerSpinPart (func_00172078)
+- **func_001721B0's 0.0 in $f12 was a missing argument.** BuildPlayerSpinRotation (func_00172078)
   reads a float t in $f12 (its angle is `f2434 - dt * f2430 * t`), and player.cpp already
   declared it so; the call passes 0.0f, which CSE shares with the two compares' 0.0 and which
   takes $f12 by the argument copy's preference. The near miss declared two parameters.

@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// A target key bound to an object: the fourth parameter of CreateAnimationPlayer
-// (placed_object.cpp): PlayStartAnimation builds one at the start of its frame
-// (StartBindingFrame), and one sits at Agent::binding.
+// Says which object an animation's tracks for an id move, for an object that is not part of the one
+// being animated (CreateAnimationPlayer).
 #ifndef TARGET_BINDING_H
 #define TARGET_BINDING_H
 
 #include "common.h"
 
 struct TargetBinding {
-    s32 key;
-    PlacedObject* object;   // the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in PlayStartAnimation)
+    s32 key; // the id
+    PlacedObject* object;
 };
 
 #endif

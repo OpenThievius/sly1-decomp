@@ -119,7 +119,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
         // The reaction: by the cane's attack mode, the jump attack's, or the default
         Animation* hitAnimation;
         if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
+            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING)
                 hitAnimation = self->hitAnimation;
             else
                 hitAnimation = self->altHitAnimation;

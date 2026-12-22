@@ -239,7 +239,7 @@ It is cut by role, and every cut inside it is a choice:
 - **src/game/player_blend.cpp, src/game/player_hurt.cpp.** player_blend.cpp starts at the edge
   after power_up.cpp; player_hurt.cpp ends at the edge before player_contact.cpp. The cut between
   them is by role (2026-12-13). Each side's data is read only by its own functions: the last of
-  the blends' readers is CreateEightEntryBlend (0x1D4148, jtbl_0024DBD0), the first of the hurt
+  the blends' readers is CreateStrafeBlend (0x1D4148, jtbl_0024DBD0), the first of the hurt
   file's ResolvePlayerRingAnchors (0x1D4848, g_playerRingAnchors at 0x274FC0) or, without it,
   StepPlayerHurt (0x1D48E8). The next .rodata is on 16 at 0x24DBF0 and both possible .data
   starts are on 16, so the cut could lie from 0x1D4348 to 0x1D48E8; built whole, the cuts at

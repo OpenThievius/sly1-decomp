@@ -2071,10 +2071,10 @@ void DeliverAgentAttackHits(Agent* self)
                 PlacedObject* aimedPart = aimed->parent;
                 if (aimedPart && aimedPart->root == self) {
                     switch (player->caneMode) {
-                    case PLAYER_CANE_MODE_ATTACK_A:
-                    case PLAYER_CANE_MODE_ATTACK_B:
-                    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
-                    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
+                    case PLAYER_CANE_MODE_FOREHAND:
+                    case PLAYER_CANE_MODE_BACKHAND:
+                    case PLAYER_CANE_MODE_FOREHAND_STANDING:
+                    case PLAYER_CANE_MODE_BACKHAND_STANDING:
                         if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
                             goto freeContacts;
                         }

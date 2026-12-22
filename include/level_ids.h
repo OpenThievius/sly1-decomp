@@ -15,6 +15,12 @@ enum LevelDataId {
     // Sly's animation of collecting a key, and an agent's.
     KEY_COLLECTED_CLIP = 0x0EF,
 
+    // The markers where each foot comes down and lifts in a gait's clips (GaitClip).
+    GAIT_MARKER_LEFT_FOOT_DOWN = 0x11E,
+    GAIT_MARKER_LEFT_FOOT_UP = 0x11F,
+    GAIT_MARKER_RIGHT_FOOT_DOWN = 0x120,
+    GAIT_MARKER_RIGHT_FOOT_UP = 0x121,
+
     // Where the fall begins in a jump's clip. A fall that follows no jump starts its clip there.
     JUMP_CLIP_MARKER_FALL = 0x134,
 

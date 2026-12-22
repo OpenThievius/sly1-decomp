@@ -101,7 +101,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     StartAgent(self);
     SetWorldHudOwner(self->world, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossStartLinks), g_muggshotBossStartLinks);
-    CreateSixEntryBlend(self, self->blendItems, &self->blendView);
+    CreateGaitBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
     for (s32 phase = 0; phase < MUGGSHOT_PHASE_COUNT; phase++)
@@ -122,7 +122,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
 {
     MuggshotBoss* agent = request->muggshot;
     static RingParams params = {
-        1, 5.0f, 0.5f,
+        RING_TEXTURE_FROM_TOP, 5.0f, 0.5f,
         {
             { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, RingColor(0x80FFFFFF) },
             { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, RingColor(0x80FFFFFF) },
@@ -413,10 +413,10 @@ static inline void PlayMuggshotFootfall()
 }
 
 // Muggshot's updateState: his per-frame state update after the agent's. Chasing (his six-entry
-// blend), he sets the blend's walk-to-run amount [inference, as SetPlayerBlendWeights' two clips]
+// blend), he sets the blend's walk-to-run amount [inference, as SetGaitBlendFromStick' two clips]
 // from the target's distance, mixed between the unassisted and the assisted pace curve by his
 // level factor and scaled down while his heading still turns, and takes a step (a footfall) each
-// time the blend entry of either foot (footA, footB) enters its cycle's first range.
+// time the blend entry of either foot (leftFoot, rightFoot) enters its cycle's first range.
 // Attacking, he faces where the target will be a moment ahead, the lead growing with distance up to
 // a limit set by his level factor.
 void UpdateMuggshotBossState(MuggshotBoss* self)
@@ -449,12 +449,12 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
         f32 turn = fabsf(WrapAngle(facing - self->heading));
         f32 turnScale = g_unitRange.Clamp(EvaluateQuadratic(g_muggshotBossTurnBlendCurve, turn));
-        SetPlayerBlendWeights(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
+        SetGaitBlendFromStick(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
         // A footfall each time either foot's blend entry enters its cycle's first range
-        PositionCurve* curve = FindAnimationTrackForObject(self->blendView, self->footA)->pos;
+        PositionCurve* curve = FindAnimationTrackForObject(self->blendView, self->leftFoot)->pos;
         BlendSequence* ranges = ((BlendedPositionCurve*)curve)->sequence;
         s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, NULL) == 0;
-        curve = FindAnimationTrackForObject(self->blendView, self->footB)->pos;
+        curve = FindAnimationTrackForObject(self->blendView, self->rightFoot)->pos;
         ranges = ((BlendedPositionCurve*)curve)->sequence;
         s32 footBInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, NULL) == 0;
         if (footAInRange && self->footAInFirstRange == 0) {

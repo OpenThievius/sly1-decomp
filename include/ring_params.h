@@ -50,8 +50,14 @@ struct RingRow {
 #define RING_ROW_COUNT 3
 #define RING_STRIP_COUNT 2
 
+// How a ring's textures run round it (RingParams::mode).
+enum RingTextureMode {
+    RING_TEXTURE_AROUND = 0,    // once round by the angle
+    RING_TEXTURE_FROM_TOP = 1,  // from the top down either side
+};
+
 struct RingParams {
-    s32 mode;               // 1: u runs with the angle's distance from pi / 2, otherwise with the angle
+    s32 mode;               // a RingTextureMode
     f32 uScale;
     f32 rate;               // how fast u scrolls, per second
     RingRow rows[RING_ROW_COUNT];

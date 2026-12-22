@@ -400,12 +400,12 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t)
     TransformPointBetweenFrames(node->parent, NULL, &localPoint, &worldPoint);
     TransformDirectionBetweenFrames(node->parent, NULL, &localDir, &worldDir);
     // The stick's push along the rail, kept to what the walk can stop in before either end.
-    ComputePolarOffset(&stick, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railItems[1].velocity))) * self->stickLevel, 0.0f);
+    ComputePolarOffset(&stick, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity))) * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stick), Vu0::Q(worldDir)));
     f32 distance = node->curve->vt->lengthAtTime(node->curve, t);
     // Slowing to the rail's end speed over g_railLandingRampTime as the walk nears an end.
-    edgeRamp.ramp.endSpeed = -self->railItems[0].velocity.x;
-    edgeRamp.ramp.maxSpeed = -self->railItems[1].velocity.x;
+    edgeRamp.ramp.endSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
+    edgeRamp.ramp.maxSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
     edgeRamp.ramp.rampTime = g_railLandingRampTime;
     ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp.ramp, &lo);
     ApproachValueWithRamp(distance, node->curve->vt->endLength(node->curve) - g_railEdgeInset, g_gameClock.dt, &edgeRamp.ramp, &hi);
@@ -1040,10 +1040,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
+            speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->sneakClips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)].velocity))) *
                     self->stateAnimPlayer->speed;
         } else {
-            speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
+            speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)].velocity))) *
                     self->stateAnimPlayer->speed;
         }
         place.z = self->pos.z;
@@ -1094,11 +1094,11 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             substate = PLAYER_SUBSTATE_CONTEXT_SNEAK;
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 if (Vu0::ToFloat(Vu0::Length(vel)) > SNEAK_FAST_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_FAST);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_CLOSING_IN);
                 } else if (self->headingVelocity.y > SNEAK_DRIFT_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_FORWARD);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_RIGHT);
                 } else if (self->headingVelocity.y < -SNEAK_DRIFT_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_BACKWARD);
+                    SetPlayerSneakPhase(self, SNEAK_PHASE_LEFT);
                 }
             }
         } else {
@@ -1126,7 +1126,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
             if (self->stickLevel > 0.0f) {
                 substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
-                SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, self->barrelItems, self->barrelBlend);
+                SetGaitBlendFromStick(self->stickHeading, self->stickLevel, self, self->barrelClips, self->barrelBlend);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1137,7 +1137,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
             if (self->stickLevel > 0.0f) {
                 substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
-                SetPlayerBlendWeights(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, self->sixWayItems, self->sixWayBlend);
+                SetGaitBlendFromStick(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, self->runClips, self->runBlend);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 substate = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1229,8 +1229,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             along = 0.0f;
         } else {
             // The ramp as a RampProfile (maxSpeed in x, endSpeed in y, rampTime in z).
-            guideProbe.y = -self->railItems[0].velocity.x;
-            guideProbe.x = -self->railItems[1].velocity.x;
+            guideProbe.y = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
+            guideProbe.x = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
             guideProbe.z = g_railEdgeRampTime;
             if (shape->wrap != 0) {
                 end = guideProbe.x;
@@ -1249,7 +1249,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         if (along > 0.0f) {
             substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
-            SetPlayerBlendWeights(angle, along, self, self->railItems, self->railBlend);
+            SetGaitBlendFromStick(angle, along, self, self->railClips, self->railBlend);
         } else {
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->heading = angle;
@@ -1322,27 +1322,27 @@ void UpdatePlayerContextAnimation(Player* self)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
-        BlendSlot* slots;
+        StrafeClip* slots;
         BlendAnimation* blend;
         FootstepCues* cues;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
-            slots = self->sneakSlots;
+            slots = self->sneakClips;
             blend = self->sneakBlend;
-            cues = &self->footstepCues[3];
+            cues = &self->footstepCues[FOOTSTEP_GAIT_SNEAK];
             break;
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-            slots = self->sneakReversedSlots;
+            slots = self->sneakReversedClips;
             blend = self->sneakReversedBlend;
-            cues = &self->footstepCues[4];
+            cues = &self->footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED];
             break;
         case PLAYER_CONTEXT_MODE_INVISIBLE:
-            slots = self->eightWaySlots;
-            blend = self->eightWayBlend;
-            cues = &self->footstepCues[1];
+            slots = self->strafeClips;
+            blend = self->strafeBlend;
+            cues = &self->footstepCues[FOOTSTEP_GAIT_STRAFE];
             break;
         }
-        UpdateEightEntryBlendWeights(self, slots, blend);
+        UpdateStrafeBlendWeights(self, slots, blend);
         f32 phase = StateClipPhase(self);
         // With the player's own camera zone forced, keep the peak weight of the side clip of the
         // camera phase (BACKWARD or FORWARD).
@@ -1350,11 +1350,11 @@ void UpdatePlayerContextAnimation(Player* self)
             s32 sneakPhase = self->sneakPhase;
             // Only the two drifting phases keep a peak weight.
             if (sneakPhase < SNEAK_PHASE_STILL) {
-                if (sneakPhase > SNEAK_PHASE_FAST) {
-                    if (sneakPhase == SNEAK_PHASE_BACKWARD) {
-                        self->sneakPeakWeight = MaxF(self->sneakPeakWeight, self->sneakSlots[1].weight);
+                if (sneakPhase > SNEAK_PHASE_CLOSING_IN) {
+                    if (sneakPhase == SNEAK_PHASE_LEFT) {
+                        self->sneakPeakWeight = MaxF(self->sneakPeakWeight, self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_LEFT)].weight);
                     } else {
-                        self->sneakPeakWeight = MaxF(self->sneakPeakWeight, self->sneakSlots[0].weight);
+                        self->sneakPeakWeight = MaxF(self->sneakPeakWeight, self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].weight);
                     }
                 }
             }
@@ -1365,27 +1365,27 @@ void UpdatePlayerContextAnimation(Player* self)
     case PLAYER_SUBSTATE_CONTEXT_MOVE: {
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL:
-            UpdateSixEntryBlendWeights(self, self->railItems, self->railBlend, self->stateAnimPlayer);
+            UpdateGaitBlendWeights(self, self->railClips, self->railBlend, self->stateAnimPlayer);
             break;
         case PLAYER_CONTEXT_MODE_BARREL:
-            UpdateSixEntryBlendWeights(self, self->barrelItems, self->barrelBlend, self->stateAnimPlayer);
+            UpdateGaitBlendWeights(self, self->barrelClips, self->barrelBlend, self->stateAnimPlayer);
             break;
         case PLAYER_CONTEXT_MODE_INVISIBLE:
-            UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
+            UpdateGaitBlendWeights(self, self->runClips, self->runBlend, self->stateAnimPlayer);
             break;
         }
         f32 phase = StateClipPhase(self);
-        PlayFootstepSound(self, self->footstepCues, phase);
+        PlayFootstepSound(self, &self->footstepCues[FOOTSTEP_GAIT_RUN], phase);
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_IDLE:
         if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-            FootProbe* probeA = &self->footProbeA;
-            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, RAIL_FOOT_LIFT, probeA);
-            FootProbe* probeB = &self->footProbeB;
-            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, RAIL_FOOT_LIFT, probeB);
-            FitPlayerFootToRail(self, probeA, self->footAttachmentA);
-            FitPlayerFootToRail(self, probeB, self->footAttachmentB);
+            FootProbe* probeA = &self->leftFootProbe;
+            MeasurePlayerFootProbe(self, self->leftFootTip, self->leftAnkle, self->leftFootOffset, RAIL_FOOT_LIFT, probeA);
+            FootProbe* probeB = &self->rightFootProbe;
+            MeasurePlayerFootProbe(self, self->rightFootTip, self->rightAnkle, self->rightFootOffset, RAIL_FOOT_LIFT, probeB);
+            FitPlayerFootToRail(self, probeA, self->leftFootOffset);
+            FitPlayerFootToRail(self, probeB, self->rightFootOffset);
         }
         break;
     }
@@ -1464,7 +1464,7 @@ void SetPlayerSneakPhase(Player* self, s32 phase)
     self->sneakPhase = phase;
     self->sneakPhaseTime = g_gameClock.time;
     self->sneakPeakWeight = 0.0f;
-    if (phase <= SNEAK_PHASE_FAST) {
+    if (phase <= SNEAK_PHASE_CLOSING_IN) {
         return;
     }
     if (phase >= SNEAK_PHASE_STILL) {

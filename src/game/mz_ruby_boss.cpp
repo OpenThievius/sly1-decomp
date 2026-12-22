@@ -526,7 +526,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
 {
     MzRubyBoss* agent = request->mzRuby;
     static RingParams defaults = {
-        1, 10.0f, 0.25f,
+        RING_TEXTURE_FROM_TOP, 10.0f, 0.25f,
         {
             { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, RingColor(0x80FFFFFF) },
             { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, RingColor(0x80FFFFFF) },

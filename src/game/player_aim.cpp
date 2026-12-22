@@ -59,18 +59,18 @@ struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
 
 // The file's globals.
 f32 g_attackItemDelay = 0.06666667f;
-f32 g_attackADuration = 0.16666667f;
-f32 g_attackBDuration = 0.116666675f;
+f32 g_forehandDuration = 0.16666667f;
+f32 g_backhandDuration = 0.116666675f;
 CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE,
-    PLAYER_CANE_MODE_ATTACK_A_STANDING, PLAYER_CANE_MODE_ATTACK_B_STANDING, PLAYER_CANE_MODE_ATTACK_A, PLAYER_CANE_MODE_ATTACK_B,
+    PLAYER_CANE_MODE_FOREHAND_STANDING, PLAYER_CANE_MODE_BACKHAND_STANDING, PLAYER_CANE_MODE_FOREHAND, PLAYER_CANE_MODE_BACKHAND,
     PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
 float g_aimHitDistanceBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
 f32 g_caneAttackAimOffset[] = { 175.0f, 0.0f, 0.0f, 0.0f };
 f32 g_diveAimOffset[] = { 250.0f, 0.0f, 125.0f, 0.0f };
 f32 g_jumpAttackAimOffset[] = { 125.0f, 0.0f, 0.0f, 0.0f };
-s32 g_forceAttackA = 0;
-s32 g_forceAttackB = 0;
+s32 g_forceForehand = 0;
+s32 g_forceBackhand = 0;
 
 // Gives the owner's initialPos plus the offsets of the count pose sources attached after this one
 // that give a position (each source's position minus the owner's) in *pos, and the sum of their
@@ -201,10 +201,10 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_REACH:
         self->stateBits = 0;
         break;
-    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
-    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
-    case PLAYER_CANE_MODE_RECOIL_A:
-    case PLAYER_CANE_MODE_RECOIL_B:
+    case PLAYER_CANE_MODE_FOREHAND_STANDING:
+    case PLAYER_CANE_MODE_BACKHAND_STANDING:
+    case PLAYER_CANE_MODE_FOREHAND_RECOIL:
+    case PLAYER_CANE_MODE_BACKHAND_RECOIL:
         if (self->state == PLAYER_STATE_STAND) {
             TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STAND);
         }
@@ -256,72 +256,72 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         // has a negative y. The standing attacks jump into their cases below; the others jump to
         // ATTACK_B or fall through into ATTACK_A.
         Vec4 tip;
-        self->foundNodeCount = 0;
+        self->attackedObjectCount = 0;
         self->squarePressTime = -1.0f;
         TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &tip);
         Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
-        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(self->armPartB->pos), half).q;
+        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(self->rightHand->pos), half).q;
         if (self->state == PLAYER_STATE_STAND) {
-            if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
-                mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
-                goto attackBStanding;
+            if (g_forceForehand == 0 && (g_forceBackhand != 0 || !(tip.y < 0.0f))) {
+                mode = PLAYER_CANE_MODE_BACKHAND_STANDING;
+                goto backhandStanding;
             }
-            mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
-            goto attackAStanding;
+            mode = PLAYER_CANE_MODE_FOREHAND_STANDING;
+            goto forehandStanding;
         }
-        if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
-            mode = PLAYER_CANE_MODE_ATTACK_B;
+        if (g_forceForehand == 0 && (g_forceBackhand != 0 || !(tip.y < 0.0f))) {
+            mode = PLAYER_CANE_MODE_BACKHAND;
             goto attackB;
         }
-        mode = PLAYER_CANE_MODE_ATTACK_A;
+        mode = PLAYER_CANE_MODE_FOREHAND;
     }
     // fall through
-    case PLAYER_CANE_MODE_ATTACK_A:
-        self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, self->attackBlendA, self->attackAnimA);
+    case PLAYER_CANE_MODE_FOREHAND:
+        self->attackedObjectCount = 0;
+        AimPlayerCaneAttackAhead(self, self->forehandClips, self->forehandBlend);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
-        anim = self->attackAnimA;
-        self->caneModeEndTime = g_gameClock.time + g_attackADuration;
+        anim = self->forehandBlend;
+        self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
-    case PLAYER_CANE_MODE_ATTACK_B:
+    case PLAYER_CANE_MODE_BACKHAND:
     attackB:
-        self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, self->attackBlendB, self->attackAnimB);
+        self->attackedObjectCount = 0;
+        AimPlayerCaneAttackAhead(self, self->backhandClips, self->backhandBlend);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
-        anim = self->attackAnimB;
-        self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
+        anim = self->backhandBlend;
+        self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
-    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
-    attackAStanding:
-        self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, self->attackBlendAStanding, (void*)self->attackAnimAStanding);
+    case PLAYER_CANE_MODE_FOREHAND_STANDING:
+    forehandStanding:
+        self->attackedObjectCount = 0;
+        AimPlayerCaneAttackAhead(self, self->standingForehandClips, (void*)self->standingForehandBlend);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
-        anim = (void*)self->attackAnimAStanding;
+        anim = (void*)self->standingForehandBlend;
         if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
             TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
-        self->caneModeEndTime = g_gameClock.time + g_attackADuration;
+        self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
-    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
-    attackBStanding:
-        self->foundNodeCount = 0;
-        AimPlayerCaneAttackAhead(self, self->attackBlendBStanding, (void*)self->attackAnimBStanding);
+    case PLAYER_CANE_MODE_BACKHAND_STANDING:
+    backhandStanding:
+        self->attackedObjectCount = 0;
+        AimPlayerCaneAttackAhead(self, self->standingBackhandClips, (void*)self->standingBackhandBlend);
         sound = SOUND_CANE_SWING;
         delay = g_attackItemDelay;
-        anim = (void*)self->attackAnimBStanding;
+        anim = (void*)self->standingBackhandBlend;
         if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
             TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
-        self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
+        self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
-    case PLAYER_CANE_MODE_RECOIL_A:
-        anim = self->recoilAnimA;
+    case PLAYER_CANE_MODE_FOREHAND_RECOIL:
+        anim = self->forehandRecoilAnim;
         break;
-    case PLAYER_CANE_MODE_RECOIL_B:
-        anim = self->recoilAnimB;
+    case PLAYER_CANE_MODE_BACKHAND_RECOIL:
+        anim = self->backhandRecoilAnim;
         break;
     }
     // A stance switch carries on the animation where it was.
@@ -450,13 +450,13 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
         mayAttack = 0;
         break;
     case PLAYER_STATE_STAND:
-        if (self->attackAnimAStanding != 0 && self->attackAnimBStanding != 0) {
+        if (self->standingForehandBlend != 0 && self->standingBackhandBlend != 0) {
             switch (self->caneMode) {
-            case PLAYER_CANE_MODE_ATTACK_A:
-                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_A_STANDING);
+            case PLAYER_CANE_MODE_FOREHAND:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_FOREHAND_STANDING);
                 break;
-            case PLAYER_CANE_MODE_ATTACK_B:
-                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_B_STANDING);
+            case PLAYER_CANE_MODE_BACKHAND:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_BACKHAND_STANDING);
                 break;
             }
         }
@@ -471,8 +471,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
             if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
         }
     } else if (caneMode >= PLAYER_CANE_MODE_NONE) {
-        if (caneMode < PLAYER_CANE_MODE_RECOIL_A) {
-            if (caneMode >= PLAYER_CANE_MODE_ATTACK_A && mayAttack != 0 && self->nextAttackAllowed != 0) {
+        if (caneMode < PLAYER_CANE_MODE_FOREHAND_RECOIL) {
+            if (caneMode >= PLAYER_CANE_MODE_FOREHAND && mayAttack != 0 && self->nextAttackAllowed != 0) {
                 if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
             }
         }
