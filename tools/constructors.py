@@ -94,10 +94,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if len(args.sources) != len(args.objects):
         ap.error("--sources and --objects differ in length")
-    text = assembly(*lists(args.sources, args.objects))
-    out = Path(args.out)
-    if not out.exists() or out.read_text() != text:
-        out.write_text(text)
+    Path(args.out).write_text(assembly(*lists(args.sources, args.objects)))
     return 0
 
 
