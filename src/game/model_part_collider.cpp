@@ -140,7 +140,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
             }
             // A part fading out draws with the see-through groups (kinds 3, 4, 7 and 8 drawn as
-            // surfaces, kinds 5 and 9 with the alternate program).
+            // surfaces, kinds 5 and 9 with the particle and outline program).
             request.kind = part->kind;
             request.block.innerFade *= request.block.outerFade;
             if (request.block.outerFade < 1.0f) {

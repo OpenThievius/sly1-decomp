@@ -113,7 +113,7 @@ void InitExplosive(Explosive* self)
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->memberGroup, self);
 }
 
 // The copy method: copies the collider and gives this object its own copy (in front memory) of the
@@ -526,7 +526,7 @@ void DetonateExplosive(Explosive* self)
             msg.owner = self;
             self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         } else {
-            SendPointEventToWorldListener(&self->worldPos, self->blastRadius);
+            SpawnSmokePuff(&self->worldPos, self->blastRadius);
         }
         Vec4* blastPos = &self->worldPos;
         SoundRecord* sound = self->blastSound;

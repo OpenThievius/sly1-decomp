@@ -187,7 +187,7 @@ order (2026-11-08):
 
 ### Operands in insn order against sched2's stack addresses (func_001A15D8)
 
-DrawPhasedEffect (two inner loops, each a MulRotationRowsX, a weighted sum of the strip's
+DrawDashedOutlineEffect (two inner loops, each a MulRotationRowsX, a weighted sum of the strip's
 points, a Splat scale and a draw call) matched on 2026-11-09 from 85.4%, with `-dS -dR -dL
 -fsched-verbose-6` dumps. Four changes, each found from a dump:
 
@@ -223,7 +223,7 @@ points, a Splat scale and a draw call) matched on 2026-11-09 from 85.4%, with `-
 
 ### A pointer read before the frame stores (func_001A2D88)
 
-DrawStreakedEffect (normalize the velocity, `tail = place + dir * 100`, draw with the world's
+DrawShardEffect (normalize the velocity, `tail = place + dir * 100`, draw with the world's
 template slot 11) matched on 2026-11-09 from 68.3%, with two changes read from the `.sched`
 dump:
 
@@ -476,7 +476,7 @@ from it (read from haifa-sched.c, alias.c, expr.c, stmt.c, integrate.c and cp/cl
 
 ### A caller's FromFloat slot against an inline parameter's loads (func_001A00A0)
 
-DrawStreakEffect (`k = FromFloat(-m)`, `pos = MulAddX(q80, qA0, k)`, then the clamped quadratic
+DrawSparkEffect (`k = FromFloat(-m)`, `pos = MulAddX(q80, qA0, k)`, then the clamped quadratic
 of the file's ClampedQuadratic) is a fourth function behind the wall (`-dS -fsched-verbose-6`
 dumps, 2026-11-09, still a near miss):
 
@@ -1823,7 +1823,7 @@ TurnColliderTowardRotation (2026-11-09):
 
 ### A passed-on argument register is set twice, so adjust_priority leaves it (func_001A0C98)
 
-- **The symptom.** InitCameraSpaceEffect (slot 0 of the kind-16 effect table) keeps the place
+- **The symptom.** InitCollectFlightEffect (slot 0 of the kind-16 effect table) keeps the place
   and then the parameter block in one callee-saved register ($s0): the place's last use is the
   `move a1` for ProjectPointToCamera, the block's load (`lw s0, 0x130(s1)`) is issued before the
   jal and reorg puts it in the delay slot. Written with the slot-0 signature cut to (self,
@@ -1840,7 +1840,7 @@ TurnColliderTowardRotation (2026-11-09):
   block's load (the memory unit was busy) cycle 6, adjacent to the place's death.
 - **The fix was the signature.** InitEffect reads $a2 (stored at +0x24) and $f12 (the scale)
   besides $a1; slot 0's signature is `(Effect* self, void* pos, f32 scale, s32 flags)`
-  (effect.h's EffectKindMethods). Declared with it and passing all four on (`InitEffect(self, pos, scale,
+  (effect.h's EffectMethods). Declared with it and passing all four on (`InitEffect(self, pos, scale,
   flags)`), the first call sets $a2 too: no longer set once, the addiu is not raised, `move a1`
   wins the tie on register weight (0 against 1) with the lui in cycle 4, the addiu goes with
   `lw a0` in cycle 5 and the load follows in cycle 6, one insn clear of the place's death. Both
@@ -1853,7 +1853,7 @@ TurnColliderTowardRotation (2026-11-09):
 
 ### A passed-on float argument orders the prologue's saves (func_0019FD08)
 
-- **The symptom.** InitImpactEffect (slot 0 of the kind-4 effect table) differed from retail
+- **The symptom.** InitRippleEffect (slot 0 of the kind-4 effect table) differed from retail
   only in its prologue: retail saves $f20 (`swc1 $f20,32(sp)`) before `move s0,a0`, ours
   after. Both are in cycle 3 of sched2's schedule (the memory unit and an ALU); which comes
   first in the output is the ready list's order (rank_for_schedule), that is their priority.
@@ -1872,7 +1872,7 @@ TurnColliderTowardRotation (2026-11-09):
 ### A constant set in an earlier block and used once (func_001549C8, matched 2026-11-12)
 
 **Matched (w37-f3, 2026-11-12).** The two records are function-local statics with brace
-initializers (`static EffectSpawnData block = { { 750.0f, 750.0f, 1.0f }, ..., 200, ..., { 1.0f, 0.0f,
+initializers (`static SpawnMotion block = { { 750.0f, 750.0f, 1.0f }, ..., 200, ..., { 1.0f, 0.0f,
 -1.0f } };`), each built in a temporary and copied because a vector member is copied from a
 global. What made f70 and f78 wait is the CLOBBER of the union member at 0x70 (the block's last
 vector is a Quadratic16, include/shapes.h): matching/docs/toolchain/large-functions.md, "A brace
@@ -1881,7 +1881,7 @@ variable set before the guards is needed. The notes below are kept as they were 
 
 - **The widening blocks a register after a load's address dies.** local-alloc's first try
   widens each quantity by one insn at each end and marks the widened range taken. In
-  InitSpawnRecord's B block sched1 always issues `li 200` in the cycle of the `lq` of
+  InitSpawnSettings's B block sched1 always issues `li 200` in the cycle of the `lq` of
   g_unitZVector (the lq on the memory unit, priority 4; the constant the best ALU insn,
   priority 3), right after it. The address quantity (v0), widened past the lq, overlaps the
   constant's widened birth, so the constant took a0 and the copy loop's source (global-alloc)

@@ -6,12 +6,13 @@
 
 #include "common.h"
 
+struct Camera;
 struct ScaledTransform;
+struct ShadowCaster;
 struct TextureProjector;
-struct TextureRenderObject;
 
-void InitTextureRenderObject(TextureRenderObject* self);
-void BuildTexturePackets(TextureRenderObject* self, TextureProjector* range);
-void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix);
+void InitShadowCaster(ShadowCaster* self);
+void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector);
+void QueueShadowCasterDraw(ShadowCaster* self, Camera*, ScaledTransform* transform);
 
 #endif

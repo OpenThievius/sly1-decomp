@@ -2107,7 +2107,7 @@ near miss's sched2 order of the block exactly) (2026-11-10, w15):
 
 ### A curve's value named before the clamp that scales it (func_001A3250)
 
-DrawFacingEffect scales its object by `Eval(q30, t) * near`, where `near` is a quadratic of the
+DrawGlintEffect scales its object by `Eval(q30, t) * near`, where `near` is a quadratic of the
 camera distance clamped to a range (the file's `ClampedQuadratic::Clamp`). Written with the
 distance `k` first, then `t`, the clamp, and `Eval(q30, t)` inside the Splat after it, the code
 was 8 bytes short: the q30 quadratic was computed after the clamp's join, so the clamp's result

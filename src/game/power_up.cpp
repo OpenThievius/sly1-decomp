@@ -342,7 +342,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
             return;
         }
     }
-    SendEmptyMessage(self->spentListener);
+    TriggerEffect(self->spentListener);
     StartSoundEffect(DECOY_SOUND_SPENT, NULL, NULL, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     self->desc->removeFromParent(self);

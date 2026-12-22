@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The math constants the game's code uses, as the single-precision values its compiler folds them to.
+// The math constants the game uses, in single precision.
 #ifndef MATH_CONSTANTS_H
 #define MATH_CONSTANTS_H
 

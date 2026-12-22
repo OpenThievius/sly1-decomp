@@ -658,8 +658,8 @@ void TraceLaserBeams(Laser* self, s32* state)
             Collider* hit;
             if (holdSpawners && (hit = beam->cutBy) && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 // the record's direction takes the surface normal at the cut
-                EffectSpawnerRecord* record = GetOwnSpawnRecord(entry->spawner, 1);
-                record->shape.direction = span.q[2];
+                SpawnSettings* settings = GetEffectSpawnerSettings(entry->spawner, 1);
+                settings->shape.direction = span.q[2];
                 TransformPointBetweenFrames(NULL, self, &span.q[0], &start);
                 PlacedObject* spawner = entry->spawner;
                 spawner->descriptor()->setPosition(spawner, &start);

@@ -26,7 +26,7 @@ struct BatchVertex {
 // The camera's four fog terms (Camera::fogTerms), moved as bytes.
 struct FogTermBytes { u8 b[16]; };
 
-// How a draw is lit (PartHeaderBatch::mode, VertexBatch::lightingMode), which g_litBatchProgram
+// How a draw is lit (PartHeaderBatch::mode, VertexBatch::lightingMode), which g_startLightingProgram
 // starts by.
 enum LightingMode {
     LIGHTING_MODE_UNLIT = -1,               // no lights

@@ -1282,11 +1282,11 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         return;
     }
     // On an oscillating surface, take the normal from the surface's displaced shape.
-    if (other->model.links) {
+    if (other->model.oscillatedParts) {
         Vec4 axes[3];  // the oscillator reads three offsets: the pair and the normal itself
         axes[2] = normal;
         BuildPerpendicularPair(&axes[2], &axes[0], &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(other->model.links->owner, 50.0f, &point, &axes[0], NULL, &axes[0], NULL);
+        ComputeOscillatorDisplacement(other->model.oscillatedParts->oscillator, 50.0f, &point, &axes[0], NULL, &axes[0], NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
     }
     // Buoyancy: a push against gravity in proportion to the depth (none when gravity is off).
@@ -1360,7 +1360,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     // Splashes while partly under a near-horizontal surface; otherwise silence a switched
     // collider's sound.
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
-        SpawnSurfaceContactEffects(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
+        SpawnLiquidSplashes(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
         StopSoundRecord(((Controllable*)self)->splashSound, 0);
     }

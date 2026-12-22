@@ -55,7 +55,7 @@ MODEL_PART_HAS_OUTER_FADE = 0x010
 MODEL_PART_HAS_INNER_FADE = 0x020
 MODEL_PART_HAS_ANIMATOR = 0x040
 MODEL_PART_HAS_ANGLE_FADE = 0x080
-MODEL_PART_HAS_LINK = 0x100
+MODEL_PART_IS_OSCILLATED = 0x100
 MODEL_PART_HAS_RADIUS_SCALE = 0x200
 
 OSC_PART_MODE_NONE = -1          # include/oscillator.h
@@ -187,14 +187,14 @@ def read_placed_object_model(s):
             animators += 1
         if flags & MODEL_PART_HAS_ANGLE_FADE:
             s.skip(12 + 16)                # the fade's axis (vector3) and cubic (vector4)
-        if flags & MODEL_PART_HAS_LINK:
-            link_ids.append(s.s16())       # ModelLink::id
+        if flags & MODEL_PART_IS_OSCILLATED:
+            link_ids.append(s.s16())       # OscillatedPart::id
             if s.s8() != OSC_PART_MODE_NONE:   # weightMode
                 s.skip(16 + 48)            # end and start distance and weight, matrix4
-            s.skip(3)                      # extraCount, secondStream, firstStream
+            s.skip(3)                      # frameCount, secondStream, firstStream
         s.skip(12 + 4 + 2 + 3)             # center, radius, an s16 never used, cameraFacing, kind, flags
         if flags & MODEL_PART_COPIES_PART:
-            continue                       # CopyAttachmentPart reads nothing
+            continue                       # CopyModelPart reads nothing
         nstrips = s.u16()
         strips += nstrips
         for _ in range(nstrips):
@@ -206,7 +206,7 @@ def read_placed_object_model(s):
     return {
         "skinned": default_skinned,
         "headerByte": header_byte,
-        "targetIds": target_ids,
+        "boneIds": target_ids,
         "weightCount": weight_count,
         "weights": weights,
         "count": count,

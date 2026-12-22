@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Two methods of the leap target point (include/point_object.h) and the colored
-// triangle set (ColoredTriangleSet, include/colored_triangle_set.h) with its drawing.
+// The raccoon logo (colored_triangle_set.h), and two methods of the leap target point (point_object.h).
 #include "common.h"
 #include "point_object.h"
 #include "colored_triangle_set.h"
@@ -23,31 +22,26 @@
 #include "functions/render_frame.h"
 #include "level_ids.h"
 
-// The triangles draw whatever the depth (the alpha test always fails but still writes the
-// frame), blended source over destination.
-#define TRIANGLE_SET_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
-// The frame around the shape: a color, then ten strip vertices.
+// The logo is drawn whatever the depth, and writes none.
+#define LOGO_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+// The screen around the logo: a color, then ten strip vertices.
 #define FRAME_STRIP_REGISTER_COUNT 11
 #define FRAME_STRIP_REGISTERS \
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
-// A list's gray when it has no animated color, and the color list 0 darkens to (both at GS
-// alpha 0x80, opaque).
-#define TRIANGLE_COLOR_GRAY 0x80808080
-#define TRIANGLE_COLOR_BLACK 0x80000000
+// The color of a part without a color record, and the one the screen around the logo darkens to.
+#define LOGO_DEFAULT_COLOR 0x80808080
+#define LOGO_BLACK 0x80000000
 
-// The primitive for a color's GS alpha: blended when translucent (below 0x80), else antialiased.
+// The primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
 {
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
-// The color of a group of triangles: a TriangleColor with the constructor the file's static
-// initializer (ConstructTriangleGroupColors, ConstructTriangleGroupColorsAtStartup) runs for the
-// two below. TriangleColor itself has none, as the locals of DrawTriangleGroups and
-// DrawColoredTriangles stay aggregates.
-struct TriangleGroupColor : TriangleColor {
-    TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_)
+// A logo color given by its channels.
+struct BuiltLogoColor : LogoColor {
+    BuiltLogoColor(u8 r_, u8 g_, u8 b_, u8 a_)
     {
         r = r_;
         g = g_;
@@ -55,12 +49,14 @@ struct TriangleGroupColor : TriangleColor {
         a = a_;
     }
 };
-TriangleGroupColor g_triangleGroupGray(0xBF, 0xBF, 0xBF, 0x7F);
-TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
 
-ColoredTriangleSet* g_coloredTriangleSet;
+// The logo's own two colors.
+BuiltLogoColor g_logoGray(0xBF, 0xBF, 0xBF, 0x7F);
+BuiltLogoColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
 
-// Copies the leap target point's data but keeps its own list link.
+RaccoonLogo* g_raccoonLogo;
+
+// The leap target point's copy method. The copy keeps its own list link.
 void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src)
 {
     PointObjectLink savedLink = self->link;
@@ -68,8 +64,7 @@ void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src)
     self->link = savedLink;
 }
 
-// Starts the leap target point and finds its target object by id (lookup mode 0x104) unless it
-// has none: the collider that a leap to the point gives part mode 3 (SetPlayerState).
+// The leap target point's start method: looks up its target.
 void StartPointObject(LeapTargetPoint* self)
 {
     StartObject(self);
@@ -78,25 +73,23 @@ void StartPointObject(LeapTargetPoint* self)
     }
 }
 
-// Initializes the object and makes it the game's colored triangle set (global).
-void InitColoredTriangles(ColoredTriangleSet* self)
+// Initializer of the raccoon logo, of which a level has one.
+void InitRaccoonLogo(RaccoonLogo* self)
 {
     InitObject(self);
-    g_coloredTriangleSet = self;
+    g_raccoonLogo = self;
 }
 
-// Reads a colored triangle set from a stream: its property records, its points (x, negated y, w =
-// 1), the bounds, and five lists of triangles as point indexes, each list's color taken from the
-// animated record 0x48E plus the list number (halved), or gray when there is none.
-void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
+// The raccoon logo's load method: its points, bounds and parts. A part's color comes from the color
+// record of its number.
+void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
 {
     s32 j;
     s32 k;
 
     ReadPropertyRecords(self, reader);
-    // The points, flipped to screen y, and the bounds.
     self->pointCount = ReadStreamU16(reader);
-    self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(TrianglePoint));
+    self->points = (LogoPoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(LogoPoint));
     for (s32 i = 0; i < self->pointCount; i++) {
         self->points[i].x = ReadStreamFloat(reader);
         self->points[i].y = -ReadStreamFloat(reader);
@@ -109,25 +102,23 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     self->boundsMax.y = ReadStreamFloat(reader);
     self->width = self->boundsMax.x - self->boundsMin.x;
     self->boundsMax.w = 1.0f;
-    // Five lists of triangles, each with its color from the animated record (halved to GS
-    // brightness) or gray.
-    for (s32 listIndex = 0; listIndex < TRIANGLE_SET_LIST_COUNT; listIndex++) {
-        TriangleColor* animColors = (TriangleColor*)FindMaterial(listIndex + TRIANGLE_LIST_COLOR_RECORD);
-        TriangleList* list = &self->lists[listIndex];
+    for (s32 part = 0; part < LOGO_PART_COUNT; part++) {
+        LogoColor* animColors = (LogoColor*)FindMaterial(part + RACCOON_LOGO_COLOR_RECORD);
+        LogoTriangleList* list = &self->lists[part];
         if (animColors) {
             list->col = animColors[1];
             for (k = 0; k < 4; k++) {
                 list->col.channel[k] = (list->col.channel[k] + 1) >> 1;
             }
         } else {
-            TriangleColor gray;
-            gray.word = TRIANGLE_COLOR_GRAY;
+            LogoColor gray;
+            gray.word = LOGO_DEFAULT_COLOR;
             list->col = gray;
         }
         list->count = ReadStreamU16(reader);
-        list->triangles = (TriangleIndices*)AllocateFrontMemory(list->count * sizeof(TriangleIndices));
+        list->triangles = (LogoTriangle*)AllocateFrontMemory(list->count * sizeof(LogoTriangle));
         for (j = 0; j < list->count; j++) {
-            TriangleIndices* triangle = &list->triangles[j];
+            LogoTriangle* triangle = &list->triangles[j];
             triangle->a = ReadStreamU16(reader);
             triangle->b = ReadStreamU16(reader);
             triangle->c = ReadStreamU16(reader);
@@ -135,26 +126,24 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     }
 }
 
-// Draws the triangle lists 4 down to 1 of a set at the screen position (screenX, screenY), scaled
-// by scale and with alpha multiplied by alpha: groups 3 and 4 in one fixed gray, groups 1 and 2 in a
-// fixed blue.
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
+// Draws the logo at a place on the screen: the mask in blue and the rest in gray, without the screen
+// around it.
+void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
     Mat4A matrix;
     BuildUniformScaleAboutPoint(NULL, &matrix, scale);
     matrix.m[3][0] = screenX;
     matrix.m[3][1] = screenY;
-    // Alpha blending on, then each group as a triangle list in its color.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    for (s32 group = TRIANGLE_SET_LIST_COUNT - 1; group > 0; group--) {
-        TriangleList* list = &self->lists[group];
+    for (s32 part = LOGO_PART_COUNT - 1; part > LOGO_PART_SCREEN; part--) {
+        LogoTriangleList* list = &self->lists[part];
         if (list->count > 0) {
-            TriangleColor color;
+            LogoColor color;
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
+            color = *(part == LOGO_PART_EYES || part == LOGO_PART_MUZZLE ? &g_logoGray : &g_logoBlue);
             color.a = (u8)(s32)((f32)color.a * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, color.word);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
@@ -162,7 +151,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
                 s32* corner = &list->triangles[i].a;
                 s32 j;
                 for (j = 2; j >= 0; j--) {
-                    TrianglePoint point, projected;
+                    LogoPoint point, projected;
                     point.v = self->points[*corner++].v;
                     projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
@@ -172,16 +161,12 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     }
 }
 
-// Draws the five colored triangle lists of a set (the last first) as GS triangles, scaled about a
-// center from full size at progress = 0 to a small one at progress = 1 and faded in over the first 0.4 of progress; the
-// center follows the active collider's projected position, clamped to the screen, when its target
-// is in state 2. When visible it adds a box between the bounds, with a fading outline at the end.
-void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
+// Draws the wipe that closes the screen into the logo: at progress 0 it is larger than the screen, at 1
+// a dot, at the center of the screen or, when Sly has been beaten, where he is. It fades in over the
+// first 0.4 of the progress.
+void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
 {
     Mat4A matrix;
-
-    // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
-    // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     Controllable* collider = GetActiveControllable();
     if (collider && (collider = collider->descriptor()->getEnemyTarget(collider)) && collider->descriptor()->getHitPhase(collider) == 2) {
@@ -196,27 +181,26 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         matrix.m[3][0] = SCREEN_CENTER_X;
         matrix.m[3][1] = SCREEN_CENTER_Y;
     }
-    TriangleColor base;
+    LogoColor base;
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    // The lists, list 0 darkening toward black as the shape shrinks; all fade in at first.
     s32 visible = 0;
-    for (s32 group = TRIANGLE_SET_LIST_COUNT - 1; group >= 0; group--) {
-        TriangleList* list = &self->lists[group];
-        TriangleColor col = list->col;
-        if (group == 0) {
-            TriangleColor mixed;
-            TriangleColor from = list->col;
-            TriangleColor black;
-            black.word = TRIANGLE_COLOR_BLACK;
+    for (s32 part = LOGO_PART_COUNT - 1; part >= LOGO_PART_SCREEN; part--) {
+        LogoTriangleList* list = &self->lists[part];
+        LogoColor col = list->col;
+        if (part == LOGO_PART_SCREEN) {
+            LogoColor mixed;
+            LogoColor from = list->col;
+            LogoColor black;
+            black.word = LOGO_BLACK;
             mixed.Blend(from, black, progress);
             col = mixed;
         }
         if (progress <= 0.4f) {
             col.a = (s32)((f32)col.a * progress * 2.5f);
         }
-        if (group == 0) {
+        if (part == LOGO_PART_SCREEN) {
             base = col;
         }
         if (list->count > 0) {
@@ -228,7 +212,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                 s32* corner = &list->triangles[i].a;
                 s32 j;
                 for (j = 2; j >= 0; j--, corner++) {
-                    TrianglePoint point, projected;
+                    LogoPoint point, projected;
                     point.v = self->points[*corner].v;
                     projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
@@ -237,10 +221,9 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             }
         }
     }
-    // Fill the screen around the shape's bounds with list 0's color (a strip joining the screen
-    // corners to the bound corners), and at the very end fade a quad over the bounds too.
+    // Fill the rest of the screen around the logo's bounds, and at the very end the bounds too.
     if (visible) {
-        TrianglePoint boundsMin, boundsMax;
+        LogoPoint boundsMin, boundsMax;
         boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
         boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
         BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), FRAME_STRIP_REGISTER_COUNT, FRAME_STRIP_REGISTERS);
@@ -257,7 +240,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
         f32 remaining = 1.0f - progress;
         if (remaining <= 0.1f) {
-            TriangleColor fade = base;
+            LogoColor fade = base;
             fade.a = (s32)((f32)fade.a * (1.0f - remaining * 10.0f));
             BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
             AddGifRgbaEntry(&g_gsPacketWriter, fade.word);

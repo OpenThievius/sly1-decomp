@@ -111,7 +111,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         if (done) {
             InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->descriptor()->applyHit(target, &hit);
-            SendEmptyMessage(self->messageTarget);
+            TriggerEffect(self->messageTarget);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
             return;

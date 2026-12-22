@@ -37,7 +37,7 @@ enum MaterialKind {
     MATERIAL_KIND_PROJECTED_SHADOW = 2, // a shadow projected onto what is there
     MATERIAL_KIND_PROJECTED_LIGHT = 3,  // a light projected onto what is there: it brightens it
     MATERIAL_KIND_VOLUME = 4,           // a translucent volume: light beams and shadow volumes
-    MATERIAL_KIND_RENDER_TO_TEXTURE = 5, // drawn into a texture (TextureRenderObject), in drawing context 2
+    MATERIAL_KIND_RENDER_TO_TEXTURE = 5, // drawn into a texture (ShadowCaster), in drawing context 2
     MATERIAL_KIND_SKY = 6,              // the sky dome; 6 to 8 are drawn without a depth test
     MATERIAL_KIND_OVERLAY = 7,          // the Binocucom's markers, seen through walls
     MATERIAL_KIND_WARP_PAGE = 8,        // the warp pages' pictures
@@ -65,12 +65,12 @@ struct MaterialPass {
 // An entry of the mesh queue (g_meshQueueEntries, texture_upload.cpp): SubmitMeshQueueEntry copies count
 // bytes from source to dst and, with a flag, marks the copy's GIF tags.
 #define MESH_QUEUE_CAPACITY 0x4000
-struct FrameTarget {
+struct MeshQueueEntry {
     s32 count;
     u8* source;
     union {
         struct QueuedGifTags* dst;
-        u8* dstAddr;                // the same as an address (RemapMeshQueueValues)
+        u8* dstAddr;                // the same as an address (RebaseMeshQueueEntries)
     };
     s32 flag;               // or-ed into the first tag
 };
@@ -79,7 +79,7 @@ struct FrameTarget {
 // pass's frame, or, with no pass, the cursor's texture coordinates.
 struct CursorLink {
     MaterialPass* pass;
-    FrameTarget* entry;
+    MeshQueueEntry* entry;
     CursorLink* next;
 };
 
@@ -87,7 +87,7 @@ struct CursorLink {
 enum MaterialCursorFlag {
     MATERIAL_CURSOR_FRAMES = 0x1,       // moves the frame
     MATERIAL_CURSOR_COORDS = 0x2,       // moves the texture coordinates
-    MATERIAL_CURSOR_PER_INSTANCE = 0x4, // each copy of a model gets its own (CopyAttachmentPart)
+    MATERIAL_CURSOR_PER_INSTANCE = 0x4, // each copy of a model gets its own (CopyModelPart)
 };
 
 // The part of a material an animator shows: a frame or a pair of texture coordinate offsets.

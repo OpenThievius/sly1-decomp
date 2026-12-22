@@ -27,7 +27,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 - Two interfaces are not arithmetic at all: `Vu0::ParticleFilter` (the microprogram at 0x10)
   and `Vu0::NextLightGroup` with `LoadVf`, `CallMs`, `MoveToVi` and `ReadViWait` (the light
   test microprograms at 0x60 and 0x168). Each is used by one function
-  (`FilterParticleVerticesVu0`, `CollectLightsForSphere`); a port reimplements the
+  (`StepParticlesVu0`, `CollectLightsForSphere`); a port reimplements the
   microprograms' work in those two functions.
 - A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarGprMove` and
   `ScalarGprMoveSlot` (conversions of a float to a vector), `SetTlbWired` and

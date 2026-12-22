@@ -10,7 +10,7 @@
 #include "spawn_point.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct MemberObject;      // transform_object.h
+struct TriggeredEffect;      // transform_object.h
 
 struct Crab : Collider {
     s32 state;      // -1 at set-up (InitCrab); SetCrabState sets it
@@ -35,8 +35,8 @@ struct Crab : Collider {
     };
     StateGraph* successGraph; // the one it runs in CRAB_GRAPH_ALL, where a won hunt sends every active crab
     StateWalker* graphWalker; // the walker running failureGraph or successGraph (CreateStateWalker)
-    MemberObject* notifyRecord; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
-                            //        (FindOrBuildMemberGroup, the load method); HandleCrabHit sends it a message
+    TriggeredEffect* notifyRecord; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
+                            //        (FindOrGroupTriggeredEffects, the load method); HandleCrabHit sends it a message
     union {
         Crab* nextActive;  // the link of the controller's active list
         UnalignedDword keptBytes;  // kept across the copy method (CopyCrab)

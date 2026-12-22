@@ -8,7 +8,7 @@
 #include "shapes.h"
 #include "scaled_transform.h"
 
-struct TextureRenderObject; // texture_render_object.h
+struct ShadowCaster; // texture_render_object.h
 struct Player;              // player.h
 struct MuggshotBoss;        // muggshot_boss.h
 struct MzRubyBoss;          // mz_ruby_boss.h
@@ -25,17 +25,17 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareRequestsByDepthDescending)
     s32 group;
-    ScaledTransform block;  // the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
+    ScaledTransform block;  // the transform QueueShadowCasterDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade
-                            // (QueueParticleSystemDraw, WriteParticlePacket)
+                            // (QueueParticleSystemDraw, DrawParticleSystem)
     union {                 // 0x60: what the callback works on, the one its queuer stores:
         AlignedRgba col;    //       the fill's color (UpdateScreenFlash, DrawScreenFill)
-        TextureRenderObject* textureObject; // QueuePlacedObjectDraw, DrawPlacedObjectParts
+        ShadowCaster* shadowCaster; // QueueShadowCasterDraw, DrawPlacedObjectParts
         Player* player;     //       QueuePlayerEffectRingDraw: DrawPlayerShockRing, DrawPlayerBurnRing,
                             //       DrawPlayerElectricRollRing
         MuggshotBoss* muggshot; //   DrawMuggshotBoss, DrawMuggshotBossBurnRing
         MzRubyBoss* mzRuby; //       DrawMzRubyBoss, DrawMzRubyBossBurnRing
-        ParticleSystem* particles; // QueueParticleSystemDraw, WriteParticlePacket
+        ParticleSystem* particles; // QueueParticleSystemDraw, DrawParticleSystem
         PortraitWindow* portrait; //  QueuePortraitDraw: BeginPortraitMask, EndPortraitMask
         TrailRing* trail;   //       QueueTrailRibbonDraw, DrawTrailRibbon
     };

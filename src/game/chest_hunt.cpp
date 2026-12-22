@@ -1443,7 +1443,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_crabLinks), g_crabLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrGroupTriggeredEffects(&self->notifyRecord, self);
 }
 
 // The crab's copy method: copies as a collider but keeps its own keptBytes.
@@ -1735,7 +1735,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         }
         if (self->state == CRAB_HIT) {
-            MemberObject* listener = self->notifyRecord;
+            TriggeredEffect* listener = self->notifyRecord;
             if (listener) {
                 SlotMessage message;
                 message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
@@ -1786,7 +1786,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestLoadLinks), g_treasureChestLoadLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrGroupTriggeredEffects(&self->notifyRecord, self);
 }
 
 // The treasure chest's copy method: copies as a collider but keeps its own keptBytes.
@@ -1871,7 +1871,7 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             hits += 1;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
-                MemberObject* listener = self->notifyRecord;
+                TriggeredEffect* listener = self->notifyRecord;
                 if (listener) {
                     SlotMessage message;
                     message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
@@ -2029,7 +2029,7 @@ void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_chestHuntKeyHolderLinks), g_chestHuntKeyHolderLinks);
-    FindOrBuildMemberGroup(&self->notifyRecord, self);
+    FindOrGroupTriggeredEffects(&self->notifyRecord, self);
 }
 
 // The key holder's start method: starts the placed object; without a controller to fly to it
@@ -2098,7 +2098,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
         self->stateTime = g_gameClock.time;
         switch (idx) {
         case KEY_HOLDER_OPENING: {
-            MemberObject* notifyRecord = self->notifyRecord;
+            TriggeredEffect* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
             if (notifyRecord) {
                 SlotMessage message;

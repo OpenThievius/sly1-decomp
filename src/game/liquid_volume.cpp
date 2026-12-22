@@ -51,7 +51,7 @@ void StartLiquidVolume(LiquidVolume* self)
     StartPlacedObject(self);
     FillHazardReturnPoints(&self->returnPoints);
     self->group.items = (Collider**)AllocateFrontMemory(LIQUID_VOLUME_GROUP_CAPACITY * sizeof(Collider*));
-    if (self->model.links) {
+    if (self->model.oscillatedParts) {
         self->descriptor()->updateBounds(self);
     }
 }
@@ -72,8 +72,8 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Ve
     local.z = 0.0f;
     spin = g_zeroVector;
     TransformStateToAncestorFrame(self, NULL, &local, NULL, &velocity, &spin);
-    if (self->model.links) {
-        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, point, NULL, NULL, NULL, &wave);
+    if (self->model.oscillatedParts) {
+        ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, 50.0f, point, NULL, NULL, NULL, &wave);
         Vu0::Q(velocity) = Vu0::Add(Vu0::Q(velocity), Vu0::Q(wave));
     }
     if (velocityOut) {
@@ -148,7 +148,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
             continue;
         }
         // Skip colliders with both anchor modes 3 (bit 54, set by UpdateAnchorModeFlags)
-        // and effect owners (COLLIDER_FLAG_BODY_UNTOUCHABLE) [inference].
+        // and effect systems (COLLIDER_FLAG_BODY_UNTOUCHABLE) [inference].
         if (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
             continue;
         }
@@ -156,7 +156,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
-        if (self->model.links) {
+        if (self->model.oscillatedParts) {
             ResetRootRestFrames(c);
         }
         if (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
@@ -175,14 +175,14 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         }
         // A newcomer that fell fast: find where it crossed the surface (its path from last frame,
         // the waves' offset taken out), play the splash sound (0x22) by its fall speed and send the
-        // spawn message there, scaled by its speed and width (BroadcastSpawnAtPoint: the splash).
+        // spawn message there, scaled by its speed and width (SpawnSplashAtPoint: the splash).
         Vec4 from;
         Vec4 to;
         ColliderSpan spans[16];
         Vec4 off;
-        if (self->model.links) {
+        if (self->model.oscillatedParts) {
             Vec4 d;
-            ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
+            ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
             Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->worldPos)).q;
         } else {
             off = g_zeroVector;
@@ -210,7 +210,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (speed < 0.0f) {
             StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].q[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].q[0]), Vu0::Vec::Of(off)).q;
-            BroadcastSpawnAtPoint(&spans[0], self, size * strength);
+            SpawnSplashAtPoint(&spans[0], self, size * strength);
         }
     }
     // Tell each collider that got in (OBJECT_NOTIFY_CONTACT_BEGAN) or out (_ENDED), and copy the
@@ -328,8 +328,8 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* o, Vec4* nOut, Vec4* h
     Vec4 to;
     ColliderSpan spans[16];
     // The segment, moved back by the oscillator's displacement at the collider.
-    if (self->model.links) {
-        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
+    if (self->model.oscillatedParts) {
+        ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
         Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->worldPos), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
     } else {
         from = to = o->worldPos;
@@ -367,10 +367,10 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* o, Vec4* nOut, Vec4* h
 void UpdateLiquidVolumeBounds(LiquidVolume* self)
 {
     UpdateColliderBounds(self);
-    ModelLink* r = self->model.links;
-    if (r && r->owner) {
+    OscillatedPart* r = self->model.oscillatedParts;
+    if (r && r->oscillator) {
         Vec4 d;
-        ComputeOscillatorMaxDisplacement(r->owner, &d);
+        ComputeOscillatorMaxDisplacement(r->oscillator, &d);
         u128 v = Vu0::Q(d);
         f32 len = Vu0::ToFloatFromGpr(Vu0::SelfLength(v));
         u128 lo = Vu0::Q(self->boundsMin);

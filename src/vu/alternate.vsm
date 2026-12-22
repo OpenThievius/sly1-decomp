@@ -1,12 +1,12 @@
 ; SPDX-License-Identifier: CC0-1.0
 ;
-; The alternate VU1 program (docs/VU_MICROCODE.md, "The alternate program"), a fragment of the
+; The particle and outline VU1 program (docs/VU_MICROCODE.md), a fragment of the
 ; image vu1_alternate (section.vsm wraps it and exports the eight entries). The EE sends the
 ; whole image ahead of a draw group of marker rows 5, 9, 14 and 15, over the group program, and
 ; starts its entries with MSCAL; the next group block puts the group program back.
 ;
 ; Two families of programs live here:
-;   - the particles (WriteParticlePacket): one program per kind of sprite,
+;   - the particles (DrawParticleSystem): one program per kind of sprite,
 ;     each turning every point of the record into a four-vertex strip in the record's own GIF
 ;     packet and kicking it once;
 ;   - the outlines (BuildOutlinePacket), the ink lines along a model part's silhouette: a

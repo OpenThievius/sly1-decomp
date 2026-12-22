@@ -34,7 +34,7 @@ enum ClassId {
     CLASS_JETPACK = 0x1B,                       // Sly in Clockwerk's fight
     CLASS_MZ_RUBY_DODGE_COLLIDER = 0x1C,        // Sly in Mz. Ruby's rhythm fight
     CLASS_HACKING_AVATAR = 0x1D,                // Bentley's hacking avatar
-    CLASS_EFFECT_OWNER = 0x1E,
+    CLASS_EFFECT_SYSTEM = 0x1E,
     CLASS_LIQUID_VOLUME = 0x1F,
     CLASS_MASKED_COLLIDER = 0x20,
     CLASS_PLAYER_FLAGGED_COLLIDER = 0x21,
@@ -101,7 +101,7 @@ enum ClassId {
     CLASS_CHAIN_LINK = 0x5E,                    // a link of a tail or another hanging chain
     CLASS_CHEST_HUNT_MANAGER = 0x5F,
     CLASS_FLASHLIGHT_BEAM = 0x60,               // a flashlight guard's beam, the volume he sees in
-    CLASS_TEXTURE_RENDER_OBJECT = 0x61,
+    CLASS_SHADOW_CASTER = 0x61,
     CLASS_PATROL_STOP = 0x62,
     CLASS_CAMERA_ZONE = 0x63,
     CLASS_CARMELITA_ATTACK_PATTERN = 0x64,      // a perch's target points and firing settings
@@ -123,10 +123,10 @@ enum ClassId {
     CLASS_ARRIVAL_POINT = 0x74,                 // where Sly arrives in a level
     CLASS_AIM_SPOT = 0x75,                      // a point attacks aim at
     CLASS_HOOK_SPOT = 0x76,                     // a hook or ring Sly swings on
-    CLASS_MEMBER_OBJECT = 0x77,
-    CLASS_GROUP_MEMBERS = 0x78,
-    CLASS_RECORD_MEMBER = 0x79,
-    CLASS_HOLDING_MEMBER = 0x7A,
+    CLASS_TRIGGERED_EFFECT = 0x77,
+    CLASS_TRIGGERED_EFFECT_GROUP = 0x78,
+    CLASS_EFFECT_SOURCE = 0x79,
+    CLASS_EFFECT_BURST = 0x7A,
     CLASS_ZONE_SHAPE = 0x7B,                    // tests points: a guard's leash and sight, a repeater's trigger
     CLASS_RAT_HOLE = 0x7C,                      // the hole a rat hides in
     CLASS_LEVEL_EXIT = 0x7D,
@@ -146,7 +146,7 @@ enum ClassId {
     CLASS_AIM_BLEND_GRID = 0x8B,
     CLASS_OBJECT_POOL = 0x8C,                   // objects made ahead and launched by scripts
     CLASS_OSCILLATOR = 0x8D,
-    CLASS_COLORED_TRIANGLE_SET = 0x8E,
+    CLASS_RACCOON_LOGO = 0x8E,
     CLASS_PLAYER_COMMAND_QUEUE = 0x8F,
     CLASS_MZ_RUBY_TIMELINE = 0x90,
     CLASS_SCREEN_FLASH = 0x91,

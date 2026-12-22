@@ -121,7 +121,7 @@ void UpdateWorldGameTime(World* self, f32 dt)
         StepObjectFade(node, dt);
     }
     EndListWalk(&walk);
-    DispatchDelayedMessages(self);
+    DispatchDelayedEffectBursts(self);
     UpdateSoundEmitters();
     RunQueuedCalls(self);
 }

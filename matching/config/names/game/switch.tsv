@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_0013CCF8	InitMaskedCollider	slot 0 of class 0x20: runs InitCollider, sets the floats 1.0, 0.8, 1.2 at 0x624..0x62C, f68C = 1, the four tint bytes and 0x2B4 to 16, takes a table id into 0x688 and sets 0x614 to -1
-func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (FindFirstObjectById, or FindOrBuildMemberGroup when it is -1) into 0x618
+func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (FindFirstObjectById, or FindOrGroupTriggeredEffects when it is -1) into 0x618
 func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with CopyToFrontMemory
 func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject and queues AttachMaskedColliderChildren on the world with AppendQueuedCall
 func_0013CE80	AttachMaskedColliderChildren	the call StartMaskedCollider queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3

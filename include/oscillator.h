@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Oscillators (CLASS_OSCILLATOR): waves and wobbles that move the vertices of model parts as they are drawn, a
 // water surface or something swaying. The level data makes them and names the oscillator of each part that
-// has one (ModelLink). What floats on such a surface asks where its waves have moved a point
+// has one (OscillatedPart). What floats on such a surface asks where its waves have moved a point
 // (ComputeOscillatorDisplacement).
 //
 // The work is split between the processors. When something changes, each vertex gets a few terms of its own
@@ -19,7 +19,7 @@
 #define OSCILLATOR_FRAME_CAPACITY 4
 #define NOISE_OCTAVE_CAPACITY 4
 
-// What the strength of the motion at a vertex depends on (ModelLink::weightMode): its distance from the
+// What the strength of the motion at a vertex depends on (OscillatedPart::weightMode): its distance from the
 // part's pivot, in space or in a plane, or its coordinate along an axis.
 enum OscillatorPartMode {
     OSC_PART_MODE_NONE = -1,            // nothing: every vertex has weight 1
@@ -97,7 +97,7 @@ struct Oscillator : BaseObject {
     s32 currentEntry;               // the entry that properties and script calls set, -1 for none
     OscillatorFrame positionFrames[OSCILLATOR_FRAME_CAPACITY];
     OscillatorFrame texCoordFrames[OSCILLATOR_FRAME_CAPACITY];
-    ModelLink* partList;            // the parts it moves (ModelLink::oscillatorNext)
+    OscillatedPart* partList;            // the parts it moves (OscillatedPart::oscillatorNext)
     s32 vertexTermsDirty;           // an entry changed: the vertices' terms must be worked out again
 };
 

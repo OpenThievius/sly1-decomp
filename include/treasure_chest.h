@@ -14,7 +14,7 @@
 #include "quadratic_curve.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct MemberObject;      // transform_object.h
+struct TriggeredEffect;      // transform_object.h
 
 struct TreasureChest : Collider {
     s32 state;      // -1 at set-up (InitTreasureChest); SetTreasureChestState sets it
@@ -26,8 +26,8 @@ struct TreasureChest : Collider {
     s32 hitLimit;   // 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
     f32 recoverDelay; // 1.0 at set-up (ChooseTreasureChestState)
     f32 hitInterval; // 0.2 at set-up (the time between two hits)
-    MemberObject* notifyRecord; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
-                            //        (FindOrBuildMemberGroup, the load method); ApplyTreasureChestHit sends it a message
+    TriggeredEffect* notifyRecord; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
+                            //        (FindOrGroupTriggeredEffects, the load method); ApplyTreasureChestHit sends it a message
     EffectSpawner* scaledObject; // the object UpdateTreasureChest scales (its 0x2DC and 0x2E0)
     union {
         struct {

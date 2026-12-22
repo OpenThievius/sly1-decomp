@@ -9,7 +9,7 @@
 
 enum LevelId {
     // The ids of the records the code creates itself (CreateObject): the world, the camera, and
-    // the pooled effect owners and particle systems the world keeps.
+    // the pooled effect systems and particle systems the world keeps.
     WORLD_RECORD_ID = 0x003,
     CAMERA_RECORD_ID = 0x004,
     EFFECT_OWNER_RECORD_ID = 0x00A,
@@ -117,7 +117,7 @@ enum LevelId {
 
     // The ids of the lights and the member groups the code creates (CreateObject).
     CREATED_LIGHT_ID = 0x201,
-    MEMBER_GROUP_ID = 0x202,
+    TRIGGERED_EFFECT_GROUP_ID = 0x202,
 
     // The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
     ALARM_GRAPH_IDLE = 0x21A,
@@ -361,7 +361,7 @@ enum LevelId {
                                         // on Square [inference: firing, attacking]
 
     // The first animated color record of a colored triangle set's five lists.
-    TRIANGLE_LIST_COLOR_RECORD = 0x48E,
+    RACCOON_LOGO_COLOR_RECORD = 0x48E,
 
     // The title screen logo's animation record.
     TITLE_LOGO_ANIM_RECORD = 0x493,

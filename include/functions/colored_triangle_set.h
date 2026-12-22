@@ -7,15 +7,15 @@
 #include "common.h"
 
 struct BufferedStream;
-struct ColoredTriangleSet;
 struct LeapTargetPoint;
+struct RaccoonLogo;
 
 void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src);
 void StartPointObject(LeapTargetPoint* self);
-void InitColoredTriangles(ColoredTriangleSet* self);
-void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader);
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
-void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress);
-extern ColoredTriangleSet* g_coloredTriangleSet;
+void InitRaccoonLogo(RaccoonLogo* self);
+void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader);
+void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
+void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress);
+extern RaccoonLogo* g_raccoonLogo;
 
 #endif

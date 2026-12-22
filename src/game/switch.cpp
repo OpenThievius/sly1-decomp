@@ -105,7 +105,7 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     if (self->receiverKey == OBJECT_ID_NONE) {
-        FindOrBuildMemberGroup((MemberObject**)&self->receiver, self);
+        FindOrGroupTriggeredEffects((TriggeredEffect**)&self->receiver, self);
         return;
     }
     BaseObject* receiver = FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
@@ -156,7 +156,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
             if (found) continue;
         }
         if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
-        if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
+        if (IsObjectOfKind(child, CLASS_EFFECT_BURST)) continue;
         if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
         if (IsObjectOfKind(child, CLASS_DEBRIS)) ((Debris*)child)->holder = self;
         // File it under the slot keyed for it, or a new slot. A slot that keeps its child in the
@@ -365,7 +365,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 release.radius = radius;
                 receiver->desc->receiveMessage(receiver, &release);
             } else {
-                SendPointEventToWorldListener(&self->worldPos, radius);
+                SpawnSmokePuff(&self->worldPos, radius);
             }
             TransformPointBetweenFrames(self, NULL, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);

@@ -3,7 +3,7 @@
 
 Each of these retail loaders reads the stream only through its parent's loader (LoadCollider, or
 LoadAgent / LoadCollectible, which call it). What they do after it, ResolveObjectLinks,
-FindOrBuildMemberGroup, CollectZoneChildren, ResolveAgentClip(s), FindFirstObjectById and
+FindOrGroupTriggeredEffects, CollectZoneChildren, ResolveAgentClip(s), FindFirstObjectById and
 StartAndDetachObject, resolves links among objects already read and takes no stream.
 """
 

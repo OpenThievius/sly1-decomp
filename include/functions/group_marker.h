@@ -22,7 +22,7 @@ void PrepareBasicGroup(DeferredRequest* marker);
 void PrepareBackgroundGroup(DeferredRequest* marker);
 void PreparePortraitGroup(DeferredRequest* marker);
 void PrepareStandardGroup(DeferredRequest* marker);
-void PrepareAlternateProgramGroup(DeferredRequest* marker);
+void PrepareParticleOutlineGroup(DeferredRequest* marker);
 void PrepareUnzoomedGroup(DeferredRequest* marker);
 void SubmitDeferredRequests(World* world, Camera* unused);
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, GifWriter* writer);

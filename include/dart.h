@@ -12,7 +12,7 @@
 #include "unaligned_word.h"
 
 struct DartShooter;     // masked_collider.h
-struct MemberObject;    // transform_object.h
+struct TriggeredEffect;    // transform_object.h
 struct AnimationPlayer; // attachment.h
 struct BufferedStream;
 
@@ -31,8 +31,8 @@ struct Dart : Collider {
     s32 state;              // SetDartState (-1 at set-up, 0 on entering the world)
     f32 stateTime;          // the clock when the state changed (g_gameTime)
     f32 flightSpeed;        // thrown, the speed it flies at toward flightTarget (UpdateThrownDart)
-    f32 throwEventValue;    // handed to SendPointEventToWorldListener when it is thrown (ThrowHeldDart)
-    f32 landEventValue;     // handed to SendPointEventToWorldListener when it lands (UpdateThrownDart)
+    f32 throwEventValue;    // handed to SpawnSmokePuff when it is thrown (ThrowHeldDart)
+    f32 landEventValue;     // handed to SpawnSmokePuff when it lands (UpdateThrownDart)
     f32 fadeOutTime;        // handed to FadeOutPlacedObject when the state becomes 5
     f32 delay;              // the update method waits this long in state 4
     UnalignedDword ownWords; // the object's own eight bytes at an odd word offset, kept across a copy (CopyDart)
@@ -42,7 +42,7 @@ struct Dart : Collider {
     f32 flightTime;         // thrown, the time it takes to reach its target at flightSpeed (ThrowHeldDart)
     f32 aimHeight;          // thrown, the height above flightTarget it aims at (UpdateThrownDart)
     DartShooter* taker;     // the dart shooter that took it (AcquireDart; TestDartShooterIgnoresContact)
-    MemberObject* memberGroup; // the member (MemberObject) or member group (0x78) FindOrBuildMemberGroup finds (the load method); told where it landed (UpdateThrownDart)
+    TriggeredEffect* memberGroup; // the member (TriggeredEffect) or member group (0x78) FindOrGroupTriggeredEffects finds (the load method); told where it landed (UpdateThrownDart)
 };
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];

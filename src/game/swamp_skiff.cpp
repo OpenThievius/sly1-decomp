@@ -450,11 +450,11 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit) {
             normal = span.q[2];
-            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && hit->model.links) {
+            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && hit->model.oscillatedParts) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(hit->model.links->owner, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
+                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
                 Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
             }
             if (normal.z < 0.7f) {
@@ -577,7 +577,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         GetStateWalkerTargetKey(self->carryWalker, &carryTarget);
         if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey && self->fuelShots > 0) {
             self->targetTorch = NULL;
-            self->carrier->rec->output.particles.member = self->freeFlameMember;
+            self->carrier->settings->output.particles.endSource = self->freeFlameMember;
             SetStateWalkerTarget(self->carryWalker, SWAMP_SKIFF_CARRY_FIRING);
             self->fuelShots--;
             self->fireTime = g_gameClock.time;
@@ -614,7 +614,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 self->heading = ArctangentOfRatio(toAim.y, toAim.x);
                 self->poseSource->target = self->targetTorch->aimPoint->parent;
                 self->poseSource->point = self->targetTorch->aimPoint->pos;
-                self->carrier->rec->output.particles.member = self->targetTorch->flameMember;
+                self->carrier->settings->output.particles.endSource = self->targetTorch->flameMember;
             }
         }
     } else {
@@ -720,11 +720,11 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     Vec4 gains;
     // The depth and normal of the contact, the normal moved with a moving surface
     f32 depth = MeasureLiquidImmersion(liquid, (Character*)self, &point, &normal);
-    if (liquid->model.links) {
+    if (liquid->model.oscillatedParts) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
         BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->model.links->owner, 50.0f, &point, basis, NULL, basis, NULL);
+        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, 50.0f, &point, basis, NULL, basis, NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
     }
     // Float: push up against gravity by the depth
@@ -777,7 +777,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     }
     // A shallow contact on a flat surface makes its effects [inference: the wake]
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
-        SpawnSurfaceContactEffects(self, liquid, &flowVelocity, dt, &point, 0.1f,
+        SpawnLiquidSplashes(self, liquid, &flowVelocity, dt, &point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
         StopSoundRecord(self->splashSound, 0);

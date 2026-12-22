@@ -115,11 +115,27 @@ f32 g_pickupArriveScaleCurve[] = { 0.7f, -0.4f, 0.0f, 0.0f };
 Vec4 g_awardedCharmStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[] = { -0.6f, 0.85f, 300.0f, 0.0f };
 Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
-CollectFlightParams g_coinCollectEffectParams = { { -0.85f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectCoin };
+CollectFlightParams g_coinCollectEffectParams = {
+    { -0.85f, 0.8f, 100.0f, 0.0f },
+    { -1.0f, -1.0f, 0.0f, 0.0f },
+    { -1.0f, 2.0f, 0.0f, 0.0f },
+    { 1.0f, 3.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 1.0f, 0.0f },
+    { 1.0f, -0.8f, 0.0f, 0.0f },
+    (void (*)(void*))CollectCoin
+};
 f32 g_scatterStagger = 0.05f;
 f32 g_scatterSpeedRange[] = { 75.0f, 1e+02f };
 f32 g_scatterLiftRange[] = { 1e+03f, 1.3e+03f, 0.0f, 0.0f };
-CollectFlightParams g_extraLifeCollectEffectParams = { { -0.05f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectExtraLife };
+CollectFlightParams g_extraLifeCollectEffectParams = {
+    { -0.05f, 0.8f, 100.0f, 0.0f },
+    { -1.0f, -1.0f, 0.0f, 0.0f },
+    { -1.0f, 2.0f, 0.0f, 0.0f },
+    { 1.0f, 3.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 1.0f, 0.0f },
+    { 1.0f, -0.8f, 0.0f, 0.0f },
+    (void (*)(void*))CollectExtraLife
+};
 f32 g_nitroProbeOffset[] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
@@ -602,7 +618,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                 at = self->glintAnchorToward;
             }
             if (at) {
-                Effect* effect = CreateEffect(EFFECT_KIND_FACING, NULL);
+                Effect* effect = CreateEffect(EFFECT_KIND_GLINT, NULL);
                 if (effect) {
                     self->lastGlintTime = g_gameClock.time;
                     effect->vt->init(effect, (u8*)&at->activeRootLink, 1.0f, NULL);
@@ -1009,7 +1025,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
             break;
         // Collected: the collect effect ends in CollectCoin
         case PICKUP_STATE_COLLECTED:
-            Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
+            Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
             if (effect) {
                 effect->params = &g_coinCollectEffectParams;
                 effect->source = self;
@@ -1372,7 +1388,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         break;
     // Collected: the collect effect ends in CollectExtraLife
     case PICKUP_STATE_COLLECTED: {
-        Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
+        Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
         if (effect) {
             effect->source = self;
             effect->params = &g_extraLifeCollectEffectParams;

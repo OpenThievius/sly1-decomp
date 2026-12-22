@@ -84,7 +84,7 @@ func_00162680	SetVertexPosition	copies a three-float vector into the current ver
 func_001626A8	SetVertexColor	stores a 32-bit color into the current vertex at 0x114 (SetVertexBatchMode and DrawTrailRibbon pass 0xFFFFFFFF or a color whose alpha they set)
 func_001626C0	SetVertexTexCoord	copies 8 bytes into the current vertex at 0x118; DrawTrailRibbon passes a float pair (0,1.0) for one edge and (0,0) for the other
 func_001626D8	AddVertex	stores the current vertex into the list and, when the list is full, flushes and restarts it keeping its last two
-func_00162810	CollectNonNullRefs	allocates capacity words and copies in the non-null ref of each item, leaving the compacted array at refs
+func_00162810	CollectModelAnimators	allocates capacity words and copies in the non-null ref of each item, leaving the compacted array at refs
 func_eu_00160568	SelectLanguageFromSystem	only in PAL: maps its argument, the system language GetSystemLanguage returns, through the 7-word table g_systemLanguageCodes and stores in g_languageIndex the index of the first of the five language ids g_languageIds that matches; PAL's func_00160538 (paired with RunResetGameSession) calls it after clearing g_languageIndex
 func_eu_00160620	SelectLanguage	only in PAL: stores in g_languageIndex the index of its argument among the five language ids g_languageIds; ActivatePauseMenuSelection calls it for the menu rows 0x1B to 0x21 with the row less 0x1B
 func_eu_00160680	FindLevelInfoByAnyKey	only in PAL, in place of US FindLevelInfoByKey (absent from PAL): walks PAL's level table D_eu_002490F0 (0xAC-byte records, each with five 0x20-byte world keys, one per language [inference]) and returns the record holding the key

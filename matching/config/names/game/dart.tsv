@@ -3,7 +3,7 @@ func_0014EE40	InitDart	Slot 0 of class 0x46: runs the base constructor and sets 
 func_0014EE70	RemoveFromWorldQueue	Slot 6 of class 0x46: removes the object from the world's list at +0x1C78 (RemoveFromList) if it is in it.
 func_0014EF00	AddToWorldQueue	Slot 3 of class 0x46: appends the object to the world's list at +0x1C78 (AppendToList) and sets state 0.
 func_0014EF40	CopyDart	slot 9 of class 0x46: saves the 8 bytes at 0x56C, runs CopyCollider, and restores them
-func_0014EF88	LoadDart	slot 10 of class 0x46: runs LoadCollider, then looks for the member group of itself with FindOrBuildMemberGroup into 0x58C
+func_0014EF88	LoadDart	slot 10 of class 0x46: runs LoadCollider, then looks for the member group of itself with FindOrGroupTriggeredEffects into 0x58C
 func_0014EFB8	HandleDartNotification	slot 13 of class 0x46: after the base handler, kind 6 from the watched object clears it and sets state 4 with SetDartState
 func_0014F020	StartDart	slot 16 of class 0x46: runs StartPlacedObject, then resolves the object link table g_dartLinks with ResolveObjectLinks
 func_0014F058	UpdateDart	Slot 17 of class 0x46: switches on the state, runs UpdateThrownDart in state 2 and moves to state 5 after the delay in state 4.

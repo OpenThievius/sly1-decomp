@@ -354,13 +354,13 @@ void LoadGraphics(BufferedStream* stream)
     InitBumpAllocator(&residentBlocks, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
     PlaceMaskedImages(IMAGE_MASK_RESIDENT, &residentBlocks, NULL);
     BuildMaterialPackets(IMAGE_MASK_RESIDENT);
-    InitBumpAllocator(&g_bumpAllocator, residentBlocks.next, GS_MEMORY_BLOCKS);
+    InitBumpAllocator(&g_levelImageAllocator, residentBlocks.next, GS_MEMORY_BLOCKS);
     UploadAllFontImages();
     InitScreenElements();
     for (s32 group = 0; group < WARP_PAGE_IMAGE_GROUP_COUNT; group++) {
-        g_warpPageImageUploads[group] = UploadImagesByMask((1 << group) | IMAGE_MASK_WARP_PAGE);
+        g_warpPageImageUploads[group] = BuildMaskedImagesVifPacket((1 << group) | IMAGE_MASK_WARP_PAGE);
     }
-    g_skyImagesPacket = BuildMaskedImagesPacket(IMAGE_MASK_SKY);
+    g_skyImagesPacket = BuildMaskedImagesGifPacket(IMAGE_MASK_SKY);
 }
 
 // Sends the resident images to the GS again (with a scratch allocator over the image blocks) and
@@ -379,8 +379,8 @@ void SwitchActiveImageMask(s32 mask)
 {
     FlushCursors();
     if (mask != g_activeImageMask) {
-        ResetBumpAllocator(&g_bumpAllocator);
-        SendMaskedImagesToGif(mask, &g_bumpAllocator);
+        ResetBumpAllocator(&g_levelImageAllocator);
+        SendMaskedImagesToGif(mask, &g_levelImageAllocator);
         BuildMaterialPackets(mask);
         FlushMeshQueue();
         RebuildParticleTexturesInAreas(mask);

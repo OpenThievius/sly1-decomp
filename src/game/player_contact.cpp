@@ -158,8 +158,8 @@ void UpdatePlayerWaterContact(Player* self)
             feet.z -= 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->model.links) {
-            ComputeOscillatorDisplacement(self->containingCollider->model.links->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
+        if (self->containingCollider->model.oscillatedParts) {
+            ComputeOscillatorDisplacement(self->containingCollider->model.oscillatedParts->oscillator, 50.0f, &feet, NULL, &moved, NULL, NULL);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
@@ -183,7 +183,7 @@ void UpdatePlayerWaterContact(Player* self)
     f32 minInterval = 0.05f;
     for (u32 i = 0; i < PLAYER_HIT_STAMP_COUNT; i++) {
         HitStamp* stamp = &self->hitStamps[i];
-        MemberObject* struck = stamp->obj;
+        TriggeredEffect* struck = stamp->obj;
         if (!struck) {
             continue;
         }
@@ -191,17 +191,17 @@ void UpdatePlayerWaterContact(Player* self)
             continue;
         }
         // A member group stands for its members, a lone member for itself
-        MemberObject* members[MEMBER_GROUP_CAPACITY];
+        TriggeredEffect* members[TRIGGERED_EFFECT_GROUP_CAPACITY];
         s32 count;
-        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS)) {
-            CopyMemory(members, ((MemberGroup*)struck)->members, sizeof(members));
-            count = ((MemberGroup*)struck)->count;
+        if (IsObjectOfKind(struck, CLASS_TRIGGERED_EFFECT_GROUP)) {
+            CopyMemory(members, ((TriggeredEffectGroup*)struck)->members, sizeof(members));
+            count = ((TriggeredEffectGroup*)struck)->count;
         } else {
             members[0] = struck;
             count = 1;
         }
         for (s32 j = 0; j < count; j++) {
-            RecordMember* member = (RecordMember*)members[j];
+            EffectSource* member = (EffectSource*)members[j];
             Vec4 lo;
             Vec4 hi;
             s32 inSpan = 0;
@@ -217,15 +217,15 @@ void UpdatePlayerWaterContact(Player* self)
                 inSpan = 1;
             }
             if (inSpan != 0) {
-                // A spawn message (a SlotMessage, HandleSpawnMessage) with SPAWN_MESSAGE_POINT (the
+                // A spawn message (a SlotMessage, SpawnEffectBurst) with SPAWN_MESSAGE_POINT (the
                 // point, vb: the member's position at the surface's height), and SPAWN_MESSAGE_FOUND
-                // too (the volume, linkedObject) for a member that spawns EFFECT_KIND_FALLING.
+                // too (the volume, linkedObject) for a member that spawns EFFECT_KIND_DROPLET.
                 SlotMessage message;
                 message.vb = lo;
                 message.vb.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
-                EffectSpawnerRecord* spawner = member->rec;
-                if (spawner->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && spawner->output.effects.kind == EFFECT_KIND_FALLING) {
+                SpawnSettings* settings = member->settings;
+                if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->containingCollider;
                 }
@@ -246,8 +246,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vec4 top;
     ColliderSpan span;
     // How far the collider's wave motion moves the player's position
-    if (collider->model.links) {
-        ComputeOscillatorDisplacement(collider->model.links->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
+    if (collider->model.oscillatedParts) {
+        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         shift = g_zeroVector;

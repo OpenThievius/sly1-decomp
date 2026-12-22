@@ -653,7 +653,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     VertexBatch batch;
     BeginDmaTag(&g_vifPacketWriter);
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
-    Quadratic16 rows[RING_ROW_COUNT];
+    RingRadius rows[RING_ROW_COUNT];
     s32 row;
     for (row = 0; row < RING_ROW_COUNT; row++) {
         rows[row] = params->rows[row].shape;

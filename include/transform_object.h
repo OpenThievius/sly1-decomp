@@ -8,7 +8,7 @@
 #include "shapes.h"
 #include "walker_target_entry.h"
 struct Animation;
-struct MemberGroup;
+struct TriggeredEffectGroup;
 struct FaceTreePlane;  // collider.h
 struct SlotMessage;    // object_message.h
 
@@ -51,48 +51,49 @@ struct ArrivalPoint : TransformObject {
     WalkerTargetEntry walkerTargets[ARRIVAL_POINT_WALKER_TARGET_CAPACITY]; // the states it sends state walkers to
 };
 
-struct MemberGroup;
+struct TriggeredEffectGroup;
 
-// 0x77: a member of a group (CLASS_GROUP_MEMBERS, LoadGroupMembers and FindOrBuildMemberGroup fill
-// it).
-struct MemberObject : TransformObject {
-    MemberGroup* group;
+// What is spawned when something happens: other objects trigger it with a spawn message (receiveMessage,
+// SpawnMessageFlag). This class spawns nothing itself.
+struct TriggeredEffect : TransformObject {
+    TriggeredEffectGroup* group;    // the group it is in, whose frame its place is in, or null
     u8 reserved[12];
 };
 
-// The most members a member group holds (MemberGroup::members).
-#define MEMBER_GROUP_CAPACITY 8
+#define TRIGGERED_EFFECT_GROUP_CAPACITY 8
 
-// 0x78: a group of up to eight members; copying it copies them (CopyGroupMembers), messages
-// go to every member (BroadcastMessageToMembers).
-struct MemberGroup : MemberObject {
+// Several triggered effects as one: a message goes to each.
+struct TriggeredEffectGroup : TriggeredEffect {
     s32 count;
-    MemberObject* members[MEMBER_GROUP_CAPACITY];
+    TriggeredEffect* members[TRIGGERED_EFFECT_GROUP_CAPACITY];
     u8 reserved[12];
 };
 
-struct EffectSpawnerRecord;   // effect_spawner.h
+struct EffectSystem;    // effect_owner.h
+struct ParticleSystem;  // particle_system.h
+struct SpawnSettings;   // effect_spawner.h
 
-// 0x79: a member with a shared spawn record and two object ids (-1 for none).
-struct RecordMember : MemberObject {
-    EffectSpawnerRecord* rec;   // shared with its copies (CopyRecordMember counts them; GetOwnedSpawnRecord makes it its own before a change)
-    s32 targetId;
-    s32 memberTargetId;
+// Spawn settings at a place in the world: where the curved particles of another spawner end
+// (SpawnParticleParams::endSource), and the base of a burst.
+struct EffectSource : TriggeredEffect {
+    SpawnSettings* settings;
+    s32 targetId;           // the object the points are placed in, -1 for the source's own parent
+    s32 pathCurveId;        // a path curve object whose curve the shape takes, in its parent's frame
     u8 reserved[4];
 };
 
-// 0x7A: three more ids, a delay for messages, and two objects it holds.
-struct HoldingMember : RecordMember {
-    SoundRecord* soundParams; // the sound record, made on first use
-    f32 countMin;           // the range the particle count of a spawn message is drawn from
+// A triggered effect that spawns a burst of effects or particles and plays a sound (SpawnEffectBurst).
+struct EffectBurst : EffectSource {
+    SoundRecord* soundParams; // made on first use, null for no sound
+    f32 countMin;           // how many are spawned, unless the message says
     f32 countMax;
-    s32 firstFoundId;       // -1 at set-up; the post-load method puts the object of this id in its spawn record's found[0]
-    s32 secondFoundId;      // the same for found[1]
-    s32 thirdFoundId;       // the same for found[2], when that object is a collider
-    f32 delay;
-    s32 chained;            // set, a spawn message chains the two objects it holds to the effects
-    BaseObject* effectOwner;
-    BaseObject* particleOwner;
+    s32 shownObjectId;      // SpawnEffectParams::shownObject
+    s32 hitMarkId;          // SpawnEffectParams::hitMarkObject
+    s32 colliderId;         // SpawnEffectParams::collider
+    f32 delay;              // from the message to the burst, in seconds
+    s32 keepsSystems;       // set, its bursts share the two systems below until they end
+    EffectSystem* effectSystem;
+    ParticleSystem* particleSystem;
     u8 reserved[8];
 };
 
@@ -140,10 +141,10 @@ struct AimSpotList {
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
 typedef char check_RatHole[sizeof(RatHole) == 0xA0 ? 1 : -1];
 typedef char check_ArrivalPoint[sizeof(ArrivalPoint) == 0x100 ? 1 : -1];
-typedef char check_MemberObject[sizeof(MemberObject) == 0x90 ? 1 : -1];
-typedef char check_MemberGroup[sizeof(MemberGroup) == 0xC0 ? 1 : -1];
-typedef char check_RecordMember[sizeof(RecordMember) == 0xA0 ? 1 : -1];
-typedef char check_HoldingMember[sizeof(HoldingMember) == 0xD0 ? 1 : -1];
+typedef char check_TriggeredEffect[sizeof(TriggeredEffect) == 0x90 ? 1 : -1];
+typedef char check_TriggeredEffectGroup[sizeof(TriggeredEffectGroup) == 0xC0 ? 1 : -1];
+typedef char check_EffectSource[sizeof(EffectSource) == 0xA0 ? 1 : -1];
+typedef char check_EffectBurst[sizeof(EffectBurst) == 0xD0 ? 1 : -1];
 typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];

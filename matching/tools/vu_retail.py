@@ -40,11 +40,11 @@ ROOT = paths.ROOT
 SECTION_REGIONS = (
     (0x0000, "chain", "g_vu0ProgramChain", None, "vu0"),
     (0x0300, "chain", "g_vu1ProgramChain", None, "vu1"),
-    (0x0350, "vif", "g_groupMicroprogram", 0x3E40, "vu1"),
-    (0x3E50, "vif", "g_alternateMicroprogram", 0x5538, "vu1"),
+    (0x0350, "vif", "g_meshMicroprogram", 0x3E40, "vu1"),
+    (0x3E50, "vif", "g_particleOutlineMicroprogram", 0x5538, "vu1"),
 )
 IMAGE_NAMES = {"g_vu0ProgramChain": "vu0_main", "g_vu1ProgramChain": "vu1_init",
-               "g_groupMicroprogram": "vu1_group", "g_alternateMicroprogram": "vu1_alternate"}
+               "g_meshMicroprogram": "vu1_group", "g_particleOutlineMicroprogram": "vu1_alternate"}
 
 
 def read_section(version="us"):
@@ -1810,9 +1810,9 @@ def dma_chain_vif(data, offset):
 
 
 # The EE's names for the section's parts (docs/VU_MICROCODE.md), and the block of each VU1 image.
-SECTION_NAMES = ("g_vu0ProgramChain", "g_vu1ProgramChain", "g_groupMicroprogram",
-                 "g_groupMicroprogramEnd", "g_alternateMicroprogram", "g_alternateMicroprogramEnd")
-BLOCKS = {"vu1_group": "g_groupMicroprogram", "vu1_alternate": "g_alternateMicroprogram"}
+SECTION_NAMES = ("g_vu0ProgramChain", "g_vu1ProgramChain", "g_meshMicroprogram",
+                 "g_meshMicroprogramEnd", "g_particleOutlineMicroprogram", "g_particleOutlineMicroprogramEnd")
+BLOCKS = {"vu1_group": "g_meshMicroprogram", "vu1_alternate": "g_particleOutlineMicroprogram"}
 
 
 class Programs:
@@ -2060,7 +2060,7 @@ def light_packet(P, mode, view=None):
 def scenario_lit(prog, lights=(0, 1, 2), strip=False, lighting_mode=4, quad=None, normals=None, ribbon=0,
                  light_view=None):
     """FlushVertexBatch and BuildLitVertexPacket (strip: BuildLitStripMeshPacket's packets and
-    BuildPartVifPackets' finish): positions, normals, colors, the first program, one light
+    BuildStripLightingPackets' finish): positions, normals, colors, the first program, one light
     packet per light, the second and third programs, UVs, tags and the finish. quad: the
     vertices (no strip restarts unless a vertex says so), normals: one per vertex."""
     vu, vif = prog.vu(1)
@@ -2144,7 +2144,7 @@ PARTICLES_SPINNING = [((-2.1, 0.4, -1.0, 0.8), (0.8, -2.6, 1.1, 8.4)), ((-1.9, -
 
 
 def scenario_particles(prog, mode, flags=0, points=None):
-    """WriteParticlePacket for one record of points (three by default) in particle
+    """DrawParticleSystem for one record of points (three by default) in particle
     mode `mode`; `flags`: the draw parameters' first word (bit 0: the colors blended along the
     curve); `points`: per point its slot's quadwords 2 and 3 (from 0x36, 0x37)."""
     vu, vif = prog.vu(1, "vu1_alternate")
@@ -2233,7 +2233,7 @@ def scenario_range_record(prog, quad=None):
 
 
 def scenario_vu0(prog):
-    """The VU0 entries as FilterParticleVerticesVu0 and CollectLightsForSphere start them."""
+    """The VU0 entries as StepParticlesVu0 and CollectLightsForSphere start them."""
     vu, vif = prog.vu(0)
     runs = []
     vu.set_vf(31, (1.0, 0.0, 0.0, 0.0))
@@ -2373,7 +2373,7 @@ def compare_runs(ref, ours, vu0=False):
                 if state_value(r.after, key) & mask != state_value(o.after, key) & mask:
                     out.append((k, "output", "%s = 0x%x, retail 0x%x" % (
                         _key_text(key), state_value(o.after, key) & mask, state_value(r.after, key) & mask)))
-                # The EE may read it without waiting for the program to end (FilterParticleVerticesVu0
+                # The EE may read it without waiting for the program to end (StepParticlesVu0
                 # stores vf25 and vf26 with SQC2 after its last vcallms): ours must have it as soon.
                 theirs, mine = r.ready_at.get(key), o.ready_at.get(key)
                 if r.entry in VU0_UNSYNCED and mine is not None and theirs is not None and mine > theirs:

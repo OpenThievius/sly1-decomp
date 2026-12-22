@@ -224,7 +224,7 @@ What retail shows, and what the compiler does:
   GPR the values live there leave free: func_001B9940's a0, where an f32 or u128
   result of the caller's (local-alloc'd before the values across the branches) takes
   v0. x is ToFloatFromGpr of the same GPR copy. The lane tests of retail's zero checks
-  (SetColliderVelocity, SetColliderSpin, MoveDriftingEffect,
+  (SetColliderVelocity, SetColliderSpin, MoveBubbleEffect,
   ApplyColliderPendingImpulse) are a boolean set with `li 1; bc1tl`, as before.
 - **Three floats are one sequence.** FromFloats is mfc1 x3 with pextlw and pcpyld in
   one asm, the floats as "f" operands: separate mfc1s are hoisted by sched1 and change

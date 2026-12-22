@@ -33,6 +33,7 @@
 #include "functions/switch.h"
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
+#include "vif_unpack.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
@@ -84,7 +85,7 @@ void InitTextureProjector(TextureProjector* self)
     self->up = g_unitYVector;
     self->nearDistance = 100.0f;
     self->farDistance = 400.0f;
-    self->textureObjectId = OBJECT_ID_NONE;
+    self->shadowCasterId = OBJECT_ID_NONE;
     Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
 }
 
@@ -102,7 +103,7 @@ void PrepareTextureProjector(TextureProjector* self)
     if ((self->image->imageMask & IMAGE_MASK_RESIDENT) == 0) {
         if (g_meshQueueCount < MESH_QUEUE_CAPACITY) {
             self->meshQueueEntry = &g_meshQueueEntries[g_meshQueueCount++];
-            FillMemory(self->meshQueueEntry, 0, sizeof(FrameTarget));
+            FillMemory(self->meshQueueEntry, 0, sizeof(MeshQueueEntry));
         }
     }
 }
@@ -284,7 +285,7 @@ void UpdateTextureProjector(TextureProjector* self, f32 dt)
                 ModelPart* part = &collider->model.parts[ref->a];
                 if (TextureProjectorAffectsPart(self, part->flags) != 0) {
                     ModelPartState* state = &collider->model.partStates[ref->a];
-                    MeshRangeCache* strip = &state->strips[ref->b];
+                    StripDrawCache* strip = &state->strips[ref->b];
                     if (strip->projectorTime != g_gameClock.time) {
                         strip->projectorTime = g_gameClock.time;
                         strip->projectorCount = 0;
@@ -312,10 +313,10 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     }
     VifWriter packet;
     ProjectorUniforms* uniforms;
-    FrameTarget spareEntry;
-    FrameTarget* meshEntry = self->meshQueueEntry ? self->meshQueueEntry : &spareEntry;
+    MeshQueueEntry spareEntry;
+    MeshQueueEntry* meshEntry = self->meshQueueEntry ? self->meshQueueEntry : &spareEntry;
     UsePacketBufferMemory(&packet, sizeof(self->packet) / 16, self->packet);
-    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, PROJECTOR_VU_UNIFORM_QUADWORDS, PROJECTOR_VU_UNIFORMS, NULL, (u8**)&uniforms);
+    ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, PROJECTOR_VU_UNIFORM_QUADWORDS, PROJECTOR_VU_UNIFORMS, NULL, &uniforms);
     MaterialPass* imageSetup = self->image->passes;
     ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->frameQuadwords, PROJECTOR_VU_IMAGE, &meshEntry->count, &meshEntry->dstAddr);
     meshEntry->source = (u8*)imageSetup->frames;

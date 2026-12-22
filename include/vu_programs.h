@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The VU microprograms' labels the C uses: the start and end of the two VU1 programs and the
-// DMA chains that upload them (src/vu/section.vsm), and the entries of the group program
-// (group_main.vsm, group_finish.vsm) and the alternate program (alternate.vsm) that MSCAL and
-// the packets name. Each is a label in the VU section, not an object: the C takes its address.
+// The labels of the VU section: the two VU1 programs, one for meshes (group_main.vsm, group_finish.vsm) and one for
+// particles and outlines (alternate.vsm), their entry points, and the DMA chains that upload them (section.vsm).
 #ifndef VU_PROGRAMS_H
 #define VU_PROGRAMS_H
 
@@ -20,7 +18,7 @@ extern u8 g_stretchedParticleProgram[];
 
 // group_finish.vsm
 extern u8 g_litBatchFinishProgram[];
-extern u8 g_litBatchSecondFinishProgram[];
+extern u8 g_litBatchLightLayersProgram[];
 extern u8 g_textureProjectorProgram[];
 extern u8 g_unlitBatchFinishProgram[];
 extern u8 g_unlitFourPassBatchFinishProgram[];
@@ -28,62 +26,60 @@ extern u8 g_unlitFourPassBatchFinishProgram[];
 // group_main.vsm
 extern u8 g_batchHeaderCopyProgram[];
 extern u8 g_directionalLightProgram[];
-extern u8 g_extraStreamFirstProgram[];
-extern u8 g_flushBatchProgram[];
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchSecondProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_litExtraStreamSecondProgram[];
+extern u8 g_texCoordOscillationProgram[];
+extern u8 g_batchTransformProgram[];
+extern u8 g_startLightingProgram[];
+extern u8 g_finishLightingProgram[];
+extern u8 g_litBatchProjectProgram[];
+extern u8 g_litPositionOscillationProgram[];
 extern u8 g_litSkinWeightProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_normalDeltaFinishProgram[];
-extern u8 g_normalDeltaProgram[];
+extern u8 g_texCoordOffsetProgram[];
+extern u8 g_normalizeNormalsProgram[];
+extern u8 g_normalMorphProgram[];
 extern u8 g_pointLightProgram[];
-extern u8 g_positionDeltaProgram[];
+extern u8 g_positionMorphProgram[];
 extern u8 g_skinWeightProgram[];
 extern u8 g_spotLightProgram[];
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitExtraStreamSecondProgram[];
-extern u8 g_unlitFourPassBatchProgram[];
+extern u8 g_unlitBatchProjectProgram[];
+extern u8 g_unlitPositionOscillationProgram[];
+extern u8 g_unlitFourPassBatchProjectProgram[];
 
 // section.vsm
-extern u8 g_alternateMicroprogram[];
-extern u8 g_alternateMicroprogramEnd[];
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
+extern u8 g_particleOutlineMicroprogram[];
+extern u8 g_particleOutlineMicroprogramEnd[];
+extern u8 g_meshMicroprogram[];
+extern u8 g_meshMicroprogramEnd[];
 extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
 
-// The constants at fixed places in VU1's data memory (quadword addresses, sent with BASE 0 and
-// OFFSET 0, docs/VU_MICROCODE.md): the projection's scale and offset and the world's ambientDarkLevel
-// (UploadProjectionConstants), the camera's view-projection matrix and its inverse
-// (WriteCameraMatricesPacket), and the GIF tag of the clipped polygons (g_clipperGifTag).
+// What is at a fixed place in VU1's data memory (quadword addresses, docs/VU_MICROCODE.md).
 enum Vu1Address {
     VU1_PROJECTION_SCALE = 0x00,
     VU1_PROJECTION_OFFSET = 0x01,
     VU1_LIGHTING_PARAMS = 0x03,
     VU1_VIEW_PROJECTION = 0x04,
     VU1_INVERSE_VIEW_PROJECTION = 0x08,
-    VU1_CLIP_GIF_TAG = 0x0C,
+    VU1_CLIP_GIF_TAG = 0x0C,       // of the clipped polygons
 };
 
-// The two VU1 batch buffers the draws alternate between (quadword addresses, the VIF BASE): their
-// bases sum to VU1_BUFFER_BASE_SUM, so the other buffer's base is that minus the current one
-// (g_vu1BufferBase).
+// The two VU1 buffers batches go in by turns, at the quadword addresses BASE takes. The other buffer's base is
+// VU1_BUFFER_BASE_SUM less the current one's.
 #define VU1_BUFFER_FIRST_BASE 0x28
 #define VU1_BUFFER_BASE_SUM 0x23C
 #define VU1_BUFFER_SECOND_BASE (VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE)
 
-// Where the vertex packets of the group program unpack in a batch buffer (quadword addresses
-// relative to TOP, docs/VU_MICROCODE.md): the unpack header (StripUnpack, UnlitUnpackHeader,
-// LitUnpackHeader), one pass's parameters (the node link's offset, a morph weight's index, an
-// extra stream's matrix), and the first vertex array.
+// Where the mesh program reads a batch in its buffer (quadword addresses relative to TOP, docs/VU_MICROCODE.md): the
+// header (StripUnpackHeader), one pass's parameters, and the vertices.
 #define VERTEX_PACKET_HEADER_ADDR 0xB
-#define VERTEX_PACKET_PASS_ADDR 0x16
+#define VERTEX_PACKET_PASS_PARAMS_ADDR 0x16
 #define VERTEX_PACKET_ARRAYS_ADDR 0x24
-// The quadwords of one vertex in the arrays, interleaved with STCYCL (the header's array stride):
-// unlit three (UV, color, position), lit four (normal or UV, color, second color, position).
+// The quadwords of a vertex: unlit three (UV, color, position), lit four (normal, then UV; color; light layer;
+// position).
 #define VERTEX_PACKET_UNLIT_STRIDE 3
 #define VERTEX_PACKET_LIT_STRIDE 4
+// What a vertex position's w adds to the fog term's base: the GS's XYZF2 takes the low bits as fog, and
+// bit 15 keeps the vertex from closing a triangle (the first two of a strip).
+#define VERTEX_W_DRAWN 28672.0f
+#define VERTEX_W_NOT_DRAWN 32768.0f
 
 #endif

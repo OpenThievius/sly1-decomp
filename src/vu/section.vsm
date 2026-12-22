@@ -37,23 +37,23 @@ GUARD_BAND_Y = 18.1
 
 ; The VU1 entries the EE starts with MSCAL or MSCALF. VU0's entries are
 ; fixed by the `vcallms` immediates in the C (include/vu0.h) and need no names here.
-.global g_flushBatchProgram, g_batchHeaderCopyProgram, g_nodeLinkProgram
+.global g_batchTransformProgram, g_batchHeaderCopyProgram, g_texCoordOffsetProgram
 .global g_skinWeightProgram, g_litSkinWeightProgram
-.global g_positionDeltaProgram, g_normalDeltaProgram, g_normalDeltaFinishProgram
-.global g_extraStreamFirstProgram, g_unlitExtraStreamSecondProgram, g_litExtraStreamSecondProgram
-.global g_litBatchProgram, g_directionalLightProgram, g_pointLightProgram, g_spotLightProgram
-.global g_litBatchSecondProgram
-.global g_unlitBatchProgram, g_unlitFourPassBatchProgram, g_litBatchThirdProgram
+.global g_positionMorphProgram, g_normalMorphProgram, g_normalizeNormalsProgram
+.global g_texCoordOscillationProgram, g_unlitPositionOscillationProgram, g_litPositionOscillationProgram
+.global g_startLightingProgram, g_directionalLightProgram, g_pointLightProgram, g_spotLightProgram
+.global g_finishLightingProgram
+.global g_unlitBatchProjectProgram, g_unlitFourPassBatchProjectProgram, g_litBatchProjectProgram
 .global g_unlitBatchFinishProgram, g_unlitFourPassBatchFinishProgram
-.global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_textureProjectorProgram
+.global g_litBatchFinishProgram, g_litBatchLightLayersProgram, g_textureProjectorProgram
 .global g_plainParticleProgram, g_stretchedParticleProgram, g_spinningParticleProgram
 .global g_outlineTransformProgram, g_outlineHeaderCopyProgram, g_outlineMorphProgram
 .global g_outlineEdgeProgram, g_outlineEndProgram
 
 ; The EE's names in the section.
 .global g_vu0ProgramChain, g_vu1ProgramChain
-.global g_groupMicroprogram, g_groupMicroprogramEnd
-.global g_alternateMicroprogram, g_alternateMicroprogramEnd
+.global g_meshMicroprogram, g_meshMicroprogramEnd
+.global g_particleOutlineMicroprogram, g_particleOutlineMicroprogramEnd
 
 ; VIF0's chain: upload the VU0 program and start it at 0, then end. Each tag's data and the end
 ; tag's VIF half are padded with zeros (VIF NOPs) to a quadword.
@@ -78,12 +78,12 @@ g_vu1ProgramChain:
 
 ; The blocks a draw sends with a DMA ref tag of whole quadwords from each start: each starts on a
 ; quadword, and the zeros after its end are what that rounding sends too.
-g_groupMicroprogram:
+g_meshMicroprogram:
 .mpg vu1_group
-g_groupMicroprogramEnd:
+g_meshMicroprogramEnd:
 .align 16
 
-g_alternateMicroprogram:
+g_particleOutlineMicroprogram:
 .mpg vu1_alternate
-g_alternateMicroprogramEnd:
+g_particleOutlineMicroprogramEnd:
 .align 16

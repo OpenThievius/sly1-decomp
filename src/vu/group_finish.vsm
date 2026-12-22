@@ -27,7 +27,7 @@
 ; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (four-pass), the
 ; projection offset and fog (B_ClipSetup's vf16) once a triangle was clipped, the outline's
 ; count or tag (B_FillOutline), or the slab's first row (g_textureProjectorProgram).
-; g_litBatchThirdProgram reads vf14.xy before writing it, so vf14 is
+; g_litBatchProjectProgram reads vf14.xy before writing it, so vf14 is
 ; what the last clipped triangle left there: its last screen edge from vertex 0 when culling is
 ; on (B_CullBackface), else the plane terms of the last vertex B_ClipPlane tested (x: its
 ; distance). No other routine here writes vf14. The tails may also read what was left in
@@ -60,10 +60,10 @@ g_litBatchFinishProgram:
         nop                             | nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_litBatchSecondFinishProgram: a lit part's light frames, drawn only when its lighting mode
+; g_litBatchLightLayersProgram: a lit part's light frames, drawn only when its lighting mode
 ; (TOP+9.y) is 0. Frame 1 when there is a light (TOP+9.w), frame 2 when there are two or more.
 ; ---------------------------------------------------------------------------------------------
-g_litBatchSecondFinishProgram:
+g_litBatchLightLayersProgram:
         nop                             | xtop vi4
         nop                             | ilw.y vi1, 9(vi4)
         nop                             | nop

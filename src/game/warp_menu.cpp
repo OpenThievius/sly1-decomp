@@ -1063,7 +1063,7 @@ void DrawWarpMenu(WarpPageList* self)
     f32 savedZoomGoal = camera->fieldOfViewGoal;
     SnapCameraFieldOfView(camera, 1.0f);
     // The marker: a dark spinning shadow ring under the pulsing triangle set, at the smoothed point.
-    if (g_coloredTriangleSet) {
+    if (g_raccoonLogo) {
         Vec4 v;
         f32 out[2];
         WarpColor inner;
@@ -1086,7 +1086,7 @@ void DrawWarpMenu(WarpPageList* self)
         outer.a = 0;
         DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &inner.word, &outer.word, CIRCLE_CLEAR_ALTERNATE_RIM);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
-        DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + 1.0f, fade);
+        DrawRaccoonLogo(g_raccoonLogo, out[0], out[1], pulse * 0.2f + 1.0f, fade);
     }
     // Each reachable entry: two counter-spinning rings and, on a level with a key, its key glyph.
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {

@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_00152438	SetListLinkOffset	stores the offset of the link pair in each item in a list's +0x08 (InitActiveSetSolver and many set-ups call it)
 func_00152440	ClearList	zeroes the head and tail words of an intrusive list
-func_00152450	ClearListLinks	zeroes an item's two link words (CopyPlacedObject and SendMessageAfterDelay call it)
+func_00152450	ClearListLinks	zeroes an item's two link words (CopyPlacedObject and ReceiveEffectBurstMessage call it)
 func_00152460	GetListLinks	returns the address of an item's link pair: the item plus the list's offset field
 func_00152470	AppendToList	links the item after the list's tail through the pair at item + offset, and makes it the tail
 func_001524D8	PrependToList	links the item in front of the list's head, and makes it the head

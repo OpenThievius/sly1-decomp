@@ -75,7 +75,7 @@ RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
 // The Lucky Charm a hit costs, when it is drawn as an effect: it spins (the object shown is set at
 // the spawn) ...
-SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_SPINNING, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
 
 // What pickups get when nothing is active: nothing for them to fly to.
 static PickupCollector g_defaultPickupCollector = {
@@ -83,7 +83,7 @@ static PickupCollector g_defaultPickupCollector = {
     { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL }, 0, *(Quad16*)&g_zeroVector, NULL
 };
 // ... and is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
-EffectSpawnData g_lostCharmSpawnData = {
+SpawnMotion g_lostCharmSpawnData = {
     { 1000.0f, 1200.0f }, 1.0f, { 0 }, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
     { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, -1.0f, 0.0f }
 };
@@ -208,7 +208,7 @@ void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* othe
         if (!self->collector.keyAnimation) {
             return;
         }
-        Effect* key = CreateEffect(EFFECT_KIND_DELAYED, NULL);
+        Effect* key = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
         self->collector.effects[0] = key;
         self->collector.effectCount = 1;
         if (key) {

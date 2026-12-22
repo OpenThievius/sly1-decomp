@@ -1610,7 +1610,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
 #endif
 
 // The video memory the fonts' images go to, in GS blocks [inference: below the area
-// texture_upload.cpp's g_bumpAllocator starts at].
+// texture_upload.cpp's g_levelImageAllocator starts at].
 #define FONT_VRAM_START 0x1400
 #define FONT_VRAM_LIMIT 0x1E00
 

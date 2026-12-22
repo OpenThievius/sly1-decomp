@@ -739,7 +739,7 @@ void PostLoadPlacedObject(PlacedObject* self)
             SetAimTarget(self, target);
         }
     }
-    BindAttachmentTargets(&self->model, self);
+    BindModelBones(&self->model, self);
     for (BaseObject* child = (BaseObject*)self->children.head; child; child = child->next) {
         if (child->desc->postLoad) {
             child->desc->postLoad(child);
@@ -766,17 +766,17 @@ void StartPlacedObject(PlacedObject* self)
     if (self->animationStart && (self->animationStart->anim || self->animationStart->key != OBJECT_ID_NONE)) {
         AppendQueuedCall(self->world, (void*)PlayStartAnimation, self, 0, 0);
     }
-    StartAttachments(&self->model, self);
+    StartPlacedObjectModel(&self->model, self);
     if (self->projector) {
         if (!HasTextureProjectorSize(self->projector)) {
             SetTextureProjectorNearHalfWidth(self->projector, self->boundRadius);
             SetTextureProjectorFarHalfWidth(self->projector, self->boundRadius * 0.5f);
         }
-        if (self->projector->textureObjectId != OBJECT_ID_NONE) {
-            self->projector->textureObject = (TextureRenderObject*)FindNearestObjectById(self->world, self->projector->textureObjectId,
+        if (self->projector->shadowCasterId != OBJECT_ID_NONE) {
+            self->projector->shadowCaster = (ShadowCaster*)FindNearestObjectById(self->world, self->projector->shadowCasterId,
                                                                                            self);
-            if (self->projector->textureObject) {
-                BuildTexturePackets(self->projector->textureObject, self->projector);
+            if (self->projector->shadowCaster) {
+                BuildShadowPackets(self->projector->shadowCaster, self->projector);
             }
         }
         PrepareTextureProjector(self->projector);
@@ -906,7 +906,7 @@ void UpdateObjectTree(PlacedObject* self, f32 dt)
 // its pose sources and its script.
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
-    UpdateAttachments(&self->model, self, dt);
+    UpdateModelAnimators(&self->model, self, dt);
     if (self->projector) {
         UpdateTextureProjector(self->projector, dt);
     }
@@ -1433,11 +1433,11 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             request.block.innerFade = baseInnerFade;
         }
         // A facing fade: by how squarely the part's axis points at the camera, through its cubic
-        if (part->fade) {
+        if (part->angleFade) {
             Vec4 axis;
             ScaledTransform* transform = &request.block;
             u128 noAxis = Vu0::Q(g_zeroVector);
-            u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->fade->axis));
+            u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->angleFade->axis));
             u128 len = Vu0::Length(facingAxis);
             if (Vu0::ToFloat(len) < 0.0001f) {
                 facingAxis = noAxis;
@@ -1446,7 +1446,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             }
             Vu0::Set(axis, facingAxis);
             f32 facing = fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->forward))));
-            request.block.outerFade *= ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
+            request.block.outerFade *= ClampToRange(&g_unitRange, part->angleFade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
         if (state) {
@@ -1503,7 +1503,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         }
     }
     if (drawn) {
-        self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)src);
+        self->descriptor()->updateBoneMatrices(self, (ParentFrame*)src);
         if (self->morphSources) {
             for (s32 index = 0; index < self->model.morphWeightCount; index++) {
                 if (self->morphSources[index]) {
@@ -1692,7 +1692,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     ObjectList savedCluster = self->cluster;
     ObjectList savedPoseSources = self->poseSources;
     CopyObjectData(self, src);
-    CopyAttachmentBlock(&self->model, self, &src->model);
+    CopyPlacedObjectModel(&self->model, self, &src->model);
     if (self->linkRecord) {
         self->linkRecord = (LinkRecord*)CopyToFrontMemory(sizeof(LinkRecord), self->linkRecord);
     }
@@ -2620,9 +2620,9 @@ void SetProjectorUp(PlacedObject* self, Vec4* up)
 }
 
 // Sets the id of the object whose rendered texture is projected.
-void SetProjectorTextureObjectId(PlacedObject* self, s32 textureObjectId)
+void SetProjectorTextureObjectId(PlacedObject* self, s32 shadowCasterId)
 {
-    EnsureProjector(self)->textureObjectId = textureObjectId;
+    EnsureProjector(self)->shadowCasterId = shadowCasterId;
 }
 
 // The object's projector, or one with the default values when it has none.

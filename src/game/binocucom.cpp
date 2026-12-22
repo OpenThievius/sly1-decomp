@@ -668,7 +668,7 @@ static inline void ResetScreenLayout(TextBoxLayout* l, s32 color)
 {
     l->Pos(0.0f, 0.0f);
     l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
-    BuiltRgba colorWord(color);
+    ConstructedRgba colorWord(color);
     l->Color(&colorWord);
     l->SetHorizontalAlign(TEXT_ALIGN_START);
     l->SetVerticalAlign(TEXT_ALIGN_START);
@@ -711,7 +711,7 @@ static inline void ResetControlLabelsLayout(TextBoxLayout* l, s32 color)
 {
     l->Pos(0.0f, 0.0f);
     l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
-    BuiltRgba col(color);
+    ConstructedRgba col(color);
     l->Color(&col);
     l->SetHorizontalAlign(0);
     l->SetVerticalAlign(0);
@@ -1653,20 +1653,20 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         if (effect) {
             // One no longer wanted fades out and leaves the list.
             if (!wanted) {
-                SetEffectPhase((Effect*)effect, EFFECT_PHASE_FADE_OUT);
+                SetDashedOutlinePhase((Effect*)effect, DASHED_OUTLINE_FADE_OUT);
                 CopyMemory(&self->markers[slot], &self->markers[slot + 1], (self->markerCount - slot - 1) * sizeof(BinocucomMarker));
                 self->markerCount--;
             }
         } else if (wanted && mayStart && inView) {
             // A wanted object in view gets a marker, fading in.
-            Effect* marker = CreateEffect(EFFECT_KIND_PHASED, NULL);
+            Effect* marker = CreateEffect(EFFECT_KIND_DASHED_OUTLINE, NULL);
             if (marker) {
                 mayStart = 0;
                 marker->vt->init(marker, &candidate->position, 1.0f, NULL);
                 marker->object = markerObject;
                 marker->points = readPoints;
                 marker->source = candidate->target;
-                SetEffectPhase(marker, EFFECT_PHASE_FADE_IN);
+                SetDashedOutlinePhase(marker, DASHED_OUTLINE_FADE_IN);
                 self->lastMarkerTime = g_gameClock.time;
                 self->markers[self->markerCount].target = candidate->target;
                 self->markers[self->markerCount].effect = marker;
@@ -1702,7 +1702,7 @@ void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow
             RemoveEffect(self->markers[i].effect);
             FillMemory(self->arrowGlow, 0, sizeof(self->arrowGlow));
         } else {
-            SetEffectPhase(self->markers[i].effect, EFFECT_PHASE_FADE_OUT);
+            SetDashedOutlinePhase(self->markers[i].effect, DASHED_OUTLINE_FADE_OUT);
         }
     }
     self->markerCount = 0;

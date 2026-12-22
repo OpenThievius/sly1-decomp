@@ -16,7 +16,7 @@
 #include "collider.h"
 
 struct RatHole;         // transform_object.h
-struct MemberObject;    // transform_object.h
+struct TriggeredEffect;    // transform_object.h
 
 // Rat::state (SetRatState, UpdateRat).
 enum RatState {
@@ -44,8 +44,8 @@ struct Rat : Collider {
     PlacedObject* idleObject; // what it shows idle, the object of id 0x268 (g_ratLoadLinks)
     f32 wanderFrameStep;    // how far it moves wandering before the next frame
     f32 fleeFrameStep;      // the same fleeing
-    MemberObject* group;    // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
-                            //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
+    TriggeredEffect* group;    // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
+                            //        (FindOrGroupTriggeredEffects, the load method); HandleRatObjectEvent sends it a message
     PlacedObject* companionObject; // the object turned on and off with the rat
     ListLink ratLink;       // its link in the world's list of rats (World::rats' link offset), which
                             // CopyRat keeps across the copy

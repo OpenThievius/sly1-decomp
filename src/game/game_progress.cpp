@@ -51,6 +51,7 @@
 #include "functions/packet_writer.h"
 #include "functions/element_stack.h"
 #include "functions/vif_writer.h"
+#include "vif_unpack.h"
 #include "functions/screen_fade.h"
 #include "placed_model_parts.h"
 #include "model_part.h"
@@ -77,7 +78,7 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 reserved0[4]
 
 // The lit header as VU1 reads it (TOP+0x0B..0x0D, docs/VU_MICROCODE.md): arraysEnd (0x0B.y) is where
 // the lit programs' per-vertex loops stop, lightAccumulators (0x0C.w) the quadword per vertex of light
-// (group_main.vsm: A_Ambient clears it, A_TermsFromColors sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
+// (group_main.vsm: A_Ambient clears it, A_TermsFromColors sets it, the cone light programs add into it, g_finishLightingProgram reads it).
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 reserved1[6]; };
 
 #include "functions/pause_menu.h"
@@ -1215,7 +1216,7 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
 GifWriter::GifWriter()
 {
     closesOwnPacket = 1;
-    openTag = NULL;
+    openGifTag = NULL;
     registerCount = 0;
     entryCount = 0;
 }
@@ -1224,7 +1225,7 @@ GifWriter::GifWriter()
 // register A+D tag so the packet still ends properly.
 void EndGifPacket(GifWriter* self)
 {
-    if (self->openTag) {
+    if (self->openGifTag) {
         self->Close(1);
     } else {
         BeginGifTag(self, 0, 1, GIF_REG_AD);
@@ -1236,7 +1237,7 @@ void EndGifPacket(GifWriter* self)
 // (entries / registers) and, if endPacket is set, the end-of-packet bit.
 void GifWriter::Close(s32 endPacket)
 {
-    if (!openTag)
+    if (!openGifTag)
         return;
     u32 loops = entryCount / registerCount;
     u8* cursor = cur;
@@ -1244,7 +1245,7 @@ void GifWriter::Close(s32 endPacket)
         cur = cursor + 8;
         *(u64*)cursor = 0;
     }
-    u32* tag = openTag;
+    u32* tag = openGifTag;
     u32 word;
     if (endPacket) {
         word = *tag;
@@ -1254,7 +1255,7 @@ void GifWriter::Close(s32 endPacket)
     }
     word |= loops;
     *tag = word;
-    openTag = NULL;
+    openGifTag = NULL;
 }
 
 // CountGifEntry's format argument.
@@ -1298,7 +1299,7 @@ void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
     // the tag's two doublewords: packet data, not an object
     tagStart[0] = tag;
     tagStart[1] = registers;
-    self->openTag = (u32*)tagStart;
+    self->openGifTag = (u32*)tagStart;
     self->registerCount = registerCount;
     self->entryCount = 0;
 }
@@ -1405,7 +1406,7 @@ void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)
     tag[1] = registers;
     tag[0] = ((u64)registerCount << GIF_TAG_NREG_SHIFT) | ((u64)GIF_FLG_REGLIST << GIF_TAG_FLG_SHIFT);
     self->registerCount = registerCount;
-    self->openTag = (u32*)tag;
+    self->openGifTag = (u32*)tag;
     self->entryCount = 0;
 }
 
@@ -1543,7 +1544,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
 
     // The header: three arrays per vertex and where the frame data starts.
     s32 address = VERTEX_PACKET_ARRAYS_ADDR;
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, (u8**)&header);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, &header);
     FillMemory(header, 0, sizeof(UnlitUnpackHeader));
     header->arrayCount = VERTEX_PACKET_UNLIT_STRIDE;
     header->arrayOffset = address;
@@ -1551,8 +1552,8 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     header->frameDataOffset = address;
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_UNLIT_STRIDE);
     // Texture coordinates and positions (w carries the vertex's flag), then the first microprogram.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, (u8**)&texCoords);
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 2, NULL, (u8**)&points);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, &texCoords);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 2, NULL, &points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < batch->vertexCount; i++) {
         vertex = &batch->vertex[i];
@@ -1564,7 +1565,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         texCoords += 3;
         points++;
     }
-    WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProgram);
+    WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProjectProgram);
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_UNLIT_STRIDE);
     // Colors: the record's color times the vertex's, scaled so that 255 by 255 gives 128 (full).
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
@@ -1581,7 +1582,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     // last microprogram.
     for (s32 frameIndex = 0; frameIndex < batch->record->passCount; frameIndex++) {
         MaterialPass* frameData = &batch->record->passes[frameIndex];
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, (u8**)&tags);
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, &tags);
         s32 frame = 0;
         if (batch->record->animator) {
             frame = batch->record->animator->cursor.frame;
@@ -1614,7 +1615,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
 
     // The header: four arrays per vertex, the normals padded to a multiple of four, and where the
     // frame data starts.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, (u8**)&header);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, &header);
     FillMemory((ByteSpan*)header, 0, sizeof(LitUnpackHeader));
     header->arrayCount = VERTEX_PACKET_LIT_STRIDE;
     header->arrayOffset = address;
@@ -1625,7 +1626,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     address += batch->vertexCount;
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // Positions, w carrying the vertex's flag.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 3, NULL, (u8**)&points);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 3, NULL, &points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < batch->vertexCount; i++) {
         vertex = &batch->vertex[i];
@@ -1638,10 +1639,10 @@ void BuildLitVertexPacket(VertexBatch* batch)
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // Normals four vertices at a time as matrix columns, and colors, for the first microprogram.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset, NULL, (u8**)&normals);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset, NULL, &normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
-    WriteVifMscal(&g_vifPacketWriter, g_litBatchProgram);
+    WriteVifMscal(&g_vifPacketWriter, g_startLightingProgram);
     for (i = 0; i < batch->vertexCount; i += 4) {
         for (column = 0; column < 4; column++) {
             if (i + column < batch->vertexCount) {
@@ -1667,12 +1668,12 @@ void BuildLitVertexPacket(VertexBatch* batch)
         AddDmaRefTag(&g_vifPacketWriter, batch->lights[t]->packetSize, batch->lights[t]->packet);
     // Texture coordinates for the next microprogram.
     BeginDmaTag(&g_vifPacketWriter);
-    WriteVifMscal(&g_vifPacketWriter, g_litBatchSecondProgram);
+    WriteVifMscal(&g_vifPacketWriter, g_finishLightingProgram);
     WriteVifFlushE(&g_vifPacketWriter);
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, (u8**)&texCoords);
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, &texCoords);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
-    WriteVifMscal(&g_vifPacketWriter, g_litBatchThirdProgram);
+    WriteVifMscal(&g_vifPacketWriter, g_litBatchProjectProgram);
     for (i = 0; i < batch->vertexCount; i++) {
         vertex = &batch->vertex[i];
         texCoords->x = vertex->u;
@@ -1685,7 +1686,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     s32 slot = 0;
     for (s32 t = 0; t < batch->record->passCount; t++) {
         MaterialPass* frameData = &batch->record->passes[t];
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, (u8**)&tags);
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->frameQuadwords, address, &copySize, &tags);
         MaterialAnimator* animator = batch->record->animator;
         s32 frame = animator ? animator->cursor.frame : 0;
         CopyMemory((ByteSpan*)tags, frameData->frames + frame * frameData->frameQuadwords, copySize);
@@ -1715,12 +1716,12 @@ void FlushVertexBatch(VertexBatch* batch)
         return;
     }
     // Send the batch's own words to VU memory, then the vertices by the record kind's packet.
-    FlipVifBaseOffset();
+    SwitchVu1Buffer();
     VifWriter* writer = &g_vifPacketWriter;
     s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
     CopyWords((s32*)writer->cur, (s32*)batch, size >> 2);
     writer->cur += size;
-    WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
+    WriteVifMscal(&g_vifPacketWriter, g_batchTransformProgram);
     switch (batch->record->kind) {
     case MATERIAL_KIND_UNLIT:
     case MATERIAL_KIND_SKY:
@@ -1785,7 +1786,7 @@ void AddVertex(VertexBatch* batch, s32 flag)
 
 // Allocates an array of capacity pointers and fills it with the animators of the owner's parts
 // that have one, in order.
-void CollectNonNullRefs(PlacedObjectModel* owner)
+void CollectModelAnimators(PlacedObjectModel* owner)
 {
     owner->animators = (MaterialAnimator**)AllocateFrontMemory(owner->animatorCount * sizeof(void*));
     s32 found = 0;

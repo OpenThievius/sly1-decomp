@@ -81,7 +81,15 @@ ObjectLink g_clueBottleLinks[] = { { 0, 0x339, offsetof(ClueBottle, anchorObject
 f32 g_clueBottleSpinRange[] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;
-CollectFlightParams g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
+CollectFlightParams g_clueBottleEffectParams = {
+    { 0.85f, 0.75f, 100.0f, 0.0f },
+    { 1.0f, -3.0f, 0.0f, 0.0f },
+    { -1.0f, 2.0f, 0.0f, 0.0f },
+    { 1.0f, 3.0f, 0.0f, 0.0f },
+    { 1.0f, 0.0f, 0.0f, 0.0f },
+    { 1.0f, -1.2f, 0.25f, 0.0f },
+    (void (*)(void*))RecordClueBottleFound
+};
 
 // Initializes a collectible: the collider, and the collectible starts active.
 void InitCollectible(Collectible* self)
@@ -95,7 +103,7 @@ void InitCollectible(Collectible* self)
 void LoadCollectible(Collectible* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->memberGroup, self);
     ListWalk frame(&self->children);
     BaseObject* child = (BaseObject*)frame.First();
     while (child) {
@@ -529,7 +537,7 @@ void CollectClueBottle(ClueBottle* self)
 {
     Vec4 effectPos;
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
-    Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
+    Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
     if (effect) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
             StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);

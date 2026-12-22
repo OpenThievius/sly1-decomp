@@ -7,14 +7,13 @@
 #include "common.h"
 
 struct BumpAllocator;
-struct FrameTarget;
 struct GifWriter;
 struct ImageRecord;
 struct Material;
 struct MaterialCursor;
 struct MaterialPass;
+struct MeshQueueEntry;
 struct PaletteRecord;
-struct TextureHeader;
 
 void InitMeshQueue();
 u32 CeilLog2(u32 n);
@@ -28,20 +27,20 @@ void BuildImageTexRegister(ImageRecord* self, u32 address);
 void StartImageUpload(ImageRecord* image, u32 address, GifWriter* writer);
 s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet);
 void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator);
-void* BuildMaskedImagesPacket(s32 mask);
-void SubmitMeshQueueEntry(FrameTarget* self);
+void* BuildMaskedImagesGifPacket(s32 mask);
+void SubmitMeshQueueEntry(MeshQueueEntry* self);
 void QueueMeshStrip(Material* mesh, MaterialPass* source, u8* dstAddr, s32 size, s32 flag, MaterialCursor* cursor);
-void QueueNodeLink(u8* dstAddr, s32 size, MaterialCursor* cursor);
-void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase);
+void QueueTexCoordOffset(u8* dstAddr, s32 size, MaterialCursor* cursor);
+void RebaseMeshQueueEntries(s32 first, u32 size, u8* oldBase, u8* newBase);
 void FlushMeshQueue(void);
-void* UploadImagesByMask(u32 mask);
-void SetupTextureRenderTarget(TextureHeader* src, GifWriter* writer);
+void* BuildMaskedImagesVifPacket(u32 mask);
+void SetupTextureRenderTarget(ImageRecord* image, GifWriter* writer);
 
 #include <bump_allocator.h>
 #include <cursor_animator.h>
 
-extern FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
+extern MeshQueueEntry g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 extern s32 g_meshQueueCount;
-extern BumpAllocator g_bumpAllocator;
+extern BumpAllocator g_levelImageAllocator;
 
 #endif

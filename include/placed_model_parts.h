@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Records of the placed-object model code (attachments, framed objects, strips, quad helpers).
+// What the strip and outline builders read from the level stream and write for VU1 (placed_object_model.cpp),
+// the bones of a skinned model, and the vertex batch's vertex as packed words.
 #ifndef PLACED_MODEL_PARTS_H
 #define PLACED_MODEL_PARTS_H
 
@@ -10,15 +11,8 @@
 #include "model_part.h"
 #include "functions/memory_set.h"
 
-struct MaterialAnimator;     // cursor_animator.h
-
-// Clears the quadword at q.
-static inline void ClearQuad(u32* q)
-{
-    FillMemory(q, 0, 0x10);
-}
-// A vertex as the vertex batch builds it (VertexBatch from x on; AddVertex appends it): the
-// same 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
+// A vertex as the vertex batch builds it (VertexBatch from x on; AddVertex appends it): the same
+// 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
     u64 posXY;              // x and y (SetVertexPosition)
     u64 posZ;               // z, then an unused word
@@ -30,10 +24,14 @@ struct __attribute__((packed)) BatchVertexWords {
 };
 struct CopiedGifTags { u32 w[8]; };
 struct ByteSpan { u8 b[1]; };
+
+// A texture coordinate of a strip.
 struct MeshUv {
     f32 u;
     f32 v;
 };
+
+// A vertex of a strip: where its position, normal, texture coordinates and tint are in the strip's lists.
 struct VertexRefs {
     u8 pos;
     u8 nrm;                 // VERTEX_REF_NONE for none
@@ -47,34 +45,58 @@ struct VertexRefs {
 #define VERTEX_REF_TINT_MASK 0x7F
 #define VERTEX_REF_NO_TINT 0x7F
 #define VERTEX_REF_STRIP_START_SHIFT 7
-struct WeightIndices {
+
+// A morph target of a strip or an outline: for each vertex, the index of its position and of its
+// normal among the morph positions and normals (an outline has no normals).
+struct MorphTargetIndices {
     u16* pos;
     u16* nrm;
 };
-// The VU addresses a strip's packets unpack to (ModelStrip::unpack): off[0] to off[1] the lit
-// data (BuildPartVifPackets), off[2] the bone matrices and off[3] the skin words (DrawModelPart),
-// and strip[] the frames of the mesh's strips.
-struct StripUnpack {
-    u16 off[4];
-    u16 strip[4];
-    u16 vertexStride;   // 3 for the plain strip builder, 4 for the lit one: the factor of the
-                        //       vertex count in off[1] each builder writes (BuildStripMeshPacket,
-                        //       BuildLitStripMeshPacket) [inference: the quadwords of a vertex]
-    u16 litScale;       // the lit builder's ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
+
+// The header the group programs read in a batch buffer (VERTEX_PACKET_HEADER_ADDR): where each block of the
+// strip is, in quadwords from TOP. Written into the strip's first packet (ModelStrip::unpack).
+struct StripUnpackHeader {
+    u16 arrayOffset;        // the interleaved vertex arrays
+    u16 arraysEnd;
+    u16 boneMatrices;       // a skinned strip's, four quadwords each
+    u16 weights;            // a quadword of bone weights a vertex; else the morph weights, or an oscillator frame's vertex terms
+    u16 frameOffsets[3];    // the GIF data of the mesh's texture passes
+    u16 vertexScratch;      // a quadword a vertex: the morph deltas being added, then the light accumulators
+    u16 arrayStride;        // the quadwords of a vertex (VERTEX_PACKET_UNLIT_STRIDE, _LIT_STRIDE)
+    u16 litScale;           // ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
     u16 reserved[2];
 };
-// An entry of a model's links (PlacedObjectModel::targets, 0x90 bytes): the object found by id
-// (BindAttachmentTargets), a matrix (offsetMatrix), and ownerSpaceMatrix, the object's frame in the
-// owner's space times that matrix, written by UpdateAttachmentFrames.
-struct AttachmentTarget { PlacedObject* target; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
-typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
-struct PacketSlot {
+typedef char check_StripUnpackHeader[sizeof(StripUnpackHeader) == 0x18 ? 1 : -1];
+
+// The same for an outline (OUTLINE_VU_HEADER_ADDR, alternate.vsm; ModelOutline::unpack).
+struct OutlineUnpackHeader {
+    u16 vertices;           // a quadword a vertex
+    u16 verticesEnd;
+    u16 edges;              // a quadword an edge: the indices of its two ends and of its faces' far corners
+    u16 edgesEnd;
+    u16 boneMatrices;
+    u16 weights;            // the bone weights, or the morph weights
+    u16 morphDeltas;
+    u16 reserved;
 };
-struct QuadLanes {
+typedef char check_OutlineUnpackHeader[sizeof(OutlineUnpackHeader) == 0x10 ? 1 : -1];
+
+// A bone of a skinned model (PlacedObjectModel::bones, 0x90 bytes): the object that moves it
+// (BindModelBones) and the matrix that takes a vertex from the model's rest pose to where the bone has it
+// (UpdateModelBoneMatrices).
+struct ModelBone {
+    PlacedObject* object;
+    Mat4A bindMatrix;       // from the model's space at rest to the bone's
+    Mat4A skinMatrix;       // the bone's frame in the model's space, times bindMatrix
+};
+typedef char check_ModelBone[sizeof(ModelBone) == 0x90 ? 1 : -1];
+
+// Four normals by coordinate, as the light programs take them.
+struct NormalGroup {
     f32 x[4];
     f32 y[4];
     f32 z[4];
-    f32 w[4];
+    f32 w[4];               // zero
 };
 
 #endif

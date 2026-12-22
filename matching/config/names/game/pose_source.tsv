@@ -68,7 +68,7 @@ func_001214B8	GetRestPosition	slot 4 of g_restPoseSourceMethods: gives the owner
 func_00121508	GetRestRotation	slot 5 of g_restPoseSourceMethods: gives the owner's initialRot and a zero spin, passed through the owner's slot 41
 func_00121568	GetRestChainTwist	slot 6 of g_restPoseSourceMethods: gives the owner's link record's restChainTwist (+0x8C), the twist the level data loads, and a rate of 0
 func_00121580	GetIdentityScaleMatrix	slot 7 of g_restPoseSourceMethods: copies g_identityMatrix into the output; the slot's result multiplies the drawn transform
-func_001215A8	GetRestMorphWeight	slot 8 of g_restPoseSourceMethods: returns the model's default weight (+0x274) of the channel, a weight of the vertex deltas the strips are drawn with (g_positionDeltaProgram)
+func_001215A8	GetRestMorphWeight	slot 8 of g_restPoseSourceMethods: returns the model's default weight (+0x274) of the channel, a weight of the vertex deltas the strips are drawn with (g_positionMorphProgram)
 func_001215C0	ChoosePoseSourceModes	sets the position and orientation modes from the owner's bytes at 0x2C9 and 0x2CA, or to 2 or 3 by the owner's mode words when those are -1
 func_00121648	ApplyPoseSource	when it is the owner's position or orientation source and the flag or mode 2 asks, gets the position or orientation (slots 4, 5) and gives it to the owner through slots 29, 30, 32, 33
 func_00121760	ComputePositionSpringAcceleration	original assembly: from a placed object's distance to a target position (+0x100) and to a target velocity (+0x150), each scaled by a + b + c (the three floats of the profiles at +0x20C and +0x210, divided by and multiplied by the distance), the second capped by 1/dt; ApplyPoseSourcePosition and SwingPlayerOnHook call it

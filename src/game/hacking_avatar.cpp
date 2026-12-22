@@ -151,8 +151,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     UpdateControllable(self, dt);
     // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
-        void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
-        if (group) SendEmptyMessage((MemberObject*)group);
+        void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedObject);
+        if (group) TriggerEffect((TriggeredEffect*)group);
         self->collectedCount++;
         self->collectedObject->desc->removeFromParent(self->collectedObject);
         self->collectedObject = NULL;

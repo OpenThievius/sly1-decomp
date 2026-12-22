@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The DMA channels the game keeps (InitDmaChannels) and the display-list writer (PacketWriter,
-// packet_writer.h): its buffers, the DMA tags it opens and closes, and its virtual Close.
+// The DMA channels the game uses, and the display-list writer (PacketWriter, packet_writer.h): its buffer and
+// the DMA tags it opens and closes.
 #include "common.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
@@ -11,8 +11,7 @@
 #include "functions/packet_writer.h"
 #include "kernel_calls.h"
 
-// Resets the DMA controller and GS paths and keeps the channel records of VIF0, VIF1, GIF, from-SPR
-// and to-SPR (channels 0, 1, 2, 8 and 9).
+// Resets the DMA controller and the GS paths, and looks up the channels the game uses.
 void InitDmaChannels()
 {
     ResetDmaController(DMA_RESET_ENABLE);
@@ -24,8 +23,7 @@ void InitDmaChannels()
     g_toSprChannel = GetDmaChannel(DMA_CHANNEL_TO_SPR);
 }
 
-// A writer with no buffer yet, which neither pads nor closes a packet of its own when it closes a
-// DMA tag.
+// A writer without a buffer.
 PacketWriter::PacketWriter()
 {
     padsOnClose = 0;
@@ -33,213 +31,205 @@ PacketWriter::PacketWriter()
     ClearPacketBuffer(this);
 }
 
-// Forgets the buffer's memory: begin, cursor, end and open tag are zeroed.
+// Lets go of the buffer.
 void ClearPacketBuffer(PacketWriter* self)
 {
     self->end = NULL;
     self->begin = NULL;
-    self->openHeader = NULL;
+    self->openDmaTag = NULL;
     self->cur = NULL;
 }
 
-// Moves the cursor back to the start and forgets the open tag.
+// Goes back to the buffer's start, dropping what was written.
 void RewindPacketBuffer(PacketWriter* self)
 {
-    self->openHeader = NULL;
+    self->openDmaTag = NULL;
     self->cur = self->begin;
 }
 
-// Reserves count quadwords of permanent memory for the buffer.
-void AllocatePacketBuffer(PacketWriter* self, s32 count)
+// Gives the writer a buffer of quadwordCount quadwords of permanent memory.
+void AllocatePermanentPacketBuffer(PacketWriter* self, s32 quadwordCount)
 {
-    s32 size = count << 4;
-    u8* base = (u8*)ReservePermanentMemory(size);
-    self->cur = base;
-    self->end = base + size;
-    self->begin = base;
+    s32 size = quadwordCount * 16;
+    u8* buffer = (u8*)ReservePermanentMemory(size);
+    self->cur = buffer;
+    self->end = buffer + size;
+    self->begin = buffer;
 }
 
-// Takes count quadwords from front memory for the buffer (memoryTag: PacketMemoryTag, unused).
-void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 memoryTag)
+// The same in front memory, which lasts as long as the level (memoryTag: a PacketMemoryTag, unused).
+void AllocateFrontPacketBuffer(PacketWriter* self, u32 quadwordCount, u32 memoryTag)
 {
-    u32 bytes = count << 4;
-    u8* memory = (u8*)AllocateFrontMemory(bytes);
-    buffer->cur = memory;
-    buffer->end = memory + bytes;
-    buffer->begin = memory;
+    u32 size = quadwordCount * 16;
+    u8* buffer = (u8*)AllocateFrontMemory(size);
+    self->cur = buffer;
+    self->end = buffer + size;
+    self->begin = buffer;
 }
 
-// Takes count quadwords from back (temporary) memory for the buffer.
-void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count)
+// The same in back memory, which lasts until its mark is popped.
+void AllocateTempPacketBuffer(PacketWriter* self, u32 quadwordCount)
 {
-    u32 bytes = count << 4;
-    u8* memory = (u8*)AllocateBackMemory(bytes);
-    buffer->cur = memory;
-    buffer->end = memory + bytes;
-    buffer->begin = memory;
+    u32 size = quadwordCount * 16;
+    u8* buffer = (u8*)AllocateBackMemory(size);
+    self->cur = buffer;
+    self->end = buffer + size;
+    self->begin = buffer;
 }
 
-// Points the buffer at count quadwords of caller-provided memory.
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory)
+// The same in memory of the caller's.
+void UsePacketBufferMemory(PacketWriter* self, s32 quadwordCount, void* memory)
 {
-    u8* base = (u8*)memory;
-    self->begin = base;
-    self->cur = base;
-    self->end = base + count * 16;
+    u8* buffer = (u8*)memory;
+    self->begin = buffer;
+    self->cur = buffer;
+    self->end = buffer + quadwordCount * 16;
 }
 
-// Closes the buffer's tag, gives its quadword count and start address, and clears the buffer
-// without freeing it.
-void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
+// Closes the packet and gives its size in quadwords and its start, each if asked for. The writer lets go
+// of the buffer.
+void DetachPacketBuffer(PacketWriter* self, s32* outQwc, u8** outPacket)
 {
     CloseDmaTag(self);
-    if (outCount) {
-        *outCount = (u32)(self->cur - self->begin) >> 4;
+    if (outQwc) {
+        *outQwc = (u32)(self->cur - self->begin) >> 4;
     }
-    if (outBegin) {
-        *outBegin = self->begin;
+    if (outPacket) {
+        *outPacket = self->begin;
     }
     ClearPacketBuffer(self);
 }
 
-// Closes the buffer's tag and gives its quadword count and start; with copy non-null a copy of the
-// data in front memory (memoryTag: PacketMemoryTag, unused). The buffer is then cleared.
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 memoryTag)
+// The same, also giving a copy of the packet in front memory if asked for (memoryTag: a PacketMemoryTag,
+// unused).
+void DetachPacketBufferCopy(PacketWriter* self, s32* outQwc, u8** outPacket, u8** outCopy, s32 memoryTag)
 {
     CloseDmaTag(self);
-    u32 n = (u32)(self->cur - self->begin) >> 4;
-    if (count) {
-        *count = n;
+    u32 qwc = (u32)(self->cur - self->begin) >> 4;
+    if (outQwc) {
+        *outQwc = qwc;
     }
-    if (begin) {
-        *begin = self->begin;
+    if (outPacket) {
+        *outPacket = self->begin;
     }
-    if (copy) {
-        *copy = (u8*)CopyToFrontMemory(n << 4, self->begin);
+    if (outCopy) {
+        *outCopy = (u8*)CopyToFrontMemory(qwc * 16, self->begin);
     }
     ClearPacketBuffer(self);
 }
 
-// Closes the buffer's tag, flushes the data cache, starts the DMA chain from the buffer's start on
-// the given channel and rewinds the cursor.
-void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma)
+// Closes the packet and starts sending it, a DMA chain, on a channel; the writer goes back to the buffer's
+// start.
+void SubmitPacketBuffer(PacketWriter* self, DmaChannel* channel)
 {
     CloseDmaTag(self);
     SyncCache(0);
-    StartDmaChain(dma, self->begin);
+    StartDmaChain(channel, self->begin);
     self->cur = self->begin;
+}
+
+// Appends a DMA tag of one doubleword, the other zero.
+static inline void AppendDmaTag(PacketWriter* self, u64 value)
+{
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
+    tag[0] = value;
+    tag[1] = 0;
 }
 
 // Opens a count tag at the cursor (its data follows it); CloseDmaTag fills in its size later.
 static inline void OpenCountTag(PacketWriter* self)
 {
     u64* tag = (u64*)self->cur;
-    self->openHeader = tag;
+    self->openDmaTag = tag;
     self->cur = (u8*)(tag + 2);
     tag[0] = DMA_TAG_CNT;
-    self->openHeader[1] = 0;
+    self->openDmaTag[1] = 0;
 }
 
-// Closes any open tag and opens a new count tag at the cursor.
+// Opens a count tag for the data that follows, closing any open one.
 void BeginDmaTag(PacketWriter* self)
 {
     CloseDmaTag(self);
     OpenCountTag(self);
 }
 
-// Appends a DMA REFS tag: qwc quadwords taken from address. If a tag was open it is closed first
-// and a fresh count tag is opened after it.
+// Appends a reference tag, which sends qwc quadwords from address. An open count tag is closed and
+// opened again after it.
 void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader) {
+    if (self->openDmaTag) {
         CloseDmaTag(self);
         reopen = 1;
     }
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[0] = (u64)qwc | DMA_TAG_REFS | ((u64)(u32)address << 32);
-    tag[1] = 0;
-    if (reopen != 0) {
+    AppendDmaTag(self, (u64)qwc | DMA_TAG_REFS | ((u64)(u32)address << 32));
+    if (reopen) {
         OpenCountTag(self);
     }
 }
 
-// Appends a DMA CALL tag to the chain at address; an open tag is closed first and reopened after
-// it.
+// Appends a call tag, which sends the chain at address up to its return tag. An open count tag is
+// closed and opened again after it.
 void AddDmaCallTag(PacketWriter* self, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader) {
+    if (self->openDmaTag) {
         CloseDmaTag(self);
         reopen = 1;
     }
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[0] = ((u64)(u32)address << 32) | DMA_TAG_CALL;
-    tag[1] = 0;
-    if (reopen != 0) {
+    AppendDmaTag(self, ((u64)(u32)address << 32) | DMA_TAG_CALL);
+    if (reopen) {
         OpenCountTag(self);
     }
 }
 
-// Closes the open tag and appends a DMA RET tag (the end of a called chain).
+// Ends a called chain.
 void AddDmaReturnTag(PacketWriter* self)
 {
     CloseDmaTag(self);
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[0] = DMA_TAG_RET;
-    tag[1] = 0;
+    AppendDmaTag(self, DMA_TAG_RET);
 }
 
-// Copies n quadwords from src at the write cursor and advances it.
-void AppendPacketQuadwords(PacketWriter* self, s32 n, void* src)
+// Appends a copy of quadwordCount quadwords.
+void AppendPacketQuadwords(PacketWriter* self, s32 quadwordCount, void* data)
 {
-    CopyQuadwords(self->cur, src, n);
-    self->cur += n * 16;
+    CopyQuadwords(self->cur, data, quadwordCount);
+    self->cur += quadwordCount * 16;
 }
 
-// Closes the open tag and appends a DMA END tag (the end of the chain).
+// Ends the chain.
 void AddDmaEndTag(PacketWriter* self)
 {
     CloseDmaTag(self);
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[0] = DMA_TAG_END;
-    tag[1] = 0;
+    AppendDmaTag(self, DMA_TAG_END);
 }
 
-// Ends the open DMA tag: pads the write cursor with zero words to a quadword, then stores in the
-// tag the quadwords written after it and forgets it. A GIF writer (closesOwnPacket) closes its
-// GIF tag instead of padding.
+// Closes the open DMA tag: pads what follows it to a quadword with zeros and fills in its size. A GIF
+// writer (closesOwnPacket) closes its GIF tag, which leaves the data aligned.
 void CloseDmaTag(PacketWriter* self)
 {
-    if (self->padsOnClose != 0) {
-        u8* cursor = self->cur;
-        if (((uptr)cursor & 0xF) != 0) {
-            *(s32*)cursor = 0;
-            cursor += 4;
-            while (((uptr)cursor & 0xF) != 0) { *(s32*)cursor = 0; cursor += 4; }
+    if (self->padsOnClose) {
+        u32* cursor = (u32*)self->cur;
+        while ((uptr)cursor & 0xF) {
+            *cursor++ = 0;
         }
-        self->cur = cursor;
-    } else if (self->closesOwnPacket != 0) {
+        self->cur = (u8*)cursor;
+    } else if (self->closesOwnPacket) {
         self->Close(0);
     }
-    s32* header = (s32*)self->openHeader;
-    if (header) {
-        *header |= (((self->cur - (u8*)header) >> 4) - 1);
-        self->openHeader = NULL;
+    if (self->openDmaTag) {
+        *(u32*)self->openDmaTag |= ((self->cur - (u8*)self->openDmaTag) >> 4) - 1;
+        self->openDmaTag = NULL;
     }
 }
 
 // The plain writer has no packet of its own to end.
 void PacketWriter::Close(s32 endPacket) {}
 
-// The DMA channel records InitDmaChannels keeps.
+// The DMA channels (InitDmaChannels).
 DmaChannel* g_vif0Channel = NULL;
 DmaChannel* g_vif1Channel = NULL;
 DmaChannel* g_gifChannel = NULL;
 DmaChannel* g_fromSprChannel = NULL;
-// The file's last data.
 DmaChannel* g_toSprChannel = NULL;

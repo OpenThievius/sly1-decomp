@@ -23,13 +23,13 @@ struct TextureProjector;         // range_record.h
 struct SoundRecord;         // sound_record.h
 struct Animation;           // animation.h
 struct ObjectEvent;         // object_event.h
-struct ModelLink;           // a model part's link record (model_part.h)
-struct AttachmentTarget;    // an entry of a model's links (placed_model_parts.h)
+struct OscillatedPart;      // model_part.h
+struct ModelBone;           // placed_model_parts.h
 struct RampProfile;         // ramp_profile.h
 struct FaceTreeNode;        // collider.h
 struct ScaledTransform;     // scaled_transform.h
 struct Camera;              // camera.h
-struct ParentFrame;         // the frame the attachments are updated in (model_build.h)
+struct ParentFrame;         // model_build.h
 
 // A vector (a position, a velocity, a matrix row), aligned to be moved whole.
 struct __attribute__((aligned(16))) Vec4 {
@@ -110,7 +110,7 @@ typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
 typedef void (*PlacedObjectPositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
 typedef void (*PlacedObjectRotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
 typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, ScaledTransform* transform);
-typedef void (*PlacedObjectAttachmentFramesFn)(PlacedObject* self, ParentFrame* frame);
+typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, ParentFrame* frame);
 typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
 typedef void (*PlacedObjectOffsetPoseFn)(PlacedObject* self, Mat3* rot, Vec4* v);
 typedef void (*PlacedObjectMatrixFn)(PlacedObject* self, Mat3* rot);
@@ -132,7 +132,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectDrawFn applyTransform; /* cull, fade and draw the object and its children with a transform, or null for its own frame (ApplyPlacedObjectTransform) */ \
     PlacedObjectDrawFn draw;        /* draw the object itself with a transform, or null (DrawPlacedObject) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model's parts, for draw (QueuePlacedObjectModelParts) */ \
-    PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdateVehicleBoneMatrices) */ \
+    PlacedObjectBoneMatricesFn updateBoneMatrices; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateModelBoneMatrices, UpdateVehicleBoneMatrices) */ \
     /* 0 in every class: the attachments that give a position (GetStoredPosition */ \
     /* and the other pose sources of pose_source.cpp) hand it what they give, as they hand */ \
     /* applyFrameOffsetToPose the orientation. */ \
@@ -166,13 +166,13 @@ enum ModelOutlineFlag {
 };
 
 // A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level
-// stream, CopyAttachmentBlock copies it when the object is cloned; StartAttachments,
-// BindAttachmentTargets and UpdateAttachments work on it, and each model part's draw request
+// stream, CopyPlacedObjectModel copies it when the object is cloned; StartPlacedObjectModel,
+// BindModelBones and UpdateModelAnimators work on it, and each model part's draw request
 // carries it.
 struct PlacedObjectModel {
-    s32 targetCount;
-    AttachmentTarget* targets; // targetCount 0x90-byte records
-    s32* targetIds;         // targetCount ids, read as halfwords after the count
+    s32 boneCount;
+    ModelBone* bones;       // the objects its strips and outlines are skinned to
+    s32* boneIds;           // their ids, as read (BindModelBones finds them)
     s32 count;              // the parts, which DrawPlacedObjectParts draws
     ModelPart* parts;       // count parts of 0x70 bytes
     ModelPartState* partStates; // count entries of 0x28 bytes (InvalidateObjectLighting clears their +8 to -1)
@@ -187,13 +187,11 @@ struct PlacedObjectModel {
     s32 morphWeightCount;         // the number of the object's values, and of morphSources entries
     f32* morphWeights;     // the object's value array, morphWeightCount floats
     f32* defaultMorphWeights;     // the values morphWeights returns to, as read
-    ModelLink* links;       // the parts' link records; the first is the part an oscillator moves
-                            // the object by: its owner's displacement is added to the object's
-                            // points, and StartLiquidVolume calls the update-bounds method while
-                            // it is set
-    s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
+    OscillatedPart* oscillatedParts; // the parts an oscillator moves; the first one's oscillator also
+                            // displaces what floats or stands on the object
+    s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyModelPart
                             // count them)
-    MaterialAnimator** animators; // the parts' animators, animatorCount of them (CollectNonNullRefs);
+    MaterialAnimator** animators; // the parts' animators, animatorCount of them (CollectModelAnimators);
                             // SetObjectScrollScale, SetObjectTreeCrossfadeRatio, ApplyConveyorBeltScroll
                             // and StartFloorSensor pick them by type
 };
@@ -265,7 +263,7 @@ struct PlacedObject : BaseObject {
     ObjectFade* objectFade; // null until it fades in or out
     f32 eventTimer;         // while it runs, most script events are dropped (SuppressScriptEvent)
     AnimationStart* animationStart; // the animation it starts with; null for none
-    f32 extentRadius;       // the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
+    f32 extentRadius;       // the distance from the object's center to its bounds' corner (MoveEffectSystem,
                             // MoveParticleSystem); a breakable's blast reaches the larger of it and
                             // sphereRadius
     f32 boundRadius;        // the radius for culling and ranges

@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_0019B038	InitRat	slot 0 of the 0x41 class: runs the base set-up, sets 0x608 to 0.5 and 0x60C to 1.0, stores RandomGaussian of the clock and sets 0x664 to -1
-func_0019B0A0	LoadRat	slot 10 of the 0x41 class: runs the base load, FindOrBuildMemberGroup for its group record, then finds the objects of ids 0x269..0x287, its flipbook frames, and files each in the wandering (below 0x279) or the fleeing cycle
+func_0019B0A0	LoadRat	slot 10 of the 0x41 class: runs the base load, FindOrGroupTriggeredEffects for its group record, then finds the objects of ids 0x269..0x287, its flipbook frames, and files each in the wandering (below 0x279) or the fleeing cycle
 func_0019B188	StartRat	slot 16 of the 0x41 class: registers its table g_ratStartLinks, sets state -1, enters mode 1 with SetRatState and copies its worldPos to 0x650
 func_0019B1E0	AddRat	slot 6 of the 0x41 class: runs the base step then appends itself to the world list at +0x1C60 (AppendToList)
 func_0019B218	RemoveRat	slot 7 of the 0x41 class: runs the base step then removes itself from the world list at +0x1C60 (RemoveFromList)

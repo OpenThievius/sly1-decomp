@@ -189,7 +189,7 @@ void PostLoadAgent(Agent* self)
             self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
         }
     } else {
-        FindOrBuildMemberGroup((MemberObject**)&self->memberGroup, self);
+        FindOrGroupTriggeredEffects((TriggeredEffect**)&self->memberGroup, self);
     }
 }
 

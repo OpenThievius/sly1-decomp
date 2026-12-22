@@ -135,11 +135,11 @@ enum ScriptEnumKind {
     ENUM_SURFACE_KIND = 0x0F,               // a collider's surface kind
     ENUM_SWING_FACING = 0x11,               // SwingFacing
     ENUM_EFFECT_KIND = 0x13,                // EffectKind
-    ENUM_EFFECT_SYSTEM = 0x14,               // EffectSpawnerRecord::ownerExclusive
+    ENUM_EFFECT_SYSTEM = 0x14,               // SpawnSettings::exclusiveSystem
     ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
     ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
     ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
-    ENUM_SWIRL_MODE = 0x18,                 // EffectSpawnData::swirlMode
+    ENUM_SWIRL_MODE = 0x18,                 // SpawnMotion::swirlMode
     ENUM_ANCHOR_MOTION_MODE = 0x19,         // AnchorMotionMode
     ENUM_LIGHT_KIND = 0x1A,                 // LightKind
     ENUM_HIT_KIND = 0x1C,                   // HitKind
@@ -163,7 +163,7 @@ enum ScriptEnumKind {
     ENUM_SPAWNER_MODE = 0x34,               // SpawnerMode
     ENUM_PARTICLE_MOTION_MODE = 0x35,       // SpawnParticleParams::motionMode
     ENUM_PARTICLE_SPRITE_KIND = 0x36,       // SpawnParticleParams::spriteKind
-    ENUM_TURN_DIRECTION = 0x37,             // EffectSpawnerRecord::fixedTurnDirection
+    ENUM_TURN_DIRECTION = 0x37,             // SpawnSettings::fixedTurnDirection
     ENUM_POOL_HEADING = 0x39,               // ObjectPool::heading
     ENUM_RAT_STATE = 0x3A,                  // RatState
     ENUM_BEE_MODE = 0x3B,                   // BeeMode
@@ -841,40 +841,40 @@ ScriptValue ResumeScriptEffectSpawner(EffectSpawner* obj, s32 count, ScriptValue
     return result;
 }
 
-ScriptValue AddScriptSpawnRangeEntry(EffectSpawner* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptEffectSpawnerSegment(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
     s32 fromId, toId;
     f32 radiusStart, widthStart, radiusEnd, widthEnd;
     result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AddSpawnRangeEntry(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
+    AddEffectSpawnerSegment(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue AddScriptRecordMemberRangeEntry(RecordMember* obj, s32 count, ScriptValue* args)
+ScriptValue AddScriptEffectSourceSegment(EffectSource* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ID, ARG_ID, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT, ARG_FLOAT };
     s32 fromId, toId;
     f32 radiusStart, widthStart, radiusEnd, widthEnd;
     result = StoreScriptArgumentsVa(6, args, kinds, &fromId, &toId, &radiusStart, &widthStart, &radiusEnd, &widthEnd);
-    AddRecordMemberRangeEntry(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
+    AddEffectSourceSegment(obj, fromId, toId, radiusStart, widthStart, radiusEnd, widthEnd);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, ScriptValue* args)
+ScriptValue TriggerScriptEffect(EffectBurst* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SendEmptyMessage(obj);
+    TriggerEffect(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 count, ScriptValue* args)
+ScriptValue TriggerScriptEffectWithMessage(EffectBurst* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
@@ -886,21 +886,21 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
     f32 radius;
 
     result = StoreScriptArgumentsVa(6, args, kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    SendTwoVectorMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
+    TriggerEffectWithMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, ScriptValue* args)
+ScriptValue TriggerScriptEffectGroup(TriggeredEffectGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    SendEmptyMessage(obj);
+    TriggerEffect(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, ScriptValue* args)
+ScriptValue TriggerScriptEffectGroupWithMessage(TriggeredEffectGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
@@ -912,7 +912,7 @@ ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, S
     f32 radius;
 
     result = StoreScriptArgumentsVa(6, args, kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    SendTwoVectorMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
+    TriggerEffectWithMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1996,7 +1996,7 @@ ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, 
     Vec4U point;
     s32 kinds[] = { ARG_VECTOR };
     result = StoreScriptArgumentsVa(1, args, kinds, &point);
-    SetScriptValueBool(&result, IsPointInsideObjectFaces(obj, &point));
+    SetScriptValueBool(&result, IsPointInFlashlightBeam(obj, &point));
     return result;
 }
 
@@ -2964,7 +2964,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_BOOL, GET_FUNCTION(GetEffectSpawnerEnabled), SET_FUNCTION(SetEffectSpawnerEnabled));
     PROPERTY_2(ARG_BOOL, GET_FIELD(EffectSpawner, scaleByVolume), LOAD_FIELD(EffectSpawner, scaleByVolume));
     PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, targetId), LOAD_FIELD(EffectSpawner, targetId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, objectId), LOAD_FIELD(EffectSpawner, objectId));
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, shownObjectId), LOAD_FIELD(EffectSpawner, shownObjectId));
     PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, colliderId), LOAD_FIELD(EffectSpawner, colliderId));
     PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, hitMarkId), LOAD_FIELD(EffectSpawner, hitMarkId));
     PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, sharedId), LOAD_FIELD(EffectSpawner, sharedId));
@@ -2972,177 +2972,177 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, StopScriptEffectSpawner, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, ResumeScriptEffectSpawner, 0);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(GetEffectSpawnerHeld));
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GET_FIELD(EffectSpawnerRecord, shape.kind),
-        LOAD_FIELD(EffectSpawnerRecord, shape.kind), IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(EffectSpawnerRecord, shape.point), LOAD_FIELD(EffectSpawnerRecord, shape.point),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(EffectSpawnerRecord, shape.box[0]),
-        LOAD_FIELD(EffectSpawnerRecord, shape.box[0]), IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(EffectSpawnerRecord, shape.box[1]),
-        LOAD_FIELD(EffectSpawnerRecord, shape.box[1]), IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, linkSourceId), LOAD_FIELD(EffectSpawner, linkSourceId));
+    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GET_FIELD(SpawnSettings, shape.kind),
+        LOAD_FIELD(SpawnSettings, shape.kind), IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.point), LOAD_FIELD(SpawnSettings, shape.point),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.box[0]),
+        LOAD_FIELD(SpawnSettings, shape.box[0]), IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.box[1]),
+        LOAD_FIELD(SpawnSettings, shape.box[1]), IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, pathCurveId), LOAD_FIELD(EffectSpawner, pathCurveId));
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE,
-        GetOwnSpawnRecord, EffectSpawnerRecord, shape.directionMode);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, shape.jitter);
+        GetEffectSpawnerSettings, SpawnSettings, shape.directionMode);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, shape.jitter);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_MOTION_MODE,
-        GetOwnSpawnRecord, EffectSpawnerRecord, shape.anchorMotionMode);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.speed);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.flatten);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.acceleration);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.drag);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.swirlRate);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.swirlAxis);
-    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SWIRL_MODE, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.swirlMode);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.ringSpan);
-    TARGET_FIELD_PROPERTY(ARG_INT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.ringSize);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.ringJitter);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.life);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.travelTime);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.age);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, spawn.opacityCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(EffectSpawnerRecord, output.effectMode),
-        LOAD_FIELD(EffectSpawnerRecord, output.effectMode), IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetEffectSpawnerKind));
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(EffectSpawnerRecord, output.effects.trailKind),
-        LOAD_FIELD(EffectSpawnerRecord, output.effects.trailKind), IN_TARGET(GetOwnSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.scaleRange);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
-        LOAD_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive), IN_TARGET(GetOwnSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, output.effects.boundsMargin);
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.textureKey),
-        LOAD_FIELD(EffectSpawnerRecord, output.particles.textureKey), IN_TARGET(GetOwnSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.sizeCurve);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.frameCurve);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.colorWeightCurve);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.framesOverLife);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.frameCycleTime);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.randomFirstFrame);
+        GetEffectSpawnerSettings, SpawnSettings, shape.anchorMotionMode);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.speed);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, motion.flatten);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, motion.acceleration);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, motion.drag);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, motion.swirlRate);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, motion.swirlAxis);
+    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SWIRL_MODE, GetEffectSpawnerSettings, SpawnSettings, motion.swirlMode);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.ringSpan);
+    TARGET_FIELD_PROPERTY(ARG_INT, GetEffectSpawnerSettings, SpawnSettings, motion.ringSize);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, motion.ringJitter);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, motion.life);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.travelTime);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.age);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, motion.opacityCurve);
+    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(SpawnSettings, output.effectMode),
+        LOAD_FIELD(SpawnSettings, output.effectMode), IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetEffectSpawnerEffectKind));
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(SpawnSettings, output.effects.trailKind),
+        LOAD_FIELD(SpawnSettings, output.effects.trailKind), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, output.effects.scaleRange);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.effects.sizeCurve);
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(SpawnSettings, output.effects.exclusiveSystem),
+        LOAD_FIELD(SpawnSettings, output.effects.exclusiveSystem), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, output.effects.boundsMargin);
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.materialKey),
+        LOAD_FIELD(SpawnSettings, output.particles.materialKey), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.sizeCurve);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.frameCurve);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.colorWeightCurve);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.framesOverLife);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, output.particles.frameCycleTime);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.randomFirstFrame);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_MOTION_MODE,
-        GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.motionMode);
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.memberId),
-        LOAD_FIELD(EffectSpawnerRecord, output.particles.memberId), IN_TARGET(GetOwnSpawnRecord));
+        GetEffectSpawnerSettings, SpawnSettings, output.particles.motionMode);
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.endSourceId),
+        LOAD_FIELD(SpawnSettings, output.particles.endSourceId), IN_TARGET(GetEffectSpawnerSettings));
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND,
-        GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.spriteKind);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.stretchScale);
+        GetEffectSpawnerSettings, SpawnSettings, output.particles.spriteKind);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, output.particles.stretchScale);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_TURN_DIRECTION,
-        GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.fixedTurnDirection);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.turnRateRange);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnSpawnRecord, EffectSpawnerRecord, output.particles.randomAngle);
-    LOAD_CALL_PROPERTY(AddScriptSpawnRangeEntry, 6);
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, kindFlag), LOAD_FIELD(EffectSpawnerRecord, kindFlag),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, placedMode), LOAD_FIELD(EffectSpawnerRecord, placedMode),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, targetId), LOAD_FIELD(EffectSpawnerRecord, targetId),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, messageRate), LOAD_FIELD(EffectSpawnerRecord, messageRate),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, radius), LOAD_FIELD(EffectSpawnerRecord, radius),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, bounce), LOAD_FIELD(EffectSpawnerRecord, bounce),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, friction), LOAD_FIELD(EffectSpawnerRecord, friction),
-        IN_TARGET(GetOwnSpawnRecord));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, kindFlag), LOAD_FIELD(EffectSpawnerRecord, kindFlag),
-        IN_TARGET(GetOwnSpawnRecord));
+        GetEffectSpawnerSettings, SpawnSettings, output.particles.fixedTurnDirection);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, output.particles.turnRateRange);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.randomAngle);
+    LOAD_CALL_PROPERTY(AddScriptEffectSpawnerSegment, 6);
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, strikes), LOAD_FIELD(SpawnSettings, strikes),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, bounces), LOAD_FIELD(SpawnSettings, bounces),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, trailEffectId), LOAD_FIELD(SpawnSettings, trailEffectId),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, trailRate), LOAD_FIELD(SpawnSettings, trailRate),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, radius), LOAD_FIELD(SpawnSettings, radius),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, bounce), LOAD_FIELD(SpawnSettings, bounce),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, friction), LOAD_FIELD(SpawnSettings, friction),
+        IN_TARGET(GetEffectSpawnerSettings));
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, facesCamera), LOAD_FIELD(SpawnSettings, facesCamera),
+        IN_TARGET(GetEffectSpawnerSettings));
 
-    // CLASS_RECORD_MEMBER
-    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.kind);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.point);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.box[0]);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.box[1]);
-    PROPERTY_2(ARG_ID, GET_FIELD(RecordMember, targetId), LOAD_FIELD(RecordMember, targetId));
-    PROPERTY_2(ARG_ID, GET_FIELD(RecordMember, memberTargetId), LOAD_FIELD(RecordMember, memberTargetId));
+    // CLASS_EFFECT_SOURCE
+    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GetEffectSourceSettings, SpawnSettings, shape.kind);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.point);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.box[0]);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.box[1]);
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectSource, targetId), LOAD_FIELD(EffectSource, targetId));
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectSource, pathCurveId), LOAD_FIELD(EffectSource, pathCurveId));
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE,
-        GetOwnedSpawnRecord, EffectSpawnerRecord, shape.directionMode);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.direction);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, shape.jitter);
+        GetEffectSourceSettings, SpawnSettings, shape.directionMode);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.direction);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, shape.jitter);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_MOTION_MODE,
-        GetOwnedSpawnRecord, EffectSpawnerRecord, shape.anchorMotionMode);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.speed);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.flatten);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.ringSpan);
-    TARGET_FIELD_PROPERTY(ARG_INT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.ringSize);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.ringJitter);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.travelTime);
-    LOAD_CALL_PROPERTY(AddScriptRecordMemberRangeEntry, 6);
+        GetEffectSourceSettings, SpawnSettings, shape.anchorMotionMode);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, motion.speed);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.flatten);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, motion.ringSpan);
+    TARGET_FIELD_PROPERTY(ARG_INT, GetEffectSourceSettings, SpawnSettings, motion.ringSize);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.ringJitter);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, motion.travelTime);
+    LOAD_CALL_PROPERTY(AddScriptEffectSourceSegment, 6);
 
-    // CLASS_HOLDING_MEMBER
-    FIELD_PROPERTY(ARG_PAIR, HoldingMember, countMin);
-    PROPERTY_2(ARG_ID, GET_FIELD(HoldingMember, firstFoundId), LOAD_FIELD(HoldingMember, firstFoundId));
-    PROPERTY_2(ARG_ID, GET_FIELD(HoldingMember, thirdFoundId), LOAD_FIELD(HoldingMember, thirdFoundId));
-    PROPERTY_2(ARG_ID, GET_FIELD(HoldingMember, secondFoundId), LOAD_FIELD(HoldingMember, secondFoundId));
-    FIELD_PROPERTY(ARG_FLOAT, HoldingMember, delay);
-    FIELD_PROPERTY(ARG_BOOL, HoldingMember, chained);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.acceleration);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.drag);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.swirlRate);
-    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.swirlAxis);
-    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SWIRL_MODE, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.swirlMode);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.life);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.age);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, spawn.opacityCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(EffectSpawnerRecord, output.effectMode),
-        LOAD_FIELD(EffectSpawnerRecord, output.effectMode), IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetOwnedSpawnRecordKind));
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(EffectSpawnerRecord, output.effects.trailKind),
-        LOAD_FIELD(EffectSpawnerRecord, output.effects.trailKind), IN_TARGET(GetOwnedSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.scaleRange);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive),
-        LOAD_FIELD(EffectSpawnerRecord, output.effects.ownerExclusive), IN_TARGET(GetOwnedSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, output.effects.boundsMargin);
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.textureKey),
-        LOAD_FIELD(EffectSpawnerRecord, output.particles.textureKey), IN_TARGET(GetOwnedSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.sizeCurve);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.frameCurve);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.colorWeightCurve);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.framesOverLife);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.frameCycleTime);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.randomFirstFrame);
+    // CLASS_EFFECT_BURST
+    FIELD_PROPERTY(ARG_PAIR, EffectBurst, countMin);
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, shownObjectId), LOAD_FIELD(EffectBurst, shownObjectId));
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, colliderId), LOAD_FIELD(EffectBurst, colliderId));
+    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, hitMarkId), LOAD_FIELD(EffectBurst, hitMarkId));
+    FIELD_PROPERTY(ARG_FLOAT, EffectBurst, delay);
+    FIELD_PROPERTY(ARG_BOOL, EffectBurst, keepsSystems);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, motion.acceleration);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.drag);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.swirlRate);
+    TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, motion.swirlAxis);
+    TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SWIRL_MODE, GetEffectSourceSettings, SpawnSettings, motion.swirlMode);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.life);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, motion.age);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, motion.opacityCurve);
+    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(SpawnSettings, output.effectMode),
+        LOAD_FIELD(SpawnSettings, output.effectMode), IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetEffectSourceEffectKind));
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(SpawnSettings, output.effects.trailKind),
+        LOAD_FIELD(SpawnSettings, output.effects.trailKind), IN_TARGET(GetEffectSourceSettings));
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, output.effects.scaleRange);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.effects.sizeCurve);
+    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(SpawnSettings, output.effects.exclusiveSystem),
+        LOAD_FIELD(SpawnSettings, output.effects.exclusiveSystem), IN_TARGET(GetEffectSourceSettings));
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, output.effects.boundsMargin);
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.materialKey),
+        LOAD_FIELD(SpawnSettings, output.particles.materialKey), IN_TARGET(GetEffectSourceSettings));
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.sizeCurve);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.frameCurve);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.colorWeightCurve);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.framesOverLife);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, output.particles.frameCycleTime);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.randomFirstFrame);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_MOTION_MODE,
-        GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.motionMode);
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, output.particles.memberId),
-        LOAD_FIELD(EffectSpawnerRecord, output.particles.memberId), IN_TARGET(GetOwnedSpawnRecord));
+        GetEffectSourceSettings, SpawnSettings, output.particles.motionMode);
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.endSourceId),
+        LOAD_FIELD(SpawnSettings, output.particles.endSourceId), IN_TARGET(GetEffectSourceSettings));
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND,
-        GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.spriteKind);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.stretchScale);
+        GetEffectSourceSettings, SpawnSettings, output.particles.spriteKind);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, output.particles.stretchScale);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_TURN_DIRECTION,
-        GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.fixedTurnDirection);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.turnRateRange);
-    TARGET_FIELD_PROPERTY(ARG_BOOL, GetOwnedSpawnRecord, EffectSpawnerRecord, output.particles.randomAngle);
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, kindFlag), LOAD_FIELD(EffectSpawnerRecord, kindFlag),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, placedMode), LOAD_FIELD(EffectSpawnerRecord, placedMode),
-        IN_TARGET(GetOwnedSpawnRecord));
-    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, GetOrCreateSoundParams, SoundRecord, soundId);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOrCreateSoundParams, SoundRecord, outerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOrCreateSoundParams, SoundRecord, innerRange);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetOrCreateSoundParams, SoundRecord, baseVolume);
-    CALLABLE_PROPERTY(ARG_FUNCTION, SendScriptHoldingMemberEmptyMessage, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, SendScriptHoldingMemberTwoVectorMessage, 6);
-    PROPERTY_3(ARG_ID, GET_FIELD(EffectSpawnerRecord, targetId), LOAD_FIELD(EffectSpawnerRecord, targetId),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, messageRate), LOAD_FIELD(EffectSpawnerRecord, messageRate),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, radius), LOAD_FIELD(EffectSpawnerRecord, radius),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, bounce), LOAD_FIELD(EffectSpawnerRecord, bounce),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(EffectSpawnerRecord, friction), LOAD_FIELD(EffectSpawnerRecord, friction),
-        IN_TARGET(GetOwnedSpawnRecord));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(EffectSpawnerRecord, kindFlag), LOAD_FIELD(EffectSpawnerRecord, kindFlag),
-        IN_TARGET(GetOwnedSpawnRecord));
+        GetEffectSourceSettings, SpawnSettings, output.particles.fixedTurnDirection);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, output.particles.turnRateRange);
+    TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.randomAngle);
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, strikes), LOAD_FIELD(SpawnSettings, strikes),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, bounces), LOAD_FIELD(SpawnSettings, bounces),
+        IN_TARGET(GetEffectSourceSettings));
+    TARGET_FIELD_PROPERTY(ARG_SOUND_ID, EnsureEffectBurstSound, SoundRecord, soundId);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, outerRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, innerRange);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundRecord, baseVolume);
+    CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffect, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffectWithMessage, 6);
+    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, trailEffectId), LOAD_FIELD(SpawnSettings, trailEffectId),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, trailRate), LOAD_FIELD(SpawnSettings, trailRate),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, radius), LOAD_FIELD(SpawnSettings, radius),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, bounce), LOAD_FIELD(SpawnSettings, bounce),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, friction), LOAD_FIELD(SpawnSettings, friction),
+        IN_TARGET(GetEffectSourceSettings));
+    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, facesCamera), LOAD_FIELD(SpawnSettings, facesCamera),
+        IN_TARGET(GetEffectSourceSettings));
 
-    // CLASS_GROUP_MEMBERS
-    CALLABLE_PROPERTY(ARG_FUNCTION, SendScriptMemberGroupEmptyMessage, 0);
-    CALLABLE_PROPERTY(ARG_FUNCTION, SendScriptMemberGroupTwoVectorMessage, 6);
+    // CLASS_TRIGGERED_EFFECT_GROUP
+    CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffectGroup, 0);
+    CALLABLE_PROPERTY(ARG_FUNCTION, TriggerScriptEffectGroupWithMessage, 6);
 
     // CLASS_LIGHT
     PROPERTY_3(ARG_ENUM | ENUM_LIGHT_KIND, GET_FIELD(Light, kind), SET_FUNCTION(SetLightKind),
@@ -3913,9 +3913,9 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetScriptVehicle, 0);
     FIELD_PROPERTY(ARG_ENUM | ENUM_VEHICLE_KIND, Vehicle, kind);
     FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
-    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(Vehicle, spinEmitter),
+    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, spinEmitter),
         SET_FIELD(Vehicle, spinEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(Vehicle, skidEmitter),
+    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, skidEmitter),
         SET_FIELD(Vehicle, skidEmitter));
     PROPERTY_2(ARG_OBJECT | CLASS_EFFECT_SPAWNER, GET_FIELD(Vehicle, nitroEffect),
         SET_FIELD(Vehicle, nitroEffect));
@@ -4042,6 +4042,6 @@ void RegisterObjectProperties()
 
     // CLASS_DECOY
     PROPERTY_2(ARG_INT, GET_FIELD(Decoy, hitsLeft), SET_FIELD(Decoy, hitsLeft));
-    PROPERTY_2(ARG_OBJECT | CLASS_MEMBER_OBJECT, GET_FIELD(Decoy, spentListener), SET_FIELD(Decoy, spentListener));
+    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Decoy, spentListener), SET_FIELD(Decoy, spentListener));
     CALLABLE_PROPERTY(ARG_FUNCTION, TakeScriptDecoyHit, 2);
 }

@@ -55,7 +55,7 @@ struct ObjectNotice {
 // A message an object receives through its receive-message method
 // (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local: its kind, and the sender (kind
 // 1) or quadwords (kinds 4 and 6; rat.cpp, effect.cpp, chest_hunt.cpp). A record
-// member's spawn message (HandleSpawnMessage) is one, its flags (SpawnMessageFlag, effect_spawner.h)
+// member's spawn message (SpawnEffectBurst) is one, its flags (SpawnMessageFlag, effect_spawner.h)
 // saying which fields it carries: the target (owner), the direction (va), a point (vb), a scale or
 // percent, the collider (linkedObject), a frame and a count.
 struct SlotMessage {

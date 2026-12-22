@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The packet writers: the display-list writer (PacketWriter), which fills a buffer with a DMA
-// chain, and its two kinds, the GIF writer (GifWriter), which writes GS data under GIF tags, and
-// the VIF writer (VifWriter), which writes VIF codes.
-//
-// The writer appends 64-bit words at `cur`; a packet starts with a header word whose count
-// CloseDmaTag patches when the packet is closed. Closing a DMA tag first ends the writer's own
-// packet: a VIF writer pads its data to a quadword, a GIF writer closes its open GIF tag (Close).
+// The packet writers. The plain one (PacketWriter) fills a buffer with a DMA chain; a GIF writer (GifWriter)
+// writes GS data under GIF tags into it, a VIF writer (VifWriter) VIF codes. Either can also build data that
+// is no chain, when no DMA tag is opened.
 #ifndef PACKET_WRITER_H
 #define PACKET_WRITER_H
 
 #include "common.h"
 
-// The address word of a DMA reference tag in a packet. WriteVifUnpack can give its place, so that
+// The address word of a DMA reference tag in a packet. WriteVifUnpackRef can give its place, so that
 // the data the tag sends can later be swapped for other data (an oscillator's frames).
 typedef void* DmaRefAddress;
 
@@ -19,48 +15,46 @@ class PacketWriter {
 public:
     PacketWriter();
 
-    u8* end;                // end of the buffer (UsePacketBufferMemory sets begin and cur to its base)
-    u8* begin;              // start of the buffer
-    u64* openHeader;        // the open packet's DMA tag (CloseDmaTag fills in its size)
+    u8* end;                // the end of the buffer
+    u8* begin;
+    u64* openDmaTag;        // the count tag being filled, whose size CloseDmaTag writes; null when none is open
     u8* cur;                // where the next word goes
-    s32 padsOnClose;        // nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
-    s32 closesOwnPacket;    // nonzero (a GIF writer): closing a DMA tag calls Close first
+    s32 padsOnClose;        // set in a VIF writer: closing a DMA tag pads its data to a quadword
+    s32 closesOwnPacket;    // set in a GIF writer: closing a DMA tag calls Close first
 
-    // Ends the writer's own packet before its DMA tag is closed; endPacket marks it as the last.
+    // Closes the writer's own tag before the DMA tag around it; endPacket marks it as the packet's last.
     // The plain writer has none.
     virtual void Close(s32 endPacket);
 };
 
-// A writer of GS data under GIF tags (the GS writer, and the packets the drawing code builds).
+// A writer of GS data under GIF tags.
 class GifWriter : public PacketWriter {
 public:
     GifWriter();
 
-    u32* openTag;           // the open GIF tag's first word (Close)
-    u32 registerCount;      // the open tag's registers (Close's divisor)
-    u32 entryCount;         // the entries written under it
+    u32* openGifTag;        // the GIF tag being filled, whose loop count Close writes
+    u32 registerCount;      // the registers of one of its loops
+    u32 entryCount;         // the registers written under it
 
-    // Closes the open GIF tag: its loop count, and with endPacket the end of the packet.
     void Close(s32 endPacket);
 };
 
-// A writer of VIF codes (the VIF writer, and the model packets).
+// A writer of VIF codes.
 class VifWriter : public PacketWriter {
 public:
     VifWriter();
 
-    s32 mask;               // the mask WriteVifStmask set, which WriteVifUnpackHeader marks its unpacks with
-    u32 registerCount;      // 0 here, 1 from SubmitDeferredRequests; nothing reads it
+    s32 mask;               // the STMASK mask in effect, 0 for none (WriteVifStmask)
+    u32 registerCount;      // unused
 };
 
 typedef char check_GifWriter[sizeof(GifWriter) == 0x28 ? 1 : -1];
 typedef char check_VifWriter[sizeof(VifWriter) == 0x24 ? 1 : -1];
 
-// The address a DMA tag takes for a buffer: the physical address, the low 28 bits of the pointer.
-// The cast between a pointer and an integer is the operation itself (a mask on the address).
+// The physical address of a buffer, as the DMA controller takes it: the low 28 bits of the pointer.
 #define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
 
-// An UNPACK's format (its vn/vl bits; ReserveVifUnpack's format), and its flags.
+// The format of an UNPACK's elements: the fields of one and their bits.
 enum VifUnpackFormat {
     VIF_UNPACK_S_32 = 0x0,          // one word
     VIF_UNPACK_V2_32 = 0x4,         // two words
@@ -75,14 +69,13 @@ enum VifUnpackFormat {
 #define VIF_UNPACK_TO_BUFFER 0x8000  // the address is relative to the current buffer (TOPS)
 #define VIF_UNPACK_MASKED 0x10000000u // bit 28, M: the unpack applies the STMASK mask
 
-// The memory tag a packet's front-memory copy is made under (DetachPacketBufferCopy's memoryTag,
-// AllocateQuadwordBuffer's): by what the packet draws. Neither function reads it.
+// What a packet kept in front memory draws (DetachPacketBufferCopy, AllocateFrontPacketBuffer). Unused.
 enum PacketMemoryTag {
-    PACKET_MEMORY_TEXTURE = 7,          // texture and font image and palette uploads (texture_upload.cpp, font.cpp)
-    PACKET_MEMORY_MODEL = 19,           // a model's strip and outline packets, a texture render object's packets
-    PACKET_MEMORY_SCREEN = 21,          // a screen element's packet (binocucom.cpp's lens mask)
-    PACKET_MEMORY_PART_CHAIN = 25,      // a model part's cached DMA chains (BuildAttachmentDmaChain)
-    PACKET_MEMORY_LIGHT_CACHE = 26,     // a lit strip's cached lighting packets (BuildPartVifPackets)
+    PACKET_MEMORY_TEXTURE = 7,          // image and palette uploads
+    PACKET_MEMORY_MODEL = 19,           // a model's strips and outlines, a shadow caster's packets
+    PACKET_MEMORY_SCREEN = 21,          // a screen element's packet
+    PACKET_MEMORY_PART_CHAIN = 25,      // a model part's prebuilt DMA chains
+    PACKET_MEMORY_LIGHT_CACHE = 26,     // a lit strip's cached lighting
 };
 
 #endif

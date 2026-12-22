@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The GS's drawing registers as a GIF packet writes them, from the public GS documentation: the
-// register numbers of an A+D write (AddGifRegisterWrite), a GIF tag's register list and PRIM value
-// (BeginGifTag), and macros that pack the values of the registers the game sets up. Each macro is
-// a constant expression, so the code is the constant written out.
+// The GS's registers, from the public GS documentation: the numbers of the drawing registers, a GIF
+// tag's fields, macros that pack the values of the registers the game sets up, and the privileged
+// registers.
 #ifndef GS_REGISTERS_H
 #define GS_REGISTERS_H
 

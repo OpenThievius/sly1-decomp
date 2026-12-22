@@ -130,7 +130,7 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
     ClearDefaultFont, InitObjectProperties, InitCameraModule, InitSoundSystem, InstallScreenElements,
     InitGlobalElementStack, InitAimSpotList, SetPointObjectListLinkOffset, SetClimbableListLinkOffset,
-    SetObjectListLinkOffsets, LoadVu0Microprograms, LoadVu1Microprograms, InitAlphaStatePackets,
+    SetObjectListLinkOffsets, LoadVu0Microprograms, LoadVu1Microprograms, InitParticleStatePackets,
     InitDrawGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,
 };
 

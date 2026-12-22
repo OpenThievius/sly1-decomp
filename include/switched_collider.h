@@ -13,7 +13,7 @@
 #include "value_range.h"
 #include "blend_item_slot.h"
 #include "ramp_profile.h"
-#include "effect_spawner.h"   // EffectSpawnData
+#include "effect_spawner.h"   // SpawnMotion
 #include "level_ids.h"
 #include "target_binding.h"
 #include "agent_state.h"     // AGENT_STATE_COUNT
@@ -30,13 +30,13 @@ struct Controllable;
 struct GuardSquad;       // guard_squad.h
 struct PatrolStop; // patrol_stop.h
 struct Character;
-struct MemberObject;     // transform_object.h
+struct TriggeredEffect;     // transform_object.h
 struct PlayingSound;     // playing_sound.h
 struct TransformObject;  // transform_object.h
-// An object the player hit and the clock when (Player::hitStamps): a record member,
-// or a member group (CLASS_GROUP_MEMBERS) of them, linked by id at load (UpdatePlayerWaterContact).
+// An object the player hit and the clock when (Player::hitStamps): a triggered effect,
+// or a group (CLASS_TRIGGERED_EFFECT_GROUP) of them, linked by id at load (UpdatePlayerWaterContact).
 struct HitStamp {
-    MemberObject* obj;
+    TriggeredEffect* obj;
     f32 time;
 };
 
@@ -69,8 +69,8 @@ struct StateGraph;       // the graph a state walker follows (state_graph.h)
 struct StepSequence;     // step_sequence.h
 struct FlashlightBeam;    // flashlight_beam.h
 struct SpawnPoint; // spawn_point.h
-struct RecordMember;     // transform_object.h
-struct TextureRenderObject; // texture_render_object.h
+struct EffectSource;     // transform_object.h
+struct ShadowCaster; // texture_render_object.h
 struct CaptionSpeaker;   // caption_speaker.h
 struct Rat;   // rat.h
 struct LiquidVolume;      // liquid_volume.h
@@ -355,7 +355,7 @@ struct Controllable : Collider {
     s32 enabled;            // whether it may be made the active one (SetControllableEnabled)
     s32 holdFocus;          // the camera stays on focusPoint
     Vec4 focusPoint;        // the point the camera last looked at
-    f32 splashTime;         // the clock of its last splash or dust (SpawnSurfaceContactEffects)
+    f32 splashTime;         // the clock of its last splash or dust (SpawnLiquidSplashes)
     PlayingSound* splashSound; // the sound of the liquid it is in
     PickupCollector collector;
     s32 keySceneMode;       // a KeySceneMode
@@ -417,7 +417,7 @@ struct PlayerBlendEntry {
     f32 speed;
 };
 
-struct MemberObject;
+struct TriggeredEffect;
 
 // An item of the player's six-entry blends (0x50 bytes, a 3 by 2 grid; CreateSixEntryBlend builds
 // the blend from them, UpdateSixEntryBlendWeights and SetPlayerBlendWeights set their weights).
@@ -674,12 +674,12 @@ struct Player : Character {
     s32 pathStickSide;      // a PathStickSide: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
     f32 boundsRadius;       // the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
-    MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) LoadPlayer finds or builds here (FindOrBuildMemberGroup), or 0; no code reads it back
+    TriggeredEffect* memberGroup; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) LoadPlayer finds or builds here (FindOrGroupTriggeredEffects), or 0; no code reads it back
     f32 spinTargetRate;     // the angular rate the spin approaches
     f32 spinRate;           // the angular rate
     f32 spinAngle;          // the spin angle
     Collider* containingCollider; // the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
-    TextureRenderObject* textureObject;
+    ShadowCaster* shadowCaster;
     FootstepCues footstepCues[PLAYER_FOOTSTEP_CUE_COUNT]; // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
     ChainLink* tailChain;   // link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
     ChainLink* secondChain; // link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
@@ -748,8 +748,8 @@ struct Player : Character {
     HitStamp hitStamps[PLAYER_HIT_STAMP_COUNT];  // the objects UpdatePlayerWaterContact hit and when
 
     s32 padSelectMode;      // a PathMoveMode (SetPlayerPadSelectMode)
-    MemberObject* landingListener; // link 0x185; sent an empty message when the player lands from the air on the ground or in a sneak (SetPlayerState)
-    MemberObject* perchLandingListener; // link 0x186; the same for a landing on a rail or a spire
+    TriggeredEffect* landingListener; // link 0x185; sent an empty message when the player lands from the air on the ground or in a sneak (SetPlayerState)
+    TriggeredEffect* perchLandingListener; // link 0x186; the same for a landing on a rail or a spire
     f32 outerFadeScale;     // 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 1.0 at set-up
     BaseObject* invisibilityObject; // link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner under Sly in every level that places him
@@ -1288,7 +1288,7 @@ struct SwampSkiff : Controllable {
     BaseObject* unreadLink; // link 0x3F0 (g_swampSkiffStartLinks); never read
     PointObject* carryNode; // the point FindUnlitTorchAhead measures from (its world position and pos)
     TikiTorch* targetTorch; // the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
-    RecordMember* freeFlameMember; // the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
+    EffectSource* freeFlameMember; // the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
     s32 fuelShots;          // one per piranha caught (UpdatePiranha), at most g_swampSkiffMaxFuelShots
     s32 litTorchCount;      // the torches lit, which g_minigameCountCaption shows
     s32 torchCount;         // one per tiki torch (StartTikiTorch)

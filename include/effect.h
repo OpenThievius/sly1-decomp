@@ -1,28 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effects: short-lived records (0x140 bytes) that each draw a model, one of the world's keyed
-// template objects or an object of their own (Effect::object), moved, scaled and faded by
-// quadratics of the fraction of their life gone (DrawEffectAt), or a beam between two points
-// (DrawBeamBetweenPoints: streaks, trails, shots). An effect owner (EffectOwner,
-// include/effect_owner.h) keeps a list of them, moves, updates and draws them, and for an exclusive
-// owner collides them with what it touches (CollideEffects).
-//
-// CreateEffect(kind, owner) takes a record from the world's pool World::effectPool (0x180 records
-// of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is
-// g_basicEffectMethods, kind 2 on g_fallingEffectMethods and the next 26 tables, 0x20 bytes apart;
-// no kind 1) in vt, the kind in kind and the 1E object in owner, links it into the list (link at
-// next) and counts a use (uses). RemoveEffect takes it out again and, when the last use goes,
-// ReleaseEffect runs its end hooks and gives it back to the pool. They are made one at a time by
-// the code that needs them (pickups, the Binocucom, the key scene) or in numbers by an effect
-// spawner's record (SpawnRecordEffects, include/effect_spawner.h); particles are another system
-// (ParticleSystem, include/particle_system.h).
-//
-// The kinds, by what their own slots do (each table is named g_<kind>EffectMethods),
-// are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the
-// shared slots read are the same for all, and each kind's own fields sit in the span after the
-// shared fields where the others leave it free. Where two kinds read one field differently (a float,
-// an integer, a pointer), a union holds them. The tables are defined in
-// src/game/class_descriptors.cpp as arrays of function pointers; EffectKindMethods gives their
-// slots types.
+// The effects: short-lived things that each show an object, moved, sized and faded by curves over their
+// life, or a beam. An effect system (EffectSystem, effect_owner.h) keeps, moves, updates and draws them.
+// What an effect does is up to its kind, whose methods CreateEffect gives it.
+// They are made one at a time by the code that needs them, or in numbers from an effect spawner's
+// settings (SpawnEffects, effect_spawner.h). Particles are a system of their own (particle_system.h).
 #ifndef EFFECT_H
 #define EFFECT_H
 
@@ -30,180 +11,165 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-struct EffectOwner;     // the owner (include/effect_owner.h)
-struct Collider;        // the body some records follow (include/collider.h)
+struct Camera;
+struct Collider;
 struct Effect;
-struct Oscillator;  // include/oscillator.h
-struct Camera;          // include/camera.h
-struct EffectSpawnerRecord; // include/effect_spawner.h
+struct EffectSystem;
+struct Oscillator;
+struct SpawnSettings;
+struct TriggeredEffect;
 
-// The phases of a phased effect (kind 18; mode, SetEffectPhase).
-enum EffectPhase {
-    EFFECT_PHASE_NONE = -1,         // not started yet (InitPhasedEffect)
-    EFFECT_PHASE_FADE_IN = 0,       // 0.25 s
-    EFFECT_PHASE_STEADY = 1,        // for as long as its source keeps it
-    EFFECT_PHASE_FADE_OUT = 2,      // 0.5 s, then it is removed
+// The phases of a dashed outline.
+enum DashedOutlinePhase {
+    DASHED_OUTLINE_UNSTARTED = -1,
+    DASHED_OUTLINE_FADE_IN = 0,         // 0.25 s
+    DASHED_OUTLINE_STEADY = 1,          // until it is told to fade out
+    DASHED_OUTLINE_FADE_OUT = 2,        // 0.5 s, then it ends
 };
 
-// The effect kinds, the numbers CreateEffect and a spawn record's effectKind take, named after
-// their tables (GetEffectKindTable). There is no kind 1. Where the code shows a use, it is given.
+// The kinds of effects. There is no kind 1.
 enum EffectKind {
-    EFFECT_KIND_BASIC = 0,              // the shared slots only
-    EFFECT_KIND_FALLING = 2,            // falls with gravity for 5 s and, back inside its collider, leaves an impact
-                                        // (EndEffectWithImpact): the burst a fast body throws up from a liquid
-                                        // volume's surface (SpawnSurfaceContactEffects) [inference: droplets]
-    EFFECT_KIND_RISING = 3,             // rises (-0.2 gravity, drag -8), wobbling, and leaves an impact when it
-                                        // comes out of its collider [inference: a bubble]
-    EFFECT_KIND_IMPACT = 4,             // grows and fades where something meets a surface: a falling effect's landing,
-                                        // the splash of a body in a liquid volume (SpawnSurfaceContactEffects),
-                                        // an effect touching a liquid volume (SpawnBriefEffectAt)
+    EFFECT_KIND_BASIC = 0,
+    EFFECT_KIND_DROPLET = 2,            // a drop of water that splashes up and falls back
+    EFFECT_KIND_BUBBLE = 3,             // rises through a liquid, wobbling
+    EFFECT_KIND_RIPPLE = 4,             // a ring that spreads on a liquid's surface
     EFFECT_KIND_GROWING = 5,
     EFFECT_KIND_SHRINKING_FALL = 6,
     EFFECT_KIND_DROPPING = 7,
-    EFFECT_KIND_STREAK = 8,             // a beam behind it along its velocity
+    EFFECT_KIND_SPARK = 8,              // a short beam along its velocity
     EFFECT_KIND_SCALED = 9,
-    EFFECT_KIND_TRAIL_SEGMENT = 10,     // one piece of a trail (SplitTrailSegment makes the next)
-    EFFECT_KIND_SPAWNING = 11,          // makes a follow-up effect 0.15 s after it starts
-    EFFECT_KIND_FOLLOW_UP = 12,
+    EFFECT_KIND_TRAIL_SEGMENT = 10,     // a piece of the trail behind an effect or an object
+    EFFECT_KIND_BLAST = 11,             // an explosion's flash, which leaves smoke
+    EFFECT_KIND_SMOKE = 12,             // a puff of smoke
     EFFECT_KIND_WIDE_TRAIL_SEGMENT = 13,
-    EFFECT_KIND_SHORT_FALLING = 14,
-    EFFECT_KIND_EMITTER = 15,           // turns and makes camera-space flashes as it faces the camera
-    EFFECT_KIND_CAMERA_SPACE = 16,      // the flash that flies from a collected coin, extra life or clue bottle to
-                                        // its place on the screen (CollectFlightParams)
-    EFFECT_KIND_LONG_STREAK = 17,
-    EFFECT_KIND_PHASED = 18,            // the Binocucom's markers: a strip of dashes around an object (DrawPhasedEffect)
-    EFFECT_KIND_PROJECTILE = 19,        // flies along its velocity and leaves a hit mark where it hits
-    EFFECT_KIND_HIT_MARK = 20,          // a mark held on the object hit
-    EFFECT_KIND_TUMBLING = 21,          // flips end over end and leaves a hit mark
-    EFFECT_KIND_AIMED = 22,             // a beam shot to the nearest collider in its way
-    EFFECT_KIND_STREAKED = 23,          // a shot that may strike (ATTACK_KIND_PROJECTILE) and bounce
-    EFFECT_KIND_SPINNING = 24,          // a spinning piece that bounces with its own radius, bounce and friction:
-                                        // the Lucky Charm Sly loses when hit (FinishControllableHit)
-    EFFECT_KIND_FACING = 25,            // a model turned to the camera: a pickup's glint (UpdatePickup)
-    EFFECT_KIND_DELAYED = 26,           // carries an object from its source's pose to its own place: the effects that
-                                        // fly between Sly and the keys in the key scene (HandlePlayerNotification)
-    EFFECT_KIND_MESSAGE = 27,           // sends its host its position at a rate (SendEffectMessagesAtRate)
+    EFFECT_KIND_SHORT_DROPLET = 14,
+    EFFECT_KIND_FLASH_EMITTER = 15,     // goes around an object and flashes toward the camera
+    EFFECT_KIND_COLLECT_FLIGHT = 16,    // flies a collected coin, extra life or clue bottle to its place on the screen
+    EFFECT_KIND_LONG_SPARK = 17,
+    EFFECT_KIND_DASHED_OUTLINE = 18,    // the dashes around what the Binocucom can mark
+    EFFECT_KIND_SPLATTER = 19,          // a blob of goo, lava or water that leaves a stain where it hits
+    EFFECT_KIND_HIT_MARK = 20,          // a stain or a stuck piece, held on the object hit
+    EFFECT_KIND_TUMBLING = 21,          // a flat piece that flutters and sticks where it hits
+    EFFECT_KIND_RAY = 22,               // a beam to the first collider in its way
+    EFFECT_KIND_SHARD = 23,             // a fast piece that may bounce, or strike what it hits
+    EFFECT_KIND_DEBRIS = 24,            // a spinning piece that bounces about: what is left of broken things
+    EFFECT_KIND_GLINT = 25,             // the glint of a pickup
+    EFFECT_KIND_KEY_FLIGHT = 26,        // flies a key between Sly and the lock it opens
+    EFFECT_KIND_TRAIL_EMITTER = 27,     // a piece that triggers another effect along its way
 };
 
-// What a trail segment's far end follows (Effect::mode).
+// What a trail segment's far end follows (Effect::anchor).
 enum TrailAnchor {
-    TRAIL_ANCHOR_FIXED = 0,             // its own point prevPos, carried by the velocity
-    TRAIL_ANCHOR_EFFECT = 1,            // another effect (anchorEffect)
+    TRAIL_ANCHOR_FIXED = 0,             // nothing: it is a point of its own (prevPos)
+    TRAIL_ANCHOR_EFFECT = 1,            // an effect (anchorEffect)
     TRAIL_ANCHOR_OBJECT = 2,            // a placed object (anchorObject)
-    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment split off after it (anchorEffect)
+    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment laid after it (anchorEffect)
 };
 
-// The 8 slots of a kind's table. The init method is the kind's set-up (the creator calls it right
-// after CreateEffect with the place); move, update, draw, end and handleContact are mostly the
-// shared MoveEffect, UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
-struct EffectKindMethods {
-    void (*init)(Effect* self, void* pos, f32 scale, Collider* target);  // set-up
-    void (*applySpawnerRecord)(Effect* self, EffectSpawnerRecord* record); // SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
-    void (*release)(Effect* self);                                       // ReleaseEffect calls it when the last use goes (DetachTrailSegment)
-    void (*move)(Effect* self, f32 dt);                                  // moves it (MoveEffectsAndBounds)
-    void (*update)(Effect* self, f32 dt);                                // every frame (UpdateEffectOwner)
-    void (*draw)(Effect* self, Camera* camera);                          // DrawEffects
-    void (*end)(Effect* self, s32 flag);                                 // end (UpdateEffect)
-    s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // contact (CollideEffects; HandleEffectContact)
+// The methods of an effect kind.
+struct EffectMethods {
+    void (*init)(Effect* self, void* pos, f32 scale, Collider* target);     // sets it up, right after CreateEffect
+    void (*applySpawnSettings)(Effect* self, SpawnSettings* settings);      // takes what a spawner's settings hold for the kind
+    void (*release)(Effect* self);                                          // when the last use of it goes
+    void (*move)(Effect* self, f32 dt);
+    void (*update)(Effect* self, f32 dt);
+    void (*draw)(Effect* self, Camera* camera);
+    void (*checkTarget)(Effect* self, s32 inside);                          // hears whether it is inside its target, every frame
+    s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // hit something; whether it takes the contact
 };
 
-// The parameter block a kind-16 effect (EFFECT_KIND_CAMERA_SPACE) points to (Effect::params):
-// g_coinCollectEffectParams, g_extraLifeCollectEffectParams and g_clueBottleEffectParams, 0x70
-// bytes each, const data of the three owners that create such an effect (SetCoinPickupState,
-// SetExtraLifePickupState, CollectClueBottle). Six rows of four floats, all in the camera's frame
-// but the last: rows[0..3] the point the flash ends at (its place on the screen), rows[4..7] its
-// velocity there, rows[8..11] and rows[12..15] the least and most of its random start velocity
-// (InitCameraSpaceEffect), rows[16..19] the axis it spins about (DrawCameraSpaceEffect) and
-// rows[20..23] its size curve; then the function run with its owner (Effect::source) when it
-// arrives (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth
-// row (rows[20..23]) with one lq.
-struct __attribute__((aligned(16))) CollectFlightParams {
-    f32 rows[24];
-    void (*onArrive)(void* owner);  // hands the player what was collected
+// Where a collected thing flies to (EFFECT_KIND_COLLECT_FLIGHT). The points and velocities are on the screen:
+// x and y from -1 to 1, z the depth.
+struct CollectFlightParams {
+    Vec4 endPoint;
+    Vec4 endVelocity;
+    Vec4 minStartVelocity;          // it starts with a random velocity between these two
+    Vec4 maxStartVelocity;
+    Vec4 spinAxis;
+    Vec4 sizeCurve;
+    void (*onArrive)(void* source); // hands the player what was collected
     u8 reserved[12];
 };
 
 struct Effect {
-    const EffectKindMethods* vt;
-    s32 kind;
-    s32 uses;               // CountEffectUse counts one, ReleaseEffect ends at 0
-    EffectOwner* owner;     // the EffectOwner whose list holds it
-    Effect* next;           // the link in EffectOwner::effects
+    const EffectMethods* vt;
+    s32 kind;                       // EffectKind
+    s32 uses;                       // freed when the last one goes (ReleaseEffect)
+    EffectSystem* system;           // whose list it is in
+    Effect* next;
     Effect* prev;
-    f32 start;              // the time it began (g_gameTime)
-    f32 life;               // how long it lasts (UpdateEffect)
-    BaseObject* object;     // the object it shows, one of the world's keyed objects (g_currentWorld->keyedObjects[1] ..): drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
-    Collider* target;       // the body it follows (UpdateEffect, EndEffectWithImpact)
+    f32 start;                      // the game time it starts
+    f32 life;                       // in seconds
+    BaseObject* object;             // what it shows
+    Collider* target;               // the body it ends in (a droplet's liquid), or leaves (a bubble's)
     u8 reserved0[8];
-    union {
-        Vec4 scaleCurveQuad;
-        f32 scaleCurve[3];  // its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
-    };
-    Vec4 alphaCurve;          // its alpha, a quadratic of the fraction of its life gone (DrawEffectAt)
-    Mat3 rotation;            // the placement (DrawEffect reads it with pos)
-    Vec4 pos;                 // the effect's current point
-    Vec4 prevPos;             // the point it was at last frame
+    Vec4 sizeCurve;                 // quadratics of the fraction of its life gone
+    Vec4 alphaCurve;
+    Mat3 rotation;
+    Vec4 pos;
+    Vec4 prevPos;                   // last frame's; a fixed trail segment's far end
     Vec4 velocity;
-    f32 drag;               // its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block BuildVelocityStepMatrix reads (MoveEffect)
-    u8 dragRest[12];
-    Vec4 acceleration;      // added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 2, 6, 14 and 26, half of it for 7, -0.2 of it for 3
-    f32 swirlRate;          // with drag and acceleration, the VelocityStep BuildVelocityStepMatrix reads
-                            // (MoveEffect): the turn of the velocity about swirlAxis, radians a second
-    u8 swirlRateRest[12];
+    // A VelocityStep:
+    f32 drag;
+    u8 dragPadding[12];
+    Vec4 acceleration;
+    f32 swirlRate;                  // the turn of the velocity about swirlAxis, in radians a second
+    u8 swirlRatePadding[12];
     Vec4 swirlAxis;
-    s32 swirlMode;          // 1 takes swirlAxis in swirlFrame's axes
+    s32 swirlMode;                  // 1 takes swirlAxis in swirlFrame's axes
     BaseObject* swirlFrame;
-    Vec4 spin;             // a spin the effect turns by (MoveEffect)
-    f32 spinDrag;           // its spin's drag, per second (MoveEffect)
-    Oscillator* oscillator;     // the oscillator of the object it hit (ModelLink::owner), which moves it
-    ObjectCallback* hooks;      // run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
-                                //        (AddEffectListener) and callbacks (AddEffectCallback)
+    Vec4 spin;
+    f32 spinDrag;
+    Oscillator* oscillator;         // moves it with what it lies on (a ripple's liquid)
+    ObjectCallback* endCallbacks;   // called with OBJECT_NOTIFY_EFFECT_ENDED
     u8 reserved2[4];
-    // Kinds 16 and 26 keep a point or an axis over the four fields after it.
+    // The kinds' own fields.
     union {
-        Vec4 cameraPoint;   // kind 16: its point in the camera's frame (InitCameraSpaceEffect, MoveCameraSpaceEffect)
-        Vec4 turnAxis;      // kind 26: the axis it turns about, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
+        Vec4 cameraPoint;           // a collect flight's point on the screen
+        Vec4 turnAxis;              // a key flight's
         struct {
             union {
-                f32 radius;         // kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)
-                f32 tailTime;       // kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
-                s32 mode;           // kind 18's EffectPhase (SetEffectPhase); the trail segments' TrailAnchor (SetTrailSegmentAnchor)
-                PlacedObject* host; // the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
+                f32 radius;         // debris
+                f32 tailTime;       // a spark: how far back along its velocity it reaches, in seconds
+                s32 outlinePhase;   // a dashed outline's DashedOutlinePhase
+                s32 anchor;         // a trail segment's TrailAnchor
+                s32 bounces;        // a shard: clear, it ends where it hits
+                PlacedObject* host; // a flash emitter, a hit mark, a glint: the object whose frame it is in
+                BaseObject* hitMarkObject; // a splatter: what the stain it leaves shows
+                TriggeredEffect* trailEffect; // a trail emitter: the effect it triggers
             };
             union {
-                f32 bounce;         // kind 24's bounce at a contact (HandleEffectContact; 0.7 for the others)
-                f32 phase;          // kind 18's cycling phase, 0 to 1 (AdvanceEffectPhases, DrawPhasedEffect)
-                f32 messageRate;    // kind 27's messages per unit of time (SendEffectMessagesAtRate)
-                s32 flashesLeft;    // kind 15's camera-space flashes still to make (UpdateEmitterEffect)
-                s32 facesCamera;    // kind 19: drawn with its up toward the camera (DrawProjectileEffect)
-                s32 strikes;        // kind 23: sends what it hits an attack event (HandleStreakedEffectImpact)
-                Effect* anchorEffect; // a trail segment's anchor of kinds 1 and 3: the effect its far end follows (SetTrailSegmentAnchor)
+                f32 bounce;         // debris: the share of its speed kept
+                f32 phase;          // a dashed outline: how far the dashes have run, 0 to 1 for one spacing
+                f32 trailRate;      // a trail emitter: how often it triggers the effect, a second
+                s32 flashesLeft;    // a flash emitter
+                s32 facesCamera;    // a splatter: drawn with its up toward the camera
+                s32 strikes;        // a shard: attacks what it hits
+                Effect* anchorEffect; // a trail segment
             };
             union {
-                f32 friction;       // kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
-                f32 messageCarry;   // kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
-                s32 pieceCount;
-                PlacedObject* anchorObject; // a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor)
+                f32 friction;       // debris
+                f32 trailRemainder; // a trail emitter: the fraction of a trigger carried over
+                s32 dashCount;      // a dashed outline, -1 until it is first drawn
+                PlacedObject* anchorObject; // a trail segment
             };
-            s32 startPointId;               // kind 18's point the strip starts at (DrawPhasedEffect)
+            s32 startPointId;       // a dashed outline: the point its dashes are laid from
         };
     };
     union {
-        const CollectFlightParams* params; // kind 16's block
-        s32 (*points)(void* src, s32 max, void* out); // kind 18's points, from source (DrawPhasedEffect)
-        f32 turnAngle;      // kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
+        const CollectFlightParams* params; // a collect flight
+        s32 (*points)(void* source, s32 max, void* out); // a dashed outline: writes the outline's points
+        f32 turnAngle;              // a key flight: the turn over its life
     };
-    BaseObject* source;     // the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
+    BaseObject* source;             // what a collect flight comes from, what a dashed outline is around, or what a
+                                    // key flight starts at and replaces
 };
 
-// A point of a convex hull seen from the camera (ComputeHullSeenFromCamera, ComputeProjectedHull,
-// 0x30 bytes): where it is, where it projects (x and y over z), and its angle about the lowest
-// one, which CompareByFloatKeyAscending sorts by. A marker's points callback
-// (ReadMarkerEffectPoint, binocucom.cpp) hands its buffer of points over as these.
+// A point of a convex hull on the screen (ComputeProjectedHull).
 struct HullPoint {
     Vec4 world;
-    Vec4 screen;
-    f32 angle;
+    Vec4 screen;                    // x and y projected, z the depth
+    f32 angle;                      // around the lowest point
 };
 
 typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];

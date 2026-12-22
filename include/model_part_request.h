@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x80-byte deferred request queued for each model part drawn (QueuePlacedObjectModelParts, the
-// model part collider's draws, the active set solver's), whose function DrawModelPart draws it.
+// The deferred request that draws a model part.
 #ifndef MODEL_PART_REQUEST_H
 #define MODEL_PART_REQUEST_H
 
@@ -13,20 +12,17 @@ struct PlacedObjectModel;      // placed_model_parts.h
 struct ModelPart;           // model_part.h
 struct ModelPartState;      // model_part.h
 
+// The start of a DeferredRequest (deferred_request.h), then what DrawModelPart draws.
 struct __attribute__((aligned(16))) ModelPartRequest {
-    void (*fn)(ModelPartRequest* self); // DrawModelPart, which SubmitDeferredRequests calls as a DeferredRequest's callback
+    void (*fn)(ModelPartRequest* self);
     f32 dist;               // the sort depth: the part's own, or its squared distance from the camera
     s32 kind;               // the draw group (ModelPart::kind)
-    ScaledTransform block;  // the object's transform and the part's two fades (the outer one the
-                            // strips' alpha, the inner one, times the outer, the outlines'), as the queuers
-                            // build it; DrawModelPart copies the matrix into the part's header
-    Vec4 pos;               // the part's center in the world, as the queuers place it; DrawModelPart
-                            // copies it into the part's header
-    PlacedObject* obj;      // the object drawn; a collider with face references (Collider::faceStarts)
-                            // keeps the projectors per strip (MeshRangeCache)
-    PlacedObjectModel* model;  // its model (PlacedObject::model)
+    ScaledTransform block;  // the part's transform; its outer fade is the strips' alpha, the inner the outlines'
+    Vec4 pos;               // the part's center in the world
+    PlacedObject* obj;
+    PlacedObjectModel* model;
     ModelPart* part;
-    ModelPartState* state;  // the part's state, 0 for none
+    ModelPartState* state;  // null for none
 };
 
 typedef char check_ModelPartRequest[sizeof(ModelPartRequest) == 0x80 ? 1 : -1];

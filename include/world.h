@@ -14,7 +14,7 @@ struct ScriptCell;     // script_value.h
 
 struct Vault;
 struct KeyRecord;
-struct EffectOwner;
+struct EffectSystem;
 struct BodyContactTable;    // collider.h
 struct Collider;
 struct QueuedCall;          // queued_call.h
@@ -78,22 +78,22 @@ struct WorldScriptEntry { ScriptCell* expr; ScriptScope* scope; };
 // most draw a kind of effect (effect.cpp), or are told of something (their receiveMessage method).
 enum WorldKeyedSlot {
     WORLD_KEYED_SPLASH_SPAWNERS = 0,    // a group of effect spawners, sent a spawn message where a fast collider
-                                        // enters a splashing liquid (BroadcastSpawnAtPoint)
-    WORLD_KEYED_FALLING_EFFECT = 1,
-    WORLD_KEYED_IMPACT_EFFECT = 2,
+                                        // enters a splashing liquid (SpawnSplashAtPoint)
+    WORLD_KEYED_DROPLET_EFFECT = 1,
+    WORLD_KEYED_RIPPLE_EFFECT = 2,
     WORLD_KEYED_GROWING_EFFECT = 3,
-    WORLD_KEYED_STREAK_EFFECT = 4,
+    WORLD_KEYED_SPARK_EFFECT = 4,
     WORLD_KEYED_SCALED_EFFECT = 5,
     WORLD_KEYED_DROPPING_EFFECT = 6,
     WORLD_KEYED_BEAM_EFFECT = 7,        // the beam of trail segments and of a dropping effect's streak
-    WORLD_KEYED_SPAWNING_EFFECT = 8,
-    WORLD_KEYED_FOLLOW_UP_EFFECT = 9,   // also sent the effect spawners' point events (SendPointEventToWorldListener)
+    WORLD_KEYED_BLAST_EFFECT = 8,
+    WORLD_KEYED_SMOKE_PUFF = 9,   // also sent the effect spawners' point events (SpawnSmokePuff)
     WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
     WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect or a security device that names none
-    WORLD_KEYED_STRIP_EFFECT = 16,      // the long streak's and the phased effect's
+    WORLD_KEYED_OUTLINE_DASH = 16,      // the long streak's and the phased effect's
     WORLD_KEYED_SHADOW_CONE = 17,       // the drop shadow of every placed object with a shadow radius: a cone 100
                                         // units in radius and depth, scaled to each (QueueObjectShadow)
-    WORLD_KEYED_FACING_EFFECT = 18,
+    WORLD_KEYED_GLINT_EFFECT = 18,
     WORLD_KEYED_CLUE_BOTTLE_MARKER = 23, // the marker the Binocucom shows on a clue bottle
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
     WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a controllable's trail
@@ -138,8 +138,8 @@ struct World : BaseObject {
     FreeListPool queuedCallPool; // QueuedCall, and ObjectCallback
     FreeListPool poseSourcePool; // PoseSource and its kinds
     FreeListPool effectPool; // Effect
-    EffectOwner* freeEffectOwners;
-    EffectOwner* sharedEffectOwner; // owns the effects that ask for no owner of their own
+    EffectSystem* freeEffectSystems;
+    EffectSystem* sharedEffectSystem; // owns the effects that ask for no owner of their own
     FreeListPool particleChunkPool; // ParticleChunk
     FreeListPool particleSecondEndPool; // the second ends of a curved particle system's chunk
     FreeListPool animationPlayerPool; // AnimationPlayer
@@ -152,8 +152,8 @@ struct World : BaseObject {
     ObjectList soundRecords;
     FreeListPool soundLevelEntryPool; // SoundLevelEntry
     ObjectList soundLevelEntries;
-    FreeListPool delayedMessagePool; // DelayedMessage
-    ObjectList delayedMessages;
+    FreeListPool delayedEffectBurstPool; // DelayedEffectBurst
+    ObjectList delayedEffectBursts;
     ObjectList lights;      // UploadLightVolumes sorts them each frame
     FreeListPool projectorPool; // TextureProjector
     ObjectList projectors;

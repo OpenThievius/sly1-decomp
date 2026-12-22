@@ -197,7 +197,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             RemoveSoundLevelAndRecompute(self->sneakSoundLevel);
             self->sneakSoundLevel = NULL;
         }
-        if (!IsPointInsideObjectFaces(self->beam, &lookPoint)) {
+        if (!IsPointInFlashlightBeam(self->beam, &lookPoint)) {
             if (self->reachRadius < horizontalDistance) {
                 return 0;
             }

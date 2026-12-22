@@ -24,11 +24,11 @@ src/game/collider_span.cpp	}	65	extern const f32 g_unusedSpanLimit = F32_MAX;	\n
 src/game/commentary_best_time.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
 src/game/commentary_best_time.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
 src/game/disc_access.cpp	}	32		\nLINKER_REMNANT(func_00140D88);\n	
-src/game/effect.cpp	}	149	void MoveEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
-src/game/effect.cpp	}	254		\nLINKER_REMNANT(func_001A3AC8);\n	
-src/game/effect_spawner.cpp	}	196	void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
-src/game/effect_spawner.cpp	}	290	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
-src/game/effect_spawner.cpp	}	385	void InitFlashlightBeam(FlashlightBeam* self)	\nLINKER_REMNANT(func_0015A8B0);\n\n	\n
+src/game/effect.cpp	}	146	void MoveFlashEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
+src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n	
+src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(void* point, void* liquid, f32 value)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
+src/game/effect_spawner.cpp	}	279	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
+src/game/effect_spawner.cpp	}	373	void InitFlashlightBeam(FlashlightBeam* self)	\nLINKER_REMNANT(func_0015A8B0);\n\n	\n
 src/game/explosive_hat.cpp	void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = (PlacedObject*)source; self->kind = kind; self->context = source; }	1		\nLINKER_REMNANT(func_001D70E8);\n	
 src/game/font.cpp	#endif	5	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0015C630);\n\n	\n
 src/game/font.cpp	}	202	s8 g_fontEscapeKeys[] = "02134";	\nLINKER_REMNANT(func_0015E678);\n\n	\n
@@ -78,7 +78,7 @@ src/game/movie_player.cpp	#endif	25		\nLINKER_REMNANT(func_0018F938);\n
 src/game/mz_ruby_boss.cpp	}	127		\nLINKER_REMNANT(func_001ED638);\n	
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/object_properties.cpp	}	80		\nLINKER_REMNANT(func_001C27A8);\n	
-src/game/packet_writer.cpp	}	16	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
+src/game/packet_writer.cpp	}	17	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
 src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n
 src/game/pad_input.cpp	}	60	void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
 src/game/pad_input.cpp	}	84	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
@@ -114,7 +114,7 @@ src/game/value_pools.cpp	}	21	Mat4A* AcquireMatrixPayload(void)	\nLINKER_REMNANT
 src/game/value_pools.cpp	}	28	ScriptFloatPair* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
 src/game/value_pools.cpp	}	31	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
-src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 target)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
+src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* self, s32 slot)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world.cpp	}	289	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n

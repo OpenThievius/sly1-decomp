@@ -60,7 +60,7 @@ struct Bee : Collider {
     s32 altCount;           // how many in altObjects
     PlacedObject* altObjects[BEE_PERCH_OBJECT_COUNT]; // mode 1 only: found by kind 0x24D + i
     PlacedObject* struckObject; // link 0x256 (g_beeLoadLinks); drawn fading out while the bee is struck (DrawBee)
-    MemberObject* group;    // a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by the load method)
+    TriggeredEffect* group;    // a 0x77 or 0x78 found by FindOrGroupTriggeredEffects (kept by the load method)
     PlacedObject* maskedObject; // an object whose visibility mask it sets
     ListLink beeLink; // its link in the world's list of bees (World::bees' link offset), which only mode 0 stays in and nothing reads
     PlayingSound* handle;   // made by StartSoundEffect in mode 0, given back with StopSoundRecord

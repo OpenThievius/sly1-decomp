@@ -1,36 +1,36 @@
 symbol	name	evidence
-D_00000000	g_plainParticleProgram	VU1 micro-memory address of the plain particle program (src/vu/alternate.vsm): WriteParticlePacket gives it to WriteVifMscal for sprite kind 0 (ParticleSystem::spriteKind)
+D_00000000	g_plainParticleProgram	VU1 micro-memory address of the plain particle program (src/vu/alternate.vsm): DrawParticleSystem gives it to WriteVifMscal for sprite kind 0 (ParticleSystem::spriteKind)
 D_00000010	g_litBatchFinishProgram	WriteVifMscalf address that ends BuildLitVertexPacket (2170)
-D_000000F0	g_litBatchSecondFinishProgram	VU1 microprogram address the second buffer of the lit-vertex finish (the function after g_litBatchFinishProgram, with its stcycl 1,4 unpacks at lo+2 and hi) ends with WriteVifMscal; inferred role from the calling function
-D_00000288	g_litBatchProgram	VU1 microprogram address BuildLitVertexPacket gives WriteVifMscal first (2112)
+D_000000F0	g_litBatchLightLayersProgram	VU1 microprogram address the second buffer of the lit-vertex finish (the function after g_litBatchFinishProgram, with its stcycl 1,4 unpacks at lo+2 and hi) ends with WriteVifMscal; inferred role from the calling function
+D_00000288	g_startLightingProgram	VU1 microprogram address BuildLitVertexPacket gives WriteVifMscal first (2112)
 D_000002F8	g_unlitBatchFinishProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscalf (2068)
-D_00000398	g_stretchedParticleProgram	VU1 micro-memory address of the particle program that draws each sprite along its velocity: WriteParticlePacket gives it to WriteVifMscal for sprite kind 1
+D_00000398	g_stretchedParticleProgram	VU1 micro-memory address of the particle program that draws each sprite along its velocity: DrawParticleSystem gives it to WriteVifMscal for sprite kind 1
 D_000003B0	g_textureProjectorProgram	VU1 micro-memory address BuildTextureProjectorPacket gives WriteVifMscal after the projector's unpacks: it draws a strip again with the projector's image, taking each vertex through the projector's view-projection for its texture coordinates
-D_00000880	g_spinningParticleProgram	VU1 micro-memory address of the particle program that turns each sprite by its angle: WriteParticlePacket gives it to WriteVifMscal for sprite kind 2
+D_00000880	g_spinningParticleProgram	VU1 micro-memory address of the particle program that turns each sprite by its angle: DrawParticleSystem gives it to WriteVifMscal for sprite kind 2
 D_00000BF0	g_directionalLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a directional light's packet (kind 0, after its direction); DrawModelPart and BuildLitVertexPacket reference that packet
 D_00000D30	g_pointLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a point light's packet (kind 1, after the reciprocal fit and position); DrawModelPart and BuildLitVertexPacket reference that packet
-D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlineMscal's prologue and g_outlineEdgeProgram)
+D_00000ED8	g_outlineEndProgram	the alternate block's entry that ends at once: the last of the three WriteVifMscal calls closing BuildOutlinePacket's packet (after WriteOutlinePrologueMscal's prologue and g_outlineEdgeProgram)
 D_00000EF0	g_spotLightProgram	VU1 microprogram entry RebuildLightPacket writes a call to (WriteVifMscal) at the end of a spot light's packet (kinds 2 and 3, after the ramps and view); DrawModelPart and BuildLitVertexPacket reference that packet
-D_00000FA0	g_outlineTransformProgram	WriteOutlineMscal gives WriteVifMscal this address for an outline that is its part's first batch (batch index 0): the outline's prologue, which multiplies the part's transform by the camera into TOP+14..17 (alternate.vsm)
-D_00000FD8	g_outlineHeaderCopyProgram	WriteOutlineMscal gives WriteVifMscal this address for an outline that is its part's second batch (batch index 1): the outline's prologue that copies the header and combined transform from the other VU1 buffer (alternate.vsm)
-D_00001210	g_litBatchSecondProgram	second WriteVifMscal address of BuildLitVertexPacket (2142)
+D_00000FA0	g_outlineTransformProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's first batch (batch index 0): the outline's prologue, which multiplies the part's transform by the camera into TOP+14..17 (alternate.vsm)
+D_00000FD8	g_outlineHeaderCopyProgram	WriteOutlinePrologueMscal gives WriteVifMscal this address for an outline that is its part's second batch (batch index 1): the outline's prologue that copies the header and combined transform from the other VU1 buffer (alternate.vsm)
+D_00001210	g_finishLightingProgram	second WriteVifMscal address of BuildLitVertexPacket (2142)
 D_00001298	g_outlineMorphProgram	BuildOutlinePacket starts it once per morph weight, after unpacking the weight's index and the outline vertices' deltas (the weighted mesh vertex minus the outline's): adds delta times weight to each outline vertex (alternate.vsm)
 D_00001368	g_outlineEdgeProgram	BuildOutlinePacket starts it after the prologue: skins and projects the outline's vertices, then for each edge record (a, b, c, d) whose far corners a and d lie on the same side of b-c on screen (the faces (a, b, c) and (d, c, b) turn opposite ways: a silhouette edge) kicks the edge b-c as two GS lines from the GIF tags at TOP+27 and +35 (alternate.vsm)
-D_000018C0	g_flushBatchProgram	WriteVifMscal address FlushVertexBatch uses (2189)
-D_000018F8	g_batchHeaderCopyProgram	WriteStripMeshMscal gives WriteVifMscal this address for a strip that is its part's second batch (batch index 1; the first takes g_flushBatchProgram): it copies the header and combined transform from the other VU1 buffer into this one (group_main.vsm)
-D_00001A50	g_unlitBatchProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscal (2042); inferred role from the calling function
-D_00001A80	g_unlitFourPassBatchProgram	the tail program BuildStripMeshPacket picks for mesh kind 4 (MATERIAL_KIND_VOLUME) where kinds 1,5-8,10 take g_unlitBatchProgram
-D_00001AB0	g_litBatchThirdProgram	third WriteVifMscal address of BuildLitVertexPacket (2147)
+D_000018C0	g_batchTransformProgram	WriteVifMscal address FlushVertexBatch uses (2189)
+D_000018F8	g_batchHeaderCopyProgram	WriteStripPrologueMscal gives WriteVifMscal this address for a strip that is its part's second batch (batch index 1; the first takes g_batchTransformProgram): it copies the header and combined transform from the other VU1 buffer into this one (group_main.vsm)
+D_00001A50	g_unlitBatchProjectProgram	VU1 microprogram address BuildUnlitVertexPacket gives WriteVifMscal (2042); inferred role from the calling function
+D_00001A80	g_unlitFourPassBatchProjectProgram	the tail program BuildStripMeshPacket picks for mesh kind 4 (MATERIAL_KIND_VOLUME) where kinds 1,5-8,10 take g_unlitBatchProjectProgram
+D_00001AB0	g_litBatchProjectProgram	third WriteVifMscal address of BuildLitVertexPacket (2147)
 D_00002008	g_skinWeightProgram	WriteVifMscal address after the skin weights (hdr->count per vertex) are unpacked in the unlit and lit strip-mesh builders
 D_00002088	g_litSkinWeightProgram	WriteVifMscal address of the lit strip-mesh builder's normal packet when the mesh has skin weights (hdr->count > 0)
-D_000023B8	g_positionDeltaProgram	WriteVifMscal address after each blend target's position deltas (vertex minus base) are written, in both strip-mesh builders
-D_000023D8	g_normalDeltaProgram	WriteVifMscal address after each blend target's normal deltas are written in the lit strip-mesh builder
-D_000023F0	g_normalDeltaFinishProgram	WriteVifMscal address sent once after the loop over the blend targets' normal deltas in the lit strip-mesh builder
-D_000027C0	g_nodeLinkProgram	WriteVifMscal address sent after QueueNodeLink queues the animation node's link in both strip-mesh builders
+D_000023B8	g_positionMorphProgram	WriteVifMscal address after each blend target's position deltas (vertex minus base) are written, in both strip-mesh builders
+D_000023D8	g_normalMorphProgram	WriteVifMscal address after each blend target's normal deltas are written in the lit strip-mesh builder
+D_000023F0	g_normalizeNormalsProgram	WriteVifMscal address sent once after the loop over the blend targets' normal deltas in the lit strip-mesh builder
+D_000027C0	g_texCoordOffsetProgram	WriteVifMscal address sent after QueueTexCoordOffset queues the animation node's link in both strip-mesh builders
 D_000036D0	g_unlitFourPassBatchFinishProgram	the head program BuildStripMeshPacket picks for mesh kind 4 (MATERIAL_KIND_VOLUME) where kinds 1,5-8,10 take g_unlitBatchFinishProgram; it sends the strip's three frames and the outline fan (group_finish.vsm)
-D_00003A80	g_extraStreamFirstProgram	WriteVifMscal address after the first extra stream (link->f18) is unpacked, same in unlit and lit builders
-D_00003A90	g_unlitExtraStreamSecondProgram	WriteVifMscal address after the second extra stream (link->f14) in the unlit strip-mesh builder
-D_00003AA0	g_litExtraStreamSecondProgram	WriteVifMscal address after the second extra stream (link->f14) in the lit strip-mesh builder
+D_00003A80	g_texCoordOscillationProgram	WriteVifMscal address after the first extra stream (link->f18) is unpacked, same in unlit and lit builders
+D_00003A90	g_unlitPositionOscillationProgram	WriteVifMscal address after the second extra stream (link->f14) in the unlit strip-mesh builder
+D_00003AA0	g_litPositionOscillationProgram	WriteVifMscal address after the second extra stream (link->f14) in the lit strip-mesh builder
 D_00148D64	g_codeChecksumLength	a code address used only as a number: InitCodeChecksum stores its address, 0x148D64, as the byte count of the CodeChecksum object's CRC-32 from 0x100018; that range ends on the zeroing word at 0x248D78 (g_colliderBoundsStartMax's seventh word), and its CRC over retail comes to 0
 D_00148D68	g_movieChecksumLength	a code address used only as a number: InitMoviePlayback stores its address, 0x148D68, as the remaining length (g_moviePlayer.checksumRemaining) of AdvanceCodeChecksum's CRC-32 from 0x100010; that range ends on the zeroing word at 0x248D74, and its CRC over retail comes to 0
 D_00148D74	g_codeChecksumSize	a code address used only as a number: VerifyCodeChecksum takes (s32) of its address, 0x148D74, as the count of bytes to CRC from 0x100000
@@ -38,10 +38,10 @@ D_00148D7C	g_memoryChecksumLength	a code address used only as a number: StepMemo
 D_0020DED0	g_macroblockClampMax	the quadword of eight halfwords 0x00FF that retail keeps in .text after ClampMacroblock's loop (original assembly): AddAndClampMacroblock and ClampMacroblock load it with lq as the upper bound of their pminh clamp of each halfword to 0..255 (PAL's copy is at 0x20F390, read by the same two routines); the game's build computes the value instead (src/asm/mpeg_motion_compensation.c, ClampRow's max)
 D_00211E10	g_vu0ProgramChain	start of the .vutext block, the DMA chain main_loop starts on the VIF0 channel (StartDmaChain) to load the VU0 microprogram
 D_00212110	g_vu1ProgramChain	the DMA chain main_loop starts on the VIF1 channel (StartDmaChain) to load the VU1 microprogram
-D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareBasicGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
-D_00215C50	g_groupMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_groupMicroprogram, ...) call
-D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
-D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateProgramGroup passes to AddDmaRefTagIfChanged
+D_00212160	g_meshMicroprogram	start of the VU1 microprogram block (inside .vutext, 0x211E10 to 0x217360) the group preparation functions (PrepareBasicGroup and its siblings) and SubmitRenderFrame's setup reference with AddDmaRefTagIfChanged as the DMA range begin
+D_00215C50	g_meshMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_meshMicroprogram, ...) call
+D_00215C60	g_particleOutlineMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareParticleOutlineGroup passes to AddDmaRefTagIfChanged
+D_00217348	g_particleOutlineMicroprogramEnd	end of that block: the range end PrepareParticleOutlineGroup passes to AddDmaRefTagIfChanged
 D_00217380	g_cameraControllerBaseMethods	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, just before g_idleCameraControllerMethods): a CameraControllerVt of six empty slots [inference: the size of the five camera-controller method tables that follow it]; no code or data of US or PAL refers to it (no reader)
 D_00217398	g_idleCameraControllerMethods	method table InitCamera stores in the vt of idleController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
@@ -89,7 +89,7 @@ D_00218510	g_timerElementMethods	screen-element table (InitTimerElement, UpdateT
 D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement, DrawLetterboxElement)
 D_002185B0	g_letterGlyphElementMethods	screen-element table (InitLetterGlyphElement, DrawLetterGlyphElement), used by two elements
 D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
-D_00218650	g_coloredTriangleSetClass	class descriptor of ColoredTriangleSet (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_00218650	g_raccoonLogoClass	class descriptor of RaccoonLogo (include/colored_triangle_set.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors); the lists draw a raccoon's head, Sly's calling card
 D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
 D_00218720	g_itemColumnMethods	screen-element table of the item column (InitItemColumn, SetupItemColumn, UpdateItemColumnSlide, DrawItemColumn, SetItemColumnClock) that screen_element_set.cpp stores in g_itemColumn
 D_00218770	g_liquidVolumeClass	class descriptor of LiquidVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LiquidVolume methods and its parent chain is read from the descriptor)
@@ -136,40 +136,40 @@ D_00219868	g_stateGraphClass	class descriptor of StateGraph (class_descriptors.c
 D_002198E8	g_stateWalkerMethods	table CreateStateWalker stores at +0 of each state walker handle
 D_002198F0	g_drawForwardingColliderClass	class descriptor of DrawForwardingCollider, class 0x35 (include/draw_forwarding_collider.h): its only own method, slot 37 ForwardColliderDraw, forwards the draw to DrawCollider; global_tables.cpp lists it at class id 0x35
 D_00219A20	g_drawForwardingObjectClass	class descriptor of DrawForwardingObject, class 0x52 (include/draw_forwarding_object.h): its only own method, slot 37 ForwardPlacedObjectDraw, forwards the draw to DrawPlacedObject; global_tables.cpp lists it at class id 0x52
-D_00219AF0	g_effectOwnerClass	class descriptor of EffectOwner (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectOwner methods and its parent chain is read from the descriptor)
-D_00219C20	g_basicEffectMethods	the 8-slot table of effect kind 0 (GetEffectKindTable): InitEffect, MoveEffect, UpdateEffect, DrawEffect, EndEffect and HandleEffectContact, the shared slots only
-D_00219C40	g_fallingEffectMethods	the 8-slot table of effect kind 2 (GetEffectKindTable): InitFallingEffect and EndEffectWithImpact
-D_00219C60	g_risingEffectMethods	the 8-slot table of effect kind 3 (GetEffectKindTable): InitRisingEffect, MoveDriftingEffect and EndEffectWithImpactOnExit
-D_00219C80	g_impactEffectMethods	the 8-slot table of effect kind 4 (GetEffectKindTable): InitImpactEffect; SpawnBriefEffectAt and EndEffectWithImpact create this kind where something hits
-D_00219CA0	g_growingEffectMethods	the 8-slot table of effect kind 5 (GetEffectKindTable): InitGrowingEffect
-D_00219CC0	g_shrinkingFallEffectMethods	the 8-slot table of effect kind 6 (GetEffectKindTable): InitShrinkingFallEffect
-D_00219CE0	g_droppingEffectMethods	the 8-slot table of effect kind 7 (GetEffectKindTable): InitDroppingEffect, UpdateDroppingEffect, DrawDroppingEffect and EndDroppingEffect
-D_00219D00	g_streakEffectMethods	the 8-slot table of effect kind 8 (GetEffectKindTable): InitStreakEffect and DrawStreakEffect
-D_00219D20	g_scaledEffectMethods	the 8-slot table of effect kind 9 (GetEffectKindTable): InitScaledEffect
-D_00219D40	g_trailSegmentEffectMethods	the 8-slot table of effect kind 10 (GetEffectKindTable): InitTrailSegment, DetachTrailSegment, MoveTrailSegment and DrawTrailSegment; SplitTrailSegment creates this kind
-D_00219D60	g_spawningEffectMethods	the 8-slot table of effect kind 11 (GetEffectKindTable): InitSpawningEffect and SpawnFollowUpEffect
-D_00219D80	g_followUpEffectMethods	the 8-slot table of effect kind 12 (GetEffectKindTable): InitFollowUpEffect; SpawnFollowUpEffect creates this kind
-D_00219DA0	g_wideTrailSegmentEffectMethods	the 8-slot table of effect kind 13 (GetEffectKindTable): InitWideTrailSegment and the trail segment slots of kind 10
-D_00219DC0	g_shortFallingEffectMethods	the 8-slot table of effect kind 14 (GetEffectKindTable): InitShortFallingEffect
-D_00219DE0	g_emitterEffectMethods	the 8-slot table of effect kind 15 (GetEffectKindTable): InitEmitterEffect, MoveEmitterEffect, UpdateEmitterEffect and DrawEmitterEffect
-D_00219E00	g_cameraSpaceEffectMethods	the 8-slot table of effect kind 16 (GetEffectKindTable): InitCameraSpaceEffect, MoveCameraSpaceEffect, RunEffectEndCallback and DrawCameraSpaceEffect; UpdateEmitterEffect creates this kind
-D_00219E20	g_longStreakEffectMethods	the 8-slot table of effect kind 17 (GetEffectKindTable): InitLongStreakEffect and DrawStreakEffect
-D_00219E40	g_phasedEffectMethods	the 8-slot table of effect kind 18 (GetEffectKindTable): InitPhasedEffect, KeepPhasedEffectStill, AdvanceEffectPhases and DrawPhasedEffect
-D_00219E60	g_projectileEffectMethods	the 8-slot table of effect kind 19 (GetEffectKindTable): CopyEffectSourceIds, DrawProjectileEffect and HandleEffectImpact
-D_00219E80	g_hitMarkEffectMethods	the 8-slot table of effect kind 20 (GetEffectKindTable): UpdateEffectUntilDetached and DrawHitMarkEffect; AttachHitMarkEffect creates this kind
-D_00219EA0	g_tumblingEffectMethods	the 8-slot table of effect kind 21 (GetEffectKindTable): SetRandomEffectSpin, MoveTumblingEffect and HandleTumblingEffectImpact
-D_00219EC0	g_aimedEffectMethods	the 8-slot table of effect kind 22 (GetEffectKindTable): AimEffectAtNearestObject
-D_00219EE0	g_streakedEffectMethods	the 8-slot table of effect kind 23 (GetEffectKindTable): PlaceEffectAtSource, DrawStreakedEffect and HandleStreakedEffectImpact
-D_00219F00	g_spinningEffectMethods	the 8-slot table of effect kind 24 (GetEffectKindTable): RandomizeEffectSpin, DrawSpinningEffect and HandleSpinningEffectContact
-D_00219F20	g_facingEffectMethods	the 8-slot table of effect kind 25 (GetEffectKindTable): InitFacingEffect and DrawFacingEffect
-D_00219F40	g_delayedEffectMethods	the 8-slot table of effect kind 26 (GetEffectKindTable): InitDelayedEffect, MoveDelayedEffect, UpdateDelayedEffect and DrawDelayedEffect
-D_00219F60	g_messageEffectMethods	the 8-slot table of effect kind 27 (GetEffectKindTable): ResolveEffectTarget and SendEffectMessagesAtRate
+D_00219AF0	g_effectSystemClass	class descriptor of EffectSystem (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectSystem methods and its parent chain is read from the descriptor)
+D_00219C20	g_basicEffectMethods	the 8-slot table of effect kind 0 (GetEffectMethods): InitEffect, MoveEffect, UpdateEffect, DrawEffect, EndEffectInTarget and HandleEffectContact, the shared slots only
+D_00219C40	g_dropletEffectMethods	the 8-slot table of effect kind 2 (GetEffectMethods): InitDropletEffect and EndDropletInTarget
+D_00219C60	g_bubbleEffectMethods	the 8-slot table of effect kind 3 (GetEffectMethods): InitBubbleEffect, MoveBubbleEffect and EndBubbleOutsideTarget
+D_00219C80	g_rippleEffectMethods	the 8-slot table of effect kind 4 (GetEffectMethods): InitRippleEffect; SpawnRippleEffect and EndDropletInTarget create this kind where something hits
+D_00219CA0	g_growingEffectMethods	the 8-slot table of effect kind 5 (GetEffectMethods): InitGrowingEffect
+D_00219CC0	g_shrinkingFallEffectMethods	the 8-slot table of effect kind 6 (GetEffectMethods): InitShrinkingFallEffect
+D_00219CE0	g_droppingEffectMethods	the 8-slot table of effect kind 7 (GetEffectMethods): InitDroppingEffect, UpdateDroppingEffect, DrawDroppingEffect and EndDroppingEffectInTarget
+D_00219D00	g_sparkEffectMethods	the 8-slot table of effect kind 8 (GetEffectMethods): InitSparkEffect and DrawSparkEffect
+D_00219D20	g_scaledEffectMethods	the 8-slot table of effect kind 9 (GetEffectMethods): InitScaledEffect
+D_00219D40	g_trailSegmentEffectMethods	the 8-slot table of effect kind 10 (GetEffectMethods): InitTrailSegment, ReleaseTrailSegment, MoveTrailSegment and DrawTrailSegment; SplitTrailSegment creates this kind
+D_00219D60	g_blastEffectMethods	the 8-slot table of effect kind 11 (GetEffectMethods): InitBlastEffect and UpdateBlastEffect
+D_00219D80	g_smokeEffectMethods	the 8-slot table of effect kind 12 (GetEffectMethods): InitSmokeEffect; UpdateBlastEffect creates this kind
+D_00219DA0	g_wideTrailSegmentEffectMethods	the 8-slot table of effect kind 13 (GetEffectMethods): InitWideTrailSegment and the trail segment slots of kind 10
+D_00219DC0	g_shortDropletEffectMethods	the 8-slot table of effect kind 14 (GetEffectMethods): InitShortDropletEffect; the kind level data uses with a water drop texture and liquids as its targets [inference]
+D_00219DE0	g_flashEmitterEffectMethods	the 8-slot table of effect kind 15 (GetEffectMethods): InitFlashEmitterEffect, MoveFlashEmitterEffect, UpdateFlashEmitterEffect and DrawFlashEmitterEffect
+D_00219E00	g_collectFlightEffectMethods	the 8-slot table of effect kind 16 (GetEffectMethods): InitCollectFlightEffect, MoveCollectFlightEffect, UpdateCollectFlightEffect and DrawCollectFlightEffect; UpdateFlashEmitterEffect creates this kind
+D_00219E20	g_longSparkEffectMethods	the 8-slot table of effect kind 17 (GetEffectMethods): InitLongSparkEffect and DrawSparkEffect; the kind is drawn as a short beam with a lightning spark texture
+D_00219E40	g_dashedOutlineEffectMethods	the 8-slot table of effect kind 18 (GetEffectMethods): InitDashedOutlineEffect, MoveDashedOutlineEffect, UpdateDashedOutlineEffect and DrawDashedOutlineEffect; draws the Binocucom's dashed marker around an object
+D_00219E60	g_splatterEffectMethods	the 8-slot table of effect kind 19 (GetEffectMethods): ApplySplatterEffectSettings, DrawSplatterEffect and HandleSplatterEffectContact
+D_00219E80	g_hitMarkEffectMethods	the 8-slot table of effect kind 20 (GetEffectMethods): UpdateHitMarkEffect and DrawHitMarkEffect; AttachHitMarkEffect creates this kind
+D_00219EA0	g_tumblingEffectMethods	the 8-slot table of effect kind 21 (GetEffectMethods): ApplyTumblingEffectSettings, MoveTumblingEffect and HandleTumblingEffectContact
+D_00219EC0	g_rayEffectMethods	the 8-slot table of effect kind 22 (GetEffectMethods): ApplyRayEffectSettings
+D_00219EE0	g_shardEffectMethods	the 8-slot table of effect kind 23 (GetEffectMethods): ApplyShardEffectSettings, DrawShardEffect and HandleShardEffectContact
+D_00219F00	g_debrisEffectMethods	the 8-slot table of effect kind 24 (GetEffectMethods): ApplyDebrisEffectSettings, DrawDebrisEffect and HandleDebrisEffectContact
+D_00219F20	g_glintEffectMethods	the 8-slot table of effect kind 25 (GetEffectMethods): InitGlintEffect and DrawGlintEffect
+D_00219F40	g_keyFlightEffectMethods	the 8-slot table of effect kind 26 (GetEffectMethods): InitKeyFlightEffect, MoveKeyFlightEffect, UpdateKeyFlightEffect and DrawKeyFlightEffect
+D_00219F60	g_trailEmitterEffectMethods	the 8-slot table of effect kind 27 (GetEffectMethods): ApplyTrailEmitterEffectSettings and UpdateTrailEmitterEffect
 D_00219F80	g_particleSystemClass	class descriptor of ParticleSystem (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ParticleSystem methods and its parent chain is read from the descriptor)
 D_0021A050	g_effectSpawnerClass	class descriptor of EffectSpawner (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectSpawner methods and its parent chain is read from the descriptor)
-D_0021A120	g_memberObjectClass	class descriptor of MemberObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MemberObject methods and its parent chain is read from the descriptor)
-D_0021A1A0	g_groupMembersClass	class descriptor of GroupMembers (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named GroupMembers methods and its parent chain is read from the descriptor)
-D_0021A220	g_recordMemberClass	class descriptor of RecordMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RecordMember methods and its parent chain is read from the descriptor)
-D_0021A2A0	g_holdingMemberClass	class descriptor of HoldingMember (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HoldingMember methods and its parent chain is read from the descriptor)
+D_0021A120	g_triggeredEffectClass	class descriptor of TriggeredEffect (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TriggeredEffect methods and its parent chain is read from the descriptor)
+D_0021A1A0	g_triggeredEffectGroupClass	class descriptor of GroupMembers (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named GroupMembers methods and its parent chain is read from the descriptor)
+D_0021A220	g_effectSourceClass	class descriptor of EffectSource (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectSource methods and its parent chain is read from the descriptor)
+D_0021A2A0	g_effectBurstClass	class descriptor of EffectBurst (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectBurst methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
 D_0021A3F0	g_portraitWindowMethods	screen-element method table of the two portrait windows, g_leftPortrait and g_rightPortrait (InitPortraitWindow, CreatePortraitLight, UpdatePortraitWindow, DrawPortraitWindow, QueuePortraitDraw)
 D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
@@ -232,7 +232,7 @@ D_0021D978	g_spawnPointClass	class descriptor of SpawnPoint (include/spawn_point
 D_0021DAA8	g_chestHuntKeyHolderClass	class descriptor of ChestHuntKeyHolder (include/chest_hunt_key_holder.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the holder of the chest hunt's treasure key: its start method finds the class 0x59 treasure key among its children, the chest hunt manager opens it once every chest is opened (UpdateChestHuntManager), and it then flies the key to the manager's submarine
 D_0021DBD8	g_dartClass	class descriptor of Dart (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Dart methods and its parent chain is read from the descriptor). Identified as a dart: the levels place them in A Cunning Disguise and A Daring Rescue, the levels with dart shooters and barrels; a dart shooter (class 0x23) fires it from the world's shared queue; it knocks Sly back unless he is in a barrel (PLAYER_CONTEXT_MODE_BARREL) and sticks in a barrel (class 0x3A), as the darts of the game's booby-trapped rugs and dart shooters do
 D_0021DD08	g_dartShooterClass	class descriptor of DartShooter (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named DartShooter methods and its parent chain is read from the descriptor). Identified as a dart shooter: the levels place them in A Cunning Disguise (nine) and A Daring Rescue (three); it fires darts (class 0x46) at Sly or at the rats (class 0x41) scripts report in range, like the game's dart shooters and booby-trapped rugs, whose darts pin rats
-D_0021DE40	g_flashlightBeamClass	class descriptor of FlashlightBeam (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightBeam methods and its parent chain is read from the descriptor). Identified as a flashlight guard's beam: only the flashlight guard (class 0x09) uses the class, taking the one whose id matches its beamId (StartFlashlightGuard), aiming it with an aim pose source, scaling it by its alert state, and seeing only what lies inside its face tree (IsPointInsideObjectFaces) or close by
+D_0021DE40	g_flashlightBeamClass	class descriptor of FlashlightBeam (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightBeam methods and its parent chain is read from the descriptor). Identified as a flashlight guard's beam: only the flashlight guard (class 0x09) uses the class, taking the one whose id matches its beamId (StartFlashlightGuard), aiming it with an aim pose source, scaling it by its alert state, and seeing only what lies inside its face tree (IsPointInFlashlightBeam) or close by
 D_0021DF10	g_explosiveShotClass	class descriptor of ExplosiveShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ExplosiveShot methods and its parent chain is read from the descriptor). Identified as an explosive fired from object pools (LaunchChosenPoolObject stores the launcher's root as the contact it ignores); it faces its velocity and ignores up to 4 ids and 4 kinds (TestExplosiveShotIgnoresContact)
 D_0021E048	g_straightShotClass	class descriptor of StraightShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StraightShot methods and its parent chain is read from the descriptor). No gravity (InitStraightShot); it steers toward the velocity it keeps (+0x700) with at most the acceleration at +0x6F4 (StepStraightShot)
 D_0021E180	g_homingShotClass	class descriptor of HomingShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named HomingShot methods and its parent chain is read from the descriptor). Named from behavior: until a set arrival time it follows a Hermite curve to its anchor object's position a moment ahead (MoveHomingShot), then coasts. Same layout as 0x3D (SteeredShot); for this class +0x6F0 is an arrival delay in seconds
@@ -246,7 +246,7 @@ D_0021E3F8	g_circleAnimatorMethods	method table GetAnimatorMethods returns for c
 D_0021E418	g_eyeAnimatorMethods	method table GetAnimatorMethods returns for animator type 8, that of EyeAnimator (include/cursor_animator.h)
 D_0021E438	g_crossfadeAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 5, the table of CrossfadeAnimator (include/cursor_animator.h)
 D_0021E458	g_conveyorBeltClass	class descriptor of ConveyorBelt (include/conveyor_belt.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors). Identified as the conveyor belt: ResolveConveyorBeltContact gives its touching point a velocity along the cross product of its Y axis and the contact normal at its speed (100 by default), and ApplyConveyorBeltScroll scrolls its texture at -speed times scrollPerSpeedU and scrollPerSpeedV, as the game's conveyor belts and moving rugs carry Sly
-D_0021E588	g_textureRenderObjectClass	class descriptor of TextureRenderObject (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TextureRenderObject methods and its parent chain is read from the descriptor)
+D_0021E588	g_shadowCasterClass	class descriptor of ShadowCaster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ShadowCaster methods and its parent chain is read from the descriptor)
 D_0021E658	g_patrolStopClass	class descriptor of PatrolStop (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named PatrolStop methods and its parent chain is read from the descriptor)
 D_0021E728	g_raleighBossClass	class descriptor of RaleighBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named RaleighBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 1 (Sir Raleigh): EnterRaleighBossState is one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
 D_0021E8C8	g_muggshotBossClass	class descriptor of MuggshotBoss (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named MuggshotBoss methods and its parent chain is read from the descriptor). Identified as the boss of world 2 (Muggshot): EnterMuggshotBossState is one of the five calls of MarkBossBeaten, with world 2, and the class's only object in retail's levels is in level 0x208, the last of world 2
@@ -323,7 +323,7 @@ D_00229C98	g_turretVanProperties	the 177 (property id, descriptor) pairs of clas
 D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_propertyRegistry[27]; ObjectProperties indexes that registry by the object's class id
 D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_propertyRegistry[28]; ObjectProperties indexes that registry by the object's class id
 D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_propertyRegistry[29]; ObjectProperties indexes that registry by the object's class id
-D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of class g_effectOwnerClass in g_propertyRegistry[30]; ObjectProperties indexes that registry by the object's class id
+D_0022B0D0	g_effectSystemProperties	the 149 (property id, descriptor) pairs of class g_effectSystemClass in g_propertyRegistry[30]; ObjectProperties indexes that registry by the object's class id
 D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of class g_liquidVolumeClass in g_propertyRegistry[31]; ObjectProperties indexes that registry by the object's class id
 D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_propertyRegistry[32]; ObjectProperties indexes that registry by the object's class id
 D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_propertyRegistry[33]; ObjectProperties indexes that registry by the object's class id
@@ -390,7 +390,7 @@ D_0023E2B0	g_keyLockProperties	the 130 (property id, descriptor) pairs of class 
 D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of class g_chainLinkClass in g_propertyRegistry[94]; ObjectProperties indexes that registry by the object's class id
 D_0023EAF8	g_chestHuntManagerProperties	the 160 (property id, descriptor) pairs of class g_chestHuntManagerClass in g_propertyRegistry[95]; ObjectProperties indexes that registry by the object's class id
 D_0023EFF8	g_flashlightBeamProperties	the 128 (property id, descriptor) pairs of class g_flashlightBeamClass in g_propertyRegistry[96]; ObjectProperties indexes that registry by the object's class id
-D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_propertyRegistry[97]; ObjectProperties indexes that registry by the object's class id
+D_0023F3F8	g_shadowCasterProperties	the 127 (property id, descriptor) pairs of class g_shadowCasterClass in g_propertyRegistry[97]; ObjectProperties indexes that registry by the object's class id
 D_0023F7F0	g_patrolStopProperties	the 130 (property id, descriptor) pairs of class g_patrolStopClass in g_propertyRegistry[98]; ObjectProperties indexes that registry by the object's class id
 D_0023FC00	g_cameraZoneProperties	the 163 (property id, descriptor) pairs of class g_cameraZoneClass in g_propertyRegistry[99]; ObjectProperties indexes that registry by the object's class id
 D_00240118	g_carmelitaAttackPatternProperties	the 136 (property id, descriptor) pairs of class g_carmelitaAttackPatternClass in g_propertyRegistry[100]; ObjectProperties indexes that registry by the object's class id
@@ -412,10 +412,10 @@ D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of
 D_00242B20	g_arrivalPointProperties	the 35 (property id, descriptor) pairs of class g_arrivalPointClass in g_propertyRegistry[116]; ObjectProperties indexes that registry by the object's class id
 D_00242C38	g_aimSpotProperties	the 28 (property id, descriptor) pairs of class g_aimSpotClass in g_propertyRegistry[0x75]; ObjectProperties indexes that registry by the object's class id
 D_00242D18	g_hookSpotProperties	the 35 (property id, descriptor) pairs of class g_hookSpotClass in g_propertyRegistry[0x76]; ObjectProperties indexes that registry by the object's class id
-D_00242E30	g_memberObjectProperties	the 25 (property id, descriptor) pairs of class g_memberObjectClass in g_propertyRegistry[119]; ObjectProperties indexes that registry by the object's class id
-D_00242EF8	g_groupMembersProperties	the 27 (property id, descriptor) pairs of class g_groupMembersClass in g_propertyRegistry[120]; ObjectProperties indexes that registry by the object's class id
-D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of class g_recordMemberClass in g_propertyRegistry[121]; ObjectProperties indexes that registry by the object's class id
-D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_propertyRegistry[122]; ObjectProperties indexes that registry by the object's class id
+D_00242E30	g_triggeredEffectProperties	the 25 (property id, descriptor) pairs of class g_triggeredEffectClass in g_propertyRegistry[119]; ObjectProperties indexes that registry by the object's class id
+D_00242EF8	g_triggeredEffectGroupProperties	the 27 (property id, descriptor) pairs of class g_triggeredEffectGroupClass in g_propertyRegistry[120]; ObjectProperties indexes that registry by the object's class id
+D_00242FD0	g_effectSourceProperties	the 44 (property id, descriptor) pairs of class g_effectSourceClass in g_propertyRegistry[121]; ObjectProperties indexes that registry by the object's class id
+D_00243130	g_effectBurstProperties	the 93 (property id, descriptor) pairs of class g_effectBurstClass in g_propertyRegistry[122]; ObjectProperties indexes that registry by the object's class id
 D_00243418	g_zoneShapeProperties	the 26 (property id, descriptor) pairs of class g_zoneShapeClass in g_propertyRegistry[0x7B]; ObjectProperties indexes that registry by the object's class id
 D_002434E8	g_ratHoleProperties	the 26 (property id, descriptor) pairs of class g_ratHoleClass in g_propertyRegistry[0x7C]; ObjectProperties indexes that registry by the object's class id
 D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_propertyRegistry[125]; ObjectProperties indexes that registry by the object's class id
@@ -435,7 +435,7 @@ D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs o
 D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of class g_aimBlendGridClass in g_propertyRegistry[139]; ObjectProperties indexes that registry by the object's class id
 D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_propertyRegistry[140]; ObjectProperties indexes that registry by the object's class id
 D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of class g_oscillatorClass in g_propertyRegistry[141]; ObjectProperties indexes that registry by the object's class id
-D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_propertyRegistry[142]; ObjectProperties indexes that registry by the object's class id
+D_002444F8	g_raccoonLogoProperties	the 21 (property id, descriptor) pairs of class g_raccoonLogoClass in g_propertyRegistry[142]; ObjectProperties indexes that registry by the object's class id
 D_002445A0	g_playerCommandQueueProperties	the 38 (property id, descriptor) pairs of class g_playerCommandQueueClass in g_propertyRegistry[143]; ObjectProperties indexes that registry by the object's class id
 D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_propertyRegistry[144]; ObjectProperties indexes that registry by the object's class id
 D_002447A8	g_screenFlashProperties	the 29 (property id, descriptor) pairs of class g_screenFlashClass in g_propertyRegistry[0x91]; ObjectProperties indexes that registry by the object's class id
@@ -729,8 +729,8 @@ D_00261280	g_binocucomTopEdge	the NotchedEdge of the Binocucom's top edge, set u
 D_002612B0	g_binocucomBottomEdge	the NotchedEdge of the Binocucom's bottom edge, set up from g_binocucomBottomEdgeParabola
 D_002612E0	g_binocucomReticleEdge	the NotchedEdge of the reticle's brackets, set up from g_binocucomReticleParabola (DrawBinocucomReticle)
 D_00261310	g_binocucomCompassLabelWidth	the widest of the eight compass points, measured once with the compass font; a compass slot is it plus 4 wide
-D_00261314	g_blendStatePacket	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for GS_BLEND_DEST (ordinary blending); WriteParticlePacket sends it for a non-additive anim record
-D_00261318	g_additiveStatePacket	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for GS_BLEND_ZERO (additive blending); sent for an anim record with MATERIAL_FLAG_ADDITIVE
+D_00261314	g_blendedParticleStatePacket	the packet InitParticleStatePackets builds with BuildParticleStatePacket for GS_BLEND_DEST (ordinary blending); DrawParticleSystem sends it for a non-additive anim record
+D_00261318	g_additiveParticleStatePacket	the packet InitParticleStatePackets builds with BuildParticleStatePacket for GS_BLEND_ZERO (additive blending); sent for an anim record with MATERIAL_FLAG_ADDITIVE
 D_00261320	g_explosiveMassRange	range (50, 5000) of the explosive's mass clamp: DetonateExplosive divides the clamped mass of a pushed collider by the first element and takes the square root for its push factor (InitExplosive copies it to massRange)
 D_00261330	g_explosiveScatterSpeedCurve	polynomial (500, 1.8) InitExplosive copies to speedCurve: DetonateExplosive evaluates it at the blast radius for the speed it launches its debris at
 D_00261340	g_explosiveScatterSpinCurve	polynomial (0.5, 0.2) InitExplosive copies to spinCurve: DetonateExplosive evaluates it at the blast radius for the spin it gives its debris
@@ -844,9 +844,9 @@ D_00261F1C	g_gifChannel	handle from GetDmaChannel(2) (DMA channel 2, GIF): the r
 D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR), stored once by InitDmaChannels
 D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawPlacedObjectParts multiplies by to map 0..1 coordinates to -1..1
-D_00261F80	g_spawnRecordDefaults	the SpawnOutput InitSpawnRecord copies whole into each new spawn record (its output)
-D_00262050	g_surfaceContactSounds	the first four words (82..85) are the sound ids SpawnSurfaceContactEffects picks from at random with RandomIntInRange(0, 3) for StartSoundEffect; the rest of the label is more spawn data
-D_00262178	g_spawnScaleRatioRange	range (0.5, 2.0) HandleSpawnMessage clamps the scale ratio s to before multiplying the record's fA0 and fA4
+D_00261F80	g_defaultSpawnOutput	the SpawnOutput InitSpawnSettings copies whole into each new spawn settings (its output)
+D_00262050	g_liquidSplashSounds	the first four words (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange(0, 3) for StartSoundEffect; the rest of the label is more spawn data
+D_00262178	g_burstSpeedScaleRange	range (0.5, 2.0) SpawnEffectBurst clamps the scale ratio s to before multiplying the record's fA0 and fA4
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
 D_00262188	g_beeTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call
 D_00262190	g_beeTangentRadiusRange	range (500, 800) the radius of the random tangent targetVelocity (tangentRadiusRange) of the Hermite move
@@ -870,7 +870,7 @@ D_00262260	g_fontCount	number of font records: set by LoadFonts (anim_record.cpp
 D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; LoadFont initializes each and registers it by id in g_fonts
 D_00262268	g_fonts	five font pointers by id, filled by LoadFont and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from GetFontById(0) and read by screen_element.cpp as the default font
-D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawColoredTriangles emit GS packets into; BeginRenderFrame points it at the build frame's gsPacket (0x8000 quadwords)
+D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawRaccoonLogoWipe emit GS packets into; BeginRenderFrame points it at the build frame's gsPacket (0x8000 quadwords)
 D_002622A8	g_vifPacketWriter	writer the VIF-code helpers (WriteVifMscal, WriteVifBaseOffset, ReserveWriterSpace) append to; BeginRenderFrame points it at the build frame's vifPacket (0x10000 quadwords)
 D_002622CC	g_frameCount	starts at 1 and RunMainLoop adds one after every frame; g_lightingChangeFrame records it
 D_002622D0	g_buildLightCaptures	where the frame being built writes its next light capture record: BeginRenderFrame points it at the frame's records, DrawModelPart adds one (VU1 addresses of a strip's lit colors and the strip's cache) when it recollects the strip's lights, SubmitRenderFrame clears it
@@ -894,13 +894,13 @@ D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode
 D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623D8	g_sprintSpeedUpCounter	a Counter whose count is the exponent of the sprint timer's rate (SetTimerRate(o, -Power(2, count))): SetAlarmState adds one (IncrementCounter) as an alarm starts sounding and takes it off (ReleaseCounterRef) when one is disabled; ResetGameSession and ResumeAtSavedLevel clear it
-D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildAttachmentDmaChain upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
+D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildModelPartDmaChains upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (ApplyJetpackHurtTint, player_contact.cpp) mix toward red
 D_002623E4	g_unusedOutlineWord	the word 1 after g_defaultOutlineColor in placed_object_model.cpp's .data (ConstructDefaultOutlineColor writes only the color), before the weight tables; no code or data of US or PAL refers to it, through its own address or the color's (no reader)
-D_002623E8	g_outlineStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
-D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (CopyWordsToWriter's format argument)
-D_00262418	g_stripStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
+D_002623E8	g_outlineWeightStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
+D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (WriteVifUnpack's format argument)
+D_00262418	g_stripWeightStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
 D_00262430	g_stripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32, 0) BuildStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
-D_00262448	g_litStripStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
+D_00262448	g_litStripWeightStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
 D_00262460	g_litStripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32) BuildLitStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's packet builders send as a VIF BASE command (0x03000000 | value), swapping it between 0x28 (its initial value) and 0x214 (0x23C minus it); SubmitDeferredRequests resets it to 0x214 each frame
 D_00262480	g_evenFieldCountdownStart	0xF: the value HandleVblankStart reloads the countdown g_evenFieldCountdown with in display mode 1
@@ -910,8 +910,8 @@ D_002626C0	g_displayFrameCounter	incremented in ResetDisplayBuffers and FlipDisp
 D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisplayFlip and ResetDisplayBuffers set from the GS field flag (CSR bit 13 clear) and give SetFieldDrawOffset
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
 D_002626CC	g_displayFieldMode	field-offset mode: display.cpp switches on it, FlipDisplayFrame applies the offset while it is 1 or 2, render_frame sets 1 or 3, anim_record 2, ResetDisplayBuffers clears it
-D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueNodeLink append to g_meshQueueEntries; zeroed by InitMeshQueue
-D_002626D8	g_bumpAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadGraphics
+D_002626D0	g_meshQueueCount	count of entries QueueMeshStrip and QueueTexCoordOffset append to g_meshQueueEntries; zeroed by InitMeshQueue
+D_002626D8	g_levelImageAllocator	a bump allocator set to 0x1E00..0x4000 by InitMeshQueue, reset by ResetBumpAllocator and read by LoadGraphics
 D_002626E8	g_targetCurveList	list RegisterTargetCurve appends class 0x6F objects to and UnregisterTargetCurve removes them from
 D_002626F8	g_targetPointList	list RegisterTargetPoint appends class 0x7F objects to and UnregisterTargetPoint removes them from
 D_00262708	g_barrelList	list AddToBarrelList appends to and RemoveFromBarrelList removes from
@@ -1129,9 +1129,9 @@ D_00264060	g_leapLaunchRiseRange	{-FLT_MAX, 682}: the clamp of g_leapLaunchRiseC
 D_00264070	g_doubleJumpRiseCurve	(682, 1, 0): ComputeDoubleJumpVelocity's quadratic of the velocity's z, clamped to g_doubleJumpRiseRange and never below the current z: the double jump adds 682 to a falling speed, or rises at 682
 D_00264080	g_doubleJumpRiseRange	{-FLT_MAX, 682}: the clamp of g_doubleJumpRiseCurve in ComputeDoubleJumpVelocity
 D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
-D_00264098	g_triangleGroupGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
-D_002640A0	g_triangleGroupBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
-D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; DrawScreenFade passes it to DrawColoredTriangles with its opacity and the teardown code clears it
+D_00264098	g_logoGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawRaccoonLogo gives the groups of kinds 3 and 4
+D_002640A0	g_logoBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawRaccoonLogo gives the other groups
+D_002640A4	g_raccoonLogo	the single object InitRaccoonLogo (class 0x8E) stores itself in; DrawScreenFade passes it to DrawRaccoonLogoWipe with its opacity and the teardown code clears it; the lists draw a raccoon's head, Sly's calling card
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
 D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - buttonPressTime is under it
 D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the turret mount's rotation
@@ -1203,7 +1203,7 @@ D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable 
 D_00269BC0	g_cameraFocusHeightRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeControllableIndex	the active index into g_controllables (-1 for none): set by ActivateControllableByIndex, read by GetActiveControllable, no other file uses it
 D_00269BD0	g_lostCharmEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
-D_00269C10	g_lostCharmSpawnData	the EffectSpawnData passed as the spawn block of SpawnEffectsAt (464)
+D_00269C10	g_lostCharmSpawnData	the SpawnMotion passed as the spawn block of SpawnEffectsAt (464)
 D_00269C90	g_controllableCount	AddToControllableList appends at this index (limit 16) and bumps it, RemoveFromControllableList lowers it, FindControllableIndex loops to it
 D_00269C98	g_controllables	the 16-entry array of Controllables: AddToControllableList appends, RemoveFromControllableList shifts, GetActiveControllable indexes it, no other file uses it
 D_00269CD8	g_pauseMenuCandidates	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items
@@ -1302,48 +1302,48 @@ D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_pr
 D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of the deferred request table (g_sharedBuffers); QueueDeferredRequest stores a request there and advances it, QueueWorldDraws resets it to the array's start, SubmitDeferredRequests clears it
 D_0026AC20	g_clipperGifTag	the GIF tag (four words) UploadProjectionConstants sends to VU1_CLIP_GIF_TAG after the projection scale and offset; InitDrawGroupMarkers writes it as a textured, fogged and blended triangle fan, and the VU's clipper starts each fan it draws with it
 D_0026AC30	g_drawGroupMarkers	18 DeferredRequests, one marker per group of the deferred requests: InitDrawGroupMarkers sets each one's callback to the function that prepares its group and its group to -1, SortRequestsIntoDrawGroups puts a marker with a callback in front of its group's requests in the sorted list, and SubmitDeferredRequests calls it as it calls a request
-D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawPhasedEffect evaluates over the life fraction until a kind replaces it
+D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawDashedOutlineEffect evaluates over the life fraction until a kind replaces it
 D_0026B540	g_liquidHitDuration	0.5: HandleEffectContact, on an effect touching a liquid volume (CLASS_FLAG_LIQUID_VOLUME), sets the acceleration (flow - velocity) / this and shortens the effect's life to it
 D_0026B544	g_liquidHitBlend	0.5: HandleEffectContact moves the effect's velocity this fraction of the way toward the liquid's flow at the contact (GetLiquidFlowAtPoint)
-D_0026B548	g_liquidHitImpactScale	1.5: HandleEffectContact multiplies the effect radius by it for the impact effect it leaves where an effect touches a liquid volume (SpawnBriefEffectAt)
-D_0026B54C	g_effectFloorZ	200.0: HandleEffectContact raises the effect's velocity z to at least this and shortens its life
-D_0026B550	g_effectFloorLife	0.25: the life HandleEffectContact shortens the effect to (ShortenEffectLife) when its velocity z was below g_effectFloorZ
-D_0026B560	g_scaledEffectSizeCurve	quadratic curve (0.5, 2, -2) InitScaledEffect scales by the effect's scale into q30, the size curve DrawPhasedEffect and HandleEffectContact evaluate over the life fraction
-D_0026B570	g_trailSegmentAlphaCurve	quadratic curve (0.5, -0.5, 0) InitTrailSegment copies into q40, the alpha curve DrawPhasedEffect evaluates over the life fraction
+D_0026B548	g_liquidHitRippleScale	1.5: HandleEffectContact multiplies the effect radius by it for the ripple effect it leaves where an effect touches a liquid volume (SpawnRippleEffect); the kind shows the ripple rings texture on a liquid's surface
+D_0026B54C	g_effectMinReboundSpeed	200.0: HandleEffectContact raises the effect's velocity z to at least this and shortens its life
+D_0026B550	g_effectWeakReboundLife	0.25: the life HandleEffectContact shortens the effect to (ShortenEffectLife) when its velocity z was below g_effectMinReboundSpeed
+D_0026B560	g_scaledEffectSizeCurve	quadratic curve (0.5, 2, -2) InitScaledEffect scales by the effect's scale into q30, the size curve DrawDashedOutlineEffect and HandleEffectContact evaluate over the life fraction
+D_0026B570	g_trailSegmentAlphaCurve	quadratic curve (0.5, -0.5, 0) InitTrailSegment copies into q40, the alpha curve DrawDashedOutlineEffect evaluates over the life fraction
 D_0026B580	g_trailSegmentSizeCurve	quadratic curve (1, -1, 0) InitTrailSegment scales by the effect's scale into q30 (the size curve)
-D_0026B590	g_spawningEffectSizeCurve	quadratic curve (0, 2, -1) InitSpawningEffect scales by the effect's scale into q30 (the size curve)
-D_0026B5A0	g_spawningEffectAlphaCurve	quadratic curve (4, -4, 0) InitSpawningEffect copies into q40 (the alpha curve)
-D_0026B5B0	g_followUpEffectAlphaCurve	quadratic curve (0.7, 0, -0.7) InitFollowUpEffect copies into q40 (the alpha curve)
-D_0026B5C0	g_followUpEffectAcceleration	vector (0, 0, 50, 0) InitFollowUpEffect copies into qC0, the acceleration HandleEffectContact also writes
+D_0026B590	g_blastEffectSizeCurve	quadratic curve (0, 2, -1) InitBlastEffect scales by the effect's scale into q30 (the size curve)
+D_0026B5A0	g_blastEffectAlphaCurve	quadratic curve (4, -4, 0) InitBlastEffect copies into q40 (the alpha curve)
+D_0026B5B0	g_smokeEffectAlphaCurve	quadratic curve (0.7, 0, -0.7) InitSmokeEffect copies into q40 (the alpha curve)
+D_0026B5C0	g_smokeEffectAcceleration	vector (0, 0, 50, 0) InitSmokeEffect copies into qC0, the acceleration HandleEffectContact also writes
 D_0026B5D0	g_wideTrailAlphaCurve	quadratic curve (0.75, -0.75, 0) InitWideTrailSegment copies into q40 (the alpha curve)
 D_0026B5E0	g_wideTrailSizeCurve	quadratic curve (1, 2, -3) InitWideTrailSegment scales by the effect's scale into q30 (the size curve)
-D_0026B5F0	g_cameraSpaceEffectLife	0.5 InitCameraSpaceEffect stores as the effect's life
-D_0026B600	g_phaseFadeInSpeedCurve	quadratic curve (0, 0, 1) AdvanceEffectPhases evaluates at the life fraction in phase mode 0 (SetEffectPhase gives mode 0 the rising alpha) for the speed of the effect's phase
-D_0026B610	g_phaseSpeedCurve	quadratic curve (1, -0.7, 0): AdvanceEffectPhases uses its first element as the steady speed in mode 1 and evaluates it at the life fraction in mode 2 (fade out)
-D_0026B620	g_phaseFadeInSizeCurve	quadratic curve (135, 0, -85) DrawPhasedEffect evaluates at the clamped life fraction for the size in mode 0
-D_0026B630	g_phaseSizeCurve	quadratic curve (50, 170, -85): DrawPhasedEffect uses its first element as the size in mode 1, evaluates it in mode 2, and multiplies the turn of each outline point by the first element
-D_0026B640	g_phaseScaleDistanceCurve	quadratic curve (1, 0.0005, 0) DrawPhasedEffect evaluates at the point's depth, clamped by g_phaseScaleDistanceRange, and multiplies the size curve with it
-D_0026B650	g_phaseScaleDistanceRange	range (1, 10) clamp of g_phaseScaleDistanceCurve in DrawPhasedEffect
-D_0026B660	g_phaseAlphaDistanceCurve	quadratic curve (1.65, -0.0002, 0) DrawPhasedEffect evaluates at the point's depth, clamped by g_phaseAlphaDistanceRange, and multiplies the alpha with it
-D_0026B670	g_phaseAlphaDistanceRange	range (0.65, 1) clamp of g_phaseAlphaDistanceCurve in DrawPhasedEffect
-D_0026B680	g_phaseDashCountCurve	quadratic curve (0, 6, 0) DrawPhasedEffect evaluates at the outline's total length, clamped by g_phaseDashCountRange, for i128, the number of equal steps along the outline
-D_0026B690	g_phaseDashCountRange	range (5, 16) clamp of g_phaseDashCountCurve in DrawPhasedEffect
-D_0026B6A0	g_phaseFadeInAlphaCurve	quadratic curve (0, 1, 0) SetEffectPhase copies into q40 (the alpha curve) with life 0.25 for mode 0
-D_0026B6B0	g_phaseFadeOutAlphaCurve	quadratic curve (1, -1, 0) SetEffectPhase copies into q40 (the alpha curve) with life 0.5 for mode 2
-D_0026B6C0	g_effectImpactIgnoredKinds	four object kinds (0x40, 5, 0x42, 0x43): HandleEffectImpact returns 0 when the other object's root is of any of them
+D_0026B5F0	g_collectFlightLife	0.5 InitCollectFlightEffect stores as the effect's life
+D_0026B600	g_dashedOutlineFadeInSpeedCurve	quadratic curve (0, 0, 1) UpdateDashedOutlineEffect evaluates at the life fraction in phase mode 0 (SetDashedOutlinePhase gives mode 0 the rising alpha) for the speed of the effect's phase; draws the Binocucom's dashed marker around an object
+D_0026B610	g_dashedOutlineSpeedCurve	quadratic curve (1, -0.7, 0): UpdateDashedOutlineEffect uses its first element as the steady speed in mode 1 and evaluates it at the life fraction in mode 2 (fade out); draws the Binocucom's dashed marker around an object
+D_0026B620	g_dashedOutlineFadeInHeightCurve	quadratic curve (135, 0, -85) DrawDashedOutlineEffect evaluates at the clamped life fraction for the size in mode 0; draws the Binocucom's dashed marker around an object
+D_0026B630	g_dashedOutlineHeightCurve	quadratic curve (50, 170, -85): DrawDashedOutlineEffect uses its first element as the size in mode 1, evaluates it in mode 2, and multiplies the turn of each outline point by the first element; draws the Binocucom's dashed marker around an object
+D_0026B640	g_dashScaleDistanceCurve	quadratic curve (1, 0.0005, 0) DrawDashedOutlineEffect evaluates at the point's depth, clamped by g_dashScaleDistanceRange, and multiplies the size curve with it; draws the Binocucom's dashed marker around an object
+D_0026B650	g_dashScaleDistanceRange	range (1, 10) clamp of g_dashScaleDistanceCurve in DrawDashedOutlineEffect; draws the Binocucom's dashed marker around an object
+D_0026B660	g_dashAlphaDistanceCurve	quadratic curve (1.65, -0.0002, 0) DrawDashedOutlineEffect evaluates at the point's depth, clamped by g_dashAlphaDistanceRange, and multiplies the alpha with it; draws the Binocucom's dashed marker around an object
+D_0026B670	g_dashAlphaDistanceRange	range (0.65, 1) clamp of g_dashAlphaDistanceCurve in DrawDashedOutlineEffect; draws the Binocucom's dashed marker around an object
+D_0026B680	g_dashCountCurve	quadratic curve (0, 6, 0) DrawDashedOutlineEffect evaluates at the outline's total length, clamped by g_dashCountRange, for i128, the number of equal steps along the outline; draws the Binocucom's dashed marker around an object
+D_0026B690	g_dashCountRange	range (5, 16) clamp of g_dashCountCurve in DrawDashedOutlineEffect; draws the Binocucom's dashed marker around an object
+D_0026B6A0	g_dashedOutlineFadeInAlphaCurve	quadratic curve (0, 1, 0) SetDashedOutlinePhase copies into q40 (the alpha curve) with life 0.25 for mode 0; draws the Binocucom's dashed marker around an object
+D_0026B6B0	g_dashedOutlineFadeOutAlphaCurve	quadratic curve (1, -1, 0) SetDashedOutlinePhase copies into q40 (the alpha curve) with life 0.5 for mode 2; draws the Binocucom's dashed marker around an object
+D_0026B6C0	g_splatterIgnoredClasses	four object kinds (0x40, 5, 0x42, 0x43): HandleSplatterEffectContact returns 0 when the other object's root is of any of them
 D_0026B6D0	g_tumbleSpinCurve	quadratic curve (0, -0.01, 0) MoveTumblingEffect evaluates at the velocity along the first axis, clamped by g_tumbleSpinRange, for the turning rate about the effect's second row
 D_0026B6E0	g_tumbleSpinRange	range (-10, 10) clamp of g_tumbleSpinCurve in MoveTumblingEffect
-D_0026B6E8	g_tumbleAlongDrag	-1.0: MoveTumblingEffect's rate (times dt) at which the speed along the motion approaches g_tumbleTargetSpeed
-D_0026B6EC	g_tumbleTargetSpeed	200.0: the speed MoveTumblingEffect lets the velocity along the motion approach
-D_0026B6F0	g_spinLifeScaleRange	range (0.75, 1.25) RandomizeEffectSpin draws a random factor from it and multiplies the effect's life
-D_0026B700	g_spinSpeedCurve	quadratic curve (0, 0.001, 0) RandomizeEffectSpin evaluates at the length of qA0 (times 10 it is the range of the random spin vector at +0x100)
-D_0026B710	g_facingEffectAlphaCurve	quadratic curve (0, 4, -4) InitFacingEffect copies into q40 (the alpha curve DrawFacingEffect evaluates)
-D_0026B720	g_facingEffectSizeCurve	quadratic curve (0.25, 3, -3) InitFacingEffect copies into q30 (the size curve DrawFacingEffect evaluates)
-D_0026B730	g_facingEffectRollCurve	quadratic curve (0, 1, 0) DrawFacingEffect evaluates at the life fraction for the angle of the roll about the x axis
-D_0026B740	g_facingEffectNearCurve	quadratic curve (0, 0.75, 0) DrawFacingEffect evaluates at distance*0.001, clamped by g_facingEffectNearRange, and multiplies the size
-D_0026B750	g_facingEffectNearRange	range (1, 5) clamp of g_facingEffectNearCurve in DrawFacingEffect
-D_0026B760	g_facingEffectFadeCurve	quadratic curve (0.5, 0, 0.5) DrawFacingEffect evaluates at distance*0.001, clamped by g_facingEffectFadeRange, and multiplies the alpha
-D_0026B770	g_facingEffectFadeRange	range (0.5, 1) clamp of g_facingEffectFadeCurve in DrawFacingEffect
+D_0026B6E8	g_tumbleForwardDrag	-1.0: MoveTumblingEffect's rate (times dt) at which the speed along the motion approaches g_tumbleForwardSpeed
+D_0026B6EC	g_tumbleForwardSpeed	200.0: the speed MoveTumblingEffect lets the velocity along the motion approach
+D_0026B6F0	g_debrisLifeScaleRange	range (0.75, 1.25) ApplyDebrisEffectSettings draws a random factor from it and multiplies the effect's life
+D_0026B700	g_debrisSpinSpeedCurve	quadratic curve (0, 0.001, 0) ApplyDebrisEffectSettings evaluates at the length of qA0 (times 10 it is the range of the random spin vector at +0x100)
+D_0026B710	g_glintAlphaCurve	quadratic curve (0, 4, -4) InitGlintEffect copies into q40 (the alpha curve DrawGlintEffect evaluates)
+D_0026B720	g_glintSizeCurve	quadratic curve (0.25, 3, -3) InitGlintEffect copies into q30 (the size curve DrawGlintEffect evaluates)
+D_0026B730	g_glintRollCurve	quadratic curve (0, 1, 0) DrawGlintEffect evaluates at the life fraction for the angle of the roll about the x axis
+D_0026B740	g_glintDistanceSizeCurve	quadratic curve (0, 0.75, 0) DrawGlintEffect evaluates at distance*0.001, clamped by g_glintDistanceSizeRange, and multiplies the size
+D_0026B750	g_glintDistanceSizeRange	range (1, 5) clamp of g_glintDistanceSizeCurve in DrawGlintEffect
+D_0026B760	g_glintDistanceAlphaCurve	quadratic curve (0.5, 0, 0.5) DrawGlintEffect evaluates at distance*0.001, clamped by g_glintDistanceAlphaRange, and multiplies the alpha
+D_0026B770	g_glintDistanceAlphaRange	range (0.5, 1) clamp of g_glintDistanceAlphaCurve in DrawGlintEffect
 D_0026B778	g_submarineLoadLinks	two ObjectLink records LoadSubmarine resolves
 D_0026B790	g_submarineStartLinks	six ObjectLink records StartSubmarine resolves
 D_0026B7D8	g_submarineTurnRamp	ramp profile (20, 0, 0.3, 0) StepSubmarine passes to TurnColliderTowardRotation
@@ -1456,12 +1456,12 @@ D_00274500	g_imageCount	LoadImages sets it to the count of the 0x20-byte image r
 D_00274504	g_images	the array of ImageRecords (0x20 bytes each) LoadImages allocates; PlaceMaskedImages and LoadFont index it
 D_00274508	g_paletteCount	LoadPalettes sets it to the count of the 0x18-byte records of g_palettes; PlaceMaskedImages loops to it
 D_0027450C	g_palettes	the array of PaletteRecords (0x18 bytes each) LoadPalettes allocates; PlaceMaskedImages and LoadFont index it
-D_00274510	g_imageSlotCount	the larger of the counts of images with and without bit 0x10000000 (LoadImages): the slots SendMaskedImagesToGif, BuildMaskedImagesPacket and UploadImagesByMask make room for
-D_00274514	g_paletteSlotCount	the larger of the counts of palettes with and without bit 0x10000000 (LoadPalettes): the slots SendMaskedImagesToGif, BuildMaskedImagesPacket and UploadImagesByMask make room for
+D_00274510	g_imageSlotCount	the larger of the counts of images with and without bit 0x10000000 (LoadImages): the slots SendMaskedImagesToGif, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
+D_00274514	g_paletteSlotCount	the larger of the counts of palettes with and without bit 0x10000000 (LoadPalettes): the slots SendMaskedImagesToGif, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
 D_00274518	g_activeImageMask	the image mask SwitchActiveImageMask last sent; it sends again only for another mask, and SendResidentImages clears it
 D_0027451C	g_pendingCursors	head of the list of cursors SetCursorFrame and SetCursorCoords chain on; FlushCursors walks it, applies each frame and clears the head
-D_00274520	g_warpPageImageUploads	six results of UploadImagesByMask, one per mask bit 0 to 5 with 0x40000000, kept by LoadGraphics; on the disc those bits are the images of the warp pages' materials (kind 8)
-D_00274538	g_skyImagesPacket	what BuildMaskedImagesPacket returns for mask 0x20000000 at the end of LoadGraphics; on the disc only the sky domes' materials (kind 6) have that mask
+D_00274520	g_warpPageImageUploads	six results of BuildMaskedImagesVifPacket, one per mask bit 0 to 5 with 0x40000000, kept by LoadGraphics; on the disc those bits are the images of the warp pages' materials (kind 8)
+D_00274538	g_skyImagesPacket	what BuildMaskedImagesGifPacket returns for mask 0x20000000 at the end of LoadGraphics; on the disc only the sky domes' materials (kind 6) have that mask
 D_0027453C	g_materialAnimatorCount	LoadGraphics sets it from ReadStreamU16 and StepAnimators loops to it
 D_00274540	g_materialAnimators	the array of MaterialAnimator pointers LoadGraphics allocates (count * 4); StepAnimators steps each
 D_00274544	g_lastPendingCursor	the first cursor SetCursorFrame or SetCursorCoords put in the pending list, so the list's last; a cursor is pushed only when its next link is empty and it is not this one
@@ -2008,7 +2008,7 @@ D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartC
 D_0027C00C	g_chickenHuntManager	pointer to the gauge manager, set by InitChickenHuntManager and read by the numbered and contact agents (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
-D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget
+D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyModelPart reads entries of it as MeshQueueEntry
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)
 D_002BDC20	g_frameClearPacket	0x2C-quadword GIF packet of BuildScreenClearPacket (alpha test off): sprites over the screen in a color with depth 0 under ZTEST ALWAYS, clearing color and depth; InitDisplay fills it black, the level loader (world.cpp) refills it with the world's fillColor; ClearFrameOnce sends it before the frame's first standard group, SubmitDeferredRequests when nothing is queued
 D_002BDEE0	g_depthClearPacket	0x2C-quadword GIF packet InitDisplay fills with BuildScreenClearPacket's alpha test on (ATST NEVER, AFAIL depth only): the same sprites write depth 0 and leave the color; ClearFrameOnce sends it, after a flush, when the background group (row 1) drew first

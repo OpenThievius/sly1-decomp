@@ -620,7 +620,7 @@ extern const PropertyEntry g_hackingAvatarProperties[] = {
     PROPERTY(0x492, PROPERTY_HACKING_AVATAR_ADD_PLACE_POINT),
     PROPERTY(0x493, PROPERTY_HACKING_AVATAR_PLACE_ITEM),
 };
-extern const PropertyEntry g_effectOwnerProperties[] = {
+extern const PropertyEntry g_effectSystemProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES, COLLIDER_PROPERTIES,
 };
 extern const PropertyEntry g_liquidVolumeProperties[] = {
@@ -1178,7 +1178,7 @@ extern const PropertyEntry g_flashlightBeamProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES,
     PROPERTY(0xFE, PROPERTY_FLASHLIGHT_BEAM_CONTAINS_POINT),
 };
-extern const PropertyEntry g_textureRenderObjectProperties[] = {
+extern const PropertyEntry g_shadowCasterProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, PLACED_OBJECT_PROPERTIES,
 };
 extern const PropertyEntry g_patrolStopProperties[] = {
@@ -1457,15 +1457,15 @@ extern const PropertyEntry g_hookSpotProperties[] = {
     PROPERTY(0x1ED, PROPERTY_HOOK_SPOT_LINK_OFFSET),
     PROPERTY(0x1EE, PROPERTY_HOOK_SPOT_MAX_HEIGHT_ABOVE),
 };
-extern const PropertyEntry g_memberObjectProperties[] = {
+extern const PropertyEntry g_triggeredEffectProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, TRANSFORM_OBJECT_PROPERTIES,
 };
-extern const PropertyEntry g_groupMembersProperties[] = {
+extern const PropertyEntry g_triggeredEffectGroupProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, TRANSFORM_OBJECT_PROPERTIES,
     PROPERTY(0x160, PROPERTY_TRIGGERED_EFFECT_GROUP_SEND_EMPTY_MESSAGE),
     PROPERTY(0x23F, PROPERTY_TRIGGERED_EFFECT_GROUP_SEND_TWO_VECTOR_MESSAGE),
 };
-extern const PropertyEntry g_recordMemberProperties[] = {
+extern const PropertyEntry g_effectSourceProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, TRANSFORM_OBJECT_PROPERTIES,
     PROPERTY(0x1FC, PROPERTY_EFFECT_SOURCE_TARGET_ID),
     PROPERTY(0x204, PROPERTY_EFFECT_SOURCE_SHAPE_KIND),
@@ -1487,8 +1487,8 @@ extern const PropertyEntry g_recordMemberProperties[] = {
     PROPERTY(0x21A, PROPERTY_EFFECT_SOURCE_SPAWN_TRAVEL_TIME),
     PROPERTY(0x234, PROPERTY_EFFECT_SOURCE_ADD_RANGE_ENTRY),
 };
-// Its ids and those of CLASS_RECORD_MEMBER, its parent, interleave.
-extern const PropertyEntry g_holdingMemberProperties[] = {
+// Its ids and those of CLASS_EFFECT_SOURCE, its parent, interleave.
+extern const PropertyEntry g_effectBurstProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES, TRANSFORM_OBJECT_PROPERTIES,
     PROPERTY(0xBC, PROPERTY_EFFECT_BURST_SOUND_ID),
     PROPERTY(0xBD, PROPERTY_EFFECT_BURST_SOUND_OUTER_RANGE),
@@ -1713,7 +1713,7 @@ extern const PropertyEntry g_oscillatorProperties[] = {
     PROPERTY(0x41F, PROPERTY_OSCILLATOR_ENTRY_COUNT),
     PROPERTY(0x420, PROPERTY_OSCILLATOR_CURRENT_ENTRY),
 };
-extern const PropertyEntry g_coloredTriangleSetProperties[] = {
+extern const PropertyEntry g_raccoonLogoProperties[] = {
     CLASS_ROOT_PROPERTIES, OBJECT_PROPERTIES,
 };
 extern const PropertyEntry g_playerCommandQueueProperties[] = {
@@ -1817,7 +1817,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_jetpackProperties),
         PROPERTY_LIST(g_mzRubyDodgeColliderProperties),
         PROPERTY_LIST(g_hackingAvatarProperties),
-        PROPERTY_LIST(g_effectOwnerProperties),
+        PROPERTY_LIST(g_effectSystemProperties),
         PROPERTY_LIST(g_liquidVolumeProperties),
         PROPERTY_LIST(g_maskedColliderProperties),
         PROPERTY_LIST(g_playerFlaggedColliderProperties),
@@ -1884,7 +1884,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_chainLinkProperties),
         PROPERTY_LIST(g_chestHuntManagerProperties),
         PROPERTY_LIST(g_flashlightBeamProperties),
-        PROPERTY_LIST(g_textureRenderObjectProperties),
+        PROPERTY_LIST(g_shadowCasterProperties),
         PROPERTY_LIST(g_patrolStopProperties),
         PROPERTY_LIST(g_cameraZoneProperties),
         PROPERTY_LIST(g_carmelitaAttackPatternProperties),
@@ -1906,10 +1906,10 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_arrivalPointProperties),
         PROPERTY_LIST(g_aimSpotProperties),
         PROPERTY_LIST(g_hookSpotProperties),
-        PROPERTY_LIST(g_memberObjectProperties),
-        PROPERTY_LIST(g_groupMembersProperties),
-        PROPERTY_LIST(g_recordMemberProperties),
-        PROPERTY_LIST(g_holdingMemberProperties),
+        PROPERTY_LIST(g_triggeredEffectProperties),
+        PROPERTY_LIST(g_triggeredEffectGroupProperties),
+        PROPERTY_LIST(g_effectSourceProperties),
+        PROPERTY_LIST(g_effectBurstProperties),
         PROPERTY_LIST(g_zoneShapeProperties),
         PROPERTY_LIST(g_ratHoleProperties),
         PROPERTY_LIST(g_levelExitProperties),
@@ -1929,7 +1929,7 @@ extern const PropertyRegistry g_propertyRegistry = {
         PROPERTY_LIST(g_aimBlendGridProperties),
         PROPERTY_LIST(g_objectPoolProperties),
         PROPERTY_LIST(g_oscillatorProperties),
-        PROPERTY_LIST(g_coloredTriangleSetProperties),
+        PROPERTY_LIST(g_raccoonLogoProperties),
         PROPERTY_LIST(g_playerCommandQueueProperties),
         PROPERTY_LIST(g_mzRubyTimelineProperties),
         PROPERTY_LIST(g_screenFlashProperties),

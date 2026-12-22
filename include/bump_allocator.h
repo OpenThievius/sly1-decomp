@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Three words InitBumpAllocator(allocator, start, limit) sets to { start, start, limit }
-// (texture_upload.cpp): AllocateBump hands out the next size units and moves the cursor past them
-// (returning the old one), ResetBumpAllocator puts the cursor back at the start, PlaceMaskedImages
-// reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it), UploadImagesByMask and
-// LoadGraphics keep one on their stacks.
+// An allocator that hands out one piece after the other of a range (GS memory blocks, texture_upload.cpp).
 #ifndef BUMP_ALLOCATOR_H
 #define BUMP_ALLOCATOR_H
 
 #include "common.h"
 
 struct BumpAllocator {
-    s32 start;              // the first argument
-    s32 next;               // the cursor; AllocateBump advances it, PlaceMaskedImages rounds it
-    s32 limit;              // the second argument; stored, no code reads it
+    s32 start;
+    s32 next;               // the first free unit
+    s32 limit;              // the range's end; unused
 };
 
 #endif

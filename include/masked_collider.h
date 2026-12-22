@@ -12,7 +12,7 @@
 #include "common.h"
 
 struct StateGraph;      // state_graph.h
-struct MemberObject;    // transform_object.h
+struct TriggeredEffect;    // transform_object.h
 
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
@@ -79,7 +79,7 @@ struct MaskedCollider : Collider {
     s32 slotCount;          // entries of slots
     MaskedQueueEntry slots[MASKED_SLOT_CAPACITY]; // AddIgnoredMaskedChild, AddFlungMaskedChild, AddHiddenAtRestMaskedChild and AddAtRestMaskedChild append
     s32 receiverKey;        // a key for FindFirstObjectById, -1 at set-up
-    BaseObject* receiver;   // the object it found (the load method, FindOrBuildMemberGroup when receiverKey is -1)
+    BaseObject* receiver;   // the object it found (the load method, FindOrGroupTriggeredEffects when receiverKey is -1)
     s32 radiusKind;         // a MaskedRadiusKind: which radius the activation handler sends
     f32 releaseScale;       // the scale of the kind-9 message the activation handler sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
     f32 impulseScale;       // 1.0 at set-up
@@ -184,7 +184,7 @@ struct RoboFalcon : PlayerFlaggedCollider {
     f32 timeScale;          // how fast travelTime advances with the clock (1 at set-up)
     f32 travelTime;         // the time into the run, 0 to travelDuration, raised by timeScale each second (UpdateRoboFalcon)
     HermiteScalarCurve* curveTable; // the distance along the path over travelTime, a key at each of the path's nodes (BuildPathSpeedProfile)
-    MemberObject* messageTarget; // loaded (g_roboFalconLinks)
+    TriggeredEffect* messageTarget; // loaded (g_roboFalconLinks)
 };
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];

@@ -13,7 +13,7 @@ V0_startup:
         nop
 
 ; ---------------------------------------------------------------------------------------------
-; Particle step (0x10), one call per particle from FilterParticleVerticesVu0.
+; Particle step (0x10), one call per particle from StepParticlesVu0.
 ;   in:  vf31..vf28  the rows of the particle system's matrix (vf28: the translation row)
 ;        vf27.x      the time step
 ;        vf24        the particle's velocity (w: its expiry time), vf23 its position
@@ -26,7 +26,7 @@ V0_startup:
 ; ---------------------------------------------------------------------------------------------
 .org 0x10
 V0_particleStep:
-        ; This entry's arithmetic AND its timing are fixed by the EE: FilterParticleVerticesVu0
+        ; This entry's arithmetic AND its timing are fixed by the EE: StepParticlesVu0
         ; stores $vf26 and $vf25 after its last `vcallms 0x10` without waiting for the program,
         ; so which run's bounds it stores depends on the cycle each is written (that last run is
         ; on the slot after the last particle, whose bounds the EE must not get). The bounds are

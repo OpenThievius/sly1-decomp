@@ -416,7 +416,7 @@ against the 30 in the `.rtl` dump.
 
 ### A search loop that loop.c leaves alone: a member read at each use (func_00165AE8)
 
-Retail's strip search in CopyAttachmentPart (src/game/placed_object_model.cpp) is a rolled `break`
+Retail's strip search in CopyModelPart (src/game/placed_object_model.cpp) is a rolled `break`
 loop (`b` into the test, the increment above it) that reloads the mesh's count, its strips and
 its frame on every pass: loop.c moved nothing. Ours, with `StripMesh* mesh = e->mesh;` before
 the loop, had the count hoisted (`Insn 485 ... moved`), and jump2 then copied the test in
@@ -431,7 +431,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 - **Two more forms in the same function.** The comparison against the strip's end was named
   first (`u32 limit = base + ((frame * stride) << 4);` then the two tests): retail computes the
   end before the first branch. `D_0027DC20[m].dstAddr` in a search over the queue expands as
-  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `FrameTarget* q =
+  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `MeshQueueEntry* q =
   &D_0027DC20[m]; q->dstAddr` gives retail's `(m*16 + D) + 8` (expr.c's address order).
 - **Spot it.** A loop in retail that reloads invariant members every pass while ours keeps one
   in a register: read the pointer at each use instead of through a local, and look for "is
@@ -1328,7 +1328,7 @@ form gives the copy: `s16 a = f()` and `s32 a = (s16)f()` add an `sll`/`sra` pai
 ternary, an inline taking the index or returning the link) read one pseudo.
 
 Every other caller is indifferent (2026-11-10): the 22 functions of src/game that call it
-(ReadSequenceSteps, LoadGroupMembers, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
+(ReadSequenceSteps, LoadTriggeredEffectGroup, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
 LoadAimBlendGrid, LoadCollider, LoadWorld, LoadArrivalPoint, LoadLevelExit, LoadAnimation,
 LoadFollowRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and
 LoadStateGraph) print EXACT with every declaration of their file changed to `s16`, as with `s32`.

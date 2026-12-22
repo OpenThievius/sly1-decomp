@@ -170,7 +170,7 @@ VU_SOURCE = ROOT / "src" / "vu" / "section.vsm"
 
 def assemble_vutext(key, flow, source):
     """Assembles the VU microprograms' section source for `key` into the flow's vu/vutext.s.o.
-    Each name the source exports goes by its address name (matching/config/names/: g_flushBatchProgram is
+    Each name the source exports goes by its address name (matching/config/names/: g_batchTransformProgram is
     D_000018C0): its section labels mark the EE's addresses in the section, its image labels are
     absolute symbols, the VU addresses the EE passes to MSCAL. Returns (the object as the script
     names it, {address name: section label or absolute})."""

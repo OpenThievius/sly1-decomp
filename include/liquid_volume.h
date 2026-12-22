@@ -7,7 +7,7 @@
 // motion, flowVelocity, and the slope of its oscillator's waves), its spin damped toward none, and
 // tilted onto the surface (ApplyColliderLiquidContact, every collider's liquid-contact method). A
 // collider falling in faster than 100 makes a splash sound and a splash effect where it crossed the
-// surface, and colliders moving through it keep splashing (SpawnSurfaceContactEffects). The player
+// surface, and colliders moving through it keep splashing (SpawnLiquidSplashes). The player
 // whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
 // Safety page or a Lucky Charm survives (he is put back at one of returnPoints,
 // ReturnPlayerFromHazard) and which otherwise drowns him; swimming, a force holds him at the
@@ -35,7 +35,7 @@ struct LiquidVolume : Collider {
     Vec4 flowVelocity;      // the liquid's own velocity, in the volume's frame (a script property);
                             //        GetLiquidFlowAtPoint starts from it, and floaters are dragged toward it
     s32 splashes;           // nonzero (the class default), a collider falling in makes a splash
-                            //        (UpdateLiquidVolume) and one moving in it keeps splashing (SpawnSurfaceContactEffects)
+                            //        (UpdateLiquidVolume) and one moving in it keeps splashing (SpawnLiquidSplashes)
     s32 splashSoundEnabled; // 1 at set-up: those splashes play a sound
     s32 splashBurstEnabled; // 1 at set-up: a fast one throws droplets up too
     s32 drownsPlayer;       // nonzero (the class default), the player whose feet are inside its plane tree is

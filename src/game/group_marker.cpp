@@ -167,10 +167,10 @@ void UploadProjectionConstants(void)
         VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifBaseOffset(writer, 0, 0);
-        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionScale, VU1_PROJECTION_SCALE);
-        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionOffset, VU1_PROJECTION_OFFSET);
-        CopyWordsToWriter(writer, VIF_UNPACK_V4_32, 1, (u32*)g_clipperGifTag, VU1_CLIP_GIF_TAG);
-        CopyWordsToWriter(writer, VIF_UNPACK_V2_32, 1, (u32*)&g_currentWorld->ambientDarkLevel, VU1_LIGHTING_PARAMS);
+        WriteVifUnpack(writer, VIF_UNPACK_V3_32, 1, g_projectionScale, VU1_PROJECTION_SCALE);
+        WriteVifUnpack(writer, VIF_UNPACK_V3_32, 1, g_projectionOffset, VU1_PROJECTION_OFFSET);
+        WriteVifUnpack(writer, VIF_UNPACK_V4_32, 1, g_clipperGifTag, VU1_CLIP_GIF_TAG);
+        WriteVifUnpack(writer, VIF_UNPACK_V2_32, 1, &g_currentWorld->ambientDarkLevel, VU1_LIGHTING_PARAMS);
         CloseDmaTag(writer);
     }
 }
@@ -208,7 +208,7 @@ void ClearFrameOnce(void)
 // Textures drawn into: only the microprogram, since each brings its own constants.
 void PrepareBasicGroup(DeferredRequest* marker)
 {
-    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
 }
 
 // The background, drawn in place of the color clear. The frame's masked images start uploading
@@ -219,7 +219,7 @@ void PrepareBackgroundGroup(DeferredRequest* marker)
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
     VifWriter* writer = &g_vifPacketWriter;
-    AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(writer, g_meshMicroprogram, g_meshMicroprogramEnd);
     g_colorCleared = 1;
     g_buildFrame->hasMaskedImages = 1;
     BeginDmaTag(writer);
@@ -232,7 +232,7 @@ void PreparePortraitGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     ClearFrameOnce();
-    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
     g_cameraUploadedThisFrame = 0;
 }
 
@@ -242,16 +242,16 @@ void PrepareStandardGroup(DeferredRequest* marker)
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
     ClearFrameOnce();
-    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
 }
 
-// The groups the alternate microprogram draws.
-void PrepareAlternateProgramGroup(DeferredRequest* marker)
+// The groups the particle and outline program draws.
+void PrepareParticleOutlineGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
     ClearFrameOnce();
-    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_alternateMicroprogram, g_alternateMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_particleOutlineMicroprogram, g_particleOutlineMicroprogramEnd);
 }
 
 // PAL's picture is a little taller.
@@ -266,7 +266,7 @@ void PrepareAlternateProgramGroup(DeferredRequest* marker)
 void PrepareUnzoomedGroup(DeferredRequest* marker)
 {
     VifWriter* writer = &g_vifPacketWriter;
-    AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(writer, g_meshMicroprogram, g_meshMicroprogramEnd);
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
 
@@ -343,17 +343,17 @@ void InitDrawGroupMarkers(void)
     g_drawGroupMarkers[DRAW_GROUP_PORTRAIT].callback = PreparePortraitGroup;
     g_drawGroupMarkers[3].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_SORTED_PARTS].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[5].callback = PrepareAlternateProgramGroup;
+    g_drawGroupMarkers[5].callback = PrepareParticleOutlineGroup;
     g_drawGroupMarkers[6].callback = PrepareStandardGroup;
     g_drawGroupMarkers[7].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_SORTED_PARTS_LATE].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[9].callback = PrepareAlternateProgramGroup;
+    g_drawGroupMarkers[9].callback = PrepareParticleOutlineGroup;
     g_drawGroupMarkers[12].callback = PrepareStandardGroup;
     g_drawGroupMarkers[11].callback = PrepareStandardGroup;
     g_drawGroupMarkers[10].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_TRANSLUCENT].callback = PrepareStandardGroup;
-    g_drawGroupMarkers[DRAW_GROUP_TRANSLUCENT_ALTERNATE].callback = PrepareAlternateProgramGroup;
-    g_drawGroupMarkers[DRAW_GROUP_PARTICLES].callback = PrepareAlternateProgramGroup;
+    g_drawGroupMarkers[DRAW_GROUP_TRANSLUCENT_ALTERNATE].callback = PrepareParticleOutlineGroup;
+    g_drawGroupMarkers[DRAW_GROUP_PARTICLES].callback = PrepareParticleOutlineGroup;
     g_drawGroupMarkers[DRAW_GROUP_OVERLAY].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_UNZOOMED].callback = PrepareUnzoomedGroup;
 

@@ -52,7 +52,7 @@ Controllable* GetControllableEnemyTarget(Controllable* self);
 extern RampProfileHead g_cameraFocusHeightRamp;
 extern s32 g_activeControllableIndex;
 extern SpawnEffectParams g_lostCharmEffectParams;
-extern EffectSpawnData g_lostCharmSpawnData;
+extern SpawnMotion g_lostCharmSpawnData;
 extern s32 g_controllableCount;
 extern Controllable* g_controllables[];
 

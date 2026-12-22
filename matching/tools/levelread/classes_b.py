@@ -3,7 +3,7 @@
 chest hunt's objects, darts, Carmelita and effect spawners.
 
 Most of these read nothing past LoadCollider: what they add (ResolveObjectLinks,
-FindOrBuildMemberGroup, FindDescendantById) looks up objects already read. Those lookups are
+FindOrGroupTriggeredEffects, FindDescendantById) looks up objects already read. Those lookups are
 mirrored over the Obj tree, only to record which objects each one finds."""
 
 from . import common, props
@@ -12,7 +12,7 @@ from .registry import loader
 # RegisterObjectProperties's indexes (src/game/object_host_functions.cpp) of the properties read here.
 PROP_BEE_MODE = 948      # Bee::mode, PROP_CLASS_DEFAULT 0
 PROP_BEE_SWAP_KIND = 955  # Bee::swapKind, -1 from InitBee
-PROP_SPAWN_RECORD_KIND = 366        # EffectSpawnerRecord::kind, 0 from InitSpawnRecord
+PROP_SPAWN_RECORD_KIND = 366        # SpawnSettings::kind, 0 from InitSpawnSettings
 
 BEE_MODE_LOOP = 0
 BEE_MODE_PERCH = 1
@@ -190,13 +190,13 @@ def read_spawn_mesh(s):
 
 
 def read_spawn_record_colors(s, count):
-    """ReadSpawnRecordColors (effect_spawner.cpp): the paired byte, then count u32 colors."""
+    """ReadParticleColors (effect_spawner.cpp): the paired byte, then count u32 colors."""
     s.u8()
     for _ in range(count):
         s.u32()
 
 
-# LoadEffectSpawner (effect_spawner.cpp): the record's kind is InitSpawnRecord's 0 unless a
+# LoadEffectSpawner (effect_spawner.cpp): the record's kind is InitSpawnSettings's 0 unless a
 # property record read by LoadPlacedObject set it.
 @loader("LoadEffectSpawner")
 def load_effect_spawner(s, obj, ctx):

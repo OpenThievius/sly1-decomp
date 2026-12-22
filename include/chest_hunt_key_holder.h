@@ -9,7 +9,7 @@
 #include "collider.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct MemberObject;      // transform_object.h
+struct TriggeredEffect;      // transform_object.h
 
 struct ChestHuntKeyHolder : Collider {
     s32 state;      // -1 at set-up (InitChestHuntKeyHolder)
@@ -18,8 +18,8 @@ struct ChestHuntKeyHolder : Collider {
     PlacedObject* key;      // the level's treasure key, found among its children by the start method (FindFirstObjectOfClass)
     Animation* startAnimation;
     AnimationPlayer* activeHandle; // the handle SetChestHuntKeyHolderState starts (CreateAnimationPlayerForObject)
-    MemberObject* notifyRecord; // the member (MemberObject) or member group (0x78) the load method finds
-                            //         (FindOrBuildMemberGroup); SetChestHuntKeyHolderState sends it a message
+    TriggeredEffect* notifyRecord; // the member (TriggeredEffect) or member group (0x78) the load method finds
+                            //         (FindOrGroupTriggeredEffects); SetChestHuntKeyHolderState sends it a message
     u8 reserved[4];
 };
 

@@ -70,7 +70,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
 {
     s32 id = RAT_FRAME_FIRST_ID;
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->group, self);
+    FindOrGroupTriggeredEffects(&self->group, self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_ratLoadLinks), g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         PlacedObject* frameObject = (PlacedObject*)FindDescendantById(self->world, id, self);

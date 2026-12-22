@@ -75,13 +75,13 @@ s32 CaptureStaticLighting(s32 cause)
     LightCaptureRecord* record = g_drawLightCaptures;
     Vu1LitVertex* begin = record->begin;
     Vu1LitVertex* end = record->end;
-    MeshRangeCache* output = record->out;
+    StripDrawCache* output = record->out;
     Vu1LitVertex* entry;
-    u32* dst = output->firstColors;
+    u32* dst = output->baseColors;
     for (entry = begin; entry < end; entry++) {
         *dst++ = PackColor(entry->firstColor);
     }
-    dst = output->secondColors;
+    dst = output->lightColors;
     for (entry = begin; entry < end; entry++) {
         *dst++ = PackColor(entry->secondColor);
     }
@@ -178,7 +178,7 @@ void EndVifFramePacket(VifWriter* self, s32* outCount, u8** outBegin)
     EndGifPacket(&gif);
     WriteVifFlush(self);
     WriteVifDirectFromWriter(self, &gif);
-    AddDmaRefTagIfChanged(self, g_groupMicroprogram, g_groupMicroprogramEnd);
+    AddDmaRefTagIfChanged(self, g_meshMicroprogram, g_meshMicroprogramEnd);
     AddDmaEndTag(self);
     DetachPacketBuffer(self, outCount, outBegin);
 }

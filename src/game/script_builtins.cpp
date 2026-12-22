@@ -2444,7 +2444,7 @@ ScriptValue SpawnScriptSmokePuff(s32 count, ScriptValue* args, ScriptScope* scop
 {
     ScriptValue result;
     Vec4* point = args[0].vector;
-    SendPointEventToWorldListener(point, ConvertScriptValueToFloat(&args[1]).f);
+    SpawnSmokePuff(point, ConvertScriptValueToFloat(&args[1]).f);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

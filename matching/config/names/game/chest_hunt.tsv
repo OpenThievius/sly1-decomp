@@ -45,7 +45,7 @@ func_001A6328	AssignNearestTubeToCrab	takes the object of the controller's list 
 func_001A63F8	RandomizeCrabRoamPoint	gives a crab a random polar offset at +0x570, up to the controller's radius at +0x348, and scales its +0x574 by the controller's +0x34C
 func_001A6480	GetChestHuntManagerPose	returns the address of pose number poseIndex in the 0xC0-byte pose records from 0x3E0
 func_001A6498	InitCrab	slot 0 of the 0x42 class: after the collider set-up sets state -1, the floats at 0x584 and 0x588 to 1.0 and 2.5 and calls SetColliderAnchors; the class is a crab of Treasure in the Depths [inference: it leaves a tube, grabs a treasure chest and carries it back to a tube]
-func_001A64F8	LoadCrab	slot 10 of the 0x42 class: LoadCollider, then resolves its six object links from g_crabLinks and calls FindOrBuildMemberGroup on its notify record
+func_001A64F8	LoadCrab	slot 10 of the 0x42 class: LoadCollider, then resolves its six object links from g_crabLinks and calls FindOrGroupTriggeredEffects on its notify record
 func_001A6540	CopyCrab	slot 9 of the 0x42 class: saves the 8-byte field at 0x5B0, runs CopyCollider and restores the field
 func_001A6588	StartCrab	slot 16 of the 0x42 class: StartPlacedObject, sets state 0 with SetCrabState, then calls its own slot 7
 func_001A65C8	UpdateCrab	slot 0x54 (update) of class 0x42: UpdateCollider, then SetCrabState until the state is the one ChooseCrabState returns, and per state moves the object (SteerCrabWithinArea)
@@ -55,7 +55,7 @@ func_001A6BE0	SetCrabState	stops the handle and sound started for the old state,
 func_001A6DE0	HandleCrabHit	slot 45 (handleEvent) of class 0x42, the event handler: on a hit (flag 0x20) it moves a Crab in states 1-8 to state 9, sends its notify record a message and plays a sound
 func_001A6F28	FindTouchedTreasureChest	walks the child list at +0x480 and returns the data of the first entry with a nonzero first word whose object is of class 0x43
 func_001A6F88	InitTreasureChest	slot 0 of the 0x43 class: after the collider set-up sets state -1, hit limit 8, recover delay and scale polynomial x to 1.0, hit interval 0.2 and clears the polynomial's other terms; the class is a treasure chest of Treasure in the Depths [inference: dropped in 40 times, opened after hitLimit hits, 8 by default and a loadable property (0x568), carried off by crabs]
-func_001A7008	LoadTreasureChest	slot 10 of the 0x43 class: LoadCollider, resolves its object link from g_treasureChestLoadLinks and calls FindOrBuildMemberGroup on its notify record
+func_001A7008	LoadTreasureChest	slot 10 of the 0x43 class: LoadCollider, resolves its object link from g_treasureChestLoadLinks and calls FindOrGroupTriggeredEffects on its notify record
 func_001A7050	CopyTreasureChest	slot 9 of the 0x43 class: saves the 8-byte field at 0x5A0, runs CopyCollider and restores it
 func_001A7098	StartTreasureChest	slot 16 of the 0x43 class: StartPlacedObject, resolves links from g_treasureChestStartLinks, copies the scaled object's pair at +0x2DC, starts its state walker with CreateStateWalker, sets state 0 with SetTreasureChestState and calls its own slot 7
 func_001A7128	UpdateTreasureChest	slot 17 of the 0x43 class: runs the base step, moves to the state ChooseTreasureChestState chooses, then scales the scaled object's pair at +0x2DC/+0x2E0 by a clamped quadratic of the elapsed value, enabling or disabling it with ResumeEffectSpawner and StopEffectSpawner
@@ -72,7 +72,7 @@ func_001A7648	UpdateSpawnPoint	slot 17 of the 0x44 class: base step then loops S
 func_001A7698	GetSpawnPointState	returns the object's state field
 func_001A76A0	SetSpawnPointState	stores a SpawnPoint's new state and time and moves its state walker to the key in g_spawnPointStateKeys[state] (TeleportStateWalker the first time, else SetStateWalkerTarget); the chest hunt manager and the swamp skiff call it
 func_001A7708	InitChestHuntKeyHolder	slot 0 of the 0x45 class: after the collider set-up sets state -1 and calls SetColliderAnchors(3,0,3,0)
-func_001A7750	LoadChestHuntKeyHolder	slot 10 of the 0x45 class: LoadCollider, resolves its object link from g_chestHuntKeyHolderLinks and calls FindOrBuildMemberGroup on its notify record
+func_001A7750	LoadChestHuntKeyHolder	slot 10 of the 0x45 class: LoadCollider, resolves its object link from g_chestHuntKeyHolderLinks and calls FindOrGroupTriggeredEffects on its notify record
 func_001A7798	StartChestHuntKeyHolder	slot 16 of the 0x45 class: StartPlacedObject, then either calls its own slot 7 or creates an object of class 0x101/0x59 with FindFirstObjectOfClass and sets state 0 with SetChestHuntKeyHolderState
 func_001A7800	UpdateChestHuntKeyHolder	slot 0x54 (update) of class 0x45: UpdateCollider, then SetChestHuntKeyHolderState to the state ChooseChestHuntKeyHolderState returns
 func_001A7998	SetChestHuntKeyHolderState	stops the active handle, stores the new state and time, and in states 1 and 2 messages the notify record or calls slots 25 and 51 of the created object

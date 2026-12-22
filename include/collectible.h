@@ -15,7 +15,7 @@
 
 #include "collider.h"
 
-struct MemberObject;    // transform_object.h
+struct TriggeredEffect;    // transform_object.h
 struct Collectible;
 
 // What the activation-state method (CollectibleDescriptor::getActivationState) gives.
@@ -56,8 +56,8 @@ struct Collectible : Collider {
                             //        keys names; started and detached at load and start, played when it is collected
                             //        (CollectCollectible); HandleCollectibleNotification compares each with the anim of an
                             //        animation player that ended
-    MemberObject* memberGroup; // the member (MemberObject) or member group (0x78) among its
-                            //        children that LoadCollectible finds (FindOrBuildMemberGroup);
+    TriggeredEffect* memberGroup; // the member (TriggeredEffect) or member group (0x78) among its
+                            //        children that LoadCollectible finds (FindOrGroupTriggeredEffects);
                             //        NotifyCollectibleTarget sends it a message
     s32 memberAnimationEnded[COLLECTIBLE_MEMBER_CAPACITY]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
     s32 playerAnimationEnded; // set when the player's state animation player ended (HandleCollectibleNotification); never read

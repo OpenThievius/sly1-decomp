@@ -1,42 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
-// The small shapes many files declare for themselves: blocks of four words, quadratics, vectors and
-// matrices of floats, and a color. A word, doubleword or pointer at any address is
-// unaligned_word.h's.
-//
-// The alignment is part of each shape: a 16-aligned block moves whole, a 4-aligned one a word at a
-// time, and a packed one may sit at any address. Data takes the shape whose alignment it has, never
-// another of the same size. The 16-aligned four floats and the three-row matrix are
-// Vec4 and Mat3 (placed_object.h); this header does not repeat them.
+// Small shapes many files use: blocks of four words, quadratics, vectors, matrices and colors, by
+// alignment. The 16-aligned vector and rotation matrix are Vec4 and Mat3 (placed_object.h).
 #ifndef SHAPES_H
 #define SHAPES_H
 
 #include "common.h"
 
-// Four raw words, 16-aligned: a quadword of a packet buffer (DMA, GIF and VIF data), or of a block
-// laid out as another record's quadwords (InitSpawnRecord's shape defaults, the switched
-// colliders' default data).
+// Four raw words, 16-aligned: a quadword of a packet, or of a record that is copied by the quadword.
 struct __attribute__((aligned(16))) Quad16 {
     s32 w[4];
 };
 
-// Four floats, 16-aligned, whose first is a union's member: the coefficients of a quadratic,
-// constant first (x + t * (y + t * z): a ring's rows, the spawn block's size and opacity curves,
-// MoveEmitterEffect's two curves), and the particles' low and high bounds (StepMovingParticles,
-// MoveParticleSystem). What the union's other member was is not known.
+// Four floats, 16-aligned, by name or by index: the coefficients of a quadratic, x + t * (y + t * z), or a
+// corner of a box.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
-        f32 x;
-        u32 xBits;
+        struct {
+            f32 x;
+            f32 y;
+            f32 z;
+            f32 w;
+        };
+        f32 c[4];
     };
-    f32 y;
-    f32 z;
-    f32 w;
 };
 
-// A quadratic in t, c[0] + t * (c[1] + t * c[2]) (Eval, or EvaluateQuadratic on the coefficients),
-// padded to a 16-aligned quadword: the tuning curves of .data (agent.cpp, hacking_avatar.cpp, the
-// path follower's and the effects' curves, the screen elements' slide) start on a 16-byte line,
-// so a two-float range or a ramp before one is followed by padding.
+// A quadratic, c[0] + t * (c[1] + t * c[2]), in a quadword of its own.
 struct __attribute__((aligned(16))) PaddedQuadratic {
     f32 c[3];
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * c[2]); }
@@ -67,15 +56,13 @@ struct __attribute__((packed)) Rgba {
 struct __attribute__((aligned(4))) AlignedRgba : Rgba {
 };
 
-// A color built from its word by its file's static initializer (g_defaultOutlineColor,
-// g_cameraDefaultFogColor).
-struct BuiltRgba : AlignedRgba {
-    BuiltRgba(u32 rgba) { word = rgba; }
+// A color built from its word at startup.
+struct ConstructedRgba : AlignedRgba {
+    ConstructedRgba(u32 rgba) { word = rgba; }
 };
 
-// The outlines' color when their skin gives none of its own (DrawModelPart), and the one the hurt
-// and charm tints blend from: 0x80101010 (defined and built at startup in placed_object_model.cpp).
-extern BuiltRgba g_defaultOutlineColor;
+// The outlines' color unless a model has its own (placed_object_model.cpp).
+extern ConstructedRgba g_defaultOutlineColor;
 
 // Three floats: a point or a direction without the fourth word.
 struct Vec3 {
@@ -108,10 +95,10 @@ struct __attribute__((aligned(16))) Mat4A {
     f32 m[4][4];
 };
 
-// A Mat4A and the 0x30 zero bytes after it, which one label holds: the 4x4 identity's.
+// The 4x4 identity matrix and the zeros after it.
 struct PaddedMat4A {
     Mat4A m;
-    f32 zeros[12];          // read by nothing
+    f32 zeros[12];          // unused
 };
 
 typedef char check_Quadratic16[sizeof(Quadratic16) == 0x10 && __alignof__(Quadratic16) == 16 ? 1 : -1];
@@ -119,7 +106,7 @@ typedef char check_Quad16[sizeof(Quad16) == 0x10 && __alignof__(Quad16) == 16 ? 
 typedef char check_Quad4[sizeof(Quad4) == 0x10 && __alignof__(Quad4) == 4 ? 1 : -1];
 typedef char check_Rgba[sizeof(Rgba) == 4 && __alignof__(Rgba) == 1 ? 1 : -1];
 typedef char check_AlignedRgba[sizeof(AlignedRgba) == 4 && __alignof__(AlignedRgba) == 4 ? 1 : -1];
-typedef char check_BuiltRgba[sizeof(BuiltRgba) == 4 && __alignof__(BuiltRgba) == 4 ? 1 : -1];
+typedef char check_ConstructedRgba[sizeof(ConstructedRgba) == 4 && __alignof__(ConstructedRgba) == 4 ? 1 : -1];
 typedef char check_Vec3[sizeof(Vec3) == 0xC ? 1 : -1];
 typedef char check_Vec4U[sizeof(Vec4U) == 0x10 && __alignof__(Vec4U) == 4 ? 1 : -1];
 typedef char check_Mat3U[sizeof(Mat3U) == 0x30 && __alignof__(Mat3U) == 4 ? 1 : -1];

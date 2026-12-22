@@ -148,7 +148,7 @@ void SetProjectorNearDistance(PlacedObject* self, f32 distance);
 void SetProjectorFarDistance(PlacedObject* self, f32 distance);
 void SetProjectorAngle(PlacedObject* self, f32 degrees);
 void SetProjectorUp(PlacedObject* self, Vec4* up);
-void SetProjectorTextureObjectId(PlacedObject* self, s32 textureObjectId);
+void SetProjectorTextureObjectId(PlacedObject* self, s32 shadowCasterId);
 TextureProjector* GetProjector(PlacedObject* self);
 void GetProjectorPresent(PlacedObject* self, s32* out);
 void GetProjectorImage(PlacedObject* self, s32* out);

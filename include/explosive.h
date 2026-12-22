@@ -15,7 +15,7 @@
 struct Camera;          // camera.h
 
 struct AnimationPlayer; // attachment.h
-struct MemberObject;    // transform_object.h
+struct TriggeredEffect;    // transform_object.h
 struct BufferedStream;
 
 // A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
@@ -64,7 +64,7 @@ struct Explosive : Collider {
     f32 maxMass;            // 5000.0
     s32 debrisCount;        // the objects of debris (at most 16)
     Collider* debris[EXPLOSIVE_DEBRIS_CAPACITY]; // its children of CLASS_DEBRIS (Debris) that the start method found: the debris the blast scatters
-    MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
+    TriggeredEffect* memberGroup; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0 (FindOrGroupTriggeredEffects, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // sent with the blast message to memberGroup
     ExplosiveCurve speedCurve;
     ValueRange speedRange;

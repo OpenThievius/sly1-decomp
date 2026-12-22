@@ -22,7 +22,7 @@ enum DrawGroup {
     DRAW_GROUP_SORTED_PARTS_LATE = 8, // model parts of kind 8, farthest first, after groups 5 to 7
     DRAW_GROUP_TRANSLUCENT = 13,    // fading model parts, the trail ribbons, the burn and shock
                                     // rings; farthest first
-    DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // fading model parts the alternate program draws
+    DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // fading model parts the particle and outline program draws
     DRAW_GROUP_PARTICLES = 15,      // the particle systems' sprites
     DRAW_GROUP_OVERLAY = 16,        // over the scene and the particles: full-screen fills of mode
                                     // SCREEN_FLASH_OVERLAY

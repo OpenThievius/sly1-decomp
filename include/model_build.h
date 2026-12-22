@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The records the placed objects' model builders and attachments read (placed_object_model.cpp,
-// and the declarations of game_progress.cpp, whose range holds the same prototypes): a strip's
-// extra pointers, the attachment block and a part's packets. The parts, their strips, outlines
-// and link records are model_part.h's.
+// What an oscillator needs of a strip's packets, and the frame the draw methods take a model's bones in.
 #ifndef MODEL_BUILD_H
 #define MODEL_BUILD_H
 
@@ -11,15 +8,17 @@
 #include "packet_writer.h"
 struct Oscillator;      // oscillator.h
 
-// The extra streams a linked part's strip has pointers for (StripExtra).
-#define STRIP_EXTRA_STREAM_CAPACITY 4
+// The oscillator frames a strip has room for (OSCILLATOR_FRAME_CAPACITY).
+#define STRIP_OSCILLATION_FRAME_CAPACITY 4
 
-// A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
-struct StripExtra {
-    Vec4* positions;        // the strip's vertex positions in its packet (an oscillator reads them)
-    DmaRefAddress* secondStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its positionFrames
-    DmaRefAddress* firstStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // the same for the first stream; an oscillator points it at its texCoordFrames
-    u8* streamData[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, its unpacked vertex data (ReserveVifUnpack)
+// An oscillated part's pointers into a strip's packets (ModelStrip::oscillation), moved with the packets. For each
+// oscillator frame: the DMA references the oscillator points at its frames (AttachPartToOscillator), which
+// displace the positions and the texture coordinates, and the terms of each vertex they are multiplied by.
+struct StripOscillation {
+    Vec4* positions;        // the strip's vertex positions
+    DmaRefAddress* positionFrameTags[STRIP_OSCILLATION_FRAME_CAPACITY];
+    DmaRefAddress* texCoordFrameTags[STRIP_OSCILLATION_FRAME_CAPACITY];
+    u8* vertexTerms[STRIP_OSCILLATION_FRAME_CAPACITY]; // a quadword a vertex (RefreshOscillatorVertexTerms)
 };
 
 struct ParentFrame { Mat3 rot; Vec4 pos; };

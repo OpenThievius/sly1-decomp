@@ -278,7 +278,7 @@ ObjectLink g_playerCharacterLinks[] = {
     {OBJECT_LINK_OPTIONAL, 0xF2, offsetof(Player, subStateAnims[30])},
     {OBJECT_LINK_OPTIONAL, 0x109, offsetof(Player, binocucomRaiseAnim)},
     {OBJECT_LINK_OPTIONAL, 0x10A, offsetof(Player, binocucomLowerAnim)},
-    {OBJECT_LINK_OPTIONAL, 0x172, offsetof(Player, textureObject)},
+    {OBJECT_LINK_OPTIONAL, 0x172, offsetof(Player, shadowCaster)},
     {OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x51, offsetof(Player, tailChain)},
     {OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x5A, offsetof(Player, secondChain)},
     {OBJECT_LINK_OPTIONAL, 0x17D, offsetof(Player, hitStamps[0].obj)},
@@ -440,7 +440,7 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_playerCharacterLinks), g_playerCharacterLinks);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->memberGroup, self);
     self->jumpPressTime = -1.0f;
     self->squarePressTime = -1.0f;
     g_player = self;
@@ -504,9 +504,9 @@ void StartPlayer(Player* self)
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendB, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimB);
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendAStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimAStanding);
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
-    if (self->textureObject) {
-        self->textureObject->desc->addToParent(self->textureObject);
-        BuildTexturePackets(self->textureObject, self->projector);
+    if (self->shadowCaster) {
+        self->shadowCaster->desc->addToParent(self->shadowCaster);
+        BuildShadowPackets(self->shadowCaster, self->projector);
     }
     // The camera zone, the table objects, and the first state.
     self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
@@ -3174,7 +3174,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             }
             if (!self->containingCollider) {
-                MemberObject* listener = NULL;
+                TriggeredEffect* listener = NULL;
                 switch (state) {
                 case PLAYER_STATE_CONTEXT:
                     switch (self->contextMode) {
@@ -3201,7 +3201,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     break;
                 }
                 if (listener) {
-                    SendEmptyMessage(listener);
+                    TriggerEffect(listener);
                 }
             }
             // Landing ends a Slow Motion Jump's slow, unless Sly has the Perpetual Slow Motion

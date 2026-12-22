@@ -62,7 +62,7 @@ func_001F0AE0):
   `n << 4`: +1 each), and an inline's body (each call copies its arguments into new pseudos
   and every pseudo of the body: `u32& v = *(u32*)p; ... v += d;` costs 4 more per call than
   `u32 v = *p; ... *p = v + d;`). A value read twice where we had a local for it
-  (`if (strip->extra != 0) { StripExtra* e = strip->extra;`) adds the one insn the table
+  (`if (strip->extra != 0) { StripOscillation* e = strip->extra;`) adds the one insn the table
   needed: cse leaves the second load, and later passes delete it.
 - **Two spill slots swapped, read off the formula before any compile** (2026-11-08,
   func_001841D0). RebuildLightPacket's last FitUnitRampBetweenPair call spills two
@@ -79,7 +79,7 @@ func_001F0AE0):
   three Fix calls in the inner loop hoist `&strip->qwc[n]` and `&starts[n]` out of the loop;
   global-alloc then takes the one of higher priority first, and their priorities differ only
   by one insn of life: the one born first lives longer and is placed second. With the size before the start in
-  the helper's parameters (RemapMeshQueueValues's own order), the qwc address is computed
+  the helper's parameters (RebaseMeshQueueEntries's own order), the qwc address is computed
   first and the two take retail's registers.
 - **Bucket order also picks callee-saved registers, not only spill slots** (2026-11-08,
   func_001E4578). A call between two loops takes `&lo`, `&hi`, `&count` and `&list`; PRE finds
@@ -752,7 +752,7 @@ everything reads vf2. One instruction short.
   gives the asm's output to the VU0 pseudo (`pextlw v0,v0,v0`, `vmove vf3,vf2` in the slot:
   the 563-byte forms). Dead copies between them do not help: delete_trivially_dead_insns
   removes them before cse2, which then swaps. A live insn must sit there. In the matched form
-  it is the load of the record (`u128 margin = Splat(self->margin); EffectSpawnerRecord* rec = self->rec;
+  it is the load of the record (`u128 margin = Splat(self->margin); SpawnSettings* rec = self->rec;
   u128 corner = margin; Q(size) = corner;`): retail's head has that load between the pextlw and
   the qmtc2. With the store first (`Q(size) = Splat(..); u128 corner = Q(size);`) the store is
   that insn but is then made from S (`sq v0,0(sp)`, 527 of 580). Compiled: without

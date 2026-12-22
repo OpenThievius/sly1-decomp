@@ -55,9 +55,9 @@
 
 // Where a light's packet puts what its microprogram needs, in the vertex packet's area for the pass:
 // the color, the two quadwords of the tones' lines, then what its kind needs.
-#define LIGHT_VU_COLOR VERTEX_PACKET_PASS_ADDR
-#define LIGHT_VU_FALLOFF_LINES (VERTEX_PACKET_PASS_ADDR + 1)
-#define LIGHT_VU_MODE_DATA (VERTEX_PACKET_PASS_ADDR + 3)
+#define LIGHT_VU_COLOR VERTEX_PACKET_PASS_PARAMS_ADDR
+#define LIGHT_VU_FALLOFF_LINES (VERTEX_PACKET_PASS_PARAMS_ADDR + 1)
+#define LIGHT_VU_MODE_DATA (VERTEX_PACKET_PASS_PARAMS_ADDR + 3)
 #define LIGHT_VU_POINT_POSITION (LIGHT_VU_MODE_DATA + 1)
 #define LIGHT_VU_SPOT_DIRECTION (LIGHT_VU_MODE_DATA + 2)
 #define LIGHT_VU_SPOT_VIEW (LIGHT_VU_MODE_DATA + 3)
@@ -704,28 +704,28 @@ void RebuildLightPacket(Light* self)
     } else {
         Vu0::Q(color) = Vu0::Zero();
     }
-    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 1, (u32*)&color, LIGHT_VU_COLOR);
+    WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 1, &color, LIGHT_VU_COLOR);
 
     // The tones' lines, dark, middle and bright: the slopes, then the intercepts.
     f32 fit[2][4];
     FitLineThroughAngleSamples(self->brightAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
     FitLineThroughAngleSamples(self->midAngle, 0.0f, 0.0f, self->midLevel, &fit[1][1], &fit[0][1]);
     FitLineThroughAngleSamples(360.0f - self->darkAngle, 0.0f, 360.0f, self->darkLevel, &fit[1][0], &fit[0][0]);
-    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)fit, LIGHT_VU_FALLOFF_LINES);
+    WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, fit, LIGHT_VU_FALLOFF_LINES);
 
     switch (self->kind) {
     case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, LIGHT_VU_MODE_DATA);
+        WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &dir, LIGHT_VU_MODE_DATA);
         WriteVifMscal(&writer, g_directionalLightProgram);
         break;
     }
     case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V2_32, 1, (u32*)reciprocal, LIGHT_VU_MODE_DATA);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&self->worldPos, LIGHT_VU_POINT_POSITION);
+        WriteVifUnpack(&writer, VIF_UNPACK_V2_32, 1, reciprocal, LIGHT_VU_MODE_DATA);
+        WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &self->worldPos, LIGHT_VU_POINT_POSITION);
         WriteVifMscal(&writer, g_pointLightProgram);
         break;
     }
@@ -769,9 +769,9 @@ void RebuildLightPacket(Light* self)
             FitUnitRampBetweenPair(&self->roundFalloff, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair(&self->range, &ramp[0][3], &ramp[1][3]);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, LIGHT_VU_MODE_DATA);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, LIGHT_VU_SPOT_DIRECTION);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 4, (u32*)&view, LIGHT_VU_SPOT_VIEW);
+        WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, ramp, LIGHT_VU_MODE_DATA);
+        WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &dir, LIGHT_VU_SPOT_DIRECTION);
+        WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 4, &view, LIGHT_VU_SPOT_VIEW);
         WriteVifMscal(&writer, g_spotLightProgram);
         break;
     }

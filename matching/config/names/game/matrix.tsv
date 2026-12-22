@@ -6,7 +6,7 @@ func_001885E0	InitIdentityMatrix	clears 0x40 bytes and sets the four diagonal fl
 func_00188628	ScaleMatrix	multiplies all four rows of a matrix by one float into the output
 func_00188668	MultiplyMatrices	writes the product of two 4x4 matrices with the first argument on the right: each row of the second through the first (Transform4), b a for MultiplyMatrices(a, b) (DrawFlashlightBeam multiplies its transform by its scale with it; MultiplyInverseFrameByMatrix, BuildScaleAboutFrame, BuildViewProjectionMatrix and others call it)
 func_00188700	TransformByMatrixWithW	x times row 0 plus y times row 1 plus z times row 2 plus the given w times row 3: a point (w 1) or a direction (w 0) through a matrix (TransformPointArray, DrawPathCurveSegment)
-func_00188740	TransformVector4	multiplies a four-component vector by a 4x4 matrix and returns the result in a register (DrawTriangleGroups, DrawColoredTriangles)
+func_00188740	TransformVector4	multiplies a four-component vector by a 4x4 matrix and returns the result in a register (DrawRaccoonLogo, DrawRaccoonLogoWipe)
 func_00188770	CopyTransposedMatrix	copies four rows, then swaps m[i][j] with m[j][i] for i < j
 func_00188810	AddMatrices	out[i] = a[i] + b[i] for 16 floats
 func_00188850	BuildAxisAngleMatrix	sine and cosine of an angle, t*axis[i]*axis[j] plus cosine on the diagonal and the cross-product terms: the axis-angle rotation matrix
@@ -28,10 +28,10 @@ func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's ro
 func_00189438	InvertSquareMatrix	same elimination for n by n floats on a scratch copy taken between PushBackMemoryMark and PopBackMemoryMark; returns 0 when singular
 func_001897F0	InvertMatrix3x3	Gauss-Jordan elimination with column operations and column pivoting on a copy, starting from an identity table; returns 0 when a pivot is 0
 func_00189AF0	InvertMatrix4x4	calls InvertSquareMatrix with dimension 4
-func_00189B18	BuildBasisFromXAndYHint	a rotation whose row 0 is the normalized x direction and row 2 the normalized cross product of it with the y hint (ComputeUnitPerpendicular when that is shorter than 1e-4); InvertMatrix4x4's neighbor, used by DrawStreakedEffect
+func_00189B18	BuildBasisFromXAndYHint	a rotation whose row 0 is the normalized x direction and row 2 the normalized cross product of it with the y hint (ComputeUnitPerpendicular when that is shorter than 1e-4); InvertMatrix4x4's neighbor, used by DrawShardEffect
 func_00189C28	BuildBasisFromXAndZHint	a rotation whose row 0 is the normalized x direction, row 1 the normalized cross product of the z hint with it (ComputeUnitPerpendicular when that is shorter than 1e-4) and row 2 row 0 cross row 1
 func_00189D38	BuildShortestArcRotation	normalizes both vectors (the unit z vector for a short one), takes their cross product as the axis (crossing with the unit x or y vector when they are parallel) and the arc cosine of their dot product as the angle (BuildAxisAngleMatrix)
 func_00189F58	BuildProjectionMatrix	clears 0x40 bytes and fills a, b, c, d, (e+f)/(e-f), e*(1-that) and 1.0 at fixed elements from six floats: a perspective projection along +z, depth 1 at e and -1 at f
-func_0018A008	BuildUniformScaleAboutPoint	BuildScaleAboutFrame about a point with no rotation and the same scale on all three axes (DrawFlashlightBeam, DrawTriangleGroups)
+func_0018A008	BuildUniformScaleAboutPoint	BuildScaleAboutFrame about a point with no rotation and the same scale on all three axes (DrawFlashlightBeam, DrawRaccoonLogo)
 func_0018A040	BuildScaleAboutFrame	builds the frame of a translation and a rotation (BuildMatrixFromRotationAndTranslation; the origin and the identity by default), its inverse (InvertRigidTransform) and a diagonal scale, and writes the product inverse scale frame (MultiplyMatrices twice): into the frame, scaled, out again
 func_0018A160	BuildRotationBetweenVectors	the rotation that turns the first vector into the second, about their normalized cross product; the identity when either is shorter than 1e-4 (SolveTwoBoneChain, SimulateChain)

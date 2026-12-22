@@ -401,7 +401,7 @@ struct Collider : PlacedObject {
     s32* nodeGroups;
     s32 refCount;
     CollisionRefPair* refs; // the face references: for each, a draw part (a) and its strip (b) whose
-                            // MeshRangeCache UpdateTextureProjector adds a projector to
+                            // StripDrawCache UpdateTextureProjector adds a projector to
     s32* faceStarts;        // meshCopy.faceCount + 1 of them, with refs
     ListLink updatedLink; // kept by the copy method
     u8 updatedLinkReserved[4];
@@ -462,7 +462,7 @@ enum ColliderFlagBit {
                                             // (SetColliderOverrideRadius; the player while rolling)
     COLLIDER_FLAG_COPIED_BIT = 41,          // made by CopyCollider [inference]
     COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT = 42, // takes part in no query, nor do its descendants' contacts
-                                            // (SetColliderTreeContactsDropped; every effect owner)
+                                            // (SetColliderTreeContactsDropped; every effect system)
     COLLIDER_FLAG_PART_UNTOUCHABLE_BIT = 43, // takes no contacts of its own; queries without a filter leave
                                             // it out (SetColliderContactsDropped; contactless colliders,
                                             // attack volumes, a dart on a barrel)
@@ -475,7 +475,7 @@ enum ColliderFlagBit {
                                             // (CollideColliderParts)
     COLLIDER_FLAG_LOADED_OPTION_BIT = 48,   // a level property SetColliderLoadedOption loads; nothing reads it
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
-    COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
+    COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect system)
     COLLIDER_FLAG_UNSAFE_PLACE_BIT = 52, // the player's memo of places does not record a ground on it
                                             // (SetColliderUnsafePlace, RecordPlayerSafePlace)
     COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame

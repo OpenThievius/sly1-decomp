@@ -106,8 +106,8 @@ void DrawScreenFade(ScreenFade* self)
         // Only the quick and slow styles draw; the slow one uses the triangle set when there is one.
         switch (self->style) {
         case SCREEN_FADE_STYLE_SLOW:
-            if (g_coloredTriangleSet) {
-                DrawColoredTriangles(g_coloredTriangleSet, self->opacity);
+            if (g_raccoonLogo) {
+                DrawRaccoonLogoWipe(g_raccoonLogo, self->opacity);
                 return;
             }
             // without one, the quick style's sprite

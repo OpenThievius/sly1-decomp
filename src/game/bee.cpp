@@ -44,7 +44,7 @@
 // the rat makes when caught, RAT_SOUND_CAUGHT).
 #define BEE_SOUND_LOOP 0x41
 #define BEE_SOUND_STRUCK 0x3A
-// The spawn message it sends (HandleSpawnMessage): a point (vb) and a direction (va), as the rat's.
+// The spawn message it sends (SpawnEffectBurst): a point (vb) and a direction (va), as the rat's.
 #define BEE_SPAWN_FLAGS (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT)
 // The surface kind it reports while flying.
 #define BEE_SURFACE_KIND_FLYING 11
@@ -106,7 +106,7 @@ void LoadBee(Bee* self, BufferedStream* stream)
     u32 i;
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_beeLoadLinks), g_beeLoadLinks);
-    FindOrBuildMemberGroup(&self->group, self);
+    FindOrGroupTriggeredEffects(&self->group, self);
     for (i = 0; i < BEE_FLY_OBJECT_COUNT; i++) {
         s32 kind = i + BEE_FLY_OBJECT_ID_FIRST;
         BaseObject* object = FindDescendantById(self->world, kind, self);

@@ -51,7 +51,7 @@ enum ActiveSetStepStop {
 // The file's .data: the view matrix DrawPlacedObjectParts multiplies the object's transform by.
 Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 1.0f } } };
 
-// Deferred draw callback of a placed object with a model (QueuePlacedObjectDraw queues it): sends
+// Deferred draw callback of a placed object with a model (QueueShadowCasterDraw queues it): sends
 // the object's first DMA packet, uploads the view matrix (the unit-square-to-clip matrix times the
 // object's draw range projection) to VU1 memory 4, draws each of its parts (DrawModelPart) and
 // sends the second packet.
@@ -59,8 +59,8 @@ void DrawPlacedObjectParts(DeferredRequest* self)
 {
     ModelPartRequest request;
     Mat4A matrix;
-    TextureRenderObject* object = self->textureObject;
-    AddDmaRefTag(&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
+    ShadowCaster* object = self->shadowCaster;
+    AddDmaRefTag(&g_vifPacketWriter, object->beginPacketQwc, object->beginPacket);
     FillMemory(&request, 0, sizeof(request));
     request.kind = PART_DRAW_FRAME_KIND;
     request.fn = DrawModelPart;
@@ -71,13 +71,13 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     matrix = product;
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&matrix, VU1_VIEW_PROJECTION);
+    WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->model.count; partIndex++) {
         request.part = &object->model.parts[partIndex];
         DrawModelPart(&request);
     }
-    AddDmaRefTag(&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
+    AddDmaRefTag(&g_vifPacketWriter, object->softenPacketQwc, object->softenPacket);
 }
 
 // Sets up the solver for count constraints: clears the record, allocates (from back memory) room

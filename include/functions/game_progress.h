@@ -119,7 +119,7 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position);
 void SetVertexColor(VertexBatch* batch, void* color);
 void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord);
 void AddVertex(VertexBatch* batch, s32 flag);
-void CollectNonNullRefs(PlacedObjectModel* owner);
+void CollectModelAnimators(PlacedObjectModel* owner);
 
 #include <game_progress.h>
 

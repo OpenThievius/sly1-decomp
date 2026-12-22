@@ -93,7 +93,7 @@ void CopyDart(Dart* self, Collider* other)
 void LoadDart(Dart* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->memberGroup, self);
+    FindOrGroupTriggeredEffects(&self->memberGroup, self);
 }
 
 // Dart's notification handler: when its landing clip's player ends, the object has settled.
@@ -251,7 +251,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
                 ev.vb = self->worldPos;
                 group->desc->receiveMessage(group, &ev);
             } else {
-                SendPointEventToWorldListener(&self->worldPos, self->landEventValue);
+                SpawnSmokePuff(&self->worldPos, self->landEventValue);
             }
             self->desc->reparent(self, NULL);
             self->desc->removeFromParent(self);
@@ -578,7 +578,7 @@ void ThrowHeldDart(DartShooter* self)
     SetDartState(thrown, DART_STATE_THROWN);
     thrown->flightTarget = (Collider*)target;
     thrown->aimHeight = height;
-    SendPointEventToWorldListener(&thrown->worldPos, thrown->throwEventValue);
+    SpawnSmokePuff(&thrown->worldPos, thrown->throwEventValue);
     args[0] = &thrown;
     TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
 }

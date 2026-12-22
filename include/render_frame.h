@@ -8,7 +8,7 @@
 
 #include "base_object.h"
 
-struct MeshRangeCache;  // model_part.h
+struct StripDrawCache;  // model_part.h
 struct Vu1LitVertex;    // render_frame.cpp
 struct Vu1Color;        // render_frame.cpp
 
@@ -19,7 +19,7 @@ struct LightCaptureRecord {
     Vu1LitVertex* begin;    // the lit vertices
     Vu1LitVertex* end;
     Vu1Color* run;          // a further color for each of them
-    MeshRangeCache* out;
+    StripDrawCache* out;
 };
 
 struct RenderFrame {

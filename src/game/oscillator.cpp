@@ -92,25 +92,25 @@ void InitOscillator(Oscillator* self)
 // Has an oscillator move a model part: its strips' packets take the oscillator's frames from then on.
 void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* part)
 {
-    ModelLink* link = part->link;
+    OscillatedPart* link = part->oscillated;
     link->oscillatorNext = self->partList;
     self->partList = link;
-    link->owner = self;
+    link->oscillator = self;
     for (s32 i = 0; i < part->nstrips; i++) {
         ModelStrip* strip = part->strips + i;
-        StripExtra* framePointers = strip->extra;
+        StripOscillation* framePointers = strip->oscillation;
         for (s32 frame = 0; frame < self->frameCount; frame++) {
-            if (framePointers->secondStreamTags[frame]) {
-                *framePointers->secondStreamTags[frame] = &self->positionFrames[frame];
+            if (framePointers->positionFrameTags[frame]) {
+                *framePointers->positionFrameTags[frame] = &self->positionFrames[frame];
             }
-            if (framePointers->firstStreamTags[frame]) {
-                *framePointers->firstStreamTags[frame] = &self->texCoordFrames[frame];
+            if (framePointers->texCoordFrameTags[frame]) {
+                *framePointers->texCoordFrameTags[frame] = &self->texCoordFrames[frame];
             }
         }
     }
 }
 
-// What the rows of a frame are multiplied by for a vertex (StripExtra::streamData), its weight in them already:
+// What the rows of a frame are multiplied by for a vertex (StripOscillation::vertexTerms), its weight in them already:
 // the cosine and sine of each of two waves' phases, or a wobble's offset from the pivot.
 struct VertexTerms {
     f32 f[4];
@@ -124,7 +124,7 @@ struct Mat4R {
 #define STRIP_VERTEX_CAPACITY 256
 
 // The point on an axis halfway between the ends of a part's weight ramp.
-static inline u128 RampMiddleAlong(ModelLink* part, const Vec4& axis)
+static inline u128 RampMiddleAlong(OscillatedPart* part, const Vec4& axis)
 {
     return Vu0::MulX(Vu0::Q(axis), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
 }
@@ -133,7 +133,7 @@ static inline u128 RampMiddleAlong(ModelLink* part, const Vec4& axis)
 // entry, what its frame is multiplied by (VertexTerms).
 void RefreshOscillatorVertexTerms(Oscillator* self)
 {
-    for (ModelLink* link = self->partList; link; link = link->oscillatorNext) {
+    for (OscillatedPart* link = self->partList; link; link = link->oscillatorNext) {
         PlacedObject* obj = link->object;
         ModelPart* part = link->part;
         Mat4A toPart;
@@ -174,11 +174,11 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         }
         for (s32 i = 0; i < part->nstrips; i++) {
             ModelStrip* strip = &part->strips[i];
-            StripExtra* packetPointers = strip->extra;
-            StripUnpack* vertexRange = strip->unpack;
+            StripOscillation* packetPointers = strip->oscillation;
+            StripUnpackHeader* vertexRange = strip->unpack;
             Vec4 verts[STRIP_VERTEX_CAPACITY];
             f32 weights[STRIP_VERTEX_CAPACITY];
-            s32 vertexCount = (vertexRange->off[1] - vertexRange->off[0]) / vertexRange->vertexStride;
+            s32 vertexCount = (vertexRange->arraysEnd - vertexRange->arrayOffset) / vertexRange->arrayStride;
             Vec4* end = verts + vertexCount;
             CopyMemory(verts, packetPointers->positions, vertexCount * sizeof(Vec4));
             Vec4* vert;
@@ -227,7 +227,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInPart));
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscillatorEntry* entry = &self->entries[j];
-                VertexTerms* out = (VertexTerms*)packetPointers->streamData[entry->frame];
+                VertexTerms* out = (VertexTerms*)packetPointers->vertexTerms[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
                     u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]), Vu0::Q(toWorld.m[3]), Vu0::Q(*vert), 1.0f);

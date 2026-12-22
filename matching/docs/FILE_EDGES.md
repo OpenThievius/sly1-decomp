@@ -114,7 +114,7 @@ It is cut by role, and every cut inside it is a choice:
   chest_hunt.cpp ends at object_pool.cpp's start. The cut between them at 0x1A3AE0 follows the
   change of role only, from the effects to the submarine (class 0x15) and the unrelated families
   of chest_hunt.cpp. The effects' last .rodata (FLT_MAX at 0x24C9BC) and .data
-  (g_facingEffectFadeRange) are read before 0x1A3598, the next file's first (0x24C9C0,
+  (g_glintDistanceAlphaRange) are read before 0x1A3598, the next file's first (0x24C9C0,
   g_submarineLoadLinks) from 0x1A3B20 on, with no padding at either: the cut could lie from
   0x1A3598 to 0x1A3B20, or the two could be one file. chest_hunt.cpp's families could themselves
   be several files.

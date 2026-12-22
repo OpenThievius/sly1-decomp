@@ -40,7 +40,7 @@ enum ScreenFadeMode {
 // ScreenFade::style: how the screen fades.
 enum ScreenFadeStyle {
     SCREEN_FADE_STYLE_QUICK = 0,        // black, 0.5 s out and 0.25 s in
-    SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, drawn with g_coloredTriangleSet when there is one
+    SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, drawn with g_raccoonLogo when there is one
     SCREEN_FADE_STYLE_MAP = 2,          // the warp page's map is shown over the load instead of black
     SCREEN_FADE_STYLE_CUT = 3,          // no fade out: the load starts at once
 };

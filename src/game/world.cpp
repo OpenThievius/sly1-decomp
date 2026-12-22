@@ -91,7 +91,7 @@
 #include "list_walk.h"
 #include "scaled_quadword.h"
 
-struct ColoredTriangleSet;
+struct RaccoonLogo;
 
 // The samples DrawProjectedCurve draws a curve through.
 #define PROJECTED_CURVE_SAMPLES 10
@@ -550,7 +550,7 @@ static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
 // to its rest position, turned by its roll and, in front, by the steering.
 void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
 {
-    UpdateAttachmentFrames(self, frame);
+    UpdateModelBoneMatrices(self, frame);
     for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];
         Mat3 world;
@@ -883,7 +883,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
     InitSlotPool(&self->projectorPool, sizeof(TextureProjector), 32);
-    InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
+    InitSlotPool(&self->delayedEffectBurstPool, sizeof(DelayedEffectBurst), 32);
     InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
     InitSlotPool(&self->objectFadePool, sizeof(ObjectFade), 256);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(WORLD_REGROUP_CAPACITY * sizeof(PlacedObject*));
@@ -901,7 +901,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
     SetListLinkOffset(&self->lights, offsetof(Light, next));
     SetListLinkOffset(&self->projectors, offsetof(TextureProjector, next));
-    SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
+    SetListLinkOffset(&self->delayedEffectBursts, offsetof(DelayedEffectBurst, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
     SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
     SetListLinkOffset(&self->pickups, offsetof(Pickup, link));
@@ -956,7 +956,7 @@ void ResetWorldSubsystems(World* world)
         CounterCaption* coinCaption = &g_coinCountCaption;
         TimerElement* timer = &g_timerElement;
         g_camera = NULL;
-        g_coloredTriangleSet = NULL;
+        g_raccoonLogo = NULL;
         g_stepScale = 1.0f;
         ((S32P*)&coinCaption->onDone)->v = 0;
         ((S32P*)&timer->onWarn)->v = 0;
@@ -1592,7 +1592,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // The camera, and the effects' helpers, which wait outside the tree.
     g_camera = (Camera*)CreateObject(CLASS_CAMERA, self, NULL, CAMERA_RECORD_ID, -1);
     for (s32 i = 0; i < POOLED_EFFECT_OWNER_COUNT; i++) {
-        BaseObject* pooled = CreateObject(CLASS_EFFECT_OWNER, self, NULL, EFFECT_OWNER_RECORD_ID, -1);
+        BaseObject* pooled = CreateObject(CLASS_EFFECT_SYSTEM, self, NULL, EFFECT_OWNER_RECORD_ID, -1);
         pooled->desc->removeFromParent(pooled);
     }
     for (s32 i = 0; i < POOLED_PARTICLE_SYSTEM_COUNT; i++) {

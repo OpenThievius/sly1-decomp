@@ -211,7 +211,7 @@ The tree in the file is not the tree the game runs:
   parent pointer and its local placement but no longer follows the parent. Code finds it by id
   only with `OBJECT_SEARCH_UNATTACHED`; a script's id lookups always pass that flag, and a
   script can put it back (property 0xC, addToParent).
-- The game also makes objects the file does not hold: the camera, 10 effect owners and 40
+- The game also makes objects the file does not hold: the camera, 10 effect systems and 40
   particle systems, kept out of the tree, the default lights, and the copies above.
 
 ### Reading the levels

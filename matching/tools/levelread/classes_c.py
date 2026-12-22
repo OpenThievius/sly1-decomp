@@ -10,7 +10,7 @@ from . import common, props, world
 from .model import Obj
 from .registry import loader
 
-# Property index of EffectSpawnerRecord::shape.kind, PROPERTY_EFFECT_SOURCE_SHAPE_KIND (include/object_property.h).
+# Property index of SpawnSettings::shape.kind, PROPERTY_EFFECT_SOURCE_SHAPE_KIND (include/object_property.h).
 PROP_SPAWN_RECORD_KIND = 421
 SPAWN_SHAPE_MESH = 4
 AIM_BLEND_SLOT_COUNT = 24      # include/aim_blend_grid.h
@@ -222,18 +222,18 @@ def load_hook_spot(s, obj, ctx):
     read_transform_object(s, obj, ctx)
 
 
-@loader("LoadGroupMembers")
+@loader("LoadTriggeredEffectGroup")
 def load_group_members(s, obj, ctx):
-    """LoadGroupMembers (src/game/effect_spawner.cpp); which members join the group reads nothing."""
+    """LoadTriggeredEffectGroup (src/game/effect_spawner.cpp); which members join the group reads nothing."""
     read_transform_object(s, obj, ctx)
     total = s.s16()
     for _ in range(total):
         _create(s, obj, ctx)
 
 
-@loader("LoadRecordMember")
+@loader("LoadEffectSource")
 def load_record_member(s, obj, ctx):
-    """LoadRecordMember (src/game/effect_spawner.cpp). InitSpawnRecord zeroes the fresh record, so
+    """LoadEffectSource (src/game/effect_spawner.cpp). InitSpawnSettings zeroes the fresh record, so
     its shape kind is 0 unless a property record of ReadTransformObject sets it."""
     read_transform_object(s, obj, ctx)
     curve = s.s8()
@@ -262,7 +262,7 @@ def read_spawn_mesh(s):
 
 
 def read_spawn_record_colors(s, count):
-    """ReadSpawnRecordColors (src/game/effect_spawner.cpp)."""
+    """ReadParticleColors (src/game/effect_spawner.cpp)."""
     s.u8()
     for _ in range(count):
         s.u32()
@@ -356,9 +356,9 @@ def load_aim_blend_grid(s, obj, ctx):
     props.read_property_records(s, obj, ctx)
 
 
-@loader("LoadColoredTriangles")
+@loader("LoadRaccoonLogo")
 def load_colored_triangles(s, obj, ctx):
-    """LoadColoredTriangles (src/game/colored_triangle_set.cpp)."""
+    """LoadRaccoonLogo (src/game/colored_triangle_set.cpp)."""
     props.read_property_records(s, obj, ctx)
     n = s.u16()
     for _ in range(n):

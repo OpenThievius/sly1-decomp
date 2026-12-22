@@ -983,7 +983,7 @@ struct Vu0 {
     // registers. One instruction each, volatile with a memory clobber so that they keep their
     // order with each other and with the loads and stores around them. CollectLightsForSphere
     // uses LoadVf, ReadViWait, MoveToVi and CallMs, with NextLightGroup (below) for its set-up
-    // block; FilterParticleVerticesVu0 has ParticleFilter (below).
+    // block; StepParticlesVu0 has ParticleFilter (below).
 
     // A quadword from memory into $vfN (N 16..31): lqc2.
     // Computes: $vfN = the 16 bytes at p (all four lanes); the microprogram reads $vfN.

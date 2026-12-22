@@ -80,7 +80,7 @@ Vec4 g_cameraResetTarget = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 500.0f;
 f32 g_cameraDefaultFogFar = 20000.0f;
 f32 g_cameraDefaultFogStrength = 0.5f;
-BuiltRgba g_cameraDefaultFogColor(0x80303030);
+ConstructedRgba g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraShakeDuration = 0.5f;
 f32 g_cameraShakeAngularFrequency = 50.0f;
@@ -648,8 +648,8 @@ void WriteCameraMatricesPacket(Camera* self)
 {
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&self->viewProjection, VU1_VIEW_PROJECTION);
-    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&self->inverseViewProjection, VU1_INVERSE_VIEW_PROJECTION);
+    WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &self->viewProjection, VU1_VIEW_PROJECTION);
+    WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &self->inverseViewProjection, VU1_INVERSE_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
 }
 
