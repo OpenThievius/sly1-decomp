@@ -75,7 +75,7 @@ struct Bee : Collider {
     f32 swapTail;           // the last fraction of a state in which the swapped object is shown
     ValueRange checkDelay;  // g_beeCheckDelayRange; the range RandomFloatInRange picks the delay between checks from
     f32 stepInterval;       // seconds between steps of the index (mode 1)
-    f32 nextStepTime;       // the clock value at which the index steps next
+    f32 nextTraceTime;       // the clock value at which the index steps next
     f32 searchRadius;       // twice sphereRadius
     ValueRange holdExtraRange; // g_beeHoldExtraRange: added to stateEnd on entering state 6
     ValueRange advanceDelayRange; // g_beeAdvanceDelayRange: the delay to the next advance in state 6

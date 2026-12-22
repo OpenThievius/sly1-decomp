@@ -219,7 +219,7 @@ ScriptValue AddScriptOscillatorWobble(Oscillator* obj, s32 count, ScriptValue* a
 ScriptValue AddScriptWobbleTurnOctave(Oscillator* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptWobbleTiltOctave(Oscillator* obj, s32 count, ScriptValue* args);
 ScriptValue AdvanceScriptMuggshotBossPhase(MuggshotBoss* obj, s32 count, ScriptValue* args);
-ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args);
+ScriptValue AddScriptVaultReactionLine(Vault* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptVehicleLapMarker(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptVehicleZone(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue ResetScriptVehicle(Vehicle* obj, s32 count, ScriptValue* args);
@@ -259,7 +259,7 @@ ScriptValue AppendScriptMzRubyTimelineResponseEnd(MzRubyTimeline* obj, s32 count
 ScriptValue AppendScriptMzRubyTimelineCallStart(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue AppendScriptMzRubyTimelineCallEnd(MzRubyTimeline* obj, s32 count, ScriptValue* args);
 ScriptValue SetScriptPandaKingBossHitAnimations(PandaKingBoss* obj, s32 count, ScriptValue* args);
-ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args);
+ScriptValue KnockBackScriptHackingAvatar(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue PlaceScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args);
 ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args);

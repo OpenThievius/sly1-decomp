@@ -29,7 +29,7 @@ src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n
 src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(void* point, void* liquid, f32 value)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
 src/game/effect_spawner.cpp	}	279	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
 src/game/effect_spawner.cpp	}	373	void InitFlashlightBeam(FlashlightBeam* self)	\nLINKER_REMNANT(func_0015A8B0);\n\n	\n
-src/game/explosive_hat.cpp	void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = (PlacedObject*)source; self->kind = kind; self->context = source; }	1		\nLINKER_REMNANT(func_001D70E8);\n	
+src/game/explosive_hat.cpp	}	15		\nLINKER_REMNANT(func_001D70E8);\n	
 src/game/font.cpp	#endif	5	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0015C630);\n\n	\n
 src/game/font.cpp	}	202	s8 g_fontEscapeKeys[] = "02134";	\nLINKER_REMNANT(func_0015E678);\n\n	\n
 src/game/game_progress.cpp	}	59	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160090);\n\n	\n

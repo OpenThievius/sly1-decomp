@@ -14,16 +14,16 @@ struct ObjectNotice;
 struct Player;
 
 void DropPlayerExplosiveHat(Player* self);
-s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* other);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* message);
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
-extern float g_explosiveHatSpinRate;
-extern float g_explosiveHatPushSpeed;
-extern float g_explosiveHatRotationPull[];
-extern float g_explosiveHatRotationTurn[];
-extern float g_explosiveHatPositionTurn[];
-extern float g_explosiveHatAgeCurve[];
+extern f32 g_explosiveHatSpinRate;
+extern f32 g_explosiveHatPushSpeed;
+extern f32 g_explosiveHatUprightGain[];
+extern f32 g_explosiveHatSpinGain[];
+extern f32 g_explosiveHatPushGain[];
+extern f32 g_explosiveHatGainCurve[];
 
 #endif

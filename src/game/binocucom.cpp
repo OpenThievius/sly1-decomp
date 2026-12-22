@@ -1205,7 +1205,7 @@ static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifW
 // [inference: the guards' data cards]: each label the camera sees within 4000 is drawn at its
 // point's place on the screen, its text (spaces for underscores) in a frame with a pointer line to
 // the point, the one nearest the focus point larger and opaque; the labels out of view are reset
-// (ResetBinocucomLabelToHalf).
+// (ResetBinocucomLabel).
 #ifdef VERSION_EU
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, InitWideTextReader)
 // and laid out into the Binocucom screen's line record lines (BreakTextIntoLines), whose height
@@ -1249,7 +1249,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
-            ResetBinocucomLabelToHalf(point);
+            ResetBinocucomLabel(point);
         } else {
             points[shown++] = point;
             ProjectPointToCamera(g_camera, &position, &projected);
@@ -1336,7 +1336,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
-            ResetBinocucomLabelToHalf(point);
+            ResetBinocucomLabel(point);
         } else {
             points[shown++] = point;
             ProjectPointToCamera(g_camera, &position, &projected);
@@ -1819,7 +1819,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
             count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_BINOCUCOM_LABEL, NULL, MAX_BINOCUCOM_LABELS, binocucomLabels);
             count = ClampBelow(count, MAX_BINOCUCOM_LABELS);
             for (s32 i = 0; i < count; i++) {
-                ResetBinocucomLabelToHalf((BinocucomLabel*)binocucomLabels[i]);
+                ResetBinocucomLabel((BinocucomLabel*)binocucomLabels[i]);
             }
         }
     } else {

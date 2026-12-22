@@ -743,7 +743,7 @@ void ResetGameProgress(GameProgress* self)
     self->levelIndex = LEVEL_INDEX(LEVEL_PARIS_FRANCE);
     self->lives = SLY_STARTING_LIVES;
     self->lastPowerUp = -1;
-    ApplyPadPatternSetting(self);
+    ApplyVibrationSetting(self);
 }
 
 // The sum of the bytes of a saved game from totalTime to its end.

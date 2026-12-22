@@ -48,6 +48,12 @@ struct ValueRange {
         return v;
     }
 
+    void Set(f32 l, f32 h)
+    {
+        lo = l;
+        hi = h;
+    }
+
     // Sets the range to the weighted sum of two others.
     void Blend(f32 firstWeight, const ValueRange& first, f32 secondWeight, const ValueRange& second)
     {

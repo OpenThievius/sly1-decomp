@@ -1,37 +1,32 @@
 // SPDX-License-Identifier: CC0-1.0
-// ObjectGroup (descriptor g_objectGroupClass, 0x2F0 bytes, flags 0x101), a group of placed objects:
-// it holds the cells of the objects it loaded (their class ids and their own data come from the
-// level stream, LoadObjectGroup).
-//
-// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
-// field at its offset. The group creates CLASS_STEP_SEQUENCE objects (CreateObject with their
-// id); those are another family's and stay untyped here.
+// ObjectGroup (descriptor g_objectGroupClass, 0x2F0 bytes): placed objects loaded together and known
+// by one id, the group's. The level data repeats a group by naming the clones of its members
+// (LoadObjectGroup). The group itself leaves the level once it has started; its members stay, each
+// answering to the group's id through its alias.
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H
 
 #include "placed_object.h"
+
 struct ObjectGroup;
 
-// A cell of ObjectGroup::cells (16 bytes from the front heap, linked at +8): the object it
-// stands for and the group's id; the object's alias (BaseObject::alias) points back at it.
-struct GroupCell {
-    PlacedObject* node;
-    s32 id;                 // the group's id
-    GroupCell* next;        // the list's link
-    GroupCell* prev;
+// A member of a group (ObjectGroup::members). The member's alias points to it, so it starts like an
+// ObjectAlias (base_object.h).
+struct ObjectGroupMember {
+    PlacedObject* object;
+    s32 groupId;
+    ObjectGroupMember* next;
+    ObjectGroupMember* prev;
 };
 
-// Two words CopyObjectGroup keeps across the copy of the common fields.
-struct ObjectGroupKeptWords {
-    u32 first;
-    u32 second;
+struct ObjectGroupListLink {
+    ObjectGroup* next;
+    ObjectGroup* prev;
 };
 
-// 0x53: a list of cells that point at the loaded objects (LoadObjectGroup fills it; copying
-// (CopyObjectGroup) makes new cells that point at the copy's objects).
 struct ObjectGroup : PlacedObject {
-    ObjectList cells;          // the cells (GroupCell), linked at GroupCell::next
-    ObjectGroupKeptWords kept; // restored after the common copy
+    ObjectList members;     // ObjectGroupMember
+    ObjectGroupListLink groupLink; // the link in World::objectGroups
     u8 reserved[12];
 };
 

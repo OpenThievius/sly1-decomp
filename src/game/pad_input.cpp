@@ -341,7 +341,7 @@ void UpdatePadConnection(PadRecord* self)
     case PAD_MODE_READY:
         if (PollPadInput(self) != 0) {
             if (self->patternsEnabled != 0 && self->connectionStep >= PAD_STEP_VIBRATION) {
-                UpdatePadPattern(self->patternPlayer);
+                UpdatePadPatternPlayer(self->patternPlayer);
             }
         } else {
             mode = PAD_MODE_SEARCHING;
@@ -367,7 +367,7 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
         newMode = PAD_MODE_SEARCHING;
     }
     if (self->connectionStep < PAD_STEP_VIBRATION && step >= PAD_STEP_VIBRATION) {
-        RequestPadPattern(self->patternPlayer, self->port, self->slot);
+        ClaimPadPatternPlayer(self->patternPlayer, self->port, self->slot);
     }
     if (newMode == PAD_MODE_READY) {
         self->lastReadTime = 0.0f;

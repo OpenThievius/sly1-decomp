@@ -29,6 +29,13 @@ struct __attribute__((aligned(16))) Quadratic16 {
 struct __attribute__((aligned(16))) PaddedQuadratic {
     f32 c[3];
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * c[2]); }
+
+    void Set(f32 constant, f32 linear, f32 square)
+    {
+        c[0] = constant;
+        c[1] = linear;
+        c[2] = square;
+    }
 };
 
 // Four raw words at 4-byte alignment: the shape of Quad16 where the data is not 16-aligned.

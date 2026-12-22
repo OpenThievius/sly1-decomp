@@ -28,7 +28,7 @@ func_00160340	UnlockEpisodeMovie	unlocks episode 1 to 5's movie (MOVIE_TIDE_OF_T
 func_001603E8	MarkBossBeaten	sets EPISODE_FLAG_BOSS_BEATEN (0x20) of an episode and its progress bits (0x19F4, and 0x10000 of 0x19F0 for episode 3), and for episode 5 UnlockGoalRewards(2); the fourth boss calls it (panda_king_boss.cpp)
 func_001604B8	UnlockGoalRewards	sets the save's progress bits for a goal: 2 (the story) always, with movie bit 2; 4 (every vault) and 8 (every sprint, with movie bits 0xC) only when ComputeCompletedGoals has that goal
 func_00160578	FadeOutToGoalMovie	fades the screen out and, for the story's end (LEVEL_FLAG_KEY) or every vault (LEVEL_FLAG_VAULT), queues MOVIE_TEN_SECONDS or MOVIE_THIEVIUS_RACCOONUS followed by MOVIE_CREDITS; every sprint (LEVEL_FLAG_SPRINT, from the pause menu) queues nothing
-func_001605E8	ResetGameProgress	zeroes the 0x1A00-byte progress block, then sets its type 0x12, size, current-level fields and -1 slot before ApplyPadPatternSetting
+func_001605E8	ResetGameProgress	zeroes the 0x1A00-byte progress block, then sets its type 0x12, size, current-level fields and -1 slot before ApplyVibrationSetting
 func_00160650	ChecksumGameProgress	adds up every byte of the progress block from +0xC to its end
 func_00160690	EnterLevel	makes a level current: looks its id up by world key, points g_currentEpisode and g_currentLevel at its records, applies the arrival flags (reset lives and charms, restore the checkpoint, reset the session) and marks both visited
 func_001607D0	AddElapsedTime	adds dx to the progress total at +0xC, the current level's total at +0x444 and the current entry's at +4

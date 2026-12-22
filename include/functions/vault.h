@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct PadRecord;
+struct Trigger;
 struct Vault;
 struct VaultDial;
 
@@ -15,9 +16,12 @@ void StartVaultDial(VaultDial* self, s32 startKey);
 void StartVault(Vault* self);
 void HandleVaultActivation(Vault* self, s32 active);
 void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt);
-void HandleVaultNotification(Vault* self, s32 kind, s32* message);
-void AddVaultReactionKey(Vault* self, u32 reaction, s32 key);
+void HandleVaultNotification(Vault* self, s32 kind, Trigger* zone);
+void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId);
 void OpenVault(Vault* self);
-extern s32 g_vaultRewardTable[];
+
+#include <switched_collider.h>
+
+extern s32 g_vaultRewardTable[VAULT_REWARD_COUNT];
 
 #endif

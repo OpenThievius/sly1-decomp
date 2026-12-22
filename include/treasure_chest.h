@@ -1,45 +1,39 @@
 // SPDX-License-Identifier: CC0-1.0
 // TreasureChest (descriptor g_treasureChestClass, 0x5B0 bytes), a treasure chest of Treasure in the
-// Depths, its only level (formerly named HitTarget): dropped in by the chest hunt manager, it sinks
-// (its effect spawner runs by its fall speed), and breaks open after hitLimit hits (8 by default;
-// the level may load another), which counts it as opened; a crab may grab it and carry it off. A
-// direct child of Collider: a state that counts up through eight steps (hitLimit) as it is
-// hit, then is done at 9. Its descriptor has class Collider's slots (ColliderDescriptor).
+// Depths: the chest hunt manager drops it in, it sinks trailing bubbles, and hitLimit shots break it
+// open, which counts it; a crab may grab it and carry it off.
 #ifndef TREASURE_CHEST_H
 #define TREASURE_CHEST_H
 
 #include "collider.h"
 #include "effect_spawner.h"
-#include "spawn_point.h"
-#include "quadratic_curve.h"
+#include "shapes.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
+struct Crab;              // crab.h
 struct TriggeredEffect;      // transform_object.h
 
+struct TreasureChest;
+struct TreasureChestListLink {
+    TreasureChest* next;
+    TreasureChest* prev;
+};
+
 struct TreasureChest : Collider {
-    s32 state;      // -1 at set-up (InitTreasureChest); SetTreasureChestState sets it
-    f32 stateTime;  // the time of the last state change
-    ChestHuntManager* controller; // told when the state leaves 9 (SetTreasureChestState)
-    Collider* partner;
-    StateGraph* stateGraph; // its animation state graph (link 0x2A3; the start method starts a walker on it with CreateStateWalker)
-    StateWalker* stateWalker; // that walker; SetTreasureChestState moves it to each state's key (g_treasureChestStateIds)
-    s32 hitLimit;   // 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
-    f32 recoverDelay; // 1.0 at set-up (ChooseTreasureChestState)
-    f32 hitInterval; // 0.2 at set-up (the time between two hits)
-    TriggeredEffect* notifyRecord; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
-                            //        (FindOrGroupTriggeredEffects, the load method); ApplyTreasureChestHit sends it a message
-    EffectSpawner* scaledObject; // the object UpdateTreasureChest scales (its 0x2DC and 0x2E0)
-    union {
-        struct {
-            f32 spawnerIntervalMin; // the two floats the start method copies from scaledObject's 0x2DC
-            f32 spawnerIntervalMax;
-        };
-        ParticleRange spawnerInterval;
-    };
-    u8 spawnerIntervalPadding[12];
-    QuadraticCurve scaleCurve;  // 1, 0, 0 at set-up
-    u8 scaleCurvePadding[4];
-    UnalignedDword keptBytes; // kept across the copy method (CopyTreasureChest)
+    s32 state;              // a TreasureChestState (chest_hunt.cpp): the hits it has taken, -1 at set-up
+    f32 stateTime;          // when it last changed
+    ChestHuntManager* chestHunt; // the manager that dropped it
+    Crab* crab;             // the crab after it or carrying it
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // follows the state (g_treasureChestStateKeys)
+    s32 hitLimit;           // the hits that break it open: 8 at set-up, 4 in the level
+    f32 recoverDelay;       // how long after a hit it forgets it, 1 s at set-up
+    f32 hitInterval;        // how long after a hit it takes no other, 0.2 s at set-up
+    TriggeredEffect* memberGroup; // the effects of its breaking open
+    EffectSpawner* bubbleSpawner; // the bubbles it trails while it sinks
+    ParticleRange bubbleRate; // the spawner's rate as loaded
+    PaddedQuadratic bubbleRateCurve; // the share of that rate by the fall speed
+    TreasureChestListLink chestLink; // the link in the manager's claimedChests, waitingChests or spareChests
     u8 reserved[8];
 };
 

@@ -269,7 +269,7 @@ D_0021FA88	g_piranhaAgentClass	class descriptor of Piranha (class_descriptors.cp
 D_0021FC28	g_tikiTorchClass	class descriptor of TikiTorch (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named TikiTorch methods and its parent chain is read from the descriptor). Identified as the tiki torches [inference]: each adds one to the swamp skiff's limit at start (StartTikiTorch), and the skiff's flamethrower fires at them
 D_0021FD58	g_contactlessColliderClass	class descriptor of ContactlessCollider (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactlessCollider methods and its parent chain is read from the descriptor)
 D_0021FE88	g_chickenHuntAgentClass	class descriptor of ChickenHuntAgent (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ChickenHuntAgent methods and its parent chain is read from the descriptor). Identified as the chicken hunt agent, base of the chicken (0x11) and the bomb rooster (0x12) of Down Home Cooking: it adds only a link into World::chickenHuntAgents (RegisterChickenHuntAgent, UnregisterChickenHuntAgent), which UpdateChickenFleeGoal and ChooseBombRoosterState walk
-D_00220028	g_chickenAgentClass	class descriptor of Chicken (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Chicken methods and its parent chain is read from the descriptor). Identified as the chicken hunt's chickens [inference]: the agents ChickenHuntManager releases at random spawns and counts toward its goal (chickenCount of chickenGoal)
+D_00220028	g_chickenAgentClass	class descriptor of Chicken (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Chicken methods and its parent chain is read from the descriptor). Identified as the chicken hunt's chickens [inference]: the agents ChickenHuntManager releases at random spawns and counts toward its goal (chickensWhacked of chickenGoal)
 D_002201C8	g_bombRoosterAgentClass	class descriptor of BombRooster (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named BombRooster methods and its parent chain is read from the descriptor). Identified as the chicken hunt's bomb roosters [inference]: the agents ChickenHuntManager releases in pairs past its trigger fraction (ReleaseBombRoosterPair), whose event handler messages the active switched collider when that collider is the one hit
 D_00220368	g_chickenHuntManagerClass	class descriptor of ChickenHuntManager (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ChickenHuntManager methods and its parent chain is read from the descriptor). Identified as the chicken hunt minigame [inference]: it runs a 90 s timer and blends its release rates of chickens and bomb roosters by the chickens caught (ComputeChickenHuntRates)
 D_00220438	g_vehicleClass	class descriptor of Vehicle (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Vehicle methods and its parent chain is read from the descriptor). Identified as the race vehicles: five in each van race (At the Dog Track, A Desperate Race) and the van of Burning Rubber
@@ -494,7 +494,7 @@ D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the
 D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part when the flag is set (209)
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
 D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindNearestSpanObject loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
-D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
+D_00249F00	g_defaultChickenHuntTuning	the ChickenHuntTuning InitChickenHuntManager copies into both tunings: at most 8 to 6 chickens out, a chicken every 0.3-0.6 to 0.8-1.3 s, roosters past 30% of the goal
 D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
 D_0024A218	g_beeNoLandingDistance	{F32_MAX, 0}: FindBeeLandingPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
@@ -562,7 +562,7 @@ D_0024B3E0	g_pathJoinFormat	"%s/%s" format the save code builds directory/name p
 D_0024B3E8	g_iconSysFileName	"icon.sys": the name WriteMemoryCardSaveHeader joins to its directory with g_pathJoinFormat
 D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA channel (include/stream_sink.h, TransferSink)
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
-D_0024C9C0	g_submarineControlRamp	ramp profile (30, 0, 0.2, 0) ControlSubmarine copies into its local ramp (f.ramp)
+D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with
 D_0024C9D0	g_chestHuntPoseTable	pose table InitChestHuntManager copies into the controller after the base set-up
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_randomWalkSteps	table StepBiasedRandomWalk copies (steps of -5 or +1) and indexes by a random row and the walk position
@@ -732,10 +732,10 @@ D_00261310	g_binocucomCompassLabelWidth	the widest of the eight compass points, 
 D_00261314	g_blendedParticleStatePacket	the packet InitParticleStatePackets builds with BuildParticleStatePacket for GS_BLEND_DEST (ordinary blending); DrawParticleSystem sends it for a non-additive anim record
 D_00261318	g_additiveParticleStatePacket	the packet InitParticleStatePackets builds with BuildParticleStatePacket for GS_BLEND_ZERO (additive blending); sent for an anim record with MATERIAL_FLAG_ADDITIVE
 D_00261320	g_explosiveMassRange	range (50, 5000) of the explosive's mass clamp: DetonateExplosive divides the clamped mass of a pushed collider by the first element and takes the square root for its push factor (InitExplosive copies it to massRange)
-D_00261330	g_explosiveScatterSpeedCurve	polynomial (500, 1.8) InitExplosive copies to speedCurve: DetonateExplosive evaluates it at the blast radius for the speed it launches its debris at
-D_00261340	g_explosiveScatterSpinCurve	polynomial (0.5, 0.2) InitExplosive copies to spinCurve: DetonateExplosive evaluates it at the blast radius for the spin it gives its debris
-D_00261350	g_explosiveScatterSpeedRange	range (600, 1400) InitExplosive copies to speedRange: the limit of g_explosiveScatterSpeedCurve's result
-D_00261358	g_explosiveScatterSpinRange	range (20, 50) InitExplosive copies to spinRange: the limit of g_explosiveScatterSpinCurve's result
+D_00261330	g_explosiveDebrisSpeedCurve	polynomial (500, 1.8) InitExplosive copies to debrisSpeedCurve: DetonateExplosive evaluates it at the blast radius for the speed it launches its debris at
+D_00261340	g_explosiveDebrisSpinCurve	polynomial (0.5, 0.2) InitExplosive copies to debrisSpinCurve: DetonateExplosive evaluates it at the blast radius for the spin it gives its debris
+D_00261350	g_explosiveDebrisSpeedRange	range (600, 1400) InitExplosive copies to debrisSpeedRange: the limit of g_explosiveDebrisSpeedCurve's result
+D_00261358	g_explosiveDebrisSpinRange	range (20, 50) InitExplosive copies to debrisSpinRange: the limit of g_explosiveDebrisSpinCurve's result
 D_00261360	g_explosiveKnockbackSpeed	600.0: ApplyExplosiveKnockback multiplies the unit flat direction from the explosive to the other object by it
 D_00261364	g_explosiveKnockbackLift	800.0: ApplyExplosiveKnockback adds this much along z to the knockback velocity
 D_00261370	g_explosiveApproachCurve	quadratic curve (1, -1, 0) DetonateExplosive evaluates at the other collider's speed away from the blast (its velocity along the blast-to-object direction) over pushStrength, limited to g_unitRange, as a factor of the push: an object already moving away is pushed less
@@ -822,10 +822,10 @@ D_00261C60	g_targetCameraZoomDecayRamp	RampProfile that ApproachValueWithRamp us
 D_00261C70	g_targetCameraFixedZoomRamp	RampProfile that eases the zoom to the Binocucom screen's targetZoom in TARGET_CAMERA_MODE_LOOK_AT
 D_00261C80	g_targetCameraTurnDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
 D_00261C8C	g_targetCameraAimStickSpeed	24.0: times dt it scales the stick's push on the point ahead, on the screen, in TARGET_CAMERA_MODE_AIM
-D_00261C90	g_chickenGoalPeriod	4: UpdateChickenFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
+D_00261C90	g_chickenGoalPeriod	4: a chicken picks its way (UpdateChickenFleeGoal) in the frames whose number modulo it is its own number modulo it
 D_00261C94	g_chickenNearRadius	900.0: CanChickenSeeTarget sets the agent's active flag fC20 when its target is closer than this
 D_00261C98	g_chickenFarRadius	1200.0: CanChickenSeeTarget clears the active flag fC20 when the target is farther than this
-D_00261CA0	g_chickenHuntManagerLinks	three-entry link table the ChickenHuntManager function StartChickenHuntManager installs through ResolveObjectLinks
+D_00261CA0	g_chickenHuntManagerLinks	the three links StartChickenHuntManager resolves: the bomb rooster pool, the chicken pool and the stage graph
 D_00261CC8	g_dartLinks	one-entry link table StartDart (class 0x46) resolves through ResolveObjectLinks
 D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromDart multiplies the unit horizontal direction of the dart's velocity by it for the launch velocity it gives the other object
 D_00261CD8	g_launchLiftSpeed	800.0: LaunchObjectFromDart adds this much along z to that launch velocity
@@ -1218,7 +1218,7 @@ D_0026A068	g_menuChoiceLabels	28 label strings (Yes, No, Continue, Return to Gam
 D_0026A0D8	g_newGameSlotText	"New Game" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the pages 0x10 and 0x11
 D_0026A0DC	g_emptySlotText	"Empty" text BuildPauseMenuPage formats into a card slot label whose slot is empty on the other card pages
 D_0026A0E0	g_quitChoiceTexts	the two texts (Quit Game, Save and Quit) of choice 9; the second is the label while a memory card save slot is set (g_memoryCard.saveSlot), as quitting then saves first
-D_0026A0E8	g_vibrationChoiceTexts	the two texts (Vibrations: On, Vibrations: Off) of choice 13, chosen by IsPadPatternEnabled
+D_0026A0E8	g_vibrationChoiceTexts	the two texts (Vibrations: On, Vibrations: Off) of choice 13, chosen by IsVibrationEnabled
 D_0026A0F0	g_musicChoiceTexts	the two texts (Music: On, Music: Off) of choice 15, chosen by bit 0x80 of the save's f19EC
 D_0026A0F8	g_speakerChoiceTexts	the two texts (Speakers: Stereo, Speakers: Mono) of choice 16, chosen by bit 0x40 of the save's f19EC
 D_0026A100	g_lookControlChoiceTexts	the two texts for the binoculars' up direction of choice 24, chosen by bit 0x200 of the save's f19EC
@@ -1249,36 +1249,36 @@ D_0026A710	g_swampSkiffAfloatTopSpeed	2200: topSpeed while the skiff has no floo
 D_0026A714	g_swampSkiffAfloatPushStrength	4000: pushStrength in the same case (UpdateSwampSkiff)
 D_0026A718	g_swampSkiffFloorTopSpeed	2000: topSpeed set at init and while the collider has floor contact
 D_0026A71C	g_swampSkiffFloorPushStrength	4000: pushStrength set at init and while the collider has floor contact
-D_0026A720	g_swampSkiffMaxFuelShots	5: the most UpdatePiranha lets the gauge collider's count at 0x67C reach
+D_0026A720	g_swampSkiffMaxFuelShots	5: the most shots of fuel UpdatePiranha gives the skiff
 D_0026A728	g_swampSkiffLoadLinks	the one-entry ObjectLink table LoadSwampSkiff installs
 D_0026A738	g_swampSkiffStartLinks	the 13-entry ObjectLink table StartSwampSkiff installs
-D_0026A7D8	g_swampSkiffTurnGain	(7, 0, 0.1, 0, 0, 0): StepSwampSkiff passes it to TurnColliderTowardRotation toward the heading tilted to groundNormal
+D_0026A7D8	g_swampSkiffTurnRamp	(7, 0, 0.1): StepSwampSkiff passes it to TurnColliderTowardRotation, which turns the skiff toward its heading tilted to groundNormal
 D_0026A7F0	g_swampSkiffDriveTurnCurve	(3, -2, -1): StepSwampSkiff evaluates it at |turn to the heading|, limited to g_unitRange: the driving force is full when facing and none past 1 radian
-D_0026A800	g_swampSkiffAirborneTime	{0.25}: StepSwampSkiff divides the time since lastGroundTime by .x for the phase of g_swampSkiffAirborneDriveCurve
-D_0026A810	g_swampSkiffAirborneDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
+D_0026A800	g_swampSkiffCoastTime	0.25: StepSwampSkiff divides the time since lastGroundTime by it for the phase of g_swampSkiffCoastDriveCurve
+D_0026A810	g_swampSkiffCoastDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
 D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindNearestSpanObject) this far above the probe point
 D_0026A824	g_swampSkiffProbeBottom	-30: UpdateSwampSkiff ends each ground probe's segment this far along z from the probe point (below it)
 D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by its velocity times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
 D_0026A82C	g_swampSkiffTorchMaxAngle	0.7: FindUnlitTorchAhead skips a torch whose direction from the skiff is more than it (radians) off the heading
 D_0026A830	g_swampSkiffTorchSearchRange	250: starting value of the nearest-distance search
-D_0026A834	g_swampSkiffTorchLightDelay	0.25: seconds after pickTime before a held pick is handled
-D_0026A838	g_piranhaSpawnInterval	0.5: added to the time to give nextPlaceTime
-D_0026A83C	g_swampSkiffContactBounce	0.2: written to out->bounce
-D_0026A840	g_swampSkiffContactFriction	0.1: written to out->friction
+D_0026A834	g_swampSkiffTorchLightDelay	0.25: seconds from the shot (fireTime) until ControlSwampSkiff lights the torch aimed at
+D_0026A838	g_piranhaSpawnInterval	0.5: seconds from one piranha to the next (nextPiranhaSpawnTime)
+D_0026A83C	g_swampSkiffContactBounce	0.2: the bounce of a contact of the skiff (ComputeSwampSkiffContactMaterial)
+D_0026A840	g_swampSkiffContactFriction	0.1: the friction of a contact of the skiff (ComputeSwampSkiffContactMaterial)
 D_0026A844	g_swampSkiffContactNormalGainBias	1.3: ApplySwampSkiffLiquidContact scales g_swampSkiffContactVelocityGain by it plus the depth for the velocity along the contact normal
 D_0026A850	g_swampSkiffContactVelocityGain	(0, 3, 0): ApplySwampSkiffLiquidContact's gain of SteerColliderTowardPosition toward the liquid's flow at the skiff (GetLiquidFlowAtPoint): times (g_swampSkiffContactNormalGainBias + depth) along the normal, times depth across, times the drag factor
 D_0026A860	g_swampSkiffContactSpinGain	(0, 0.75, 0): ApplySwampSkiffLiquidContact's gain of SteerColliderTowardRotation toward no spin: times depth along the normal, unscaled across, times the drag factor
-D_0026A870	g_piranhaMaxAcceleration	{5000}: StepPiranha clamps its acceleration toward the heading velocity to .x times the factor of g_piranhaAccelTurnCurve
+D_0026A870	g_piranhaMaxAcceleration	5000: StepPiranha clamps its acceleration toward the heading velocity to it times the factor of g_piranhaAccelTurnCurve
 D_0026A880	g_piranhaAccelTurnCurve	(3, -2, -1): StepPiranha evaluates it at |turn to the heading|, limited to g_unitRange, for the most acceleration
-D_0026A890	g_piranhaWanderMinDistance	UpdatePiranhaGoal picks a random graph point only if it is farther than it from the agent (swamp_skiff.cpp 1163, 1192)
+D_0026A890	g_piranhaWanderMinDistance	500: UpdatePiranhaGoal picks a random point of the path graph only if it is farther than this
 D_0026A8A0	g_piranhaAnimSpeedCurve	(1.8, -0.00025, 0): UpdatePiranhaState in state 12: the animation speed as a quadratic of the ground distance to the active collider at assist level 0 (blended toward g_piranhaAssistAnimSpeedCurve by assistLevel)
 D_0026A8B0	g_piranhaAnimSpeedRange	{1.1, 1.6}: the clamp of that animation speed at assist level 0 (blended toward g_piranhaAssistAnimSpeedRange)
 D_0026A8C0	g_piranhaAssistAnimSpeedCurve	(1.4, -0.005, 0): UpdatePiranhaState's animation speed curve at full assist level
 D_0026A8D0	g_piranhaAssistAnimSpeedRange	{0.9, 1.2}: the clamp of that animation speed at full assist level
-D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaSeeTarget clears nearCollider when the skiff is farther than it on the ground plane
-D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaSeeTarget sets nearCollider when the skiff comes nearer than it
+D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaSeeTarget clears skiffNear when the skiff is farther than it on the ground plane
+D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaSeeTarget sets skiffNear when the skiff comes nearer than it
 D_0026A8E0	g_tikiTorchLinks	the 3-entry ObjectLink table StartTikiTorch installs
-D_0026A904	g_swampSkiff	the one class 0x18 gauge collider: InitSwampSkiff stores itself here and EndSwampSkiffOnTimeout reads its walker at 0x6B8 through it
+D_0026A904	g_swampSkiff	the level's swamp skiff: InitSwampSkiff stores itself here and EndSwampSkiffOnTimeout reads its stage walker through it
 D_0026A910	g_collectiblePushSpeed	100.0: UpdateCollectible adds this much along the horizontal direction away from the active collider's pickup reach object to that object's velocity, for the knocked-loose collectible's new velocity (setVelocity)
 D_0026A914	g_collectibleLiftSpeed	0.0: UpdateCollectible adds this much along z to the same velocity
 D_0026A918	g_padlockLoadLinks	one ObjectLink {0, 0x22B, 0x2D0} LoadPadlock resolves (Padlock::stateGraph)
@@ -1290,7 +1290,7 @@ D_0026A960	g_clueBottleBobJitterRange	range (0.9, 1.1) StartClueBottle draws a f
 D_0026A968	g_clueBottleReachRadius	300.0: UpdateClueBottle ignores the active collider's target farther than this
 D_0026A970	g_clueBottleEffectParams	effect parameter record CollectClueBottle gives the effect it creates as params
 D_0026A9E0	g_vaultRewardTable	the 28 vault rewards (VaultReward bits) in the order of the vault's reward sequences (Vault::rewardSequences); StartVault finds its reward's index in it
-D_0026AA50	g_vaultLinks	the links StartVault resolves: its walker graph, use object, three dials and the 22 reward sequences, and two zero words after them
+D_0026AA50	g_vaultLinks	the 26 links StartVault resolves: its state graph, the point Sly works it from, the three dial wheels and the sequences of 21 rewards
 D_0026AB90	g_ratLoadLinks	the ObjectLink table LoadRat installs
 D_0026ABA0	g_ratStartLinks	the ObjectLink table StartRat installs
 D_0026ABB0	g_ratTurnRamp	ramp profile (12, 0, 0.12, 0) StepRat passes to TurnColliderTowardRotation
@@ -1352,19 +1352,19 @@ D_0026B7E8	g_crabLinks	the six-entry ObjectLink table LoadCrab resolves
 D_0026B830	g_treasureChestLoadLinks	the one-entry ObjectLink table LoadTreasureChest resolves
 D_0026B840	g_treasureChestStartLinks	the one-entry ObjectLink table StartTreasureChest resolves
 D_0026B850	g_treasureChestTurnRamp	ramp profile (2, 0, 0.7, 0) StepTreasureChest passes to TurnColliderTowardRotation
-D_0026B860	g_treasureChestStateIds	ten ids (0x2A4 ...) SetTreasureChestState indexes by the new state to pick the item to use
+D_0026B860	g_treasureChestStateKeys	the ten state walker keys (0x2A4 ...) SetTreasureChestState sends the chest's walker to, by the new state
 D_0026B888	g_spawnPointLinks	the one-entry ObjectLink table LoadSpawnPoint resolves: id 0x2AF into stateGraph (+0x55C)
 D_0026B898	g_spawnPointStateKeys	two state keys (688, 689) SetSpawnPointState indexes by state and moves the spawn point's state walker to (TeleportStateWalker the first time, else SetStateWalkerTarget)
 D_0026B8A0	g_chestHuntKeyHolderLinks	the one-entry ObjectLink table LoadChestHuntKeyHolder resolves
 D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by StartPadPatternFromTable only
-D_0026C3DC	g_padPatternSetting	0 to 3: written by InitPadPatternSetting and TogglePadPatternSetting, read by ApplyPadPatternSetting and IsPadPatternEnabled; no other reader in src
+D_0026C3DC	g_vibrationSetting	0 to 3: written by InitVibrationSetting and ToggleVibration, read by ApplyVibrationSetting and IsVibrationEnabled; no other reader in src
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (ElementPlace) PlaceScreenElement and InstallScreenElements read, one per screen element in the order of g_screenElements
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_clueBottleCaption	screen element 4, the counter caption InitCounterCaption points at the level's clueBottlesFound out of World::clueBottleCount
 D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_chestCountCaption	caption ChestHuntManager sets in state 2: target=&self->f3C4, limit=&self->spawnLimit, shown by ShowChestHuntCount when the menus are clear
-D_0026D348	g_minigameCountCaption	a plain caption (CounterCaption) whose target counter HandleChickenHuntManagerNotification points at the gauge manager's amount and HandleSwampSkiffNotification at the gauge collider's +0x680
+D_0026D348	g_minigameCountCaption	the count caption of the minigames: HandleChickenHuntManagerNotification points it at the chickens whacked and HandleSwampSkiffNotification at the torches lit, each with its goal
 D_0026D5C8	g_raceLapCaption	screen element 9: HandleVehicleActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
 D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandleVehicleActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
 D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target at +0x264, given its own label by the split); HandleVehicleActivation stores &Vehicle::nitros in it
@@ -1448,7 +1448,7 @@ D_002744A8	g_letterGlyphScale	1.3: the font scale InitLetterGlyphElement and its
 D_002744AC	g_savingIconElementScale	InitSavingIconElement passes it to SetScreenElementScale
 D_002744B0	g_savingIconGlyphs	GlyphCycleTable whose string ("ab") DrawSavingIconElement takes the length of as the glyph count and cycles through
 D_002744B8	g_laserLinks	the two object-link records LoadLaser hands to ResolveObjectLinks: a laser's beam objects for idle mode (+0xAE4, id 0x28A) and alarm mode (+0xAE8, id 0x28B), which DrawLaser picks by state
-D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserSteps, which spreads the lasers' beam traces again; only security_device.cpp uses it
+D_002744D0	g_laserStaggerDirty	set to 1 by SetLaserFrozen and EnterLaserState (a laser turning off), tested by UpdateLaser and cleared by StaggerLaserTraces, which spreads the lasers' beam traces again; only security_device.cpp uses it
 D_002744D8	g_searchlightLinks	the ObjectLink table StartSearchlight passes to ResolveObjectLinks: a searchlight's alarm model (+0x5D0, id 0x28C), drawn in alarm mode, and its zap beam object (+0x5D4, id 0x28D)
 D_002744F0	g_projectorClipMargin	50.0: BuildTextureProjectorPacket subtracts it from the projector's near depth for the clip z (clipZ)
 D_002744F8	g_materialCount	LoadGraphics sets it from ReadStreamU16 and sizes g_materials by it; FindMaterial bounds its index by it
@@ -1509,12 +1509,12 @@ D_00274A40	g_hackingCodeTotal	the s32 13 (Bentley Comes Through's 13 security co
 D_00274A44	g_hackingAvatarHitRadius	UpdateHackingAvatarRadius blends the radius from baseRadius to it by the hit animation phase; the hit velocity step uses (it - baseRadius)/anim length
 D_00274A50	g_hackingAvatarStepScaleCurve	the quadratic of the hit clip's progress UpdateHackingAvatar sets g_stepScale from (0.2: the game slowed while the clip plays), clamped to g_unitRange
 D_00274A60	g_hackingAvatarAimRamp	RampProfile UpdateHackingAvatar approaches the part's rotation with
-D_00274A70	g_hackingAvatarAlertFadeCurve	the quadratic of the state's age UpdateHackingAvatar fades the red pulse of the accepted mark by, clamped to g_unitRange
-D_00274A80	g_hackingAvatarAlertPulseCurve	the quadratic of the cosine pulse UpdateHackingAvatar turns into the red level of the accepted mark, clamped to g_unitRange
-D_00274A90	g_hackingAvatarStickSpeedScale	HackingAvatar stick handler: the [0] value multiplies the stick magnitude into the target velocity (ComputePolarOffset)
-D_00274A98	g_hackingAvatarMinSpeedLimit	the collider's speedLimit is it when not in state 1, else max(it, stick magnitude)
-D_00274A9C	g_hackingAvatarAccelLimit	ClampVectorLength limit for the acceleration, times speedLimit and dt
-D_00274AA0	g_hackingAvatarMinStickGain	the least stickGain ControlHackingAvatar sets while driving (0.1, else the stick magnitude), the driven object's scale
+D_00274A70	g_hackingAvatarHitFadeCurve	(1, 0, -0.75): UpdateHackingAvatar fades the red flash after a hit by it, over the 2 s of recovery
+D_00274A80	g_hackingAvatarHitPulseCurve	(0.7, 0.3, 0): UpdateHackingAvatar turns the cosine since hitTime into the strength of the red flash with it
+D_00274A90	g_hackingAvatarTopSpeed	{1200, 1}: ControlHackingAvatar multiplies the first by the left stick's magnitude for the velocity it asks for; the second is not read
+D_00274A98	g_hackingAvatarMinAccelScale	0.25: the least accelScale, which else is the left stick's magnitude (ControlHackingAvatar)
+D_00274A9C	g_hackingAvatarMaxAcceleration	3000: StepHackingAvatar limits the change of velocity to it times accelScale and dt
+D_00274AA0	g_hackingAvatarMinExhaustScale	0.1: the least exhaustScale while driving, which scales the rate range of the effect spawner of link 0x528 (UpdateHackingAvatar)
 D_00274AA8	g_hackingAvatarTurnRamp	RampProfile TurnColliderTowardRotation and ApproachAngleWithRamp use in StepHackingAvatar
 D_00274AB4	g_hackingAvatarPushSpeed	speed of the velocity (unit direction from one collider to the other) given to the pushed object
 D_00274AB8	g_hackingAvatarItemSpeedRange	range (0..300) of the random speed PlaceHackingAvatarItem gives an item
@@ -1602,7 +1602,7 @@ D_00274E08	g_caneReach	250.0: the cane's reach at a hook or a climbable: ChooseN
 D_00274E0C	g_grabTargetMaxDistance	1000.0: ChoosePlayerLeapTarget skips a hook (by squared distance) or a climbable (by distance to its nearest point) farther than this from the player
 D_00274E10	g_sneakTargetCostWeight	1.25: ChoosePlayerLeapTarget multiplies the cost of a leap to a sneak point or a sneak curve (the sneak targets) by it before the limit test
 D_00274E14	g_leapGapCostWeight	2.0: ScorePlayerGrabLeap's cost for a leap that must close a gap sideways is twice this times the gap over the leap's time
-D_00274E18	g_vaultUseDistance	250.0: how near Sly must be to the vault's use object for ChooseNearbyPlayerTarget to make the vault his target
+D_00274E18	g_vaultUseDistance	250: how near Sly must be to the vault's use point for ChooseNearbyPlayerTarget to make the vault his target
 D_00274E1C	g_railLandingRampTime	0.2: the ramp time of the end ramps PlaceOnRail limits a landing's walk along the rail with (ChoosePlayerLeapTarget's rail scoring)
 D_00274E20	g_leapTargetMaxCost	2500.0: ChoosePlayerLeapTarget drops a candidate (other than the one to keep) whose cost reaches it, before the bias and the repeat penalty are added
 D_00274E24	g_spireTargetBias	-250.0: AddRepeatTargetPenalty's bias for a spire in ChoosePlayerLeapTarget, the only negative one: a spire wins over other kinds of target of equal cost
@@ -1663,10 +1663,10 @@ D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerLiqui
 D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueClampingVelocity to raise a swimming player to the liquid volume's surface
 D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
 D_0027518C	g_explosiveHatPushSpeed	StepExplosiveHat scales the explosive hat's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
-D_00275190	g_explosiveHatRotationPull	vector (0, 45, 0, 0) StepExplosiveHat scales by the age curve for the pull argument of SteerColliderTowardRotation
-D_002751A0	g_explosiveHatRotationTurn	vector (0, 2.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardRotation
-D_002751B0	g_explosiveHatPositionTurn	vector (0, 7.5, 0, 0) StepExplosiveHat scales by the age curve for the turn argument of SteerColliderTowardPosition
-D_002751C0	g_explosiveHatAgeCurve	quadratic curve (0, 4, 0) StepExplosiveHat evaluates at the time since f690 and limits to g_unitRange; the result scales the three steering vectors
+D_00275190	g_explosiveHatUprightGain	(0, 45, 0, 0): StepExplosiveHat scales it by the gain curve for the pull of SteerColliderTowardRotation toward upright
+D_002751A0	g_explosiveHatSpinGain	(0, 2.5, 0, 0): StepExplosiveHat scales it by the gain curve for the gain of SteerColliderTowardRotation toward the spin
+D_002751B0	g_explosiveHatPushGain	(0, 7.5, 0, 0): StepExplosiveHat scales it by the gain curve for the gain of SteerColliderTowardPosition toward the push
+D_002751C0	g_explosiveHatGainCurve	(0, 4, 0): StepExplosiveHat evaluates it at the time since startTime, limited to g_unitRange, for the share of the three gains
 D_002751D0	g_pathLookAhead	850.0 added to the vehicle's progress f83C along its curve when ChooseVehicleSideOffset and AimVehicleAlongPath sample the curve's position and tangent
 D_002751D4	g_vehicleTallyGoal	60: HandleVehicleNotification counts a tally caption only while both are under it, the world's state 1 ends the race (0x432 or 0x431) once one reaches it, and counter captions 28 and 29 show it as the "of" count
 D_002751D8	g_nitroBoostTime	1.25 seconds: how long a nitro's boost lasts; StepVehicle and EmitVehicleWheelParticles divide the time since nitroTime by it
@@ -1764,29 +1764,29 @@ D_00275728	g_levelImageTailBytes	the stream's bytesToRead when ReadLevelImageDat
 D_00275730	g_chainLinkDefaultTipOffset	InitChainLink copies it into ChainLink::tipOffset: (100, 0, 0, 0), where the last link's segment ends in its frame
 D_00275740	g_hoverBlasterHeadingWeightCurve	InitHoverBlaster copies it into headingWeightCurve
 D_00275750	g_hoverBlasterLinks	the nine ObjectLink entries StartHoverBlaster resolves with ResolveObjectLinks (hover_blaster.cpp)
-D_002757C0	g_hoverBlasterSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs
-D_002757D0	g_hoverBlasterPositionSpringScale	multiplies the spring curve value in SetScaledPositionSpring
-D_002757D4	g_hoverBlasterRotationSpringScale	multiplies the spring curve value in SetScaledRotationSpring
-D_002757E0	g_hoverBlasterReachCurve	Quadratic coefficients evaluated at pad->f48 and clamped by g_hoverBlasterReachRange to give the reach (hover_blaster.cpp 573)
-D_002757F0	g_hoverBlasterReachRange	the ValueRange (0, 800) that clamps the reach curve's result (573)
+D_002757C0	g_hoverBlasterHitRecoveryCurve	(0, 2, 0): UpdateHoverBlaster evaluates it at the time since hitTime, limited to g_unitRange, and scales the springs of link 0x60 (the torso of the seated Sly) by it
+D_002757D0	g_hoverBlasterPositionSpringScale	6: UpdateHoverBlaster passes it times the recovery to SetScaledPositionSpring of the seated Sly's torso
+D_002757D4	g_hoverBlasterRotationSpringScale	3: UpdateHoverBlaster passes it times the recovery to SetScaledRotationSpring of the seated Sly's torso
+D_002757E0	g_hoverBlasterStickSpeedCurve	(0, 0, 800): ControlHoverBlaster evaluates it at the left stick's magnitude for the speed of headingVelocity
+D_002757F0	g_hoverBlasterStickSpeedRange	(0, 800): the limits of g_hoverBlasterStickSpeedCurve's result
 D_00275800	g_hoverBlasterLeanCurve	Quadratic coefficients of pad->f48 whose limited result is the lean (577, 595)
-D_00275810	g_hoverBlasterLeanTiltFactor	its first float multiplies the lean to give the angle BuildAxisAngleMatrix tilts by (578)
-D_00275820	g_hoverBlasterPartLeanCurve	the quadratic of the stick's deflection, clamped to the unit range, that ControlHoverBlaster evaluates for the parts' lean and never uses (it leans them by g_hoverBlasterLeanCurve's amount)
-D_00275830	g_hoverBlasterBodyLeanFactor	times the lean gives the angle of the axis-angle matrix that tilts the tint bodies
-D_00275840	g_hoverBlasterSpeedInfluenceCurve	quadratic of the collider's speed, clamped to the unit range
-D_00275850	g_hoverBlasterStickInfluenceCurve	quadratic of the stick magnitude, clamped
-D_00275860	g_hoverBlasterSpeedInfluenceGain	times that curve / speed gives the weight of the velocity in the body velocity
-D_00275864	g_hoverBlasterStickInfluenceGain	times that curve gives the weight of the stick direction in the body velocity
-D_00275870	g_hoverBlasterTintTimeCurve	quadratic in time that is the first factor of the tint color blend
-D_00275880	g_hoverBlasterPulseCurve	quadratic in the cosine pulse that is the second factor of the tint color blend
-D_00275890	g_hoverBlasterImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's velocity scaled by it
+D_00275810	g_hoverBlasterLeanAngle	0.15 radians: ControlHoverBlaster tilts the heading matrix by it times the lean of g_hoverBlasterLeanCurve
+D_00275820	g_hoverBlasterRiderLeanCurve	(0, 1, 0): ControlHoverBlaster evaluates it at the left stick's magnitude and drops the result; the torso and head lean by g_hoverBlasterLeanCurve's
+D_00275830	g_hoverBlasterRiderLeanAngle	-0.2 radians: ControlHoverBlaster tilts the attachments of the torso (link 0x60) and head (link 0x50) of the seated Sly by it times the lean
+D_00275840	g_hoverBlasterSpeedSwayCurve	(0, 0.00125, 0): evaluated at the collider's speed, limited to g_unitRange, for the share of g_hoverBlasterSpeedSway
+D_00275850	g_hoverBlasterStickSwayCurve	(0, 2, -1): evaluated at the left stick's magnitude, limited to g_unitRange, for the share of g_hoverBlasterStickSway
+D_00275860	g_hoverBlasterSpeedSway	15: how far the spring target of the seated Sly's torso moves along the blaster's velocity (ControlHoverBlaster)
+D_00275864	g_hoverBlasterStickSway	10: how far that target moves the way the left stick points (ControlHoverBlaster)
+D_00275870	g_hoverBlasterHitFadeCurve	(1, 0, -0.75): ApplyHoverBlasterTint fades the red flash after a hit by it, over the 2 s of recovery
+D_00275880	g_hoverBlasterHitPulseCurve	(0.7, 0.3, 0): ApplyHoverBlasterTint turns the cosine since hitTime into the strength of the red flash with it
+D_00275890	g_hoverBlasterRiderImpulseScale	0.5: ApplyHoverBlasterPendingImpulse takes the blaster's pending impulse times it off the velocity of the seated Sly's torso (link 0x60)
 D_00275894	g_hoverBlasterLaunchSpeed	horizontal speed given to the other object along its normalized horizontal velocity
 D_00275898	g_hoverBlasterLaunchLift	z component of that launch velocity
 D_0027589C	g_hoverBlasterPushSpeedWithCharm	speed along the heading given to the collider when HasLuckyCharm is true (ApplyHitToHoverBlaster)
 D_002758A0	g_hoverBlasterPushSpeed	the same speed when HasLuckyCharm is false
-D_002758A4	g_hoverBlasterBodyPushSpeed	speed along the heading given to the tint body
-D_002758A8	g_hoverBlasterBodyPushLift	z of the tint body's pushed velocity (-100)
-D_002758AC	g_hoverBlasterBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method
+D_002758A4	g_hoverBlasterRiderPushSpeed	400: the speed ApplyHitToHoverBlaster gives the seated Sly's torso along the blaster's motion on a knockback
+D_002758A8	g_hoverBlasterRiderPushLift	-100: the vertical part of that velocity
+D_002758AC	g_hoverBlasterRiderSpinSpeed	5: the spin ApplyHitToHoverBlaster gives the torso about the horizontal axis across that motion
 D_002758B0	g_hoverBlasterGripScale	ComputeHoverBlasterContactMaterial multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
 D_002758C0	g_hoverBlasterGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_hoverBlasterGripScale (ComputeHoverBlasterContactMaterial)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
@@ -2006,7 +2006,7 @@ D_0027B520	g_defaultProjector	the projector GetProjector initializes and returns
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
 D_0027C000	g_cycleCounterWraps	how many times the CPU's 32-bit count register has wrapped: ReadCycleCounter adds one when a reading is below g_lastCycleCount and returns it as the upper word of the 64-bit count
 D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's fC2C index
-D_0027C00C	g_chickenHuntManager	pointer to the gauge manager, set by InitChickenHuntManager and read by the numbered and contact agents (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
+D_0027C00C	g_chickenHuntManager	the level's ChickenHuntManager, set by InitChickenHuntManager and read by the chickens and bomb roosters (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyModelPart reads entries of it as MeshQueueEntry

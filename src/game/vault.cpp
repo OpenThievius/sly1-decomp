@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vault: its three combination dials, worked from the pad, the reaction lines its
-// trigger plays by the share of clue bottles found, and its opening, which gives the reward (a
-// Thievius Raccoonus page, an episode's blueprints or the Police File), with the reward table and
-// the link table below.
+// The vaults: the three dials of the combination lock, Bentley's lines while there are clue bottles left
+// to find, and the reward a vault gives: the Police File, an episode's blueprints or a page of the
+// Thievius Raccoonus.
 #include "common.h"
 #include "switched_collider.h"
 #include "world.h"
+#include "switch.h"
 #include "step_sequence.h"
 #include "object_link.h"
 #include "screen_element.h"
@@ -34,10 +34,10 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-// VAULT_REWARD_ALL widened to a long, as StartVault tests the reward against it.
-#define VAULT_REWARD_ALL_MASK ((long)(u32)VAULT_REWARD_ALL)
+// VAULT_REWARD_ALL as the mask a reward is tested against.
+#define VAULT_REWARD_MASK ((long)(u32)VAULT_REWARD_ALL)
 
-// What the pad asks of the vault's dials.
+// What the pad asks of the dials.
 enum VaultDialMove {
     VAULT_MOVE_NONE = -1,
     VAULT_MOVE_NEXT_DIAL = 0,
@@ -46,53 +46,99 @@ enum VaultDialMove {
     VAULT_MOVE_DOWN = 3,
 };
 
-// The vault rewards in the order of Vault::rewardSequences (g_vaultLinks gives each row's sequence
-// link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is
-// VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no vault gives (it is outside VAULT_REWARD_ALL), with
-// a link of its own (0x3AD).
-s32 g_vaultRewardTable[] = {
-    VAULT_REWARD_DIVE, VAULT_REWARD_ROLL, VAULT_REWARD_SLOW_MOTION, VAULT_REWARD_DIVE_COLLECTION,
-    VAULT_REWARD_INVISIBILITY, VAULT_REWARD_COIN_MAGNET, VAULT_REWARD_MINE, VAULT_REWARD_FAST,
-    VAULT_REWARD_WATER_SAFETY, VAULT_REWARD_DECOY, VAULT_REWARD_CLUE_BOTTLE_MAGNET, VAULT_REWARD_ELECTRIC_ROLL,
-    VAULT_REWARD_COMPUTER_HACKING, VAULT_REWARD_INVISIBLE_MOVE, VAULT_REWARD_PERPETUAL_SLOW, VAULT_REWARD_DEFY_GRAVITY,
-    VAULT_REWARD_STUN, 0, 0, 0, 0, 0, 0,
-    VAULT_REWARD_BLUEPRINTS_4, VAULT_REWARD_BLUEPRINTS_1, VAULT_REWARD_BLUEPRINTS_2, VAULT_REWARD_BLUEPRINTS_3,
+// The rewards in the order of Vault::rewardSequences. Invisibility comes from a boss and has no
+// sequence; the clue bottle magnet has one, though no vault gives it.
+s32 g_vaultRewardTable[VAULT_REWARD_COUNT] = {
+    VAULT_REWARD_DIVE,
+    VAULT_REWARD_ROLL,
+    VAULT_REWARD_SLOW_MOTION,
+    VAULT_REWARD_DIVE_COLLECTION,
+    VAULT_REWARD_INVISIBILITY,
+    VAULT_REWARD_COIN_MAGNET,
+    VAULT_REWARD_MINE,
+    VAULT_REWARD_FAST,
+    VAULT_REWARD_WATER_SAFETY,
+    VAULT_REWARD_DECOY,
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET,
+    VAULT_REWARD_ELECTRIC_ROLL,
+    VAULT_REWARD_COMPUTER_HACKING,
+    VAULT_REWARD_INVISIBLE_MOVE,
+    VAULT_REWARD_PERPETUAL_SLOW,
+    VAULT_REWARD_DEFY_GRAVITY,
+    VAULT_REWARD_STUN,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    VAULT_REWARD_BLUEPRINTS_4,
+    VAULT_REWARD_BLUEPRINTS_1,
+    VAULT_REWARD_BLUEPRINTS_2,
+    VAULT_REWARD_BLUEPRINTS_3,
     VAULT_REWARD_POLICE_FILE,
 };
-// The links StartVault resolves for a Vault, and two zero words after them that nothing reads.
-struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
-VaultLinkTable g_vaultLinks = { {
-    { 0, 0x376, offsetof(Vault, stateGraph) }, { 0, 0x37C, offsetof(Vault, useObject) }, { 4, 0x377, offsetof(Vault, dials[0]) }, { 4, 0x378, offsetof(Vault, dials[1]) }, { 4, 0x379, offsetof(Vault, dials[2]) }, { 6, 0x3A2, offsetof(Vault, rewardSequences[0]) }, { 6, 0x3A4, offsetof(Vault, rewardSequences[1]) }, { 6, 0x3A5, offsetof(Vault, rewardSequences[2]) }, { 6, 0x3A6, offsetof(Vault, rewardSequences[3]) }, { 6, 0x3A7, offsetof(Vault, rewardSequences[5]) }, { 6, 0x3A8, offsetof(Vault, rewardSequences[6]) }, { 6, 0x3A9, offsetof(Vault, rewardSequences[7]) }, { 6, 0x3AB, offsetof(Vault, rewardSequences[8]) }, { 6, 0x3AC, offsetof(Vault, rewardSequences[9]) }, { 6, 0x3AD, offsetof(Vault, rewardSequences[10]) }, { 6, 0x3AE, offsetof(Vault, rewardSequences[11]) }, { 6, 0x3AF, offsetof(Vault, rewardSequences[12]) }, { 6, 0x3B0, offsetof(Vault, rewardSequences[13]) }, { 6, 0x3B1, offsetof(Vault, rewardSequences[14]) }, { 6, 0x3B2, offsetof(Vault, rewardSequences[15]) }, { 6, 0x3B3, offsetof(Vault, rewardSequences[16]) }, { 6, 0x3B4, offsetof(Vault, rewardSequences[23]) }, { 6, 0x3B5, offsetof(Vault, rewardSequences[24]) }, { 6, 0x3B6, offsetof(Vault, rewardSequences[25]) }, { 6, 0x3B7, offsetof(Vault, rewardSequences[26]) }, { 6, 0x3D8, offsetof(Vault, rewardSequences[27]) } }, { 0, 0 } };
+// The links and two words after them that nothing uses.
+struct VaultLinkTable {
+    ObjectLink links[26];
+    s32 unused[2];
+};
+VaultLinkTable g_vaultLinks = {
+    {
+        { 0, 0x376, offsetof(Vault, stateGraph) },
+        { 0, 0x37C, offsetof(Vault, usePoint) },
+        { OBJECT_LINK_NO_START, 0x377, offsetof(Vault, dials[0].wheel) },
+        { OBJECT_LINK_NO_START, 0x378, offsetof(Vault, dials[1].wheel) },
+        { OBJECT_LINK_NO_START, 0x379, offsetof(Vault, dials[2].wheel) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A2, offsetof(Vault, rewardSequences[0]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A4, offsetof(Vault, rewardSequences[1]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A5, offsetof(Vault, rewardSequences[2]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A6, offsetof(Vault, rewardSequences[3]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A7, offsetof(Vault, rewardSequences[5]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A8, offsetof(Vault, rewardSequences[6]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3A9, offsetof(Vault, rewardSequences[7]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3AB, offsetof(Vault, rewardSequences[8]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3AC, offsetof(Vault, rewardSequences[9]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3AD, offsetof(Vault, rewardSequences[10]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3AE, offsetof(Vault, rewardSequences[11]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3AF, offsetof(Vault, rewardSequences[12]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B0, offsetof(Vault, rewardSequences[13]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B1, offsetof(Vault, rewardSequences[14]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B2, offsetof(Vault, rewardSequences[15]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B3, offsetof(Vault, rewardSequences[16]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B4, offsetof(Vault, rewardSequences[23]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B5, offsetof(Vault, rewardSequences[24]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B6, offsetof(Vault, rewardSequences[25]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3B7, offsetof(Vault, rewardSequences[26]) },
+        { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x3D8, offsetof(Vault, rewardSequences[27]) },
+    },
+    { 0, 0 },
+};
 
-// Initializes a vault: the switched collider, with its trigger and extra ids unset (-1).
 void InitVault(Vault* self)
 {
     InitControllable(self);
-    self->triggerId = OBJECT_ID_NONE;
-    self->extraId = OBJECT_ID_NONE;
+    self->approachZoneId = OBJECT_ID_NONE;
+    self->combinationLineId = OBJECT_ID_NONE;
 }
 
-// Starts one of the vault's dials: finds its digit wheel (VAULT_DIAL_OBJECT_ID) under the vault,
-// starts it, and starts its walker on the given key (VAULT_KEY_DIGIT0, the digit 0).
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
-    StartAndDetachObject(self->object);
-    self->walker = CreateStateWalker((StateGraph*)self->object, (BaseObject*)self->owner, startKey, 0);
+    BaseObject* stateGraph = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_GRAPH_ID, self->wheel);
+    self->stateGraph = (StateGraph*)stateGraph;
+    StartAndDetachObject(stateGraph);
+    self->walker = CreateStateWalker(self->stateGraph, self->wheel, startKey, 0);
 }
 
-// Starts a vault: resolves its links, starts its three dials on the digit 0 and its walker at
-// rest. An opened vault (LEVEL_FLAG_VAULT) goes straight to open and stays. Otherwise it becomes
-// the world's vault, finds its reaction groups' lines (a random start in each) and its extra and
-// trigger objects (listening to the trigger), and picks its reward: the police file in Paris
-// (level 0x003); the episode's blueprints when two of its vaults are open already; else the
-// first page Sly lacks, from Dive on. Last it finds the reward's row of g_vaultRewardTable.
+// Sets up the dials and the lines and picks the reward: in Paris the Police File; in an episode with two
+// vaults open its blueprints; else the first page Sly lacks. A vault opened before stands open.
 void StartVault(Vault* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.e), g_vaultLinks.e);
-    for (u32 i = 0; i < VAULT_DIAL_COUNT; i++)
+    ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.links), g_vaultLinks.links);
+    for (u32 i = 0; i < VAULT_DIAL_COUNT; i++) {
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
+    }
     StateWalker* walker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, 1);
     self->rewardIndex = -1;
     self->stateWalker = walker;
@@ -102,70 +148,60 @@ void StartVault(Vault* self)
         return;
     }
     self->world->vault = self;
-    for (s32 g = 0; g < VAULT_REACTION_COUNT; g++) {
-        VaultReactionGroup* group = &self->reactionGroups[g];
-        for (s32 k = 0; k < group->count; k++) {
-            StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->keys[k], self);
+    for (s32 i = 0; i < VAULT_REACTION_COUNT; i++) {
+        VaultReactionGroup* group = &self->reactionGroups[i];
+        for (s32 j = 0; j < group->lineIdCount; j++) {
+            StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->lineIds[j], self);
             if (line) {
-                group->list[group->n++] = line;
+                group->lines[group->lineCount++] = line;
             }
         }
-        if (group->n > 0)
-            group->pick = RandomIntInRange(0, group->n - 1);
+        if (group->lineCount > 0) {
+            group->nextLine = RandomIntInRange(0, group->lineCount - 1);
+        }
     }
-    self->extraObject = (StepSequence*)FindNearestObjectById(self->world, self->extraId, self);
-    self->triggerObject = FindNearestObjectById(self->world, self->triggerId, self);
-    BaseObject* trigger = self->triggerObject;
-    if (trigger)
-        trigger->desc->addListener(trigger, self);
+    self->combinationLine = (StepSequence*)FindNearestObjectById(self->world, self->combinationLineId, self);
+    self->approachZone = FindNearestObjectById(self->world, self->approachZoneId, self);
+    BaseObject* zone = self->approachZone;
+    if (zone) {
+        zone->desc->addListener(zone, self);
+    }
     if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_PARIS_FRANCE) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
         GetEpisodeBlueprintsReward((u32*)&self->reward);
-        if (self->reward & VAULT_REWARD_ALL_MASK) {
-            // The blueprints only from the episode's third vault.
+        if (self->reward & VAULT_REWARD_MASK) {
             s32 openVaults = 0;
-            LevelProgress* level = g_currentEpisode->levels;
-            LevelProgress* end = level + ARRAY_COUNT(g_currentEpisode->levels);
-            do {
-                if (level->flags & LEVEL_FLAG_VAULT)
+            for (u32 i = 0; i < ARRAY_COUNT(g_currentEpisode->levels); i++) {
+                if (g_currentEpisode->levels[i].flags & LEVEL_FLAG_VAULT) {
                     openVaults++;
-                level++;
-            } while (level < end);
-            if (openVaults != 2)
+                }
+            }
+            if (openVaults != 2) {
                 self->reward = 0;
+            }
         }
-        if ((self->reward & VAULT_REWARD_ALL_MASK) == 0) {
-            // The first page Sly lacks, Dive upward.
-            self->reward = VAULT_REWARD_DIVE;
-            if (g_saveData->vaultRewards & VAULT_REWARD_DIVE) {
-                do {
-                    self->reward <<= 1;
-                } while ((self->reward & VAULT_REWARD_ALL_MASK) && (g_saveData->vaultRewards & self->reward));
+        if ((self->reward & VAULT_REWARD_MASK) == 0) {
+            for (self->reward = VAULT_REWARD_DIVE; (self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward); self->reward <<= 1) {
             }
             self->reward &= VAULT_REWARD_ALL;
         }
     }
-    if ((self->reward & VAULT_REWARD_ALL_MASK) == 0)
+    if ((self->reward & VAULT_REWARD_MASK) == 0) {
         return;
-    // The reward's row in g_vaultRewardTable (its label and sequence), -1 when none.
-    self->rewardIndex = 0;
-    if (g_vaultRewardTable[0] != self->reward) {
-        do {
-            self->rewardIndex++;
-            if (self->rewardIndex >= (s32)(ARRAY_COUNT(g_vaultRewardTable))) {
-                self->rewardIndex = -1;
-                return;
-            }
-        } while (g_vaultRewardTable[self->rewardIndex] != self->reward);
     }
-    if (self->rewardIndex >= (s32)(ARRAY_COUNT(g_vaultRewardTable)))
+    for (self->rewardIndex = 0; self->rewardIndex < VAULT_REWARD_COUNT; self->rewardIndex++) {
+        if (g_vaultRewardTable[self->rewardIndex] == self->reward) {
+            break;
+        }
+    }
+    if (self->rewardIndex >= VAULT_REWARD_COUNT) {
         self->rewardIndex = -1;
+    }
 }
 
-// Appends a line (a step sequence) to the vault's queue when there is one; ControlVaultDials
-// plays the queue one line at a time.
-static inline void QueueVaultLine(Vault* self, void* line)
+// Queues a line for ControlVaultDials, which plays them one after the other.
+static inline void QueueVaultLine(Vault* self, BaseObject* line)
 {
     if (line) {
         s32 count = self->queueCount;
@@ -174,11 +210,8 @@ static inline void QueueVaultLine(Vault* self, void* line)
     }
 }
 
-// Turning to the vault (active set) or away from it. On: the walker goes to the first dial
-// (unless already open), and the first two vaults ever queue their instructions (remembered in
-// GameProgress::optionFlags) before the extra object's line. Off: the walker rests, the queue is
-// cleared, and once every vault is opened the screen fades out to "The Thievius Raccoonus" movie
-// and the credits (FadeOutToGoalMovie).
+// Sly turns to the vault or away from it. The first two times, Bentley explains the lock; once every vault
+// is open, turning away plays the movie of the whole Thievius Raccoonus.
 void HandleVaultActivation(Vault* self, s32 active)
 {
     s32 key;
@@ -199,7 +232,7 @@ void HandleVaultActivation(Vault* self, s32 active)
         } else if ((flags & GAME_OPTION_VAULT_SECOND_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
-        QueueVaultLine(self, self->extraObject);
+        QueueVaultLine(self, self->combinationLine);
         if (g_player) {
             self->collector = g_player->collector;
             self->charmLossObject = g_player->charmLossObject;
@@ -215,11 +248,9 @@ void HandleVaultActivation(Vault* self, s32 active)
     }
 }
 
-// Each frame Sly works the vault: the combination lock. Left and right (or Square and Circle)
-// pick a dial, up and down (or Triangle and Cross) turn it; when the three dials rest on the
-// combination's digits, hundreds first, the vault opens (OpenVault). Once opening is done and its
-// lines have played it settles open and selects the move just earned in the power-up menu, and
-// once open Sly is the active collider again. The queued lines play one at a time.
+// Works the lock: left and right pick a dial, up and down turn it. With the three dials at rest on the
+// combination's digits, hundreds first, the vault opens; once its lines are over, the move it gave is
+// selected and Sly walks again.
 void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 {
     s32 current;
@@ -263,45 +294,50 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             }
         }
     } else if (target != VAULT_KEY_OPEN) {
-        if (target == VAULT_KEY_OPENING)
+        if (target == VAULT_KEY_OPENING) {
             return;
+        }
         s32 move = VAULT_MOVE_NONE;
         s32 stepX = GetPadHorizontalStep(pad);
         s32 stepY = GetPadVerticalStep(pad);
-        if (stepX < 0)
+        if (stepX < 0) {
             move = VAULT_MOVE_PREVIOUS_DIAL;
-        else if (stepX > 0)
+        } else if (stepX > 0) {
             move = VAULT_MOVE_NEXT_DIAL;
-        else if (stepY < 0)
+        } else if (stepY < 0) {
             move = VAULT_MOVE_UP;
-        else if (stepY > 0)
+        } else if (stepY > 0) {
             move = VAULT_MOVE_DOWN;
-        else if (pad->pressed & PAD_BUTTON_CIRCLE)
+        } else if (pad->pressed & PAD_BUTTON_CIRCLE) {
             move = VAULT_MOVE_NEXT_DIAL;
-        else if (pad->pressed & PAD_BUTTON_SQUARE)
+        } else if (pad->pressed & PAD_BUTTON_SQUARE) {
             move = VAULT_MOVE_PREVIOUS_DIAL;
-        else if (pad->pressed & PAD_BUTTON_TRIANGLE)
+        } else if (pad->pressed & PAD_BUTTON_TRIANGLE) {
             move = VAULT_MOVE_UP;
-        else if (pad->pressed & PAD_BUTTON_CROSS)
+        } else if (pad->pressed & PAD_BUTTON_CROSS) {
             move = VAULT_MOVE_DOWN;
+        }
         ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE);
-        // Each dial's three keys: selected, turning up, turning down.
         switch (move) {
         case VAULT_MOVE_NEXT_DIAL:
-            if (key < VAULT_KEY_DIAL0)
+            if (key < VAULT_KEY_DIAL0) {
                 break;
-            if (key < VAULT_KEY_DIAL1)
+            }
+            if (key < VAULT_KEY_DIAL1) {
                 SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
-            else if (key < VAULT_KEY_DIAL2)
+            } else if (key < VAULT_KEY_DIAL2) {
                 SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2);
+            }
             break;
         case VAULT_MOVE_PREVIOUS_DIAL:
-            if (key < VAULT_KEY_DIAL1)
+            if (key < VAULT_KEY_DIAL1) {
                 break;
-            if (key < VAULT_KEY_DIAL2)
+            }
+            if (key < VAULT_KEY_DIAL2) {
                 SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
-            else if (key < VAULT_KEY_OPENING)
+            } else if (key < VAULT_KEY_OPENING) {
                 SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
+            }
             break;
         case VAULT_MOVE_UP:
             switch (key) {
@@ -342,7 +378,6 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             }
             break;
         }
-        // Each dial at rest on its digit of the combination, the first dial the hundreds.
         s32 i = 0;
         s32 code = self->combination;
         for (; i < VAULT_DIAL_COUNT; i++, code *= 10) {
@@ -350,11 +385,13 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             s32 dialTarget;
             s32 dialKey;
             GetStateWalkerTargetKey(dial->walker, &dialTarget);
-            if (dialTarget != STATE_WALKER_KEY_NONE)
+            if (dialTarget != STATE_WALKER_KEY_NONE) {
                 break;
+            }
             GetStateWalkerCurrentKey(dial->walker, &dialKey);
-            if (dialKey - VAULT_KEY_DIGIT0 != code / 100 % 10)
+            if (dialKey - VAULT_KEY_DIGIT0 != code / 100 % 10) {
                 break;
+            }
         }
         if (i >= VAULT_DIAL_COUNT && (g_currentLevel->flags & LEVEL_FLAG_VAULT) == 0) {
             OpenVault(self);
@@ -371,15 +408,13 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 // Any episode's blueprints (VAULT_REWARD_BLUEPRINTS_1..4).
 #define VAULT_REWARD_BLUEPRINTS_ANY 0xF0000000
 
-// Notification handler of the vault: after the base handler, the trigger object's step either puts
-// Sly at the vault (when seatsPlayer is set) or plays the next line of a reaction group chosen by
-// the share of the level's clue bottles found: under half, under 80 percent, more, all but one
-// (only before any blueprints), all, or all with the last vault still locked (IsLastVaultLocked).
-void HandleVaultNotification(Vault* self, s32 kind, s32* message)
+// Sly comes near the vault. In Paris he turns to it at once; elsewhere Bentley tells him how many clue
+// bottles are left to find, and that only until Sly has an episode's blueprints.
+void HandleVaultNotification(Vault* self, s32 kind, Trigger* zone)
 {
-    HandleControllableNotification(self, kind, message);
-    if (kind == OBJECT_NOTIFY_TRIGGER_ON && message[1] == (s32)self->triggerObject) {
-        if (self->seatsPlayer != 0 && g_player) {
+    HandleControllableNotification(self, kind, zone);
+    if (kind == OBJECT_NOTIFY_TRIGGER_ON && zone->owner == self->approachZone) {
+        if (self->startsOnApproach != 0 && g_player) {
             g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -391,7 +426,6 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
             if (found == total) {
                 reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
             } else if ((g_saveData->vaultRewards & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
-                // The progress lines play only until Sly has any episode's blueprints.
                 if (found == total - 1) {
                     reaction = VAULT_REACTION_ONE_LEFT;
                 } else {
@@ -405,51 +439,43 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
                     }
                 }
             }
-            // Replay the group's next line: clear its played mark first.
+            // Clear the line's played mark, so that it can play again.
             if (reaction != VAULT_REACTION_NONE) {
                 VaultReactionGroup* group = &self->reactionGroups[reaction];
-                *group->list[group->pick]->playedSlot = 0;
-                TriggerStepSequence(group->list[group->pick]);
-                group->pick = (group->pick + 1) % group->n;
+                *group->lines[group->nextLine]->playedSlot = 0;
+                TriggerStepSequence(group->lines[group->nextLine]);
+                group->nextLine = (group->nextLine + 1) % group->lineCount;
             }
         }
     }
 }
 
-// Adds a key to one of the vault's six reaction groups (at most 4 each).
-void AddVaultReactionKey(Vault* self, u32 reaction, s32 key)
+void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId)
 {
     VaultReactionGroup* group = &self->reactionGroups[reaction];
-    u32 count = group->count;
-    if (count < VAULT_REACTION_KEY_CAPACITY) {
-        group->keys[count] = key;
-        group->count = count + 1;
+    u32 count = group->lineIdCount;
+    if (count < VAULT_REACTION_LINE_CAPACITY) {
+        group->lineIds[count] = lineId;
+        group->lineIdCount = count + 1;
     }
 }
 
-// Opens the vault (when the combination is right): the walker goes to its opening key and the
-// trigger is released. With a reward it counts the vault in the episode, adds the reward to
-// GameProgress::vaultRewards, records the level's vault opened (LEVEL_FLAG_VAULT), marks the first
-// or second vault opened, unlocks the every-vault goal reward when due, starts the opened sequence
-// (the Police File's, or else the page's along with a save) and queues the reward's own sequence.
+// Opens the vault: gives its reward, saves the game (not for the Police File) and queues the lines that
+// present the reward.
 void OpenVault(Vault* self)
 {
-    // The vault is open; the trigger is no longer heard and the queue is dropped.
     SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPENING);
-    if (!self->triggerObject) {
-        self->queueCount = 0;
-    } else {
-        BaseObject* trigger = self->triggerObject;
-        trigger->desc->removeListener(trigger, self);
-        self->triggerObject = NULL;
-        self->queueCount = 0;
+    if (self->approachZone) {
+        BaseObject* zone = self->approachZone;
+        zone->desc->removeListener(zone, self);
+        self->approachZone = NULL;
     }
+    self->queueCount = 0;
 
     if (g_binocucomScreen.open != 0) {
         PopStackElement(&g_elementStack);
     }
-    // Record the reward, count the vault, and queue the lines for it.
-    if ((self->reward & VAULT_REWARD_ALL_MASK) != 0) {
+    if ((self->reward & VAULT_REWARD_MASK) != 0) {
         GameProgress* progress = g_saveData;
         g_currentEpisode->vaultsOpened++;
         progress->vaultRewards |= self->reward;

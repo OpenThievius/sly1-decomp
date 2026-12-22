@@ -10,8 +10,10 @@ struct BodyContact;
 struct BufferedStream;
 struct Collider;
 struct Explosive;
+struct FaceTreeNode;
 struct ObjectEvent;
 struct ObjectNotice;
+struct SoundRecord;
 struct Vec4;
 
 void InitExplosive(Explosive* self);
@@ -21,26 +23,26 @@ void StartExplosive(Explosive* self);
 void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg);
 void UpdateExplosive(Explosive* self, f32 dt);
 void RecordExplosiveAimSpotHits(Explosive* self);
-void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result);
-void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which);
+void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end);
 s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev);
-void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction);
-void StartExplosiveCountdown(Explosive* self, f32 delta);
+void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction);
+void StartExplosiveCountdown(Explosive* self, f32 delay);
 void ApplyExplosiveKnockback(Explosive* self, Collider* other);
 void DetonateExplosive(Explosive* self);
-s32 GetExplosiveBlastSound(Explosive* self);
+SoundRecord* GetExplosiveBlastSound(Explosive* self);
 
-#include <explosive.h>
+#include <shapes.h>
 #include <value_range.h>
 
 extern ValueRange g_explosiveMassRange;
-extern ExplosiveCurve g_explosiveScatterSpeedCurve;
-extern ExplosiveCurve g_explosiveScatterSpinCurve;
-extern ValueRange g_explosiveScatterSpeedRange;
-extern ValueRange g_explosiveScatterSpinRange;
+extern PaddedQuadratic g_explosiveDebrisSpeedCurve;
+extern PaddedQuadratic g_explosiveDebrisSpinCurve;
+extern ValueRange g_explosiveDebrisSpeedRange;
+extern ValueRange g_explosiveDebrisSpinRange;
 extern f32 g_explosiveKnockbackSpeed;
 extern f32 g_explosiveKnockbackLift;
-extern ExplosiveCurve g_explosiveApproachCurve;
-extern ExplosiveCurve g_explosiveDistanceCurve;
+extern PaddedQuadratic g_explosiveApproachCurve;
+extern PaddedQuadratic g_explosiveDistanceCurve;
 
 #endif

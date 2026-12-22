@@ -761,7 +761,7 @@ s32 LoadGameFromMemoryCardSlot(MemoryCard* self)
         return MEMORY_CARD_NO_SLOT;
     }
     *g_saveData = self->saveSlot->data;
-    ApplyPadPatternSetting(g_saveData);
+    ApplyVibrationSetting(g_saveData);
     return MEMORY_CARD_OK;
 }
 
@@ -773,7 +773,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     if (!self->saveSlot) {
         return MEMORY_CARD_NO_SLOT;
     }
-    ApplyPadPatternSetting(g_saveData);
+    ApplyVibrationSetting(g_saveData);
     self->saveSlot->data = *g_saveData;
     s32 slotNumber = self->saveSlot - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);

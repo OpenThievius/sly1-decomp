@@ -159,7 +159,7 @@ enum ScriptEnumKind {
     ENUM_AIM_BLEND_GRID_UNUSED = 0x30,      // AimBlendGrid::unusedWordProperty
     ENUM_DART_STATE = 0x31,                 // DartState
     ENUM_DEBRIS_STATE = 0x32,               // DebrisState
-    ENUM_CHEST_HUNT_VARIANT = 0x33,         // ChestHuntManager::entryVariant
+    ENUM_CHEST_HUNT_VARIANT = 0x33,         // ChestHuntManager::variant
     ENUM_SPAWNER_MODE = 0x34,               // SpawnerMode
     ENUM_PARTICLE_MOTION_MODE = 0x35,       // SpawnParticleParams::motionMode
     ENUM_PARTICLE_SPRITE_KIND = 0x36,       // SpawnParticleParams::spriteKind
@@ -1933,14 +1933,15 @@ ScriptValue AdvanceScriptMuggshotBossPhase(MuggshotBoss* obj, s32 count, ScriptV
     return result;
 }
 
-ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args)
+// Script function: adds a line to one of the vault's reactions (VaultReaction).
+ScriptValue AddScriptVaultReactionLine(Vault* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_ID };
     s32 reaction;
-    s32 key;
-    result = StoreScriptArgumentsVa(2, args, kinds, &reaction, &key);
-    AddVaultReactionKey(obj, reaction, key);
+    s32 lineId;
+    result = StoreScriptArgumentsVa(2, args, kinds, &reaction, &lineId);
+    AddVaultReactionLine(obj, reaction, lineId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2384,13 +2385,13 @@ ScriptValue SetScriptPandaKingBossHitAnimations(PandaKingBoss* obj, s32 count, S
     return result;
 }
 
-ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args)
+ScriptValue KnockBackScriptHackingAvatar(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     BaseObject* hitter;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &hitter);
-    SendHackingAvatarRequest(obj, hitter);
+    KnockBackHackingAvatar(obj, hitter);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3499,51 +3500,51 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntChestTemplateId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntCrabTemplateId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntSubmarineId));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntTargetId));
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendChestHuntTubeId));
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, chestLimit.value[0]);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(TuningBlends, chestLimit.value[1]), LOAD_FIELD(TuningBlends, chestLimit.value[1]),
-        IN_TARGET(GetChestHuntManagerPose));
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, chestLimit.q);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, crabLimit.value[0]);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(TuningBlends, crabLimit.value[1]), LOAD_FIELD(TuningBlends, crabLimit.value[1]),
-        IN_TARGET(GetChestHuntManagerPose));
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, crabLimit.q);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntManagerPose, TuningBlends, chestDelay.value[0]);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntManagerPose, TuningBlends, chestDelay.value[2]);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, chestDelay.q);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntManagerPose, TuningBlends, crabDelay.value[0]);
-    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntManagerPose, TuningBlends, crabDelay.value[2]);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, crabDelay.q);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, crabSpeed.value[0]);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, crabSpeed.value[1]);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, crabSpeed.q);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, crabTurn.value[0]);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntManagerPose, TuningBlends, crabTurn.value[1]);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntManagerPose, TuningBlends, crabTurn.q);
-    FIELD_PROPERTY(ARG_VECTOR, ChestHuntManager, spawnCenter);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntKeyHolderId));
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddChestHuntTubeId));
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, chestLimit.from);
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(ChestHuntTuning, chestLimit.to), LOAD_FIELD(ChestHuntTuning, chestLimit.to),
+        IN_TARGET(GetChestHuntTuning));
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, chestLimit.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabLimit.from);
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(ChestHuntTuning, crabLimit.to), LOAD_FIELD(ChestHuntTuning, crabLimit.to),
+        IN_TARGET(GetChestHuntTuning));
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, crabLimit.curve);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, chestDelay.from);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, chestDelay.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, chestDelay.curve);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, crabDelay.from);
+    TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, crabDelay.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, crabDelay.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabSpeed.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabSpeed.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, crabSpeed.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabTurn.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabTurn.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, crabTurn.curve);
+    FIELD_PROPERTY(ARG_VECTOR, ChestHuntManager, arenaCenter);
     FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, innerRadius);
-    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, spawnRadius);
-    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, offsetRadius);
-    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, yScale);
-    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, spawnHeight);
+    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, chestDropRadius);
+    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, roamRadius);
+    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, arenaStretchY);
+    FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, chestDropHeight);
     PROPERTY_2(ARG_INT, GET_FIELD(ChestHuntManager, chestTotal), LOAD_FIELD(ChestHuntManager, chestTotal));
-    PROPERTY_2(ARG_ENUM | ENUM_CHEST_HUNT_VARIANT, GET_FIELD(ChestHuntManager, entryVariant),
-        LOAD_FIELD(ChestHuntManager, entryVariant));
-    FIELD_PROPERTY(ARG_INT, ChestHuntManager, poseIndex);
+    PROPERTY_2(ARG_ENUM | ENUM_CHEST_HUNT_VARIANT, GET_FIELD(ChestHuntManager, variant),
+        LOAD_FIELD(ChestHuntManager, variant));
+    FIELD_PROPERTY(ARG_INT, ChestHuntManager, editedTuning);
     FIELD_PROPERTY(ARG_QUADRATIC, ChestHuntManager, assistCurve);
 
     // CLASS_SUBMARINE
-    FIELD_PROPERTY(ARG_FLOAT, Submarine, speedScale);
+    FIELD_PROPERTY(ARG_FLOAT, Submarine, topSpeed);
 
     // CLASS_CRAB
-    FIELD_PROPERTY(ARG_PAIR, Crab, offsetWaitMin);
+    FIELD_PROPERTY(ARG_PAIR, Crab, roamWait);
 
     // CLASS_TREASURE_CHEST
     PROPERTY_1(ARG_INT, LOAD_FIELD(TreasureChest, hitLimit));
     FIELD_PROPERTY(ARG_FLOAT, TreasureChest, hitInterval);
     FIELD_PROPERTY(ARG_FLOAT, TreasureChest, recoverDelay);
-    FIELD_PROPERTY(ARG_QUADRATIC, TreasureChest, scaleCurve);
+    FIELD_PROPERTY(ARG_QUADRATIC, TreasureChest, bubbleRateCurve);
 
     // CLASS_DART
     PROPERTY_2(ARG_ENUM | ENUM_DART_STATE, GET_FIELD(Dart, state), SET_FUNCTION(SetDartState));
@@ -3852,14 +3853,14 @@ void RegisterObjectProperties()
 
     // CLASS_VAULT
     FIELD_PROPERTY(ARG_INT, Vault, combination);
-    LOAD_CALL_PROPERTY(AddScriptVaultReactionKey, 2);
-    PROPERTY_1(ARG_ID, LOAD_FIELD(Vault, triggerId));
-    PROPERTY_1(ARG_ID, LOAD_FIELD(Vault, extraId));
-    FIELD_PROPERTY(ARG_BOOL, Vault, seatsPlayer);
+    LOAD_CALL_PROPERTY(AddScriptVaultReactionLine, 2);
+    PROPERTY_1(ARG_ID, LOAD_FIELD(Vault, approachZoneId));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(Vault, combinationLineId));
+    FIELD_PROPERTY(ARG_BOOL, Vault, startsOnApproach);
 
     // CLASS_SWAMP_SKIFF
     PROPERTY_1(ARG_FLOAT, LOAD_FIELD(SwampSkiff, timeLimit));
-    PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(SwampSkiff, carryWalker));
+    PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(SwampSkiff, flamethrowerWalker));
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(SwampSkiff, stageWalker));
 
     // CLASS_CONTACTLESS_COLLIDER
@@ -3870,29 +3871,29 @@ void RegisterObjectProperties()
     // CLASS_CHICKEN_HUNT_MANAGER
     FIELD_PROPERTY(ARG_INT, ChickenHuntManager, chickenGoal);
     FIELD_PROPERTY(ARG_FLOAT, ChickenHuntManager, timeLimit);
-    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AppendChickenHuntSpawn));
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, maxChickensFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, maxChickensTo);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntParams, ChickenHuntParams, maxChickensCurve);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, roosterTrigger);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, delayFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, delayTo);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntParams, ChickenHuntParams, delayCurve);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, waitFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, waitTo);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntParams, ChickenHuntParams, waitCurve);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, roosterSpeedFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, roosterSpeedTo);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntParams, ChickenHuntParams, roosterSpeedCurve);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, chickenSpeedFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntParams, ChickenHuntParams, chickenSpeedTo);
-    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntParams, ChickenHuntParams, chickenSpeedCurve);
-    FIELD_PROPERTY(ARG_INT, ChickenHuntManager, editedSet);
+    PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddChickenHuntSpawn));
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, maxChickens.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, maxChickens.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, maxChickens.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterTrigger);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayFrom);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayTo);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayCurve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterSpeed.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterSpeed.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, roosterSpeed.curve);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenSpeed.from);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenSpeed.to);
+    TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, chickenSpeed.curve);
+    FIELD_PROPERTY(ARG_INT, ChickenHuntManager, editedTuning);
     FIELD_PROPERTY(ARG_QUADRATIC, ChickenHuntManager, assistCurve);
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(ChickenHuntManager, stageWalker));
 
     // CLASS_CHICKEN_AGENT
-    FIELD_PROPERTY(ARG_INT, Chicken, gaugeValue);
+    FIELD_PROPERTY(ARG_INT, Chicken, countValue);
 
     // CLASS_VEHICLE
     FIELD_PROPERTY(ARG_FLOAT, Vehicle, frontWheelRadius);
@@ -4034,8 +4035,8 @@ void RegisterObjectProperties()
     // CLASS_HACKING_AVATAR
     PROPERTY_2(ARG_ENUM | ENUM_HACKING_AVATAR_STATE, GET_FIELD(HackingAvatar, state),
         SET_FUNCTION(SetHackingAvatarState));
-    CALLABLE_PROPERTY(ARG_FUNCTION, SendScriptHackingAvatarRequest, 1);
-    FIELD_PROPERTY(ARG_INT, HackingAvatar, collectedCount);
+    CALLABLE_PROPERTY(ARG_FUNCTION, KnockBackScriptHackingAvatar, 1);
+    FIELD_PROPERTY(ARG_INT, HackingAvatar, codesCollected);
     FIELD_PROPERTY(ARG_INT, HackingAvatar, hitsLeft);
     CALLABLE_PROPERTY(ARG_FUNCTION, AddScriptHackingAvatarPlacePoint, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, PlaceScriptHackingAvatarItem, 1);

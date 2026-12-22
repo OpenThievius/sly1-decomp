@@ -14,7 +14,7 @@ struct PlacedObject;
 struct SignalRepeater;
 
 void ResetFlagTable(FlagTable* table);
-void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalPointId, s32 arrivalScopeId);
+void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalId, s32 arrivalScopeId);
 void StartScreenFadeFromFlagTable(FlagTable* table);
 void RestoreFlagTableSnapshot(FlagTable* table);
 s32 TakeFlagTableIndex(FlagTable* table);
@@ -32,8 +32,8 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt);
 s32 HandleSignalRepeaterEvent(SignalRepeater* self, ObjectEvent* ev);
 void ActivateSignalRepeater(SignalRepeater* self);
 void AddSignalRepeaterTriggerId(SignalRepeater* self, s32 id);
-void AddSignalRepeaterAnimationId(SignalRepeater* self, void* id);
-void SetSignalRepeaterArrivalId(SignalRepeater* self, s32 value);
+void AddSignalRepeaterAnimationId(SignalRepeater* self, s32 id);
+void SetSignalRepeaterArrivalId(SignalRepeater* self, s32 id);
 
 #include <flag_table.h>
 #include <object_link.h>

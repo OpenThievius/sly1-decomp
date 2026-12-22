@@ -13,28 +13,28 @@ struct ChickenHuntManager;
 struct ObjectEvent;
 struct TimerElement;
 
-void UpdateChickenFleeGoal(Chicken* self, s32 flag);
+void UpdateChickenFleeGoal(Chicken* self, s32 pick);
 s32 CanChickenSeeTarget(Chicken* self);
 s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev);
-void EnterChickenState(Chicken* self, s32 evt, Animation* arg);
+void EnterChickenState(Chicken* self, s32 oldState, Animation* clip);
 s32 ChooseBombRoosterState(BombRooster* self);
 s32 CanBombRoosterSeeTarget(BombRooster* self);
 s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev);
-void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg);
+void EnterBombRoosterState(BombRooster* self, s32 oldState, Animation* clip);
 void InitChickenHuntManager(ChickenHuntManager* self);
 void StartChickenHuntManager(ChickenHuntManager* self);
 void ComputeChickenHuntRates(ChickenHuntManager* self);
-void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
+void RaiseAssistForChickenHuntFailure(ChickenHuntManager* self);
 void EndChickenHuntOnTimeout(TimerElement* timer, s32 event);
 void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);
 void ShowChickenHuntDisplays(ChickenHuntManager* self);
-void* GetChickenHuntParams(ChickenHuntManager* self);
-void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 id);
+void* GetChickenHuntTuning(ChickenHuntManager* self);
+void AddChickenHuntSpawn(ChickenHuntManager* self, s32 id);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster);
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key);
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* notice);
 
 #include <chicken_hunt.h>
 #include <object_link.h>
@@ -43,6 +43,6 @@ extern s32 g_chickenGoalPeriod;
 extern f32 g_chickenNearRadius;
 extern f32 g_chickenFarRadius;
 extern ObjectLink g_chickenHuntManagerLinks[];
-extern const ChickenHuntParams g_defaultChickenHuntParams;
+extern const ChickenHuntTuning g_defaultChickenHuntTuning;
 
 #endif

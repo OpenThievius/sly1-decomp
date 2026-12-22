@@ -1,48 +1,43 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns, and the 0x20-byte player
-// InitPadRecord (pad_input.cpp) reserves for each pad record (PadRecord::patternPlayer), which
-// UpdatePadConnection and StartPadRecordPattern drive and the element stack releases
-// (ResetElementStack).
+// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns and the player each pad has
+// (PadRecord::patternPlayer).
 #ifndef PAD_PATTERN_H
 #define PAD_PATTERN_H
 
 #include "common.h"
 
-// A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
+// A step of a pattern: what the pad's two motors do, and for how long in seconds.
 struct PadStep {
-    u8 bytes[2];
-    f32 delay;
+    u8 motors[2];           // the small motor on (1) or off, the large one's strength
+    f32 duration;
 };
 
-// The steps a pad pattern holds.
 #define PAD_PATTERN_STEP_CAPACITY 32
 
-// A pad pattern (g_padPatterns, 0x104 bytes): count steps, played in a loop.
+// A pattern: count steps, played in a loop.
 struct PadPattern {
     s32 count;
     PadStep steps[PAD_PATTERN_STEP_CAPACITY];
 };
 
-// The pad pattern player's states (PadPatternPlayer::state, SetPadPatternState).
+// PadPatternPlayer::state.
 enum PadPatternState {
-    PAD_PATTERN_UNCLAIMED = 0,  // no pad yet (RequestPadPattern claims one)
+    PAD_PATTERN_UNCLAIMED = 0,  // no pad yet (ClaimPadPatternPlayer gives it one)
     PAD_PATTERN_IDLE = 1,
     PAD_PATTERN_PLAYING = 2,
-    PAD_PATTERN_RELEASING = 3,  // stops the output, then back to idle
-    PAD_PATTERN_STOPPING = 4,   // stops the output, then back to unclaimed
+    PAD_PATTERN_RELEASING = 3,  // holds the motors off for a moment, then idle
+    PAD_PATTERN_STOPPING = 4,   // the same, then unclaimed
 };
 
-// The pad pattern player (0x20 bytes, PadRecord::patternPlayer): the pad it drives, its state, the
-// pattern and its step, the time left to play and the time left in the step (or before stopping).
 struct PadPatternPlayer {
     u8 reserved[4];
-    s32 port;               // PadRecord::port (RequestPadPattern)
-    s32 slot;               // PadRecord::slot
-    s32 state;              // PadPatternState
+    s32 port;               // the pad's port and slot
+    s32 slot;
+    s32 state;              // a PadPatternState
     PadPattern* pattern;
     s32 step;
-    f32 timeLeft;
-    f32 stepTime;
+    f32 timeLeft;           // until the pattern stops
+    f32 stepTime;           // the time left in the step, or of holding the motors off
 };
 
 typedef char check_PadPattern[sizeof(PadPattern) == 0x104 ? 1 : -1];

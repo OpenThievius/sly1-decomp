@@ -454,7 +454,7 @@ s32 SendPadSetModeCommand(s32 port, s32 slot, s32 mode, s32 lock)
 }
 
 /* Sends a slot's controller the six bytes that drive its actuators (the vibration), through the
- * slot's DMA words (UpdatePadPattern and StopPadPatternOutput call it). */
+ * slot's DMA words (UpdatePadPatternPlayer and StopPadPatternOutput call it). */
 s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src)
 {
     u32* dma;

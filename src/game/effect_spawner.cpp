@@ -1540,11 +1540,11 @@ void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream
         s32 createdCount;
         obj->desc->load(obj, stream);
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.head;
+            ObjectGroupMember* cell = (ObjectGroupMember*)((ObjectGroup*)obj)->members.head;
             createdCount = 0;
             while (cell) {
                 if ((u32)createdCount < TRIGGERED_EFFECT_GROUP_CAPACITY) {
-                    created[createdCount] = cell->node;
+                    created[createdCount] = cell->object;
                     createdCount++;
                 }
                 cell = cell->next;
@@ -2281,8 +2281,8 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
             continue;
         }
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.head; link; link = link->next) {
-                CollectObjectInSearchScope(link->node, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+            for (ObjectGroupMember* link = (ObjectGroupMember*)((ObjectGroup*)obj)->members.head; link; link = link->next) {
+                CollectObjectInSearchScope(link->object, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
         } else if (!obj->alias || obj->alias->id != obj->id) {
             CollectObjectInSearchScope((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);

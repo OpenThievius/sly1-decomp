@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The climbables (Climbable), the curves the player climbs after taking hold with the cane, and
-// their global list; then the point objects (PointObject) and the Binocucom labels
-// (BinocucomLabel).
+// The climbables (Climbable), the ropes, pipes and poles Sly climbs once his cane has hold of them; then
+// the point objects (PointObject) and the labels the Binocucom shows (BinocucomLabel).
 #include "common.h"
 #include "transform_object.h"
 #include "path_curve_object.h"
@@ -20,20 +19,16 @@
 
 ObjectList g_climbableList = { NULL };
 
-// Sets the list's link offset: the list's nodes are linked through Climbable::link.
 void InitClimbableList()
 {
     SetListLinkOffset(&g_climbableList, offsetof(Climbable, link));
 }
 
-// Empties the global list of climbables.
 void ClearClimbableList(void)
 {
     ClearList(&g_climbableList);
 }
 
-// Initializes a climbable: the unit x vector in sideAxis, its grab and release sounds, the
-// climb's way chosen by the slope (-1), no height limit and no steering guide.
 void InitClimbable(Climbable* self)
 {
     InitObject(self);
@@ -45,22 +40,18 @@ void InitClimbable(Climbable* self)
     self->steerGuideId = OBJECT_ID_NONE;
 }
 
-// Registers the object and appends it to the global list of climbables.
 void RegisterClimbable(Climbable* self)
 {
     RegisterObject(self);
     AppendToList(&g_climbableList, self);
 }
 
-// Unregisters the object and removes it from the list of climbables.
 void UnregisterClimbable(Climbable* self)
 {
     UnregisterObject(self);
     RemoveFromList(&g_climbableList, self);
 }
 
-// Starts the object and, if it names a steering guide, finds the nearest object with that id
-// (OBJECT_SEARCH_NEAREST) as its guide.
 void StartClimbable(Climbable* self)
 {
     StartObject(self);
@@ -69,44 +60,41 @@ void StartClimbable(Climbable* self)
     }
 }
 
-// Copies the object's data from src but keeps the list link of self.
+// The copy keeps its own place in the list of climbables.
 void CopyClimbable(Climbable* self, Climbable* src)
 {
-    PathCurveObjectLink link;
-    link = self->link;
+    PathCurveObjectLink link = self->link;
     CopyObjectData(self, src);
     self->link = link;
 }
 
-// Reads the point's position (3 floats) from the stream and then its property records.
 void LoadPointObject(PointObject* self, BufferedStream* stream)
 {
     ReadStreamVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
 }
 
-// Gives back the object's position (pos) converted from its parent's frame to world space.
+// The world position of an object that holds one in its parent's frame.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
     TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
-// Converts the point's position from its old parent's frame into value's and then reparents it.
-void ReparentPointObject(PointObject* self, BaseObject* value)
+// Moves the point under another parent, staying where it is in the world.
+void ReparentPointObject(PointObject* self, BaseObject* parent)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames(self->parent, (PlacedObject*)value, pos, pos);
-    ReparentObject(self, value);
+    TransformPointBetweenFrames(self->parent, (PlacedObject*)parent, pos, pos);
+    ReparentObject(self, parent);
 }
 
-// Converts the point's position, in place, from the frame of other to world space.
+// Takes the point's position out of another object's frame into the world.
 void ConvertPointObjectPosition(PointObject* self, PlacedObject* other)
 {
     Vec4* pos = &self->pos;
     TransformPointBetweenFrames(other, NULL, pos, pos);
 }
 
-// Loads the point and then reads its text string from the stream (a 16-bit string in PAL).
 void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 {
     LoadPointObject(self, stream);
@@ -117,8 +105,7 @@ void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 #endif
 }
 
-// Sets the Binocucom label's alpha and label scale (labelAlpha, labelScale) to 0.5.
-void ResetBinocucomLabelToHalf(BinocucomLabel* self)
+void ResetBinocucomLabel(BinocucomLabel* self)
 {
     self->labelAlpha = 0.5f;
     self->labelScale = 0.5f;

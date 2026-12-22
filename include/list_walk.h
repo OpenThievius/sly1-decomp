@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The helpers that begin, step and end a list walk (list_iter.h's frame), and the walk as an object
-// whose constructor pushes the frame and whose destructor pops it.
+// Walks along an ObjectList that stay valid when an element is removed on the way: RemoveFromList moves
+// every walk begun and not ended (g_activeListFrames) past the element.
 #ifndef LIST_WALK_H
 #define LIST_WALK_H
 
@@ -9,7 +9,6 @@
 #include "list_iter.h"
 #include "functions/object_list.h"
 
-// Begins a walk of the list: pushes its frame on g_activeListFrames, at the list's head.
 inline void BeginListWalk(ListFrame* it, ObjectList* list)
 {
     it->list = list;
@@ -19,8 +18,7 @@ inline void BeginListWalk(ListFrame* it, ObjectList* list)
     g_activeListFrames = it;
 }
 
-// The walk's next element as a T, which RemoveFromList keeps valid while the frame is on
-// g_activeListFrames; null at the end.
+// The next element, NULL at the end.
 template <class T> inline T* NextInList(ListFrame* it)
 {
     T* obj = *(T**)it->link;
@@ -28,10 +26,12 @@ template <class T> inline T* NextInList(ListFrame* it)
     return obj;
 }
 
-// Ends the walk: pops its frame.
-inline void EndListWalk(ListFrame* it) { g_activeListFrames = it->prev; }
+inline void EndListWalk(ListFrame* it)
+{
+    g_activeListFrames = it->prev;
+}
 
-// A walk as an object: the frame, pushed by the constructor and popped by the destructor.
+// A walk that lasts as long as its scope.
 struct ListWalk : ListFrame {
     ListWalk(ObjectList* l)
     {
@@ -42,7 +42,6 @@ struct ListWalk : ListFrame {
         g_activeListFrames = this;
     }
     ~ListWalk() { g_activeListFrames = prev; }
-    // The list's first element, from the list's head.
     void* First()
     {
         void* n = *(void**)list;

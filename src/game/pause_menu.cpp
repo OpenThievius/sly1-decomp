@@ -32,6 +32,7 @@
 #include "sound_effect_id.h"
 #include "frame_style_box.h"
 #include "class_id.h"
+#include "chest_hunt_manager.h"
 #include "state_graph.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
@@ -136,11 +137,7 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT = 27,
 };
 
-// The pause menu's font and the chest hunt manager that LEVEL_TREASURE_IN_THE_DEPTHS
-// is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
-#define CHEST_HUNT_MANAGER_CLASS_ID 0x5F
-#define CHEST_HUNT_EXIT_STATE 6
 
 // The limits of the screen-position page, in DISPLAY's DX and DY units.
 #ifdef VERSION_EU
@@ -591,7 +588,7 @@ u16* GetMenuChoiceLabel(s32 page, s32 choice)
             textId = g_memoryCard.saveSlot ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
-            textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
+            textId = texts->textIds[IsVibrationEnabled(g_saveData) == 0];
             break;
         case PAUSE_MENU_CHOICE_MUSIC:
             textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF) != 0];
@@ -940,7 +937,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         // The two-state choices show the text of their setting.
         case PAUSE_MENU_CHOICE_VIBRATION: {
             char** labels = texts->labels;
-            CopyString(label, CHOOSE_LABEL(labels, !IsPadPatternEnabled(g_saveData)));
+            CopyString(label, CHOOSE_LABEL(labels, !IsVibrationEnabled(g_saveData)));
             break;
         }
         case PAUSE_MENU_CHOICE_MUSIC: {
@@ -1202,8 +1199,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
-            void* controller = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CHEST_HUNT_MANAGER_CLASS_ID, NULL);
-            SetChestHuntState((ChestHuntManager*)controller, CHEST_HUNT_EXIT_STATE);
+            void* controller = FindFirstObjectOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CLASS_CHEST_HUNT_MANAGER, NULL);
+            SetChestHuntState((ChestHuntManager*)controller, CHEST_HUNT_STATE_DONE);
         }
         return;
     }
@@ -2085,7 +2082,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_SAVE_GAME);
             return;
         case PAUSE_MENU_CHOICE_VIBRATION:
-            TogglePadPatternSetting(g_saveData);
+            ToggleVibration(g_saveData);
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_MUSIC:

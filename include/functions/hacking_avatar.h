@@ -24,9 +24,9 @@ void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 
 s32 IsHackingAvatarImmuneToHit(HackingAvatar* self);
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request);
 s32 GetHackingAvatarHitPhase(HackingAvatar* self);
-void FinishHackingAvatar(HackingAvatar* self);
-void PushRequesterAwayFromSender(void* context, void* receiver);
-void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);
+void FinishHackingAvatarHit(HackingAvatar* self);
+void PushHackingAvatarAway(void* hitter, void* avatar);
+void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter);
 void SetHackingAvatarState(HackingAvatar* self, s32 state);
 void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point);
 void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
@@ -34,21 +34,22 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
 #include <object_link.h>
 #include <ramp_profile.h>
 #include <shapes.h>
+#include <value_range.h>
 
 extern ObjectLink g_hackingAvatarLinks[];
 extern s32 g_hackingCodeTotal;
 extern f32 g_hackingAvatarHitRadius;
 extern PaddedQuadratic g_hackingAvatarStepScaleCurve;
 extern RampProfileHead g_hackingAvatarAimRamp;
-extern PaddedQuadratic g_hackingAvatarAlertFadeCurve;
-extern PaddedQuadratic g_hackingAvatarAlertPulseCurve;
-extern f32 g_hackingAvatarStickSpeedScale[];
-extern f32 g_hackingAvatarMinSpeedLimit;
-extern f32 g_hackingAvatarAccelLimit;
-extern f32 g_hackingAvatarMinStickGain;
+extern PaddedQuadratic g_hackingAvatarHitFadeCurve;
+extern PaddedQuadratic g_hackingAvatarHitPulseCurve;
+extern f32 g_hackingAvatarTopSpeed[];
+extern f32 g_hackingAvatarMinAccelScale;
+extern f32 g_hackingAvatarMaxAcceleration;
+extern f32 g_hackingAvatarMinExhaustScale;
 extern RampProfileHead g_hackingAvatarTurnRamp;
 extern f32 g_hackingAvatarPushSpeed;
-extern f32 g_hackingAvatarItemSpeedRange[];
+extern ValueRange g_hackingAvatarItemSpeedRange;
 extern PaddedQuadratic g_hackingAvatarItemSpinRange;
 
 #endif

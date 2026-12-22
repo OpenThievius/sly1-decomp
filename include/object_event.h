@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The event an object sends to another through PlacedObject's event handler
-// (PlacedObjectDescriptor::handleEvent): HasObjectEventFlags, Collider's HandleObjectEvent
-// (collider.h) and their overrides (the guards', the bosses', clue bottles', treasure chests'...).
-// Its senders (the player's attacks, guards, shots, blasts, held and blinking objects) build it on
-// their stacks, 0x40 bytes cleared, and hand it to DeliverObjectEvent, which picks the object it
-// reaches and its flags.
+// What happens to an object when an attack or something else reaches it: its sender builds the event and
+// hands it to DeliverObjectEvent, which finds the object that takes it (handleEvent).
 #ifndef OBJECT_EVENT_H
 #define OBJECT_EVENT_H
 
@@ -12,30 +8,31 @@
 #include "placed_object.h"
 #include "functions/memory_set.h"
 
-// ObjectEvent::eventFlags: what an event does to the object it reaches. DeliverObjectEvent takes
-// them from the object's byte for the attack kind (PlacedObject::eventFlagsByAttack); the names
-// follow what the receivers and the player do with each bit.
+// What an attack does to an object, which has these bits for each kind of attack
+// (PlacedObject::eventFlagsByAttack).
 enum ObjectEventFlag {
-    OBJECT_EVENT_FLAG_STOP = 0x1,           // the attack stops: the player's hitbox leaves, a roll ends (ApplyPlayerAttackHits)
-    OBJECT_EVENT_FLAG_RECOIL = 0x2,         // the cane bounces off (PLAYER_CANE_MODE_FOREHAND_RECOIL/B)
-    OBJECT_EVENT_FLAG_ABSORB = 0x4,         // the object takes the event without reacting: a breakable neither moves nor counts it, a struck switch is not turned on
-    OBJECT_EVENT_FLAG_KNOCK = 0x8,          // pushes the object (HandleObjectEvent applies an impulse at pos from velocity)
-    OBJECT_EVENT_FLAG_STRIKE = 0x10,        // collects a clue bottle or a pickup, steps a treasure chest, breaks a group of children
-    OBJECT_EVENT_FLAG_DAMAGE = 0x20,        // costs a guard or a boss a hit; the receiver clears it once taken
+    OBJECT_EVENT_FLAG_STOP = 0x1,       // ends the attack: a roll stops
+    OBJECT_EVENT_FLAG_RECOIL = 0x2,     // the cane bounces off
+    OBJECT_EVENT_FLAG_ABSORB = 0x4,     // the object does not react
+    OBJECT_EVENT_FLAG_KNOCK = 0x8,      // pushes the object
+    OBJECT_EVENT_FLAG_STRIKE = 0x10,    // collects or breaks it
+    OBJECT_EVENT_FLAG_DAMAGE = 0x20,    // costs a guard or a boss a hit; cleared once it is taken
 };
 
 struct ObjectEvent {
-    PlacedObject* source;   // the object it came from; HandleSignalRepeaterEvent compares it with the active switched collider
-    BaseObject* target;     // the object it hit (an aim spot, a touched part); DeliverObjectEvent starts its walk there, or at its parent when its class lacks flag 1
-    f32 strength;           // the sender's mass times a constant (ApplyPlayerAttackHits); HandleObjectEvent's impulse
+    PlacedObject* source;   // the object it comes from
+    BaseObject* target;     // the part or the aim spot it hit
+    f32 strength;           // the impulse of the push
     s32 eventFlags;         // ObjectEventFlag bits
-    s32 attackMask;         // the AttackKind: guards pick their hit clip by it, the bosses their hit animation
-    f32 sortKey;            // the order ApplyPlayerAttackHits sends its events in (CompareEventsBySortKey)
-    Vec4 pos;              // where it happened: Crab and TreasureChest play their hit sound there; a guard's height is its z
-    Vec4 velocity;         // the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
+    s32 attackMask;         // the AttackKind
+    f32 sortKey;            // the order in which one attack's events are sent
+    Vec4 pos;               // where it hit
+    Vec4 velocity;          // how fast the attack moved there
 
-    // Zeroes the whole event.
-    void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
+    void Clear()
+    {
+        FillMemory(this, 0, (s32)sizeof(*this));
+    }
 };
 
 #endif

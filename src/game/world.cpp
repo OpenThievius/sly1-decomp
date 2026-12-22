@@ -902,7 +902,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->lights, offsetof(Light, next));
     SetListLinkOffset(&self->projectors, offsetof(TextureProjector, next));
     SetListLinkOffset(&self->delayedEffectBursts, offsetof(DelayedEffectBurst, link));
-    SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
+    SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, groupLink));
     SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
     SetListLinkOffset(&self->pickups, offsetof(Pickup, link));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));

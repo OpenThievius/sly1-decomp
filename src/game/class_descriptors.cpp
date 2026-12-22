@@ -33,6 +33,7 @@
 #include "effect_owner.h"
 #include "effect_spawner.h"
 #include "entry_queue.h"
+#include "explosive.h"
 #include "carmelita_attack_pattern.h"
 #include "guard_squad.h"
 #include "hideout.h"
@@ -2662,7 +2663,7 @@ extern const PlacedObjectDescriptor g_chestHuntManagerClass = {
     (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyPlacedObject, (ObjectLoadFn)LoadPlacedObject, NULL,
     NULL, (ObjectNotificationFn)HandlePlacedObjectNotification,
     SendObjectNotification, (ObjectFn)ResolveChestHuntManagerLinks,
-    (ObjectFn)BlendChestHuntManagerPose, (ObjectUpdateFn)UpdateChestHuntManager,
+    (ObjectFn)StartChestHuntManager, (ObjectUpdateFn)UpdateChestHuntManager,
     (ObjectFn)RecomputePlacedObjectFrame, (ObjectFn)ComputePlacedObjectWorldFrame,
     (ObjectFlagFn)SetPlacedObjectFrozen, (ObjectPairFn)ReparentPlacedObject,
     (ObjectPairFn)ReframePlacedObject, AddObjectListener,
@@ -3516,7 +3517,7 @@ extern const CharacterDescriptor g_hoverBlasterClass = {
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, (ColliderPoseFn)CaptureControllablePose,
     ApplyColliderLiquidContact, PrepareColliderHit,
-    (ControllableActivationFn)SetHoverBlasterTracked, (ControllableControlFn)ControlHoverBlaster,
+    (ControllableActivationFn)HandleHoverBlasterActivation, (ControllableControlFn)ControlHoverBlaster,
     IsControllableCameraFree, (ControllableHitKindFn)IsHoverBlasterImmuneToHit,
     (ControllableHitFn)ApplyHitToHoverBlaster, (ControllableTestFn)GetHoverBlasterHitPhase,
     StartControllableKeyScene, SetControllableKeySceneMode,
@@ -4158,7 +4159,7 @@ extern const ControllableDescriptor g_hackingAvatarClass = {
     IsControllableCameraFree, (ControllableHitKindFn)IsHackingAvatarImmuneToHit,
     (ControllableHitFn)ApplyHitToHackingAvatar, (ControllableTestFn)GetHackingAvatarHitPhase,
     StartControllableKeyScene, SetControllableKeySceneMode,
-    (ControllableFn)FinishHackingAvatar, GetControllableSequencePermissions,
+    (ControllableFn)FinishHackingAvatarHit, GetControllableSequencePermissions,
     ShowSequenceOnBinocucomScreen, GetControllableEnemyTarget,
 };
 extern const ColliderDescriptor g_modelPartColliderClass = {

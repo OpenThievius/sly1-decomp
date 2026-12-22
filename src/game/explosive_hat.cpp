@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive hat (ExplosiveHat), the Mine power-up: the player's drop of it, its
-// contact test, its run (a spin and a forward push until it touches something) and its stop; then
-// InitHitRequest.
+// The explosive hat of Sly's Mine move (ExplosiveHat).
 #include "common.h"
 #include "game_clock.h"
 #include "explosive.h"
 #include "object_message.h"
 #include "switched_collider.h"
+#include "scalar_math.h"
 #include "scaled_quadword.h"
 #include "functions/base_object.h"
 #include "functions/explosive.h"
@@ -19,19 +18,15 @@
 #include "functions/memory_set.h"
 #include "functions/player.h"
 
-float g_explosiveHatSpinRate = 10.0f;
-float g_explosiveHatPushSpeed = 50.0f;
-float g_explosiveHatRotationPull[] = {0.0f, 45.0f, 0.0f, 0.0f};
-float g_explosiveHatRotationTurn[] = {0.0f, 2.5f, 0.0f, 0.0f};
-float g_explosiveHatPositionTurn[] = {0.0f, 7.5f, 0.0f, 0.0f};
-float g_explosiveHatAgeCurve[] = {0.0f, 4.0f, 0.0f, 0.0f};
+f32 g_explosiveHatSpinRate = 10.0f;
+f32 g_explosiveHatPushSpeed = 50.0f;
+f32 g_explosiveHatUprightGain[] = { 0.0f, 45.0f, 0.0f, 0.0f };
+f32 g_explosiveHatSpinGain[] = { 0.0f, 2.5f, 0.0f, 0.0f };
+f32 g_explosiveHatPushGain[] = { 0.0f, 7.5f, 0.0f, 0.0f };
+// The share of those gains by the time since it was dropped.
+f32 g_explosiveHatGainCurve[] = { 0.0f, 4.0f, 0.0f, 0.0f };
 
-// Drops the player's explosive hat (the Mine power-up): the script built-in
-// DropScriptPlayerExplosiveHat calls it [inference: from the mine-drop clip's script,
-// Player::mineDropAnim]. The hat takes the place of the first attached of hatParts (the hats Sly
-// wears [inference]), else of headBone, moves to the world root, starts running
-// (StepExplosiveHat spins it and pushes it forward until it touches something), and the worn one
-// is taken out of the world.
+// Sly drops the hat he wears: the explosive one takes its place.
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
@@ -59,69 +54,62 @@ void DropPlayerExplosiveHat(Player* self)
     }
 }
 
-// The contact-ignore test: the explosive hat ignores the player; anything else the ordinary
-// collider test decides.
-s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value)
+s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* other)
 {
-    if (value == g_player) {
+    if (other == g_player) {
         return 1;
     }
-    return TestCollidersIgnoreContact(self, value);
+    return TestCollidersIgnoreContact(self, other);
 }
 
-// Per-frame update of the explosive hat: steers it upright, and while running (from its drop until
-// it touches something) adds a spin about its up axis, a forward push and gains that grow with
-// its age.
+// The hat stands up over its first quarter of a second; until it touches something it spins and drifts
+// forward.
 void StepExplosiveHat(ExplosiveHat* self, f32 dt)
 {
     Mat3 upright;
     Vec4 push;
     Vec4 spin;
-    Vec4 rotationPull;
-    Vec4 turnGains;
+    Vec4 uprightGains;
+    SpringGains gains;
     StepCollider(self, dt);
-    // Gains that grow with its age (0 to 1 over a quarter second); it spins and pushes forward
-    // only while running.
-    f32 since = g_gameClock.time - self->startTime;
-    f32 age = g_unitRange.Limit(g_explosiveHatAgeCurve[0] + since * (g_explosiveHatAgeCurve[1] + since * g_explosiveHatAgeCurve[2]));
-    // Turn toward upright, spinning about its up axis while running
+    f32 gainShare = g_unitRange.Limit(EvaluateQuadratic(g_explosiveHatGainCurve, g_gameClock.time - self->startTime));
     RotateMatrixUpright(&self->rot, NULL, &upright);
-    StoreScaledQuadword(&rotationPull, age, g_explosiveHatRotationPull);
-    StoreScaledQuadword(&turnGains, age, g_explosiveHatRotationTurn);
+    StoreScaledQuadword(&uprightGains, gainShare, g_explosiveHatUprightGain);
+    StoreScaledQuadword(&gains, gainShare, g_explosiveHatSpinGain);
     if (self->running != 0) {
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
-        rotationPull = g_zeroQuad;
+        uprightGains = g_zeroQuad;
     }
-    SteerColliderTowardRotation(self, &upright, (f32*)&rotationPull, &spin, (f32*)&turnGains, dt);
-    // Push along its forward axis while running
+    SteerColliderTowardRotation(self, &upright, &uprightGains.x, &spin, gains.gains, dt);
     if (self->running != 0) {
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::ScalarAt(g_explosiveHatPushSpeed));
     } else {
         push = g_zeroVector;
     }
-    StoreScaledQuadword(&turnGains, age, g_explosiveHatPositionTurn);
-    SteerColliderTowardPosition(self, NULL, NULL, &push, (f32*)&turnGains, dt);
+    StoreScaledQuadword(&gains, gainShare, g_explosiveHatPushGain);
+    SteerColliderTowardPosition(self, NULL, NULL, &push, gains.gains, dt);
 }
 
-// Handles the contact as the explosive does and then stops the hat's run.
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind)
+void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end)
 {
-    HandleExplosiveContact(self, pair, kind);
+    HandleExplosiveContact(self, contact, end);
     self->running = 0;
 }
 
-// Handles the explosive notification (which sets off the blast at once when it is aimed at the
-// hat and contactMode allows it) and, for message 10 aimed at this hat, stops its run.
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* message)
 {
     HandleExplosiveNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->object == self) {
-        ((ExplosiveHat*)message->object)->running = 0;
+        self->running = 0;
     }
 }
 
-// Clears the 16 bytes of the request and fills in its kind and source (the source is also the
-// callback's context).
-void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, sizeof(*self)); self->source = (PlacedObject*)source; self->kind = kind; self->context = source; }
+void InitHitRequest(HitRequest* self, s32 kind, void* source)
+{
+    FillMemory(self, 0, sizeof(*self));
+    self->source = (PlacedObject*)source;
+    self->kind = kind;
+    self->context = source;
+}

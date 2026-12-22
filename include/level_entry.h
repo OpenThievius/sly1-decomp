@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 33 LevelEntry records of 0x2C bytes at g_levelEntries (.rodata; global_tables.cpp defines
-// them): per level, what InitSprintCaption gives the world when the level starts: its Master Thief
-// Sprint's time (replacing the world's when nonzero), and its commentary stream and credits text
-// (only where the world has none of its own; PAL's entries have no commentary). FindLevelEntry
-// (commentary_best_time.cpp) looks one up by the level's id. The table holds 33 entries.
+// What each level's Master Thief Sprint and commentary need (g_levelEntries, looked up by FindLevelEntry
+// in commentary_best_time.cpp).
 #ifndef LEVEL_ENTRY_H
 #define LEVEL_ENTRY_H
 
@@ -11,17 +8,12 @@
 #include "key_record.h"
 
 struct LevelEntry {
-    s32 levelId;            // FindLevelEntry's key, (episode << 8) | level
-    f32 sprintDuration;      // the sprint's time, seconds (World::sprintDuration; 0 keeps the world's)
-#ifdef VERSION_EU
-    // PAL has no record: entries are 12 bytes (FindLevelEntry).
-    const char* credits;
-#else
-    // the file key of the level's commentary, streamed as a voice (World::commentaryKey,
-    // StartLockedStreamVoice); its words 1 and 7 differ while there is one
-    DiscFileKey commentary;
-    const char* credits;    // World::creditsText where the world has none
+    s32 levelId;            // LEVEL_ID
+    f32 sprintDuration;      // the sprint's time in seconds, 0 for the world's own
+#ifndef VERSION_EU
+    DiscFileKey commentary;   // the voice stream, for a world that names none
 #endif
+    const char* credits;    // who made the level, for a world that does not say
 };
 
 #ifdef VERSION_EU

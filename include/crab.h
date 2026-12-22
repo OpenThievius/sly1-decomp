@@ -1,46 +1,45 @@
 // SPDX-License-Identifier: CC0-1.0
-// Crab (descriptor g_crabClass, 0x5C0 bytes), a crab of Treasure in the Depths, its only
-// level: it leaves a tube, chases and grabs a treasure chest and carries it back to a tube
-// (CrabState, chest_hunt.cpp). A direct child of Collider with one state (state) and the objects
-// of that state. Its descriptor has Collider's slots (ColliderDescriptor).
+// Crab (descriptor g_crabClass, 0x5C0 bytes), one of Raleigh's crabs of Treasure in the Depths: it
+// leaves a tube, chases and grabs a treasure chest and carries it back to a tube (CrabState,
+// chest_hunt.cpp).
 #ifndef CRAB_H
 #define CRAB_H
 
 #include "collider.h"
 #include "spawn_point.h"
+#include "value_range.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
 struct TriggeredEffect;      // transform_object.h
+struct TreasureChest;     // treasure_chest.h
+
+struct Crab;
+struct CrabListLink {
+    Crab* next;
+    Crab* prev;
+};
 
 struct Crab : Collider {
-    s32 state;      // -1 at set-up (InitCrab); SetCrabState sets it
-    f32 stateTime;  // the time of the last state change (SetCrabState); never read
-    ChestHuntManager* controller; // the chest hunt manager it belongs to; SetCrabState hands it to the state's functions
-    BaseObject* partner; // the treasure chest it guards (HandleCrabHit breaks it with SetTreasureChestState when it is hit)
-    SpawnPoint* tube; // the tube (spawn point) it came out of, then the one it carries its chest to
-    f32 maxSpeed;   // the fastest it steers (SteerCrabWithinArea)
-    f32 maxTurn;    // the fastest it turns, in radians a second (SteerCrabWithinArea)
-    Vec4 steerTarget;  // the offset CRAB_WANDERING steers to (UpdateCrab); its y is scaled by the controller's
-    f32 nextOffsetTime; // the clock time after which CRAB_WANDERING moves the offset on (UpdateCrab)
-    f32 offsetWaitMin; // 1.0 at set-up
-    f32 offsetWaitMax; // 2.5 at set-up
-    Animation* roamAnimation; // the animations SetCrabState starts by state (roamAnimation to removeAnimation)
-    Animation* pairedAnimation;
-    Animation* attachAnimation;
-    Animation* removeAnimation;
-    AnimationPlayer* activeHandle; // the one started last (stopped on the next change)
-    union {
-        StateGraph* failureGraph; // the state graph SetCrabState runs in CRAB_GRAPH_UNPAIRED, where a failed hunt sends the crabs not holding their chest
-        Crab* nextFree;  // the link of the controller's free and paired lists
-    };
-    StateGraph* successGraph; // the one it runs in CRAB_GRAPH_ALL, where a won hunt sends every active crab
-    StateWalker* graphWalker; // the walker running failureGraph or successGraph (CreateStateWalker)
-    TriggeredEffect* notifyRecord; // the member object or member group (CLASS_TRIGGERED_EFFECT_GROUP) under it, or 0
-                            //        (FindOrGroupTriggeredEffects, the load method); HandleCrabHit sends it a message
-    union {
-        Crab* nextActive;  // the link of the controller's active list
-        UnalignedDword keptBytes;  // kept across the copy method (CopyCrab)
-    };
+    s32 state;              // a CrabState, -1 at set-up
+    f32 stateTime;          // when it was entered
+    ChestHuntManager* chestHunt; // the manager it belongs to
+    TreasureChest* chest;   // the chest it is after or carries
+    SpawnPoint* tube;       // the tube it came out of, then the one it carries its chest to
+    f32 maxSpeed;           // the fastest it moves
+    f32 maxTurn;            // the fastest it turns, in radians a second
+    Vec4 roamPoint;         // where it heads while wandering
+    f32 nextRoamTime;       // when it picks another
+    ValueRange roamWait;    // the wait between two, 1 to 2.5 s at set-up
+    Animation* roamAnimation; // the clips of its states (SetCrabState)
+    Animation* carryAnimation;
+    Animation* grabAnimation;
+    Animation* hitAnimation;
+    AnimationPlayer* animationPlayer; // the player of the state's clip
+    StateGraph* huntLostGraph; // the graph a crab without a chest runs once the hunt is lost
+    StateGraph* huntWonGraph; // the graph every active crab runs once it is won
+    StateWalker* graphWalker; // the walker on either
+    TriggeredEffect* memberGroup; // the effects of a hit
+    CrabListLink crabLink;  // the link in the manager's activeCrabs or spareCrabs
 };
 
 typedef char check_Crab[sizeof(Crab) == 0x5C0 ? 1 : -1];

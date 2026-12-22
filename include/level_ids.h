@@ -150,11 +150,11 @@ enum LevelDataId {
     SUBMARINE_KEY_MOVING = 0x290,
     SUBMARINE_AIM_KEY_RESTING = 0x293,
     SUBMARINE_AIM_KEY_AIMING = 0x294,
-    SUBMARINE_MESSAGE_START_SPAWNER_A = 0x295,
-    SUBMARINE_MESSAGE_START_SPAWNER_B = 0x296,
+    SUBMARINE_MARKER_FIRE_LEFT = 0x295,
+    SUBMARINE_MARKER_FIRE_RIGHT = 0x296,
 
-    // The object a crab's clips of grabbing and carrying take in.
-    BINDING_KEY_PARTNER = 0x2A0,
+    // The clip binding that hands a crab its chest to grab and carry.
+    BINDING_KEY_CHEST = 0x2A0,
 
     // A dart shooter's state graph.
     SHOOTER_KEY_IDLE = 0x2B7,           // nothing to aim at
@@ -203,7 +203,7 @@ enum LevelDataId {
     // The first of the 32 objects that hold the poses of a clue bottle's bobbing.
     CLUE_BOTTLE_KEYFRAME_FIRST = 0x318,
 
-    // The chest hunt's step sequences.
+    // The scenes of the chest hunt.
     CHEST_HUNT_SEQUENCE_INTRO = 0x33B,
     CHEST_HUNT_SEQUENCE_SUCCESS = 0x33D,
     CHEST_HUNT_SEQUENCE_FAILURE = 0x33E,
@@ -217,10 +217,10 @@ enum LevelDataId {
 
     // The hover blaster's state graph.
     HOVER_BLASTER_KEY_PARK = 0x351,
-    HOVER_BLASTER_KEY_STAND = 0x352,    // steered
-    HOVER_BLASTER_KEY_AIMED = 0x353,    // steered, firing the way it faces
+    HOVER_BLASTER_KEY_STAND = 0x352,    // Sly flies it
+    HOVER_BLASTER_KEY_FIRE = 0x353,     // and fires
     HOVER_BLASTER_KEY_HIT = 0x354,
-    HOVER_BLASTER_KEY_THROWN = 0x355,   // Sly is thrown off
+    HOVER_BLASTER_KEY_THROWN = 0x355,   // Sly was thrown off
 
     // The turret's state graph, and the marker of its clip that fires.
     TURRET_KEY_OFF = 0x358,
@@ -242,10 +242,10 @@ enum LevelDataId {
     ROBO_FALCON_KEY_START = 0x36E,
     ROBO_FALCON_KEY_NEAR_END = 0x36F,
 
-    // A dial of a vault.
-    VAULT_DIAL_OBJECT_ID = 0x37A,
+    // The state graph of a vault dial, under its wheel.
+    VAULT_DIAL_GRAPH_ID = 0x37A,
 
-    // The step sequences of a vault opened: that of the safe with the police file, and every other's.
+    // What starts when a vault opens, under the vault: Paris's, and every other vault's.
     VAULT_OPENED_SEQUENCE_POLICE_FILE = 0x37E,
     VAULT_OPENED_SEQUENCE_PAGE = 0x37F,
 
@@ -265,27 +265,27 @@ enum LevelDataId {
     VAULT_KEY_OPEN = 0x38F,
     VAULT_KEY_DIGIT0 = 0x390,
 
-    // The step sequences of the first and the second vault Sly works.
+    // Bentley's lines the first and the second time Sly works a lock.
     SEQUENCE_VAULT_FIRST = 0x39A,
     SEQUENCE_VAULT_SECOND = 0x39B,
 
     // The state graph of the swamp skiff's flamethrower.
-    SWAMP_SKIFF_CARRY_AT_REST = 0x3DB,  // ready to fire
-    SWAMP_SKIFF_CARRY_FIRING = 0x3DC,
+    FLAMETHROWER_KEY_READY = 0x3DB,
+    FLAMETHROWER_KEY_FIRING = 0x3DC,
 
-    // The state graph of the game in Piranha Lake.
+    // The state graph of the game of Piranha Lake.
     SWAMP_SKIFF_STAGE_PLAYING = 0x3F3,
-    SWAMP_SKIFF_STAGE_WON = 0x3F4,       // every torch lit
+    SWAMP_SKIFF_STAGE_WON = 0x3F4,          // every torch is lit
     SWAMP_SKIFF_STAGE_TIMED_OUT = 0x3F5,
 
-    // The children of a chicken spawn: where the chicken comes out, and the animation played as it does.
-    CHICKEN_SPAWN_ANCHOR_ID = 0x3F6,
+    // What a chicken spawn has under it: where the chickens come out, and the clip that lets one out.
+    CHICKEN_SPAWN_EXIT_POINT_ID = 0x3F6,
     CHICKEN_SPAWN_ANIMATION_ID = 0x3F7,
 
-    // The state graph of the game in Down Home Cooking.
+    // The state graph of the chicken hunt of Down Home Cooking.
     CHICKEN_HUNT_STAGE_START = 0x3FB,
     CHICKEN_HUNT_STAGE_PLAYING = 0x3FD,
-    CHICKEN_HUNT_STAGE_WON = 0x3FE,
+    CHICKEN_HUNT_STAGE_WON = 0x3FE,         // enough chickens are whacked
     CHICKEN_HUNT_STAGE_TIMED_OUT = 0x3FF,
 
     // The breakables that score for a vehicle's side when they break.
@@ -330,7 +330,7 @@ enum LevelDataId {
     // The marker of the jetpack's clip where Sly lets go of it as he falls.
     JETPACK_CLIP_EVENT_RELEASE = 0x467,
 
-    // The state graphs of the hacking avatar and of a vehicle that scores.
+    // The state graphs of the hacking avatar and of a vehicle that scores: at rest, and firing.
     WALKER_KEY_IDLE = 0x484,
     WALKER_KEY_ATTACK = 0x485,
 
@@ -385,9 +385,9 @@ enum LevelDataId {
 
     // A signal repeater's state graph.
     SIGNAL_REPEATER_STATE_INACTIVE = 0x546,
-    SIGNAL_REPEATER_STATE_ACTIVE_BEFORE = 0x547, // before the last death
+    SIGNAL_REPEATER_STATE_ACTIVE_BEFORE = 0x547, // already active as the level was reloaded
     SIGNAL_REPEATER_STATE_ACTIVATED = 0x548,
-    SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,
+    SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,   // saves once more
 
     // A speaker's talking animation.
     SPEAKER_TALK_ANIMATION_ID = 0x54A,

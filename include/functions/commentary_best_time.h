@@ -46,6 +46,7 @@ extern const char g_levelCredits0503[];
 extern const char g_levelCredits0504[];
 extern const char g_levelCredits0505[];
 extern const char g_levelCredits0506[];
+extern char g_bestTimeText[64];
 
 #ifdef VERSION_EU
 extern u16 g_emptyText[4];

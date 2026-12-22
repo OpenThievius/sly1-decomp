@@ -169,15 +169,14 @@ struct FootProbe {
     ColliderSpan span;      // the nearest ground on it; its time is FOOT_PROBE_NO_HIT when there is none
 };
 
-// One of the vault's six reaction groups (VaultReaction, Vault::reactionGroups): count keys, the
-// n objects they resolve to (the start method), and the one picked at random.
-#define VAULT_REACTION_KEY_CAPACITY 4   // the keys of a group, and the lines they resolve to
+// The lines Bentley says at one VaultReaction, each time the next one.
+#define VAULT_REACTION_LINE_CAPACITY 4
 struct VaultReactionGroup {
-    s32 count;
-    s32 keys[VAULT_REACTION_KEY_CAPACITY];
-    s32 n;
-    StepSequence* list[VAULT_REACTION_KEY_CAPACITY];
-    s32 pick;
+    s32 lineIdCount;
+    s32 lineIds[VAULT_REACTION_LINE_CAPACITY];
+    s32 lineCount;          // the lines found by those ids
+    StepSequence* lines[VAULT_REACTION_LINE_CAPACITY];
+    s32 nextLine;           // a random one at start
 };
 
 // A wheel of a vehicle, on a strut that lets it move between its rest position and strutTop.
@@ -1064,39 +1063,35 @@ struct Murray : Agent {
     u8 reserved[8];
 };
 
-// 0x0F, a piranha of Piranha Lake, the one level that holds them (twelve).
+// 0x0F, a piranha of Piranha Lake (swamp_skiff.cpp): it leaps out of a spawn point into the lake,
+// swims about and flees the swamp skiff, which runs it over for fuel.
 struct Piranha : Agent {
-    LiquidVolume* liquid; // the liquid volume it rides (Piranha Lake's water: the class's only level), from
-                            // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
-    SpawnPoint* node; // the spawn point it came out of, one of the swamp skiff's (SpawnPoint, SpawnPiranhaAtRandomNode)
-    s32 nearCollider;       // set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
+    LiquidVolume* liquid;   // the water it is in, none while it leaps
+    SpawnPoint* spawnPoint; // the spawn point it is coming out of
+    s32 skiffNear;          // the skiff is close enough to flee from (CanPiranhaSeeTarget)
     u8 reserved[4];
 };
 
-// 0x10, the chicken hunt agent: the base of the chicken (0x11) and the bomb rooster (0x12) of Down
-// Home Cooking's chicken hunt. It adds only a link into the world's list of them
-// (World::chickenHuntAgents: RegisterChickenHuntAgent, UnregisterChickenHuntAgent), which the
-// chickens' fleeing (UpdateChickenFleeGoal) and the roosters' chain of blasts
-// (ChooseBombRoosterState) walk.
+// 0x10, what the chicken (0x11) and the bomb rooster (0x12) of Down Home Cooking share: the world's
+// list of them, by which a fleeing chicken keeps clear of the others and an exploding rooster sets
+// off those it touches (chicken_hunt.cpp).
 struct ChickenHuntAgent : Agent {
-    AgentListLink listLink;        // its link in World::chickenHuntAgents
+    AgentListLink listLink; // the link in World::chickenHuntAgents
     u8 reserved[8];
 };
 
-// 0x11, a chicken of the chicken hunt (Down Home Cooking): flees Sly, and each one caught adds to
-// the hunt's count (EnterChickenState).
+// 0x11, a chicken of Down Home Cooking: it flees Sly, who has to whack them.
 struct Chicken : ChickenHuntAgent {
-    s32 targetNear;         // latched when the target is near and ahead of it
-    s32 gaugeValue;         // 1 at set-up
-    ChickenHuntSpawn* slot; // the spawn it came out of, until it starts to run
-    s32 number;             // its place in the order the agents started
+    s32 targetNear;         // it has noticed Sly (CanChickenSeeTarget)
+    s32 countValue;         // what it adds to the hunt's count, 1 at set-up
+    ChickenHuntSpawn* spawn; // the spawn it is coming out of
+    s32 number;             // its place among the chickens, which spreads their thinking over the frames
 };
 
-// 0x12, a bomb rooster of the chicken hunt: released in pairs, it blows up on touching Sly or
-// another rooster (ChooseBombRoosterState).
+// 0x12, a bomb rooster of Down Home Cooking: it runs at Sly and blows up on touching him.
 struct BombRooster : ChickenHuntAgent {
-    ChickenHuntSpawn* slot; // the spawn it came out of, until it starts to run
-    f32 runSpeed;           // the speed its running clip plays at, the manager's roosterRunSpeed when it was released (EnterBombRoosterState)
+    ChickenHuntSpawn* spawn; // the spawn it is coming out of
+    f32 runSpeed;           // the speed its running clip plays at
     u8 reserved[8];
 };
 
@@ -1144,75 +1139,65 @@ struct MzRubyBoss : Agent {
     RingAnchor* ringAnchors; // the burn ring's anchors (a copy of g_mzRubyBossRingAnchors)
 };
 
-// HoverBlaster::state [inference: the names, from what each state does].
 enum HoverBlasterState {
-    HOVER_BLASTER_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
-    HOVER_BLASTER_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
-    HOVER_BLASTER_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
-    HOVER_BLASTER_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
+    HOVER_BLASTER_STATE_PARKED = 0,
+    HOVER_BLASTER_STATE_STEERED = 1,   // Sly flies it
+    HOVER_BLASTER_STATE_HIT = 2,       // hit, but a lucky charm took it
+    HOVER_BLASTER_STATE_THROWN = 3,    // hit without one: Sly is thrown off
 };
 
-// HoverBlaster (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
-// Rapid Fire Assault (the levels that hold it, besides the hubs where it is parked; Sly rides
-// inside it (playerFrameObject) and steers it with both sticks, the left moving it (up to 800
-// units a second, headingVelocity) and the right turning it to face the stick and, once it faces
-// within 0.5 radians, sending its walker to
-// HOVER_BLASTER_KEY_AIMED (whose clip fires [inference]), the job's controls; the submarine
-// (0x15) and the hacking avatar (0x1D) are the game's other twin-stick vehicles). A turning
-// collider whose color blends to red while it is hit: with a Lucky Charm it only flashes, without
-// one Sly is thrown out of it. Cross parks it when it is parkable. Formerly named
-// TintBlendCollider. state: HoverBlasterState.
+// 0x14, the hover blaster Sly rides in A Ghastly Voyage and Rapid Fire Assault, parked in the hubs that
+// lead there (hover_blaster.cpp): the left stick moves it, the right one turns it and fires. The model
+// of Sly on it is an object of its own, whose torso and head it sways.
 struct HoverBlaster : Character {
-    s32 state;              // the state SetHoverBlasterState sets (HOVER_BLASTER_STATE_*)
-    f32 stateTime;          // the clock when it last changed (SetHoverBlasterState); never read
-    s32 tinted;             // set while its color is blended
-    f32 tintStartTime;      // the clock when it was last hit
-    f32 tintFadeTime;       // the clock when the hit state ended (FLT_MAX while in it)
+    s32 state;              // HoverBlasterState, -1 at set-up
+    f32 stateTime;          // unused
+    s32 recovering;         // a lucky charm just took a hit: it cannot be hit, and flashes red
+    f32 hitTime;            // when it was last hit
+    f32 hitEndTime;         // when that hit's state ended; F32_MAX while it lasts
     u8 reserved[4];
-    s32 pressArmed;         // set by message 0x15E, cleared by 0x15F
-    s32 parkable;           // with Sly in the level it starts parked and Cross parks it
-    BodyContact* heldContacts; // the contacts with parts of a part mode (ExtractContactsByPartMode)
-    PlacedObject* playerFrameObject; // link 0x34E; the object whose frame the player takes
-    PlacedObject* primaryPart; // link 0x60; the part moved by springs
-    StoredPoseSource* primaryPartOffset; // its matrix attachment (StartHoverBlaster)
-    PlacedObject* secondaryPart; // link 0x50
-    StoredPoseSource* secondaryPartOffset;
+    s32 pressArmed;         // the right stick can cut the hit's clip short
+    s32 parkable;           // it starts parked and Cross parks it, in a level where Sly walks
+    BodyContact* hitContacts; // this frame's contacts with attacking parts
+    PlacedObject* riderModel; // Sly as he sits on it
+    PlacedObject* riderTorso;
+    StoredPoseSource* riderTorsoPose; // where its springs draw the torso
+    PlacedObject* riderHead;
+    StoredPoseSource* riderHeadPose;
     StateGraph* walkerGraph;
-    StateWalker* walker;    // a handle (SetStateWalkerTarget, TeleportStateWalker take it)
+    StateWalker* walker;    // follows state, and fires (HOVER_BLASTER_KEY_FIRE)
 };
 typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
-// Submarine (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths, its only
-// level: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
-// [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
-// the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
-#define SUBMARINE_SPAWNER_CAPACITY 3
+// 0x15, the submarine Sly drives in Treasure in the Depths (chest_hunt.cpp): the left stick moves it,
+// the right one turns its gun and fires it.
+#define SUBMARINE_WAKE_SPAWNER_CAPACITY 3
 struct Submarine : Controllable {
-    s32 state;              // its SubmarineState, -1 at set-up
-    s32 aimState;           // its SubmarineAimState, -1 at set-up
-    f32 heading;            // the heading of the left stick
-    f32 stickLength;        // how far the left stick is pushed
-    f32 aimHeading;         // the heading of the second stick
-    f32 aimLength;          // how far the second stick is pushed
-    f32 speedScale;         // the scale of the stick length in the move offset
-    Vec4 moveOffset;        // the offset ControlSubmarine computes from the heading (ComputePolarOffset)
-    StateGraph* stateGraph; // the graph of the state walker
-    StateWalker* stateWalker; // the walker that follows the state
-    PlayingSound* stateSound; // the sound of the state
-    PlacedObject* aimedPart; // link 0x291; ControlSubmarine turns it toward aimHeading
-    StateGraph* aimStateGraph; // the graph of the aim state walker
-    StateWalker* aimStateWalker; // the walker that follows the aim state
-    PlayingSound* aimStateSound; // the sound of the aim state
-    EffectSpawner* stopSpawnerA; // link 0x297; the effect spawner a message of code 0x295 turns off (with sound 0x152)
-    EffectSpawner* stopSpawnerB; // link 0x298; the same for code 0x296
-    BaseObject* spawnerScope; // link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
-    s32 spawnerCount;       // how many effect spawners spawners holds
-    EffectSpawner* spawners[SUBMARINE_SPAWNER_CAPACITY]; // the effect spawners gathered at start
-    ChestHuntManager* controller; // the chest hunt manager watching it (ResolveChestHuntManagerLinks); without one StartSubmarine turns it off
-    Animation* exitAnimation; // link 0x29B; played on entering state 3, which begins the level exit
-    Animation* startAnimation; // link 0x29A; played on entering state 2, the state it starts in
-    AnimationPlayer* stateAnimPlayer; // the animation player of the state
-    s32 stateAnimDone;      // set when the state's animation finished
+    s32 state;              // a SubmarineState, -1 at set-up
+    s32 aimState;           // the gun's SubmarineAimState, -1 at set-up
+    f32 heading;            // where the left stick points
+    f32 moveStickLength;    // how far it is pushed
+    f32 aimHeading;         // where the right stick points
+    f32 aimStickLength;     // how far it is pushed
+    f32 topSpeed;           // the speed at a full push
+    Vec4 moveVelocity;      // the velocity the left stick asks for
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // follows state
+    PlayingSound* engineSound;
+    PlacedObject* gun;      // link 0x291, turned toward aimHeading
+    StateGraph* aimStateGraph;
+    StateWalker* aimStateWalker; // follows aimState
+    PlayingSound* gunSound;
+    EffectSpawner* leftGunSpawner; // link 0x297; fires the left barrel's shots
+    EffectSpawner* rightGunSpawner; // link 0x298; and the right barrel's
+    BaseObject* wakeRoot;   // link 0x299; the bubbles behind it hang under it
+    s32 wakeSpawnerCount;
+    EffectSpawner* wakeSpawners[SUBMARINE_WAKE_SPAWNER_CAPACITY];
+    ChestHuntManager* chestHunt; // the manager whose hunt it plays; without one it leaves the level at start
+    Animation* exitAnimation; // link 0x29B
+    Animation* startAnimation; // link 0x29A
+    AnimationPlayer* stateAnimPlayer; // the player of either
+    s32 stateAnimDone;      // set when it ends
 };
 
 typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
@@ -1243,90 +1228,89 @@ struct Turret : Controllable {
     ValueRange yawRange;
 };
 
-// The vault's reaction groups (Vault::reactionGroups): the lines played as the level's clue
-// bottles are found (HandleVaultNotification) [inference: Bentley's lines on the radio].
+// What Bentley tells Sly at a vault, by how many of the level's clue bottles he has found.
 enum VaultReaction {
     VAULT_REACTION_NONE = -1,
-    VAULT_REACTION_UNDER_HALF = 0,
-    VAULT_REACTION_UNDER_80_PERCENT = 1,
-    VAULT_REACTION_MOST = 2,
-    VAULT_REACTION_ONE_LEFT = 3,
-    VAULT_REACTION_ALL_FOUND = 4,
-    VAULT_REACTION_LAST_VAULT_LOCKED = 5,   // every bottle found, but IsLastVaultLocked
+    VAULT_REACTION_UNDER_HALF = 0,          // more clues are needed
+    VAULT_REACTION_UNDER_80_PERCENT = 1,    // a few more are
+    VAULT_REACTION_MOST = 2,                // the rest are
+    VAULT_REACTION_ONE_LEFT = 3,            // one more is
+    VAULT_REACTION_ALL_FOUND = 4,           // Circle to enter the code
+    VAULT_REACTION_LAST_VAULT_LOCKED = 5,   // the clues are in code: IsLastVaultLocked
     VAULT_REACTION_COUNT
 };
 
-// One of a vault's three dials: its object, the object that shows its digit, and the walker
-// whose key (0x390 + digit) is the digit it is set to.
-struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
-
-#define VAULT_DIAL_COUNT 3
-#define VAULT_REWARD_COUNT 28   // the rows of g_vaultRewardTable (vault.cpp)
-
-// Vault: a level's vault, a safe with a three-digit combination lock. It opens when the
-// clue bottles of the level are all found and Sly dials the combination, and gives a reward
-// (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
-// the next Thievius Raccoonus page.
-struct Vault : Controllable {
-    StateGraph* stateGraph; // the graph of the walker
-    StateWalker* stateWalker; // a handle (CreateStateWalker)
-    BaseObject* useObject;  // the object Sly uses the vault from (link 0x37C, vault.cpp; ChooseNearbyPlayerTarget)
-    VaultDial dials[VAULT_DIAL_COUNT];     // StartVaultDial sets each up
-    s32 combination;        // the three-digit combination, hundreds first, the dials are compared with
-    s32 extraId;            // the link id of the extra object
-    StepSequence* extraObject; // the extra object's sequence, queued on every activation (HandleVaultActivation)
-    s32 triggerId;          // the link id of the trigger object
-    BaseObject* triggerObject; // the object that announces the player's step
-    s32 seatsPlayer;        // set, the trigger object's message 12 puts Sly at the vault (PLAYER_CONTEXT_MODE_VAULT) instead of playing a reaction line (HandleVaultNotification)
-    VaultReactionGroup reactionGroups[VAULT_REACTION_COUNT]; // the lines played as bottles are found (VaultReaction)
-    s32 reward;             // the VaultReward bit it gives, 0 for none
-    s32 rewardIndex;        // the index of reward in g_vaultRewardTable, -1 for none
-    StepSequence* rewardSequences[VAULT_REWARD_COUNT]; // the sequence played for each reward of g_vaultRewardTable (links of g_vaultLinks)
-    s32 queueCount;         // how many objects are queued
-    StepSequence* queue[1]; // the queued objects, run one at a time
-    u8 reserved[32];
+// One of a vault's three dials.
+struct VaultDial {
+    PlacedObject* wheel;    // the wheel with the digits
+    StateGraph* stateGraph; // its clips from digit to digit, VAULT_DIAL_GRAPH_ID under the wheel
+    StateWalker* walker;    // rests on VAULT_KEY_DIGIT0 plus the digit
 };
 
-// 0x18, the swamp skiff of Piranha Lake: driven with the stick, it fires its flamethrower (Cross
-// or Square) with a shot of fuel from a caught piranha to light the tiki torches within the time
-// limit.
+#define VAULT_DIAL_COUNT 3
+#define VAULT_REWARD_COUNT 28       // the rows of g_vaultRewardTable (vault.cpp)
+#define VAULT_LINE_QUEUE_CAPACITY 8
+
+// 0x17, a level's vault with its combination lock (vault.cpp). The clue bottles hold the combination;
+// Paris's needs none, as Bentley tells the code.
+struct Vault : Controllable {
+    StateGraph* stateGraph;
+    StateWalker* stateWalker; // the dial selected, or the opening (VAULT_KEY_DIAL0 to VAULT_KEY_OPEN)
+    BaseObject* usePoint;   // where Sly stands to work it (ChooseNearbyPlayerTarget)
+    VaultDial dials[VAULT_DIAL_COUNT];
+    s32 combination;        // the three digits as a number, hundreds first
+    s32 combinationLineId;
+    StepSequence* combinationLine; // the line that tells the combination, in Paris
+    s32 approachZoneId;
+    BaseObject* approachZone; // the trigger volume around the vault
+    s32 startsOnApproach;   // coming near turns Sly to the vault, as in Paris; elsewhere it plays a line
+    VaultReactionGroup reactionGroups[VAULT_REACTION_COUNT];
+    s32 reward;             // the VaultReward bit it gives, 0 for none
+    s32 rewardIndex;        // its row in g_vaultRewardTable, -1 for none
+    StepSequence* rewardSequences[VAULT_REWARD_COUNT]; // the lines that present each reward
+    s32 queueCount;
+    StepSequence* queue[VAULT_LINE_QUEUE_CAPACITY]; // the lines still to play
+    u8 reserved[4];
+};
+
+// 0x18, the swamp skiff of Piranha Lake (swamp_skiff.cpp): Sly steers it with the left stick, runs
+// piranhas over for fuel and lights the tiki torches with its flamethrower (Cross or Square) before
+// the time is up.
 #define SWAMP_SKIFF_GROUND_PROBE_COUNT 4
 struct SwampSkiff : Controllable {
-    StateGraph* carryGraph;
-    StateWalker* carryWalker; // a handle (CreateStateWalker)
-    f32 heading;            // the heading it is driven along
-    f32 lastGroundTime;     // the clock when it last had a floor contact
-    f32 push;               // the stick's push times pushStrength (ControlSwampSkiff)
-    f32 pushStrength;
-    f32 topSpeed;
-    Vec4 groundNormal;
-    PlacedObject* runOverZone; // link 0x3DD: the shape a piranha inside of, while it is attached,
-                            //       is run over and gives a fuel shot (UpdatePiranha)
-    LiquidVolume* liquid; // the liquid volume it floats on (Piranha Lake's water: the class's only level),
-                            //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds
-    BaseObject* unreadUnattachedLink; // link 0x3DE, searched among unattached objects too (g_swampSkiffStartLinks); never read
-    BaseObject* groundProbes[SWAMP_SKIFF_GROUND_PROBE_COUNT]; // the four objects whose floor UpdateSwampSkiff samples
-    PlacedObject* poseObject;
-    BaseObject* restTarget; // the pose source's target when nothing is carried
-    TargetAimPoseSource* poseSource;
-    EffectSpawner* carrier; // the flamethrower, an effect spawner [inference: its record's member
-                            //       (rec->member) is pointed at the torch it aims at (ControlSwampSkiff)]
-    BaseObject* unreadLink; // link 0x3F0 (g_swampSkiffStartLinks); never read
-    PointObject* carryNode; // the point FindUnlitTorchAhead measures from (its world position and pos)
-    TikiTorch* targetTorch; // the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
-    EffectSource* freeFlameMember; // the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
-    s32 fuelShots;          // one per piranha caught (UpdatePiranha), at most g_swampSkiffMaxFuelShots
-    s32 litTorchCount;      // the torches lit, which g_minigameCountCaption shows
-    s32 torchCount;         // one per tiki torch (StartTikiTorch)
-    f32 timeLimit;          // 120 seconds at setup
-    f32 fireTime;           // the clock of the last shot (ControlSwampSkiff)
+    StateGraph* flamethrowerGraph; // link 0x3D9
+    StateWalker* flamethrowerWalker; // ready or firing (FLAMETHROWER_KEY_READY)
+    f32 heading;            // where it is steered
+    f32 lastGroundTime;     // when it last lay on the water or a floor
+    f32 push;               // the driving force the stick asks for
+    f32 pushStrength;       // the one at a full push, and the speed it tops out at: one pair of
+    f32 topSpeed;           // values on the water, one on a floor
+    Vec4 groundNormal;      // the slope it lies on
+    PlacedObject* runOverZone; // link 0x3DD; a piranha inside it is run over
+    LiquidVolume* liquid;   // the water it is on
+    BaseObject* flameZone;  // link 0x3DE; unused
+    BaseObject* groundProbes[SWAMP_SKIFF_GROUND_PROBE_COUNT]; // links 0x3E7 to 0x3EA, the points under
+                            //       which groundNormal is measured
+    PlacedObject* flamethrower; // link 0x3ED
+    BaseObject* aheadTarget; // link 0x3EF; what the flamethrower points at with no torch to light
+    TargetAimPoseSource* flamethrowerAim; // turns the flamethrower
+    EffectSpawner* flameSpawner; // link 0x3EE
+    BaseObject* spraySpawner; // link 0x3F0, the water thrown up behind it; unused
+    PointObject* flameReachPoint; // link 0x3EC; a torch near it can be lit
+    TikiTorch* targetTorch; // the torch the flames are going to
+    EffectSource* aheadFlameEnd; // link 0x3EB; where the flames end with no torch to light
+    s32 fuelShots;          // the shots left, one a piranha
+    s32 litTorchCount;
+    s32 torchCount;         // the torches of the level
+    f32 timeLimit;          // 120 seconds at set-up
+    f32 fireTime;           // when it last fired
     s32 piranhaCount;
-    Piranha** piranhas;     // piranhaCount of them
-    f32 nextPiranhaSpawnTime; // when the next piranha spawns (SpawnPiranhaAtRandomNode)
-    ObjectList freeSpawnNodes; // the piranhas' free spawn points (SpawnPoint); linked through SpawnPoint::listNext (init); filled by the start method
-    ObjectList usedSpawnNodes; // the spawn points in use; linked through SpawnPoint::listNext (init)
-    StateGraph* stageGraph;
-    StateWalker* stageWalker; // its stage walker (SWAMP_SKIFF_STAGE_*)
+    Piranha** piranhas;
+    f32 nextPiranhaSpawnTime; // F32_MAX while every piranha is out
+    ObjectList freeSpawnPoints; // the piranhas' spawn points (SpawnPoint::link)
+    ObjectList usedSpawnPoints;
+    StateGraph* stageGraph; // link 0x3F1
+    StateWalker* stageWalker; // the stage of the game (SWAMP_SKIFF_STAGE_PLAYING)
 };
 
 // How fast a rival drives over a race: a share of its top speed, as a quadratic of the race's
@@ -1527,51 +1511,43 @@ struct MzRubyDodgeCollider : Controllable {
     MzRubyBoss* boss;       // Mz. Ruby
 };
 
-// HackingAvatar (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through, its only
-// level (the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
-// caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
-// pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the Lucky
-// Charm that saves it once its bars are gone). Each touch of a loose item (StrikeBreakable,
-// [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows the
-// game and swells the collider to push what touches it away; with none left a touch is a real hit:
-// a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens. Touching an
-// object of id HACKING_CODE_ID collects it. Formerly named HitCountCollider.
+// 0x1D, the avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick
+// aims and fires, and 13 security codes are to be collected. Each touch of a loose item takes one of
+// its health bars; with none left it is hit, and fails unless a lucky charm saves it.
 #define HACKING_AVATAR_STATE_ANIM_COUNT 4
 #define HACKING_AVATAR_PLACE_POINT_CAPACITY 32
 #define HACKING_AVATAR_ITEM_CAPACITY 16
 struct HackingAvatar : Controllable {
-    s32 state;
+    s32 state;              // HackingAvatarState
     f32 stateTime;
-    Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the animation of states 0 to 3 (state 4 plays the last)
-    AnimationPlayer* animPlayer; // the player of the state's animation
-    CaptionSpeaker* drivenObject; // the caption speaker whose portraitPlace it drives by the stick (hacking_avatar.cpp)
-    Point2 drivenBase;      // drivenObject's portraitPlace at the start, which the stick's gain scales
-    s32 acceptedMark;       // set after an accepted request
-    f32 acceptedTime;
-    f32 markStartTime;
-    f32 heading;            // the heading the stick asks for
-    f32 aimHeading;         // the heading of the second stick
+    Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the clips of the states up to failed
+    AnimationPlayer* animPlayer; // the player of the state's clip
+    EffectSpawner* exhaustSpawner;
+    ParticleRange exhaustRate; // the spawner's rate at full throttle
+    s32 recovering;         // a lucky charm just saved it: it cannot be hit, and flashes red
+    f32 hitTime;            // when that hit came
+    f32 hitEndTime;         // when its clip ended; F32_MAX while it plays
+    f32 heading;            // where the left stick drives it
+    f32 aimHeading;         // where the right stick aims the turret
     Vec4 desiredVelocity;
-    PlacedObject* aimObject; // an object it turns with itself (UpdateHackingAvatar sets its matrix)
+    PlacedObject* turret;
     StateGraph* walkerGraph;
-    StateWalker* walker;
-    f32 speedLimit;         // the stick's strength, at least 0.25; bounds the acceleration
-    f32 stickGain;
-    BaseObject* unreadLink; // link 0x52D (g_hackingAvatarLinks); never read
-    Animation* hitClip;
-    AnimationPlayer* hitPlayer; // the player UpdateHackingAvatar starts from hitClip and stops at speed 0
-    s32 hitPending;         // set when a hit is to be played
-    BaseObject* touchedObject; // an object of kind 0x21 that touched it; the update method answers it (SendHackingAvatarRequest), a knockback applied with applyHit
-    BaseObject* collectedObject; // an object id 0x52F that hit it (NoteHackingAvatarContact); the update method counts it, then calls its remove-from-parent method
-    f32 baseRadius;
-    s32 collectedCount;     // the codes collected, out of g_hackingCodeTotal (g_hackingCodeCaption)
-    s32 hitsLeft;           // the touches it takes before a real hit: 5 at start, 3 after a
-                            //       Lucky Charm saved it, 0 once hit (g_hackingHitsCaption)
-    s32 placePointCount;    // the objects in placePoints
-    BaseObject* placePoints[HACKING_AVATAR_PLACE_POINT_CAPACITY]; // objects the script adds (AddHackingAvatarPlacePoint), where
-                            //       PlaceHackingAvatarItem puts items back
+    StateWalker* walker;    // fires while the right stick is held
+    f32 accelScale;         // the left stick's strength, at least g_hackingAvatarMinAccelScale
+    f32 exhaustScale;       // and at least g_hackingAvatarMinExhaustScale; 0 out of the driving state
+    BaseObject* bodyModel;  // unused
+    Animation* hitClip;     // the clip of a hit that takes a health bar
+    AnimationPlayer* hitPlayer; // its player while it runs
+    s32 hitPending;         // a touch took a health bar
+    BaseObject* touchedItem; // the loose item that touched it with no health bar left
+    BaseObject* collectedCode; // the code it just touched
+    f32 baseRadius;         // its radius, but for the swelling of a hit
+    s32 codesCollected;
+    s32 hitsLeft;           // the health bars left
+    s32 placePointCount;
+    BaseObject* placePoints[HACKING_AVATAR_PLACE_POINT_CAPACITY]; // where items are put back into play
     s32 itemCount;
-    PlacedObject* items[HACKING_AVATAR_ITEM_CAPACITY];
+    PlacedObject* items[HACKING_AVATAR_ITEM_CAPACITY]; // the avatar itself, then the items
 };
 
 typedef char check_FootProbe[sizeof(FootProbe) == 0x100 ? 1 : -1];

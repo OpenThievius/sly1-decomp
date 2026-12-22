@@ -36,7 +36,7 @@ void CopyChickenHuntAgent(ChickenHuntAgent* self, ChickenHuntAgent* source)
 void InitChicken(Chicken* self)
 {
     InitAgent(self);
-    self->gaugeValue = 1;
+    self->countValue = 1;
     g_chickenCounter = 0;
 }
 

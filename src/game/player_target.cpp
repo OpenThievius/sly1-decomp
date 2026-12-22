@@ -216,7 +216,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     // The vault beats everything, once every clue bottle is found.
     Vault* vault = world->vault;
     if (vault && bottlesFound >= world->clueBottleCount && !IsLastVaultLocked(vault->reward)) {
-        GetObjectWorldPosition(self->world->vault->useObject, &localPos);
+        GetObjectWorldPosition(self->world->vault->usePoint, &localPos);
         dist = Vu0::Distance(localPos, self->worldPos);
         if (dist < g_vaultUseDistance || self->world->vault == target) {
             kind = PLAYER_TARGET_KIND_VAULT;

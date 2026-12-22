@@ -274,7 +274,7 @@ void UpdateBee(Bee* self, f32 dt)
                 }
             }
             // Step the shown object back and forth (0, 1 ... count-1, count-2 ... 0, 1 ...)
-            if (self->nextStepTime <= g_gameClock.time) {
+            if (self->nextTraceTime <= g_gameClock.time) {
                 s32 count = self->count;
                 if (count >= 2) {
                     s32 stepped = self->index + self->indexStep;
@@ -286,7 +286,7 @@ void UpdateBee(Bee* self, f32 dt)
                         self->index = 1;
                         self->indexStep = 1;
                     }
-                    self->nextStepTime = g_gameClock.time + self->stepInterval;
+                    self->nextTraceTime = g_gameClock.time + self->stepInterval;
                 }
             }
             break;

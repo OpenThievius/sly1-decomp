@@ -291,7 +291,7 @@ void SetElementStackState(ElementStack* self, s32 state)
             g_titleElement.vt->show(&g_titleElement);
             g_promptElement.vt->show(&g_promptElement);
             AcquirePadSelectFlag(g_currentWorld);
-            InitPadPatternSetting();
+            InitVibrationSetting();
             break;
         case ELEMENT_STACK_HIDEOUT:
             ApplyStackTimeScale(self, 1.0f);

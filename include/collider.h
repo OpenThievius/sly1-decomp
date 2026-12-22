@@ -244,7 +244,7 @@ struct BodyContactTable {
 // A list of up to four ids (SecurityDevice and TeleportVolume): AddSecurityDeviceAcceptedObjectId,
 // AddSecurityDeviceExcludedObjectId, AddSecurityDeviceAcceptedClassId,
 // AddSecurityDeviceExcludedClassId, AddTeleportVolumeObjectId and AddTeleportVolumeClassId add one;
-// IsObjectInAcceptLists, IsObjectExcluded and TestTeleportVolumeIgnoresContact test an object's id
+// DoesSecurityDeviceAcceptObject, DoesSecurityDeviceIgnoreObject and TestTeleportVolumeIgnoresContact test an object's id
 // (MatchesObjectId) or its class (IsObjectOfKind) against them.
 #define OBJECT_ID_LIST_CAPACITY 4
 struct ObjectIdList {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// the hacking avatar Bentley drives in Bentley Comes Through [inference: 13 codes to
-// collect, five hits, twin sticks; HackingAvatar in switched_collider.h gives the evidence].
+// The avatar Bentley drives through the computer in Bentley Comes Through (HackingAvatar): it collects
+// the security codes and shoots what is in its way.
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -13,6 +13,7 @@
 #include "camera.h"
 #include "screen_element.h"
 #include "shapes.h"
+#include "value_range.h"
 #include "attachment.h"
 #include "animation.h"
 #include "hit_request.h"
@@ -37,28 +38,6 @@
 #include "class_id.h"
 #include "math_constants.h"
 
-// The collider's states (SetHackingAvatarState); -1 before the first.
-enum HackingAvatarState {
-    HACKING_AVATAR_STATE_NONE = -1,
-    HACKING_AVATAR_STATE_IDLE = 0,       // stateAnims[0]; no code of this file enters it
-    HACKING_AVATAR_STATE_DRIVING = 1,    // the player steers and aims with the sticks
-    HACKING_AVATAR_STATE_SAVED = 2,      // a lucky charm took the hit; finishHit returns to driving
-    HACKING_AVATAR_STATE_FAILED = 3,     // hit with no charm: the fail animation
-    HACKING_AVATAR_STATE_TRY_AGAIN = 4,  // the try-again page over the fail animation's last frame
-};
-
-// The hits it shrugs off at the start and after a lucky charm saved it.
-#define HACKING_AVATAR_START_HITS 5
-#define HACKING_AVATAR_REFILL_HITS 3
-// How long the accepted mark lasts once the saved state ends, in seconds.
-#define HACKING_AVATAR_MARK_DURATION 2.0f
-// The tint (an RGBA word): green, and the red the accepted mark pulses toward.
-#define HACKING_AVATAR_TINT_NORMAL 0x8010FF00
-#define HACKING_AVATAR_TINT_ALERT 0x800000FF
-
-// g_hackingHitsCaption's shown word, declared on its own (PAL's caption is longer, so the word
-// lies at another offset there).
-
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/cosine.h"
@@ -71,10 +50,28 @@ enum HackingAvatarState {
 #include "level_ids.h"
 #include "unaligned_word.h"
 
-// The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
+// The avatar's states (SetHackingAvatarState).
+enum HackingAvatarState {
+    HACKING_AVATAR_STATE_NONE = -1,
+    HACKING_AVATAR_STATE_IDLE = 0,
+    HACKING_AVATAR_STATE_DRIVING = 1,
+    HACKING_AVATAR_STATE_SAVED = 2,      // hit, but a lucky charm saves it
+    HACKING_AVATAR_STATE_FAILED = 3,     // hit without one
+    HACKING_AVATAR_STATE_TRY_AGAIN = 4,  // the try-again page is up
+};
+
+// The health bars at the start, and after a lucky charm saved it.
+#define HACKING_AVATAR_START_HITS 5
+#define HACKING_AVATAR_REFILL_HITS 3
+// How long it cannot be hit again after a charm saved it, in seconds.
+#define HACKING_AVATAR_RECOVER_DURATION 2.0f
+// Its outline: green, and the red it flashes while it recovers.
+#define HACKING_AVATAR_COLOR_NORMAL 0x8010FF00
+#define HACKING_AVATAR_COLOR_HIT 0x800000FF
+
 ObjectLink g_hackingAvatarLinks[] = {
-    { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, aimObject) },
-    { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, drivenObject) },
+    { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, turret) },
+    { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, exhaustSpawner) },
     { OBJECT_LINK_OPTIONAL, 0x162, offsetof(HackingAvatar, collector.charmDisplays[1]) },
     { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HackingAvatar, collector.charmDisplays[2]) },
     { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, collector.charmAnchor) },
@@ -83,26 +80,25 @@ ObjectLink g_hackingAvatarLinks[] = {
     { 0, 0x52A, offsetof(HackingAvatar, stateAnims[1]) },
     { 0, 0x52B, offsetof(HackingAvatar, stateAnims[2]) },
     { 0, 0x52C, offsetof(HackingAvatar, stateAnims[3]) },
-    { 0, 0x52D, offsetof(HackingAvatar, unreadLink) },
-    { 0, 0x52E, offsetof(HackingAvatar, hitClip) }
+    { 0, 0x52D, offsetof(HackingAvatar, bodyModel) },
+    { 0, 0x52E, offsetof(HackingAvatar, hitClip) },
 };
 s32 g_hackingCodeTotal = 13;
 f32 g_hackingAvatarHitRadius = 150.0f;
 PaddedQuadratic g_hackingAvatarStepScaleCurve = { { 0.2f, 0.0f, 0.0f } };
 RampProfileHead g_hackingAvatarAimRamp = { 40.0f, 0.0f, 0.3f };
-PaddedQuadratic g_hackingAvatarAlertFadeCurve = { { 1.0f, 0.0f, -0.75f } };
-PaddedQuadratic g_hackingAvatarAlertPulseCurve = { { 0.7f, 0.3f, 0.0f } };
-f32 g_hackingAvatarStickSpeedScale[] = { 1200.0f, 1.0f };
-f32 g_hackingAvatarMinSpeedLimit = 0.25f;
-f32 g_hackingAvatarAccelLimit = 3000.0f;
-f32 g_hackingAvatarMinStickGain = 0.1f;
+PaddedQuadratic g_hackingAvatarHitFadeCurve = { { 1.0f, 0.0f, -0.75f } };
+PaddedQuadratic g_hackingAvatarHitPulseCurve = { { 0.7f, 0.3f, 0.0f } };
+// The top speed; the second value is unused.
+f32 g_hackingAvatarTopSpeed[] = { 1200.0f, 1.0f };
+f32 g_hackingAvatarMinAccelScale = 0.25f;
+f32 g_hackingAvatarMaxAcceleration = 3000.0f;
+f32 g_hackingAvatarMinExhaustScale = 0.1f;
 RampProfileHead g_hackingAvatarTurnRamp = { 20.0f, 0.0f, 0.3f };
 f32 g_hackingAvatarPushSpeed = 1000.0f;
-f32 g_hackingAvatarItemSpeedRange[] = { 0.0f, 300.0f };
+ValueRange g_hackingAvatarItemSpeedRange = { 0.0f, 300.0f };
 PaddedQuadratic g_hackingAvatarItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 
-// Initializes the hacking avatar: the switched collider's defaults, no state yet and the
-// starting hits.
 void InitHackingAvatar(HackingAvatar* self)
 {
     InitControllable(self);
@@ -110,11 +106,6 @@ void InitHackingAvatar(HackingAvatar* self)
     self->hitsLeft = HACKING_AVATAR_START_HITS;
 }
 
-// Start of the collider: starts the placed object, keeps its radius as the base radius, resolves
-// its links, creates the state walker, and records its heading and its aim object's heading and
-// the driven object's base values; it points the two counter captions at its collected count (out
-// of g_hackingCodeTotal) and its hits left, becomes the world's active follower, counts itself
-// among its items and starts driving.
 void StartHackingAvatar(HackingAvatar* self)
 {
     StartPlacedObject(self);
@@ -122,46 +113,42 @@ void StartHackingAvatar(HackingAvatar* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_hackingAvatarLinks), g_hackingAvatarLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    PlacedObject* aim = self->aimObject;
-    self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    self->drivenBase = self->drivenObject->portraitPlace;
-    CounterCaption* collectedCaption = &g_hackingCodeCaption;
-    STORE_POINTER(&collectedCaption->target, &self->collectedCount);
+    PlacedObject* turret = self->turret;
+    self->aimHeading = ArctangentOfRatio(turret->rot.r[0].y, turret->rot.r[0].x);
+    self->exhaustRate = self->exhaustSpawner->rateRange;
+    CounterCaption* codeCaption = &g_hackingCodeCaption;
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
+    STORE_POINTER(&codeCaption->target, &self->codesCollected);
     STORE_POINTER(&hitsCaption->target, &self->hitsLeft);
-    collectedCaption->limit = &g_hackingCodeTotal;
+    codeCaption->limit = &g_hackingCodeTotal;
     hitsCaption->rate = 4.0f;
     SetWorldHudOwner(self->world, self);
     self->items[self->itemCount++] = self;
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
-// Per-frame update of the hacking avatar (dt the frame time): updates it as a switched
-// collider; counts a collected object and is knocked back by one that touched it; plays the hit clip
-// (each hit uses one of hitsLeft) and, while it plays, slows the game's step and grows the radius
-// toward the hit radius; clears the accepted mark HACKING_AVATAR_MARK_DURATION after it was set; turns
-// the aim object toward the aim heading; tints itself (pulsing toward red while the accepted mark
-// lasts) and drives the linked object by the stick.
+// Collects the code it touched and takes the hits of the last frame. A hit that takes a health bar
+// slows the game down and swells the avatar, which pushes away what is around it.
 void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 aimTurn;
     Mat3 aimRotation;
-    AlignedRgba tint;
-    AlignedRgba alertTint;
+    AlignedRgba color;
+    AlignedRgba hitColor;
     UpdateControllable(self, dt);
-    // A collected object is counted, its group object told, and it leaves the world.
-    if (self->collectedObject) {
-        void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedObject);
-        if (group) TriggerEffect((TriggeredEffect*)group);
-        self->collectedCount++;
-        self->collectedObject->desc->removeFromParent(self->collectedObject);
-        self->collectedObject = NULL;
+    if (self->collectedCode) {
+        void* message = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedCode);
+        if (message) {
+            TriggerEffect((TriggeredEffect*)message);
+        }
+        self->codesCollected++;
+        self->collectedCode->desc->removeFromParent(self->collectedCode);
+        self->collectedCode = NULL;
     }
-    if (self->touchedObject) {
-        SendHackingAvatarRequest(self, self->touchedObject);
-        self->touchedObject = NULL;
+    if (self->touchedItem) {
+        KnockBackHackingAvatar(self, self->touchedItem);
+        self->touchedItem = NULL;
     }
-    // The hit clip: started by a pending hit (one of hitsLeft), stopped once it has run out.
     if (self->hitPlayer) {
         if (self->hitPlayer->speed == 0.0f) {
             StopAnimationPlayer(self->hitPlayer);
@@ -170,20 +157,13 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     } else if (self->hitPending) {
         CreateAnimationPlayerForObject(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft--;
-        g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
+        g_hackingHitsCaption.shown = -1; // redraw it at once
     }
     self->hitPending = 0;
-    // While it plays, the step scale follows a curve of its progress (clamped to 0..1) and the
-    // radius grows toward the hit radius.
     f32 progress;
     if (self->hitPlayer) {
         f32 clipProgress = self->hitPlayer->time / self->hitPlayer->anim->length;
-        f32* curve = g_hackingAvatarStepScaleCurve.c;
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        f32 stepScale = curve[0] + clipProgress * (curve[1] + clipProgress * curve[2]);
-        stepScale = ClampBetween(stepScale, lo, hi);
-        g_stepScale = stepScale;
+        g_stepScale = g_unitRange.Limit(g_hackingAvatarStepScaleCurve.Eval(clipProgress));
         progress = clipProgress;
     } else {
         g_stepScale = 1.0f;
@@ -192,47 +172,44 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     f32 radius = progress * g_hackingAvatarHitRadius + (1.0f - progress) * self->baseRadius;
     self->outerRadius = radius;
     self->sphereRadius = radius;
-    if (self->acceptedMark) {
-        if (g_gameClock.time - self->markStartTime > HACKING_AVATAR_MARK_DURATION) self->acceptedMark = 0;
+    if (self->recovering) {
+        if (g_gameClock.time - self->hitEndTime > HACKING_AVATAR_RECOVER_DURATION) {
+            self->recovering = 0;
+        }
     }
-    // Turn the aim object toward the aim heading.
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
-    ApproachRotationWithRamp(&self->aimObject->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
-    self->aimObject->descriptor()->setRotation(self->aimObject, &aimRotation);
-    // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
-    // state goes on (held at full in the saved state).
-    tint.word = HACKING_AVATAR_TINT_NORMAL;
-    alertTint.word = HACKING_AVATAR_TINT_ALERT;
-    if (self->acceptedMark) {
+    ApproachRotationWithRamp(&self->turret->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
+    self->turret->descriptor()->setRotation(self->turret, &aimRotation);
+    // Flash red while it recovers, fading out from the end of the hit's clip.
+    color.word = HACKING_AVATAR_COLOR_NORMAL;
+    hitColor.word = HACKING_AVATAR_COLOR_HIT;
+    if (self->recovering) {
         f32 stateAge;
-        if (self->state != HACKING_AVATAR_STATE_SAVED) stateAge = (g_gameClock.time - self->stateTime) * 0.5f;
-        else stateAge = 0.0f;
-        f32 pulse = Cosine((g_gameClock.time - self->acceptedTime) * 10.0f);
-        f32 fadeCurve = g_hackingAvatarAlertFadeCurve.c[0] + stateAge * (g_hackingAvatarAlertFadeCurve.c[1] + stateAge * g_hackingAvatarAlertFadeCurve.c[2]);
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        f32 fade = fadeCurve < lo ? lo : (hi < fadeCurve ? hi : fadeCurve);
-        f32 pulseLevel = g_hackingAvatarAlertPulseCurve.c[0] + pulse * (g_hackingAvatarAlertPulseCurve.c[1] + pulse * g_hackingAvatarAlertPulseCurve.c[2]);
-        pulseLevel = g_unitRange.Limit(pulseLevel);
-        // Mix the two colors by the faded pulse.
-        f32 alert = fade * pulseLevel;
-        f32 normal = 1.0f - alert;
-        f32 red = normal * tint.r + alert * alertTint.r;
-        f32 green = normal * tint.g + alert * alertTint.g;
-        f32 blue = normal * tint.b + alert * alertTint.b;
-        tint.r = (s32)red;
-        tint.b = (s32)blue;
-        tint.g = (s32)green;
+        if (self->state != HACKING_AVATAR_STATE_SAVED) {
+            stateAge = (g_gameClock.time - self->stateTime) / HACKING_AVATAR_RECOVER_DURATION;
+        } else {
+            stateAge = 0.0f;
+        }
+        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * 10.0f);
+        f32 fade = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(stateAge));
+        f32 pulseLevel = g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
+        f32 hit = fade * pulseLevel;
+        f32 normal = 1.0f - hit;
+        f32 red = normal * color.r + hit * hitColor.r;
+        f32 green = normal * color.g + hit * hitColor.g;
+        f32 blue = normal * color.b + hit * hitColor.b;
+        color.r = (s32)red;
+        color.b = (s32)blue;
+        color.g = (s32)green;
     }
-    SetObjectTreeOutlineColor(self, tint.word);
-    // Drive the linked object by the stick.
-    self->drivenObject->portraitPlace.x = self->stickGain * self->drivenBase.x;
-    self->drivenObject->portraitPlace.y = self->stickGain * self->drivenBase.y;
-    self->drivenObject->stateGraphId = 0;
+    SetObjectTreeOutlineColor(self, color.word);
+    self->exhaustSpawner->rateRange.lo = self->exhaustScale * self->exhaustRate.lo;
+    self->exhaustSpawner->rateRange.hi = self->exhaustScale * self->exhaustRate.hi;
+    self->exhaustSpawner->rateInterval = 0.0f;
 }
 
-// Shows the two counter captions while the menus and fade are clear and hides them otherwise.
+// Shows the counts of codes and of health bars, unless a menu or a fade covers the screen.
 void ShowHackingAvatarCounters()
 {
     if (AreMenusAndFadeClear()) {
@@ -244,14 +221,12 @@ void ShowHackingAvatarCounters()
     }
 }
 
-// Per-frame control while the player drives the collider (pad the frame's pad record): once the
-// state's clip has run out, a saved state ends (finishHit) and a failed one shows the
-// try-again page; outside the driving state it stands still, while driving the left stick steers
-// and sets the speed and the right stick aims.
+// The left stick drives, the right stick aims the turret and fires. Once the clip of a hit is over,
+// the avatar drives on or the try-again page comes up.
 void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
 {
-    AnimationPlayer* stateClip = self->animPlayer;
-    if (stateClip && stateClip->speed == 0.0f) {
+    AnimationPlayer* statePlayer = self->animPlayer;
+    if (statePlayer && statePlayer->speed == 0.0f) {
         switch (self->state) {
         case HACKING_AVATAR_STATE_SAVED:
             self->descriptor()->finishHit(self);
@@ -262,20 +237,16 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         }
     }
     if (self->state != HACKING_AVATAR_STATE_DRIVING) {
-        self->speedLimit = g_hackingAvatarMinSpeedLimit;
+        self->accelScale = g_hackingAvatarMinAccelScale;
         self->desiredVelocity = g_zeroVector;
     } else {
-        // The left stick: the heading (camera-relative), the speed and the driven object's gain.
         if (pad->stickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
         }
-        f32 speedScale = g_hackingAvatarStickSpeedScale[0];
-        f32 speedLimit = g_hackingAvatarMinSpeedLimit;
-        speedLimit = MaxF(speedLimit, pad->stickMagnitude);
-        self->speedLimit = speedLimit;
-        ComputePolarOffset(&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
-        self->stickGain = MaxF(g_hackingAvatarMinStickGain, pad->stickMagnitude);
-        // The right stick: the aim heading, and the walker's aiming key while it is pushed.
+        f32 topSpeed = g_hackingAvatarTopSpeed[0];
+        self->accelScale = MaxF(g_hackingAvatarMinAccelScale, pad->stickMagnitude);
+        ComputePolarOffset(&self->desiredVelocity, self->heading, topSpeed * pad->stickMagnitude, 0.0f);
+        self->exhaustScale = MaxF(g_hackingAvatarMinExhaustScale, pad->stickMagnitude);
         if (pad->secondStickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
             if (self->walker) {
@@ -289,9 +260,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
     ResetRootRestFrames(self);
 }
 
-// Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,
-// and applies a force that pulls its velocity toward the desired velocity, limited to a maximum
-// acceleration, divided by dt.
+// Turns the avatar toward its heading and speeds it up toward the velocity asked for.
 void StepHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 facing;
@@ -301,16 +270,14 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
     BuildYawPitchMatrix(self->heading, 0.0f, &facing);
     TurnColliderTowardRotation(self, dt, &facing, &g_hackingAvatarTurnRamp.maxSpeed);
     Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
-    ClampVectorLength(&accel, &accel, g_hackingAvatarAccelLimit * self->speedLimit * dt);
+    ClampVectorLength(&accel, &accel, g_hackingAvatarMaxAcceleration * self->accelScale * dt);
     Vu0::Q(dtVector) = Vu0::FromFloat(dt);
     Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(dtVector));
     AddColliderForce(self, &accel);
 }
 
-// Contact method: notes what touched the collider (the other end of the contact, the collider at
-// end): a player-flagged collider is a hit, taken by one of hitsLeft (hitPending) or, with none
-// left and no hit clip playing, kept as touchedObject (a knockback, UpdateHackingAvatar);
-// a collectible is kept as collectedObject.
+// Notes what the avatar touched, for its update: a loose item takes a health bar, or with none left
+// knocks it back; a code is collected.
 void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     ContactEnd* other = &contact->end[1 - end];
@@ -319,14 +286,17 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
             self->hitPending = 1;
             return;
         }
-        if (!self->hitPlayer) self->touchedObject = other->body;
+        if (!self->hitPlayer) {
+            self->touchedItem = other->body;
+        }
         return;
     }
-    if (MatchesObjectId(other->body, HACKING_CODE_ID)) self->collectedObject = other->body;
+    if (MatchesObjectId(other->body, HACKING_CODE_ID)) {
+        self->collectedCode = other->body;
+    }
 }
 
-// Contact method: while the hit clip plays and the radius grows, the contact point at end moves
-// outward from the center at the growth speed, added to its velocity.
+// While a hit swells the avatar, its surface moves outward, and pushes what it touches.
 void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     AnimationPlayer* hitPlayer = self->hitPlayer;
@@ -338,33 +308,39 @@ void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 
     }
 }
 
-// A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
 s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) {
+        return 1;
+    }
     return 0;
 }
 
-// Takes a hit (applyHit): refused when isImmuneToHit says so; a knockback request
-// gets its reply (the push away). While a hit is already being played out (saved, failed or try
-// again) or the accepted mark lasts, the hit is only reported taken; otherwise a lucky charm saves
-// the collider (the saved state and the accepted mark), or it fails, and it notifies itself.
+// Knocks the avatar back and fails it, unless a lucky charm saves it or it still takes another hit.
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 {
     HitNotice notice;
-    if (self->descriptor()->isImmuneToHit(self, request->kind)) return 0;
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
+        return 0;
+    }
     if (request->kind == HIT_KIND_KNOCKBACK) {
-        if (request->onHit) request->onHit(request->context, self);
+        if (request->onHit) {
+            request->onHit(request->context, self);
+        }
     }
-    s32 state = self->state;
-    if (state <= HACKING_AVATAR_STATE_TRY_AGAIN) {
-        if (state >= HACKING_AVATAR_STATE_SAVED) return 1;
+    switch (self->state) {
+    case HACKING_AVATAR_STATE_SAVED:
+    case HACKING_AVATAR_STATE_FAILED:
+    case HACKING_AVATAR_STATE_TRY_AGAIN:
+        return 1;
     }
-    if (self->acceptedMark != 0) return 1;
+    if (self->recovering != 0) {
+        return 1;
+    }
     if (HasLuckyCharm()) {
         SetHackingAvatarState(self, HACKING_AVATAR_STATE_SAVED);
-        self->acceptedMark = 1;
-        self->acceptedTime = g_gameClock.time;
+        self->recovering = 1;
+        self->hitTime = g_gameClock.time;
     } else {
         SetHackingAvatarState(self, HACKING_AVATAR_STATE_FAILED);
     }
@@ -374,29 +350,28 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
     return 1;
 }
 
-// True while a hit is being played out (saved, failed or try again) or the accepted mark lasts.
 s32 GetHackingAvatarHitPhase(HackingAvatar* self)
 {
-    if (self->state <= HACKING_AVATAR_STATE_TRY_AGAIN) {
-        if (self->state >= HACKING_AVATAR_STATE_SAVED) return 1;
+    switch (self->state) {
+    case HACKING_AVATAR_STATE_SAVED:
+    case HACKING_AVATAR_STATE_FAILED:
+    case HACKING_AVATAR_STATE_TRY_AGAIN:
+        return HIT_PHASE_HURT;
     }
-    return self->acceptedMark != 0;
+    return self->recovering ? HIT_PHASE_HURT : HIT_PHASE_NONE;
 }
 
-// Ends a saved hit (slot finishHit): finishes the switched collider and drives again.
-void FinishHackingAvatar(HackingAvatar* self)
+void FinishHackingAvatarHit(HackingAvatar* self)
 {
     FinishControllableHit(self);
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
-// The reply of the hacking avatar's knockback request (context the object that touched it,
-// receiver the collider): pushes the collider away from that object, horizontally (z dropped), at
-// g_hackingAvatarPushSpeed (setVelocity); with no distance between them it pushes along the x axis.
-void PushRequesterAwayFromSender(void* context, void* receiver)
+// A knockback's answer: pushes the avatar away from the object that hit it.
+void PushHackingAvatarAway(void* hitter, void* avatar)
 {
-    PlacedObject* from = (PlacedObject*)context;
-    PlacedObject* to = (PlacedObject*)receiver;
+    PlacedObject* from = (PlacedObject*)hitter;
+    PlacedObject* to = (PlacedObject*)avatar;
     Vec4 away;
     Vec4 velocity;
     Vu0::Q(away) = Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(from->worldPos));
@@ -406,33 +381,31 @@ void PushRequesterAwayFromSender(void* context, void* receiver)
     to->descriptor()->setVelocity(to, &velocity);
 }
 
-// Hits the collider with a knockback request from requester (its applyHit), whose reply
-// (PushRequesterAwayFromSender) pushes the collider away from requester.
-void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester)
+void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter)
 {
     HitRequest request;
-    InitHitRequest(&request, HIT_KIND_KNOCKBACK, requester);
-    request.context = requester;
-    request.onHit = PushRequesterAwayFromSender;
+    InitHitRequest(&request, HIT_KIND_KNOCKBACK, hitter);
+    request.context = hitter;
+    request.onHit = PushHackingAvatarAway;
     self->descriptor()->applyHit(self, &request);
 }
 
-// Changes the collider's state (a no-op for the current one). Leaving the saved state refills the
-// hits and starts the accepted mark's timer; a hit (saved or failed) turns it to face away from its
-// motion, spinning toward that heading, and empties the hits (a failure also tells the assist
-// controller); each state plays its own animation, the try-again state showing its page over the
-// failed state's last frame.
+// Enters a state and starts its clip. A hit empties the health bars and spins the avatar around to
+// face away from where it was going; the end of the saved state gives it some of them back.
 void SetHackingAvatarState(HackingAvatar* self, s32 state)
 {
     Animation* anim;
-    if (state == self->state) return;
-    if (self->state == HACKING_AVATAR_STATE_SAVED) {
-        f32 now = g_gameClock.time;
-        self->hitsLeft = HACKING_AVATAR_REFILL_HITS;
-        self->markStartTime = now;
+    if (state == self->state) {
+        return;
     }
-    self->stickGain = 0.0f;
-    if (state <= HACKING_AVATAR_STATE_FAILED) if (state >= HACKING_AVATAR_STATE_SAVED) {
+    if (self->state == HACKING_AVATAR_STATE_SAVED) {
+        self->hitEndTime = g_gameClock.time;
+        self->hitsLeft = HACKING_AVATAR_REFILL_HITS;
+    }
+    self->exhaustScale = 0.0f;
+    switch (state) {
+    case HACKING_AVATAR_STATE_SAVED:
+    case HACKING_AVATAR_STATE_FAILED: {
         Vec4 spin;
         f32 motionHeading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         f32 awayHeading = WrapAngle(motionHeading + PI);
@@ -443,18 +416,28 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
         self->descriptor()->setSpin(self, &spin);
         self->hitsLeft = 0;
-        g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
-        if (state == HACKING_AVATAR_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);
+        g_hackingHitsCaption.shown = -1; // redraw it at once
+        if (state == HACKING_AVATAR_STATE_FAILED) {
+            RaiseAssistForFailure(&g_assistController, 1.0f);
+        }
+        break;
+    }
     }
     f32 startTime = 0.0f;
     switch (state) {
-    case HACKING_AVATAR_STATE_IDLE: anim = self->stateAnims[0]; break;
-    case HACKING_AVATAR_STATE_DRIVING: anim = self->stateAnims[1]; break;
+    case HACKING_AVATAR_STATE_IDLE:
+        anim = self->stateAnims[0];
+        break;
+    case HACKING_AVATAR_STATE_DRIVING:
+        anim = self->stateAnims[1];
+        break;
     case HACKING_AVATAR_STATE_SAVED:
         anim = self->stateAnims[2];
-        self->markStartTime = F32_MAX; // the mark lasts until the state ends
+        self->hitEndTime = F32_MAX;
         break;
-    case HACKING_AVATAR_STATE_FAILED: anim = self->stateAnims[3]; break;
+    case HACKING_AVATAR_STATE_FAILED:
+        anim = self->stateAnims[3];
+        break;
     case HACKING_AVATAR_STATE_TRY_AGAIN:
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN);
         anim = self->stateAnims[3];
@@ -466,19 +449,16 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
     self->stateTime = g_gameClock.time;
 }
 
-// Appends a place point (an object the script gives) to the collider's list.
 void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point)
 {
     self->placePoints[self->placePointCount++] = point;
 }
 
-// Puts an item object back into play: when it is not attached, picks the place point farthest from
-// the attached items (in x and y), fades the item in there and, for a player-flagged collider,
-// gives it a random heading, speed and spin; the item is kept in the collider's item array.
+// Puts an item that is out of play back into it, at the place point farthest from every other item and
+// the avatar; a loose item drifts off at random.
 void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
 {
     s32 slot;
-    // The item's slot in the array, or the next one.
     for (slot = 0; slot < self->itemCount; slot++) {
         if (self->items[slot] == item) {
             break;
@@ -486,7 +466,6 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
     }
     s32 countWithSlot = slot + 1;
     if (!IsObjectAttached(item)) {
-        // The place point farthest from every attached item.
         Vec4 point;
         Vec4 best;
         best = g_zeroVector;
@@ -512,7 +491,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
         if (IsObjectOfKind(item, CLASS_STRIKE_BREAKABLE)) {
             Vec4 velocity;
             Vec4 spin;
-            ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hackingAvatarItemSpeedRange[0], g_hackingAvatarItemSpeedRange[1]), 0.0f);
+            ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), g_hackingAvatarItemSpeedRange.Random(), 0.0f);
             item->descriptor()->setVelocity(item, &velocity);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0], g_hackingAvatarItemSpinRange.c[1])));
             item->descriptor()->setSpin(item, &spin);

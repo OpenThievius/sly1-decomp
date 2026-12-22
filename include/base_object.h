@@ -42,7 +42,7 @@ struct ObjectCallback {
     ObjectCallback* next;
 };
 
-// The object group (ObjectGroup) an object is a member of, by the group's cell for it (GroupCell,
+// The object group (ObjectGroup) an object is a member of, by the group's cell for it (ObjectGroupMember,
 // object_group.h). The object answers to the group's id as well as its own, and the finders treat
 // the group as one instance: they find its members by the group's id, and a search from outside
 // does not reach into it.

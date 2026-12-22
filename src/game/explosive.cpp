@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive: an object that, once hit, touched or told to, waits for its blast
-// time and blows: it pushes away or knocks back the colliders around it, sets off the other
-// explosives it reaches, announces the blast with its sound and scatters its debris. Its subclasses
-// are the explosive shots (0x3C to 0x3E) a pool or Carmelita launches and the Mine
-// power-up's explosive hat (0x3F).
+// The explosives (Explosive): the mines and barrels that blow when hit or touched, and what the shots of
+// movie_player.cpp and the explosive hat share with them.
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -46,50 +43,41 @@
 #include "class_id.h"
 #include "player_state.h"
 #include "sound_record.h"
+#include "effect_spawner.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
 #include "scalar_math.h"
+#include "shapes.h"
 
-// blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
+// Explosive::blastTime while no blast is due.
 #define EXPLOSIVE_NO_BLAST F32_MAX
-// The most aim spots an explosive records as contacts in a frame (aimSpotHits).
 #define EXPLOSIVE_MAX_AIM_HITS 4
-// An explosive the blast reaches goes off this many seconds later.
+// How much later another explosive in the blast goes off, in seconds.
 #define EXPLOSIVE_CHAIN_DELAY 0.1f
-// The push aims this high above a pushed object's position, so it lifts as it flies.
+// The push aims this far above an object's position, so that it lifts as it flies.
 #define EXPLOSIVE_PUSH_LIFT 200.0f
-// A pushed object spins at random up to this fraction of its push on each axis, once the push
-// is over EXPLOSIVE_MIN_SPIN_IMPULSE.
+// A pushed object's random spin about each axis, at most, for its push.
 #define EXPLOSIVE_SPIN_PER_IMPULSE 0.01f
 #define EXPLOSIVE_MIN_SPIN_IMPULSE 0.0001f
-// A scattered piece of debris flies forward up to this many times the launch speed.
-#define EXPLOSIVE_FORWARD_LAUNCH_SCALE 2.5f
-// The message the member group gets when the explosive blows (a SlotMessage: the explosive, the
-// blast's strength as its scale and its radius).
-#define EXPLOSIVE_MESSAGE_BLAST 9
-// The blast's sound when the explosive has no record of its own, and its ranges and volume.
+// The debris flies faster forward than to the sides.
+#define EXPLOSIVE_DEBRIS_FORWARD_SCALE 2.5f
+// The blast's sound when the explosive has none of its own.
 #define EXPLOSIVE_DEFAULT_SOUND 0x35
 #define EXPLOSIVE_DEFAULT_SOUND_OUTER 3000.0f
 #define EXPLOSIVE_DEFAULT_SOUND_INNER 300.0f
 #define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
-// The file's globals: CLASS_EXPLOSIVE's set-up values, then the constants of its blast.
 ValueRange g_explosiveMassRange = { 50.0f, 5000.0f };
-ExplosiveCurve g_explosiveScatterSpeedCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
-ExplosiveCurve g_explosiveScatterSpinCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
-ValueRange g_explosiveScatterSpeedRange = { 600.0f, 1400.0f };
-ValueRange g_explosiveScatterSpinRange = { 20.0f, 50.0f };
+PaddedQuadratic g_explosiveDebrisSpeedCurve = { { 500.0f, 1.8f, 0.0f } };
+PaddedQuadratic g_explosiveDebrisSpinCurve = { { 0.5f, 0.2f, 0.0f } };
+ValueRange g_explosiveDebrisSpeedRange = { 600.0f, 1400.0f };
+ValueRange g_explosiveDebrisSpinRange = { 20.0f, 50.0f };
 f32 g_explosiveKnockbackSpeed = 600.0f;
 f32 g_explosiveKnockbackLift = 800.0f;
-// The two curves the push evaluates: of an object's speed away from the blast, and of its distance
-// from it.
-ExplosiveCurve g_explosiveApproachCurve = { { 1.0f, -1.0f, 0.0f }, 0.0f };
-ExplosiveCurve g_explosiveDistanceCurve = { { 2.0f, -1.5f, 0.0f }, 0.0f };
+// The share of the push an object takes, by its speed away from the blast and its distance from it.
+PaddedQuadratic g_explosiveApproachCurve = { { 1.0f, -1.0f, 0.0f } };
+PaddedQuadratic g_explosiveDistanceCurve = { { 2.0f, -1.5f, 0.0f } };
 
-// The init method, the constructor body of an explosive: no blast due, blast radius 200 for both
-// other objects and the player, any contact sets it off, push strength 800, objects up to 5000
-// heavy pushed, and the mass range and the scatter speed and spin curves and ranges from the
-// globals (the mass range is the first half of a 16-aligned quad).
 void InitExplosive(Explosive* self)
 {
     InitCollider(self);
@@ -100,33 +88,29 @@ void InitExplosive(Explosive* self)
     self->massRange = g_explosiveMassRange;
     self->pushStrength = 800.0f;
     self->maxMass = 5000.0f;
-    self->speedCurve = g_explosiveScatterSpeedCurve;
-    self->speedRange = g_explosiveScatterSpeedRange;
-    self->spinCurve = g_explosiveScatterSpinCurve;
-    self->spinRange = g_explosiveScatterSpinRange;
+    self->debrisSpeedCurve = g_explosiveDebrisSpeedCurve;
+    self->debrisSpeedRange = g_explosiveDebrisSpeedRange;
+    self->debrisSpinCurve = g_explosiveDebrisSpinCurve;
+    self->debrisSpinRange = g_explosiveDebrisSpinRange;
     self->announceBlast = 1;
     self->selectable = 1;
     self->hitKind = HIT_KIND_KNOCKBACK;
 }
 
-// The load method: loads the collider from the stream, then finds or builds the member group.
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrGroupTriggeredEffects(&self->memberGroup, self);
 }
 
-// The copy method: copies the collider and gives this object its own copy (in front memory) of the
-// other's blast sound record, if it has one.
 void CopyExplosive(Explosive* self, Explosive* other)
 {
     CopyCollider(self, other);
-    if (other->blastSound) self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
+    if (other->blastSound) {
+        self->blastSound = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), other->blastSound);
+    }
 }
 
-// The start method of an explosive: starts the placed object, then keeps its children of class
-// 0x27 (Debris, at most 16) as its debris, resolving and starting each; an explosive that
-// tracks aim spots gets its table of them.
 void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
@@ -146,10 +130,7 @@ void StartExplosive(Explosive* self)
     }
 }
 
-// The notification handler: handles the notification as a placed object does, then, when the explosive floated into
-// a liquid volume (OBJECT_NOTIFY_CONTACT_BEGAN, UpdateLiquidVolume's notice naming it) while its
-// contact mode is EXPLOSIVE_CONTACT_ANY, starts its blast now (HandleExplosiveHatNotification builds
-// on it: the hat also stops drifting).
+// It blows when it falls into water.
 void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -161,13 +142,15 @@ void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg)
     }
 }
 
-// The update method: once the blast time has passed, or the explosive has slowed under
-// its settle speed, it blows (DetonateExplosive); otherwise it moves as a collider and,
-// when it tracks aim spots, records those it passed into.
+static inline s32 HasExplosiveSettled(Explosive* self)
+{
+    return Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed;
+}
+
+// It blows when its time has come or once it has all but stopped.
 void UpdateExplosive(Explosive* self, f32 dt)
 {
-    s32 slow;
-    if (self->blastTime <= g_gameTime || (slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed)) {
+    if (self->blastTime <= g_gameTime || HasExplosiveSettled(self)) {
         DetonateExplosive(self);
     } else {
         UpdateCollider(self, dt);
@@ -177,26 +160,21 @@ void UpdateExplosive(Explosive* self, f32 dt)
     }
 }
 
-// Rebuilds the explosive's table of up to 4 aim spots its last move passed into: it first stops
-// forcing contact with last frame's ones, then looks through the aim spots open to projectiles
-// for those whose sphere the move crossed, forces contact with each one's owner and records where
-// and along which normal the move entered the sphere.
+// Finds the aim spots that the last move went through and makes it touch their owners, whose colliders it
+// may have missed.
 void RecordExplosiveAimSpotHits(Explosive* self)
 {
     ListFrame frame;
     Vec4 spotPos;
     ColliderSpan span;
 
-    // Forget the objects of last frame.
     for (s32 i = 0; i < self->aimSpotHitCount; i++) {
-        PlacedObject* hitObject = self->aimSpotHits[i].key;
+        PlacedObject* hitObject = self->aimSpotHits[i].object;
         if (hitObject->root) {
             SetContactPairFlags(self->world, self->contacts, ((Collider*)hitObject->root)->contacts, 0, CONTACT_PAIR_FORCED);
         }
     }
     self->aimSpotHitCount = 0;
-    // Aim spots open to projectiles, owned by an attached collider, whose sphere the object's
-    // last move passed through.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot; spot = (AimSpot*)spot->link.next) {
         if (spot->enabled == 0) {
             continue;
@@ -219,9 +197,8 @@ void RecordExplosiveAimSpotHits(Explosive* self)
             continue;
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, CONTACT_PAIR_FORCED, 0);
-        // The span's entry point and normal (its first and third vectors).
         ExplosiveAimSpotHit* entry = &self->aimSpotHits[self->aimSpotHitCount++];
-        entry->key = owner;
+        entry->object = owner;
         u128 point = Vu0::Q(span.q[0]);
         Vu0::Q(entry->point) = point;
         u128 normal = Vu0::Q(span.q[2]);
@@ -233,41 +210,36 @@ void RecordExplosiveAimSpotHits(Explosive* self)
     }
 }
 
-// The object collision (collideWithObject), the method the class tables share with the other
-// colliders: when the explosive tracks aim spots and recorded one for the given object this frame,
-// creates a pooled contact (a swept sphere) with it from the recorded point, normal and depth.
-void AddExplosiveAimSpotContact(Explosive* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, BodyContact** result)
+// The contact with the owner of an aim spot it went through.
+void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result)
 {
     s32 i;
     if (self->tracksAimSpots) {
         for (i = 0; i < self->aimSpotHitCount; i++) {
-            if (self->aimSpotHits[i].key == key) break;
+            if (self->aimSpotHits[i].object == other) {
+                break;
+            }
         }
         if (i < self->aimSpotHitCount) {
             ExplosiveAimSpotHit* entry = &self->aimSpotHits[i];
-            CreatePooledContact(self, (Collider*)key, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, NULL, NULL, result);
+            CreatePooledContact(self, other, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, NULL, NULL, result);
         }
     }
 }
 
-// The contact value method (computeContactMaterial), called for a contact of the explosive with another collider (the explosive is side
-// `which` of the contact): unless it was already hit, a contact its contact mode accepts records the
-// hit (with the contact's normal, turned to face the explosive) and starts the blast now.
-void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
+void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
 {
     Vec4 pos;
     ColliderSpan span;
     Vec4 dir;
     Vec4 negOne;
 
-    if (self->poseRecorded != 0) {
+    if (self->hitRecorded != 0) {
         return;
     }
     pos = self->worldPos;
-    ContactEnd* side = &contact->end[1 - which];
+    ContactEnd* side = &contact->end[1 - end];
     Collider* hitter = side->part;
-    // Mode 0 blows on any contact, at the point it touched; mode 2 only on the active switched
-    // collider (Sly) or its parts; mode 1 never.
     switch (self->contactMode) {
     case EXPLOSIVE_CONTACT_NEVER:
         return;
@@ -287,32 +259,30 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
         return;
     }
     u128 normal;
-    if (which == 0) {
+    if (end == 0) {
         normal = Vu0::Q(contact->normal);
     } else {
         Vu0::Q(negOne) = Vu0::FromFloat(-1.0f);
         normal = Vu0::MulX(Vu0::Q(contact->normal), Vu0::Q(negOne));
     }
     Vu0::Q(dir) = normal;
-    RecordExplosiveHitPose(self, hitter, &pos, &dir);
+    RecordExplosiveHit(self, hitter, &pos, &dir);
     StartExplosiveCountdown(self, 0.0f);
 }
 
-// Handles an event for the explosive: after the normal handling, a handled strike records the hit
-// with the event's direction (normalized, the z axis when zero) and starts the blast now.
+// A strike sets it off.
 s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
         Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitZVector));
-        RecordExplosiveHitPose(self, NULL, NULL, &dir);
+        RecordExplosiveHit(self, NULL, NULL, &dir);
         StartExplosiveCountdown(self, 0.0f);
     }
     return handled;
 }
 
-// The product of the turn and the object's matrix, row by row, into the pose hitRot.
 static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& matrix)
 {
     const u128* rows = (const u128*)&matrix;
@@ -326,18 +296,16 @@ static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& ma
     self->hitRot = pose;
 }
 
-// Records the explosive's state at the moment it is hit (once: it does nothing when already
-// recorded), for the blast to start from: the object that hit it, the hit position (or its own),
-// its velocity and spin, and an orientation chosen by its pose mode.
-void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction)
+// Keeps where and how it was when it was first hit, for the blast to start from.
+void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction)
 {
     Mat3 turn;
 
-    if (self->poseRecorded != 0) {
+    if (self->hitRecorded != 0) {
         return;
     }
     self->hitter = hitter;
-    self->poseRecorded = 1;
+    self->hitRecorded = 1;
     if (pos) {
         self->hitPos = *pos;
     } else {
@@ -347,8 +315,6 @@ void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* 
     self->hitAngularVelocity = self->angularVelocity;
     switch (self->poseMode) {
     case EXPLOSIVE_POSE_FACE_HIT: {
-        // Turn the world rotation so its z axis lies along the hit (up when none is given),
-        // then express it in the frame its rotation is kept in.
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
         MulPoseRows(self, turn, self->worldRot);
         LinkRecord* rec = self->linkRecord;
@@ -365,17 +331,13 @@ void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* 
     }
 }
 
-// Sets the blast time to the game time plus delta (the explosive blows once that time has passed).
-void StartExplosiveCountdown(Explosive* self, f32 delta)
+void StartExplosiveCountdown(Explosive* self, f32 delay)
 {
-    self->blastTime = g_gameTime + delta;
+    self->blastTime = g_gameTime + delay;
 }
 
-// The owner-message callback of an explosive's knockback: pushes the object away from the
-// explosive (from the explosive to it, flat and unit length, or along X when they coincide; a
-// straight shot's goal velocity instead), by g_explosiveKnockbackSpeed along it and
-// g_explosiveKnockbackLift upward, constrained by the object's parent anchor, through the object's
-// transform method (applyTransform); Sly is knocked back.
+// The answer of the blast's hit: throws the receiver up and away from the explosive, or on the way a
+// straight shot flew.
 void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
@@ -396,25 +358,22 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     }
 }
 
-// The update method's blast, once the explosive's time has come: from the state recorded when it
-// was hit, it takes the colliders touching the explosive (or those within the larger of its two
-// blast radii) and pushes each away, sets off the other explosives among them, puts itself back
-// where it was hit, announces the blast with its sound, scatters its debris and removes itself.
+// The blast: hits or pushes away what it reaches, sets off other explosives and scatters the debris.
 void DetonateExplosive(Explosive* self)
 {
     s32 count;
     Collider** list;
-    RecordExplosiveHitPose(self, NULL, NULL, NULL);
+    RecordExplosiveHit(self, NULL, NULL, NULL);
     Collider* player = GetActiveControllable();
     PushBackMemoryMark();
-    // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
     if (self->contactBlast != 0) {
         CollectContactingParts(self, &count, (void***)&list);
         if (self->hitter) {
             s32 i;
             for (i = 0; i < count; i++) {
-                if (self->hitter == list[i])
+                if (self->hitter == list[i]) {
                     break;
+                }
             }
             if (i >= count) {
                 Collider** withHitter = (Collider**)AllocateBackMemory((count + 1) * sizeof(Collider*));
@@ -430,38 +389,34 @@ void DetonateExplosive(Explosive* self)
     Mat3* rot = &self->hitRot;
     Vec4* vel = &self->hitVelocity;
     Vec4* spin = &self->hitAngularVelocity;
-    // Push each one away (not the explosive's own parts, nor objects of id 1, which world.cpp's
-    // wheels pass over too): other explosives go off in turn 0.1 s later; a mesh the sphere does
-    // not touch is left alone; Sly and the other switched colliders take a knockback hit; light
-    // loose objects fly off spinning; and each gets a projectile event.
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
-        if (collider->root == self->root)
+        if (collider->root == self->root) {
             continue;
-        if (collider->id == 1)
+        }
+        if (collider->id == 1) {
             continue;
+        }
         if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0 && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
             StartExplosiveCountdown((Explosive*)collider, EXPLOSIVE_CHAIN_DELAY);
             continue;
         }
         if (self->contactBlast == 0 && collider->tree.nodes) {
             MeshHitEntry hit;
-            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit))
+            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1, &hit)) {
                 continue;
+            }
         }
         if (IsObjectOfKind(collider, CLASS_CONTROLLABLE)) {
-            HitRequest msg;
-            InitHitRequest(&msg, self->hitKind, self);
-            msg.onHit = (void (*)(void*, void*))ApplyExplosiveKnockback;
+            HitRequest hit;
+            InitHitRequest(&hit, self->hitKind, self);
+            hit.onHit = (void (*)(void*, void*))ApplyExplosiveKnockback;
             Controllable* target = (Controllable*)collider;
-            target->descriptor()->applyHit(target, &msg);
+            target->descriptor()->applyHit(target, &hit);
             continue;
         }
         if (collider->mass < self->maxMass && !collider->parent) {
-            // The push: along the way from the blast to a point above the object, weaker for
-            // heavier objects (1 / sqrt of the mass over the lightest), for objects already
-            // moving away and for objects further from the blast (the two curves, each kept
-            // in 0..1), and constrained by the object's anchor.
+            // The push is weaker for a heavier object, one that already moves away and one further off.
             Vec4 dir;
             Vec4 push;
             Vec4 newVelocity;
@@ -473,15 +428,14 @@ void DetonateExplosive(Explosive* self)
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.poly.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
             f32 gap = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
-            f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
+            f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
             ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, NULL);
             Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
             collider->descriptor()->setVelocity(collider, &newVelocity);
-            // A random spin in proportion to the push.
             if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
                 f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
                 f32 negJitter = -jitter;
@@ -504,23 +458,23 @@ void DetonateExplosive(Explosive* self)
         DeliverObjectEvent(&ev, 0, NULL);
     }
     PopBackMemoryMark();
-    // Put the explosive back where and how it was hit (its position in the frame it is kept in).
+    // Go back to where and how it was hit.
     Vec4 at;
     PlacedObject* frame;
-    if (self->linkRecord && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
+    if (self->linkRecord && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0) {
         frame = self->linkRecord->followed;
-    else
+    } else {
         frame = self->parent;
+    }
     TransformPointBetweenFrames(NULL, frame, pos, &at);
     self->descriptor()->setPosition(self, &at);
     self->descriptor()->setRotation(self, rot);
     self->descriptor()->setVelocity(self, vel);
     self->descriptor()->setSpin(self, spin);
-    // Announce the blast to the member group or the world's listeners, with its sound.
     if (self->announceBlast != 0) {
         if (self->memberGroup) {
             SlotMessage msg;
-            msg.kind = EXPLOSIVE_MESSAGE_BLAST;
+            msg.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
             msg.scale = self->blastStrength;
             msg.radius = self->blastRadius;
             msg.owner = self;
@@ -530,21 +484,20 @@ void DetonateExplosive(Explosive* self)
         }
         Vec4* blastPos = &self->worldPos;
         SoundRecord* sound = self->blastSound;
-        if (sound)
+        if (sound) {
             StartSoundEffect(sound->soundId, NULL, NULL, blastPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
-        else
+        } else {
             StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, blastPos, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
+        }
     }
-    // Scatter the debris still attached to nothing: each piece is detached, released (state 1),
-    // and launched from the explosive at a random speed (mostly forward, in the explosive's frame)
-    // and spin, both set by the blast radius through its curves.
     if (self->debrisCount > 0) {
-        f32 launchSpeed = self->speedRange.Limit(self->speedCurve.poly.Eval(self->blastRadius));
-        f32 launchSpin = self->spinRange.Limit(self->spinCurve.poly.Eval(self->blastRadius));
+        f32 launchSpeed = self->debrisSpeedRange.Limit(self->debrisSpeedCurve.Eval(self->blastRadius));
+        f32 launchSpin = self->debrisSpinRange.Limit(self->debrisSpinCurve.Eval(self->blastRadius));
         for (s32 j = 0; j < self->debrisCount; j++) {
             Collider* piece = self->debris[j];
-            if (IsObjectAttached(piece))
+            if (IsObjectAttached(piece)) {
                 continue;
+            }
             f32 velX, velY, velZ;
             f32 negSpeed = -launchSpeed;
             f32 negSpin = -launchSpin;
@@ -555,7 +508,7 @@ void DetonateExplosive(Explosive* self)
             piece->desc->reparent(piece, NULL);
             SetDebrisState((Debris*)piece, 1);
             piece->descriptor()->setPosition(piece, &self->worldPos);
-            velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_FORWARD_LAUNCH_SCALE);
+            velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_DEBRIS_FORWARD_SCALE);
             velY = RandomFloatInRange(negSpeed, launchSpeed);
             velZ = RandomFloatInRange(negSpeed, launchSpeed);
             Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
@@ -568,19 +521,17 @@ void DetonateExplosive(Explosive* self)
             piece->descriptor()->setSpin(piece, &pieceSpin);
         }
     }
-    // The explosive itself is gone: off the world, its script hears the event, and it is ready to
-    // be hit again.
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
-    self->poseRecorded = 0;
+    self->hitRecorded = 0;
     self->blastTime = EXPLOSIVE_NO_BLAST;
 }
 
-// Gives back the explosive's blast sound record, creating it with the defaults on first use.
-s32 GetExplosiveBlastSound(Explosive* self)
+// The blast's sound, set up with the defaults on first use.
+SoundRecord* GetExplosiveBlastSound(Explosive* self)
 {
     if (!self->blastSound) {
         InitSoundParams(&self->blastSound);
     }
-    return (s32)self->blastSound;
+    return self->blastSound;
 }

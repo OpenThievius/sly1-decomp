@@ -4,12 +4,13 @@
 #define CLAMPED_QUADRATIC_H
 
 #include "common.h"
-#include "chest_hunt_manager.h"
 #include "value_range.h"
 #include "functions/math_helpers.h"
 
 // The coefficients of a quadratic in t: a + b t + c t^2.
-typedef BlendQuad QuadraticCoeffs;
+struct QuadraticCoeffs {
+    f32 a, b, c;
+};
 
 struct ClampedQuadratic {
     static f32 Eval(const QuadraticCoeffs* p, f32 t)
