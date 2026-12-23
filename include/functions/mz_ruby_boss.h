@@ -77,7 +77,7 @@ void AppendMzRubyTimelineResponseEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 void AppendMzRubyTimelineCallStart(MzRubyTimeline* self, s32 bar, f32 beat);
 void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 
-#include <boss_stage.h>
+#include <mz_ruby_boss.h>
 #include <mz_ruby_timeline.h>
 #include <object_link.h>
 #include <quadratic_curve.h>

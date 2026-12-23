@@ -4,7 +4,7 @@
 #include "common.h"
 #include "controllable.h"
 #include "world_load_request.h"
-#include "screen_element.h"
+#include "sprint_caption.h"
 #include "list_iter.h"
 #include "signal_repeater.h"
 #include "transform_object.h"

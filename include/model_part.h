@@ -14,7 +14,7 @@ struct StripUnpackHeader;   // placed_model_parts.h
 struct OutlineUnpackHeader; // placed_model_parts.h
 struct StripOscillation;    // model_build.h
 struct Oscillator;          // oscillator.h
-struct PortraitWindow;      // screen_element.h
+struct PortraitWindow;      // portrait_window.h
 struct ModelPart;
 
 struct FadeCubic {

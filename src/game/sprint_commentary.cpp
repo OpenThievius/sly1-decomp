@@ -15,6 +15,7 @@
 #include "pause_menu_page.h"
 #include "world.h"
 #include "screen_element.h"
+#include "sprint_caption.h"
 #include "font.h"
 #include "game_progress.h"
 #include "level_bonus.h"

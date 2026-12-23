@@ -50,10 +50,10 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
 void StartBinocucomScreen(BinocucomScreen* self);
 void EndBinocucomScreen(BinocucomScreen* self);
 
+#include <binocucom.h>
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <screen_element.h>
 
 extern s32 g_binocucomStickHintOffset;
 extern PaddedQuadratic g_binocucomTopEdgeParabola;

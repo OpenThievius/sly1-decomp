@@ -10,6 +10,8 @@
 #include "level_data_ids.h"
 
 struct Padlock;             // padlock.h
+struct StateGraph;          // state_graph.h
+struct StateWalker;         // state_walker.h
 
 #define KEY_LOCK_MAX_PADLOCKS 8
 

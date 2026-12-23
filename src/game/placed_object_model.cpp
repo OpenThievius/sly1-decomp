@@ -15,7 +15,7 @@
 #include "collider.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
-#include "screen_element.h"
+#include "portrait_window.h"
 #include "shapes.h"
 #include "word_copy.h"
 #include "object_finder.h"

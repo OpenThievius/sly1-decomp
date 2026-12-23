@@ -3,8 +3,10 @@
 // Temporary Truce). It is aimed through the binocucom.
 #include "common.h"
 #include "class_id.h"
-#include "controllable.h"
-#include "screen_element.h"
+#include "murray.h"
+#include "player.h"
+#include "turret.h"
+#include "binocucom.h"
 #include "object_message.h"
 #include "camera.h"
 #include "camera_controller.h"

@@ -10,8 +10,11 @@
 #include "value_range.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct TriggeredEffect;   // transform_object.h
+struct TriggeredEffect;   // triggered_effect.h
 struct TreasureChest;     // treasure_chest.h
+struct AnimationPlayer;   // pose_source.h
+struct StateGraph;        // state_graph.h
+struct StateWalker;       // state_walker.h
 
 struct Crab;
 struct CrabListLink {

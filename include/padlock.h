@@ -6,6 +6,9 @@
 
 #include "placed_object.h"
 
+struct StateGraph;  // state_graph.h
+struct StateWalker; // state_walker.h
+
 struct Padlock : PlacedObject {
     StateGraph* stateGraph;
     StateWalker* walker;    // its keys are the KEY_LOCK_ ones of level_data_ids.h

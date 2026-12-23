@@ -10,8 +10,8 @@
 #include "collider.h"
 
 struct RatHole;         // transform_object.h
-struct TriggeredEffect; // transform_object.h
-struct AimSpot;         // transform_object.h
+struct TriggeredEffect; // triggered_effect.h
+struct AimSpot;         // aim_spot.h
 
 // Rat::state (SetRatState).
 enum RatState {

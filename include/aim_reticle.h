@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: CC0-1.0
+// The reticle the turret van and Sly's jetpack aim with (AimReticle: aim_reticle.cpp).
+#ifndef AIM_RETICLE_H
+#define AIM_RETICLE_H
+
+#include "placed_object.h"
+#include "screen_element.h"
+
+struct AimSpot;  // aim_spot.h
+struct Material; // material.h
+
+// The aim reticle (g_aimReticle): the spinning sprite the turret van and Sly's jetpack aim with.
+struct AimReticle : ScreenElement {
+    Vec4 aimRate;               // the speed of aim's x and y, eased to the stick (SteerTurretVanReticle)
+    Vec4 aim;                   // the point aimed at: x and y on the screen, -1 to 1, and its depth
+    AimSpot* target;            // the spot under the reticle, or null (SteerTurretVanReticle)
+    Material* icon;             // the sprite (RETICLE_ICON)
+    f32 alphaScale;             // 0 to 1, eased as the menus and fades come and go (DrawAimReticle)
+};
+
+#endif

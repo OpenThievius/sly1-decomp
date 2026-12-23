@@ -20,11 +20,11 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount);
 void AimVehicleAlongPath(Vehicle* self);
 void SteerVehicle(Vehicle* self);
 
-#include <controllable.h>
 #include <object_link.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
 #include <value_range.h>
+#include <vehicle.h>
 
 extern f32 g_pathLookAhead;
 extern s32 g_vehicleTallyGoal;

@@ -33,7 +33,7 @@
 #include "functions/memory_set.h"
 #include "list_iter.h"
 #include "security_device.h"
-#include "controllable.h"
+#include "player.h"
 #include "world.h"
 #include "camera.h"
 #include "object_link.h"

@@ -7,10 +7,12 @@
 #include "common.h"
 
 
+#include <agent.h>
 #include <anim_curve.h>
 #include <base_object.h>
 #include <breakable.h>
 #include <camera_controller.h>
+#include <character.h>
 #include <collectible.h>
 #include <collider.h>
 #include <controllable.h>

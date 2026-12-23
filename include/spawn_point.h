@@ -9,6 +9,8 @@
 
 struct ChestHuntManager; // chest_hunt_manager.h
 struct PointObject;      // point_object.h
+struct StateGraph;       // state_graph.h
+struct StateWalker;      // state_walker.h
 
 // SpawnPoint::state (SetSpawnPointState); its walker's key for each is in g_spawnPointStateKeys.
 enum SpawnPointState {

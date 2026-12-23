@@ -7,7 +7,7 @@ include/camera_controller.h:CameraControllerVt.reserved	no reader	slot 5: 0 in a
 include/breakable.h:BreakableDescriptor.reservedSlot	no reader	slot 73: 0 in class 0x20 and every class under it (matching/config/us/classes.tsv); never called through this type: the calls and tests of slot 73 (0x134) go to the controllables' control (UpdateWorldGameTime, ControlTurret), the collectibles' collect (UpdateCollectible, TakeClueBottle, UpdateClueBottle, HandleClueBottleObjectEvent) and the security devices' setAlarmMode (SetScriptSecurityDeviceAlarmMode, ResetAlarmDevices), none of which reaches a breakable
 include/collectible.h:CollectibleDescriptor.reservedSlot	no reader	slot 75: 0 in the descriptor of every class of the type (matching/config/us/classes.tsv); never called
 include/explosive.h:ExplosiveShotDescriptor.reservedSlot	no reader	slot 73: 0 in the descriptor of every class of the type (matching/config/us/classes.tsv); never called
-include/controllable.h:AgentDescriptor.reservedSlot	no reader	slot 99, the last of the agents' own: 0 in the descriptor of every class of the type (matching/config/us/classes.tsv); never called
+include/agent.h:AgentDescriptor.reservedSlot	no reader	slot 99, the last of the agents' own: 0 in the descriptor of every class of the type (matching/config/us/classes.tsv); never called
 include/path_curve.h:PathCurveVt.reserved	no reader	slot 13: 0 in both curve tables (g_polylinePathCurveMethods, g_splinePathCurveMethods); never called: no call or test of US or PAL that loads word 0x34 of a function table goes through a curve's (PathCurve::vt)
 include/screen_element.h:ScreenElementMethods.reserved	no reader	slot 19: 0 in every screen element's table (class_descriptors.cpp); never called: every call or test of US or PAL that loads word 0x4C of a function table is a class descriptor's slot 15 (postLoad) or goes through a font's virtual table, none through ScreenElement::vt
 include/pose_source.h:PoseSourceMethods.reserved	no reader	slot 9: 0 in every table of the type (class_descriptors.cpp); never called
@@ -22,7 +22,7 @@ include/contact_hazard.h:HazardReturnPoints.unusedProperty	no reader	150 at set-
 include/contactless_collider.h:ContactlessCollider.unusedVector	no reader	a vector property of the class; no code reads the field
 include/contactless_collider.h:ContactlessCollider.unusedPair	no reader	a pair property of the class; no code reads the field
 include/contactless_collider.h:ContactlessCollider.unusedFloat	no reader	a float property of the class, 1000 to 3000 in the levels; no code reads the field
-include/transform_object.h:HookSpot.unusedProperty	no reader	a float property of the class; no code reads the field
+include/aim_spot.h:HookSpot.unusedProperty	no reader	a float property of the class; no code reads the field
 include/entry_pool.h:EntryPool.reserved	no reader	the last word of the pool; no code writes or reads it
 include/property_descriptor.h:PropertyRegistry.reserved	no reader	0 between the property lists and allLists in g_propertyRegistry; no code reads it
 include/particle_system.h:TextureRegWrite.reserved	no reader	the high word of the register half of a GIF register write, which the GS ignores

@@ -5,7 +5,7 @@
 #include "object_motion.h"
 #include "game_clock.h"
 #include "player_state.h"
-#include "controllable.h"
+#include "player.h"
 #include "player_command_queue.h"
 #include "collider.h"
 #include "placed_object.h"

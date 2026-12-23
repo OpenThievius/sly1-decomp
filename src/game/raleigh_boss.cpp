@@ -4,7 +4,7 @@
 #include "agent_state.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "controllable.h"
+#include "raleigh_boss.h"
 #include "shapes.h"
 #include "object_link.h"
 #include "functions/collider.h"

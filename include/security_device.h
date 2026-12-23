@@ -11,6 +11,7 @@
 
 #include "collider.h"
 struct BufferedStream;
+struct PlayingSound; // playing_sound.h
 
 struct SecurityDevice;
 struct Alarm;

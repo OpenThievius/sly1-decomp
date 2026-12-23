@@ -2,7 +2,15 @@
 // The screen elements as a set (g_screenElements): the objects, where each goes on the screen, and
 // the passes over all of them: installation at start-up, set-up for a level, update, draw and reset.
 #include "common.h"
+#include "aim_reticle.h"
+#include "binocucom.h"
+#include "hideout.h"
+#include "opening_credits.h"
+#include "pause_menu.h"
+#include "portrait_window.h"
 #include "screen_element.h"
+#include "sprint_caption.h"
+#include "warp_page.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "screen_fade.h"

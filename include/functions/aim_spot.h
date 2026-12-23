@@ -15,7 +15,7 @@ void RegisterAimSpot(AimSpot* self);
 void UnregisterAimSpot(AimSpot* self);
 void CopyAimSpot(AimSpot* self, AimSpot* src);
 
-#include <transform_object.h>
+#include <aim_spot.h>
 
 extern AimSpotList g_aimSpotList;
 

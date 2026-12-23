@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim spots, the points Sly's attacks are drawn to (AimSpot, transform_object.h), and the list of
+// The aim spots, the points Sly's attacks are drawn to (AimSpot, aim_spot.h), and the list of
 // those in the world.
 #include "common.h"
 #include "attack_kind.h"
-#include "transform_object.h"
+#include "aim_spot.h"
 #include "functions/aim_spot.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"

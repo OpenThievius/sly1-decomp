@@ -4,7 +4,7 @@
 #define AGENT_FACING_H
 
 #include "common.h"
-#include "controllable.h"
+#include "agent.h"
 #include "vu0.h"
 #include "functions/agent.h"
 #include "functions/arctangent_of_ratio.h"

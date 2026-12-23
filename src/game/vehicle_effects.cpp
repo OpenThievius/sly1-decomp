@@ -5,7 +5,8 @@
 #include "game_clock.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "controllable.h"
+#include "vehicle.h"
+#include "level_data_ids.h"
 #include "world.h"
 #include "game_progress.h"
 #include "value_range.h"
@@ -30,7 +31,6 @@
 #include "functions/world.h"
 #include "scalar_math.h"
 #include "state_walker.h"
-#include "vehicle_race.h"
 
 // The least speed at which a spinning wheel throws up particles.
 #define WHEEL_PARTICLE_MIN_SPEED 500.0f

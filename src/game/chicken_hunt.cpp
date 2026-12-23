@@ -8,7 +8,6 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "hit_kind.h"
-#include "controllable.h"
 #include "tuning_blend.h"
 #include "world.h"
 #include "game_progress.h"

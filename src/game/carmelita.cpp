@@ -3,7 +3,7 @@
 // (CarmelitaAttackPattern) and the zones (CarmelitaPerchZone) that direct her.
 #include "common.h"
 #include "object_motion.h"
-#include "controllable.h"
+#include "player.h"
 #include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
 #include "explosive.h"

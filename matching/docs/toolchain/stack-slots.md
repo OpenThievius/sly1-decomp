@@ -303,7 +303,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **Constants the near miss had wrong.** The glyph's x in state 4 is 532.0 (`lui at,0x4405`), not
   533, and the cursor's string (D_00249D58) is `"&.~ffffff|"` with six f's: read both from the
   bytes (the `.word`s of a string are little-endian). The glyph's byte is a `char` (`lb` for the
-  test), BinocucomScreen::buttonGlyph in include/screen_element.h.
+  test), BinocucomScreen::buttonGlyph in include/binocucom.h.
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 

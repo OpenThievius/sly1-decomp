@@ -3,7 +3,7 @@
 // them, the chickens' numbers, and the direction of the headings they try (SetHeadingDirection).
 #include "common.h"
 #include "heading_direction.h"
-#include "controllable.h"
+#include "chicken_hunt.h"
 #include "world.h"
 #include "functions/agent.h"
 #include "functions/object_list.h"

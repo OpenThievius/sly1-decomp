@@ -85,9 +85,9 @@ void QueuePlayerKeyLock(Player* self, KeyLock* lock);
 void QueuePlayerTreasureKey(Player* self, Pickup* treasureKey);
 void QueuePlayerPickup(Player* self, Pickup* pickup);
 
-#include <controllable.h>
 #include <object_link.h>
 #include <placed_object.h>
+#include <player.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
 

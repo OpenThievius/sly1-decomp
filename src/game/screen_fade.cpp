@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The screen fade between levels (g_screenFade, screen_fade.h): its start, skip, update and draw.
 #include "common.h"
-#include "screen_element.h"
+#include "binocucom.h"
 #include "element_stack.h"
 #include "world_load_request.h"
 #include "warp_page.h"

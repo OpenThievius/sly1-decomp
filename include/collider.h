@@ -164,6 +164,11 @@ struct ColliderSpan {
     u8 reserved[12];
 };
 
+// FindFirstColliderOnSegment's flags (collider_span.cpp).
+enum NearestSpanFlag {
+    NEAREST_SPAN_LEAVING = 0x1,     // a segment that starts inside a collider counts where it leaves
+};
+
 // BodyContact::kind: what touches what, or a constraint made as a contact.
 enum ContactKind {
     CONTACT_KIND_VERTEX_FACE = 1,   // a mesh vertex against a mesh face

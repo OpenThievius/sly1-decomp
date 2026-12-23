@@ -5,7 +5,7 @@
 #include "object_motion.h"
 #include "mul_rotation.h"
 #include "attack_kind.h"
-#include "transform_object.h"
+#include "aim_spot.h"
 #include "draw_forwarding_object.h"
 #include "vu0.h"
 #include "placed_object.h"

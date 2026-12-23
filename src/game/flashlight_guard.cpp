@@ -5,7 +5,7 @@
 #include "class_id.h"
 #include "agent_state.h"
 #include "pose_source.h"
-#include "controllable.h"
+#include "flashlight_guard.h"
 #include "flashlight_beam.h"
 #include "game_clock.h"
 #include "object_finder.h"

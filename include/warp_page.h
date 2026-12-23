@@ -2,11 +2,13 @@
 // A page of the warp map (WarpPage, class CLASS_WARP_PAGE): the map of one episode, a placed object
 // whose pictures of the episode's levels stand on a board in front of the camera. A cursor moves
 // between its eleven entries (MoveWarpCursor), and its mode opens, shows and closes it
-// (SetWarpPageMode). The warp menu (WarpMenu, screen_element.h) shows one page at a time.
+// (SetWarpPageMode). The warp menu (WarpMenu), a screen element, shows one page at a time.
 #ifndef WARP_PAGE_H
 #define WARP_PAGE_H
 
+#include "game_progress.h"     // EPISODE_COUNT
 #include "placed_object.h"
+#include "screen_element.h"
 
 struct PlayingSound;    // playing_sound.h
 struct AnimationPlayer;
@@ -100,5 +102,13 @@ struct WarpPage : PlacedObject {
 };
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
+
+// The warp menu (g_warpMenu): the map screen, which shows one warp page at a time.
+struct WarpMenu : ScreenElement {
+    WarpPage* current;          // the page on view, null for none
+    WarpPage* pages[EPISODE_COUNT]; // the level's warp pages by episode (StartWarpPage enters them)
+    f32 cursorScale;            // eased toward cursorScaleTarget; unused
+    f32 cursorScaleTarget;      // 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
+};
 
 #endif

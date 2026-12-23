@@ -13,7 +13,7 @@
 #include "common.h"
 
 struct StateGraph;      // state_graph.h
-struct TriggeredEffect; // transform_object.h
+struct TriggeredEffect; // triggered_effect.h
 struct StateWalker;     // state_walker.h
 struct Breakable;
 struct Alarm;

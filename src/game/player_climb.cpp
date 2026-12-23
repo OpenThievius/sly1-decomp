@@ -5,7 +5,7 @@
 #include "animation.h"
 #include "pad_record.h"
 #include "player_state.h"
-#include "controllable.h"
+#include "player.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "placed_object.h"

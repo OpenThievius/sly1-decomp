@@ -2,11 +2,12 @@
 // The hideout's episode choice (Hideout, class CLASS_HIDEOUT), a placed object of the hideout's
 // level. Its choices are Bentley's movie selector and the five episodes; state walkers move the
 // camera, Bentley and Murray between the choices' states (g_hideoutChoiceKeys). The hideout caption
-// (g_hideoutCaptionText) runs it from the pad.
+// (HideoutCaption) runs it from the pad, and opens the movie selector (MovieSelector).
 #ifndef HIDEOUT_H
 #define HIDEOUT_H
 
 #include "placed_object.h"
+#include "screen_element.h"
 
 struct StateGraph;       // state_graph.h
 struct StateWalker;      // state_walker.h
@@ -51,5 +52,18 @@ struct Hideout : PlacedObject {
 };
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];
+
+// The hideout's caption (g_hideoutCaptionText), which runs the hideout's episode choice from the pad.
+struct HideoutCaption : ScreenElement {
+    Hideout* hideout;           // the hideout whose choice it runs (StartHideout), null outside the hideout
+    s32 voicePlaying;           // 1 while an episode's voice line plays
+    f32 lastLineTime;           // when the last episode line started; -g_hideoutEpisodeLineGap at first, so
+                                // that a line may play at once
+};
+
+// Bentley's movie selector in the hideout (g_movieSelector): a 4x4 grid of the sixteen movies (movie.h).
+struct MovieSelector : ScreenElement {
+    s32 cursor;                 // the movie under the cursor; opening puts it on the last unlocked one
+};
 
 #endif

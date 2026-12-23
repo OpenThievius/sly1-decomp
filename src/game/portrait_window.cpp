@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The speakers' portrait windows (PortraitWindow, screen_element.h): their scan lines and rim, how they
+// The speakers' portrait windows (PortraitWindow, portrait_window.h): their scan lines and rim, how they
 // open and close, and the speaker's talking head drawn through the window or, in a cutscene caption, in
 // the level.
 #include "common.h"
@@ -8,6 +8,8 @@
 #include "game_clock.h"
 #include "fpu.h"
 #include "packet_writer.h"
+#include "binocucom.h"
+#include "portrait_window.h"
 #include "screen_element.h"
 #include "camera.h"
 #include "vu0.h"

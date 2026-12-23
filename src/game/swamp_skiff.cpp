@@ -11,7 +11,7 @@
 #include "game_clock.h"
 #include "object_event.h"
 #include "attack_kind.h"
-#include "controllable.h"
+#include "swamp_skiff.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/agent.h"

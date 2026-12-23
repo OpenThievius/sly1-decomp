@@ -5,7 +5,7 @@
 
 #include "common.h"
 #include "animation.h"
-#include "controllable.h"
+#include "player.h"
 #include "functions/character.h"
 #include "functions/math_helpers.h"
 

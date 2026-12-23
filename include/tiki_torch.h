@@ -7,7 +7,7 @@
 #include "collider.h"
 
 struct PointObject;     // point_object.h
-struct EffectSource;    // transform_object.h
+struct EffectSource;    // triggered_effect.h
 
 struct TikiTorch : Collider {
     s32 lit;

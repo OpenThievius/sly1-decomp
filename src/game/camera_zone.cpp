@@ -15,7 +15,7 @@
 #include "world.h"
 #include "camera_controller.h"
 #include "camera.h"
-#include "controllable.h"
+#include "player.h"
 #include "buffered_stream.h"
 #include "disc_file_range.h"
 #include "load_progress.h"

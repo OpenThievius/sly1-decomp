@@ -12,6 +12,7 @@
 #include "background_job.h"
 #include "game_clock.h"
 #include "game_progress.h"
+#include "pause_menu.h"
 #include "screen_element.h"
 #include "buffered_stream.h"
 #include "disc_file_range.h"

@@ -5,7 +5,6 @@
 #include "level_definition.h"
 #include "disc_read_mode.h"
 #include "disc_file_key.h"
-#include "screen_element.h"
 #include "level_bonus.h"
 #include "sound_entry.h"
 #include "math_constants.h"

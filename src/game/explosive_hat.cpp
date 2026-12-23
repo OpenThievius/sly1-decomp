@@ -4,7 +4,7 @@
 #include "game_clock.h"
 #include "explosive.h"
 #include "object_message.h"
-#include "controllable.h"
+#include "player.h"
 #include "scalar_math.h"
 #include "scaled_quadword.h"
 #include "functions/base_object.h"

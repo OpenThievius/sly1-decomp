@@ -8,7 +8,7 @@
 #include "collider.h"
 
 struct Animation;       // animation.h
-struct TriggeredEffect;    // transform_object.h
+struct TriggeredEffect;    // triggered_effect.h
 struct TransformObject; // transform_object.h
 struct Collectible;
 

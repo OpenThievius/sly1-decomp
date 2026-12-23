@@ -9,7 +9,7 @@
 #include "placed_object.h"
 
 struct Alarm;           // alarm.h
-struct Agent;           // controllable.h
+struct Agent;           // agent.h
 struct SoundLevelEntry; // sound_level.h
 
 #define GUARD_SQUAD_LIST_CAPACITY 16

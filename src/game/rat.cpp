@@ -9,6 +9,8 @@
 #include "controllable.h"
 #include "rat.h"
 #include "effect_spawner.h"
+#include "aim_spot.h"
+#include "triggered_effect.h"
 #include "world.h"
 #include "object_message.h"
 #include "object_event.h"

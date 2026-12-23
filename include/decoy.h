@@ -7,7 +7,7 @@
 
 #include "collider.h"
 
-struct TriggeredEffect; // transform_object.h
+struct TriggeredEffect; // triggered_effect.h
 
 struct Decoy : Collider {
     s32 hitsLeft;

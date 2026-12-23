@@ -11,7 +11,7 @@
 #include "player_state.h"
 #include "game_progress.h"
 #include "button_code.h"
-#include "controllable.h"
+#include "player.h"
 #include "shapes.h"
 #include "pose_source.h"
 #include "hit_request.h"

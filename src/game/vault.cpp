@@ -3,12 +3,14 @@
 // to find, and the reward a vault gives: the Police File, an episode's blueprints or a page of the
 // Thievius Raccoonus.
 #include "common.h"
-#include "controllable.h"
+#include "player.h"
+#include "vault.h"
 #include "current_level.h"
 #include "world.h"
 #include "switch.h"
 #include "step_sequence.h"
 #include "object_link.h"
+#include "binocucom.h"
 #include "screen_element.h"
 #include "pad_record.h"
 #include "object_finder.h"

@@ -6,6 +6,8 @@
 
 #include "common.h"
 
+struct PlacedObject; // placed_object.h
+
 struct TargetBinding {
     s32 key;                // the id the tracks name
     PlacedObject* object;

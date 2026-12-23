@@ -8,6 +8,8 @@
 #include "attack_kind.h"
 #include "game_clock.h"
 #include "effect_spawner.h"
+#include "aim_spot.h"
+#include "triggered_effect.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "bee.h"

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effect spawner and the triggered effects (transform_object.h), which spawn effects and particles
+// The effect spawner and the triggered effects (triggered_effect.h), which spawn effects and particles
 // from the same settings (effect_spawner.h); the crossfade animator; object fades and screen flashes;
 // finding objects by id and by class; and the flashlight beam.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
-#include "screen_element.h"
+#include "binocucom.h"
 #include "element_stack.h"
 #include "effect_spawner.h"
 #include "liquid_volume.h"
 #include "controllable.h"
+#include "level_data_ids.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "effect_system.h"
@@ -19,7 +20,7 @@
 #include "list_iter.h"
 #include "particle_chunk.h"
 #include "particle_system.h"
-#include "transform_object.h"
+#include "triggered_effect.h"
 #include "object_group.h"
 #include "material.h"
 #include "flashlight_beam.h"

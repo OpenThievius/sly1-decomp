@@ -3,7 +3,6 @@
 // sorted into draw groups, and drawn group by group, after what the group needs has been sent to
 // the VU. Also the writer of flat-colored rectangles (WriteColoredSpritePacket).
 #include "common.h"
-#include "screen_element.h"
 #include "functions/collider.h"
 #include "world.h"
 #include "list_walk.h"

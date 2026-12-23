@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The loading bar (LoadProgress), which is never shown, and the pause menu (g_pauseMenuElement,
-// PauseMenu in screen_element.h).
+// PauseMenu in pause_menu.h).
 //
 // The pause menu is one screen element that shows one page at a time (PauseMenuPage; its title,
 // scales and choices are in g_pauseMenuPages). Three layers ask for pages (SetPauseMenuLayerPage):
@@ -32,10 +32,13 @@
 #include "object_finder.h"
 #include "packet_writer.h"
 #include "pad_record.h"
-#include "vehicle_race.h"
 #include "pause_menu_page.h"
 #include "scalar_math.h"
+#include "binocucom.h"
+#include "pause_menu.h"
 #include "screen_element.h"
+#include "sprint_caption.h"
+#include "warp_page.h"
 #include "screen_fade.h"
 #include "screen_to_gs.h"
 #include "shapes.h"
@@ -43,6 +46,7 @@
 #include "sound_effect_id.h"
 #include "state_graph.h"
 #include "controllable.h"
+#include "level_data_ids.h"
 #include "world_load_request.h"
 #include "functions/camera_zone.h"
 #include "functions/chest_hunt.h"

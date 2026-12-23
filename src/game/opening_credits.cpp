@@ -2,6 +2,7 @@
 // The opening credits (g_openingCredits): the lines of text the opening scene in Paris posts over
 // its picture.
 #include "common.h"
+#include "opening_credits.h"
 #include "screen_element.h"
 #include "element_stack.h"
 #include "font.h"

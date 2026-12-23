@@ -7,7 +7,7 @@
 #include "base_object.h"
 #include "object_message.h"
 
-struct EffectBurst;     // transform_object.h
+struct EffectBurst;     // triggered_effect.h
 
 // A spawn message to an effect burst with a delay, in World::delayedEffectBursts until it is due
 // (DispatchDelayedEffectBursts).

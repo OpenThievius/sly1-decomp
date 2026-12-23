@@ -9,7 +9,7 @@
 #include "collider.h"
 
 struct DartShooter;     // breakable.h
-struct TriggeredEffect; // transform_object.h
+struct TriggeredEffect; // triggered_effect.h
 struct AnimationPlayer; // pose_source.h
 struct BufferedStream;
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Sly as the player: his physics, his answer to the pad, his states and their animations, and what
-// his attacks strike (struct Player in include/controllable.h).
+// his attacks strike (struct Player in include/player.h).
 #include "common.h"
 #include "collider.h"
 #include "player_animation.h"
@@ -14,12 +14,14 @@
 #include "hit_kind.h"
 #include "power_up.h"
 #include "shapes.h"
-#include "controllable.h"
+#include "player.h"
+#include "vault.h"
 #include "active_set_solver.h"
 #include "player_command_queue.h"
 #include "object_link.h"
 #include "object_event.h"
 #include "attack_kind.h"
+#include "binocucom.h"
 #include "screen_element.h"
 #include "element_stack.h"
 #include "base_object.h"
@@ -30,7 +32,7 @@
 #include "camera.h"
 #include "path_curve_object.h"
 #include "hit_request.h"
-#include "transform_object.h"
+#include "aim_spot.h"
 #include "list_iter.h"
 #include "ramp_profile.h"
 #include "animation.h"

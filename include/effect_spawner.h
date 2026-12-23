@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // What spawns effects (effect.h) and particles (particle_system.h): the settings both the effect spawners and the
-// triggered effects (transform_object.h) spawn from, and the effect spawner, a placed object that spawns
+// triggered effects (triggered_effect.h) spawn from, and the effect spawner, a placed object that spawns
 // at a rate of its own.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H
@@ -36,7 +36,7 @@ struct ParticleRange {
     };
 };
 
-struct EffectSource;   // transform_object.h
+struct EffectSource;   // triggered_effect.h
 
 // A triangle of a spawn mesh: its three vertex indexes and its area.
 struct SpawnTriangle {

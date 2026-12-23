@@ -10,7 +10,7 @@
 #include "caption_speaker.h"
 #include "vu0.h"
 #include "base_object.h"
-#include "controllable.h"
+#include "hacking_avatar.h"
 #include "camera.h"
 #include "screen_element.h"
 #include "shapes.h"

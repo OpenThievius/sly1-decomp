@@ -3,7 +3,6 @@
 // wait for each other.
 #include "common.h"
 #include "base_object.h"
-#include "controllable.h"
 #include "game_clock.h"
 #include "patrol_stop.h"
 #include "guard_squad.h"

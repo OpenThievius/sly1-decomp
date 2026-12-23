@@ -14,7 +14,7 @@
 #include "point_object.h"
 #include "camera_zone.h"
 #include "pose_source.h"
-#include "controllable.h"
+#include "player.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/base_object.h"

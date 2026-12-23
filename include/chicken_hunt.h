@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // ChickenHuntManager (g_chickenHuntManagerClass), the manager of Down Home Cooking
 // (chicken_hunt.cpp): Sly has 90 seconds to whack 50 chickens, which come out of the spawns around
-// him, and past a third of them pairs of bomb roosters come out after him.
+// him, and past a third of them pairs of bomb roosters come out after him. The chickens and the roosters are
+// agents too (ChickenHuntAgent: chicken_hunt_agent.cpp).
 #ifndef CHICKEN_HUNT_H
 #define CHICKEN_HUNT_H
 
+#include "agent.h"
 #include "placed_object.h"
 #include "progress_blend.h"
 #include "shapes.h"
@@ -74,5 +76,39 @@ struct ChickenHuntManager : PlacedObject {
 };
 
 typedef char check_ChickenHuntManager[sizeof(ChickenHuntManager) == 0x6A0 ? 1 : -1];
+
+// The place of an agent of the chicken hunt in World::chickenHuntAgents.
+struct ChickenHuntAgent;
+struct AgentListLink {
+    ChickenHuntAgent* next;
+    ChickenHuntAgent* prev;
+};
+
+// What the chicken and the bomb rooster of Down Home Cooking share: the world's
+// list of them, by which a fleeing chicken keeps clear of the others and an exploding rooster sets
+// off those it touches (chicken_hunt.cpp).
+struct ChickenHuntAgent : Agent {
+    AgentListLink listLink; // the link in World::chickenHuntAgents
+    u8 reserved[8];
+};
+
+// A chicken of Down Home Cooking: it flees Sly, who has to whack them.
+struct Chicken : ChickenHuntAgent {
+    s32 targetNear;         // it has noticed Sly (CanChickenSeeTarget)
+    s32 countValue;         // what it adds to the hunt's count, 1 at set-up
+    ChickenHuntSpawn* spawn; // the spawn it is coming out of
+    s32 number;             // its place among the chickens, which spreads their thinking over the frames
+};
+
+// A bomb rooster of Down Home Cooking: it runs at Sly and blows up on touching him.
+struct BombRooster : ChickenHuntAgent {
+    ChickenHuntSpawn* spawn; // the spawn it is coming out of
+    f32 runSpeed;           // the speed its running clip plays at
+    u8 reserved[8];
+};
+
+typedef char check_ChickenHuntAgent[sizeof(ChickenHuntAgent) == 0xC20 ? 1 : -1];
+typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];
+typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 
 #endif

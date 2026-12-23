@@ -4,7 +4,7 @@
 // eight directions of the wall sneaks and the strafing walk. Both set the character's
 // headingVelocity, the ground's motion under his feet: the opposite of the way he moves.
 #include "common.h"
-#include "controllable.h"
+#include "player.h"
 #include "pose_source.h"
 #include "aim_blend_grid.h"
 #include "placed_object.h"

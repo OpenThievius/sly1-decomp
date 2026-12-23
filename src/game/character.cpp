@@ -3,7 +3,7 @@
 // shape (another collider's mesh) and stands on a probe vertex below it, places its feet on the ground
 // and plays its footsteps.
 #include "common.h"
-#include "controllable.h"
+#include "player.h"
 #include "fpu.h"
 #include "vu0.h"
 #include "camera.h"

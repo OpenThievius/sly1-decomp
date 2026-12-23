@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The Binocucom's screen element, g_binocucomScreen (BinocucomScreen, screen_element.h): the view
+// The Binocucom's screen element, g_binocucomScreen (BinocucomScreen, binocucom.h): the view
 // Sly raises to look around (the lens mask, the rim, the reticle, the compass, the zoom gauge, and
 // what the vault rewards add to it), the text box the step sequences' conversations are typed into,
 // and the turret's sight. At its end, the text layout's setters (text_box_layout.h).
@@ -27,6 +27,8 @@
 #include "pad_record.h"
 #include "point_object.h"
 #include "scalar_math.h"
+#include "binocucom.h"
+#include "portrait_window.h"
 #include "screen_element.h"
 #include "screen_to_gs.h"
 #include "shapes.h"

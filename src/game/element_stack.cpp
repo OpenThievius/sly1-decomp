@@ -15,6 +15,8 @@
 #include "functions/screen_element_set.h"
 #include "functions/pad_input.h"
 #include "functions/chest_hunt.h"
+#include "binocucom.h"
+#include "pause_menu.h"
 #include "screen_element.h"
 #include "element_stack.h"
 #include "functions/sound_system.h"

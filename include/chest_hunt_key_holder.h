@@ -8,7 +8,8 @@
 #include "collider.h"
 
 struct ChestHuntManager; // chest_hunt_manager.h
-struct TriggeredEffect;  // transform_object.h
+struct TriggeredEffect;  // triggered_effect.h
+struct AnimationPlayer;  // pose_source.h
 
 struct ChestHuntKeyHolder : Collider {
     s32 state;              // a ChestHuntKeyHolderState (chest_hunt.cpp), -1 at set-up

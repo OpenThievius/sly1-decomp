@@ -11,7 +11,7 @@
 
 struct Camera;          // camera.h
 struct AnimationPlayer; // pose_source.h
-struct TriggeredEffect; // transform_object.h
+struct TriggeredEffect; // triggered_effect.h
 struct BufferedStream;
 
 // An aim spot that the explosive's last move went through.

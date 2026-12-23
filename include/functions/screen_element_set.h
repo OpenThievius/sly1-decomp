@@ -17,7 +17,15 @@ void QueueEachScreenElementDraw(void);
 void DrawScreenElements(void);
 void InitScreenElement(ScreenElement* self, s32 index);
 
+#include <aim_reticle.h>
+#include <binocucom.h>
+#include <hideout.h>
+#include <opening_credits.h>
+#include <pause_menu.h>
+#include <portrait_window.h>
 #include <screen_element.h>
+#include <sprint_caption.h>
+#include <warp_page.h>
 
 extern ElementPlace g_elementPlaces[SCREEN_ELEMENT_COUNT];
 extern CounterCaption g_livesCaption;
