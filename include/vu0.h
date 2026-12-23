@@ -9,8 +9,8 @@
 // Arithmetic is the hardware's, not IEEE: results round toward 0, denormals are 0, and there is no infinity or
 // NaN: what overflows is the largest float of its sign.
 //
-// Where a value waits, in a VU0, general or FPU register or in memory, sets what moving it costs, so there are
-// several ways in and out for the same float.
+// There are several ways in and out for the same float, by where it comes from or goes to: a general register, an
+// FPU register or memory.
 #ifndef VU0_H
 #define VU0_H
 
@@ -43,7 +43,7 @@ struct Vu0 {
         return r;
     }
 
-    // A copy in a register of its own.
+    // A copy.
     static u128 Copy(u128 a)
     {
         u128 r;
@@ -73,7 +73,7 @@ struct Vu0 {
         return r;
     }
 
-    // The same for a float still in memory.
+    // The same as FromFloat.
     static u128 LoadX(f32 f)
     {
         u128 r;
@@ -88,7 +88,7 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-    // The same for a float still in memory.
+    // The same as Scalar.
     static u128 LoadScalar(const f32 f)
     {
         u128 r;
@@ -400,7 +400,7 @@ struct Vu0 {
         return r;
     }
 
-    // A scale, made in a general register.
+    // A scale from a float in an FPU register.
     static u128 ScalarInGpr(f32 f)
     {
         u128 r;

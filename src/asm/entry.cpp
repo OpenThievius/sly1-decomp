@@ -52,7 +52,7 @@ extern "C" u8 _end[];
 // kernel may write.
 struct ProgramArguments {
     s32 count;
-    s32 words[81];
+    char* words[81];
 };
 extern "C" {
 ProgramArguments g_programArguments;

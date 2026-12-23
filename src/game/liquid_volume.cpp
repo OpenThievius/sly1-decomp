@@ -183,7 +183,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         }
         f32 strength = MinF(-c->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
-        if (c->velocity.z < 0.0f) {
+        if (c->velocity.z < 0.0f) { // always true here
             StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].point[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].point[0]), Vu0::Vec::Of(waveOffset)).q;
             SpawnSplashAtPoint(&spans[0].point[0], self, size * strength);
@@ -258,6 +258,7 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg)
 }
 
 // Has the world update the volume and what is in it now together.
+// Bug: with 32 colliders or more in the liquid it writes past the end of the group's items.
 void RegisterLiquidVolumeGroup(LiquidVolume* self)
 {
     if (self->root == self) {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// KeyLock (0x330 bytes): a gate or door Sly opens with the episode's treasure keys, with a padlock
+// KeyLock: a gate or door Sly opens with the episode's treasure keys, with a padlock
 // per key it needs (padlock.h). When he tries a locked one with keys found, a key flies to one
 // padlock per key; the lock opens, and its flag in the episode's progress is set, only when every
 // padlock has its key (HandlePlayerNotification).

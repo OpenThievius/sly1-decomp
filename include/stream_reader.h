@@ -9,12 +9,12 @@
 // Where the stream comes from.
 enum StreamSourceKind {
     STREAM_SOURCE_CLOSED = -1,
-    STREAM_SOURCE_FILE = 0,  // a file handle
+    STREAM_SOURCE_FILE = 0,  // a file handle; no stream is opened over one
     STREAM_SOURCE_DISC = 1,  // sectors of the disc
 };
 
 struct StreamReader {
-    s32 sourceKind;         // a StreamSourceKind
+    s32 sourceKind;         // a StreamSourceKind, not set until a stream is opened
     s32 fileHandle;         // of a file; -1 for none
     s32 sector;             // the next sector to read from the disc
     s32 pendingLength;      // the bytes of the read under way; 0 for none

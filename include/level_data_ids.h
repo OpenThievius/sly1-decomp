@@ -263,9 +263,9 @@ enum LevelDataId {
     // The player's state graph.
     PLAYER_GRAPH_ID = 0x145,
     PLAYER_KEY_STAND = 0x146,
-    PLAYER_KEY_EDGE = 0x148,             // teetering at an edge
+    PLAYER_KEY_EDGE = 0x148,            // teetering at an edge
     PLAYER_KEY_LAND = 0x149,
-    PLAYER_KEY_LAND_HARD = 0x14A,        // landing after a long fall
+    PLAYER_KEY_LAND_HARD = 0x14A,       // landing after a long fall
     PLAYER_KEY_SWING_HANG_STILL = 0x14B,
     PLAYER_KEY_SPIRE_ENTER = 0x14C,
     PLAYER_KEY_RAIL_ENTER = 0x14D,
@@ -442,10 +442,10 @@ enum LevelDataId {
     PADLOCK_GRAPH_ID = 0x22B,
     KEY_LOCK_GRAPH_ID = 0x22C,
     PADLOCK_KEY_TARGET_ID = 0x22D,
-    KEY_LOCK_KEY_LOCKED = 0x22E,            // the lock waits for Sly
-    KEY_LOCK_KEY_OPEN_ALL = 0x22F,          // every key found: the lock and each padlock open
-    KEY_LOCK_KEY_OPEN_SOME = 0x230,         // a padlock given a key, or the lock, while keys are still missing
-    KEY_LOCK_KEY_MISSING = 0x231,           // a padlock whose key is not found yet
+    KEY_LOCK_KEY_LOCKED = 0x22E,        // the lock waits for Sly
+    KEY_LOCK_KEY_OPEN_ALL = 0x22F,      // every key found: the lock and each padlock open
+    KEY_LOCK_KEY_OPEN_SOME = 0x230,     // a padlock given a key, or the lock, while keys are still missing
+    KEY_LOCK_KEY_MISSING = 0x231,       // a padlock whose key is not found yet
 
     // The first of the 16 frames a flying bee is drawn with, and of the 8 of a perched one.
     BEE_FLY_FRAME_FIRST_ID = 0x23C,
@@ -492,8 +492,8 @@ enum LevelDataId {
     SEARCHLIGHT_ALARM_MODEL_ID = 0x28C,
     SEARCHLIGHT_ZAP_BEAM_ID = 0x28D,
 
-    // The chest hunt's submarine: its two state graphs, its own and its gun's, the messages that each start an
-    // effect, its parts and its clips.
+    // The chest hunt's submarine: its two state graphs, its own and its gun's, the markers that fire its
+    // two barrels, its parts and its clips.
     SUBMARINE_GRAPH_ID = 0x28E,
     SUBMARINE_KEY_IDLE = 0x28F,
     SUBMARINE_KEY_MOVING = 0x290,
@@ -560,10 +560,10 @@ enum LevelDataId {
     // The state graph of Sir Raleigh's fight: a phase for each hit he takes, by what his platforms do.
     RALEIGH_GRAPH_ID = 0x2D5,
     RALEIGH_KEY_INTRO = 0x2D7,
-    RALEIGH_KEY_PHASE_1 = 0x2D8,              // all stay up
-    RALEIGH_KEY_PHASE_2 = 0x2D9,              // all sink but the one nearest Sly
-    RALEIGH_KEY_PHASE_3 = 0x2DA,              // each sinks as he lands on it, but the last
-    RALEIGH_KEY_PHASE_4 = 0x2DB,              // all sink but Sly's, and he spins his tongue at him
+    RALEIGH_KEY_PHASE_1 = 0x2D8,            // all stay up
+    RALEIGH_KEY_PHASE_2 = 0x2D9,            // all sink but the one nearest Sly
+    RALEIGH_KEY_PHASE_3 = 0x2DA,            // each sinks as he lands on it, but the last
+    RALEIGH_KEY_PHASE_4 = 0x2DB,            // all sink but Sly's, and he spins his tongue at him
     RALEIGH_KEY_AFTER_LAST_HIT = 0x2DC,
     RALEIGH_KEY_DEFEATED = 0x2DD,
 
@@ -652,7 +652,7 @@ enum LevelDataId {
     HOVER_BLASTER_KEY_HIT = 0x354,
     HOVER_BLASTER_KEY_THROWN = 0x355,   // Sly was thrown off
 
-    // The turret's shots, its state graph, the marker of its clip that fires, and where the camera looks from.
+    // The turret's shots, its state graph, the marker of its clip that fires a shot, and where the camera looks from.
     TURRET_SHOT_POOL_ID = 0x356,
     TURRET_GRAPH_ID = 0x357,
     TURRET_KEY_OFF = 0x358,
@@ -769,7 +769,7 @@ enum LevelDataId {
     // The state graph of the game of Piranha Lake.
     SWAMP_SKIFF_STAGE_GRAPH_ID = 0x3F1,
     SWAMP_SKIFF_STAGE_KEY_PLAYING = 0x3F3,
-    SWAMP_SKIFF_STAGE_KEY_WON = 0x3F4,          // every torch is lit
+    SWAMP_SKIFF_STAGE_KEY_WON = 0x3F4,      // every torch is lit
     SWAMP_SKIFF_STAGE_KEY_TIMED_OUT = 0x3F5,
 
     // What a chicken spawn has under it: where the chickens come out, and the clip that lets one out.
@@ -784,7 +784,7 @@ enum LevelDataId {
     CHICKEN_HUNT_STAGE_GRAPH_ID = 0x3FA,
     CHICKEN_HUNT_STAGE_KEY_START = 0x3FB,
     CHICKEN_HUNT_STAGE_KEY_PLAYING = 0x3FD,
-    CHICKEN_HUNT_STAGE_KEY_WON = 0x3FE,         // enough chickens are whacked
+    CHICKEN_HUNT_STAGE_KEY_WON = 0x3FE,     // enough chickens are whacked
     CHICKEN_HUNT_STAGE_KEY_TIMED_OUT = 0x3FF,
 
     // A vehicle's wheels, the highest each can go, and the bones of the body that move with them. Then its shadow,
@@ -828,7 +828,7 @@ enum LevelDataId {
 
     // The state graph of Muggshot's fight: three fights, each in its own place.
     MUGGSHOT_STAGE_GRAPH_ID = 0x437,
-    MUGGSHOT_STAGE_KEY_START = 0x438,       // Sly is not there yet
+    MUGGSHOT_STAGE_KEY_START = 0x438,   // Sly is not there yet
     MUGGSHOT_STAGE_KEY_INTRO = 0x439,
     MUGGSHOT_STAGE_KEY_FIGHT_1 = 0x43A,
     MUGGSHOT_STAGE_KEY_RETREAT_1 = 0x43B,
@@ -957,13 +957,13 @@ enum LevelDataId {
     MZ_RUBY_STAGE_KEY_CAST_1 = 0x4ED,
     MZ_RUBY_STAGE_KEY_SLAM_1 = 0x4EE,
     MZ_RUBY_STAGE_KEY_AFTER_HIT_1 = 0x4EF,
-    MZ_RUBY_STAGE_KEY_CAST_2 = 0x4F0,       // riding Chumley
+    MZ_RUBY_STAGE_KEY_CAST_2 = 0x4F0,   // riding Chumley
     MZ_RUBY_STAGE_KEY_SLAM_2 = 0x4F1,
     MZ_RUBY_STAGE_KEY_AFTER_HIT_2 = 0x4F2,
-    MZ_RUBY_STAGE_KEY_CAST_3 = 0x4F3,       // on rising spires
+    MZ_RUBY_STAGE_KEY_CAST_3 = 0x4F3,   // on rising spires
     MZ_RUBY_STAGE_KEY_SLAM_3 = 0x4F4,
     MZ_RUBY_STAGE_KEY_AFTER_HIT_3 = 0x4F5,
-    MZ_RUBY_STAGE_KEY_CAST_4 = 0x4F6,       // riding a mosquito
+    MZ_RUBY_STAGE_KEY_CAST_4 = 0x4F6,   // riding a mosquito
     MZ_RUBY_STAGE_KEY_SLAM_4 = 0x4F7,
     MZ_RUBY_STAGE_KEY_DEFEATED = 0x4F8,
 
@@ -1034,9 +1034,9 @@ enum LevelDataId {
     // A signal repeater's state graph.
     SIGNAL_REPEATER_GRAPH_ID = 0x545,
     SIGNAL_REPEATER_KEY_INACTIVE = 0x546,
-    SIGNAL_REPEATER_KEY_ACTIVE_BEFORE = 0x547, // already active as the level was reloaded
+    SIGNAL_REPEATER_KEY_ACTIVE_BEFORE = 0x547,  // already active as the level was reloaded
     SIGNAL_REPEATER_KEY_ACTIVATED = 0x548,
-    SIGNAL_REPEATER_KEY_REACTIVATED = 0x549,   // saves once more
+    SIGNAL_REPEATER_KEY_REACTIVATED = 0x549,    // saves once more
 
     // A speaker's talking animation.
     SPEAKER_TALK_ANIMATION_ID = 0x54A,

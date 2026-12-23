@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The game's end of the IOP's sound server: the commands for its voices, volume channels, sound
 // banks, streams and disc reads, sent one at a time or gathered in a buffer, and their replies.
+//
+// What some words of the commands mean is not known, for the game always sends them the same values. A
+// parameter named for its place (word1) is such a word, and the commands whose whole purpose is not known are
+// named for their numbers (IOP_CMD_STARTUP_0D, IOP_CMD_STARTUP_51, IOP_CMD_STREAM_VOICE_2E).
 #include "common.h"
 #include "iop_callback.h"
 #include "remote_call_client.h"
@@ -48,10 +52,10 @@ struct StreamedVoiceArgs {
     s32 word3;          // word3High and word3Low
     s32 volumeChannel;
     s32 word5;
-    s32 word6;
 #ifdef VERSION_EU
-    s32 word7;
+    s32 word6;
 #endif
+    s32 startAwaited;   // set when the game waits for the voice to start (RequestStreamCallback)
 };
 
 // The commands the IOP's sound server takes.
@@ -108,6 +112,8 @@ enum IopCommandId {
 #define RPC_BIND_RETRY_SPINS 10000
 // What a result word holds until the IOP writes the real one.
 #define IOP_RESULT_PENDING 0xFFFFFFFFu
+// What the IOP sets the two markers around a reply to.
+#define IOP_REPLY_MARKER 0xFFFFFFFFu
 // The size of a command buffer, the room it has for commands, and the most of them it takes.
 #define IOP_BUFFER_BYTES 0x1000
 #define IOP_BUFFER_FREE_BYTES (IOP_BUFFER_BYTES - 4)
@@ -413,7 +419,7 @@ s32 IsIopReplyReady(void)
         return 0;
     }
     u32* reply = (u32*)g_iopReplyBuffer;
-    if (reply[0] == IOP_RESULT_PENDING && reply[g_iopReplyWordCount + 1] == IOP_RESULT_PENDING) {
+    if (reply[0] == IOP_REPLY_MARKER && reply[g_iopReplyWordCount + 1] == IOP_REPLY_MARKER) {
         g_iopReplyBuffer = NULL;
         return 1;
     }
@@ -541,13 +547,14 @@ void QueueIopStartupCommandD(s32 word0, s32 word1)
     QueueIopCommand(IOP_CMD_STARTUP_0D, sizeof(args), args, NULL, 0);
 }
 
-// Sends the configuration of a channel, 0 to 3, at the sound system's startup (InitSoundSystem).
-void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2)
+// Sends the configuration of a volume channel, 0 to 3, at the sound system's startup (InitSoundSystem): probably
+// the first and the last of the sound chip's 48 voices that its sounds may use.
+void QueueIopChannelConfig(s32 channel, s32 firstVoice, s32 lastVoice)
 {
     s32 args[3];
     args[0] = channel;
-    args[1] = word1;
-    args[2] = word2;
+    args[1] = firstVoice;
+    args[2] = lastVoice;
     QueueIopCommand(IOP_CMD_CHANNEL_CONFIG, sizeof(args), args, NULL, 0);
 }
 
@@ -839,11 +846,11 @@ void StopAllIopSounds()
 }
 
 // Starts a voice that streams from the disc, from a sector on, with a volume in 1/1024ths, on a
-// volume channel; returns the voice's handle. The last word is 1 for a voice the game waits for
-// (StartStreamVoice), 0 for the others; PAL adds a word before it.
+// volume channel; returns the voice's handle. startAwaited is 1 when the game waits for the voice to start
+// (StartStreamVoice), 0 when it does not (StartLockedStreamVoice).
 #ifdef VERSION_EU
 s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High,
-                       s32 volumeChannel, s32 word5, s32 word6, s32 word7)
+                       s32 volumeChannel, s32 word5, s32 word6, s32 startAwaited)
 {
     StreamedVoiceArgs args;
     args.sector = sector;
@@ -853,12 +860,12 @@ s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 vo
     args.volumeChannel = volumeChannel;
     args.word5 = word5;
     args.word6 = word6;
-    args.word7 = word7;
+    args.startAwaited = startAwaited;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #else
 s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High,
-                       s32 volumeChannel, s32 word5, s32 word6)
+                       s32 volumeChannel, s32 word5, s32 startAwaited)
 {
     StreamedVoiceArgs args;
     args.sector = sector;
@@ -867,13 +874,13 @@ s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 vo
     args.word3 = (word3High << 16) | (word3Low & 0xFFFF);
     args.volumeChannel = volumeChannel;
     args.word5 = word5;
-    args.word6 = word6;
+    args.startAwaited = startAwaited;
     return SendIopCommandAndWait(IOP_CMD_START_STREAMED_VOICE, sizeof(args), &args);
 }
 #endif
 
-// Asks the IOP about a stream voice whose start it has answered, without taking the reply. The game
-// does so each time it checks on the voice (CheckStreamVoicePending).
+// Sends IOP_CMD_STREAM_VOICE_2E for a stream voice that has started, without taking the reply. The game does
+// so each time it checks on the voice (CheckStreamVoicePending).
 void SendIopStreamVoiceCommand2E(s32 voice)
 {
     QueueIopCommand(IOP_CMD_STREAM_VOICE_2E, sizeof(voice), &voice, NULL, 0);
@@ -989,26 +996,27 @@ void QueueIopStartupCommand51(s32 word0, s32 word1)
     QueueIopCommand(IOP_CMD_STARTUP_51, sizeof(args), args, NULL, 0);
 }
 
-// Opens the ring buffer in the IOP's memory that a movie's audio plays from, `size` bytes long, and
-// returns its address there, negative on failure.
+// Opens the ring buffer in the IOP's memory that a movie's audio plays from and returns its address there,
+// negative on failure. The game sends it the ring's data blockSize bytes at a time. `size` is the ring's; for PAL's
+// audio in channel blocks it is one block's, and channelBytes the size of one channel's slots (0 otherwise).
 #ifdef VERSION_EU
-s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5)
+s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 word3, s32 word4, s32 word5)
 {
     s32 args[6];
     args[0] = size;
-    args[1] = word1;
-    args[2] = word2;
+    args[1] = channelBytes;
+    args[2] = blockSize;
     args[3] = word3;
     args[4] = word4;
     args[5] = word5;
     return SendIopCommandAndWait(IOP_CMD_OPEN_RING, sizeof(args), args);
 }
 #else
-s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4)
+s32 OpenIopRing(s32 size, s32 blockSize, s32 word2, s32 word3, s32 word4)
 {
     s32 args[5];
     args[0] = size;
-    args[1] = word1;
+    args[1] = blockSize;
     args[2] = word2;
     args[3] = word3;
     args[4] = word4;
@@ -1028,8 +1036,8 @@ void StopIopMovieStream(void)
     SendIopCommandAndWait(IOP_CMD_STOP_MOVIE_STREAM, 0, NULL);
 }
 
-// Starts playing the movie's audio from its ring, once UpdateMovieAudio has filled it. The sample
-// rate and channel count are passed only for PAL's audio in channel blocks, 0 otherwise.
+// Starts playing the movie's audio from its ring, once UpdateMovieAudio has filled it. word2 is the ring's address
+// again, with a sample rate and channel count of 0; PAL's audio in channel blocks passes 0 and the real two.
 void StartIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 sampleRate, s32 channels)
 {
     s32 args[5];

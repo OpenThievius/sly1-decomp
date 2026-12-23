@@ -80,7 +80,7 @@ f32 g_highJumpRiseSpeed = 900.0f;
 f32 g_ledgeJumpRiseSpeed = 800.0f;
 f32 g_launchedVelocityGain[] = { 0.0f, 5.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[] = { 0.0f, 10.0f, 0.0f };
-f32 g_doubleJumpLeapDelay[] = { 0.4f, 0.0f, 0.0f };
+f32 g_doubleJumpLeapDelay[] = { 0.4f, 0.0f, 0.0f }; // only the first is used
 // The segments IsLedgeUsable probes with, two ends each, x pointing away from the ledge: down in front of
 // it, over it, and down through a half circle of places to stand behind it.
 Vec4 g_ledgeProbeSegments[] = {
@@ -118,7 +118,7 @@ f32 g_jumpAttackLandDelay = 0.35f;
 f32 g_diveLandingDelay = 0.35f;
 f32 g_leapMaxVelocityChange = 10000.0f;
 QuadraticCurve g_leapLaunchRiseCurve = { { 682.0f, 0.5f, 0.0f } };
-f32 g_leapLaunchRiseRange[] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
+f32 g_leapLaunchRiseRange[] = { -F32_MAX, 682.0f, 0.0f, 0.0f }; // only the first two are used
 QuadraticCurve g_doubleJumpRiseCurve = { { 682.0f, 1.0f, 0.0f } };
 ValueRange g_doubleJumpRiseRange = { -F32_MAX, 682.0f };
 
@@ -198,7 +198,7 @@ void StepPlayerInAir(Player* self)
         force.x = alongGain * (wanted.x - len);
         force.y = sideGain * wanted.y;
         force.z = 0.0f;
-        if (self->subState != PLAYER_SUBSTATE_LAUNCHED) {
+        if (self->subState != PLAYER_SUBSTATE_LAUNCHED) {   // always true here
             f32 gravityScale = self->gravityScale;
             if (self->velocity.z < g_airFallSpeedLimit * Fpu::Sqrt(gravityScale)) {
                 force.z = (g_airFallSpeedLimit * Fpu::Sqrt(gravityScale) - self->velocity.z) * g_airFallLimitGain;
@@ -1132,7 +1132,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     }
     *velocity = self->velocity;
     velocity->z = speedZ;
-    // The same off a hook as from anywhere else.
+    // Both branches are the same.
     if (self->state == PLAYER_STATE_SWING) {
         velocity->z = speedZ;
     } else {

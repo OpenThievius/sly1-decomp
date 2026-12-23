@@ -18,7 +18,7 @@ struct Vec4;
 void InitExplosiveShot(ExplosiveShot* self);
 void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
 void UnregisterExplosiveShot(ExplosiveShot* self);
-void MoveExplosiveShot(ExplosiveShot* self, s32 parentMoved, f32 dt);
+void MoveExplosiveShot(ExplosiveShot* self, f32 dt, s32 parentMoved);
 void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
 void DrawExplosiveShotTree(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform);
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, Collider* other);
@@ -28,7 +28,7 @@ void InitStraightShot(ExplosiveShot* self);
 void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
 void StepStraightShot(SteeredShot* self, f32 dt);
 void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
-void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt);
+void MoveHomingShot(SteeredShot* self, f32 dt, s32 parentMoved);
 
 #include <object_link.h>
 

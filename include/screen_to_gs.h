@@ -64,7 +64,7 @@
 #endif
 #define GS_SUBPIXELS 16.0f
 
-// A point of the screen in the GS's fixed-point coordinates (a constant point folds to its integer).
+// A point of the screen in the GS's fixed-point coordinates.
 struct ScreenToGs {
     static s32 X(f32 x)
     {

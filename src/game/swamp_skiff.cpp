@@ -195,7 +195,7 @@ void StartSwampSkiff(SwampSkiff* self)
     AddStateWalkerListener(self->stageWalker, self);
 }
 
-// Turns rot by tilt.
+// Turns rot by tilt. row0, row1 and row2 are not used.
 static inline void TiltRotation(Mat3& rot, const Mat3& tilt)
 {
     u128 tilt0 = Vu0::Q(tilt.r[0]);
@@ -538,8 +538,8 @@ void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* contact)
 }
 
 // Floats the skiff on the water: pushes it up by how deep it lies, draws its velocity toward the
-// water's flow and damps its spin, all scaled by the depth, more along the surface's normal; and
-// throws up its wake.
+// water's flow, more so along the surface's normal, damps its spin and throws up its wake. All grow with
+// the depth, but the damping of its spin across the normal, which does not depend on it.
 // Bug: without drag flowVelocity is never set, and the wake's strength is computed from it.
 void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt)
 {
@@ -808,6 +808,7 @@ void HandlePiranhaNotification(Piranha* self, s32 kind, ObjectNotice* notice)
 }
 
 // A piranha inside the skiff's zone is run over: it takes the hit of a cane, and the skiff gains a shot of fuel.
+// Bug: the event's velocity is never set, and HandleAgentObjectEvent turns the piranha by it.
 void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveControllable();

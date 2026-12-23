@@ -16,6 +16,7 @@ struct PointGraphObject; // point_graph_object.h
 struct PointObject;      // point_object.h
 struct StateGraph;       // state_graph.h
 struct StateWalker;      // state_walker.h
+struct ZoneShape;        // transform_object.h
 
 // Vehicle::kind.
 enum VehicleKind {
@@ -62,7 +63,7 @@ enum PathMarkerKind {
 // numbered from the first (Vehicle::firstMarker).
 struct PathMarker {
     s32 kind;               // PathMarkerKind
-    PlacedObject* item;     // the object whose shape the vehicle's position is tested against
+    ZoneShape* item;        // the shape the vehicle's position is tested against
     s32 inside;             // whether the vehicle was inside it last frame
     s32 index;              // one more than the marker before it in the ring
     f32 pathLength;         // a lap marker's distance along the path

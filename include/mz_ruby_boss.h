@@ -41,7 +41,7 @@ struct BeatSyncedPlayer {
 // Mz. Ruby, the boss of Vicious Voodoo. Her fight is set to music: a beat clock runs with it, and her
 // timelines (mz_ruby_timeline.h) lay out on its beats the notes she casts at Sly, who dodges each with
 // its button. Each round of notes ends in a stage where she slams her tail down and can be hit
-// (MZ_RUBY_STAGE_*, level_data_ids.h).
+// (MZ_RUBY_STAGE_KEY_*, level_data_ids.h).
 struct MzRubyBoss : Agent {
     Animation* noteClips[MZ_RUBY_NOTE_COUNT]; // she casts each note with, by MzRubyNote
     Animation* castClip;    // that of the note due, until she casts it
@@ -86,7 +86,7 @@ struct MzRubyExpectedPress {
 #define MZ_RUBY_EXPECTED_PRESS_CAPACITY 8
 struct MzRubyDodgeCollider : Controllable {
     StateGraph* walkerGraph;
-    StateWalker* walker;    // plays the dodges (MZ_RUBY_DODGE_STATE_*)
+    StateWalker* walker;    // plays the dodges (MZ_RUBY_DODGE_KEY_*)
     TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note flies to, by MzRubyNote
     PlayerCommandQueue* commandQueue; // what Sly does after the jump of a Cross note
     s32 nextEntry;          // the press expected next

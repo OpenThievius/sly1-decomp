@@ -44,7 +44,7 @@ ObjectLink g_raleighBossLinks[] = {
       offsetof(RaleighBoss, platforms[5]) },
 };
 
-// His bounces of a chase: more when it starts near where the level placed him.
+// His bounces of a chase: more when it starts near where the level placed him, except in the third phase.
 #define RALEIGH_BOUNCES 5
 #define RALEIGH_BOUNCES_FROM_START 8
 #define RALEIGH_START_RADIUS 300.0f
@@ -210,7 +210,8 @@ s32 CanRaleighBossSeeTarget(RaleighBoss* self)
     return self->bouncesLeft != 0;
 }
 
-// His tongue spin comes only in the fourth phase, and not before his first bounce.
+// His tongue spin comes only in the fourth phase, and not with RALEIGH_BOUNCES left: before the first bounce
+// of a chase that starts away from where the level placed him.
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_KEY_PHASE_4) {

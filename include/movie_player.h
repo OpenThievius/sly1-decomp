@@ -23,7 +23,7 @@ public:
     s32 iopBase;            // the ring's address in the IOP's memory
     s32 capacity;
     s32 writePosition;
-    s32 readPosition;       // where the IOP plays; unused
+    s32 readPosition;       // where the IOP plays; only PAL's code reads it
     s32 freeBytes;
     s32 usedBytes;
     s32 totalWritten;

@@ -766,15 +766,10 @@ void SaveColliderPreviousPosition(Collider* self)
     self->previousPos = self->worldPos;
 }
 
-// What a collider's position change sends (OBJECT_NOTIFY_MOVED).
-struct ColliderMoveNotice : MoveNotice {
-    u8 unused[16];
-};
-
 // Collider's set-position method: moves the collider to a new position at once, not as a motion.
 void SetColliderPosition(Collider* self, const Vec4* pos)
 {
-    ColliderMoveNotice notice;
+    MoveNotice notice;
     notice.object = self;
     notice.before = self->worldPos;
     // When the collider the player controls jumps more than 10 units, the camera snaps to its new place.
@@ -786,6 +781,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     // Every part at or below it takes its new position as its previous one, so that no contact is swept
     // over the jump.
     if (self->root) {
+        ListFrame frame;
         RecomputeObjectFrame(self);
         DropColliderContacts(self, CONTACT_DROP_TREE);
         Collider* body = self->body();
@@ -1277,7 +1273,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
     }
 }
 
-// Collider's step-attached method: a plain collider does nothing to what it is attached to.
+// Collider's step-attached method: a plain collider does nothing to what is attached to it.
 void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 dt)
 {
 }
@@ -1835,8 +1831,9 @@ s32 HandleColliderObjectEvent(Collider* self, ObjectEvent* event)
     return event->eventFlags != 0;
 }
 
-// Makes this collider a deforming copy of src's mesh, placed as src is, with room for extraVerts more
-// vertices.
+// Makes this collider a deforming copy of src's mesh, placed as src is, with extraVerts more vertices for the
+// caller to set.
+// Bug: those are copied from past the end of src's vertices.
 void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extraVerts)
 {
     Mat4A frame;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A vector times a scalar, for code without the vector unit.
+// A vector times a scalar, through the quadword functions of script_builtins.cpp.
 #ifndef SCALED_QUADWORD_H
 #define SCALED_QUADWORD_H
 

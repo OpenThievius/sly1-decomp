@@ -22,8 +22,8 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 
 // Gives the object a new parent, moving the curve's points, which are kept in the parent's frame, from
 // the old parent's frame to the new one's.
-// Bug: the curves apply the two transforms in the wrong order, so the points only keep their place in
-// the world when the two commute (as when neither parent is rotated).
+// Bug: the curves apply the two transforms in the wrong order (TransformPointsBetweenFrames), so the points
+// only keep their place in the world when the two commute (as when neither parent is rotated).
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
 {
     Mat4A oldFrame;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The flag table, which keeps what a level remembers across a lost life, and Bentley's signal repeaters,
-// the checkpoints that save it (SignalRepeater).
+// the checkpoints that save it (SignalRepeater). The objects that are a volume are here too (LoadZoneShape,
+// IsPointInsideZoneShape).
 #include "common.h"
 #include "controllable.h"
 #include "world_load_request.h"
@@ -164,11 +165,11 @@ void LoadZoneShape(ZoneShape* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
-// Returns whether a point of the world lies inside the object's shape.
-s32 IsPointInsideZoneShape(PlacedObject* self, const Vec4* point)
+// Returns whether a point of the world lies inside the zone shape.
+s32 IsPointInsideZoneShape(ZoneShape* self, const Vec4* point)
 {
     Vec4 localPoint;
-    ConvertPointIntoObjectFrame((TransformObject*)self, point, &localPoint);
+    ConvertPointIntoObjectFrame(self, point, &localPoint);
     return IsPointInsideFaceTree(self->faceTree, &localPoint);
 }
 
@@ -293,7 +294,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
         BaseObject* shape = self->triggers[i];
-        if (IsPointInsideZoneShape((PlacedObject*)shape, &player->worldPos)) {
+        if (IsPointInsideZoneShape((ZoneShape*)shape, &player->worldPos)) {
             GetObjectWorldPosition(shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;

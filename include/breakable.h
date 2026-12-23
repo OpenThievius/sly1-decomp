@@ -40,7 +40,7 @@ struct BreakableContent {
 
 // Breakable::breakers: what can break it (CanObjectBreak); 0, anything can.
 enum BreakerFlag {
-    BREAKER_PLAYER = 0x1,           // Sly
+    BREAKER_PLAYER = 0x1,           // what the player controls: Sly, or a vehicle
     BREAKER_LISTED = 0x2,           // an object listed by id or by class
     BREAKER_EXPLOSIVE = 0x4,        // any object of CLASS_FLAG_EXPLOSIVE
     BREAKER_NOTHING = 0x8,          // set when every other flag is cleared, so that the mask is not 0
@@ -72,7 +72,7 @@ enum BreakRadiusKind {
 struct Breakable : Collider {
     s32 contentCount;
     BreakableContent contents[BREAKABLE_CONTENT_CAPACITY]; // the entries the level gives, then a new one for each other child
-    s32 breakEffectId;      // the id of its break effect; OBJECT_ID_NONE: the effect spawners among its children
+    s32 breakEffectId;      // the id of its break effect; OBJECT_ID_NONE: the triggered effects among its children
     TriggeredEffect* breakEffect; // plays when it breaks
     s32 breakRadiusKind;    // a BreakRadiusKind
     f32 breakEffectScale;   // scales its break effect; 0 leaves the size to the radius breakRadiusKind picks, in percent
@@ -175,8 +175,8 @@ struct RoboFalcon : StrikeBreakable {
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 
-// A breakable that breaks open on the update after an object that can break it touches it: Sly alone
-// at set-up. A vehicle's wheels break it too (vehicle_update.cpp); the tally kind of vehicle scores the
+// A breakable that breaks open on the update after an object that can break it touches it: only what the
+// player controls at set-up. A vehicle's wheels break it too (vehicle_update.cpp); the tally kind of vehicle scores the
 // ones of VEHICLE_TALLY_COLLIDER_ID by who broke them (Burning Rubber's computers).
 struct ContactBreakable : Breakable {
     f32 touchedMassScale;   // its mass is multiplied by this when it is touched; 1 at set-up

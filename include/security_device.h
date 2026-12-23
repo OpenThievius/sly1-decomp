@@ -44,7 +44,7 @@ enum SecurityAlarmMode {
 enum SearchlightZapStep {
     SEARCHLIGHT_ZAP_STEP_NONE = -1,
     SEARCHLIGHT_ZAP_STEP_SHRINK = 0,    // the light shrinks to its thinnest
-    SEARCHLIGHT_ZAP_STEP_BEAM = 1,      // a beam reaches out to Sly, who is burned as it starts
+    SEARCHLIGHT_ZAP_STEP_BEAM = 1,      // a beam to Sly, who is burned as it starts; its end at the light runs up to him
     SEARCHLIGHT_ZAP_STEP_GROW = 2,      // the light grows back
 };
 
@@ -160,7 +160,7 @@ struct FloorSensor : SecurityDevice {
     FrameRange alarmFrames; // armed in alarm mode
     FrameRange offFrames;   // coming on and off
     s32 blinkFrame;         // the frame it blinks to as it goes out, -1 for none
-    f32 blinkRate;          // blinks a second
+    f32 blinkRate;          // how many times a second it changes between the two frames
     f32 armedDuration;      // how long it stays armed; negative for as long as nothing switches it
     f32 restartDelay;       // how long it stays off
     MaterialAnimator* frameAnimator; // shows the frames

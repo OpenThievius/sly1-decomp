@@ -69,41 +69,41 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
     for (OscillatedPart* link = self->partList; link; link = link->oscillatorNext) {
         PlacedObject* obj = link->object;
         ModelPart* part = link->part;
-        Mat4A toPart;
+        Mat4A toRamp;
         QuadraticCurve ramp;
         ValueRange rampClamp;
-        u128 pivotInPart;
+        u128 pivotInObject;
         if (link->weightMode == OSC_WEIGHT_MODE_NONE) {
-            InitIdentityMatrix(&toPart);
-            pivotInPart = Vu0::Q(g_zeroVector);
+            InitIdentityMatrix(&toRamp);
+            pivotInObject = Vu0::Q(g_zeroVector);
         } else {
-            toPart = link->frame;
+            toRamp = link->frame;
             rampClamp.lo = Lesser(link->endWeight, link->startWeight);
             rampClamp.hi = Greater(link->endWeight, link->startWeight);
             ramp.c[1] = (link->endWeight - link->startWeight) / (link->endDistance - link->startDistance);
             ramp.c[0] = link->endWeight - ramp.c[1] * link->endDistance;
             ramp.c[2] = 0.0f;
-            // The pivot is the center of the distance modes, and halfway along the ramp of the others.
+            // The pivot, in the ramp's frame: the center of the distance modes, halfway along the ramp of the others.
             switch (link->weightMode) {
             case OSC_WEIGHT_MODE_ALONG_X:
-                pivotInPart = RampMiddleAlong(link, g_unitXVector);
+                pivotInObject = RampMiddleAlong(link, g_unitXVector);
                 break;
             case OSC_WEIGHT_MODE_ALONG_Y:
-                pivotInPart = RampMiddleAlong(link, g_unitYVector);
+                pivotInObject = RampMiddleAlong(link, g_unitYVector);
                 break;
             case OSC_WEIGHT_MODE_ALONG_Z:
-                pivotInPart = RampMiddleAlong(link, g_unitZVector);
+                pivotInObject = RampMiddleAlong(link, g_unitZVector);
                 break;
             default:
-                pivotInPart = Vu0::Q(g_zeroVector);
+                pivotInObject = Vu0::Q(g_zeroVector);
                 break;
             }
-            Mat4A fromPart;
-            InvertMatrix4x4(&toPart, &fromPart);
-            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.m[0]), Vu0::Q(fromPart.m[1]), Vu0::Q(fromPart.m[2]),
-                                             Vu0::Q(fromPart.m[3]), pivotInPart, 1.0f);
+            Mat4A fromRamp;
+            InvertMatrix4x4(&toRamp, &fromRamp);
+            pivotInObject = Vu0::TransformRows(Vu0::Q(fromRamp.m[0]), Vu0::Q(fromRamp.m[1]), Vu0::Q(fromRamp.m[2]),
+                                               Vu0::Q(fromRamp.m[3]), pivotInObject, 1.0f);
             if (part->matrix) {
-                toPart = MultiplyMatrices(link->frame, *part->matrix);
+                toRamp = MultiplyMatrices(link->frame, *part->matrix);
             }
         }
         for (s32 i = 0; i < part->stripCount; i++) {
@@ -118,37 +118,37 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             Vec4* vert;
             f32* weight = weights;
             for (vert = verts; vert < end; vert++, weight++) {
-                Vec4 inPart;
+                Vec4 inRamp;
                 f32 distance;
-                Vu0::Q(inPart) = Vu0::Transform(toPart, Vu0::Q(*vert), 1.0f);
+                Vu0::Q(inRamp) = Vu0::Transform(toRamp, Vu0::Q(*vert), 1.0f);
                 switch (link->weightMode) {
                 case OSC_WEIGHT_MODE_NONE:
                 default:
                     *weight = 1.0f;
                     continue;
                 case OSC_WEIGHT_MODE_DISTANCE:
-                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
                     break;
                 case OSC_WEIGHT_MODE_DISTANCE_XY:
-                    inPart.z = 0.0f;
-                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
+                    inRamp.z = 0.0f;
+                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inRamp)));
                     break;
                 case OSC_WEIGHT_MODE_DISTANCE_XZ:
-                    inPart.y = 0.0f;
-                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
+                    inRamp.y = 0.0f;
+                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inRamp)));
                     break;
                 case OSC_WEIGHT_MODE_DISTANCE_YZ:
-                    inPart.x = 0.0f;
-                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inPart)));
+                    inRamp.x = 0.0f;
+                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
                     break;
                 case OSC_WEIGHT_MODE_ALONG_X:
-                    distance = inPart.x;
+                    distance = inRamp.x;
                     break;
                 case OSC_WEIGHT_MODE_ALONG_Y:
-                    distance = inPart.y;
+                    distance = inRamp.y;
                     break;
                 case OSC_WEIGHT_MODE_ALONG_Z:
-                    distance = inPart.z;
+                    distance = inRamp.z;
                     break;
                 }
                 *weight = rampClamp.Limit(ramp.Eval(distance));
@@ -158,7 +158,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             if (part->matrix) {
                 toWorld = MultiplyMatrices(toWorld, *part->matrix);
             }
-            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInPart));
+            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInObject));
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscillatorEntry* entry = &self->entries[j];
                 VertexTerms* out = (VertexTerms*)oscillation->vertexTerms[entry->frame];
@@ -426,8 +426,8 @@ void AddOscillatorWobble(Oscillator* self)
     self->frameCount++;
 }
 
-// Returns the current entry, null when there are none. With forWrite, as for a caller that will change it, the
-// vertices' terms are marked out of date.
+// Returns the current entry, null when there are none; kind is not checked. With forWrite, as for a caller that
+// will change it, the vertices' terms are marked out of date.
 OscillatorEntry* GetCurrentOscillatorEntry(Oscillator* self, s32 forWrite, s32 kind)
 {
     if (self->entryCount == 0) {

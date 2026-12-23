@@ -61,6 +61,7 @@ struct TriggeredEffectGroup;
 struct Vault;
 struct Vehicle;
 struct World;
+struct ZoneShape;
 
 ScriptValue IsObjectOfKindFromScript(BaseObject* obj, s32 count, ScriptValue* args);
 ScriptValue QueueObjectRemovalAtStartFromScript(BaseObject* obj, s32 count, ScriptValue* args);
@@ -223,7 +224,7 @@ ScriptValue AddVaultReactionLineFromScript(Vault* obj, s32 count, ScriptValue* a
 ScriptValue AddVehicleLapMarkerFromScript(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue AddVehicleZoneMarkerFromScript(Vehicle* obj, s32 count, ScriptValue* args);
 ScriptValue ResetVehicleFromScript(Vehicle* obj, s32 count, ScriptValue* args);
-ScriptValue IsPointInsideZoneShapeFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
+ScriptValue IsPointInsideZoneShapeFromScript(ZoneShape* obj, s32 count, ScriptValue* args);
 ScriptValue IsPointInFlashlightBeamFromScript(FlashlightBeam* obj, s32 count, ScriptValue* args);
 ScriptValue AddMurrayThreatFromScript(Murray* obj, s32 count, ScriptValue* args);
 ScriptValue SetRoboFalconPathFromScript(RoboFalcon* obj, s32 count, ScriptValue* args);

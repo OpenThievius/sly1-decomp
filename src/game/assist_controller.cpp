@@ -101,7 +101,7 @@ void ApplyLevelEntryAssist(AssistController* self)
     RemoveLuckyCharmPickups(g_currentWorld);
 }
 
-// Called once the level is loaded, when the controller has nothing left to set up.
+// Called once the level is loaded; does nothing.
 void NotifyAssistControllerLoaded(AssistController* self)
 {
 }

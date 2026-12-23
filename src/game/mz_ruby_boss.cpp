@@ -491,7 +491,7 @@ s32 g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_IN_SYNC;
 s32 g_mzRubyPendingMusicSection = MZ_RUBY_SECTION_INTRO;
 s32 g_mzRubyMusicParams[4] = { MUSIC_PARAM_PLAYING_SECTION, MUSIC_PARAM_SONG_STOPPED }; // unused
 
-// Burning, she stays solid inside the ring of fire.
+// Burning, she is drawn without her outlines.
 void DrawMzRubyBossTree(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform own;
@@ -621,7 +621,8 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
             break;
         }
         AddMzRubyBossSyncedPlayer(self, self->statePlayer, beatsPerLoop);
-        // Bug: past the bar's second beat a loop of two beats is not wrapped to its start.
+        // Bug: both branches are the same, so past the bar's second beat a loop of two beats is set to a time past its
+        // end. A looping clip wraps it on its next update.
         if (beatsPerLoop == 2) {
             self->statePlayer->time = self->statePlayer->anim->length * (self->barPosition / (f32)beatsPerLoop);
         } else {
@@ -643,7 +644,7 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, MzRubyTimelineEntry* entry)
     s32 note = entry->value;
     MzRubyExpectedPress expected;
     Animation* clip = note == MZ_RUBY_NOTE_TRIANGLE ? self->noteClips[MZ_RUBY_NOTE_TRIANGLE]
-                                                    : self->noteClips[MZ_RUBY_NOTE_SQUARE];
+                                                    : self->noteClips[MZ_RUBY_NOTE_SQUARE]; // written again below
     clip = self->noteClips[note];
     self->castNote = note;
     self->castClip = clip;

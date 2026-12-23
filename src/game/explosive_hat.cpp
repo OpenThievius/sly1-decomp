@@ -62,8 +62,8 @@ s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* other)
     return TestCollidersIgnoreContact(self, other);
 }
 
-// The hat stands up over its first quarter of a second; until it touches something it spins and drifts
-// forward.
+// Until the hat touches something it is held upright, spins and drifts forward. What steers it grows to its full
+// strength over the first quarter of a second.
 void StepExplosiveHat(ExplosiveHat* self, f32 dt)
 {
     Mat3 upright;

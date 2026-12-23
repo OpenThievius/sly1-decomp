@@ -379,7 +379,7 @@ void StepScrollAnimator(ScrollAnimator* self, f32 dt)
     }
 }
 
-// The mean of how far the two axes are to their wrap; one that does not move counts as half way.
+// Returns the mean of how far the two axes are to their wrap; one that does not move counts as all the way there.
 f32 GetScrollProgress(ScrollAnimator* self)
 {
     f32 progress = 0.0f;

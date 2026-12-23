@@ -67,7 +67,7 @@
 // How fast it opens, closes and dims its rim: in 0.2 seconds.
 #define PORTRAIT_OPEN_RATE 5.0f
 
-// The scan lines' colors, both nearly transparent, and black at full alpha: the static dots' color, and the
+// The scan lines' colors, both translucent, and black at full alpha: the static dots' color, and the
 // alpha the mask's end writes back.
 #define SCAN_LINE_BLACK 0x30000000
 #define SCAN_LINE_GRAY 0x30808080
@@ -250,7 +250,7 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
     for (s32 i = first; i < last; i++) {
         PortraitScanLine* line = &self->lines[i];
         s32 dots = (s32)(line->brightness * 3.999f) + 2;
-        if (dots != 0) {
+        if (dots != 0) {    // always true
             f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
             f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
             f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
@@ -320,7 +320,8 @@ void WritePortraitRim(PortraitWindow* self, GifWriter* packet)
     AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(outerY), 0, 0);
 }
 
-// Draws the window's static and rim over the talking head, unless a menu or the Binocucom's own view covers it.
+// Draws the window's static and rim over the talking head, except in a cutscene caption, in Sly's own look through
+// the Binocucom, during a screen fade and while a menu is open.
 void DrawPortraitWindow(PortraitWindow* self)
 {
     GifWriter* packet = &g_gsPacketWriter;

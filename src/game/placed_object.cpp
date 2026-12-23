@@ -252,7 +252,8 @@ void DetachPlacedObject(PlacedObject* self)
 }
 
 // Takes the object out of the world, undoing RegisterPlacedObject: a root leaves the world's lists
-// and its cluster, the camera and the projector drop it, it is unfrozen, and the script is told.
+// and its cluster, the camera stops tracking it, its projector leaves the world's list, it is unfrozen, and
+// the script is told.
 void UnregisterPlacedObject(PlacedObject* self)
 {
     UnregisterObject(self);
@@ -621,7 +622,7 @@ static inline void SetWorldRotationToProduct(PlacedObject* self, const Mat3& a, 
     Vec4 y;
     Vec4 z;
     Mat3 r;
-    Vec4 w;    // the fourth row, which a rotation product leaves unset
+    Vec4 w;    // unused
     Vu0::Q(x) = Vu0::RotateRows(a0, a1, a2, bRows[0]);
     r.r[0] = x;
     Vu0::Q(y) = Vu0::RotateRows(a0, a1, a2, bRows[1]);
@@ -889,7 +890,7 @@ static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& inverseScale, 
     Vec4 y;
     Vec4 z;
     Mat3 r;
-    Vec4 w;    // the fourth row, which a rotation product leaves unset
+    Vec4 w;    // unused
     Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[0]));
     Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[1]));
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[2]));
@@ -1265,8 +1266,8 @@ void EnsureObjectFade(PlacedObject* self)
     }
 }
 
-// Fades the object in over time seconds (within a frame for 0), attaching it first when it is out
-// of the tree.
+// Fades the object in over time seconds, attaching it first when it is out of the tree.
+// Bug: for a time of 0 the rate covers what is left of the fade in a second (StepObjectFade), not at once.
 void FadeInPlacedObject(PlacedObject* self, f32 time)
 {
     if (!IsObjectAttached(self) || self->objectFade) {
@@ -1280,7 +1281,8 @@ void FadeInPlacedObject(PlacedObject* self, f32 time)
     }
 }
 
-// Fades the object out over time seconds (within a frame for 0).
+// Fades the object out over time seconds.
+// Bug: a time of 0 takes a second, as in FadeInPlacedObject.
 void FadeOutPlacedObject(PlacedObject* self, f32 time)
 {
     if (IsObjectAttached(self)) {
@@ -1824,7 +1826,7 @@ void ReleaseSelfDrivenPoseSources(PlacedObject* self)
 
 // Converts the motion of a world point (velocity, spin, acceleration and angular acceleration) from
 // one object's frame to another's (null: the world), through their common ancestor: from's own
-// motion at the point is added and to's is taken away. A null input skips its output.
+// motion at the point is added and to's is taken away. An output may be null, and then its input too.
 void ConvertMotionBetweenObjectFrames(PlacedObject* from, PlacedObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin,
                                       Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel,
                                       Vec4* outSpinAccel)

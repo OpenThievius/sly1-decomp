@@ -246,6 +246,8 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
 }
 
 // Moves points in place from the frame `from` to the frame `to`.
+// Bug: applies the inverse of `to` first and `from` after, the wrong order, so they only keep their place in
+// the world when the two transforms commute (as when neither frame is rotated).
 void TransformPointsBetweenFrames(s32 count, Vec4* points, Mat4A* from, Mat4A* to)
 {
     Mat4A matrix;
@@ -593,6 +595,7 @@ void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* ca
 }
 
 // Moves the spline's points and tangents from one frame to another.
+// Bug: in the wrong order, as in TransformPointsBetweenFrames.
 void TransformSplinePoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
     Mat4A matrix;

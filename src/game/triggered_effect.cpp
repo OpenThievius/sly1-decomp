@@ -42,7 +42,7 @@
 
 ValueRange g_burstSpeedScaleRange = { 0.5f, 2.0f };
 
-// The triggered effect's start method: takes it out of the world, as only its owner triggers it.
+// The triggered effect's start method: takes it out of the world. A message sets it off.
 void StartTriggeredEffect(TriggeredEffect* self)
 {
     StartObject(self);

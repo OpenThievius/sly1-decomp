@@ -37,7 +37,7 @@ void UpdateCharacter(Character* self, f32 dt);
 s32 GetCharacterContactAnchorMode(Character* self);
 void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* rows);
 void SetCharacterRotation(Character* self, const Mat3* rot);
-void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 mode);
+void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 extraVerts);
 void StepCharacter(Character* self, f32 dt);
 void ApplyCharacterSteering(Character* self);
 s32 IsCharacterGroundContact(Character* self, BodyContact* contact, s32 side);

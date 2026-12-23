@@ -112,7 +112,7 @@ struct Jetpack : Controllable {
     Animation* unusedModeAnim; // that of JETPACK_MODE_UNUSED
     Animation* charmHitAnim; // that of JETPACK_MODE_CHARM_HIT
     Animation* fallAnim;    // that of JETPACK_MODE_FALL
-    s32 pulseActive;        // set while it flashes red after a hit; it takes no other hit until then
+    s32 pulseActive;        // set while it flashes red after a hit; it takes no other hit meanwhile
     f32 pulseStartTime;     // when the flash began
     f32 pulseFadeStart;     // when the hit's clip ended, from which the flash fades
     f32 recoverPressTime;   // when Cross was last pressed during a hit

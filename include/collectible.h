@@ -47,7 +47,7 @@ struct Collectible : Collider {
     s32 animationCount;
     Animation* animations[COLLECTIBLE_ANIMATION_CAPACITY]; // its collect animations: its children of an
                                                            // animation class and those of animationIds
-    TriggeredEffect* collectEffect; // the effect spawner, or group of them, played when it is collected
+    TriggeredEffect* collectEffect; // the triggered effect, or group of them, played when it is collected
     s32 animationEnded[COLLECTIBLE_ANIMATION_CAPACITY]; // unused: which collect animations have ended
     s32 playerAnimationEnded; // unused: the player's state animation has ended
     s32 reachTouched;       // the player's reach object touched it since the last update

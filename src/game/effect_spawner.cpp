@@ -70,8 +70,7 @@ struct SpawnRing {
     f32 startAngle;         // the random angle of each ring's first slot
 };
 
-// The settings of a splash's particles, laid out as SpawnParticleParams. SpawnLiquidSplashes does not use them: its
-// splashes are effects.
+// The settings of a splash's particles, laid out as SpawnParticleParams. Unused: SpawnLiquidSplashes makes effects.
 struct SplashParticles {
     s32 motionMode;
     s32 materialKey;
@@ -102,7 +101,7 @@ struct LiquidSplashes {
     u8 largeDropsPadding[8];
     SplashParticles smallDrops;
 };
-typedef char check_LiquidSplashSounds[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
+typedef char check_LiquidSplashes[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
 
 extern SpawnOutput g_defaultSpawnOutput;
 extern LiquidSplashes g_liquidSplashes;
@@ -436,8 +435,8 @@ void AddEffectSpawnerSegment(EffectSpawner* self, s32 fromId, s32 toId, f32 radi
     AddSpawnSegment(&own->shape, fromId, toId, radiusStart, densityStart, radiusEnd, densityEnd, self);
 }
 
-// Keeps a spawner's particles in the box around its target, or without one around the world's origin (rain or snow
-// around the player): one that leaves on one side comes back in on the other.
+// Keeps a spawner's particles in the box around its target, or without one around the world's origin: one that
+// leaves on one side comes back in on the other.
 void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
 {
     if (!(self->wrapMargin > 1e-4f)) {
@@ -709,7 +708,7 @@ void SetEffectSpawnerLimit(EffectSpawner* self, s32 limit)
         self->remaining = limit;
     } else if (self->mode == SPAWNER_STEADY) {
         if (limit == 0) {
-            // Bug: the spawner is not passed.
+            // Bug: the spawner is not passed. The call stops it all the same.
             ((void (*)())StopEffectSpawner)();
         } else if (limit == -1) {
             // Bug: a limit set before stays in force.

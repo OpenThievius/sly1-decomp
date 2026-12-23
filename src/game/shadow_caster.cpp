@@ -150,9 +150,8 @@ void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transfor
     QueueDeferredRequest(&request);
 }
 
-// Deferred draw callback of a texture render object (QueueShadowCasterDraw): draws the object's parts, as
-// its draw range projects them, between the packets that set up its texture as the target and set the
-// screen back.
+// Deferred draw callback of a shadow caster (QueueShadowCasterDraw): draws its parts, as its projector sees
+// them, between the packet that makes its texture the target and the one that softens the shadow.
 void DrawShadowCasterParts(DeferredRequest* self)
 {
     ModelPartRequest request;

@@ -87,7 +87,7 @@ PaddedQuadratic g_wideTrailSizeCurve = { { 1.0f, 2.0f, -3.0f } };
 
 f32 g_collectFlightLife = 0.5f;
 
-// A dashed outline: how fast its dashes run around it, how high they lie on it and its alpha while it fades in,
+// A dashed outline: how fast its dashes run around it, how far outside it they lie and its alpha while it fades in,
 // and while it fades out (from the values it is steady at).
 PaddedQuadratic g_dashedOutlineFadeInSpeedCurve = { { 0.0f, 0.0f, 1.0f } };
 PaddedQuadratic g_dashedOutlineSpeedCurve = { { 1.0f, -0.7f, 0.0f } };
@@ -103,7 +103,7 @@ ValueRange g_dashCountRange = { 5.0f, 16.0f };
 PaddedQuadratic g_dashedOutlineFadeInAlphaCurve = { { 0.0f, 1.0f, 0.0f } };
 PaddedQuadratic g_dashedOutlineFadeOutAlphaCurve = { { 1.0f, -1.0f, 0.0f } };
 
-// What a splatter flies through: the bees it comes from, the player, crabs and treasure chests.
+// What a splatter flies through: the bees it comes from, what the player can control, crabs and treasure chests.
 s32 g_splatterIgnoredClasses[] = { CLASS_BEE, CLASS_CONTROLLABLE, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
 // A tumbling piece: its spin rate by its speed along its facing, and the speed it settles at.
@@ -1647,6 +1647,8 @@ s32 HandleSplatterEffectContact(Effect* self, PlacedObject* other, Vec4* point, 
 }
 
 // A hit mark ends with the object it sits on.
+// Bug: a mark whose time runs out in the frame that object goes is already removed by UpdateEffect, and removing it
+// again empties the list of its whole system.
 void UpdateHitMarkEffect(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);

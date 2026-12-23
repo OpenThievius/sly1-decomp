@@ -22,7 +22,7 @@
 #include "screen_to_gs.h"
 #include "kernel_calls.h"
 
-// The screen is cleared in sprites as wide as a page of the GS's texture cache, which it fills fastest.
+// The screen is cleared in upright strips this many pixels wide.
 #define SCREEN_CLEAR_STRIP_WIDTH 32
 // An XYZ2 value: x and y in the GS's 12.4 fixed point, depth 0.
 #define GS_XYZ2_POINT(x, y) ((u64)((x) << 4) | ((u64)((y) << 4) << 16))

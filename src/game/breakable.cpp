@@ -65,7 +65,7 @@ void InitBreakable(Breakable* self)
 }
 
 // Loads a breakable and finds the effect it plays when it breaks: the object of breakEffectId, or
-// without one the effect spawners among its children.
+// without one the triggered effects among its children.
 void LoadBreakable(Breakable* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -150,7 +150,7 @@ static inline void TakeBreakableChild(Breakable* self, PlacedObject* child)
 
 // Queued by StartBreakable: takes what the breakable holds out of the world until it breaks. Each
 // child goes to the entry that names its id, or to a new BREAKABLE_CONTENT_HIDDEN_FLUNG one; aim
-// spots, effect spawners and object groups stay where they are. One already broken before a reload
+// spots, effect bursts and object groups stay where they are. One already broken before a reload
 // breaks again on its next update, and gives back only the clue bottles not found yet.
 void TakeBreakableContents(Breakable* self)
 {
@@ -536,7 +536,7 @@ void SetDebrisState(Debris* self, s32 state)
     }
 }
 
-// Sets a strike breakable up: Sly and explosives break it, and it drops the coins the assist
+// Sets a strike breakable up: the player and explosives break it, and it drops the coins the assist
 // controller chooses.
 void InitStrikeBreakable(StrikeBreakable* self)
 {
@@ -545,7 +545,7 @@ void InitStrikeBreakable(StrikeBreakable* self)
     self->coinDropCount = COIN_DROP_ASSISTED;
 }
 
-// Sets a contact breakable up: only Sly breaks it, and touching it changes neither its mass nor its
+// Sets a contact breakable up: only the player breaks it, and touching it changes neither its mass nor its
 // anchors.
 void InitContactBreakable(ContactBreakable* self)
 {
@@ -556,8 +556,8 @@ void InitContactBreakable(ContactBreakable* self)
     self->angularAnchorPreset = -1;
 }
 
-// The contact handler (end is its own end of the contact): a body that can break it breaks it on the
-// next update, after its anchors and mass change for the fall.
+// The contact handler (end is its own end of the contact): a body that can break it changes its anchors
+// and mass, and it breaks on the next update.
 void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact, s32 end)
 {
     if (self->broken != 0) {

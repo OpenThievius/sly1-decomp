@@ -26,7 +26,7 @@ static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
     return (BlendKeyRange*)((u8*)entry + rangeOffset);
 }
 
-// A debug check that two animations have the same events. A release build compares nothing.
+// Walks two lists of events side by side, as far as the shorter one goes, and does nothing with them.
 void WalkAnimationEventPairs(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
 {
     for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
@@ -173,7 +173,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
     blend->startEvents = firstClip->startEvents;
     blend->endEventCount = firstClip->endEventCount;
     blend->endEvents = firstClip->endEvents;
-    // Clips in step by markers have events at different times, so a blend with sequences has none.
+    // A blend with sequences has no timed events.
     if (sequenceCount == 0) {
         blend->timedEventCount = firstClip->timedEventCount;
         blend->timedEvents = firstClip->timedEvents;

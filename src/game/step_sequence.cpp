@@ -228,8 +228,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     self->stateTime = g_gameClock.time;
 }
 
-// Takes the sequence through its states by what Sly can attend to. A Master Thief Sprint, a movie's
-// voice or a fade-out calls off one that has not begun.
+// Takes the sequence through its states by what Sly can attend to. A Master Thief Sprint, the bonus
+// commentary or a fade-out calls off one that has not begun.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     SequencePermissions permissions;
@@ -656,7 +656,8 @@ void ShowStepSequenceText(StepSequence* sequence, Controllable* host)
     }
 }
 
-// Asks for the sequence. One that has been played before is only offered as a replay, and a cutscene not even that.
+// Asks for the sequence. One that has been played before is only offered as a replay, and a cutscene whose own
+// slot is marked as played not even that.
 void TriggerStepSequence(StepSequence* self)
 {
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0 || IsStreamVoiceLocked()

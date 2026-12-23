@@ -315,7 +315,7 @@ static inline f32 WheelRadius(Vehicle* self, s32 frontPair)
 
 // Collides the vehicle with another collider. On ground, each wheel sweeps a segment down its
 // suspension, from its start point to its rest position at the bottom of the wheel, and keeps its
-// lowest hit of the frame. Anything else meets the vehicle's contact mesh.
+// highest hit of the frame. Anything else meets the vehicle's contact mesh.
 void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, FaceTreeNode* faceList,
                                    FaceTreeNode* cursor)
 {
@@ -342,7 +342,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
             Vu0::Q(radiusSplat) = Vu0::FromFloat(radius);
             *fromQuad = Vu0::MulAddX(start, Vu0::Normalize(back), Vu0::Q(radiusSplat));
             if (CollectColliderSpansInCut(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
-                // Keep the wheel's lowest contact of this frame, with the ground's motion there.
+                // Keep the wheel's highest contact of this frame, with the ground's motion there.
                 if (wheel->contactStamp != self->contactStamp + 1
                     || IsLowerAlong(wheel->contactPoint, hit.point[0], self->rot.r[2])) {
                     wheel->contactStamp = self->contactStamp + 1;
@@ -604,7 +604,7 @@ void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path)
 }
 
 // Adds an object as a lap marker, in the ring of markers the vehicle passes in order.
-void AddVehicleLapMarker(Vehicle* self, PlacedObject* item)
+void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
 {
     if (!item || (u32)self->markerCount >= VEHICLE_MARKER_CAPACITY) {
         return;
@@ -635,7 +635,7 @@ void AddVehicleLapMarker(Vehicle* self, PlacedObject* item)
 }
 
 // Adds a zone to the vehicle's markers: ground with its own grip, top speed and wheel particles.
-void AddVehicleZoneMarker(Vehicle* self, PlacedObject* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter,
+void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter,
                           BaseObject* skidEmitter)
 {
     if (item && (u32)self->markerCount < VEHICLE_MARKER_CAPACITY) {

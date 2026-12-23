@@ -91,7 +91,7 @@ static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Collider* ot
 // Picks where a chicken flees to. Every few frames, the chickens taking turns, it tries headings all
 // around it. A wall close ahead, Sly's path over the next seconds, the path of another chicken or
 // rooster and the turn itself all cost; it takes the cheapest.
-void UpdateChickenFleeGoal(Chicken* self, s32 pick)
+void UpdateChickenFleeGoal(Chicken* self, s32 onEntry)
 {
     typedef Vu0::Vec Vec;
     switch (self->state) {
@@ -164,12 +164,12 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
         }
         break;
     case AGENT_STATE_RETURN:
-        if (pick != 0) {
+        if (onEntry != 0) {
             SetAgentGoalPoint(self, &self->worldPos);
         }
         break;
     default:
-        UpdateAgentGoal(self, pick);
+        UpdateAgentGoal(self, onEntry);
         break;
     }
 }
@@ -429,7 +429,7 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
             ReleaseChickenAtRandomSpawn(self);
         }
         Controllable* player = GetActiveControllable();
-        player->descriptor()->getHitPhase(player);
+        player->descriptor()->getHitPhase(player);  // the result is not used
     }
 }
 

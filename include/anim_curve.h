@@ -87,13 +87,9 @@ struct ScalarCurve {
     s32 kind;                  // ScalarCurveKind
 };
 
-// How the tangent of a key was made in the animation tool. The curve is evaluated by the tangents
-// themselves, but for a held key.
+// The type of a key's tangent. Only HOLD changes how a curve is evaluated; what 1 to 3 mean is not known.
 enum ScalarKeyTangentType {
-    SCALAR_KEY_TANGENT_FREE = 1,        // set by hand
-    SCALAR_KEY_TANGENT_LINEAR = 2,      // toward the next key
-    SCALAR_KEY_TANGENT_FLAT = 3,
-    SCALAR_KEY_TANGENT_SMOOTH = 4,      // the same on both sides
+    SCALAR_KEY_TANGENT_SMOOTH = 4,      // the same slope on both sides
     SCALAR_KEY_TANGENT_HOLD = 5,        // the key's value holds until the next key
 };
 
@@ -210,8 +206,8 @@ typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owne
 typedef void (*RotationCurveReadFn)(RotationCurve* self, BufferedStream* stream);
 typedef void (*RotationCurveGetTimesFn)(RotationCurve* self, s32* outCount, f32** outTimes);
 
-// The methods of a kind of rotation curve. The outputs may be null; an owner is given the rotation to
-// offset (its applyFrameOffsetToPose method).
+// The methods of a kind of rotation curve. The outputs may be null, but evaluate needs outRotation to give
+// outSpin; an owner is given the rotation to offset (its applyFrameOffsetToPose method).
 struct RotationCurveMethods {
     RotationCurveEvaluateFn evaluate;
     RotationCurveGetAnglesFn getAngles;

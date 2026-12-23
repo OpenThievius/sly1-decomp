@@ -7,6 +7,7 @@
 
 struct FlashlightBeam;  // flashlight_beam.h
 struct SoundLevelEntry; // sound_level.h
+struct ZoneShape;       // transform_object.h
 
 // A flashlight guard: it sees what the beam of its flashlight takes in, and what comes close to it.
 #define FLASHLIGHT_SEE_THROUGH_CAPACITY 5
@@ -18,7 +19,7 @@ struct FlashlightGuard : Agent {
     f32 sneakMusicRadius;   // the sneaking music plays while the target is this near
     f32 sneakMusicHeight;   // and no further than this above or below
     s32 sneakMusicZoneId;   // or, with one, while the target is in this zone
-    PlacedObject* sneakMusicZone;
+    ZoneShape* sneakMusicZone;
     BaseObject* lookTarget; // what the beam points at in the current state, or null
     TargetAimPoseSource* beamAim; // aims the beam
     IdObjectSlot stateLookTargets[AGENT_STATE_COUNT]; // the lookTarget of each state

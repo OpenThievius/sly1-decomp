@@ -12,7 +12,7 @@ struct RingAnchor;     // ring_params.h
 struct StateGraph;     // state_graph.h
 struct StateWalker;    // state_walker.h
 
-// Muggshot, the boss of Sunset Snake Eyes. He has three fights, each in its own place (MUGGSHOT_STAGE_*,
+// Muggshot, the boss of Sunset Snake Eyes. He has three fights, each in its own place (MUGGSHOT_STAGE_KEY_*,
 // level_data_ids.h), and retreats after each as the mirrors Sly has turned burn him.
 #define MUGGSHOT_PHASE_COUNT 3
 struct MuggshotBoss : Agent {

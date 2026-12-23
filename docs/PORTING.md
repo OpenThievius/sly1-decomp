@@ -110,7 +110,7 @@ change:
   `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
   `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_window.cpp.
 - **Functions defined `inline` in one file and called from others**: the text layout's five
-  setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, written out by src/game/binocucom.cpp under
+  setters (`TextBoxLayout::Pos` to `SetSecondWordAfterColor`, written out by src/game/binocucom.cpp under
   `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement
   (src/game/binocucom.cpp, under `VERSION_EU`). g++ 2.95 writes them out after the file's static
   initializer, where retail has them, and the other files call that copy. Standard C++ requires an

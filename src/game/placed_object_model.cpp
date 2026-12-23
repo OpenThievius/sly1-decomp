@@ -691,7 +691,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         offset += vertexCount;
     }
     WriteVifMscal(writer, projectProgram);
-    // The colors: the material color halved, or blended with the vertex's tint.
+    // The colors: the material's, times the vertex's tint where it has one, halved.
     if (tinted) {
         WriteVifStcycl(writer, 1, VERTEX_PACKET_UNLIT_STRIDE);
         ReserveVifUnpack(writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->arrayOffset + 1, NULL, &outColors);

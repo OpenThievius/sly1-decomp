@@ -72,7 +72,7 @@ struct Character : Controllable {
     RampProfileHead turnRamp;
     PaddedQuadratic headingWeightCurve; // headingWeight as a quadratic of the angle left to turn
     f32 gravityScale;       // on the world's gravity (SetCharacterGravityScale). An agent starts with 1.5 stored
-                            // but not applied, so it falls as the world does unless its level sets one
+                            // but not applied (InitAgent)
     RampProfileHead sinkRamp; // how fast the ground may let the probe vertex sink to its resting depth
     RampProfileHead restRamp; // how fast the ground pushes a sunk probe vertex up again
     u8 reserved[4];

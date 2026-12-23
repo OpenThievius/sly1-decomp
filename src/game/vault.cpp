@@ -82,7 +82,7 @@ s32 g_vaultRewardTable[VAULT_REWARD_COUNT] = {
     VAULT_REWARD_BLUEPRINTS_3,
     VAULT_REWARD_POLICE_FILE,
 };
-// The vault's links, with two spare words after them.
+// The vault's links. The two words after them are not used.
 struct VaultLinkTable {
     ObjectLink links[26];
     s32 unused[2];

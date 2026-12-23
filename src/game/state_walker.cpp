@@ -62,7 +62,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
         edge->weight = ReadStreamFloat(stream);
     }
     ReadPropertyRecords(self, stream);
-    ReadStreamS16(stream);
+    ReadStreamS16(stream);  // not used
     // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];

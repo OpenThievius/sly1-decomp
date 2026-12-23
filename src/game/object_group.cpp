@@ -23,6 +23,9 @@
 // The most members a group is loaded with.
 #define OBJECT_GROUP_MEMBER_CAPACITY 64
 
+// Stands in the level data in place of a member's class id: the member is a clone.
+#define MEMBER_IS_CLONE -1
+
 void InitObjectGroup(ObjectGroup* self)
 {
     InitPlacedObject(self);
@@ -45,7 +48,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     RecomputeObjectFrame(self);
     for (i = 0; i < memberCount; i++) {
         s32 classId = ReadStreamS16(stream);
-        if (classId == OBJECT_ID_NONE) {
+        if (classId == MEMBER_IS_CLONE) {
             object = PopCloneFromBatch(self->world, ReadStreamS16(stream));
         } else {
             s32 objectId = ReadStreamS16(stream);

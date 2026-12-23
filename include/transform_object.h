@@ -9,6 +9,7 @@
 #include "walker_target.h"
 
 struct Animation;
+struct FaceTreeNode;    // collider.h
 struct FaceTreePlane;   // collider.h
 struct ObjectMessage;     // object_message.h
 
@@ -18,7 +19,7 @@ struct TransformObject : BaseObject {
     Mat3 rot;
 };
 
-// A volume: what is inside it is told by its face tree (IsPointInsideZoneShape).
+// A zone (CLASS_ZONE_SHAPE): a volume whose face tree tells what is inside it (IsPointInsideZoneShape).
 struct ZoneShape : TransformObject {
     s32 facePlaneCount;
     FaceTreePlane* facePlanes;

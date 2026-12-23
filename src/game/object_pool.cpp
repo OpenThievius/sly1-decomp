@@ -466,7 +466,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         obj->linkRecord->followed = self->launchFrame;
     }
 
-    // Put it into the level, in its initial pose when others share it.
+    // Put it into the level. One from a shared pool takes its entry's initial pose as its own again.
     obj->desc->addToParent(obj);
     SetColliderAnchors((Collider*)obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     obj->descriptor()->setPosition(obj, &launchPos);
@@ -488,7 +488,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         if (aimAtTarget) {
             ObjectPoolHeading* heading = &self->heading;
             if (IsObjectOfKind(obj, CLASS_HOMING_SHOT) || IsObjectOfKind(obj, CLASS_STRAIGHT_SHOT)) {
-                // These shots fly straight: along the heading, or toward the target.
+                // These shots leave in a straight line: along the heading, or toward the target.
                 Vec4 delta;
                 Mat3 headingRot;
                 f32 yaw;
@@ -643,7 +643,9 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotat
     }
 }
 
-// Finds the point a target record aims at from the launch point, in a frame (the world's when null).
+// Finds the point a target record aims at from the launch point, both in a frame (the world's when null).
+// Bug: the lead goes by the distance from the target in the world to the launch point in the frame, so with a
+// frame it is wrong.
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* frame)
 {
     PlacedObject* targetFrame;

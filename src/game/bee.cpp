@@ -139,7 +139,7 @@ void CopyBee(Bee* self, Bee* src)
     }
 }
 
-// Silences a buzzing bee while it is frozen.
+// Freezing a bee only silences it, if it is one that buzzes.
 void SetBeeFrozen(Bee* self, s32 frozen)
 {
     if (self->mode == BEE_MODE_BUZZ) {

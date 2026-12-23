@@ -82,6 +82,7 @@ s32 CaptureStaticLighting(s32 cause)
     for (vertex = begin; vertex < end; vertex++) {
         *dst++ = PackColor(vertex->secondColor);
     }
+    // Past the two VIF codes between the colors and the accumulated light (BuildStripLightingPackets).
     dst += 2;
     Vu1Color* accumulated = g_drawLightCaptures->accumulatedLight;
     Vu1Color* accumulatedEnd = accumulated + (end - begin);

@@ -11,8 +11,8 @@ struct Animation; // animation.h
 // animations with which he only shakes off a blow (HandlePandaKingBossObjectEvent).
 struct PandaKingBoss : Agent {
     s32 hitCount;           // the blows he has taken, read and reset by the level's script
-    Animation* hitAnimation; // what he plays when hit: by a cane swing
-    Animation* backhandHitAnimation; // by the swing the other way
+    Animation* hitAnimation; // what he plays when hit: by a forehand cane swing or anything but the two below
+    Animation* backhandHitAnimation; // by any other cane swing
     Animation* jumpAttackHitAnimation; // by the jump attack
     AnimationPlayer* hitPlayer;
     s32 seesTarget;         // set by the level's script to send him at Sly

@@ -148,7 +148,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
         g_locationCaption.vt->hide(&g_locationCaption);
     }
     if (state == LEVEL_EXIT_STATE_LEAVING) {
-        // Keep it running, and the controls with it, until the level is gone.
+        // Keep it running, and the controls from the player, until the level is gone.
         self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
         AcquirePadSelectFlag(self->world);
     }

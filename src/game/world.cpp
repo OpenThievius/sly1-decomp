@@ -264,10 +264,9 @@ void ResetWorldSubsystems(World* world)
 }
 
 // Reads the level file's header: the size of the level's image data, which ends the file, and its
-// key. The buffer for the data is taken at once, both because the image records read later point into
-// it and because, as the first front allocation of a level, it lands at the same address every time:
-// when the same level loads again (readImageData 0) its image data is still there, and the stream
-// stops short of it.
+// key. The buffer for the data is taken at once: the image records read later point into it. As the
+// first front allocation of a level it has the same address every time, so when the same level loads
+// again (readImageData 0) its image data is still there, and the stream stops short of it.
 void ReadLevelFileHeader(s32 readImageData, BufferedStream* stream)
 {
     s32 size;
@@ -922,7 +921,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (!g_warpMenu.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
-        // Keeps 512 KiB in reserve while the level is loaded.
+        // The memory is not used.
         AllocateZeroedFrontMemory(0x80000);
     }
     UpdateCameraLocation(g_camera);
@@ -976,7 +975,8 @@ s32 ClipSegmentToPlanes(Vec4* ends)
     return 1;
 }
 
-// Draws a line between two points of the world, for debugging paths (path_curve.cpp).
+// Draws a line between two points of the world. Only the drawSegment methods of path curves (path_curve.cpp) use
+// it, and nothing calls those.
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
 {
     Vec4 world[2];
@@ -1007,7 +1007,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
 }
 
 // Draws a curve, given by its ends and their tangents, as lines through PROJECTED_CURVE_SAMPLES
-// points, for debugging paths.
+// points. Used as DrawProjectedLine is.
 void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color,
                         Camera* camera, s32 unused, f32 duration)
 {

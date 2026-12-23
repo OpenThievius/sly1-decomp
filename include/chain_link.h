@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // ChainLink: one link of a hanging chain; each link's first child of the class is the next one down.
-// The head, the link whose parent is none, counts the chain when it starts, keeps one step per link
+// The head, the link whose parent is not one, counts the chain when it starts, keeps a step per link
 // and moves them all each frame under gravity, drag and a bend limit (SimulateChain). Sly's tail, the
 // raccoon tail of the van and the bodies of the fire slugs are chains.
 #ifndef CHAIN_LINK_H
@@ -20,7 +20,7 @@ struct ChainStep {
 
 struct ChainLink : PlacedObject {
     ChainLink* head;        // the chain's head, in every link
-    s32 stepCount;          // in the head: the links and one for the tip, 0 when the chain is dropped
+    s32 stepCount;          // in the head: the links and one for the tip, 0 for a single link that does not swing
     ChainStep* steps;
     s32 resync;             // set when the chain was moved as a whole: the steps take their positions from the links
     f32 bendStiffness;      // how strongly a bent step turns back, per radian

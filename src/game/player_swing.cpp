@@ -51,7 +51,7 @@ f32 g_swingDrag = -0.25f;
 f32 g_swingSidewaysDragPushing = -2.5f;
 f32 g_swingSidewaysDrag = -1.0f;
 f32 g_swingPushDuration = 0.25f;
-f32 g_swingPushAcceleration[] = { 5.0f, 0.0f, 0.0f };
+f32 g_swingPushAcceleration[] = { 5.0f, 0.0f, 0.0f }; // only the first is used
 QuadraticCurve g_swingPushByPeakHeightCurve = { { 0.5f, -0.01f, 0.0f } };
 RampProfile g_swingLengthRamp = { 1000.0f, 0.0f, 0.25f, 5000.0f };
 f32 g_swingLengthMin = 75.0f;
@@ -182,7 +182,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vec4 relativeVel;
     Vec4 across;
     Vec4 along;
-    Vec4 swingNormal;
+    Vec4 swingNormal;   // set, but not used
     Vec4 swingRate;
     // The swing as turning rates about the hook: his own motion's, and what gravity adds in a second.
     GetObjectWorldPosition(self->swingHook, &anchorPos);
@@ -200,7 +200,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vec4 result;    // gravity across the way to him, then the acceleration to give him
     Vu0::Set(result, gravityAcross.q);
     Vu0::Vec gravityAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), gravityAcross), Vu0::Vec::Of(g_unitYVector));
-    Vec4 gravityNormal;
+    Vec4 gravityNormal; // set, but not used
     Vu0::Set(gravityNormal, gravityAxis.q);
     Vec4 gravityRate;
     Vu0::Set(gravityRate, Vu0::MulX(gravityAxis, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(result))) / dist)).q);
@@ -278,7 +278,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     // Turn on by the mean of the old and new rates; the acceleration takes him to the velocity he has there.
     Vec4 stepTurn;
     Vec4 nextDir;
-    Vec4 nextPos;
+    Vec4 nextPos;       // set, but not used
     Vec4 nextVel;
     Mat3 stepRot;
     Vu0::Q(stepTurn) = Vu0::MulX(Vu0::Add(Vu0::Q(swingRate), Vu0::Q(turnRate)), Vu0::Scalar(g_gameClock.dt * 0.5f));
@@ -357,7 +357,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingRot);
     Vu0::Q(localDir) = Vu0::RotateTransposed(headingRot, Vu0::Q(toAnchor));
     f32 swingAngle = WrapAngle(ArctangentOfRatio(localDir.z, localDir.x) - HALF_PI);
-    // A push ends when the stick is let go, or once it has been held for a whole swing; the same way is not
+    // A push ends when the stick is let go, or once it has been held for its longest time; the same way is not
     // pushed again (swingSpentPush) until the stick is let go. Below the hook and slow, he hangs still.
     s32 subState = self->subState;
     switch (subState) {
@@ -472,7 +472,7 @@ void ForgetReleasedGrabTargets(Player* self)
             curve->vt->findNearestNearLength(curve, &localTip, self->releasedClimbablePos, NULL, &nearest, NULL,
                                              NULL, &self->releasedClimbablePos);
         }
-        // Bug: measures how far the point is from the climbable's origin, not from the cane's tip.
+        // Bug: measures how far the point is from the origin of the climbable's parent, not from the cane's tip.
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > RELEASED_GRAB_DISTANCE * RELEASED_GRAB_DISTANCE) {
             self->releasedClimbable = NULL;
         }

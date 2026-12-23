@@ -143,7 +143,7 @@ void MarkSweepAxesUnsorted(World* self)
     self->sweepAxesSorted = 0;
 }
 
-// Sorts the sweep axes by insertion, since they change little from one frame to the next. Two boxes
+// Sorts the sweep axes by insertion, starting from the order of the last sort. Two boxes
 // overlap on an axis while the low end of each lies below the high end of the other, so each time
 // a low and a high end pass each other the pair's overlap flag for the axis changes.
 void SortSweepAxes(World* self)
@@ -202,15 +202,15 @@ void InvalidateContactState(World* unused, Collider* collider, u32 bits)
 
 // A contact of the pass, as a list of one for ComputeContactVelocities.
 struct ContactCursor {
-    BodyContact* prev;
+    BodyContact* unused;
     BodyContact* it;
 };
 
-// The world's contact pass, before the objects' updates (sweep 0) and after them (sweep 1, which also
+// The world's contact pass, before the bodies are moved (sweep 0) and after (sweep 1, which also
 // sweeps the bodies along their motion). For each awake body that has changed, and each pair it has
-// contact rows for, finds the pair's contacts again when either body has moved, else only tells
-// both of the ones they have. Then the parts of the bodies let go of contacts out of date and
-// collect their new ones, and every body is settled until it changes again.
+// contact rows for, finds the pair's contacts again when either body has moved, else only works out
+// the velocities at the ones they have. Then the parts of the bodies let go of contacts out of date
+// and collect their new ones, and every body is settled until it changes again.
 void UpdateWorldContacts(World* self, s32 sweep)
 {
     Collider* pair[2];

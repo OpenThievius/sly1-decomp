@@ -25,7 +25,7 @@ void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
 void SetIopMonoOutput(s32 mono);
 void QueueIopStartupCommandD(s32 word0, s32 word1);
-void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2);
+void QueueIopChannelConfig(s32 channel, s32 firstVoice, s32 lastVoice);
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 word5);
 void StopSoundVoice(s32 voice);
 void PauseIopVoice(s32 voice);
@@ -49,9 +49,9 @@ void FlushIopCommandBuffer(void);
 s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3);
 void StopAllIopSounds();
 #ifdef VERSION_EU
-s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 word7);
+s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 startAwaited);
 #else
-s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6);
+s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 startAwaited);
 #endif
 void SendIopStreamVoiceCommand2E(s32 voice);
 void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
@@ -64,9 +64,9 @@ void SetIopChannelValue(s32 channel, s32 value);
 void SetIopChannelValuePair(s32 channel, s32 first, s32 second);
 void QueueIopStartupCommand51(s32 word0, s32 word1);
 #ifdef VERSION_EU
-s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5);
+s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 word3, s32 word4, s32 word5);
 #else
-s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4);
+s32 OpenIopRing(s32 size, s32 blockSize, s32 word2, s32 word3, s32 word4);
 #endif
 void ResetIopRing(void);
 void StopIopMovieStream(void);

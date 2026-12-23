@@ -490,7 +490,7 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
     }
 }
 
-// Flashes the jetpack red after a hit.
+// Draws the jetpack with all under it, flashing red after a hit.
 void DrawJetpackTree(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
     Rgba tint;

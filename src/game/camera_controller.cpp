@@ -317,9 +317,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         }
     }
 
-    f32 zoom = RangeLerp(&self->fieldOfViewMin, 1.0f - self->zoomFraction);
-    if (AreFloatsNearlyEqual(cam->fieldOfView, zoom, FIELD_OF_VIEW_EPSILON) == 0) {
-        SnapCameraFieldOfView(cam, zoom);
+    f32 zoomedFieldOfView = RangeLerp(&self->fieldOfViewMin, 1.0f - self->zoomFraction);
+    if (AreFloatsNearlyEqual(cam->fieldOfView, zoomedFieldOfView, FIELD_OF_VIEW_EPSILON) == 0) {
+        SnapCameraFieldOfView(cam, zoomedFieldOfView);
     }
 
     switch (mode) {
@@ -333,9 +333,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             stickX = 0.0f;
         }
         // Zoomed in, the view turns more slowly
-        f32 viewZoom = g_camera->fieldOfView;
-        f32 speedCap = viewZoom * 1.3f;
-        f32 scale = (1.0f - viewZoom) * 0.5f + viewZoom;
+        f32 fieldOfView = g_camera->fieldOfView;
+        f32 speedCap = fieldOfView * 1.3f;
+        f32 scale = (1.0f - fieldOfView) * 0.5f + fieldOfView;
         if (mode == TARGET_CAMERA_MODE_FREE_LOOK) {
             scale = 1.0f;
         }
@@ -480,9 +480,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         f32 tilt;
         f32 length;
         ConvertOffsetToSpherical(&target, &pos, &heading, &tilt, &length);
-        f32 viewZoom = cam->fieldOfView;
-        f32 yawAngle = heading + PI + screenX * viewZoom * cam->aspectRatio * 0.5f;
-        f32 pitchAngle = -tilt - screenY * viewZoom * 0.5f;
+        f32 fieldOfView = cam->fieldOfView;
+        f32 yawAngle = heading + PI + screenX * fieldOfView * cam->aspectRatio * 0.5f;
+        f32 pitchAngle = -tilt - screenY * fieldOfView * 0.5f;
         Vec4 off;
         ComputeDirectionFromAngles(&off, heading, tilt, length);
         Vu0::Q(cam->position) = Vu0::Add(Vu0::Vec::Of(pos), Vu0::Vec::Of(off)).q;

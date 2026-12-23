@@ -250,7 +250,7 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
     if (discriminant < 0.0f) {
         return 0;
     }
-    // From here on, how far the roots are from their middle
+    // From here on, discriminant is how far the roots are from their middle and b is minus the middle.
     a *= 2.0f;
     discriminant = Fpu::Sqrt(discriminant) / a;
     b /= a;
@@ -424,7 +424,7 @@ s32 CompareFloats(f32* a, f32* b)
     return 0;
 }
 
-// Probably a check of a vector for debug builds; it does nothing in this one.
+// Does nothing.
 void IgnoreVector(Vec4* v)
 {
 }

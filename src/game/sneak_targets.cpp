@@ -326,7 +326,7 @@ void SetBarrelOccupied(Barrel* self, s32 occupied)
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &playerUpright);
         RotateMatrixUpright(&self->worldRot, &barrelTilt, &barrelUpright);
-        ConvertMatrixToAxisAngle(&barrelTilt, &tiltAngle, &tiltAxis);
+        ConvertMatrixToAxisAngle(&barrelTilt, &tiltAngle, &tiltAxis);   // the result is not used
         ComputeTurnBetweenRotations(&playerUpright, &barrelUpright, &self->linkRecord->innerRotation);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }

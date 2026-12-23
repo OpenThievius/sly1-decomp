@@ -16,11 +16,11 @@ struct PlacedObject;
 struct Vec4;
 struct Mat3;
 
-// Samples where an animation puts each of the n objects from o up to top (not included) at time t: their
-// positions, rotations, velocities and spins, each output optional (animation.cpp).
-// The velocities and spins are multiplied by scale.
-void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
-                   Vec4* vel, Vec4* spin);
+// Samples where an animation played at a speed puts the object at time t, in top's frame, and as many of its
+// parents below top as depthCount asks for: their positions, rotations, velocities and spins, each output
+// optional (animation.cpp).
+void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* object, PlacedObject* top, s32 depthCount,
+                               Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 // A cell of the grid, a tetrahedron: its corners' indices among the grid's points.
 #define AIM_GRID_CELL_CORNER_COUNT 4

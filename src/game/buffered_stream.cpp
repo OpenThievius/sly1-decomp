@@ -220,9 +220,9 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
         if (self->filledChunks == 0) {
             self->nextCount = 0;
         } else {
-            s32 beingRead = 1;
+            s32 chunksBeingRead = 1;    // at most
             s32 limit = chunkBytes;
-            if (self->filledChunks == beingRead) {
+            if (self->filledChunks == chunksBeingRead) {
                 limit = self->readDone;
             }
             s32 unread = limit - (self->next - (self->buffer + self->readChunk * chunkBytes));
@@ -296,7 +296,7 @@ void UnpackBufferedStream(BufferedStream* self)
         if (flags & UNPACK_FLAG_LITERAL) {
             window[pos++] = low;
         } else {
-            // The data never ends in the middle of a copy.
+            // The data is taken not to end in the middle of a copy.
             if (--inputLeft < 0) {
                 RefillBufferedStream(self);
                 input = self->next;

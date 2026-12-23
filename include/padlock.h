@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Padlock (0x2E0 bytes): one padlock of a key lock (key_lock.h). In the key scene a treasure key flies
+// Padlock: one padlock of a key lock (key_lock.h). In the key scene a treasure key flies
 // to it, and it opens, or shows that its key is missing.
 #ifndef PADLOCK_H
 #define PADLOCK_H

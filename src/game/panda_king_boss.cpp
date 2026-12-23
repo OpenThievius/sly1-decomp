@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The Panda King, the boss of Fire in the Sky (PandaKingBoss, an agent). The level's script runs his
-// attacks; here he takes Sly's blows. Ten of them make a bout: they shake him and empty his power
-// meter, then the script takes his hit animations away, and the next blow hurts him.
+// attacks; here he takes Sly's blows. While the script has given him hit animations, a blow only shakes
+// him and takes one from his power meter; without them it hurts him.
 #include "common.h"
 #include "player_state.h"
 #include "agent_state.h"
@@ -120,9 +120,9 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
     return HandleAgentObjectEvent(self, event);
 }
 
-void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* otherSwing, Animation* jumpAttack)
+void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* backhand, Animation* jumpAttack)
 {
     self->hitAnimation = hit;
-    self->backhandHitAnimation = otherSwing;
+    self->backhandHitAnimation = backhand;
     self->jumpAttackHitAnimation = jumpAttack;
 }

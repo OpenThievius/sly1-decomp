@@ -14,7 +14,7 @@ struct ChickenHuntTuning;
 struct ObjectEvent;
 struct TimerElement;
 
-void UpdateChickenFleeGoal(Chicken* self, s32 pick);
+void UpdateChickenFleeGoal(Chicken* self, s32 onEntry);
 s32 CanChickenSeeTarget(Chicken* self);
 s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* event);
 void EnterChickenState(Chicken* self, s32 oldState, Animation* clip);

@@ -57,7 +57,7 @@ struct Alarm : Collider {
     s32 silent;             // set, no siren
     s32 walkerTargetCount;
     WalkerTarget walkerTargets[ALARM_WALKER_TARGET_CAPACITY]; // moved as it starts and stops sounding
-    s32 flagIndex;          // its bit in the saved flag table, set once it is disabled (TakeFlagTableIndex)
+    s32 flagIndex;          // its bit of the flag table, set once it is disabled (TakeFlagTableIndex)
     u8 reserved[12];
 };
 

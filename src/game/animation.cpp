@@ -835,13 +835,13 @@ void MakeObjectRootMotionTrack(Animation* self, BaseObject* owner)
     }
 }
 
-// A blend animation is made by code, never loaded.
+// Loading a blend animation does nothing: they are made by code (BuildCombinedBlendAnimation).
 void SkipBlendAnimationLoad(BlendAnimation* self, BufferedStream* stream) {}
 
-// A blend animation has no speed factor to work out and does not start by itself.
+// Starting one does nothing.
 void SkipBlendAnimationStart() {}
 
-// A blend animation is never copied.
+// Copying one does nothing.
 void SkipBlendAnimationCopy(BlendAnimation* self, BlendAnimation* src) {}
 
 // Takes an animation player from the world's pool.
@@ -913,9 +913,9 @@ TrackPoseSource* FindAnimationPlayerPoseSource(AnimationPlayer* self, s32 ownerI
     return NULL;
 }
 
-// Runs one event of the animation (AnimEventKind says what each does). Ids are looked up from the
-// player's object, or from the animation without one. A timed event passed backwards does the
-// opposite for the paired kinds. *stop is set to 1 when the player must not run further events.
+// Runs one event of the animation (AnimEventKind says what each does). Most ids are looked up from the
+// player's object, or from the animation without one. Some of the paired kinds do the opposite when
+// passed backwards. *stop is set to 1 when the player must not run further events.
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
 {
     Animation* anim = self->anim;
@@ -1425,8 +1425,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
 // Times closer than this count as equal; speeds below it as stopped.
 #define ANIM_TIME_EPSILON 0.0001f
 
-// Catches up after a jump to a new time: runs the events passed that leave a lasting state, and
-// stays at a stop event (*stop set to 1).
+// Catches up after a jump to a new time: of the events passed, runs those that leave a lasting state, the
+// markers and the starts of other animations, and stays at a stop event (*stop set to 1).
 void RunSeekAnimationEvents(AnimationPlayer* self, Animation* anim, s32* stop)
 {
     f32 limit = self->time + ANIM_TIME_EPSILON;
@@ -1566,7 +1566,7 @@ f32 GetDriveFalloffScale(AnimEvent* event, f32 distance)
 }
 
 // Brings a time past either end of the animation back by its end mode: held at the end, wrapped
-// around, or bounced back with the speed reversed. True when the time was past an end.
+// around, or bounced back with the speed reversed. True when the time was past an end, or at the last one.
 s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
 {
     s32 outside = 0;
@@ -1635,8 +1635,8 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
     return outside;
 }
 
-// Runs an animation player for a frame. It waits while an object it poses is frozen, and slows down
-// while its driven object lags behind (GetDriveFalloffScale). The listeners are told when it
+// Runs an animation player for a frame. It waits while an object it poses is frozen, but not in Mz. Ruby's
+// level, and slows down while its driven object lags behind (GetDriveFalloffScale). The listeners are told when it
 // reaches the end of an animation that holds there, and each time around for one that loops, when
 // the objects whose curves do not close are put back at the start. The objects read their tracks
 // when they move.
@@ -1755,7 +1755,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
 }
 
 // Moves a player to a time, measured as the mode says, and sets its speed, posing its objects at
-// once. A stop event passed on the way stops the player.
+// once. With ANIM_SEEK_FROM_END_WITH_EVENTS, a stop event passed on the way stops the player.
 void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed)
 {
     s32 stop = 0;

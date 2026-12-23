@@ -18,6 +18,7 @@ struct PadRecord;
 struct PathCurveObject;
 struct PlacedObject;
 struct Vehicle;
+struct ZoneShape;
 
 void PushVehicleContacts(Vehicle* self);
 void UpdateVehicle(Vehicle* self, f32 dt);
@@ -37,8 +38,8 @@ void HandleVehicleActivation(Vehicle* self, s32 active);
 void HandleVehicleNotification(Vehicle* self, s32 kind, void* arg);
 void SetVehiclePath(Vehicle* self, PathCurveObject* path);
 void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path);
-void AddVehicleLapMarker(Vehicle* self, PlacedObject* item);
-void AddVehicleZoneMarker(Vehicle* self, PlacedObject* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter, BaseObject* skidEmitter);
+void AddVehicleLapMarker(Vehicle* self, ZoneShape* item);
+void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter, BaseObject* skidEmitter);
 void SetVehicleMode(Vehicle* self, s32 mode);
 void ResetVehicle(Vehicle* self);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);

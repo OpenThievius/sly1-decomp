@@ -49,7 +49,7 @@ enum ClassId {
     CLASS_CARMELITA_PERCH_ZONE = 0x2A,          // gives Carmelita a perch and an attack pattern
     CLASS_BOSS_BODY = 0x2B,                     // holds the bodies of Cletus, Chow Mei and Raleigh; a plain collider
     CLASS_COLLECTIBLE = 0x2C,                   // collected within Sly's reach
-    CLASS_PERSISTENT_COLLECTIBLE = 0x2D,        // collected only once in a saved game
+    CLASS_PERSISTENT_COLLECTIBLE = 0x2D,        // stays collected after a lost life, by the flag table
     CLASS_CLUE_BOTTLE = 0x2E,
     CLASS_ALARM = 0x2F,
     CLASS_SECURITY_DEVICE = 0x30,               // base of the devices an alarm drives

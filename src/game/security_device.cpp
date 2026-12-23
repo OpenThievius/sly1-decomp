@@ -224,7 +224,7 @@ void LoadLaser(Laser* self, BufferedStream* stream)
     ResolveObjectLinks(self, ARRAY_COUNT(g_laserLinks), g_laserLinks);
 }
 
-// Makes each straight path curve under the laser a beam and each effect spawner a cut effect of the first
+// Makes each polyline path curve under the laser a beam and each effect spawner a cut effect of the first
 // beam. The beams reach further than the laser's own model, so its bounds and its parents' grow with them.
 void PostLoadLaser(Laser* self)
 {
@@ -502,9 +502,9 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
     return (collider->flags & PLACED_FLAG_HIDDEN) == 0;
 }
 
-// Looks for the nearest object that cuts each beam, every LASER_TRACE_INTERVAL. A laser that only Sly trips looks
-// at him alone, and not at all at a beam the camera does not see. A cut beam ends at the object; one Sly
-// cuts in alarm mode burns him.
+// Looks for the nearest object that cuts each beam, every LASER_TRACE_INTERVAL. A laser that only Sly trips skips
+// what the camera does not see of a beam, and with testsPlayerAlone it looks at him alone unless he is invisible.
+// A cut beam ends at the object; one Sly cuts in alarm mode burns him.
 void TraceLaserBeams(Laser* self, s32* state)
 {
     ColliderSpan span;
@@ -747,8 +747,8 @@ void StartSearchlight(Searchlight* self)
     self->descriptor()->enterState(self, self->initialState);
 }
 
-// Updates the searchlight. Tripped in alarm mode, the light shrinks, burns Sly while its beam reaches out to him,
-// and grows back.
+// Updates the searchlight. Tripped in alarm mode, the light shrinks, Sly is burned as a beam to him starts, whose
+// end at the light then runs up to him, and the light grows back.
 void UpdateSearchlight(Searchlight* self, f32 dt)
 {
     UpdateSecurityDevice(self, dt);
@@ -952,7 +952,7 @@ s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 }
 
 // Trips the searchlight when Sly stands in its light with nothing in between. It does not see him
-// invisible, nor in a barrel that stands still, nor along a wall unless he faces the light.
+// invisible, nor in a barrel that stands still, nor sneaking along something unless he is on the light's side of it.
 void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
 {
     Vec4 toPlayer;

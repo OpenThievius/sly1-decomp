@@ -32,8 +32,7 @@ enum ContactPairFlag {
 
 #define WORLD_CONTACT_TABLE_COUNT 256  // World::contactTables, one for each body
 #define SWEEP_AXIS_COUNT 3
-#define SWEEP_AXIS_ENTRIES 512          // two for each contact table; more bodies than those are never
-                                        // spawned (IsWorldBodyLimitReached), and nothing checks it
+#define SWEEP_AXIS_ENTRIES 512          // two for each contact table
 
 // One end of a body's bounding box on a sweep axis.
 struct SweepEntry {
@@ -101,10 +100,10 @@ enum WorldKeyedSlot {
     WORLD_KEYED_DROPPING_EFFECT = 6,
     WORLD_KEYED_BEAM_EFFECT = 7,        // the beam of trail segments and of a dropping effect's streak
     WORLD_KEYED_BLAST_EFFECT = 8,
-    WORLD_KEYED_SMOKE_PUFF = 9,         // also sent the effect spawners' point events (SpawnSmokePuff)
+    WORLD_KEYED_SMOKE_PUFF = 9,         // what a smoke effect shows; also sent a message for a puff at a point (SpawnSmokePuff)
     WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
-    WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect or a security device that names none
-    WORLD_KEYED_OUTLINE_DASH = 16,      // the long streak's and the phased effect's
+    WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beam of a shard, a laser or a searchlight without an object of its own
+    WORLD_KEYED_OUTLINE_DASH = 16,      // a long spark, and the dashes of a dashed outline
     WORLD_KEYED_SHADOW_CONE = 17,       // the drop shadow of every placed object with a shadow radius: a cone 100
                                         // units in radius and depth, scaled to each (QueueObjectShadow)
     WORLD_KEYED_GLINT_EFFECT = 18,
@@ -112,7 +111,7 @@ enum WorldKeyedSlot {
     WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
     WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a controllable's trail
                                         // (EmitControllableKeyTrail)
-    WORLD_KEYED_PICKUP_VANISH_EFFECT = 30,   // told when a pickup vanishes or is collected
+    WORLD_KEYED_PICKUP_VANISH_EFFECT = 30,   // told as a pickup starts to vanish
 };
 
 #define KEYED_OBJECT_COUNT 31           // World::keyedObjects
@@ -201,7 +200,7 @@ struct World : BaseObject {
     f32 ambientMidLevel;    // and in its middle tone
     s32 soundBank;          // the level's sound bank, -1 for none; sounds of other banks but 0 are not played
     DiscFileKey* levelMusicKey;
-    s32 musicOn;            // 0 silences the level music while the level loads
+    s32 musicOn;            // 0: the level starts with its music silenced (SilenceLevelMusic)
     f32 musicVolume;        // the music's volume factor
     s32 soundCount;
     WorldSoundEntry soundEntries[WORLD_SOUND_ENTRY_MAX];

@@ -13,6 +13,7 @@ struct SpawnPoint;    // spawn_point.h
 struct StateGraph;    // state_graph.h
 struct StateWalker;   // state_walker.h
 struct TikiTorch;     // tiki_torch.h
+struct ZoneShape;     // transform_object.h
 
 // A piranha of Piranha Lake (swamp_skiff.cpp): it leaps out of a spawn point into the lake,
 // swims about and flees the swamp skiff, which runs it over for fuel.
@@ -36,7 +37,7 @@ struct SwampSkiff : Controllable {
     f32 pushStrength;       // the one at a full push, and the speed it tops out at: one pair of
     f32 topSpeed;           // values on the water, one on a floor
     Vec4 groundNormal;      // the slope it lies on
-    PlacedObject* runOverZone; // a piranha inside it is run over
+    ZoneShape* runOverZone; // a piranha inside it is run over
     LiquidVolume* liquid;   // the water it is on
     BaseObject* flameZone;  // unused
     BaseObject* groundProbes[SWAMP_SKIFF_GROUND_PROBE_COUNT]; // the points under which groundNormal is measured

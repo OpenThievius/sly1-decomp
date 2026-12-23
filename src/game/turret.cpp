@@ -104,7 +104,7 @@ void StartTurret(Turret* self)
     ConvertVectorToAngles(&self->worldRot.r[0], &self->baseYaw, &self->basePitch);
 }
 
-// While the character it covers is down, the guards taunt and he collects nothing.
+// While the character it covers is hurt or down, the guards taunt and he collects nothing.
 void UpdateTurret(Turret* self, f32 dt)
 {
     UpdateControllable(self, dt);

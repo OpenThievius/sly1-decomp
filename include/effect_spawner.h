@@ -276,7 +276,7 @@ struct EffectSpawner : PlacedObject {
         };
         ParticleRange rateRange; // what rate is drawn from: spawns a second, or a burst's count (SPAWNER_BURST)
     };
-    s32 scaleByVolume;      // set, a box shape's volume scales the rate
+    s32 scaleByVolume;      // set, the box's volume scales the rate or, without a targetCount, the area of its yz side
     f32 chance;             // the chance that a burst is followed by a hold
     ParticleRange holdTime; // how long such a hold lasts
     f32 targetCount;        // the live particles or effects to keep up (SPAWNER_KEEP_COUNT), 0 for none

@@ -60,7 +60,7 @@ void WriteVifMscal(VifWriter* self, void* program)
     *TakePacketWord(self) = (s32)program / VU_MICRO_INSTRUCTION_BYTES | VIF_CODE_MSCAL;
 }
 
-// The same with MSCALF, which first waits for the GIF paths to go idle.
+// The same with MSCALF, which first waits for GIF paths 1 and 2 to go idle.
 void WriteVifMscalf(VifWriter* self, void* program)
 {
     *TakePacketWord(self) = (s32)program / VU_MICRO_INSTRUCTION_BYTES | VIF_CODE_MSCALF;

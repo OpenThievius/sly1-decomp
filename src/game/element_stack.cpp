@@ -32,7 +32,7 @@
 
 ElementStack g_elementStack = {0};
 
-// How a 16-bit LZSS copy code divides between its offset and its length.
+// Probably how a 16-bit LZSS copy code divides between its offset and its length.
 struct LzssFormat {
     s32 minLength;          // the length a code of 0 stands for
     s32 offsetBits;
@@ -40,7 +40,7 @@ struct LzssFormat {
     s32 lengthMask;
 };
 
-// Unused: the level stream has a format of its own (UnpackBufferedStream).
+// Unused.
 LzssFormat g_unusedLzssFormats[] = {
     { 3, 10, 6, 0x3F },
     { 3, 11, 5, 0x1F },

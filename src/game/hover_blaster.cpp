@@ -229,6 +229,7 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
         return;
     }
     HandleStepSequenceSkipButtons(self, pad);
+    // The right stick turns it, and fires once it faces that way unless the game's code was found changed.
     if (!IsTopCameraController(&g_camera->idleController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < HOVER_BLASTER_FIRE_MAX_ANGLE
@@ -253,7 +254,7 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     Vu0::Q(self->headingMatrix.r[0]) = row0;
     lean = self->headingMatrix;
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
-    riderRot = lean;
+    riderRot = lean; // written again below, as is lean
     // Bug: the rider leans by the blaster's amount, not by its own.
     f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
@@ -326,7 +327,8 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 parentMoved)
     ApplyColliderPendingImpulse(self, parentMoved);
 }
 
-// Returns 0 only while Sly controls it, it is not recovering from a hit and the hit is not a pit's.
+// Returns 0 only while Sly controls it, no scene holds the pad, it is not recovering from a hit and the hit is not
+// a pit's.
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
 {
     if (kind == HIT_KIND_PIT || self->state == HOVER_BLASTER_STATE_HIT || self->state == HOVER_BLASTER_STATE_PARKED
@@ -384,7 +386,6 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
         TransformDirectionBetweenFrames(NULL, self->riderTorso->parent, &spin, &spin);
         self->riderTorso->descriptor()->setSpin(self->riderTorso, &spin);
     }
-    HitRequestOrNotice msg;
     if (HasLuckyCharm() || !g_player) {
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_HIT);
     } else {
@@ -393,14 +394,16 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
         self->riderModel->desc->removeFromParent(self->riderModel);
         ActivateControllable(g_player);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
-        InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
-        msg.request.onHit = (HitReactionFn)ThrowPlayerFromHoverBlaster;
-        g_player->descriptor()->applyHit(g_player, &msg.request);
+        HitRequest throwOff;
+        InitHitRequest(&throwOff, HIT_KIND_KNOCKBACK, self);
+        throwOff.onHit = (HitReactionFn)ThrowPlayerFromHoverBlaster;
+        g_player->descriptor()->applyHit(g_player, &throwOff);
         self->partMode = PART_MODE_DROP;
     }
-    msg.notice.receiver = self;
-    msg.notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &msg.notice);
+    HitNotice notice;
+    notice.receiver = self;
+    notice.source = request->source;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 
@@ -433,6 +436,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 kind, ObjectNotice* 
     switch (kind) {
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if ((StateWalker*)notice == self->walker) {
+            // The keys are not used.
             GetStateWalkerCurrentKey(self->walker, &currentKey);
             GetStateWalkerTargetKey(self->walker, &targetKey);
         }

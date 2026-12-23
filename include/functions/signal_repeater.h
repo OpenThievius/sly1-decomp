@@ -9,7 +9,6 @@
 struct BufferedStream;
 struct FlagTable;
 struct ObjectEvent;
-struct PlacedObject;
 struct SignalRepeater;
 struct Vec4;
 struct ZoneShape;
@@ -23,7 +22,7 @@ s32 TestFlagTableBit(FlagTable* table, s32 index);
 void SetFlagTableBit(FlagTable* table, s32 index);
 void ClearFlagTableBit(FlagTable* table, s32 index);
 void LoadZoneShape(ZoneShape* self, BufferedStream* stream);
-s32 IsPointInsideZoneShape(PlacedObject* self, const Vec4* point);
+s32 IsPointInsideZoneShape(ZoneShape* self, const Vec4* point);
 void InitSignalRepeater(SignalRepeater* self);
 void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream);
 void PostLoadSignalRepeater(SignalRepeater* self);

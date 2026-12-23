@@ -7,6 +7,7 @@
 #include "placed_object.h"
 struct Animation;
 struct BufferedStream;
+struct FaceTreeNode;    // collider.h
 struct FaceTreePlane;   // collider.h
 struct DiscFileKey;
 

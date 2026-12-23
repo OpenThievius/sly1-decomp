@@ -506,7 +506,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     span->hi = 1e6f;
     // Where the racing line crosses the track a little ahead
     PathCurve* curve = self->path->curve;
-    curve->vt->timeAtLength(curve, self->pathDistance + g_pathLookAhead);
+    curve->vt->timeAtLength(curve, self->pathDistance + g_pathLookAhead);  // the result is not used
     curve = self->path->curve;
     if (curve->vt->sampleAtLength) {
         curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);

@@ -269,7 +269,7 @@ void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
 // Fills in the hit the hazard deals to the player.
 void PrepareHazardHit(HazardReturnPoints* self, void* source, HitRequest* out)
 {
-    GetActiveControllable();
+    GetActiveControllable(); // the result is not used
     out->kind = self->hitKind;
     out->context = self;
     out->onPlayerHit = (void (*)(void*, Player*))ReturnPlayerFromHazard;

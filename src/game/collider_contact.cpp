@@ -35,7 +35,7 @@ struct SurfaceWeight {
     f32 value;
 };
 
-// Both tables by SurfaceKind.
+// Both tables by SurfaceKind; what the kinds without a name are is not known.
 SurfaceWeight g_surfaceFriction[] = {
     { 1.0f, 0.5f },     // SURFACE_KIND_DEFAULT
     { 3.0f, 2.4f },     // SURFACE_KIND_EXPLOSIVE
@@ -342,6 +342,7 @@ s32 CollectNearFaceEdgeSpans(Collider* self, Collider* other, s32 count, FaceTre
 // Sorts the edge spans of one mesh inside the other: a span with one end inside goes to the group of
 // that end's vertex (vertices[j] is group j's), flipped if need be so that the inside end comes
 // first; a span through the whole mesh goes to the *crossing list.
+// Bug: the groups are not bounded, so more than MAX_INSIDE_VERTICES of them write past vertices and groups.
 void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* vertices, ColliderSpan** groups,
                             ColliderSpan** crossing)
 {
@@ -430,6 +431,8 @@ struct FacePathStep {
 // Finds the way from face start to face target of a mesh across the edges of the crossing spans (each edge
 // joins its two faces), breadth first. The spans on the way go to out, the last first. Returns their number,
 // 0 when there is no way.
+// Bug: the search is not bounded: one that reaches more than 63 faces writes past steps, and a way of more than
+// MAX_FACE_PATH spans writes past out.
 s32 FindEdgePathBetweenFaces(MeshFace* faces, s32 start, s32 target, ColliderSpan* crossing, ColliderSpan** out)
 {
     FacePathStep steps[64];
@@ -1033,7 +1036,6 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCo
 {
     ScopeMarker scope;
     for (Collider* part = (Collider*)self->parts.head; part; part = (Collider*)part->partLink.next) {
-        // A part locked to its body meets neither another locked part nor one that ignores them
         u64 flags = part->colliderFlags;
         if (flags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
             continue;
@@ -1041,6 +1043,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCo
         if (!(flags & COLLIDER_FLAG_SPHERE) && !part->tree.nodes) {
             continue;
         }
+        // A part locked to its body meets neither another locked part nor one that ignores them
         u64 otherFlags = other->colliderFlags;
         if ((flags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY))
             && (otherFlags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY))

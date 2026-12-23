@@ -11,8 +11,8 @@
 #include "functions/object_finder.h"
 #include "functions/caption_speaker.h"
 
-// CaptionSpeaker's init method: a white caption, the defaults of its portrait window and close-up, and
-// no state graph yet.
+// CaptionSpeaker's init method: an untinted caption, the defaults of its portrait window and close-up,
+// and no state graph yet.
 void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);

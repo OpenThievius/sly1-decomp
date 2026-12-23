@@ -59,7 +59,7 @@ enum CameraControllerPriority {
 };
 
 // The field of view of what is drawn the same whatever the camera's zoom: the draw group on top of the scene
-// (PrepareUnzoomedGroup) and the warp page. PAL's picture is a little taller.
+// (PrepareUnzoomedGroup) and the warp page.
 #ifdef VERSION_EU
 #define UNZOOMED_FIELD_OF_VIEW 0.975f
 #else

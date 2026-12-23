@@ -166,7 +166,7 @@ struct ColliderSpan {
 
 // FindFirstColliderOnSegment's flags (collider_span.cpp).
 enum NearestSpanFlag {
-    NEAREST_SPAN_SKIP_START = 0x1,     // a segment that starts inside a collider counts where it leaves
+    NEAREST_SPAN_SKIP_START = 0x1,  // a collider the segment starts inside of counts only where it is entered again
 };
 
 // BodyContact::kind: what touches what, or a constraint made as a contact.
@@ -290,7 +290,7 @@ typedef s32 (*ColliderFilterFn)(void* context, Collider* part);
     ColliderContactFn resolveContact;   /* adjust the velocity of the collider's end of a contact */ \
     ColliderContactItemFn clampContactLimit; /* limit how hard a contact may push or rub */ \
     ColliderFn collectContacts;         /* go over the contacts after they were rebuilt, adding the class's own */ \
-    ColliderFn releaseContacts;         /* remake the class's own contacts after a part of the body changed */ \
+    ColliderFn releaseContacts;         /* drop or remake the class's own contacts after a part of the body changed */ \
     ColliderContactFn handleContact;    /* react to a contact that pushed in the last velocity solve */ \
     ColliderUpdateFn updateBody;        /* unused */ \
     ColliderFn notifyContactHandlers;   /* tell the handlers of the contacts that pushed */ \

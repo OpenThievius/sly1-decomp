@@ -369,7 +369,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     return result;
 }
 
-// Declared without its result, which the copies here ignore.
+// memory_copy.h declares it with a result, which the copies here do not use.
 extern "C" void CopyBytes(void* dst, const void* src, u32 n);
 
 struct __attribute__((aligned(16))) ScriptMatrixRow {
@@ -693,7 +693,7 @@ static inline ScriptValue ReturnScriptNothing()
     return result;
 }
 
-// (print value) and (print value...): the scripts' debugging output, compiled out of this build.
+// (print value) and (print value...). They do nothing.
 ScriptValue PrintScriptValue(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return ReturnScriptNothing();
@@ -2019,7 +2019,7 @@ ScriptValue GetScriptGameTime(s32 count, ScriptValue* args, ScriptScope* scope)
 
 // (schedule-call delay function argument...): calls a closure with the arguments once `delay`
 // seconds have passed. Adds (delay ((quote function) (quote argument)...)) to the world's list of
-// scheduled calls, which RunDueDelayedScriptCalls counts down.
+// scheduled calls, which RunDueDelayedScriptCalls counts down. The result is left unset.
 ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2064,7 +2064,8 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// (set-event-timer object seconds): puts off the object's next update event (SuppressScriptEvent).
+// (set-event-timer object seconds): puts off the object's next update event (SuppressScriptEvent). The result is
+// left unset.
 ScriptValue SetScriptObjectEventTimer(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2421,7 +2422,7 @@ ScriptValue StopScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// (vibrate-pad pattern seconds)
+// (vibrate-pad pattern seconds). The result is left unset.
 ScriptValue StartScriptPadVibration(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;

@@ -129,7 +129,7 @@ void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose
     }
 }
 
-// Sets a camera zone's defaults. Its group is always active: Sly may be in it anywhere.
+// Sets a camera zone's defaults. Its group is always active, wherever the camera is.
 void InitCameraZone(CameraZone* self)
 {
     InitPlacedObject(self);

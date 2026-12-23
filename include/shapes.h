@@ -79,8 +79,8 @@ struct Vec4U {
     f32 w;
 };
 
-// Three rows of four floats at 4-byte alignment: the shape of Mat3 where the code does not
-// align it.
+// Three rows of four floats at 4-byte alignment: the shape of Mat3 where the data is not 16-aligned.
+// Unused.
 struct Mat3U {
     f32 m[3][4];
 };

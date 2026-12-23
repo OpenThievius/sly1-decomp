@@ -2,7 +2,7 @@
 // The properties of the game's classes (g_objectPropertyDescriptors) and the script functions that
 // serve as their methods. A script function gets the object and its arguments as script values:
 // it reads the arguments into locals by their kinds (StoreScriptArgumentsVa), makes the call and
-// returns its result, or SCRIPT_TAG_NOTHING.
+// returns its result, or SCRIPT_TAG_NOTHING. It is named after what it calls, with FromScript at the end.
 #include "common.h"
 #include "object_property.h"
 #include "property_descriptor.h"
@@ -1569,7 +1569,7 @@ ScriptValue DropPlayerFromHoldFromScript(Player* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Accepted for the scripts that call it; it has no effect.
+// Has no effect.
 ScriptValue IgnorePlayerArgumentFromScript(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1984,7 +1984,7 @@ ScriptValue AddVaultReactionLineFromScript(Vault* obj, s32 count, ScriptValue* a
 ScriptValue AddVehicleLapMarkerFromScript(Vehicle* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    PlacedObject* marker;
+    ZoneShape* marker;
     s32 kinds[] = { ARG_OBJECT };
     result = StoreScriptArgumentsVa(1, args, kinds, &marker);
     AddVehicleLapMarker(obj, marker);
@@ -1996,7 +1996,7 @@ ScriptValue AddVehicleZoneMarkerFromScript(Vehicle* obj, s32 count, ScriptValue*
 {
     ScriptValue result;
     s32 kinds[] = { ARG_OBJECT, ARG_FLOAT, ARG_FLOAT, ARG_OBJECT, ARG_OBJECT };
-    PlacedObject* zone;
+    ZoneShape* zone;
     f32 grip;
     f32 maxSpeed;
     BaseObject* spinEmitter;
@@ -2016,7 +2016,7 @@ ScriptValue ResetVehicleFromScript(Vehicle* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-ScriptValue IsPointInsideZoneShapeFromScript(PlacedObject* obj, s32 count, ScriptValue* args)
+ScriptValue IsPointInsideZoneShapeFromScript(ZoneShape* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Vec4 point;
@@ -2476,8 +2476,8 @@ ScriptValue TakeDecoyHitFromScript(Decoy* obj, s32 count, ScriptValue* args)
 #define SET_FIELD(Class, field) PROP_SET_FIELD, putter, offsetof(Class, field)
 #define SET_FUNCTION(function) PROP_SET_FUNCTION, putter, (sptr)function
 #define SET_METHOD(Descriptor, slot) PROP_SET_METHOD, putter, offsetof(Descriptor, slot)
-#define LOAD_FIELD(Class, field) PROP_LOAD_FIELD, offset, offsetof(Class, field)
-#define LOAD_FUNCTION(function) PROP_LOAD_FUNCTION, offset, (sptr)function
+#define LOAD_FIELD(Class, field) PROP_LOAD_FIELD, loader, offsetof(Class, field)
+#define LOAD_FUNCTION(function) PROP_LOAD_FUNCTION, loader, (sptr)function
 #define IN_TARGET(function) PROP_IN_TARGET, target, (PropertyTargetFn)function
 #define DEFAULT_INT(number) PROP_CLASS_DEFAULT, intValue, number
 #define DEFAULT_FLOAT(number) PROP_CLASS_DEFAULT, floatValue, number
@@ -2516,7 +2516,8 @@ ScriptValue TakeDecoyHitFromScript(Decoy* obj, s32 count, ScriptValue* args)
 #define CALLABLE_PROPERTY(resultType, function, count) \
     p->type = resultType; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)function; \
     p->argCount = count; p++
-// A script function that a level file's record calls as the object loads.
+// A script function that a level file's record calls as the object loads: the record's loadCall, which shares its
+// word with getter.
 #define LOAD_CALL_PROPERTY(function, count) \
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)function; p->method = 0; \
     p->argCount = count; p++

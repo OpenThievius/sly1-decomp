@@ -46,7 +46,7 @@ struct IdleCameraController : CameraController {
 enum TargetCameraMode {
     TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms (the Binocucom)
     TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view; the zoom keeps the framed object in it (a turret)
-    TARGET_CAMERA_MODE_AIM = 2,         // the same, but the view stays within the turret's aiming range
+    TARGET_CAMERA_MODE_AIM = 2,         // the same zoom; the left stick aims, within the turret's aiming range
     TARGET_CAMERA_MODE_LOOK_AT = 3,     // looks and zooms at the Binocucom screen's subject (a conversation)
     TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of whoever talks in an in-engine cutscene
 };

@@ -56,7 +56,7 @@ void UnregisterExplosiveShot(ExplosiveShot* self)
 }
 
 // Its move method: turns it to its velocity, then moves it as a collider, without its pose sources.
-void MoveExplosiveShot(ExplosiveShot* self, s32 parentMoved, f32 dt)
+void MoveExplosiveShot(ExplosiveShot* self, f32 dt, s32 parentMoved)
 {
     if (self->facesVelocity != 0) {
         BuildBasisFromX(&self->velocity, &self->rot);
@@ -215,7 +215,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 // The homing shot's move method: until its arrival time it follows a Hermite curve to where its target
 // will be a moment ahead, afterwards it coasts. It faces its velocity and banks into its turns.
 // Then moves its children, and recomputes its frame unless its parent moved (parentMoved) and will do it.
-void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
+void MoveHomingShot(SteeredShot* self, f32 dt, s32 parentMoved)
 {
     Vec4 accel;
     if (g_gameClock.time < self->arrivalTime) {

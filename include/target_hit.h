@@ -9,7 +9,7 @@
 
 struct TargetHit {
     union {
-        Vec4 objectQuad;            // the object and its distance as one quad (TossPlayerAtTarget copies it whole)
+        Vec4 objectQuad;            // the object and its distance as one quadword; unused
         struct {
             BaseObject* obj;        // the object aimed at, none for a point on the ground
             f32 curveDistance;      // the distance along its curve, for an object that has one

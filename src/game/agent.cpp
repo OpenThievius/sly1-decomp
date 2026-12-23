@@ -143,6 +143,8 @@ void InitAgent(Agent* self)
     self->chaseSpeedCurve.c[0] = 1.0f;
     self->coinDropCount = COIN_DROP_ASSISTED;
     SetControllableEnabled(self, 0);
+    // Bug: stored without scaling the gravity, so an agent falls as the world does, or a third more weakly than
+    // its level asks.
     self->gravityScale = 1.5f;
     self->startPhase = -1.0f;
     self->copySource = self;
@@ -202,8 +204,8 @@ void RemoveAgentFromParent(Agent* self)
     self->desc->removeFromParent(self);
 }
 
-// Finds the agent's parts, takes its first shape and enters its first state. A guard defeated on an earlier
-// visit to the level leaves it at once.
+// Finds the agent's parts, takes its first shape and enters its first state. A guard that was already defeated
+// at the checkpoint the level restarts from leaves it at once.
 void StartAgent(Agent* self)
 {
     StartCharacter(self);
@@ -316,8 +318,8 @@ void StepAgent(Agent* self, f32 dt)
         AddColliderForce(self, &force);
         TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
     } else if (self->flies != 0) {
-        // It flies the slower, the more it has to turn and, while it chases, as its curve of the
-        // distance to the goal has it
+        // It flies more slowly the more it has to turn, and while it chases its speed also follows
+        // chaseSpeedCurve by the distance to its goal
         Vec4 steerVelocity;
         Mat3 backward;
         Mat3 scaledRot;
@@ -496,7 +498,7 @@ void UpdateAgent(Agent* self, f32 dt)
 
 // The state the agent should be in, from the one it is in and its squad's: with a calm squad it goes back to
 // its patrol, with a searching one to its search spot, and with an alerted one it notices the target and
-// chases it. It reacts to a change of its squad only after a delay of its own.
+// chases it. In most states it reacts to a change of its squad only after a delay of its own.
 s32 ChooseAgentState(Agent* self)
 {
     s32 next = self->state;
@@ -1926,7 +1928,7 @@ void SetAgentAttackAngleDegrees(Agent* self, f32 degrees)
     self->attackAngleLimit = degrees * RADIANS_PER_DEGREE;
 }
 
-// Adds an alarm that alerts the agent's squad.
+// Adds an alarm that the agent's squad sounds while it is alerted.
 void AddAgentAlarm(Agent* self, Alarm* alarm)
 {
     AddGuardSquadAlarm(self->squad, alarm);

@@ -223,7 +223,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
     }
     World* world = self->world;
     s32 bottlesFound = g_currentLevel->clueBottlesFound;
-    // The vault beats everything, once every clue bottle is found.
+    // The vault beats everything, even target, once every clue bottle is found.
     if (world->vault && bottlesFound >= world->clueBottleCount && !IsLastVaultLocked(world->vault->reward)) {
         GetObjectWorldPosition(self->world->vault->usePoint, &localPos);
         dist = Vu0::Distance(localPos, self->worldPos);
@@ -439,7 +439,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
     Vec4 targetPos;
     Vec4 toTarget;
     Vec4 sideAccel;
-    Vec4 vel;
+    Vec4 vel;           // set, but not used
     Vu0::Set(fallPos, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(time),
                                     Vu0::Q(self->gravity), Vu0::Scalar(time * (time * 0.5f))));
     targetPos = *point;
@@ -1136,7 +1136,9 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         steerDir.z = 0.0f;
         *(Vu0::Vec*)&steerDir = Vu0::NormalizeOr(Vu0::Vec::Of(steerDir), Vu0::Vec::Of(g_unitXVector));
         f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
-        // A way once picked holds until the stick lets go; a fresh push picks the way it leans.
+        // A way once picked holds until the stick lets go or turns well the other way; a fresh push picks its side.
+        // Bug: a command queue's pad has its stick at rest, so a walk it drives picks no way here: unless he held one
+        // already, he goes the way he faces even with the goal behind him.
         switch (self->pathStickSide) {
         case PATH_STICK_FORWARD:
             if (self->stickLevel < PATH_STICK_RELEASE) {

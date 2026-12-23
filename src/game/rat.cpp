@@ -122,7 +122,7 @@ void CopyRat(Rat* self, Rat* src)
     self->ratLink = link;
 }
 
-// Sets out to where the rat's hole is in the world now.
+// Writes to out where the rat's hole is in the world now.
 // Bug: a fleeing rat has no hole when none was near enough (ChooseRatHole), and this reads through the null.
 static inline void GetRatHolePoint(Rat* self, Vec4* out)
 {
@@ -243,7 +243,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hole && IsPointInsideZoneShape((PlacedObject*)self->hole, &self->worldPos)) {
+            if (self->hole && IsPointInsideZoneShape(self->hole, &self->worldPos)) {
                 state = RAT_STATE_HIDDEN;
             }
             break;

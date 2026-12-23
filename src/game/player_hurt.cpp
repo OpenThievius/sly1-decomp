@@ -224,8 +224,8 @@ static inline void KnockPlayerBack(Player* self)
 
 // Sly is hit. Unless he is immune to it, or in a barrel that takes it for him, he goes into
 // PLAYER_STATE_HURT by the kind of hit, with what follows set to end in a recovery or a death.
-// Returns whether the hit costs a Lucky Charm or a life, as any does but a fall in water or a
-// pit with the page that saves him from it.
+// Returns whether the hit costs a Lucky Charm or a life. Any does but a fall in water or a pit
+// with the page that saves him from it, or while he is hurt or protected.
 s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
 {
     if (self->descriptor()->isImmuneToHit(self, hit->kind)) {
@@ -483,7 +483,7 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 
 // Draws a ring around a set of parts as the camera sees them: the convex hull of the outline around
 // each part, filled in every g_ringFillAngleStep radians, with a strip of each texture between two of
-// the three rows, which stand off the hull by their own quadratics.
+// the three rows, which stand off the hull by their own quadratics. request is not used.
 void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
                            RingParams* params, DeferredRequest* request)
 {
@@ -573,7 +573,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     }
     SortElements(entries, count, sizeof(RingEntry), (ElementCompareFn)CompareRingEntryAngles);
     entries[count] = entries[0];
-    Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);
+    Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);     // entry is the first of entries here
     f32 prevAngle = entry[count].angle;
     s32 down;
     for (i = count - 1; i >= 0; i = down) {

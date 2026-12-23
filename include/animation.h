@@ -78,8 +78,9 @@ struct EventSpawnMessage {
     f32 scale;
 };
 
-// What an event does (RunAnimationEvent), and its arguments. An ON and an OFF kind swap when the player runs
-// backward. "The object" is named by an id in firstArg.
+// What an event does (RunAnimationEvent), and its arguments. "The object" is named by an id in firstArg. When
+// the player runs backward the two kinds of a pair swap for showing an object, camera controllers, the pad
+// select, SELF_DRIVEN and SCRIPTED, and not for the other pairs.
 enum AnimEventKind {
     ANIM_EVENT_PLAY_SOUND = 0,              // firstArg: a SoundChoice
     ANIM_EVENT_STOP_SOUND = 1,              // stops the player's looping sound

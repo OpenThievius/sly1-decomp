@@ -651,7 +651,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             case PAUSE_MENU_CHOICE_OPTIONS:
                 show = 1;
                 break;
-            // In the two race levels, until the race is lost.
+            // In the two race levels, from the race's start until it is lost or won.
             case PAUSE_MENU_CHOICE_RESTART_RACE: {
                 s32 levelId = GetCurrentLevelId();
                 if (levelId != LEVEL_AT_THE_DOG_TRACK && levelId != LEVEL_A_DESPERATE_RACE) {
@@ -1008,7 +1008,8 @@ void QuitToTitleScreen(void)
 #endif
 
 // The pause menu's pad handler, each frame it is on top of the element stack: shows the counters, moves the
-// cursor, takes the buttons, and goes on from the pages that wait for a memory card job.
+// cursor, takes the buttons, and goes on from the pages that wait for a memory card job. It always reads
+// g_padRecord; input is not used.
 void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
 {
     MenuPage* menu = &g_pauseMenuPages[self->page];
@@ -1104,7 +1105,7 @@ void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
         return;
     }
     switch (self->page) {
-    // The d-pad's pressure moves the picture, by an even number of rows.
+    // The d-pad's pressure moves the picture, whose first row stays an even one.
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         f32 moveX = GetPadButtonPressure(pad, PAD_PRESSURE_RIGHT) - GetPadButtonPressure(pad, PAD_PRESSURE_LEFT);
         f32 moveY = GetPadButtonPressure(pad, PAD_PRESSURE_DOWN) - GetPadButtonPressure(pad, PAD_PRESSURE_UP);
@@ -1284,7 +1285,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
 }
 
 // Shows the queued page once the last one has slid out, and rebuilds the main page each time it
-// shows.
+// shows or hides.
 void SetPauseMenuMode(PauseMenu* self, s32 mode)
 {
     if (self->mode == mode) {

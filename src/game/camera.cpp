@@ -772,8 +772,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         f32 dDist = dist - curDist;
         f32 dYaw = WrapAngle(yaw - curYaw);
         f32 dTilt = tilt - curTilt;
-        // Two far turns in opposite ways would swing the focus out of view: send the farther one round the
-        // other way
+        // When the position and the view both have far to turn, in opposite ways, the one with less to turn goes
+        // round the other way, so that they turn together
         if (fabsf(dHeading) > 2.0f && fabsf(dYaw) > 2.0f && dHeading * dYaw < 0.0f) {
             if (fabsf(dYaw) < fabsf(dHeading)) {
                 if (dYaw < 0.0f) {

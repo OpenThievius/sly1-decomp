@@ -629,6 +629,7 @@ TextReader::TextReader(char* string, Font* font)
 void RewindTextReader(GameTextReader* self)
 {
 #ifdef VERSION_EU
+    // Both branches are the same.
     if (self->kind == PAL_TEXT_KIND_BYTES) {
         self->cur = self->start;
     } else if (self->kind == PAL_TEXT_KIND_WIDE) {

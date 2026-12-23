@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PointObject (descriptor g_pointObjectClass, 0x50 bytes), an object that is only a point, and the four
+// PointObject (descriptor g_pointObjectClass), an object that is only a point, and the four
 // classes under it: the sneak point, the leap target point, the spire point and the Binocucom label.
 #ifndef POINT_OBJECT_H
 #define POINT_OBJECT_H

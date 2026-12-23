@@ -77,7 +77,7 @@ struct Light : PlacedObject {
         Vec4 axis;          // basis.r[0], the spot's axis
         Mat3 basis;         // the spot's frame, from its direction and up vector
     };
-    // Named twice: a copied light keeps its place in World::lights (CopyLight).
+    // The link in World::lights, which a copied light keeps (CopyLight).
     union {
         LightListLink listLink;
         Light* nextLight;   // the next in the world's list

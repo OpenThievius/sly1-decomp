@@ -160,8 +160,8 @@ void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Ve
 }
 
 // Finds where the segments p0-p1 and q0-q1 come closest, as FindClosestLineParams does for the lines; dir
-// is x when they meet. Each param is cut to its segment on its own, so the points are only near the closest
-// when the lines' lie beyond both segments.
+// is x when they meet. Each param is cut to its segment on its own, so the points may not be the closest when one
+// of the lines' lies beyond its segment.
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* outParams,
                                  f32* dist, Vec4* dir)
 {
@@ -236,7 +236,7 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
     }
     f32 elevation = lowest + (HALF_PI - lowest) * steepness;
     // In the time t to the target gravity brings the object down by what the straight line would pass
-    // it by: g t^2 / 2 = rise - distance tan(elevation)
+    // it by: g t^2 / 2 = rise - distance tan(elevation). speed is 1 / t^2 first, then the speed of the throw.
     f32 drop = rise - distance * Tangent(elevation);
     f32 speed = gravity->z / (2.0f * drop);
     if (speed <= 0.0f) {

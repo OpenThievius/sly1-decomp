@@ -405,8 +405,8 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
 
 // Reads an analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a response
 // from 0 to 1. The response is how far it reaches toward the widest reach seen so far along four
-// directions: 0 up to 35% of that reach, 1 from 85% on. A worn or miscentered stick reads as
-// centered until it has left the center or moved.
+// directions: 0 up to 35% of that reach, 1 from 85% on. A stick reads as centered until it has left
+// the center band or moved.
 void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32* outMagnitude,
                      u8* prevRawX, u8* prevRawY, s32* active, ValueRange* ranges)
 {
@@ -460,7 +460,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
 }
 
 // Reads the pad: its buttons, sticks and button pressures, as far as it is set up for them. The d-pad
-// stands in for the left stick, unless the player steers the camera itself. Returns 0 when the controller
+// stands in for the left stick, unless the camera is left to its idle controller. Returns 0 when the controller
 // is another type than before or has not answered for PAD_READ_TIMEOUT.
 s32 PollPadInput(PadRecord* self)
 {

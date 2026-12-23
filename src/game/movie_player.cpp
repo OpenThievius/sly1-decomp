@@ -587,7 +587,7 @@ s32 IpuDmaSink::ReadsInPlace()
 
 // Opens the movie's audio: silences the game's sounds, waits for the IOP and the disc to settle, sets
 // the volumes and opens the IOP's ring; the audio stays closed when it cannot be opened. PAL opens
-// the ring once the header is in (InitIopRingSinkFromHeader).
+// the ring once the header is in (InitIopRingSinkFromHeader). The result is never set, and the caller does not use it.
 s32 StartMovieAudio(MovieAudioStream* self)
 {
     SuspendIopVoices(IOP_ALL_VOICES);
@@ -1033,7 +1033,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
 // Adds the next four bytes of the executable's code to a running CRC-32, on each pass of
 // StepMovieFrame's wait for the display thread. Once a movie has lasted long enough to check it all,
 // a result other than zero means the code was changed: the vehicles then drive slowly and the hover
-// blaster cannot aim (g_movieChecksumFailed).
+// blaster does not fire (g_movieChecksumFailed).
 void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->checksumRemaining > 0) {

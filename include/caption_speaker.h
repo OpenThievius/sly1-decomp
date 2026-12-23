@@ -13,7 +13,7 @@
 
 struct StateWalker;
 struct CaptionSpeaker : PlacedObject {
-    Rgba color;             // of its caption text; mid gray at set-up
+    Rgba color;             // of its caption text; COLOR_UNTINTED at set-up
     f32 portraitFieldOfView; // the camera's field of view for the portrait; 0.5 at set-up
     f32 portraitDistance;   // the depth the portrait is drawn at, 400 at set-up; in a close-up the camera
                             // stands at 4/9 of it

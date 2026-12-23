@@ -96,7 +96,7 @@ enum LevelMusicState {
 #define FADE_TICKS_PER_MILLISECOND 0.24000001f
 
 #define SOUND_BANK_COUNT 7
-#define SOUND_ENTRY_COUNT 771       // the entries the first load of a bank scans
+#define SOUND_ENTRY_COUNT 771       // the rows of g_soundEntries
 #define MUSIC_PARAM_COUNT 8         // the parameters ClearMusicParams resets
 
 // Returns how far the listener is from a position (ChooseListenerDistanceFunction picks one).
@@ -115,7 +115,7 @@ typedef char check_SneakNoteSteps[sizeof(SneakNoteSteps) == 42 * 4 ? 1 : -1];
 // The sound banks, the looping sound entries and the music.
 s32 g_soundBankHandles[SOUND_BANK_COUNT];   // each bank's handle, 0 while not loaded
 s32 g_soundBankLoaded[SOUND_BANK_COUNT];    // set by a bank's first load
-s32 g_soundEntryLoops[772];                 // whether each entry loops (EnsureSoundBankLoaded)
+s32 g_soundEntryLoops[772];                 // whether each entry loops (EnsureSoundBankLoaded); the last is unused
 s32 g_musicParams[24];                      // the level music's parameters as last set or read
 
 extern SoundEntry g_soundEntries[];
@@ -150,7 +150,7 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
 };
 // What a setting of IOP channel 2 can select (PushIopChannel2Setting). A level sets one with a second value
 // beside it, and scripts change it; new worlds start with 0 and 0, and so do movies. What it changes in the
-// sound is up to the IOP's sound server: the game only passes it on.
+// sound is not known.
 s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
 ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
 ValueRange g_defaultSoundDistance = { 3000.0f, 8000.0f }; // low and high distance from the listener
@@ -331,8 +331,8 @@ void StartStreamVoice(const DiscFileKey* key)
     RequestStreamCallback(voice, ClearStreamVoicePending, (u32)voice);
 }
 
-// Returns whether a spoken line has been asked for and has not started yet; once it has, sends the IOP the
-// stream voice's query.
+// Returns whether a spoken line has been asked for and has not started yet; once it has, sends the IOP
+// IOP_CMD_STREAM_VOICE_2E for the voice.
 s32 CheckStreamVoicePending(void)
 {
     if (g_streamVoiceLocked != 0) {
@@ -630,7 +630,8 @@ void ReleaseSoundLevelGradually(SoundLevelEntry* self)
 }
 
 // Brings the sound system up at start: clears the bank handles, starts the IOP command channels,
-// loads bank 0, resets the sound level and the volume factors and sends the IOP its channel set-up.
+// loads bank 0, resets the sound level and the volume factors and sends the IOP its channel set-up. What the
+// numbers of the set-up commands mean is not known.
 void InitSoundSystem(void)
 {
     FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
@@ -1052,7 +1053,7 @@ void SetWorldFadeVolume(s32 includeMusic, f32 factor)
 
 // The sound system's per-frame update: lets go of a finished stream voice, steps the IOP's sound
 // level toward the wanted one, and walks the world's playing sounds: stops those whose object is
-// gone, schedules repeating ones, silences or stops those past their far range, and updates volume,
+// gone, schedules repeating ones, silences or stops the others past their far range, and updates volume,
 // pan and Doppler pitch for the rest.
 void UpdateSoundSystem(void)
 {
@@ -1154,8 +1155,8 @@ void UpdateSoundSystem(void)
                 }
             }
         }
-        // Beyond the far range a sound goes silent (if kept or repeating) or stops; within it,
-        // its volume and pan follow the distance.
+        // Beyond the far range a repeating or silent sound is left as it is, a kept one goes silent and any
+        // other stops; within it, its volume and pan follow the distance.
         if (sound->positional == 0) {
             continue;
         }

@@ -142,7 +142,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 scope, s32 takeUnattache
 s32 GatherObjectsWithId(World* host, s32 flags, s32 id, BaseObject* root, s32 max, void* found)
 {
     ScopeMarker marker;
-    GetObjectHashList(host, id);
+    GetObjectHashList(host, id); // the result is not used
     if (id == OBJECT_ID_NONE) {
         return 0;
     }
@@ -244,6 +244,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, BaseObject* rootO
     if (classId == -1) {
         return 0;
     }
+    // A search for children needs a root.
     if (!root && (flags & (OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_NEAREST)) == 0) {
         return 0;
     }
@@ -282,7 +283,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, BaseObject* rootO
         PlacedObject* chain;
         switch (scope) {
         case OBJECT_SEARCH_DESCENDANTS:
-        case OBJECT_SEARCH_ANCESTORS:
+        case OBJECT_SEARCH_ANCESTORS: // handled above
         case OBJECT_SEARCH_NEAREST: {
             chainStart = root;
             if (chainStart && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {

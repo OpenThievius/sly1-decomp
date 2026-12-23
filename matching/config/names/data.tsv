@@ -831,7 +831,7 @@ D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR
 D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); spr_transfer.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawShadowCasterParts multiplies by to map 0..1 coordinates to -1..1
 D_00261F80	g_defaultSpawnOutput	the SpawnOutput InitSpawnSettings copies whole into each new spawn settings (its output)
-D_00262050	g_liquidSplashes	ids (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange for StartSoundEffect; the rest of the struct is more spawn data
+D_00262050	g_liquidSplashes	ids (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange for StartSoundEffect; the rest of the struct is two particle settings laid out as SpawnParticleParams, which it does not read
 D_00262178	g_burstSpeedScaleRange	range (0.5, 2.0) SpawnEffectBurst clamps the scale to with ClampToRange, for the ratio it multiplies the burst's speeds by
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
 D_00262188	g_beeTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Sly's locomotion blends. A gait blend (GaitClip) mixes walks and runs on level ground, up and
-// down slopes, its clips lined up foot by foot; a strafe blend (StrafeClip) mixes steps in the
-// eight directions of the wall sneaks and the strafing walk. Both set the character's
+// down slopes, its clips lined up foot by foot; a strafe blend (StrafeClip) mixes the steps sideways,
+// ahead and back and the standing still of the wall sneaks and the strafing walk. Both set the character's
 // headingVelocity, the ground's motion under his feet: the opposite of the way he moves.
 #include "common.h"
 #include "player.h"
@@ -109,8 +109,8 @@ void SumGaitVelocities(s32 count, GaitClip* clips, BlendKeyRange* planted, Vec4*
     }
 }
 
-// Where the foot in the air would come down on the slope of the clips slow and fast, mixed with
-// fastShare of the second, with swingLeft of its swing still to go.
+// Where the next foot would come down on the slope of the clips slow and fast, mixed with fastShare of
+// the second. swingLeft is the time until then, as a fraction of the left foot's swing.
 void PredictGaitFoothold(Character* self, GaitClip* clips, f32 swingLeft, f32 fastShare, s32 slow, s32 fast, Vec4* foothold)
 {
     GaitClip* slowClip = &clips[slow];
@@ -218,7 +218,7 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
         downWeight = 0.0f;
         upWeight = 0.0f;
     } else {
-        // How much of its swing the next foot to come down has left.
+        // The time until each foot comes down, as a fraction of the left foot's swing; the sooner one counts.
         BlendSequence* feet = blend->sequences;
         f32 untilLeft = feet[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED].start - player->time;
         if (untilLeft <= 0.0f) {

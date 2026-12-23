@@ -35,8 +35,7 @@
 #define FLASHLIGHT_SEE_THROUGH_ID_LIMIT 4   // the most a level may add, one less than the guard holds
 
 // The points on its target that a guard looks for: below its center, above it and to either side. One in clear
-// view is enough. An alerted guard looks further out, so that a target it chases cannot hide where it could
-// have before.
+// view is enough. The points of an alerted guard lie further out.
 Vec4 g_flashlightSightPointsAlerted[FLASHLIGHT_SIGHT_POINT_COUNT] = {
     { 0.0f, 0.0f, -80.0f, 0.0f },
     { 0.0f, 0.0f, 100.0f, 0.0f },
@@ -125,7 +124,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     StartAgent(self);
     ResolveFlashlightGuardLinks(self);
     if (self->sneakMusicZoneId != OBJECT_ID_NONE) {
-        self->sneakMusicZone = (PlacedObject*)FindNearestObjectById(self->world, self->sneakMusicZoneId, self);
+        self->sneakMusicZone = (ZoneShape*)FindNearestObjectById(self->world, self->sneakMusicZoneId, self);
     }
     for (s32 i = 0; i < self->seeThroughCount; i++) {
         IdObjectSlot* object = &self->seeThroughObjects[i];
@@ -133,7 +132,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     }
 }
 
-// Whether the collider blocks the guard's sight. Characters, the decoy and the see-through objects do not.
+// Whether the collider blocks the guard's sight. What the player can control, the decoy and the see-through objects do not.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
 {
     if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
@@ -258,7 +257,7 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 }
 
 // Points the beam at what the guard looks at in its state or, without such an object, at the target of an
-// alerted guard and straight ahead otherwise. The beam is wider while the squad is on the lookout.
+// alerted guard and straight ahead otherwise. The beam is larger while the squad is on the lookout.
 void AimFlashlightBeam(FlashlightGuard* self)
 {
     if (!self->beam) {

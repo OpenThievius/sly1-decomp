@@ -2,7 +2,7 @@
 #ifndef DEBUG_ASSERT_H
 #define DEBUG_ASSERT_H
 
-// Checks a condition in a debug build; in this one it compiles to nothing.
+// An assertion that is turned off: it does nothing, and the condition is not evaluated.
 #define ASSERT(cond) do { } while (0)
 
 #endif

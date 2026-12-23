@@ -457,7 +457,7 @@ f32 g_leapSoundPitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
 PaddedQuadratic g_knockedTurnCurve = { { -1.0f, 0.004f, 0.0f } };
 f32 g_rollHeadingStartSpeed[] = { 150.0f, -0.75f }; // only the first is used
-s32 g_freezeShockedAnimation = 0;   // for testing: holds the shocked and burned clips on their first frame
+s32 g_freezeShockedAnimation = 0;   // set, holds the shocked and burned clips on their first frame; always 0
 
 // Sets Sly up as he is made: in no state yet, with a gravity of his own that StartPlayer scales.
 void InitPlayer(Player* self)
@@ -1506,8 +1506,8 @@ void DropPlayerFromHold(Player* self)
     }
 }
 
-// The rotation of Sly's right hand as the cane spins in it, a fraction of a frame ago: head over
-// heels, or flat round him in a Dive Collection.
+// The rotation of Sly's right hand as the cane spins in it, a fraction of a frame ago: about the way
+// he faces, or about the vertical in a Dive Collection.
 void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
 {
     Vec4 axis;
@@ -1650,8 +1650,8 @@ void UpdatePlayerSpin(Player* self)
     }
 }
 
-// Sorts out the contacts of the step before the solver sees them: those with what Sly holds are
-// dropped, but for the darts it catches, and those he stands on the decoy with become the decoy's.
+// Sorts out the contacts of the step before the solver sees them: those of the barrel Sly is in are
+// dropped, but for the darts that hit it, and those he stands on the decoy with become the decoy's.
 // Hanging from a ledge he stands on the ledge, and nothing but his hold touches it.
 void PrunePlayerContacts(Player* self)
 {
@@ -1882,7 +1882,7 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
                                                          &g_poseOffsetRamp.ramp, NULL);
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), Vu0::Q(self->poseOffset));
     }
-    // Where he faces need not be where he goes: the camera does not swing round behind him.
+    // The states in which the camera does not swing round behind him.
     switch (self->state) {
     case PLAYER_STATE_AIR:
         if (self->canDoubleJump) {
@@ -1960,8 +1960,8 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
 #define SNEAK_OPEN_END_MARGIN 100.0f
 // How far above Sly the camera looks when it does not look along a curve.
 #define SNEAK_LOOK_HEIGHT 50.0f
-// Near a closed end of the curve the camera is pushed back, by SNEAK_END_PUSH_FORCE from the dead
-// zone on; the push grows over SNEAK_END_PUSH_RAMP, or half the curve when that is shorter.
+// Near either end of a curve that does not wrap the camera is pushed back, by SNEAK_END_PUSH_FORCE from
+// the dead zone on; the push grows over SNEAK_END_PUSH_RAMP, or half the curve when that is shorter.
 #define SNEAK_END_DEAD_ZONE 30.0f
 #define SNEAK_END_PUSH_RAMP 300.0f
 #define SNEAK_END_PUSH_FORCE 150.0f
@@ -2194,7 +2194,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     s32 stickPushed;
     s32 doubleJump = 0;
     s32 jump = 0;
-    // The angle he has yet to turn (unused).
+    // The angle from where he faces to where the stick points. The result is not used.
     WrapAngle(self->stickHeading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x));
     if (pad->pressed & PAD_BUTTON_CROSS) {
         switch (self->state) {
@@ -2432,7 +2432,7 @@ jumpChosen:
             subState = PLAYER_SUBSTATE_NONE;
             break;
         case PLAYER_STATE_AIR: {
-            // Neither a leap to a target nor a Dive Collection can be broken off.
+            // A leap to a hold, a perch or a sneak and a Dive Collection cannot be broken off.
             s32 canAct = !(subState == PLAYER_SUBSTATE_LEAP_TO_SPIRE || subState == PLAYER_SUBSTATE_LEAP_TO_RAIL
                            || subState == PLAYER_SUBSTATE_LEAP_TO_POINT || subState == PLAYER_SUBSTATE_LEAP_TO_CURVE
                            || subState == PLAYER_SUBSTATE_LEAP_TO_HOOK || subState == PLAYER_SUBSTATE_LEAP_TO_CLIMB
@@ -2919,7 +2919,7 @@ static inline void HoldHookPoses(Player* self)
 }
 
 // Takes hold of a hook, a climbable, a spire or a rail: tells its script, then listens to hear
-// when it goes away. The script may change what he holds.
+// when it goes away.
 template <class T>
 static inline void ListenToGrabbedObject(Player* self, T*& slot)
 {
@@ -3680,7 +3680,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 stateAnim = self->jumpAnimDefault;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            stateAnim = self->leapAnim;
+            stateAnim = self->leapAnim;     // whatever was chosen above
             Collider* target = self->leapTarget->passThroughCollider;
             if (target) {
                 target->partMode = PART_MODE_DROP;
@@ -4218,6 +4218,7 @@ void ApplyPlayerAttackHits(Player* self)
                 event = &events[count++];
                 FillMemory(event, 0, sizeof(ObjectEvent));
                 ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
+                // The same again; the result is not used.
                 ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &unusedVelocity, NULL, NULL, NULL);
                 event->source = self;
                 event->target = spot;

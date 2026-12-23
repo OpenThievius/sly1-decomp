@@ -200,6 +200,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     header->lightAccumulators = address;
     address += batch->vertexCount;
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
+    // w is the fog's base, plus 0x8000 for a vertex that draws nothing and 0x7000 for one that does.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 3, NULL, &points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < batch->vertexCount; i++) {

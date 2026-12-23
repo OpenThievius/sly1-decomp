@@ -37,8 +37,8 @@
 // The sound bank of the levels where they fly low.
 #define WHEEL_PARTICLE_LOW_SOUND_BANK 3
 
-// How many of the last places a race may be lost in with no more help the next time, unless it was lost in
-// that place before.
+// How many of the last places always raise the assist level when a race is lost in them. A better place does so
+// only if it had been reached before.
 #define RACE_ASSIST_PLACES 3
 
 ValueRange g_wheelParticleRiseRange = { 0.4f, 0.8f };       // the angle they are thrown up at, in radians
@@ -190,7 +190,7 @@ void RecordLostRace(Vehicle* self)
 }
 
 // Follows the vehicle past the markers of the track. The lap markers count only in their order, and the end of the
-// last lap decides the race. A zone holds while the vehicle is in it.
+// last lap decides the race. A zone holds while the vehicle is in it. aheadCount is not used.
 void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 {
     for (s32 i = 0; i < self->markerCount; i++) {

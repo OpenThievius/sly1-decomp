@@ -74,12 +74,12 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
 
 // The program's arguments, which the game ignores.
 s32 g_mainArgumentCount;
-s32* g_mainArguments;
+char** g_mainArguments;
 
 // The program: startup, then one pass a frame, for good. The frame's world update and drawing are
 // skipped while no world is loaded; BeginRenderFrame waits for a free render frame and so keeps the
 // loop to the display's rate.
-extern "C" void RunMainLoop(s32 argumentCount, s32* arguments)
+extern "C" void RunMainLoop(s32 argumentCount, char** arguments)
 {
     RunConstructorsOnce();
     g_mainArgumentCount = argumentCount;

@@ -623,8 +623,8 @@ u32 IsMovieUnlocked(u32 movie)
     return g_saveData->unlockedMovies & mask;
 }
 
-// The movie selector's pad handler: Cross plays the cursor's movie, any other button or a missing
-// pad closes the selector, and the d-pad moves the cursor around the grid with wrap-around.
+// The movie selector's pad handler: Cross plays the cursor's movie, Start, Select, another face button or a
+// missing pad closes the selector, and the d-pad moves the cursor around the grid with wrap-around.
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
     if ((pad->pressed & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
@@ -719,12 +719,9 @@ void DrawMovieSelector(MovieSelector* self)
         layout.Color(color);
 #ifdef VERSION_EU
         layout.SetLines(NULL);
-        layout.SetVerticalAlign(TEXT_ALIGN_CENTER);     // PAL's horizontal alignment (text_box_layout.h)
-        layout.SetVerticalPlacement(TEXT_ALIGN_START);
-#else
+#endif
         layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
-#endif
     }
     // The frame, its color faded for the draw and then put back.
     FrameStyle* frame = self->frame;

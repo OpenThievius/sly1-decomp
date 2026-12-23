@@ -484,12 +484,9 @@ static inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y
     layout->Color(&color);
 #ifdef VERSION_EU
     layout->SetLines(NULL);
-    layout->SetVerticalAlign(TEXT_ALIGN_START);
-    layout->SetVerticalPlacement(TEXT_ALIGN_START);
-#else
+#endif
     layout->SetHorizontalAlign(TEXT_ALIGN_START);
     layout->SetVerticalAlign(TEXT_ALIGN_START);
-#endif
     return layout;
 }
 
@@ -872,12 +869,9 @@ static inline void ResetLabelLayout(LayoutBuilder* layout)
     layout->Color(&color);
 #ifdef VERSION_EU
     layout->SetLines(NULL);
-    layout->SetVerticalAlign(TEXT_ALIGN_START);
-    layout->SetVerticalPlacement(TEXT_ALIGN_START);
-#else
+#endif
     layout->SetHorizontalAlign(TEXT_ALIGN_START);
     layout->SetVerticalAlign(TEXT_ALIGN_START);
-#endif
 }
 
 // Draws the labels in view (BinocucomLabel): each one's text in a box beside its place on the
@@ -1751,14 +1745,13 @@ inline void TextBoxLayout::Color(const Rgba* value)
 }
 
 #ifdef VERSION_EU
-// PAL's layout has the lines where US has the horizontal alignment, so these two set the lines and the
-// horizontal alignment. LayoutBuilder (layout_builder.h) names them by what they set.
-inline void TextBoxLayout::SetHorizontalAlign(s32 value)
+// PAL's layout has the lines where US has the horizontal alignment.
+inline void TextBoxLayout::SetWordAfterColor(s32 value)
 {
     lines = (PalTextLines*)(uptr)value;
 }
 
-inline void TextBoxLayout::SetVerticalAlign(s32 value)
+inline void TextBoxLayout::SetSecondWordAfterColor(s32 value)
 {
     horizontalAlign = value;
 }
@@ -1768,12 +1761,12 @@ inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
     self->verticalAlign = v;
 }
 #else
-inline void TextBoxLayout::SetHorizontalAlign(s32 value)
+inline void TextBoxLayout::SetWordAfterColor(s32 value)
 {
     horizontalAlign = value;
 }
 
-inline void TextBoxLayout::SetVerticalAlign(s32 value)
+inline void TextBoxLayout::SetSecondWordAfterColor(s32 value)
 {
     verticalAlign = value;
 }

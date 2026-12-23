@@ -298,7 +298,7 @@ void FinishTurretVanHit(TurretVan* self)
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
 }
 
-// HitRequest::onHit of the hit that throws the player off: he flies backward to a point behind the van.
+// HitRequest::onPlayerHit of the hit that throws the player off: he flies backward to a point behind the van.
 void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
 {
     Vec4 landingPoint;

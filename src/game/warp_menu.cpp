@@ -197,12 +197,13 @@ WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT] = {
 BuiltFrameStyle g_warpMenuStyle(FRAME_BOX_SHADED, 2, 1, 0.3f);
 #endif
 f32 g_warpKeyIconScale = 0.3f;
+// The two are unused.
 f32 g_warpUnusedScale0 = 0.3f;
 f32 g_warpUnusedScale1 = 0.6f;
 f32 g_warpRingRadius = 24.0f;       // in screen units
 f32 g_warpInnerRingRadius = g_warpRingRadius * 0.75f;
 s32 g_pendingWarpEntryReversed = 0;
-// Who made the build, and when.
+// Unused. What the word names is not known.
 char g_unusedJojoText[] = "jojo";
 #ifdef VERSION_EU
 #define BUILD_DATE "11/21/02 21:05"
@@ -211,6 +212,7 @@ char g_unusedJojoText[] = "jojo";
 #define BUILD_DATE "08/24/02 22:06"
 #define BUILD_STAMP "0824.2206"
 #endif
+// Unused: a date and a time, probably of the build.
 char g_buildDateText[16] = BUILD_DATE;
 char g_buildStampText[12] = BUILD_STAMP;
 

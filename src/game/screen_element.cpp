@@ -858,8 +858,9 @@ void DrawTimerElement(TimerElement* self)
             textColor.word = color;
             layout.Color(&textColor);
         }
-        layout.SetHorizontalAlign(TEXT_ALIGN_START);
-        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        // No line breaks in PAL, and both alignments at the start
+        layout.SetWordAfterColor(0);
+        layout.SetSecondWordAfterColor(TEXT_ALIGN_START);
 #ifdef VERSION_EU
         SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
@@ -1181,12 +1182,13 @@ void DrawBossGauge(BossGauge* self)
     layout.Pos(self->x + self->barX, self->y + self->barY);
     layout.Size(barWidth, emptyHeight);
     {
-        LayoutColorBuffer buffer;
-        buffer.color.word = gray;
-        layout.Color(&buffer.color);
+        Quad16 buffer;
+        buffer.w[0] = gray;
+        layout.Color((const Rgba*)&buffer);
     }
-    layout.SetHorizontalAlign(TEXT_ALIGN_START);
-    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    // No line breaks in PAL, and both alignments at the start
+    layout.SetWordAfterColor(0);
+    layout.SetSecondWordAfterColor(TEXT_ALIGN_START);
 #ifdef VERSION_EU
     SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
@@ -2214,6 +2216,7 @@ GlyphChar GetSavingIconGlyph(void)
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
     if (priority == STATIC_INIT_DEFAULT_PRIORITY && initialize) {
+        // The three loops do nothing.
         for (s32 i = ARRAY_COUNT(g_leftPortrait.lines) - 1; i != -1; i--) {
         }
         for (s32 i = ARRAY_COUNT(g_rightPortrait.lines) - 1; i != -1; i--) {

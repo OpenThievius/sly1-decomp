@@ -201,7 +201,7 @@ struct GameProgress {
     s32 lastPowerUp;        // the PowerUp selected last
 };
 
-// A count of things under way.
+// A count that things add to and take from (IncrementCounter, DecrementCounter).
 struct Counter {
     u8 reserved[4];         // unused
     s32 count;

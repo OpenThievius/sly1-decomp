@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// CodeChecksum (descriptor g_codeChecksumClass, 0x6E0 bytes), an object that checks the game's own code
+// CodeChecksum (descriptor g_codeChecksumClass), an object that checks the game's own code
 // with a CRC-32, a few words a frame.
 #ifndef CODE_CHECKSUM_H
 #define CODE_CHECKSUM_H

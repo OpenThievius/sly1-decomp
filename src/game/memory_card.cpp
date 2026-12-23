@@ -989,7 +989,7 @@ s32 WriteEmptyMemoryCardSlot(MemoryCard* card, const char* path, GameProgress* p
     return FindMemoryCardFile(card, path, info);
 }
 
-// The job that asks what card is in the slot. A card just swapped in counts as none until the next poll.
+// The job that asks what card is in the slot. A formatted card just swapped in counts as none until the next poll.
 s32 PollMemoryCard(MemoryCard* self)
 {
     s32 result = FinishMemoryCardCall(

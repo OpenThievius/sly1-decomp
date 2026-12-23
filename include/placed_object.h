@@ -26,7 +26,6 @@ struct ObjectEvent;         // object_event.h
 struct OscillatedPart;      // model_part.h
 struct ModelBone;           // placed_model_parts.h
 struct RampProfile;         // ramp_profile.h
-struct FaceTreeNode;        // collider.h
 struct FadedTransform;      // faded_transform.h
 struct Camera;              // camera.h
 
@@ -216,7 +215,7 @@ struct PlacedObject : BaseObject {
                             // activation group runs while the camera is within it
     f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
-    FaceTreeNode* faceTree; // its shape, as IsPointInsideZoneShape tests a point against it
+    u8 reserved1[4];
     s32 savedLinearAnchorMode; // the modes of Collider::linearAnchor and angularAnchor, kept while the
     s32 savedAngularAnchorMode; // collider is frozen or held still (SetColliderFrozen, SetColliderHeldStill)
     Vec4 frozenVelocity;    // velocity and spin, kept while it is frozen
@@ -243,7 +242,7 @@ struct PlacedObject : BaseObject {
     PoseSource* restPoseSource; // gives the pose it was loaded with (EnsureRestPoseSource)
     TargetAimPoseSource* targetAimSource; // turns it toward a target (EnsureTargetAimSource)
     VelocityAimPoseSource* velocityAimSource; // turns it along its velocity (SetVelocityAim)
-    u8 reserved[4];
+    u8 reserved2[4];
     SpringGains* positionSpring; // what pulls it toward a pose source on a spring
     SpringGains* velocitySpring;
     SpringGains* rotationSpring;

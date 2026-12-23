@@ -40,9 +40,6 @@ s32 g_lastFootstepSoundId;
 #define FOOT_PROBE_NO_HIT F32_MAX
 // How far below the hip a foot probe starts.
 #define FOOT_PROBE_HIP_GAP 15.0f
-// A contact that keeps a character out of a surface it does not stand on: the surface's normal
-// flattened to horizontal (CollectCharacterContacts).
-#define CONTACT_KIND_CHARACTER_SIDE 10
 #define CHARACTER_MIN_GRAVITY_SCALE 0.1f
 #define FOOTSTEP_SOUND_COUNT (SOUND_EFFECT_FOOTSTEP_LAST - SOUND_EFFECT_FOOTSTEP_FIRST + 1)
 
@@ -275,7 +272,7 @@ void TrackTargetShapeVertexVelocities(Character* self)
 
 // Makes the mesh of other the shape the character takes (none for null). Vertices of the new shape that
 // lie inside the present one are taken over at once, or every vertex if all is set; the others are moved
-// there over the next frames, so that the character does not grow into a wall.
+// there over the next frames. The two meshes are taken to have as many faces.
 void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
 {
     if (other == self->targetShape) {
@@ -346,11 +343,11 @@ void SetCharacterRotation(Character* self, const Mat3* rot)
 
 // Copies the meshes, then finds the mesh's lowest vertex and makes its last vertex, a spare, the probe:
 // probeDepth below the lowest, it feels for the ground ahead of the body.
-void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 mode)
+void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 extraVerts)
 {
     Mat4A world;
     s32 lowest = -1;
-    CopyColliderMeshesInFrame(self, other, mode);
+    CopyColliderMeshesInFrame(self, other, extraVerts);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &world);
     f32 lowZ = F32_MAX;
     for (s32 i = 0; i < self->mesh.vertCount; i++) {
@@ -412,7 +409,7 @@ s32 IsCharacterGroundContact(Character* self, BodyContact* contact, s32 side)
         return side == 0 && contact->featureEnd0.vertex == self->probeVertex;
     case CONTACT_KIND_SPHERE_VERTEX:
         return side == 1 && contact->featureEnd1.vertex == self->probeVertex;
-    case CONTACT_KIND_CHARACTER_SIDE:
+    case CONTACT_KIND_ONE_SIDED:
         return side == 0 && contact->featureEnd0.vertex == self->probeVertex;
     }
     return 0;
@@ -578,7 +575,7 @@ void CollectCharacterContacts(Character* self)
             } else {
                 if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->probeVertex)
                     || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->probeVertex)
-                    || (kind == CONTACT_KIND_CHARACTER_SIDE && contact->featureEnd0.vertex == self->probeVertex)) {
+                    || (kind == CONTACT_KIND_ONE_SIDED && contact->featureEnd0.vertex == self->probeVertex)) {
                     if (contact != best) {
                         goto drop;
                     }
@@ -602,7 +599,7 @@ void CollectCharacterContacts(Character* self)
                         Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(sideNormal),
                                                  Vu0::Vec::Scalar(depth));
                         CreatePooledContact(self, contact->end[1 - side].part, &sidePoint, &sideNormal, depth,
-                                            CONTACT_KIND_CHARACTER_SIDE, NULL, NULL, &contact->next);
+                                            CONTACT_KIND_ONE_SIDED, NULL, NULL, &contact->next);
                     }
                 }
             }

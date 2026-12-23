@@ -71,7 +71,7 @@ enum VifCode {
     VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length (bits 8-15), cycle length (bits 0-7)
     VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
     VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
-    VIF_CODE_ITOP = 0x04000000,      // the value the microprogram reads with XTOP
+    VIF_CODE_ITOP = 0x04000000,      // the value the microprogram reads with XITOP
     VIF_CODE_STMOD = 0x05000000,     // the unpacks' addition mode (0: none)
     VIF_CODE_MSKPATH3 = 0x06000000,  // masks PATH3 (bit 15 set) or unmasks it
     VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
@@ -160,7 +160,7 @@ enum DmaChannelNumber {
 #define DMA_TAG_REFE 0x00000000      // the data is at the tag's address, and the chain ends after it
 #define DMA_TAG_CNT 0x10000000       // the data follows the tag
 #define DMA_TAG_REF 0x30000000       // the data is at the tag's address
-#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (stalls on the VIF)
+#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (sent with stall control)
 #define DMA_TAG_CALL 0x50000000      // the tag's address holds a chain ending in a RET tag
 #define DMA_TAG_RET 0x60000000       // back after the CALL tag
 #define DMA_TAG_END 0x70000000       // the chain ends after this tag's data

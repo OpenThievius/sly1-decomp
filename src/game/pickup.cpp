@@ -907,8 +907,8 @@ void InitTreasureKey(TreasureKey* self)
 }
 
 // The treasure key's setState method: a collected key counts for the level and the episode, has the
-// player celebrate, eases the assist level back and saves the game. US counts nothing once the
-// running code has failed its checksum.
+// player celebrate, sets the assist level back to 0 and saves the game. In US the key does not count for
+// the episode once the running code has failed its checksum.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) {
@@ -919,7 +919,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
             g_currentLevel->flags |= LEVEL_FLAG_KEY;
             g_currentEpisode->keysFound++;
 #ifndef VERSION_EU
-            // The key is taken back when the game's code was tampered with.
+            // The key does not count once the code has failed its checksum.
             if (g_memoryChecksumFailed != 0) {
                 g_currentEpisode->keysFound--;
             }

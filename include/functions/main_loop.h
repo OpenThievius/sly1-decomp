@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void RunMainLoop(s32 argumentCount, s32* arguments);
+void RunMainLoop(s32 argumentCount, char** arguments);
 #ifdef __cplusplus
 }
 
@@ -19,7 +19,7 @@ void LoadVu1Microprograms();
 void RunStartupInitializers(void);
 extern const char* g_iopModuleNames[];
 extern s32 g_mainArgumentCount;
-extern s32* g_mainArguments;
+extern char** g_mainArguments;
 #endif
 
 #endif

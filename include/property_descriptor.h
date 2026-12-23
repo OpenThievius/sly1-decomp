@@ -58,9 +58,9 @@ enum PropertyFlag {
     PROP_SET_FIELD = 0x10,      // putter is the field's offset
     PROP_SET_FUNCTION = 0x20,   // putter is a function
     PROP_SET_METHOD = 0x40,     // putter is a method slot's offset
-    PROP_LOAD_FIELD = 0x80,     // offset is the field's
-    PROP_LOAD_FUNCTION = 0x100, // offset is a function
-    PROP_LOAD_CALL = 0x400,     // the record holds argCount values, given to setter as script values
+    PROP_LOAD_FIELD = 0x80,     // loader is the field's offset
+    PROP_LOAD_FUNCTION = 0x100, // loader is a function
+    PROP_LOAD_CALL = 0x400,     // the record holds argCount values, given to loadCall as script values
     PROP_CLASS_DEFAULT = 0x800, // a new object starts with value (ApplyObjectClassDefaults)
     PROP_IN_TARGET = 0x1000     // the field is in the object that target returns
 };
@@ -74,15 +74,15 @@ struct PropertyDescriptor {
         f32 floatValue;
     };
     union {
-        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args);
+        ScriptValue (*loadCall)(void* obj, s32 n, ScriptValue* args);
         sptr getter;
     };
     sptr method;
     union {
-        s32 argCount;           // the arguments of method or setter
+        s32 argCount;           // the arguments of method or loadCall
         sptr putter;
     };
-    sptr offset;
+    sptr loader;
     PropertyTargetFn target;
 };
 

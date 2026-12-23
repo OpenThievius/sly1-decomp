@@ -31,7 +31,7 @@ class Descriptor:
     offsetof), a number as an int. Fields the function leaves alone are None (zero in retail)."""
 
     __slots__ = ("index", "type", "flags", "type_text", "flags_text", "value",
-                 "getter", "method", "putter", "offset", "target")
+                 "getter", "method", "putter", "loader", "target")
 
     def __init__(self, index):
         self.index = index
@@ -40,10 +40,10 @@ class Descriptor:
         self.type_text = "0"
         self.flags_text = "0"
         self.value = b"\0\0\0\0"    # the four bytes at +8 (intValue / floatValue)
-        self.getter = None          # +0x0C: also the setter a PROP_LOAD_CALL entry calls
+        self.getter = None          # +0x0C: also loadCall, which a PROP_LOAD_CALL entry calls
         self.method = None
         self.putter = None          # +0x14: also argCount
-        self.offset = None
+        self.loader = None
         self.target = None
 
     @property
@@ -185,7 +185,7 @@ def enums():
     return _ENUMS
 
 
-_FIELDS = ("type", "flags", "getter", "method", "putter", "offset", "target", "intValue", "floatValue")
+_FIELDS = ("type", "flags", "getter", "method", "putter", "loader", "target", "intValue", "floatValue")
 # The other names of a union's word.
 _UNION_NAMES = {"argCount": "putter"}
 _ASSIGN = re.compile(r"^((?:p->\w+\s*=\s*)+)(.+)$", re.S)

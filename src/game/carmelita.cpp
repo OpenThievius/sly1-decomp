@@ -446,7 +446,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     case CARMELITA_MODE_FIRE: {
         Vec4 targetPos;
         Vec4 toTarget;
-        GetActiveControllable();
+        GetActiveControllable();    // the result is not used
         CarmelitaAttackPattern* pattern = self->perchZone->attackPattern;
         if (self->shotsBeforePlayer <= 0) {
             self->shotTarget = self->playerSpot;

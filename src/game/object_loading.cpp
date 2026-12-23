@@ -125,13 +125,13 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
         }
-        desc->setter(obj, argCount, args);
+        desc->loadCall(obj, argCount, args);
     } else if (flags & PROP_LOAD_FIELD) {
         u8* field;
         if (flags & PROP_IN_TARGET) {
-            field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->offset;
+            field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->loader;
         } else {
-            field = (u8*)obj + desc->offset;
+            field = (u8*)obj + desc->loader;
         }
         switch (desc->type) {
         case ARG_BOOL:
@@ -187,14 +187,14 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         void* target;
         PropertySetterFn setter;
         if (flags & PROP_LOAD_FUNCTION) {
-            setter = (PropertySetterFn)desc->offset;
+            setter = (PropertySetterFn)desc->loader;
             if (flags & PROP_IN_TARGET) {
                 target = desc->target(obj, PROPERTY_TARGET_WRITE);
             } else {
                 target = obj;
             }
         } else {
-            setter = *(PropertySetterFn*)((u8*)((BaseObject*)obj)->desc + desc->offset);
+            setter = *(PropertySetterFn*)((u8*)((BaseObject*)obj)->desc + desc->loader);
             target = obj;
         }
         switch (desc->type) {

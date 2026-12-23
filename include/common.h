@@ -18,7 +18,7 @@ typedef float f32;
 typedef s32 sptr;
 typedef u32 uptr;
 
-// The compiler comes with no <stddef.h>.
+// A member's offset in bytes, as in <stddef.h>.
 #ifndef offsetof
 #define offsetof(type, member) ((uptr)&((type*)0)->member)
 #endif

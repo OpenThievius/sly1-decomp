@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C library functions the game calls by their standard names, which the old compiler treats as
-// its builtins: strcpy of a constant string is copied in place, abs is computed in place.
+// The C library functions the game calls by their standard names.
 #ifndef LIBC_H
 #define LIBC_H
 

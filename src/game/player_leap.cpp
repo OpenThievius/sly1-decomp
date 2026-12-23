@@ -160,8 +160,8 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_TOSSED_TO_SAFETY);
 }
 
-// Chooses the duration of the leap to a target that passes through the least geometry, and of the leaps that
-// pass through none the gentlest.
+// Chooses the duration of the leap to a target: the one for which the length of the leap inside geometry, plus 1,
+// times the speed he leaves with is least.
 void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** list, f32* out)
 {
     Vec4 start = self->worldPos;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Crab (descriptor g_crabClass, 0x5C0 bytes), one of Raleigh's crabs of Treasure in the Depths: it
+// Crab (descriptor g_crabClass), one of Raleigh's crabs of Treasure in the Depths: it
 // leaves a tube, chases and grabs a treasure chest and carries it back to a tube (CrabState,
 // chest_hunt.cpp).
 #ifndef CRAB_H

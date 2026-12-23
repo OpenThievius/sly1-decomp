@@ -114,7 +114,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     upper = MulRotation(swing, rot[2]);
     upperBone->rot = ComputeRotationInFrame(rot[3], upper);
     RecomputeObjectFrame(upperBone);
-    // The spins that follow the target's motion: the elbow's from the speed the target comes closer at, the
+    // The spins that follow the target's motion: the elbow's from the speed the target moves away at, the
     // shoulder's from the rest of its motion and the twist. The elbow's angle t has
     // cos(t) = (L^2 - a^2 - b^2) / (2ab), so dt = -L dL / (ab sin t)
     if (flags & LINK_CHAIN_FOLLOW_VELOCITY) {
@@ -125,8 +125,8 @@ void SolveTwoBoneChain(PlacedObject* self)
             rate = 0.0f;
         } else {
             f32 scale = targetLen / (lowerLen * upperLen);
-            f32 closingSpeed = Vu0::ToFloat(Vu0::Dot(Vec::Of(relVel), Vec::Of(dir)));
-            rate = -1.0f / Fpu::Sqrt(1.0f - cosine * cosine) * scale * closingSpeed;
+            f32 extensionSpeed = Vu0::ToFloat(Vu0::Dot(Vec::Of(relVel), Vec::Of(dir)));
+            rate = -1.0f / Fpu::Sqrt(1.0f - cosine * cosine) * scale * extensionSpeed;
         }
         Vec4 spin;
         Vu0::V(spin) = Vu0::MulX(Vec::Of(axis), Vec::Scalar(rate));
