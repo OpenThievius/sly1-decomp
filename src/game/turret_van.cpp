@@ -66,16 +66,17 @@ enum TurretVanMode {
 #define TURRET_VAN_TINT_COLOR 0x800000A0 // red, as an Rgba word
 
 ObjectLink g_turretVanLinks[] = {
-    { 0, 0x35D, offsetof(TurretVan, stateGraph) },
-    { OBJECT_LINK_NO_START, 0x363, offsetof(TurretVan, gun) },
-    { OBJECT_LINK_NO_START, 0x364, offsetof(TurretVan, turretMount) },
-    { OBJECT_LINK_NO_START, 0x60, offsetof(TurretVan, riderBody) },
-    { OBJECT_LINK_NO_START, 0x365, offsetof(TurretVan, playerFrameObject) },
-    { OBJECT_LINK_OPTIONAL, 0x161, offsetof(TurretVan, collector.charmDisplays[0]) },
-    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(TurretVan, collector.charmDisplays[1]) },
-    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(TurretVan, collector.charmDisplays[2]) },
-    { OBJECT_LINK_NO_START, 0x160, offsetof(TurretVan, collector.charmAnchor) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
+    { 0, TURRET_VAN_GRAPH_ID, offsetof(TurretVan, stateGraph) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_GUN_ID, offsetof(TurretVan, gun) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_MOUNT_ID, offsetof(TurretVan, turretMount) },
+    { OBJECT_LINK_NO_START, BODY_ID, offsetof(TurretVan, riderBody) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_RIDER_ID, offsetof(TurretVan, playerFrameObject) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY0_ID, offsetof(TurretVan, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY1_ID, offsetof(TurretVan, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY2_ID, offsetof(TurretVan, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, CHARM_ANCHOR_ID, offsetof(TurretVan, collector.charmAnchor) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, TURRET_VAN_PATH_FRAME_ID,
+      offsetof(TurretVan, pathFrameObject) }
 };
 f32 g_turretVanRecoverPressWindow = 0.15f;
 RampProfileHead g_turretVanRotationRamp = { 30.0f, 0.0f, 0.5f };

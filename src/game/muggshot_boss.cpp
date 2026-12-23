@@ -58,23 +58,23 @@
 #define MUGGSHOT_STEP_SOUND 0x1CC               // his heavy footfall
 
 ObjectLink g_muggshotBossLoadLinks[] = {
-    { 0, 0x82, offsetof(MuggshotBoss, gaitClips[0].anim) },
-    { 0, 0x83, offsetof(MuggshotBoss, gaitClips[1].anim) },
+    { 0, RUN_LEVEL_SLOW_CLIP, offsetof(MuggshotBoss, gaitClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].anim) },
+    { 0, RUN_LEVEL_FAST_CLIP, offsetof(MuggshotBoss, gaitClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].anim) },
 };
 ObjectLink g_muggshotBossStartLinks[] = {
-    { OBJECT_LINK_SEARCH_WORLD, 0x437, offsetof(MuggshotBoss, walkerGraph) },
-    { 0, 0x440, offsetof(MuggshotBoss, leftGunPool) },
-    { 0, 0x441, offsetof(MuggshotBoss, rightGunPool) },
+    { OBJECT_LINK_SEARCH_WORLD, MUGGSHOT_STAGE_GRAPH_ID, offsetof(MuggshotBoss, walkerGraph) },
+    { 0, MUGGSHOT_LEFT_GUN_POOL_ID, offsetof(MuggshotBoss, leftGunPool) },
+    { 0, MUGGSHOT_RIGHT_GUN_POOL_ID, offsetof(MuggshotBoss, rightGunPool) },
 };
-s32 g_muggshotBossPhaseEndClipIds[] = { 0x446, 0x447, 0x448 };
+s32 g_muggshotBossPhaseEndClipIds[] = { MUGGSHOT_FIGHT_1_END_CLIP, MUGGSHOT_FIGHT_2_END_CLIP, MUGGSHOT_FIGHT_3_END_CLIP };
 // The parts of him the burn ring goes around, each with its reach.
 RingAnchor g_muggshotBossRingAnchors[] = {
-    { 0x35, 50.0f, NULL },      // hands
-    { 0x36, 50.0f, NULL },
-    { 0x38, 80.0f, NULL },      // feet
-    { 0x3B, 80.0f, NULL },
-    { 0x60, 70.0f, NULL },      // body
-    { 0x50, 220.0f, NULL },     // head
+    { LEFT_HAND_ID, 50.0f, NULL },
+    { RIGHT_HAND_ID, 50.0f, NULL },
+    { LEFT_ANKLE_ID, 80.0f, NULL },
+    { RIGHT_ANKLE_ID, 80.0f, NULL },
+    { BODY_ID, 70.0f, NULL },
+    { HEAD_ID, 220.0f, NULL },
 };
 
 void InitMuggshotBoss(MuggshotBoss* self)

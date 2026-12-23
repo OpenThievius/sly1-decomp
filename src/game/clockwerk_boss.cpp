@@ -65,32 +65,32 @@
 f32 g_clockwerkRestBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[] = {
-    { 0, 0x453, offsetof(Jetpack, leanItems[JETPACK_LEAN_REST].clip) },
-    { 0, 0x454, offsetof(Jetpack, leanItems[JETPACK_LEAN_LEFT].clip) },
-    { 0, 0x455, offsetof(Jetpack, leanItems[JETPACK_LEAN_RIGHT].clip) },
-    { 0, 0x456, offsetof(Jetpack, leanItems[JETPACK_LEAN_UP].clip) },
-    { 0, 0x457, offsetof(Jetpack, leanItems[JETPACK_LEAN_DOWN].clip) },
-    { 0, 0x458, offsetof(Jetpack, unusedModeAnim) },
-    { 0, 0x459, offsetof(Jetpack, charmHitAnim) },
-    { 0, 0x45A, offsetof(Jetpack, fallAnim) },
-    { 0, 0x44E, offsetof(Jetpack, stateGraph) },
-    { OBJECT_LINK_NO_START, 0x50, offsetof(Jetpack, slyHead) },
-    { OBJECT_LINK_NO_START, 0x45, offsetof(Jetpack, packMount) },
-    { OBJECT_LINK_NO_START, 0x44C, offsetof(Jetpack, playerFrameObject) },
-    { OBJECT_LINK_NO_START, 0x44D, offsetof(Jetpack, pack) },
-    { 0, 0x162, offsetof(Jetpack, collector.charmDisplays[1]) },
-    { 0, 0x163, offsetof(Jetpack, collector.charmDisplays[2]) },
-    { OBJECT_LINK_NO_START, 0x160, offsetof(Jetpack, collector.charmAnchor) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Jetpack, charmLossObject) },
-    { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, rocketLaunchers[0]) },
-    { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, rocketLaunchers[1]) },
-    { OBJECT_LINK_NO_START, 0x465, offsetof(Jetpack, flameSpawners[0]) },
-    { OBJECT_LINK_NO_START, 0x466, offsetof(Jetpack, flameSpawners[1]) },
-    { OBJECT_LINK_NO_START, 0x45D, offsetof(Jetpack, rocketPool) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, offsetof(Jetpack, flightPathObject) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45F, offsetof(Jetpack, aimFrame) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, reticleCenterObject) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) },
+    { 0, JETPACK_LEAN_REST_CLIP, offsetof(Jetpack, leanItems[JETPACK_LEAN_REST].clip) },
+    { 0, JETPACK_LEAN_LEFT_CLIP, offsetof(Jetpack, leanItems[JETPACK_LEAN_LEFT].clip) },
+    { 0, JETPACK_LEAN_RIGHT_CLIP, offsetof(Jetpack, leanItems[JETPACK_LEAN_RIGHT].clip) },
+    { 0, JETPACK_LEAN_UP_CLIP, offsetof(Jetpack, leanItems[JETPACK_LEAN_UP].clip) },
+    { 0, JETPACK_LEAN_DOWN_CLIP, offsetof(Jetpack, leanItems[JETPACK_LEAN_DOWN].clip) },
+    { 0, JETPACK_UNUSED_MODE_CLIP, offsetof(Jetpack, unusedModeAnim) },
+    { 0, JETPACK_CHARM_HIT_CLIP, offsetof(Jetpack, charmHitAnim) },
+    { 0, JETPACK_FALL_CLIP, offsetof(Jetpack, fallAnim) },
+    { 0, JETPACK_GRAPH_ID, offsetof(Jetpack, stateGraph) },
+    { OBJECT_LINK_NO_START, HEAD_ID, offsetof(Jetpack, slyHead) },
+    { OBJECT_LINK_NO_START, JETPACK_MOUNT_ID, offsetof(Jetpack, packMount) },
+    { OBJECT_LINK_NO_START, JETPACK_RIDER_ID, offsetof(Jetpack, playerFrameObject) },
+    { OBJECT_LINK_NO_START, JETPACK_PACK_ID, offsetof(Jetpack, pack) },
+    { 0, CHARM_DISPLAY1_ID, offsetof(Jetpack, collector.charmDisplays[1]) },
+    { 0, CHARM_DISPLAY2_ID, offsetof(Jetpack, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, CHARM_ANCHOR_ID, offsetof(Jetpack, collector.charmAnchor) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, LOST_CHARM_ID, offsetof(Jetpack, charmLossObject) },
+    { OBJECT_LINK_NO_START, JETPACK_LEFT_LAUNCHER_ID, offsetof(Jetpack, rocketLaunchers[0]) },
+    { OBJECT_LINK_NO_START, JETPACK_RIGHT_LAUNCHER_ID, offsetof(Jetpack, rocketLaunchers[1]) },
+    { OBJECT_LINK_NO_START, JETPACK_FLAME_SPAWNER0_ID, offsetof(Jetpack, flameSpawners[0]) },
+    { OBJECT_LINK_NO_START, JETPACK_FLAME_SPAWNER1_ID, offsetof(Jetpack, flameSpawners[1]) },
+    { OBJECT_LINK_NO_START, JETPACK_ROCKET_POOL_ID, offsetof(Jetpack, rocketPool) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, JETPACK_FLIGHT_PATH_ID, offsetof(Jetpack, flightPathObject) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, JETPACK_AIM_FRAME_ID, offsetof(Jetpack, aimFrame) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, JETPACK_RETICLE_CENTER_ID, offsetof(Jetpack, reticleCenterObject) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, JETPACK_ANCHOR_FRAME_ID, offsetof(Jetpack, anchorFrame) },
 };
 // Where the jetpack hangs in its anchor's frame by its steer values: to the right and down.
 PaddedQuadratic g_jetpackAnchorSideCurve = { { 0.0f, -600.0f, 0.0f } };
@@ -124,19 +124,19 @@ f32 g_jetpackKnockbackSpeed = 700.0f;   // unused
 f32 g_jetpackKnockbackLift = 650.0f;    // unused
 
 ObjectLink g_clockwerkBossLinks[] = {
-    { 0, 0x468, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_REST].clip) },
-    { 0, 0x469, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_LEVEL].clip) },
-    { 0, 0x46A, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_FORWARD].clip) },
-    { 0, 0x46B, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_BACKWARD].clip) },
-    { 0, 0x46C, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_REST].clip) },
-    { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_FORWARD].clip) },
-    { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_LEFT].clip) },
-    { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_RIGHT].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x470, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_AHEAD].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x471, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_UP].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x472, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_DOWN].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x473, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_LEFT].clip) },
-    { OBJECT_LINK_OPTIONAL, 0x474, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_RIGHT].clip) },
+    { 0, CLOCKWERK_FLIGHT_REST_CLIP, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_REST].clip) },
+    { 0, CLOCKWERK_FLIGHT_LEVEL_CLIP, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_LEVEL].clip) },
+    { 0, CLOCKWERK_FLIGHT_FORWARD_CLIP, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_FORWARD].clip) },
+    { 0, CLOCKWERK_FLIGHT_BACKWARD_CLIP, offsetof(ClockwerkBoss, flightItems[CLOCKWERK_FLIGHT_BACKWARD].clip) },
+    { 0, CLOCKWERK_HOVER_REST_CLIP, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_REST].clip) },
+    { 0, CLOCKWERK_HOVER_FORWARD_CLIP, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_FORWARD].clip) },
+    { 0, CLOCKWERK_HOVER_LEFT_CLIP, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_LEFT].clip) },
+    { 0, CLOCKWERK_HOVER_RIGHT_CLIP, offsetof(ClockwerkBoss, hoverItems[CLOCKWERK_HOVER_RIGHT].clip) },
+    { OBJECT_LINK_OPTIONAL, CLOCKWERK_LOOK_AHEAD_CLIP, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_AHEAD].clip) },
+    { OBJECT_LINK_OPTIONAL, CLOCKWERK_LOOK_UP_CLIP, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_UP].clip) },
+    { OBJECT_LINK_OPTIONAL, CLOCKWERK_LOOK_DOWN_CLIP, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_DOWN].clip) },
+    { OBJECT_LINK_OPTIONAL, CLOCKWERK_LOOK_LEFT_CLIP, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_LEFT].clip) },
+    { OBJECT_LINK_OPTIONAL, CLOCKWERK_LOOK_RIGHT_CLIP, offsetof(ClockwerkBoss, lookItems[CLOCKWERK_LOOK_RIGHT].clip) },
 };
 f32 g_clockwerkBlendLookaheadTime = 0.5f;
 // The speeds that bring his flight and hover clips in fully.
@@ -147,9 +147,9 @@ f32 g_clockwerkHoverBlendSpeedY = 750.0f;
 f32 g_clockwerkHeadEndingDelay = 3.0f;
 
 ObjectLink g_clockwerkHeadLinks[] = {
-    { 0, 0x478, offsetof(ClockwerkHead, hitAnimation) },
-    { 0, 0x479, offsetof(ClockwerkHead, backhandHitAnimation) },
-    { 0, 0x47A, offsetof(ClockwerkHead, jumpAttackHitAnimation) },
+    { 0, CLOCKWERK_HEAD_HIT_CLIP, offsetof(ClockwerkHead, hitAnimation) },
+    { 0, CLOCKWERK_HEAD_BACKHAND_HIT_CLIP, offsetof(ClockwerkHead, backhandHitAnimation) },
+    { 0, CLOCKWERK_HEAD_JUMP_ATTACK_HIT_CLIP, offsetof(ClockwerkHead, jumpAttackHitAnimation) },
 };
 // The state the head takes on its next update.
 s32 g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_IDLE;

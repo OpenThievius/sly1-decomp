@@ -74,11 +74,11 @@
 #define PICKUP_COINS_PER_REWARD 100         // the coins that buy a lucky charm or a life
 
 ObjectLink g_pickupLinks[] = {
-    { 0, 0x25F, offsetof(Pickup, stateGraph) },
-    { OBJECT_LINK_OPTIONAL, 0x25B, offsetof(Pickup, glintAnchorAway) },
-    { OBJECT_LINK_OPTIONAL, 0x25C, offsetof(Pickup, glintAnchorToward) },
-    { OBJECT_LINK_OPTIONAL, 0x25E, offsetof(Pickup, collectedEffect) },
-    { OBJECT_LINK_OPTIONAL, 0x25D, offsetof(Pickup, countEffect) },
+    { 0, PICKUP_GRAPH_ID, offsetof(Pickup, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_AWAY_ID, offsetof(Pickup, glintAnchorAway) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_TOWARD_ID, offsetof(Pickup, glintAnchorToward) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_COLLECTED_EFFECT_ID, offsetof(Pickup, collectedEffect) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_COUNT_EFFECT_ID, offsetof(Pickup, countEffect) },
 };
 f32 g_pickupDragRate = -5.0f;
 f32 g_pickupAimZScale = 0.25f;

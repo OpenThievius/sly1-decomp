@@ -66,10 +66,10 @@
 
 f32 g_collectiblePushSpeed = 100.0f;
 f32 g_collectibleLiftSpeed = 0.0f;
-ObjectLink g_padlockLoadLinks[] = { { 0, 0x22B, offsetof(Padlock, stateGraph) } };
-ObjectLink g_padlockStartLinks[] = { { 0, 0x22D, offsetof(Padlock, keyTarget) } };
-ObjectLink g_keyLockLoadLinks[] = { { 0, 0x22C, offsetof(KeyLock, stateGraph) } };
-ObjectLink g_clueBottleLinks[] = { { 0, 0x339, offsetof(ClueBottle, flyingModel) } };
+ObjectLink g_padlockLoadLinks[] = { { 0, PADLOCK_GRAPH_ID, offsetof(Padlock, stateGraph) } };
+ObjectLink g_padlockStartLinks[] = { { 0, PADLOCK_KEY_TARGET_ID, offsetof(Padlock, keyTarget) } };
+ObjectLink g_keyLockLoadLinks[] = { { 0, KEY_LOCK_GRAPH_ID, offsetof(KeyLock, stateGraph) } };
+ObjectLink g_clueBottleLinks[] = { { 0, CLUE_BOTTLE_FLYING_MODEL_ID, offsetof(ClueBottle, flyingModel) } };
 ValueRange g_clueBottleSpinRange = { 0.8f, 1.2f };
 ValueRange g_clueBottleBobJitterRange = { 0.9f, 1.1f };
 f32 g_clueBottleMagnetRadius = 300.0f;

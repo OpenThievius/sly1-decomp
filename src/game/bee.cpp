@@ -587,12 +587,12 @@ ValueRange g_beePerchFrameDelayRange = { 0.05f, 0.2f };
 ValueRange g_beePerchRestDelayRange = { 0.1f, 0.8f };
 ValueRange g_beeSpawnIntervalRange = { 5.0f, 15.0f };
 ObjectLink g_beeLoadLinks[2] = {
-    { 0, 0x256, offsetof(Bee, struckObject) },
-    { OBJECT_LINK_OPTIONAL, 0x259, offsetof(Bee, spawner) }
+    { 0, BEE_STRUCK_MODEL_ID, offsetof(Bee, struckObject) },
+    { OBJECT_LINK_OPTIONAL, BEE_TRAIL_SPAWNER_ID, offsetof(Bee, spawner) }
 };
 ObjectLink g_beeStartLinks[2] = {
-    { OBJECT_LINK_NO_START, 0x258, offsetof(Bee, aimSpot) },
-    { OBJECT_LINK_OPTIONAL, 0x25A, offsetof(Bee, spawnPoint) }
+    { OBJECT_LINK_NO_START, BEE_AIM_SPOT_ID, offsetof(Bee, aimSpot) },
+    { OBJECT_LINK_OPTIONAL, BEE_TRAIL_POINT_ID, offsetof(Bee, spawnPoint) }
 };
 RampProfile g_beeTurnRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
 SpringGains g_beeFallVelocityGains = { { 0.0f, 0.25f, 0.00025f, 0.0f } };

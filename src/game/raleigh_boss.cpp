@@ -25,16 +25,23 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "object_finder.h"
+#include "level_data_ids.h"
 
 ObjectLink g_raleighBossLinks[] = {
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, 0x2D5, offsetof(RaleighBoss, stateGraph) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, 0x2E7, offsetof(RaleighBoss, returnObject) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E1, offsetof(RaleighBoss, platforms[0]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E2, offsetof(RaleighBoss, platforms[1]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E3, offsetof(RaleighBoss, platforms[2]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E4, offsetof(RaleighBoss, platforms[3]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E5, offsetof(RaleighBoss, platforms[4]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, RALEIGH_GRAPH_ID, offsetof(RaleighBoss, stateGraph) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, RALEIGH_DAIS_ID, offsetof(RaleighBoss, returnObject) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM0_ID,
+      offsetof(RaleighBoss, platforms[0]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM1_ID,
+      offsetof(RaleighBoss, platforms[1]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM2_ID,
+      offsetof(RaleighBoss, platforms[2]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM3_ID,
+      offsetof(RaleighBoss, platforms[3]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM4_ID,
+      offsetof(RaleighBoss, platforms[4]) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM5_ID,
+      offsetof(RaleighBoss, platforms[5]) },
 };
 
 // His bounces of a chase: more when it starts near where the level placed him.

@@ -10,6 +10,7 @@
 #include "pose_source.h"
 #include "object_message.h"
 #include "object_link.h"
+#include "level_data_ids.h"
 #include "object_finder.h"
 #include "functions/heap.h"
 #include "functions/switch.h"
@@ -21,7 +22,7 @@
 #include "functions/memory_move.h"
 
 PatrolStopLinks g_patrolStopLinks = {
-    { { OBJECT_LINK_OPTIONAL, 0x2EB, offsetof(PatrolStop, animation) } }
+    { { OBJECT_LINK_OPTIONAL, PATROL_STOP_CLIP, offsetof(PatrolStop, animation) } }
 };
 
 void InitPatrolStop(PatrolStop* self)

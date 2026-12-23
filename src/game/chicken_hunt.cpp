@@ -65,9 +65,9 @@ s32 g_chickenGoalPeriod = 4;        // the frames between two choices of a fleei
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[] = {
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F9, offsetof(ChickenHuntManager, chickenPool) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x3FA, offsetof(ChickenHuntManager, stageGraph) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, BOMB_ROOSTER_POOL_ID, offsetof(ChickenHuntManager, bombRoosterPool) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, CHICKEN_POOL_ID, offsetof(ChickenHuntManager, chickenPool) },
+    { OBJECT_LINK_SEARCH_WORLD, CHICKEN_HUNT_STAGE_GRAPH_ID, offsetof(ChickenHuntManager, stageGraph) },
 };
 
 // Returns how near a chicken that runs to probe comes to the path of another over the next seconds.

@@ -66,16 +66,16 @@
 #define SEARCHLIGHT_ZAP_AIM_KEY 4
 
 ObjectLink g_laserLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x28A, offsetof(Laser, idleBeamObject) },
-    { OBJECT_LINK_OPTIONAL, 0x28B, offsetof(Laser, alarmBeamObject) },
+    { OBJECT_LINK_OPTIONAL, LASER_IDLE_BEAM_ID, offsetof(Laser, idleBeamObject) },
+    { OBJECT_LINK_OPTIONAL, LASER_ALARM_BEAM_ID, offsetof(Laser, alarmBeamObject) },
 };
 
 // Set when a laser has come or gone, so that the traces of the others are spread again (StaggerLaserTraces).
 s32 g_laserStaggerDirty = 0;
 
 ObjectLink g_searchlightLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x28C, offsetof(Searchlight, alarmModel) },
-    { OBJECT_LINK_OPTIONAL, 0x28D, offsetof(Searchlight, zapBeamObject) },
+    { OBJECT_LINK_OPTIONAL, SEARCHLIGHT_ALARM_MODEL_ID, offsetof(Searchlight, alarmModel) },
+    { OBJECT_LINK_OPTIONAL, SEARCHLIGHT_ZAP_BEAM_ID, offsetof(Searchlight, zapBeamObject) },
 };
 
 void InitSecurityDevice(SecurityDevice* self)

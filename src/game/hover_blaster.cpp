@@ -62,15 +62,15 @@
 Vec4 g_chainLinkDefaultTipOffset = { 100.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 ObjectLink g_hoverBlasterLinks[] = {
-    { 0, 0x34D, offsetof(HoverBlaster, targetShape) },
-    { 0, 0x350, offsetof(HoverBlaster, walkerGraph) },
-    { OBJECT_LINK_NO_START, 0x60, offsetof(HoverBlaster, riderTorso) },
-    { OBJECT_LINK_NO_START, 0x50, offsetof(HoverBlaster, riderHead) },
-    { OBJECT_LINK_NO_START, 0x34E, offsetof(HoverBlaster, riderModel) },
-    { OBJECT_LINK_OPTIONAL, 0x161, offsetof(HoverBlaster, collector.charmDisplays[0]) },
-    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(HoverBlaster, collector.charmDisplays[1]) },
-    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HoverBlaster, collector.charmDisplays[2]) },
-    { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, collector.charmAnchor) },
+    { 0, HOVER_BLASTER_SHAPE_ID, offsetof(HoverBlaster, targetShape) },
+    { 0, HOVER_BLASTER_GRAPH_ID, offsetof(HoverBlaster, walkerGraph) },
+    { OBJECT_LINK_NO_START, BODY_ID, offsetof(HoverBlaster, riderTorso) },
+    { OBJECT_LINK_NO_START, HEAD_ID, offsetof(HoverBlaster, riderHead) },
+    { OBJECT_LINK_NO_START, HOVER_BLASTER_RIDER_ID, offsetof(HoverBlaster, riderModel) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY0_ID, offsetof(HoverBlaster, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY1_ID, offsetof(HoverBlaster, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY2_ID, offsetof(HoverBlaster, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, CHARM_ANCHOR_ID, offsetof(HoverBlaster, collector.charmAnchor) },
 };
 // The share of their strength the rider's springs have, by the time since a hit.
 PaddedQuadratic g_hoverBlasterHitRecoveryCurve = { { 0.0f, 2.0f, 0.0f } };

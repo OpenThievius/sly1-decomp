@@ -8,6 +8,7 @@
 #include "vu0.h"
 #include "camera.h"
 #include "object_link.h"
+#include "level_data_ids.h"
 #include "pose_source.h"
 #include "pad_record.h"
 #include "game_clock.h"
@@ -50,12 +51,12 @@ s32 g_lastFootstepSoundId;
 // The sign that turns a contact's normal away from each of its two ends.
 f32 g_contactSideSigns[] = { 1.0f, -1.0f };
 ObjectLink g_characterLinks[] = {
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x36, offsetof(Character, rightHand) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x35, offsetof(Character, leftHand) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x37, offsetof(Character, leftFootTip) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3A, offsetof(Character, rightFootTip) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x38, offsetof(Character, leftAnkle) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x3B, offsetof(Character, rightAnkle) }
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RIGHT_HAND_ID, offsetof(Character, rightHand) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, LEFT_HAND_ID, offsetof(Character, leftHand) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, LEFT_FOOT_TIP_ID, offsetof(Character, leftFootTip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RIGHT_FOOT_TIP_ID, offsetof(Character, rightFootTip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, LEFT_ANKLE_ID, offsetof(Character, leftAnkle) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RIGHT_ANKLE_ID, offsetof(Character, rightAnkle) }
 };
 f32 g_characterBuoyancyFactor = 0.5f;
 Vec4 g_characterHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };

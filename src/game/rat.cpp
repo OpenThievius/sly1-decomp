@@ -35,8 +35,8 @@
 #include "faded_transform.h"
 #include "level_data_ids.h"
 
-ObjectLink g_ratLoadLinks[] = { { 0, 0x268, offsetof(Rat, idleObject) } };
-ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, 0x267, offsetof(Rat, aimSpot) } };
+ObjectLink g_ratLoadLinks[] = { { 0, RAT_IDLE_MODEL_ID, offsetof(Rat, idleObject) } };
+ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, RAT_AIM_SPOT_ID, offsetof(Rat, aimSpot) } };
 RampProfile g_ratTurnRamp = { { 12.0f, 0.0f, 0.12f }, 0.0f };
 // The rat's speed by its distance from the rat hole, within RAT_HOLE_APPROACH_DISTANCE of it.
 f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };

@@ -942,7 +942,7 @@ s32 HasLuckyCharm()
 }
 
 // The first of the step sequences a level's progress keeps a played flag for, by object id.
-#define PLAYED_FLAG_FIRST_ID 0x33B
+#define PLAYED_FLAG_FIRST_ID SEQUENCE_LEVEL_INTRO
 
 // Returns the played flag of a step sequence in a level's progress, or null when it keeps none for the id.
 s32* GetSequencePlayedSlot(LevelProgress* self, s32 id)

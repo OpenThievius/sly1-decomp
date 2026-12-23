@@ -76,12 +76,12 @@ MzRubyTimelineEntry g_mzRubyDroppedTimelineEntry;
 // the share of the way between them by the level's assist, a quadratic.
 f32 g_mzRubyTimingWindowRange[] = { 0.5f, 0.8f };
 PaddedQuadratic g_mzRubyTimingWindowCurve = { { 0.0f, 1.0f, 0.0f } };
-ObjectLink g_mzRubyDodgeColliderLoadLinks[] = { { 0, 0x4C9, offsetof(MzRubyDodgeCollider, walkerGraph) } };
+ObjectLink g_mzRubyDodgeColliderLoadLinks[] = { { 0, MZ_RUBY_DODGE_GRAPH_ID, offsetof(MzRubyDodgeCollider, walkerGraph) } };
 ObjectLink g_mzRubyDodgeColliderStartLinks[] = {
-    { OBJECT_LINK_NO_START, 0x4D0, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_SQUARE]) },
-    { OBJECT_LINK_NO_START, 0x4D1, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_TRIANGLE]) },
-    { OBJECT_LINK_NO_START, 0x4D2, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_CIRCLE]) },
-    { OBJECT_LINK_NO_START, 0x4D3, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_CROSS]) },
+    { OBJECT_LINK_NO_START, MZ_RUBY_NOTE_TARGET_SQUARE_ID, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_SQUARE]) },
+    { OBJECT_LINK_NO_START, MZ_RUBY_NOTE_TARGET_TRIANGLE_ID, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_TRIANGLE]) },
+    { OBJECT_LINK_NO_START, MZ_RUBY_NOTE_TARGET_CIRCLE_ID, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_CIRCLE]) },
+    { OBJECT_LINK_NO_START, MZ_RUBY_NOTE_TARGET_CROSS_ID, offsetof(MzRubyDodgeCollider, noteTargets[MZ_RUBY_NOTE_CROSS]) },
 };
 f32 g_mzRubyKnockbackSpeed = 700.0f;
 f32 g_mzRubyKnockbackLift = 650.0f;
@@ -100,25 +100,27 @@ s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT] = {
 s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_SOUND_DODGE_RIGHT, MZ_RUBY_SOUND_DODGE_DUCK, MZ_RUBY_SOUND_DODGE_LEFT, MZ_RUBY_SOUND_DODGE_JUMP
 };
-s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT] = { 0x4DF, 0x4E0, 0x4E1, 0x4E2 };
+s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT] = {
+    MZ_RUBY_CAST_SQUARE_CLIP, MZ_RUBY_CAST_TRIANGLE_CLIP, MZ_RUBY_CAST_CIRCLE_CLIP, MZ_RUBY_CAST_CROSS_CLIP
+};
 ObjectLink g_mzRubyBossStartLinks[] = {
-    { OBJECT_LINK_SEARCH_WORLD, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
-    { 0, 0x4E7, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_SQUARE]) },
-    { 0, 0x4E8, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_TRIANGLE]) },
-    { 0, 0x4E9, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_CIRCLE]) },
-    { 0, 0x4EA, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_CROSS]) },
+    { OBJECT_LINK_SEARCH_WORLD, MZ_RUBY_STAGE_GRAPH_ID, offsetof(MzRubyBoss, walkerGraph) },
+    { 0, MZ_RUBY_NOTE_POOL_SQUARE_ID, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_SQUARE]) },
+    { 0, MZ_RUBY_NOTE_POOL_TRIANGLE_ID, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_TRIANGLE]) },
+    { 0, MZ_RUBY_NOTE_POOL_CIRCLE_ID, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_CIRCLE]) },
+    { 0, MZ_RUBY_NOTE_POOL_CROSS_ID, offsetof(MzRubyBoss, notePools[MZ_RUBY_NOTE_CROSS]) },
 };
 // The parts of her the burn ring goes around, each with its reach.
 RingAnchor g_mzRubyBossRingAnchors[] = {
-    { 0x35, 50.0f, NULL },      // hands
-    { 0x36, 50.0f, NULL },
-    { 0x38, 80.0f, NULL },      // feet
-    { 0x3B, 80.0f, NULL },
-    { 0x60, 70.0f, NULL },      // body
-    { 0x50, 220.0f, NULL },     // head
-    { 0x52, 80.0f, NULL },      // tail
-    { 0x53, 80.0f, NULL },
-    { 0x54, 80.0f, NULL },
+    { LEFT_HAND_ID, 50.0f, NULL },
+    { RIGHT_HAND_ID, 50.0f, NULL },
+    { LEFT_ANKLE_ID, 80.0f, NULL },
+    { RIGHT_ANKLE_ID, 80.0f, NULL },
+    { BODY_ID, 70.0f, NULL },
+    { HEAD_ID, 220.0f, NULL },
+    { TAIL_PART_2_ID, 80.0f, NULL },
+    { TAIL_PART_3_ID, 80.0f, NULL },
+    { TAIL_PART_4_ID, 80.0f, NULL },
 };
 
 #define MZ_RUBY_BEATS_PER_BAR 4

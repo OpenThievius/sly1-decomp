@@ -42,6 +42,7 @@
 #include "functions/memory_set.h"
 #include "class_id.h"
 #include "object_finder.h"
+#include "level_data_ids.h"
 #include "player_state.h"
 #include "sound_params.h"
 #include "effect_spawner.h"

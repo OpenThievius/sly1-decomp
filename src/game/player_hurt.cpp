@@ -54,13 +54,13 @@
 // The parts of Sly a ring goes around, and how far around each it reaches.
 #define PLAYER_RING_ANCHOR_COUNT 7
 RingAnchor g_playerRingAnchors[PLAYER_RING_ANCHOR_COUNT] = {
-    { 0x35, 30.0f, NULL },  // the hands
-    { 0x36, 30.0f, NULL },
-    { 0x37, 30.0f, NULL },  // the feet
-    { 0x3A, 30.0f, NULL },
-    { 0x50, 60.0f, NULL },  // the head
-    { 0x58, 30.0f, NULL },  // the end of the tail
-    { 0x170, 30.0f, NULL }, // the cane's tip
+    { LEFT_HAND_ID, 30.0f, NULL },
+    { RIGHT_HAND_ID, 30.0f, NULL },
+    { LEFT_FOOT_TIP_ID, 30.0f, NULL },
+    { RIGHT_FOOT_TIP_ID, 30.0f, NULL },
+    { HEAD_ID, 60.0f, NULL },
+    { TAIL_END_ID, 30.0f, NULL },
+    { CANE_TIP_ID, 30.0f, NULL },
 };
 SpringGains g_hurtHoldVelocityGain = { { 0.0f, 10.0f, 0.01f, 0.0f } };
 RampProfile g_knockbackTurnAwayRamp = { 3.5f, 0.0f, 0.5f, 0.0f };

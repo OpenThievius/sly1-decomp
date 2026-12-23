@@ -8,6 +8,7 @@
 #include "pose_source.h"
 #include "aim_blend_grid.h"
 #include "placed_object.h"
+#include "level_data_ids.h"
 #include "vu0.h"
 #include "functions/blend_animation.h"
 #include "functions/heap.h"
@@ -26,12 +27,6 @@ s32 g_gaitRangeCounts[] = {FOOT_PHASE_COUNT, FOOT_PHASE_COUNT};
 s32 g_gaitRangeOffsets[] = {offsetof(GaitClip, leftFoot), offsetof(GaitClip, rightFoot)};
 
 enum GaitSequence { GAIT_SEQUENCE_LEFT_FOOT, GAIT_SEQUENCE_RIGHT_FOOT, GAIT_SEQUENCE_COUNT };
-
-// The ids of each foot's bones: the foot tip, the ankle and the toes.
-#define LEFT_FOOT_BONE_FIRST_ID 0x37
-#define LEFT_FOOT_BONE_LAST_ID 0x39
-#define RIGHT_FOOT_BONE_FIRST_ID 0x3A
-#define RIGHT_FOOT_BONE_LAST_ID 0x3C
 
 // Builds the blend of a gait's clips, or none when the level-ground slow clip is missing: reads
 // each clip's step times from its markers, its motion and where its feet come down, then has each
@@ -75,9 +70,9 @@ void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out)
     for (s32 i = 0; i < blend->trackCount; i++) {
         AnimationTrack* track = &blend->tracks[i];
         switch (track->targetId) {
-        case LEFT_FOOT_BONE_FIRST_ID ... LEFT_FOOT_BONE_LAST_ID:
+        case LEFT_FOOT_TIP_ID ... LEFT_TOES_ID:
             break;
-        case RIGHT_FOOT_BONE_FIRST_ID ... RIGHT_FOOT_BONE_LAST_ID:
+        case RIGHT_FOOT_TIP_ID ... RIGHT_TOES_ID:
             if (track->pos) {
                 ((BlendedPositionCurve*)track->pos)->sequence = &blend->sequences[GAIT_SEQUENCE_RIGHT_FOOT];
             }

@@ -58,15 +58,15 @@
 // The Carmelita that is chasing Sly, or null.
 Carmelita* g_currentCarmelita = NULL;
 ObjectLink g_carmelitaLoadLinks[] = {
-    { 0, 0x2EE, offsetof(Carmelita, stateGraph) },
-    { 0, 0x2F8, offsetof(Carmelita, topProp) },
-    { 0, 0x2F9, offsetof(Carmelita, lowerModel) },
-    { 0, 0x2FB, offsetof(Carmelita, shortPropAnimation) },
-    { 0, 0x2FC, offsetof(Carmelita, longPropAnimation) },
+    { 0, CARMELITA_GRAPH_ID, offsetof(Carmelita, stateGraph) },
+    { 0, CARMELITA_TOP_PROP_ID, offsetof(Carmelita, topProp) },
+    { 0, CARMELITA_LOWER_MODEL_ID, offsetof(Carmelita, lowerModel) },
+    { 0, CARMELITA_SHORT_PROP_CLIP, offsetof(Carmelita, shortPropAnimation) },
+    { 0, CARMELITA_LONG_PROP_CLIP, offsetof(Carmelita, longPropAnimation) },
 };
 ObjectLink g_carmelitaStartLinks[] = {
-    { 0, 0x2FA, offsetof(Carmelita, handPoint) },
-    { 0, 0x2F7, offsetof(Carmelita, footPoint) },
+    { 0, CARMELITA_HAND_POINT_ID, offsetof(Carmelita, handPoint) },
+    { 0, CARMELITA_FOOT_POINT_ID, offsetof(Carmelita, footPoint) },
 };
 // How long a shot lives, in flight times to its target; the second is unused.
 f32 g_carmelitaShotLifetimeScale[] = { 1.25f, 1.5f };

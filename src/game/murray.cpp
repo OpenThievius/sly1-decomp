@@ -30,8 +30,8 @@
 #include "level_data_ids.h"
 
 ObjectLink g_murrayStartLinks[] = {
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, collector.trailSources[0]) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, collector.trailSources[1]) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, MURRAY_KEY_TRAIL_SOURCE0_ID, offsetof(Murray, collector.trailSources[0]) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, MURRAY_KEY_TRAIL_SOURCE1_ID, offsetof(Murray, collector.trailSources[1]) },
 };
 
 void InitMurray(Murray* self)

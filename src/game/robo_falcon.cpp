@@ -33,8 +33,8 @@
 #include "state_walker.h"
 
 ObjectLink g_roboFalconLinks[] = {
-    { 0, 0x36B, offsetof(RoboFalcon, stateGraph) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x36C, offsetof(RoboFalcon, impactEffect) },
+    { 0, ROBO_FALCON_GRAPH_ID, offsetof(RoboFalcon, stateGraph) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, ROBO_FALCON_IMPACT_EFFECT_ID, offsetof(RoboFalcon, impactEffect) },
 };
 // How long before its end the run turns into a dive.
 f32 g_roboFalconNearEndTime = 2.5f;

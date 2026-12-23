@@ -36,7 +36,7 @@ src/game/game_progress.cpp	}	60	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160090
 src/game/game_progress.cpp	}	69	#endif	\nLINKER_REMNANT(func_eu_00160710);\n	\n
 src/game/game_progress.cpp	#endif	9	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160178);\n\n	\n
 src/game/game_progress.cpp	}	80	u32 GetLevelGoals(s32 id)	\nLINKER_REMNANT(func_001601D0);\n\n	\n
-src/game/game_progress.cpp	}	129	#define PLAYED_FLAG_FIRST_ID 0x33B	\nLINKER_REMNANT(func_00160C90);\n\n	\n
+src/game/game_progress.cpp	}	129	#define PLAYED_FLAG_FIRST_ID SEQUENCE_LEVEL_INTRO	\nLINKER_REMNANT(func_00160C90);\n\n	\n
 src/game/game_progress.cpp	}	171	void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)	\nLINKER_REMNANT(func_00161760);\n\n	\n
 src/game/game_progress.cpp	}	173	void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)	\nLINKER_REMNANT(func_00161858);\n\n	\n
 src/game/game_progress.cpp	}	175	void AddGifImageTag(GifWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n

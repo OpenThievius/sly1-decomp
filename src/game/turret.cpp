@@ -84,7 +84,7 @@ void StartTurret(Turret* self)
         for (s32 i = 0; i < CHARM_DISPLAY_COUNT; i++) {
             self->collector.charmDisplays[i] =
                 (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
-                                                   i + FIRST_CHARM_DISPLAY_ID, murray);
+                                                   i + CHARM_DISPLAY0_ID, murray);
         }
         self->collector.pickupReachRadius = 300.0f;
         murray->desc->addListener(murray, self);
@@ -339,7 +339,7 @@ Controllable* GetTurretEnemyTarget(Turret* self)
 }
 
 ObjectLink g_turretLinks[3] = {
-    { 0, 0x356, offsetof(Turret, pool) },
-    { 0, 0x357, offsetof(Turret, stateGraph) },
-    { OBJECT_LINK_OPTIONAL, 0x35C, offsetof(Turret, cameraAnchor) }
+    { 0, TURRET_SHOT_POOL_ID, offsetof(Turret, pool) },
+    { 0, TURRET_GRAPH_ID, offsetof(Turret, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, TURRET_CAMERA_ANCHOR_ID, offsetof(Turret, cameraAnchor) }
 };

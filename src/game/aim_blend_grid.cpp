@@ -22,13 +22,10 @@
 #include "functions/game_clock.h"
 #include "vu0.h"
 #include "object_finder.h"
-
-// The arm that holds the cane: its blended rotation composes the poses' rotations instead of
-// averaging their angles (SetBlendRotationsComposed).
-#define AIM_GRID_CANE_ARM_ID 0x36
+#include "level_data_ids.h"
 
 // The markers that bound the clips' key ranges, and the layout of the ranges in a slot.
-s32 g_aimBlendGridMarkers[] = { 0x130, 0x132 };
+s32 g_aimBlendGridMarkers[] = { AIM_GRID_MARKER_FIRST_PART, AIM_GRID_MARKER_SECOND_PART };
 s32 g_aimBlendGridRangeCounts[] = { 2, 0 };
 s32 g_aimBlendGridRangeOffsets[] = { 0x10, 0, 0, 0 };
 
@@ -126,9 +123,10 @@ void StartAimBlendGrid(AimBlendGrid* self)
     if (self->blendAnimation->sortKey == 0) {
         self->blendAnimation->sortKey = 1;
     }
-    BaseObject* caneArm = FindDescendantById(self->world, AIM_GRID_CANE_ARM_ID, self->rootObject);
-    if (caneArm) {
-        SetBlendRotationsComposed(self->blendAnimation, caneArm);
+    // The blend composes the rotations of the hand that holds the cane instead of averaging their angles.
+    BaseObject* caneHand = FindDescendantById(self->world, RIGHT_HAND_ID, self->rootObject);
+    if (caneHand) {
+        SetBlendRotationsComposed(self->blendAnimation, caneHand);
     }
     f32 weights[AIM_GRID_SLOT_COUNT];
     ComputeAimGridWeights(self, weights, self->restCoordX, self->restCoordY, self->restCoordZ);

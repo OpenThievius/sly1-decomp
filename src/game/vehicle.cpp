@@ -15,6 +15,7 @@
 #include "path_curve_object.h"
 #include "fpu.h"
 #include "object_finder.h"
+#include "level_data_ids.h"
 #include "vehicle_race.h"
 #include "sound_effect_id.h"
 #include "functions/collider.h"
@@ -59,26 +60,30 @@ VehiclePace g_vehicleDefaultPaces[] = {
 };
 PaddedQuadratic g_vehicleDefaultAssistCurve = { { 0.0f, 1.0f, 0.0f } };
 ObjectLink g_vehicleLinks[] = {
-    { OBJECT_LINK_NO_START, 0x416, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].part) },
-    { OBJECT_LINK_NO_START, 0x417, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].part) },
-    { OBJECT_LINK_NO_START, 0x418, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].part) },
-    { OBJECT_LINK_NO_START, 0x419, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].part) },
-    { 0, 0x41A, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].strutTop) },
-    { 0, 0x41B, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].strutTop) },
-    { 0, 0x41C, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].strutTop) },
-    { 0, 0x41D, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].strutTop) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41E, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x41F, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x420, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].suspensionBone) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, 0x421, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].suspensionBone) },
-    { 0, 0x422, offsetof(Vehicle, shadow) },
-    { OBJECT_LINK_OPTIONAL, 0x428, offsetof(Vehicle, frontAxle) },
-    { OBJECT_LINK_OPTIONAL, 0x429, offsetof(Vehicle, rearAxle) },
-    { OBJECT_LINK_OPTIONAL, 0x42A, offsetof(Vehicle, walkerGraph) },
-    { OBJECT_LINK_OPTIONAL, 0x42B, offsetof(Vehicle, bumper) },
-    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, 0x423, offsetof(Vehicle, nitroEffect) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x424, offsetof(Vehicle, spinEmitter) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x425, offsetof(Vehicle, skidEmitter) }
+    { OBJECT_LINK_NO_START, VEHICLE_FRONT_RIGHT_WHEEL_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].part) },
+    { OBJECT_LINK_NO_START, VEHICLE_FRONT_LEFT_WHEEL_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].part) },
+    { OBJECT_LINK_NO_START, VEHICLE_REAR_RIGHT_WHEEL_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].part) },
+    { OBJECT_LINK_NO_START, VEHICLE_REAR_LEFT_WHEEL_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].part) },
+    { 0, VEHICLE_FRONT_RIGHT_STRUT_TOP_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].strutTop) },
+    { 0, VEHICLE_FRONT_LEFT_STRUT_TOP_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].strutTop) },
+    { 0, VEHICLE_REAR_RIGHT_STRUT_TOP_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].strutTop) },
+    { 0, VEHICLE_REAR_LEFT_STRUT_TOP_ID, offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].strutTop) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, VEHICLE_FRONT_RIGHT_SUSPENSION_ID,
+      offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_RIGHT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, VEHICLE_FRONT_LEFT_SUSPENSION_ID,
+      offsetof(Vehicle, wheels[VEHICLE_WHEEL_FRONT_LEFT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, VEHICLE_REAR_RIGHT_SUSPENSION_ID,
+      offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_RIGHT].suspensionBone) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_OPTIONAL, VEHICLE_REAR_LEFT_SUSPENSION_ID,
+      offsetof(Vehicle, wheels[VEHICLE_WHEEL_REAR_LEFT].suspensionBone) },
+    { 0, VEHICLE_SHADOW_ID, offsetof(Vehicle, shadow) },
+    { OBJECT_LINK_OPTIONAL, VEHICLE_FRONT_AXLE_ID, offsetof(Vehicle, frontAxle) },
+    { OBJECT_LINK_OPTIONAL, VEHICLE_REAR_AXLE_ID, offsetof(Vehicle, rearAxle) },
+    { OBJECT_LINK_OPTIONAL, VEHICLE_GRAPH_ID, offsetof(Vehicle, walkerGraph) },
+    { OBJECT_LINK_OPTIONAL, VEHICLE_BUMPER_ID, offsetof(Vehicle, bumper) },
+    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, VEHICLE_NITRO_EFFECT_ID, offsetof(Vehicle, nitroEffect) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, VEHICLE_SPIN_EMITTER_ID, offsetof(Vehicle, spinEmitter) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, VEHICLE_SKID_EMITTER_ID, offsetof(Vehicle, skidEmitter) }
 };
 f32 g_uprightSteerDelay = 1.0f;
 f32 g_pushRecoveryTime = 2.0f;

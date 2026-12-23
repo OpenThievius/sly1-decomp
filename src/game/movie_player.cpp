@@ -16,6 +16,7 @@
 #include "pose_source.h"
 #include "shapes.h"
 #include "object_link.h"
+#include "level_data_ids.h"
 #include "stream_reader.h"
 #include "disc_file_range.h"
 #include "disc_file_key.h"
@@ -199,7 +200,7 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
         && fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
 
-ObjectLink g_explosiveShotLinks[] = { { OBJECT_LINK_OPTIONAL, 0x317, offsetof(ExplosiveShot, animation) } };
+ObjectLink g_explosiveShotLinks[] = { { OBJECT_LINK_OPTIONAL, EXPLOSIVE_SHOT_CLIP, offsetof(ExplosiveShot, animation) } };
 f32 g_homingShotLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector; in PAL the titles' text ids.
 #ifdef VERSION_EU

@@ -14,6 +14,7 @@
 #include "screen_element.h"
 #include "game_clock.h"
 #include "object_finder.h"
+#include "level_data_ids.h"
 #include "object_event.h"
 #include "hit_request.h"
 #include "class_id.h"
@@ -74,7 +75,7 @@ RampProfileHead g_fastTimeRamp = { 2.0f, 0.0f, 0.1f };
 f32 g_fastTimeScale = 1.5f;
 f32 g_slowTimeScale[] = { 0.25f, 0.0f }; // the second is unused
 ObjectLink g_decoyLinks[] = {
-    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, 0x152, offsetof(Decoy, spentEffect) }
+    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, DECOY_SPENT_EFFECT_ID, offsetof(Decoy, spentEffect) }
 };
 
 #define STUN_AGENT_LIMIT 256

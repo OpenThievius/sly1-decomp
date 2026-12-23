@@ -25,11 +25,7 @@ enum ObjectSearchFlags {
     OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
 };
 
-// The id of the character a turret or a vehicle stands for: Murray, Sly's partner.
-#define OBJECT_ID_PARTNER 7
-
-// The id that names no object.
+// The id that names no object. The others are in level_data_ids.h.
 #define OBJECT_ID_NONE -1
-#define OBJECT_ID_LEVEL 1   // every level's first object, a collider at the origin: its ground and walls
 
 #endif

@@ -70,18 +70,18 @@ enum HackingAvatarState {
 #define HACKING_AVATAR_COLOR_HIT 0x800000FF
 
 ObjectLink g_hackingAvatarLinks[] = {
-    { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, turret) },
-    { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, exhaustSpawner) },
-    { OBJECT_LINK_OPTIONAL, 0x162, offsetof(HackingAvatar, collector.charmDisplays[1]) },
-    { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HackingAvatar, collector.charmDisplays[2]) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, collector.charmAnchor) },
-    { 0, 0x527, offsetof(HackingAvatar, walkerGraph) },
-    { 0, 0x529, offsetof(HackingAvatar, stateAnims[0]) },
-    { 0, 0x52A, offsetof(HackingAvatar, stateAnims[1]) },
-    { 0, 0x52B, offsetof(HackingAvatar, stateAnims[2]) },
-    { 0, 0x52C, offsetof(HackingAvatar, stateAnims[3]) },
-    { 0, 0x52D, offsetof(HackingAvatar, bodyModel) },
-    { 0, 0x52E, offsetof(HackingAvatar, hitClip) },
+    { OBJECT_LINK_NO_START, HACKING_TURRET_ID, offsetof(HackingAvatar, turret) },
+    { OBJECT_LINK_NO_START, HACKING_EXHAUST_SPAWNER_ID, offsetof(HackingAvatar, exhaustSpawner) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY1_ID, offsetof(HackingAvatar, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY2_ID, offsetof(HackingAvatar, collector.charmDisplays[2]) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, CHARM_ANCHOR_ID, offsetof(HackingAvatar, collector.charmAnchor) },
+    { 0, HACKING_GRAPH_ID, offsetof(HackingAvatar, walkerGraph) },
+    { 0, HACKING_IDLE_CLIP, offsetof(HackingAvatar, stateAnims[HACKING_AVATAR_STATE_IDLE]) },
+    { 0, HACKING_DRIVING_CLIP, offsetof(HackingAvatar, stateAnims[HACKING_AVATAR_STATE_DRIVING]) },
+    { 0, HACKING_SAVED_CLIP, offsetof(HackingAvatar, stateAnims[HACKING_AVATAR_STATE_SAVED]) },
+    { 0, HACKING_FAILED_CLIP, offsetof(HackingAvatar, stateAnims[HACKING_AVATAR_STATE_FAILED]) },
+    { 0, HACKING_BODY_MODEL_ID, offsetof(HackingAvatar, bodyModel) },
+    { 0, HACKING_HIT_CLIP, offsetof(HackingAvatar, hitClip) },
 };
 s32 g_hackingCodeTotal = 13;
 f32 g_hackingAvatarHitRadius = 150.0f;

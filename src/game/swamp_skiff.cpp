@@ -91,22 +91,22 @@ f32 g_swampSkiffFloorTopSpeed = 2000.0f;
 f32 g_swampSkiffFloorPushStrength = 4000.0f;
 s32 g_swampSkiffMaxFuelShots = 5;
 ObjectLink g_swampSkiffLoadLinks[] = {
-    { 0, 0x3D9, offsetof(SwampSkiff, flamethrowerGraph) },
+    { 0, FLAMETHROWER_GRAPH_ID, offsetof(SwampSkiff, flamethrowerGraph) },
 };
 ObjectLink g_swampSkiffStartLinks[] = {
-    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3DD, offsetof(SwampSkiff, runOverZone) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x3DE, offsetof(SwampSkiff, flameZone) },
-    { 0, 0x3E7, offsetof(SwampSkiff, groundProbes[0]) },
-    { 0, 0x3E8, offsetof(SwampSkiff, groundProbes[1]) },
-    { 0, 0x3E9, offsetof(SwampSkiff, groundProbes[2]) },
-    { 0, 0x3EA, offsetof(SwampSkiff, groundProbes[3]) },
-    { 0, 0x3EC, offsetof(SwampSkiff, flameReachPoint) },
-    { OBJECT_LINK_NO_START, 0x3ED, offsetof(SwampSkiff, flamethrower) },
-    { 0, 0x3EE, offsetof(SwampSkiff, flameSpawner) },
-    { 0, 0x3F0, offsetof(SwampSkiff, spraySpawner) },
-    { OBJECT_LINK_NO_START, 0x3EF, offsetof(SwampSkiff, aheadTarget) },
-    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3EB, offsetof(SwampSkiff, aheadFlameEnd) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x3F1, offsetof(SwampSkiff, stageGraph) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, SWAMP_SKIFF_RUN_OVER_ZONE_ID, offsetof(SwampSkiff, runOverZone) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, SWAMP_SKIFF_FLAME_ZONE_ID, offsetof(SwampSkiff, flameZone) },
+    { 0, SWAMP_SKIFF_GROUND_PROBE0_ID, offsetof(SwampSkiff, groundProbes[0]) },
+    { 0, SWAMP_SKIFF_GROUND_PROBE1_ID, offsetof(SwampSkiff, groundProbes[1]) },
+    { 0, SWAMP_SKIFF_GROUND_PROBE2_ID, offsetof(SwampSkiff, groundProbes[2]) },
+    { 0, SWAMP_SKIFF_GROUND_PROBE3_ID, offsetof(SwampSkiff, groundProbes[3]) },
+    { 0, SWAMP_SKIFF_FLAME_REACH_POINT_ID, offsetof(SwampSkiff, flameReachPoint) },
+    { OBJECT_LINK_NO_START, SWAMP_SKIFF_FLAMETHROWER_ID, offsetof(SwampSkiff, flamethrower) },
+    { 0, SWAMP_SKIFF_FLAME_SPAWNER_ID, offsetof(SwampSkiff, flameSpawner) },
+    { 0, SWAMP_SKIFF_SPRAY_SPAWNER_ID, offsetof(SwampSkiff, spraySpawner) },
+    { OBJECT_LINK_NO_START, SWAMP_SKIFF_AHEAD_TARGET_ID, offsetof(SwampSkiff, aheadTarget) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, SWAMP_SKIFF_AHEAD_FLAME_END_ID, offsetof(SwampSkiff, aheadFlameEnd) },
+    { OBJECT_LINK_SEARCH_WORLD, SWAMP_SKIFF_STAGE_GRAPH_ID, offsetof(SwampSkiff, stageGraph) },
 };
 RampProfile g_swampSkiffTurnRamp = { { 7.0f, 0.0f, 0.1f }, 0.0f };
 // The drive by the angle still to turn, and the drive and drag by the time since the skiff left the
@@ -138,9 +138,9 @@ f32 g_piranhaAssistAnimSpeedRange[] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
 ObjectLink g_tikiTorchLinks[] = {
-    { 0, 0x3E4, offsetof(TikiTorch, flame) },
-    { 0, 0x3E5, offsetof(TikiTorch, aimPoint) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, 0x3E6, offsetof(TikiTorch, flameEnd) },
+    { 0, TIKI_TORCH_FLAME_ID, offsetof(TikiTorch, flame) },
+    { 0, TIKI_TORCH_AIM_POINT_ID, offsetof(TikiTorch, aimPoint) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, TIKI_TORCH_FLAME_END_ID, offsetof(TikiTorch, flameEnd) },
 };
 // The level's swamp skiff.
 SwampSkiff* g_swampSkiff = NULL;

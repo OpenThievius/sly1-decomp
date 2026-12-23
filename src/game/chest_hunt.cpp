@@ -149,52 +149,56 @@ enum VibrationSetting {
 };
 
 ObjectLink g_submarineLoadLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x28E, offsetof(Submarine, stateGraph) },
-    { OBJECT_LINK_OPTIONAL, 0x292, offsetof(Submarine, aimStateGraph) },
+    { OBJECT_LINK_OPTIONAL, SUBMARINE_GRAPH_ID, offsetof(Submarine, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, SUBMARINE_AIM_GRAPH_ID, offsetof(Submarine, aimStateGraph) },
 };
 
 ObjectLink g_submarineStartLinks[] = {
-    { OBJECT_LINK_NO_START, 0x291, offsetof(Submarine, gun) },
-    { OBJECT_LINK_NO_START, 0x299, offsetof(Submarine, wakeRoot) },
-    { OBJECT_LINK_NO_START, 0x297, offsetof(Submarine, leftGunSpawner) },
-    { OBJECT_LINK_NO_START, 0x298, offsetof(Submarine, rightGunSpawner) },
-    { OBJECT_LINK_OPTIONAL, 0x29A, offsetof(Submarine, startAnimation) },
-    { OBJECT_LINK_OPTIONAL, 0x29B, offsetof(Submarine, exitAnimation) },
+    { OBJECT_LINK_NO_START, SUBMARINE_GUN_ID, offsetof(Submarine, gun) },
+    { OBJECT_LINK_NO_START, SUBMARINE_WAKE_ID, offsetof(Submarine, wakeRoot) },
+    { OBJECT_LINK_NO_START, SUBMARINE_LEFT_GUN_SPAWNER_ID, offsetof(Submarine, leftGunSpawner) },
+    { OBJECT_LINK_NO_START, SUBMARINE_RIGHT_GUN_SPAWNER_ID, offsetof(Submarine, rightGunSpawner) },
+    { OBJECT_LINK_OPTIONAL, SUBMARINE_START_CLIP, offsetof(Submarine, startAnimation) },
+    { OBJECT_LINK_OPTIONAL, SUBMARINE_EXIT_CLIP, offsetof(Submarine, exitAnimation) },
 };
 
 RampProfile g_submarineTurnRamp = { { 20.0f, 0.0f, 0.3f }, 0.0f };
 
 ObjectLink g_crabLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x29C, offsetof(Crab, roamAnimation) },
-    { OBJECT_LINK_OPTIONAL, 0x29D, offsetof(Crab, carryAnimation) },
-    { OBJECT_LINK_OPTIONAL, 0x29E, offsetof(Crab, grabAnimation) },
-    { OBJECT_LINK_OPTIONAL, 0x29F, offsetof(Crab, hitAnimation) },
-    { OBJECT_LINK_OPTIONAL, 0x2A1, offsetof(Crab, huntLostGraph) },
-    { OBJECT_LINK_OPTIONAL, 0x2A2, offsetof(Crab, huntWonGraph) },
+    { OBJECT_LINK_OPTIONAL, CRAB_ROAM_CLIP, offsetof(Crab, roamAnimation) },
+    { OBJECT_LINK_OPTIONAL, CRAB_CARRY_CLIP, offsetof(Crab, carryAnimation) },
+    { OBJECT_LINK_OPTIONAL, CRAB_GRAB_CLIP, offsetof(Crab, grabAnimation) },
+    { OBJECT_LINK_OPTIONAL, CRAB_HIT_CLIP, offsetof(Crab, hitAnimation) },
+    { OBJECT_LINK_OPTIONAL, CRAB_HUNT_LOST_GRAPH_ID, offsetof(Crab, huntLostGraph) },
+    { OBJECT_LINK_OPTIONAL, CRAB_HUNT_WON_GRAPH_ID, offsetof(Crab, huntWonGraph) },
 };
 
 ObjectLink g_treasureChestLoadLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x2A3, offsetof(TreasureChest, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, TREASURE_CHEST_GRAPH_ID, offsetof(TreasureChest, stateGraph) },
 };
 
 ObjectLink g_treasureChestStartLinks[] = {
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, bubbleSpawner) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, TREASURE_CHEST_BUBBLE_SPAWNER_ID, offsetof(TreasureChest, bubbleSpawner) },
 };
 
 RampProfile g_treasureChestTurnRamp = { { 2.0f, 0.0f, 0.7f }, 0.0f };
 
 // The keys of the chest's state walker, by TreasureChestState.
-s32 g_treasureChestStateKeys[] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
+s32 g_treasureChestStateKeys[] = {
+    TREASURE_CHEST_KEY_UNTOUCHED, TREASURE_CHEST_KEY_HIT_1, TREASURE_CHEST_KEY_HIT_2, TREASURE_CHEST_KEY_HIT_3,
+    TREASURE_CHEST_KEY_HIT_4, TREASURE_CHEST_KEY_HIT_5, TREASURE_CHEST_KEY_HIT_6, TREASURE_CHEST_KEY_HIT_7,
+    TREASURE_CHEST_KEY_HIT_8, TREASURE_CHEST_KEY_BROKEN
+};
 
 ObjectLink g_spawnPointLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x2AF, offsetof(SpawnPoint, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, SPAWN_POINT_GRAPH_ID, offsetof(SpawnPoint, stateGraph) },
 };
 
 // The keys of the spawn point's state walker, by SpawnPointState.
-s32 g_spawnPointStateKeys[] = { 0x2B0, 0x2B1 };
+s32 g_spawnPointStateKeys[] = { SPAWN_POINT_KEY_IDLE, SPAWN_POINT_KEY_ACTIVE };
 
 ObjectLink g_chestHuntKeyHolderLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x2B3, offsetof(ChestHuntKeyHolder, openAnimation) },
+    { OBJECT_LINK_OPTIONAL, KEY_HOLDER_OPEN_CLIP, offsetof(ChestHuntKeyHolder, openAnimation) },
 };
 
 PadPattern g_padPatterns[] = {
@@ -850,7 +854,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
                 self->sequence = NULL;
             } else {
                 self->sequence = (StepSequence*)FindFirstObjectById(
-                    self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);
+                    self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, SEQUENCE_LEVEL_INTRO, NULL);
             }
             break;
         }
@@ -868,14 +872,14 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         SetWorldHudOwner(self->world, self);
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
-        PlayChestHuntSequence(self, CHEST_HUNT_SEQUENCE_SUCCESS);
+        PlayChestHuntSequence(self, SEQUENCE_CHESTS_WON);
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             SetCrabState(crab, CRAB_HUNT_WON);
         }
         ResetAssist(&g_assistController);
         break;
     case CHEST_HUNT_STATE_FAILED:
-        PlayChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
+        PlayChestHuntSequence(self, SEQUENCE_CHESTS_LOST);
         // The crabs carrying a chest go on with it.
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             TreasureChest* chest = crab->chest;

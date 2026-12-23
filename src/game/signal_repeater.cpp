@@ -47,7 +47,7 @@
 #define SIGNAL_REPEATER_HIT_PAD_SECONDS 0.2f
 
 ObjectLink g_signalRepeaterLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x545, offsetof(SignalRepeater, stateGraph) },
+    { OBJECT_LINK_OPTIONAL, SIGNAL_REPEATER_GRAPH_ID, offsetof(SignalRepeater, stateGraph) },
 };
 FlagTable g_flagTable = { { 0 } };
 

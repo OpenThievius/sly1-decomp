@@ -641,11 +641,11 @@ void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
     }
 }
 
-ObjectLink g_dartLinks[1] = { { OBJECT_LINK_OPTIONAL, 0x2BC, offsetof(Dart, landingClip) } };
+ObjectLink g_dartLinks[1] = { { OBJECT_LINK_OPTIONAL, DART_LANDING_CLIP, offsetof(Dart, landingClip) } };
 f32 g_dartKnockbackSpeed = 500.0f;
 f32 g_dartKnockbackLift = 800.0f;
 ObjectLink g_dartShooterLinks[3] = {
-    { OBJECT_LINK_NO_START, 0x2B4, offsetof(DartShooter, launcher) },
-    { OBJECT_LINK_NO_START, 0x2B5, offsetof(DartShooter, launcherMount) },
-    { 0, 0x2B6, offsetof(DartShooter, stateGraph) },
+    { OBJECT_LINK_NO_START, DART_SHOOTER_LAUNCHER_ID, offsetof(DartShooter, launcher) },
+    { OBJECT_LINK_NO_START, DART_SHOOTER_MOUNT_ID, offsetof(DartShooter, launcherMount) },
+    { 0, DART_SHOOTER_GRAPH_ID, offsetof(DartShooter, stateGraph) },
 };

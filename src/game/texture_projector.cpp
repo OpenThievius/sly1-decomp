@@ -43,6 +43,7 @@
 #include "vu_programs.h"
 #include "libm.h"
 #include "object_finder.h"
+#include "level_data_ids.h"
 
 // The projector microprogram's parameters. nearZ and farZ are the slab's depths: the image stretches
 // from its edge past them, and nothing nearer than clipZ gets any.
@@ -55,8 +56,6 @@ struct ProjectorUniforms {
     f32 clipZ;
 };
 
-// The image of a projector that names none: the round drop shadow every level has.
-#define PROJECTOR_DEFAULT_IMAGE 0x2C
 // The size of a projector that is given none.
 #define PROJECTOR_DEFAULT_NEAR_HALF_WIDTH 100.0f
 #define PROJECTOR_DEFAULT_FAR_HALF_WIDTH 400.0f

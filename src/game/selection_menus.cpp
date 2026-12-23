@@ -834,43 +834,51 @@ void DrawMovieSelector(MovieSelector* self)
 
 // An episode display's souvenirs, by level index.
 ObjectLink g_souvenirDisplayLinks[EPISODE_LEVEL_COUNT] = {
-    { OBJECT_LINK_OPTIONAL, 0x51A, offsetof(SouvenirDisplay, souvenirs[0]) },
-    { OBJECT_LINK_OPTIONAL, 0x51B, offsetof(SouvenirDisplay, souvenirs[1]) },
-    { OBJECT_LINK_OPTIONAL, 0x51C, offsetof(SouvenirDisplay, souvenirs[2]) },
-    { OBJECT_LINK_OPTIONAL, 0x51D, offsetof(SouvenirDisplay, souvenirs[3]) },
-    { OBJECT_LINK_OPTIONAL, 0x51E, offsetof(SouvenirDisplay, souvenirs[4]) },
-    { OBJECT_LINK_OPTIONAL, 0x51F, offsetof(SouvenirDisplay, souvenirs[5]) },
-    { OBJECT_LINK_OPTIONAL, 0x520, offsetof(SouvenirDisplay, souvenirs[6]) },
-    { OBJECT_LINK_OPTIONAL, 0x521, offsetof(SouvenirDisplay, souvenirs[7]) },
-    { OBJECT_LINK_OPTIONAL, 0x522, offsetof(SouvenirDisplay, souvenirs[8]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_INTRO_ID, offsetof(SouvenirDisplay, souvenirs[0]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_HUB_ID, offsetof(SouvenirDisplay, souvenirs[1]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_1_ID, offsetof(SouvenirDisplay, souvenirs[2]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_2_ID, offsetof(SouvenirDisplay, souvenirs[3]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_3_ID, offsetof(SouvenirDisplay, souvenirs[4]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_4_ID, offsetof(SouvenirDisplay, souvenirs[5]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_5_ID, offsetof(SouvenirDisplay, souvenirs[6]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_KEY_LEVEL_6_ID, offsetof(SouvenirDisplay, souvenirs[7]) },
+    { OBJECT_LINK_OPTIONAL, SOUVENIR_BOSS_ID, offsetof(SouvenirDisplay, souvenirs[8]) },
 };
 // The hideout's links: the walkers' graphs, the start animations and panels of episodes 1 to 5, and
 // Bentley's step sequences.
 #define HIDEOUT_SEQUENCE_LINK (OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START)
 ObjectLink g_hideoutLinks[18] = {
-    { 0, 0x4F9, offsetof(Hideout, camera.graph) },
-    { 0, 0x4FA, offsetof(Hideout, bentley.graph) },
-    { 0, 0x4FB, offsetof(Hideout, murrayPlace.graph) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x4FC, offsetof(Hideout, murray.graph) },
-    { 0, 0x50B, offsetof(Hideout, episodeStartAnimations[1]) },
-    { 0, 0x50C, offsetof(Hideout, episodeStartAnimations[2]) },
-    { 0, 0x50D, offsetof(Hideout, episodeStartAnimations[3]) },
-    { 0, 0x50E, offsetof(Hideout, episodeStartAnimations[4]) },
-    { 0, 0x50F, offsetof(Hideout, episodeStartAnimations[5]) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x510, offsetof(Hideout, episodePanels[0]) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x511, offsetof(Hideout, episodePanels[1]) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x512, offsetof(Hideout, episodePanels[2]) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x513, offsetof(Hideout, episodePanels[3]) },
-    { OBJECT_LINK_SEARCH_WORLD, 0x514, offsetof(Hideout, episodePanels[4]) },
-    { HIDEOUT_SEQUENCE_LINK, 0x33B, offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_WELCOME]) },
-    { HIDEOUT_SEQUENCE_LINK, 0x33C, offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_STORY_FINISHED]) },
-    { HIDEOUT_SEQUENCE_LINK, 0x33D, offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_VAULTS_OPENED]) },
-    { HIDEOUT_SEQUENCE_LINK, 0x33E, offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_SPRINTS_BEATEN]) },
+    { 0, HIDEOUT_CAMERA_GRAPH_ID, offsetof(Hideout, camera.graph) },
+    { 0, HIDEOUT_BENTLEY_GRAPH_ID, offsetof(Hideout, bentley.graph) },
+    { 0, HIDEOUT_MURRAY_PLACE_GRAPH_ID, offsetof(Hideout, murrayPlace.graph) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_MURRAY_GRAPH_ID, offsetof(Hideout, murray.graph) },
+    { 0, HIDEOUT_EPISODE_1_START_CLIP, offsetof(Hideout, episodeStartAnimations[1]) },
+    { 0, HIDEOUT_EPISODE_2_START_CLIP, offsetof(Hideout, episodeStartAnimations[2]) },
+    { 0, HIDEOUT_EPISODE_3_START_CLIP, offsetof(Hideout, episodeStartAnimations[3]) },
+    { 0, HIDEOUT_EPISODE_4_START_CLIP, offsetof(Hideout, episodeStartAnimations[4]) },
+    { 0, HIDEOUT_EPISODE_5_START_CLIP, offsetof(Hideout, episodeStartAnimations[5]) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_EPISODE_1_PANEL_ID, offsetof(Hideout, episodePanels[0]) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_EPISODE_2_PANEL_ID, offsetof(Hideout, episodePanels[1]) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_EPISODE_3_PANEL_ID, offsetof(Hideout, episodePanels[2]) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_EPISODE_4_PANEL_ID, offsetof(Hideout, episodePanels[3]) },
+    { OBJECT_LINK_SEARCH_WORLD, HIDEOUT_EPISODE_5_PANEL_ID, offsetof(Hideout, episodePanels[4]) },
+    { HIDEOUT_SEQUENCE_LINK, SEQUENCE_LEVEL_INTRO,
+      offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_WELCOME]) },
+    { HIDEOUT_SEQUENCE_LINK, SEQUENCE_STORY_FINISHED,
+      offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_STORY_FINISHED]) },
+    { HIDEOUT_SEQUENCE_LINK, SEQUENCE_VAULTS_OPENED,
+      offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_VAULTS_OPENED]) },
+    { HIDEOUT_SEQUENCE_LINK, SEQUENCE_SPRINTS_BEATEN,
+      offsetof(Hideout, sequences[HIDEOUT_SEQUENCE_SPRINTS_BEATEN]) },
 };
 // By choice.
 ChoiceKeys g_hideoutChoiceKeys[] = {
-    { 0x4FF, 0x505 }, { 0x500, 0x506 }, { 0x501, 0x507 }, { 0x502, 0x508 }, { 0x503, 0x509 },
-    { 0x504, 0x50A }
+    { HIDEOUT_MOVIES_BROWSE, HIDEOUT_MOVIES_CONFIRMED },
+    { HIDEOUT_EPISODE_1_BROWSE, HIDEOUT_EPISODE_1_CONFIRMED },
+    { HIDEOUT_EPISODE_2_BROWSE, HIDEOUT_EPISODE_2_CONFIRMED },
+    { HIDEOUT_EPISODE_3_BROWSE, HIDEOUT_EPISODE_3_CONFIRMED },
+    { HIDEOUT_EPISODE_4_BROWSE, HIDEOUT_EPISODE_4_CONFIRMED },
+    { HIDEOUT_EPISODE_5_BROWSE, HIDEOUT_EPISODE_5_CONFIRMED },
 };
 // The voice line of each episode not entered yet, by choice: in PAL an index of the world's voice
 // keys (GetWorldVoiceKey).

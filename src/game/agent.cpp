@@ -87,10 +87,12 @@ struct StateChangeArgs {
     s32* newState;
 };
 
-ObjectLink g_agentLoadLinks[] = { { OBJECT_LINK_OPTIONAL, 0x195, offsetof(Agent, stateShapes[1].obj) } };
+ObjectLink g_agentLoadLinks[] = {
+    { OBJECT_LINK_OPTIONAL, AGENT_PATROL_SHAPE_ID, offsetof(Agent, stateShapes[AGENT_STATE_PATROL].obj) }
+};
 ObjectLink g_agentStartLinks[] = {
-    { OBJECT_LINK_OPTIONAL, 0x194, offsetof(Agent, patrolClip) },
-    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x50, offsetof(Agent, sightOrigin) }
+    { OBJECT_LINK_OPTIONAL, AGENT_PATROL_CLIP, offsetof(Agent, patrolClip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, HEAD_ID, offsetof(Agent, sightOrigin) }
 };
 PaddedQuadratic g_agentFlightTurnCurve = { { 1.0f, -1.0f, 0.0f } };
 PaddedQuadratic g_agentHurtSteerCurve = { { 0.0f, 0.0f, 1.0f } };
