@@ -96,7 +96,8 @@ src/game/matrix.cpp	00188B28	0018A9F0	0024D6A0	-	-	-
 src/game/muggshot_boss.cpp	0018A9F0	0018BBE8	0024D6B0	00265B70	002C7C10	-
 src/game/memory_card.cpp	0018BBE8	0018DAA0	0024D6C0	00265CA0	-	-
 src/game/heap.cpp	0018DAA0	0018DF70	-	0026AC04	-	-
-src/game/movie_player.cpp	0018DF70	00190510	0024D878	0026AC10	-	-
+src/game/explosive_shot.cpp	0018DF70	0018EAA0	-	0026AC10	-	-
+src/game/movie_player.cpp	0018EAA0	00190510	0024D878	0026AC20	-	-
 src/game/model_part_collider.cpp	00190510	00190A80	0024D8C0	0026ADC0	-	-
 src/game/murray.cpp	00190A80	00191368	0024D8F0	0026ADD0	-	-
 src/game/point_graph.cpp	00191368	001929F8	0024D92C	0026ADE8	-	-

@@ -72,7 +72,7 @@ def load_explosive(s, obj, ctx):
     common.load_collider(s, obj, ctx)
 
 
-# LoadExplosiveShot (movie_player.cpp)
+# LoadExplosiveShot (explosive_shot.cpp)
 @loader("LoadExplosiveShot")
 def load_explosive_shot(s, obj, ctx):
     load_explosive(s, obj, ctx)

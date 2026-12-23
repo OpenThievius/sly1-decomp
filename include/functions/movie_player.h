@@ -6,41 +6,19 @@
 
 #include "common.h"
 
-struct BufferedStream;
-struct Camera;
-struct Collider;
 struct DiscFileKey;
-struct ExplosiveShot;
-struct FadedTransform;
 struct IopRingSink;
 struct MovieAudioStream;
 struct MoviePlayer;
 struct MpegHandle;
 struct MpegMessage;
 struct MpegStreamPacket;
-struct PlacedObject;
-struct SteeredShot;
 struct StreamReader;
-struct Vec4;
 
 #ifdef VERSION_EU
 struct PalMovieAudioHeader;
 #endif
 
-void InitExplosiveShot(ExplosiveShot* self);
-void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
-void UnregisterExplosiveShot(ExplosiveShot* self);
-void MoveExplosiveShot(ExplosiveShot* self, s32 parentMoved, f32 dt);
-void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
-void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform);
-s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, Collider* other);
-void AddShotIgnoredId(ExplosiveShot* self, s32 id);
-void AddShotIgnoredKind(ExplosiveShot* self, s32 kind);
-void InitStraightShot(ExplosiveShot* self);
-void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
-void StepStraightShot(SteeredShot* self, f32 dt);
-void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
-void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt);
 s32 FindMovieIndex(const DiscFileKey* key);
 #ifdef VERSION_EU
 u16* GetMovieTitle(s32 index);
@@ -78,11 +56,8 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 
 #include <movie.h>
 #include <movie_player.h>
-#include <object_link.h>
 
 extern u8 g_movieDisplayThreadStack[] __attribute__((aligned(16)));
-extern ObjectLink g_explosiveShotLinks[];
-extern f32 g_homingShotLookahead;
 extern const char* g_movieTitles[MOVIE_COUNT];
 extern MoviePlayer g_moviePlayer;
 extern s32 g_movieChecksumFailed;

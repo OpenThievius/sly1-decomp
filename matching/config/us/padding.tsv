@@ -108,7 +108,7 @@ address	size	align	before
 00264194	4	8	src/game/aim_reticle.cpp .data
 0026483C	4	8	src/game/collider_contact.cpp .data
 00264A3C	4	8	src/game/memory_card.cpp .data
-002699AC	4	8	src/game/movie_player.cpp .data
+002699AC	4	8	src/game/explosive_shot.cpp .data
 00269BB4	12	16	src/game/controllable.cpp .data
 0026A908	8	16	src/game/collectible.cpp .data
 0026B8AC	4	8	src/game/pad_pattern.cpp .data

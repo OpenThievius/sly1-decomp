@@ -264,6 +264,10 @@ It is cut by role, and every cut inside it is a choice:
   - finder to flashlight beam, which has no data: from 0x15A198 (GatherObjectsWithId) on; at
     0x15A8B8, InitFlashlightBeam.
 - **src/game/element_stack.cpp.** See the range 0x1E88D0 to 0x1F2758.
+- **src/game/explosive_shot.cpp, src/game/movie_player.cpp.** Cut by role. The shots' data
+  (g_explosiveShotLinks, g_homingShotLookahead) is read by their own functions and g_movieTitles
+  (0x2699C0) first by GetMovieTitle: the cut could lie at 0x18E410 or 0x18E480; it is at 0x18E410,
+  FindMovieIndex. movie_player.cpp's static initializer proves its end.
 - **src/game/explosive_hat.cpp, src/game/output_buffer.cpp, src/game/vehicle.cpp,
   src/game/player_contact.cpp, src/game/vehicle_effects.cpp, src/game/vehicle_update.cpp.** No file
   edge shows from player_contact.cpp's start (0x1D62E0) to vehicle_effects.cpp (0x1D8E40):

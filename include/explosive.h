@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The explosives (Explosive, explosive.cpp), the shots that blow where they hit (ExplosiveShot,
-// SteeredShot, movie_player.cpp) and the explosive hat of Sly's Mine move (ExplosiveHat,
+// SteeredShot, explosive_shot.cpp) and the explosive hat of Sly's Mine move (ExplosiveHat,
 // explosive_hat.cpp).
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H

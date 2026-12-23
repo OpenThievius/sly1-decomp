@@ -133,7 +133,7 @@
 #include "functions/hook_spot.h"
 #include "functions/turret_van.h"
 #include "functions/aim_reticle.h"
-#include "functions/movie_player.h"
+#include "functions/explosive_shot.h"
 #include "functions/bee.h"
 #include "functions/collectible.h"
 #include "functions/vault.h"

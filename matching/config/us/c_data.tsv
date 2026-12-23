@@ -218,7 +218,8 @@ D_00264840	00264840	208	.data	src/game/collider_contact.cpp
 D_00264910	00264910	300	.data	src/game/muggshot_boss.cpp
 D_00264A40	00264A40	20324	.data	src/game/memory_card.cpp
 D_002699A4	002699A4	8	.data	src/game/heap.cpp
-D_002699B0	002699B0	416	.data	src/game/movie_player.cpp
+D_002699B0	002699B0	16	.data	src/game/explosive_shot.cpp
+D_002699C0	002699C0	400	.data	src/game/movie_player.cpp
 D_00269B50	00269B50	16	.data	src/game/model_part_collider.cpp
 D_00269B60	00269B60	24	.data	src/game/murray.cpp
 D_00269B78	00269B78	44	.data	src/game/point_graph.cpp

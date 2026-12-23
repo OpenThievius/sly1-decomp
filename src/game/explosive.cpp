@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The explosives (Explosive): the mines and barrels that blow when hit or touched, and what the shots of
-// movie_player.cpp and the explosive hat share with them.
+// explosive_shot.cpp and the explosive hat share with them.
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"

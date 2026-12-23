@@ -20,7 +20,8 @@ src/game/script_builtins.cpp	00112698	00118D48	00248FE0	00259938	-	-
 src/game/script_machine.cpp	00118D48	0011AE78	00249200	00259F38	-	-
 src/game/power_up.cpp	001D29C8	001D36F0	0024DB20	00274F38	-	-
 src/game/object_host_functions.cpp	001000C8	00112698	00248D80	002505D8	-	-
-src/game/movie_player.cpp	0018D8E0	0018F988	0024B438	002699B0	-	-
+src/game/explosive_shot.cpp	0018D8E0	0018E410	-	002699B0	-	-
+src/game/movie_player.cpp	0018E410	0018F988	0024B438	002699C0	-	-
 src/game/object_group.cpp	001963D8	00196938	0024C860	-	-	-
 src/game/swamp_skiff.cpp	00196938	00198980	0024C864	0026A710	-	-
 src/game/load_progress.cpp	00193210	00193598	-	-	-	-

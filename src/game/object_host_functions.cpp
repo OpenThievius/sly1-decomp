@@ -96,7 +96,7 @@
 #include "functions/chicken_hunt.h"
 #include "functions/hacking_avatar.h"
 #include "functions/turret_van.h"
-#include "functions/movie_player.h"
+#include "functions/explosive_shot.h"
 #include "functions/bee.h"
 #include "functions/collectible.h"
 #include "functions/vault.h"

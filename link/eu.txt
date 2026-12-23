@@ -96,6 +96,7 @@ src/game/matrix.cpp
 src/game/muggshot_boss.cpp
 src/game/memory_card.cpp
 src/game/heap.cpp
+src/game/explosive_shot.cpp
 src/game/movie_player.cpp
 src/game/model_part_collider.cpp
 src/game/murray.cpp
