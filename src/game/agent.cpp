@@ -125,7 +125,7 @@ void InitAgent(Agent* self)
     InitCharacter(self);
     self->state = AGENT_STATE_NONE;
     self->pathGraphId = OBJECT_ID_NONE;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
+    self->ledgeClass = LEDGE_CLASS_NO_HANG;
     self->attackRange.Set(0.0f, 300.0f);
     self->attackCooldownRange.Set(0.2f, 0.5f);
     self->attackAngleLimit = DEGREES_TO_RADIANS(10.0f);
@@ -137,7 +137,7 @@ void InitAgent(Agent* self)
         self->stateShapes[i].id = OBJECT_ID_NONE;
     }
     self->defeatedFlagIndex = TakeFlagTableIndex(&g_flagTable);
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
+    self->ledgeClass = LEDGE_CLASS_NO_HANG;
     self->usesStartPhase = 1;
     self->assignedTargetId = OBJECT_ID_NONE;
     self->chaseSpeedCurve.c[0] = 1.0f;
@@ -232,7 +232,7 @@ void StartAgent(Agent* self)
                                                           OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
                                                           attackPart->id, self);
         if (attackPart->part) {
-            attackPart->part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+            attackPart->part->partUntouchable = 1;
             attackPart->part->desc->removeFromParent(attackPart->part);
         }
     }
@@ -265,7 +265,7 @@ s32 TestAgentIgnoresContact(Agent* self, Collider* other)
     if (self->projectilePool && IsObjectInPool(self->projectilePool, other)) {
         return 1;
     }
-    if (self->state == AGENT_STATE_DEFEATED && (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) {
+    if (self->state == AGENT_STATE_DEFEATED && !other->treeLocked) {
         return 1;
     }
     return 0;
@@ -746,7 +746,7 @@ s32 HasAgentReachedPathEnd(Agent* self)
 // living thing.
 s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
-    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
+    if (candidate->partUntouchable) {
         if ((candidate->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
             return 0;
         }
@@ -1962,7 +1962,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
     for (s32 i = 0; i < self->attackPartCount; i++) {
         AgentAttackPart* attackPart = &self->attackParts[i];
         if (IsObjectAttached(attackPart->part)) {
-            if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
+            if (other->isSphere) {
                 Collider* part = attackPart->part;
                 AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count, part->tree.nodes,
                                       NULL, &self->attackContacts);

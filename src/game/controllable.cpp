@@ -324,14 +324,14 @@ void ActivateControllableByIndex(s32 index)
     }
     if (g_activeControllableIndex >= 0) {
         Controllable** slot = &g_controllables[g_activeControllableIndex];
-        (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
+        (*slot)->isActiveControllable = 0;
         (*slot)->descriptor()->handleActivation(*slot, 0, index >= 0 ? g_controllables[index] : NULL);
     }
     s32 old = g_activeControllableIndex;
     g_activeControllableIndex = index;
     if (index >= 0) {
         Controllable** slot = &g_controllables[index];
-        (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
+        (*slot)->isActiveControllable = 1;
         (*slot)->descriptor()->handleActivation(*slot, 1, old >= 0 ? g_controllables[old] : NULL);
     }
 }

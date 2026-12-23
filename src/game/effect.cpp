@@ -149,8 +149,8 @@ void InitEffectSystem(EffectSystem* self)
     InitCollider(self);
     SetListLinkOffset(&self->effects, offsetof(Effect, next));
     self->flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_WHOLE;
-    self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    self->colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
+    self->bodyUntouchable = 1;
+    self->gravityDisabled = 1;
     self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
     self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK | PLACED_FLAG_GROUP_FORCE_ON;
 }
@@ -281,12 +281,12 @@ void CollideEffects(EffectSystem* self)
     }
     for (ContactRow* contact = self->contacts->head; contact; contact = contact->next) {
         ListWalk partWalk(&contact->other->parts);
-        if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+        if (contact->other->bodyUntouchable) {
             continue;
         }
         while (Collider* part = NextInList<Collider>(&partWalk)) {
             ListWalk effectWalk(&self->effects);
-            if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
+            if (part->partUntouchable && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
                 continue;
             }
             PushBackMemoryMark();
@@ -1729,7 +1729,7 @@ s32 HandleTumblingEffectContact(Effect* self, PlacedObject* other, Vec4* point, 
 // Whether a collider stops a ray: not the object that shoots it, nor a part that cannot be touched.
 s32 IsRayEffectObstacle(SpawnSettings* settings, Collider* other)
 {
-    if ((other->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
+    if (other->partUntouchable) {
         return 0;
     }
     return other != settings->shape.target;

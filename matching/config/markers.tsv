@@ -14,11 +14,11 @@ src/game/buffered_stream.cpp	}	82	void SkipStreamString(BufferedStream* self)	\n
 src/game/buffered_stream.cpp	}	84	#endif	\nLINKER_REMNANT(func_eu_00138840);\n	\n
 src/game/camera.cpp	}	98	static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)	\nLINKER_REMNANT(func_00145080);\n\n	\n
 src/game/world_load.cpp	}	14		\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_001E6350);\n#endif\n	
-src/game/collider.cpp	}	81	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
-src/game/collider.cpp	}	122	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
-src/game/collider.cpp	}	126	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
-src/game/collider.cpp	}	139	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, const RampProfileHead* ramp)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
-src/game/collider.cpp	}	143	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
+src/game/collider.cpp	}	80	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
+src/game/collider.cpp	}	121	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
+src/game/collider.cpp	}	125	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
+src/game/collider.cpp	}	138	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, const RampProfileHead* ramp)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
+src/game/collider.cpp	}	142	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
 src/game/collider_span.cpp	}	47	s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b)	\nLINKER_REMNANT(func_00142990);\n\n	\n
 src/game/collider_span.cpp	}	69	extern const f32 g_unusedSpanLimit = F32_MAX;	\nLINKER_REMNANT(func_00142EC8);\n\n	\n
 src/game/sprint_commentary.cpp	}	40	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
@@ -115,7 +115,7 @@ src/game/script_memory.cpp	}	43	ScriptFloatTriple* AcquireTriplePayload(void)	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
 src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* self, s32 slot)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	135		\n// The style above (g_warpMenuStyle) and g_warpInnerRingRadius are built by the static initializer GCC writes\n// here (ConstructWarpMenuStatics), and its _GLOBAL_$I$ (ConstructWarpMenuStaticsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
-src/game/vehicle_update.cpp	}	1	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
+src/game/vehicle_update.cpp	}	107	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world_builtins.cpp	}	1	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n
 src/sdk/cdvd.c	}	4	void EndDiscCommand(volatile s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
 src/sdk/cdvd.c	}	7	void CopyDiscReadEnds(ReadHeadTail* reply)	\nLINKER_REMNANT(func_00202E40);\n\n	\n

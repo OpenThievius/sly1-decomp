@@ -19,7 +19,7 @@ func_001926D0	AddToControllableList	appends a Controllable with enabled set, no 
 func_00192780	RemoveFromControllableList	finds the collider in g_controllables, deactivates it with ActivateControllableByIndex(-1) if it was active, shifts the later entries down and fixes the active index and the count
 func_00192820	RegisterControllable	Controllable's registerInWorld method: runs RegisterCollider then AddToControllableList
 func_00192850	UnregisterControllable	Controllable's unregisterFromWorld method: runs UnregisterCollider then RemoveFromControllableList
-func_00192880	ActivateControllableByIndex	makes index the active one of g_controllables: clears COLLIDER_FLAG_ACTIVE_CONTROLLABLE in the old one's colliderFlags and calls its handleActivation with (0, new), sets COLLIDER_FLAG_ACTIVE_CONTROLLABLE in the new one's and calls its handleActivation with (1, old)
+func_00192880	ActivateControllableByIndex	makes index the active one of g_controllables: clears isActiveControllable in the old one and calls its handleActivation with (0, new), sets isActiveControllable in the new one's and calls its handleActivation with (1, old)
 func_00192990	SetControllableEnabled	stores value in enabled and adds the controllable to the list when it is nonzero, removes it when it is zero
 func_001929D0	ActivateControllable	calls ActivateControllableByIndex with the index FindControllableIndex gives for the object
 func_001929F8	GetActivePickupCollector	returns the collector of GetActiveControllable's object, or the default collector g_defaultPickupCollector when none is active

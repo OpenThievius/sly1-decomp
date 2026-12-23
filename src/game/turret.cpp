@@ -171,7 +171,7 @@ void HandleTurretActivation(Turret* self, s32 active)
 // Returns whether a shot can hit the collider.
 s32 IsTurretSightTarget(Turret* self, Collider* collider)
 {
-    if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+    if (collider->partUntouchable) {
         return 0;
     }
     if (collider->root == self) {

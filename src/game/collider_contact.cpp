@@ -1036,60 +1036,57 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCo
 {
     ScopeMarker scope;
     for (Collider* part = (Collider*)self->parts.head; part; part = (Collider*)part->partLink.next) {
-        u64 flags = part->colliderFlags;
-        if (flags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+        if (part->partUntouchable) {
             continue;
         }
-        if (!(flags & COLLIDER_FLAG_SPHERE) && !part->tree.nodes) {
+        if (!part->isSphere && !part->tree.nodes) {
             continue;
         }
         // A part locked to its body meets neither another locked part nor one that ignores them
-        u64 otherFlags = other->colliderFlags;
-        if ((flags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY))
-            && (otherFlags & (COLLIDER_FLAG_IGNORES_LOCKED | COLLIDER_FLAG_LOCKED_TO_BODY))
-            && ((flags & COLLIDER_FLAG_LOCKED_TO_BODY) || (otherFlags & COLLIDER_FLAG_LOCKED_TO_BODY))) {
+        if ((part->ignoresLocked || part->lockedToBody) && (other->ignoresLocked || other->lockedToBody)
+            && (part->lockedToBody || other->lockedToBody)) {
             continue;
         }
         // Whichever of the two moved more than 1 since the last frame is first swept against the other
         if (sweep != 0) {
-            if (!(part->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
+            if (!part->sweepDisabled) {
                 u128 moved = Vu0::Sub(Vu0::Q(part->previousPos), Vu0::Q(part->worldPos));
                 if (Vu0::ToFloat(Vu0::Dot(moved, moved)) > 1.0f) {
-                    if (otherFlags & COLLIDER_FLAG_SPHERE) {
+                    if (other->isSphere) {
                         if (AddSweptPartSphereContact(part, other, contacts)) {
-                            part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                            part->hasSweptContact = 1;
                             continue;
                         }
                     } else if (AddSweptPartMeshContact(part, other, nodeCount, nodes, cut, contacts)) {
-                        part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                        part->hasSweptContact = 1;
                         continue;
                     }
                 }
             }
-            if (!(other->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
+            if (!other->sweepDisabled) {
                 u128 moved = Vu0::Sub(Vu0::Q(other->previousPos), Vu0::Q(other->worldPos));
                 if (Vu0::ToFloat(Vu0::Dot(moved, moved)) > 1.0f) {
-                    if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
+                    if (part->isSphere) {
                         if (AddSweptPartSphereContact(other, part, contacts)) {
-                            other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                            other->hasSweptContact = 1;
                             continue;
                         }
                     } else if (AddSweptPartMeshContact(other, part, part->tree.count, part->tree.nodes,
                                                        part->tree.nodes, contacts)) {
-                        other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                        other->hasSweptContact = 1;
                         continue;
                     }
                 }
             }
         }
-        if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
-            if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
+        if (other->isSphere) {
+            if (part->isSphere) {
                 AddSphereSphereContact(part, other, contacts);
             } else {
                 AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.cutNodeCapacity,
                                       part->tree.nodes, NULL, contacts);
             }
-        } else if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
+        } else if (part->isSphere) {
             // The cut was made at the body's bounds: a sphere other than those is cut again from its root
             s32 cutAgain = part != self || part->sphereRadius != part->boundsRadius;
             AddSphereMeshContacts(part, part->sphereRadius, &part->worldPos, other, nodeCount,
@@ -1140,10 +1137,10 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
         // The smaller body against each part of the larger: a sphere, or a face tree whose surface the
         // smaller body's bounding sphere straddles
         for (part = (Collider*)ordered.larger->parts.head; part; part = (Collider*)part->partLink.next) {
-            if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+            if (part->partUntouchable) {
                 continue;
             }
-            if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
+            if (part->isSphere) {
                 cut = NULL;
             } else {
                 FaceTreeNode* tree = part->tree.nodes;
@@ -1165,10 +1162,10 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
         }
         // Then the larger body's extra test against each part of the smaller
         for (part = (Collider*)ordered.smaller->parts.head; part; part = (Collider*)part->partLink.next) {
-            if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+            if (part->partUntouchable) {
                 continue;
             }
-            if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && !part->tree.nodes) {
+            if (!part->isSphere && !part->tree.nodes) {
                 continue;
             }
             if (ordered.larger->descriptor()->collideWithObject) {

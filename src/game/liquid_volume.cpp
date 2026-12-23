@@ -34,7 +34,7 @@
 void InitLiquidVolume(LiquidVolume* self)
 {
     InitCollider(self);
-    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    self->partUntouchable = 1;
     self->splashSoundEnabled = 1;
     self->splashBurstEnabled = 1;
     self->dragFactor = 1.0f;
@@ -84,7 +84,7 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Ve
 }
 
 // Attaches the floaters that got into the liquid this frame and detaches and frees those that got out, by
-// the marks UpdateLiquidVolume left on each (COLLIDER_FLAG_IN_LIQUID_BEFORE and _AFTER), which it clears.
+// the marks UpdateLiquidVolume left on each (inLiquidBefore and inLiquidAfter), which it clears.
 void SettleLiquidFloaters(World* world, ColliderAttachment** head)
 {
     ColliderAttachment** link = head;
@@ -93,15 +93,14 @@ void SettleLiquidFloaters(World* world, ColliderAttachment** head)
     while (node) {
         Collider* floater = node->target;
         ColliderAttachment* next = node->nextOwn;
-        if (((floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) != 0)
-            != ((floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_AFTER) != 0)) {
-            if (floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
+        if (floater->inLiquidBefore != floater->inLiquidAfter) {
+            if (floater->inLiquidBefore) {
                 RemoveColliderAttachment(floater, node);
             } else {
                 AddColliderAttachment(floater, node);
             }
         }
-        if (node->target->colliderFlags & COLLIDER_FLAG_IN_LIQUID_AFTER) {
+        if (node->target->inLiquidAfter) {
             link = &node->nextOwn;
         } else {
             *link = next;
@@ -109,8 +108,8 @@ void SettleLiquidFloaters(World* world, ColliderAttachment** head)
             removed = node;
         }
         Collider* marked = node->target;
-        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_AFTER;
-        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_BEFORE;
+        marked->inLiquidAfter = 0;
+        marked->inLiquidBefore = 0;
         node = next;
     }
     ReleaseColliderAttachments(world, removed);
@@ -129,21 +128,21 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     ColliderAttachment* link;
     Collider* c;
     for (link = self->floaters; link; link = link->nextOwn) {
-        link->target->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_BEFORE;
+        link->target->inLiquidBefore = 1;
     }
     // Find the bodies near the liquid that can float and are partly in it.
     for (ContactRow* row = self->body()->contacts->head; row; row = row->next) {
         c = row->other;
         if (c->buoyancyFactor < 0.0001f
-            || (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE))
+            || c->anchorsLocked || c->bodyUntouchable
             || MeasureLiquidImmersion(self, c, NULL, NULL) == 0.0f) {
             continue;
         }
-        c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
+        c->inLiquidAfter = 1;
         if (self->model.oscillatedParts) {
             ResetRootRestFrames(c);
         }
-        if (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
+        if (c->inLiquidBefore) {
             continue;
         }
         link = TakeColliderAttachment(world);
@@ -191,13 +190,12 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     }
     for (link = self->floaters; link; link = link->nextOwn) {
         c = link->target;
-        u64 marks = c->colliderFlags;
-        if (((marks >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((marks >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
-            c->inLiquid = (marks & COLLIDER_FLAG_IN_LIQUID_AFTER) != 0;
+        if (c->inLiquidBefore != c->inLiquidAfter) {
+            c->inLiquid = c->inLiquidAfter;
             ObjectNotice notice;
             notice.source = self;
             notice.object = c;
-            c->desc->sendNotification(c, (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) ? OBJECT_NOTIFY_CONTACT_ENDED
+            c->desc->sendNotification(c, c->inLiquidBefore ? OBJECT_NOTIFY_CONTACT_ENDED
                                                                                              : OBJECT_NOTIFY_CONTACT_BEGAN,
                                       &notice);
             changed = 1;

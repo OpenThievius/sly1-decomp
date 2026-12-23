@@ -572,8 +572,8 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
     ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     if (!skip
-        || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0
-            && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+        || (!skip->partUntouchable
+            && !skip->body()->bodyUntouchable)) {
         Vec4 lo;
         Vec4 hi;
         ScopeMarker scope;
@@ -589,7 +589,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                 || body->boundsMin.z > hi.z || body->boundsMax.z < lo.z) {
                 continue;
             }
-            if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (body->body()->bodyUntouchable) {
                 continue;
             }
             if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
@@ -601,7 +601,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                     if (filter(arg, part) == 0) {
                         continue;
                     }
-                } else if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
+                } else if (part->partUntouchable) {
                     continue;
                 }
                 *cursor++ = part;
@@ -619,8 +619,8 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
     ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     if (!skip
-        || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0
-            && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+        || (!skip->partUntouchable
+            && !skip->body()->bodyUntouchable)) {
         Collider* body;
         while ((body = NextInList<Collider>(&walk))) {
             if (body == skip) {
@@ -634,7 +634,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (reach * reach < distanceSquared) {
                 continue;
             }
-            if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (body->body()->bodyUntouchable) {
                 continue;
             }
             if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
@@ -646,7 +646,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                     if (filter(arg, part) == 0) {
                         continue;
                     }
-                } else if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
+                } else if (part->partUntouchable) {
                     continue;
                 }
                 *cursor++ = part;

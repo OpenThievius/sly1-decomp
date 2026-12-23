@@ -165,7 +165,7 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
             SetLevelExitState(exits[exitCount], LEVEL_EXIT_STATE_STARTED_INSIDE);
         }
     }
-    if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
+    if (player->isActiveControllable) {
         if (self->hasHeading != 0) {
             f32 heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
             SnapCamera(g_camera, &heading);

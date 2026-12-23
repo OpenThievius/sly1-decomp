@@ -335,6 +335,17 @@ enum ColliderPartMode {
     PART_MODE_MOVE = 4,     // they are only handed out: it is passed through, but known to be touched
 };
 
+// Collider::cameraClass: what it is to the camera.
+enum ColliderCameraClass {
+    CAMERA_CLASS_OBSTACLE = 1, // it stands in the way: its parts fade before the camera
+};
+
+// Collider::ledgeClass: whether Sly can hang from its ledges.
+enum ColliderLedgeClass {
+    LEDGE_CLASS_AS_PARENT = 0,
+    LEDGE_CLASS_NO_HANG = 2,
+};
+
 struct Collider : PlacedObject {
     ListLink bodyLink;          // in World::bodies
     ObjectList parts;           // a body's parts, itself among them (partLink)
@@ -386,14 +397,36 @@ struct Collider : PlacedObject {
     Collider* handler;          // the nearest object from it up whose class handles contacts
     CollisionMesh cameraMesh;   // the mesh the camera keeps out of, as loaded
     CollisionMesh cameraMeshCopy; // the same in the world
-    union {
-        MeshTree cameraTree;    // cameraMeshCopy's
-        struct {
-            u8 cameraTreeHead[8];
-            u64 colliderFlags;  // ColliderFlagBit bits above bit 31; the low word is cameraTree.nodes
-        };
-    };
-    TouchedPartLink* touching;  // the parts touching it, kept when its script asks (COLLIDER_FLAG_TRACKS_TOUCHING)
+    MeshTree cameraTree;        // cameraMeshCopy's
+    // "Locked" is moving only with the parent (both anchors ANCHOR_LOCKED); a fixed body is one all of whose
+    // parts are locked.
+    u64 cameraClass : 4;        // a ColliderCameraClass
+    u64 ledgeClass : 4;         // a ColliderLedgeClass
+    u64 isSphere : 1;           // a sphere of sphereRadius, not a mesh (Sly while rolling)
+    u64 isCopied : 1;           // made by CopyCollider
+    u64 bodyUntouchable : 1;    // in no query and no contact, nor are its descendants (effect systems)
+    u64 partUntouchable : 1;    // in no contact, and only in the queries that ask for it (liquids)
+    u64 sweepDisabled : 1;      // its fast motions are not swept for contacts
+    u64 isActiveControllable : 1; // what the player controls now (ActivateControllable)
+    u64 : 1;
+    u64 ignoresLocked : 1;      // passes through fixed bodies and locked parts
+    u64 unusedFlag : 1;         // unused (SetColliderUnusedFlag)
+    u64 : 1;
+    u64 partListed : 1;         // on its body's part list
+    u64 gravityDisabled : 1;    // free of gravity
+    u64 unsafePlace : 1;        // no place Sly is put back at while it is his ground
+    u64 hasSweptContact : 1;    // a swept contact was made for it this frame
+    u64 anchorsLocked : 1;      // locked
+    u64 treeLocked : 1;         // locked, and so are all its descendants
+    u64 lockedToBody : 1;       // locked, and so is every parent up to the body
+    u64 isInGroup : 1;          // already in a group of connected bodies (SolveColliderGroups)
+    u64 contactsTaken : 1;      // its contacts are left out of the gathering under way (CollectGroupContacts)
+    u64 inLiquidBefore : 1;     // floated in the liquid being updated last frame
+    u64 inLiquidAfter : 1;      // floats in it this frame
+    u64 contactsTouched : 1;    // its contacts changed in the contact pass under way
+    u64 diveGathered : 1;       // already told of the dive landing under way
+    u64 tracksTouching : 1;     // its script handles the touch events (UpdateTouchingParts)
+    TouchedPartLink* touching;  // the parts touching it, kept when its script asks (tracksTouching)
     u8 reserved[12];
 
     const ColliderDescriptor* descriptor() const { return (const ColliderDescriptor*)desc; }
@@ -401,62 +434,6 @@ struct Collider : PlacedObject {
 };
 
 typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
-
-// Collider::colliderFlags, as bit numbers. "Locked" is moving only with the parent (both anchors
-// ANCHOR_LOCKED); a fixed body is one all of whose parts are locked.
-enum ColliderFlagBit {
-    COLLIDER_FLAG_CAMERA_CLASS_SHIFT = 32,  // 4 bits: 1, an obstacle whose parts fade before the camera
-    COLLIDER_FLAG_LEDGE_CLASS_SHIFT = 36,   // 4 bits: 2, Sly cannot hang from its ledges; 0, as its parent's
-    COLLIDER_FLAG_SPHERE_BIT = 40,          // a sphere of sphereRadius, not a mesh (Sly while rolling)
-    COLLIDER_FLAG_COPIED_BIT = 41,          // made by CopyCollider
-    COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT = 42, // in no query and no contact, nor are its descendants (effect systems)
-    COLLIDER_FLAG_PART_UNTOUCHABLE_BIT = 43, // in no contact, and only in the queries that ask for it (liquids)
-    COLLIDER_FLAG_NO_SWEEP_BIT = 44,        // its fast motions are not swept for contacts
-    COLLIDER_FLAG_ACTIVE_CONTROLLABLE_BIT = 45, // what the player controls now (ActivateControllable)
-    COLLIDER_FLAG_IGNORES_LOCKED_BIT = 47,  // passes through fixed bodies and locked parts
-    COLLIDER_FLAG_UNUSED_BIT = 48,          // unused (SetColliderUnusedFlag)
-    COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
-    COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // free of gravity
-    COLLIDER_FLAG_UNSAFE_PLACE_BIT = 52,    // no place Sly is put back at while it is his ground
-    COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame
-    COLLIDER_FLAG_ANCHORS_LOCKED_BIT = 54,  // locked
-    COLLIDER_FLAG_TREE_LOCKED_BIT = 55,     // locked, and so are all its descendants
-    COLLIDER_FLAG_LOCKED_TO_BODY_BIT = 56,  // locked, and so is every parent up to the body
-    COLLIDER_FLAG_SEEN_BIT = 57,            // already in a group of connected bodies (SolveColliderGroups)
-    COLLIDER_FLAG_MARKED_BIT = 58,          // its contacts are already gathered (CollectGroupContacts)
-    COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT = 59, // floated in the liquid being updated last frame
-    COLLIDER_FLAG_IN_LIQUID_AFTER_BIT = 60, // floats in it this frame
-    COLLIDER_FLAG_CONTACTS_TOUCHED_BIT = 61, // its contacts changed in the contact pass under way
-    COLLIDER_FLAG_DIVE_GATHERED_BIT = 62,   // already told of the dive landing under way
-    COLLIDER_FLAG_TRACKS_TOUCHING_BIT = 63, // its script handles the touch events (UpdateTouchingParts)
-};
-
-#define COLLIDER_FLAG_CAMERA_CLASS_MASK (0xFULL << COLLIDER_FLAG_CAMERA_CLASS_SHIFT)
-#define COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE (1ULL << COLLIDER_FLAG_CAMERA_CLASS_SHIFT)
-#define COLLIDER_FLAG_LEDGE_CLASS_MASK (0xFULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
-#define COLLIDER_FLAG_LEDGE_CLASS_NO_HANG (2ULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
-#define COLLIDER_FLAG_SPHERE (1ULL << COLLIDER_FLAG_SPHERE_BIT)
-#define COLLIDER_FLAG_COPIED (1ULL << COLLIDER_FLAG_COPIED_BIT)
-#define COLLIDER_FLAG_BODY_UNTOUCHABLE (1ULL << COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT)
-#define COLLIDER_FLAG_PART_UNTOUCHABLE (1ULL << COLLIDER_FLAG_PART_UNTOUCHABLE_BIT)
-#define COLLIDER_FLAG_NO_SWEEP (1ULL << COLLIDER_FLAG_NO_SWEEP_BIT)
-#define COLLIDER_FLAG_ACTIVE_CONTROLLABLE (1ULL << COLLIDER_FLAG_ACTIVE_CONTROLLABLE_BIT)
-#define COLLIDER_FLAG_IGNORES_LOCKED (1ULL << COLLIDER_FLAG_IGNORES_LOCKED_BIT)
-#define COLLIDER_FLAG_UNUSED (1ULL << COLLIDER_FLAG_UNUSED_BIT)
-#define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
-#define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)
-#define COLLIDER_FLAG_UNSAFE_PLACE (1ULL << COLLIDER_FLAG_UNSAFE_PLACE_BIT)
-#define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << COLLIDER_FLAG_SWEPT_CONTACT_BIT)
-#define COLLIDER_FLAG_ANCHORS_LOCKED (1ULL << COLLIDER_FLAG_ANCHORS_LOCKED_BIT)
-#define COLLIDER_FLAG_TREE_LOCKED (1ULL << COLLIDER_FLAG_TREE_LOCKED_BIT)
-#define COLLIDER_FLAG_LOCKED_TO_BODY (1ULL << COLLIDER_FLAG_LOCKED_TO_BODY_BIT)
-#define COLLIDER_FLAG_SEEN (1ULL << COLLIDER_FLAG_SEEN_BIT)
-#define COLLIDER_FLAG_MARKED (1ULL << COLLIDER_FLAG_MARKED_BIT)
-#define COLLIDER_FLAG_IN_LIQUID_BEFORE (1ULL << COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT)
-#define COLLIDER_FLAG_IN_LIQUID_AFTER (1ULL << COLLIDER_FLAG_IN_LIQUID_AFTER_BIT)
-#define COLLIDER_FLAG_CONTACTS_TOUCHED (1ULL << COLLIDER_FLAG_CONTACTS_TOUCHED_BIT)
-#define COLLIDER_FLAG_DIVE_GATHERED (1ULL << COLLIDER_FLAG_DIVE_GATHERED_BIT)
-#define COLLIDER_FLAG_TRACKS_TOUCHING (1ULL << COLLIDER_FLAG_TRACKS_TOUCHING_BIT)
 
 typedef char check_ColliderSpan[sizeof(ColliderSpan) == 0x70 ? 1 : -1];
 typedef char check_ColliderDescriptor[sizeof(ColliderDescriptor) == 0x130 ? 1 : -1];

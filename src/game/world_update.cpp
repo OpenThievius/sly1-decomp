@@ -125,10 +125,10 @@ void SavePreviousPartPositions(World* self)
     ListFrame frame;
     for (Collider* object = (Collider*)self->updatedObjects.head; object; object = (Collider*)object->updatedLink.next) {
         for (Collider* part = (Collider*)object->parts.head; part; part = (Collider*)part->partLink.next) {
-            if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
+            if (!part->hasSweptContact) {
                 part->descriptor()->savePreviousPosition(part);
             }
-            part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
+            part->hasSweptContact = 0;
         }
     }
 }
@@ -219,7 +219,7 @@ void UpdateWorld(World* self, f32 dt)
         BeginListWalk(&walk, &self->updatedObjects);
         while (Collider* body = NextInList<Collider>(&walk)) {
             body->descriptor()->notifyContactHandlers(body);
-            if (body->colliderFlags & COLLIDER_FLAG_TRACKS_TOUCHING) {
+            if (body->tracksTouching) {
                 UpdateTouchingParts(body);
             }
         }

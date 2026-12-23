@@ -540,7 +540,7 @@ s32 IsBeeScared(Bee* self)
 // Whether a collider can hold a bee up: one that takes contacts, is not hidden and is not part of the bee.
 s32 IsBeeGroundCandidate(Bee* self, Collider* candidate)
 {
-    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == self->root) {
+    if (candidate->partUntouchable || candidate->root == self->root) {
         return 0;
     }
     return !(candidate->flags & PLACED_FLAG_HIDDEN);

@@ -508,10 +508,10 @@ void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* notice)
 }
 
 // Whether a piece of debris passes through another collider: through everything but bodies of
-// COLLIDER_FLAG_TREE_LOCKED and, unless it or its breakable says otherwise, other debris.
+// Collider::treeLocked and, unless it or its breakable says otherwise, other debris.
 s32 TestDebrisIgnoresContact(Debris* self, Collider* other)
 {
-    if (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) {
+    if (other->treeLocked) {
         return 0;
     }
     if (self->ignoresDebris != 0) {

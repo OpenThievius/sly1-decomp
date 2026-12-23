@@ -220,7 +220,8 @@ struct PlacedObject : BaseObject {
     s32 savedAngularAnchorMode; // collider is frozen or held still (SetColliderFrozen, SetColliderHeldStill)
     Vec4 frozenVelocity;    // velocity and spin, kept while it is frozen
     Vec4 frozenSpin;        // (SetPlacedObjectFrozen)
-    u64 savedAnchorFlags;   // COLLIDER_FLAG_ANCHORS_LOCKED and _TREE_LOCKED (bits 0 and 1), kept while it is held still
+    bool savedAnchorsLocked : 1; // Collider::anchorsLocked and treeLocked, kept while it is held still
+    bool savedTreeLocked : 1;
     Mat3 rot;               // in the parent's frame
     Vec4 pos;               // in the parent's frame
     Mat3 worldRot;          // the same in the world (ComputePlacedObjectWorldFrame)

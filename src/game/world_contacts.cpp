@@ -213,10 +213,10 @@ void UpdateWorldContacts(World* self, s32 sweep)
     Collider* body;
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         pair[0] = body;
-        if (body->stateBits == CONTACT_STATE_SETTLED || (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
+        if (body->stateBits == CONTACT_STATE_SETTLED || body->bodyUntouchable) {
             continue;
         }
-        body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
+        body->contactsTouched = 1;
         for (ContactRow* row = pair[0]->contacts->head; row; row = row->next) {
             pair[1] = row->other;
             // Of two bodies that have both changed, the one at the lower address handles the pair.
@@ -224,10 +224,10 @@ void UpdateWorldContacts(World* self, s32 sweep)
                 && (pair[1]->flags & PLACED_FLAG_IN_ACTIVE_LISTS)) {
                 continue;
             }
-            if (pair[1]->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (pair[1]->bodyUntouchable) {
                 continue;
             }
-            pair[1]->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
+            pair[1]->contactsTouched = 1;
             if (!(pair[0]->stateBits & CONTACT_STATE_CONTACTS_CURRENT)
                 || !(pair[1]->stateBits & CONTACT_STATE_CONTACTS_CURRENT)) {
                 // Replace the pair's contacts, in both rows.
@@ -256,16 +256,16 @@ void UpdateWorldContacts(World* self, s32 sweep)
                 part->descriptor()->releaseContacts(part);
             }
         }
-        body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
+        body->contactsTouched = 1;
     }
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
-        if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED) {
+        if (body->contactsTouched) {
             for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
                 if (part->descriptor()->collectContacts) {
                     part->descriptor()->collectContacts(part);
                 }
             }
-            body->colliderFlags &= ~COLLIDER_FLAG_CONTACTS_TOUCHED;
+            body->contactsTouched = 0;
         }
         body->stateBits = CONTACT_STATE_SETTLED;
     }

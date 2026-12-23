@@ -411,7 +411,7 @@ void RemoveCameraTrackedObject(Camera* self, PlacedObject* object)
 // Collider filter: what may stand between the camera and what it tracks.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & COLLIDER_FLAG_CAMERA_CLASS_MASK) == COLLIDER_FLAG_CAMERA_CLASS_OBSTACLE
+    return collider->cameraClass == CAMERA_CLASS_OBSTACLE
         || collider->nodeFadeGroups;
 }
 

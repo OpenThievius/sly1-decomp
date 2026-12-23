@@ -431,11 +431,11 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* facing)
         TransformByMatrixWithW(&frame, &g_ledgeProbeSegments[end + 1], 1.0f, &segEnd);
         for (ContactRow* row = self->contacts->head; row; row = row->next) {
             Collider* other = row->other;
-            if (other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (other->bodyUntouchable) {
                 continue;
             }
             for (Collider* part = (Collider*)other->parts.head; part; part = (Collider*)part->partLink.next) {
-                if (part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+                if (part->partUntouchable) {
                     continue;
                 }
                 if (CollectColliderSpans(part, &segStart, &segEnd, 1, &span) > 0) {
@@ -542,10 +542,10 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
             Collider* other = contact->end[1 - side].part;
             Collider* owner = other;
             // The nearest object with a say in it may refuse hanging.
-            while (owner && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == 0) {
+            while (owner && owner->ledgeClass == LEDGE_CLASS_AS_PARENT) {
                 owner = (Collider*)owner->parent;
             }
-            if (owner && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
+            if (owner && owner->ledgeClass == LEDGE_CLASS_NO_HANG) {
                 continue;
             }
             MeshFeature feature;
@@ -634,7 +634,7 @@ void SendDiveLandingEvents(Player* self)
     s32 i;
     GatherCollidersInSphere(self->world, self, g_diveLandingRadius, &self->worldPos, NULL, NULL, &count, &list);
     for (i = 0; i < count; i++) {
-        list[i]->colliderFlags |= COLLIDER_FLAG_DIVE_GATHERED;
+        list[i]->diveGathered = 1;
     }
     ValueRange band;
     band.lo = self->groundContactPoint.z + g_diveLandingHeightBand.lo;
@@ -643,30 +643,20 @@ void SendDiveLandingEvents(Player* self)
     for (AimSpot* spot = NextInList<AimSpot>(&walk); spot; spot = NextInList<AimSpot>(&walk)) {
         ObjectEvent ev;
         Vec4 pos;
+        s32 far;
+        Vu0::Vec away;
         f32 range = g_diveLandingRadius;
         // A spot of a gathered collider is left to it. Coins are reached from farther off.
-        PlacedObject* ancestor = spot->parent;
-        if (ancestor) {
-            u64 isGathered;
-            do {
-                if (ancestor->desc->flags & CLASS_FLAG_COLLIDER) {
-                    isGathered = ((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED;
-                    if (isGathered) {
-                        break;
-                    }
-                }
-                if (IsObjectOfKind(ancestor, CLASS_COIN_PICKUP)) {
-                    range = g_diveLandingCoinRadius;
-                }
-                isGathered = 0;
-                ancestor = ancestor->parent;
-            } while (ancestor);
-            if (isGathered) {
-                continue;
+        for (PlacedObject* ancestor = spot->parent; ancestor; ancestor = ancestor->parent) {
+            if ((ancestor->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)ancestor)->diveGathered) {
+                goto nextSpot;
+            }
+            if (IsObjectOfKind(ancestor, CLASS_COIN_PICKUP)) {
+                range = g_diveLandingCoinRadius;
             }
         }
         GetObjectWorldPosition(spot, &pos);
-        s32 far = range < Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))
+        far = range < Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))
             - spot->radius;
         if (far) {
             continue;
@@ -678,12 +668,13 @@ void SendDiveLandingEvents(Player* self)
         ev.source = self;
         ev.target = spot;
         ev.pos = pos;
-        Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
+        away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
         Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
                                         Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
         ev.strength = self->mass * g_diveLandingStrengthPerMass;
         ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         DeliverObjectEvent(&ev, 0, NULL);
+    nextSpot:;
     }
     for (i = 0; i < count; i++) {
         Collider* collider = list[i];
@@ -691,7 +682,7 @@ void SendDiveLandingEvents(Player* self)
         if (!IsObjectAttached(collider)) {
             continue;
         }
-        if (collider->colliderFlags & COLLIDER_FLAG_SPHERE) {
+        if (collider->isSphere) {
             s32 outside =
                 g_diveLandingRadius < Vu0::Distance(collider->worldPos, self->groundContactPoint)
                 || collider->worldPos.z + collider->sphereRadius < band.lo
@@ -731,7 +722,7 @@ void SendDiveLandingEvents(Player* self)
         DeliverObjectEvent(&ev, 0, NULL);
     }
     for (i = 0; i < count; i++) {
-        list[i]->colliderFlags &= ~COLLIDER_FLAG_DIVE_GATHERED;
+        list[i]->diveGathered = 0;
     }
     PopBackMemoryMark();
 }

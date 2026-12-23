@@ -92,7 +92,7 @@ struct SecurityDevice : Collider {
 // An effect shown where an object cuts a laser beam in alarm mode.
 struct LaserCutEffect {
     EffectSpawner* spawner;
-    s32 needsLockedBody;    // only for an object flagged COLLIDER_FLAG_LOCKED_TO_BODY
+    s32 needsLockedBody;    // only for an object with Collider::lockedToBody
 };
 
 #define LASER_CUT_EFFECT_SLOT_COUNT 5

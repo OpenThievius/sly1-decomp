@@ -241,7 +241,7 @@ s32 DoesTextureProjectorAffectPart(TextureProjector* self, u32 partFlags)
 // Collider filter: accepts a collider whose faces lead to the model strips drawn there.
 s32 IsTextureProjectorSurface(void* context, Collider* collider)
 {
-    return (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && collider->faceStarts != NULL;
+    return !collider->partUntouchable && collider->faceStarts != NULL;
 }
 
 // Finds the surfaces the projector falls on: for each collider its axis enters, adds it to this frame's

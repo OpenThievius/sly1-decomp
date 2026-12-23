@@ -257,7 +257,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
 // water, which is untouchable, does count.
 s32 CanColliderCarrySwampSkiff(void* root, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && !IsObjectOfKind(collider, CLASS_LIQUID_VOLUME)) {
+    if (collider->partUntouchable && !IsObjectOfKind(collider, CLASS_LIQUID_VOLUME)) {
         return 0;
     }
     return collider->root != root;
@@ -670,7 +670,7 @@ void StepPiranha(Piranha* self, f32 dt)
         f32 accelScale = g_unitRange.Limit(g_piranhaAccelTurnCurve.Eval(turn));
         ClampVectorLength(&accel, &accel, g_piranhaMaxAcceleration * accelScale);
         AddColliderForce(self, &accel);
-        if (!self->parent && !(self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF)) {
+        if (!self->parent && !self->gravityDisabled) {
             Vec4 force;
             ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, NULL);
             AddColliderForce(self, &force);

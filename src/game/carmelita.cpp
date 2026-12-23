@@ -116,7 +116,7 @@ void StartCarmelita(Carmelita* self)
     if (self->perchZoneId != OBJECT_ID_NONE) {
         PutCarmelitaInPerchZone(self, self->perchZoneId);
     }
-    self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
+    self->bodyUntouchable = 1;
     self->playerSpot = (TransformObject*)CreateObject(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, CARMELITA_PLAYER_SPOT_ID, -1);
 }
 

@@ -507,7 +507,7 @@ enum PlayerPoseOrder {
 static inline void MarkAttackVolume(Collider* volume)
 {
     if (volume) {
-        volume->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+        volume->partUntouchable = 1;
     }
 }
 
@@ -586,7 +586,7 @@ void StartPlayer(Player* self)
     MarkAttackVolume(self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION]);
     Collider* volume = self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL];
     if (volume) {
-        volume->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+        volume->partUntouchable = 1;
         // The electric roll's volume does not turn with the ball.
         if (!self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord) {
             self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord =
@@ -1807,7 +1807,7 @@ void CollidePlayerWithObject(Player* self, Collider* other, s32 count, FaceTreeN
     if (volume) {
         for (Collider* part = other; part; part = (Collider*)part->parent) {
             if (part->eventFlagsByAttack[slot]) {
-                if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
+                if (other->isSphere) {
                     AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos,
                                           volume, volume->tree.count, volume->tree.nodes, NULL,
                                           &self->attackVolumeContacts);
@@ -3190,7 +3190,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
         case PLAYER_STATE_RUN:
             break;
         case PLAYER_STATE_ROLL:
-            self->colliderFlags &= ~COLLIDER_FLAG_SPHERE;
+            self->isSphere = 0;
             self->meshMotion = self->savedMeshMotion;
             if (self->stateShapes[PLAYER_STATE_ROLL]) {
                 SetCharacterTargetShape(self, self->stateShapes[PLAYER_STATE_ROLL], 1);
@@ -3474,7 +3474,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
         case PLAYER_STATE_ROLL:
             self->savedMeshMotion = self->meshMotion;
             self->meshMotion = NULL;
-            self->colliderFlags |= COLLIDER_FLAG_SPHERE;
+            self->isSphere = 1;
             self->sphereRadius = g_rollRadius;
             if (self->stateShapes[PLAYER_STATE_ROLL]) {
                 SetCharacterTargetShape(self, NULL, 0);

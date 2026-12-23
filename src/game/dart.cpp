@@ -66,9 +66,9 @@ void RegisterDart(Dart* self)
         RemoveFromList(&self->world->darts, self);
     }
     if (self->parent && IsObjectOfKind(self->parent, CLASS_BARREL)) {
-        self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+        self->partUntouchable = 1;
     } else {
-        self->colliderFlags &= ~COLLIDER_FLAG_PART_UNTOUCHABLE;
+        self->partUntouchable = 0;
     }
 }
 

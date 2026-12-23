@@ -39,7 +39,7 @@ RampProfile g_partFadeRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
-    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    self->partUntouchable = 1;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 

@@ -323,7 +323,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
 // or what queries leave out.
 s32 IsPickupBounceSurface(void* pickup, Collider* surface)
 {
-    if (surface->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+    if (surface->partUntouchable) {
         return 0;
     }
     if (IsObjectOfKind(surface->root, CLASS_CONTROLLABLE) || IsObjectOfKind(surface->root, CLASS_DEBRIS) ||
@@ -354,7 +354,7 @@ void BouncePickupOffSurfaces(Pickup* self)
     GatherCollidersInBox(self->world, NULL, &boxMin, &boxMax, IsPickupBounceSurface, self, &count, &colliders);
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
-        if (collider->colliderFlags & COLLIDER_FLAG_SPHERE) {
+        if (collider->isSphere) {
             f32 dist = Vu0::Distance(collider->worldPos, self->worldPos) - collider->sphereRadius - self->collisionRadius;
             if (dist < deepest) {
                 Vu0::Set(awayDir, Vu0::NormalizeOr(Vu0::Sub(Vec::Of(self->motionPos), Vec::Of(collider->worldPos)),

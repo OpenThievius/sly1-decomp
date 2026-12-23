@@ -788,7 +788,7 @@ void InitTriggerVolume(TriggerVolume* self)
 {
     InitCollider(self);
     InitTrigger(&self->trigger);
-    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    self->partUntouchable = 1;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
@@ -882,7 +882,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         } else if (IsObjectOfKind(candidate, CLASS_TRANSFORM_OBJECT)) {
             GetObjectWorldPosition(candidate, &pos);
         }
-        bool inside = ((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
+        bool inside = (self->isSphere && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
             || (self->tree.nodes && FindFaceTreeNodeForPoint(&pos, self->tree.nodes) != 0);
         if (inside) {
             anyInside = 1;

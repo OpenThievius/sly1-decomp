@@ -51,7 +51,7 @@ void InitContactHazard(ContactHazard* self)
     InitCollider(self);
     InitHazardReturnPoints(&self->returnPoints, self);
     self->partMode = PART_MODE_COPY;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
+    self->ledgeClass = LEDGE_CLASS_NO_HANG;
 }
 
 void StartContactHazard(ContactHazard* self)
@@ -124,7 +124,7 @@ void ClearHazardReturnPoints(ContactHazard* self)
 void InitHazardZone(HazardZone* self)
 {
     InitContactHazard(self);
-    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    self->partUntouchable = 1;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
@@ -164,7 +164,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
             return;
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
-        if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+        if (player->isSphere) {
             MeshHitEntry surfaceHit;
             if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL,
                                       &self->meshCopy, 1, &surfaceHit) > 0) {
@@ -183,21 +183,21 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         }
     } else {
         sptr inside;
-        if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+        if (self->isSphere) {
             u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
             inside = Vu0::ToFloat(Vu0::Length(fromCenter)) < radius;
         } else {
             inside = (sptr)FindFaceTreeNodeForPoint(playerPos, self->tree.nodes);
         }
         if (!inside) {
-            if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-                if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+            if (player->isSphere) {
+                if (self->isSphere) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
                     AddSphereMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity,
                                           self->tree.nodes, NULL, &contacts);
                 }
-            } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+            } else if (self->isSphere) {
                 AddSphereMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity,
                                       player->tree.nodes, NULL, &contacts);
             } else if (self->tree.nodes) {

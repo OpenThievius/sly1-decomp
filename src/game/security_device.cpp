@@ -491,7 +491,7 @@ static inline s32 IsInvisibilityUsable()
 
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root
+    if (collider->partUntouchable || collider->root == self->root
         || DoesSecurityDeviceIgnoreObject(self, collider)) {
         return 0;
     }
@@ -598,7 +598,7 @@ void TraceLaserBeams(Laser* self, s32* state)
             LaserCutEffect* entry = &beam->cutEffects[j];
             Collider* hit;
             if (cutInAlarm && (hit = beam->cutBy)
-                && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
+                && (hit->lockedToBody || entry->needsLockedBody == 0)) {
                 SpawnSettings* settings = GetEffectSpawnerSettings(entry->spawner, 1);
                 settings->shape.direction = span.normal[0];
                 TransformPointBetweenFrames(NULL, self, &span.point[0], &start);
@@ -742,7 +742,7 @@ void StartSearchlight(Searchlight* self)
     if (self->targetAimSource) {
         self->targetAimSource->nearKey = 0;
     }
-    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+    self->partUntouchable = 1;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->enterState(self, self->initialState);
 }
@@ -944,7 +944,7 @@ s32 TestSearchlightIgnoresContact()
 
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == GetActiveControllable()
+    if (collider->partUntouchable || collider->root == GetActiveControllable()
         || collider->root == self->root || DoesSecurityDeviceIgnoreObject(self, collider)) {
         return 0;
     }

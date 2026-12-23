@@ -246,7 +246,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->descriptor()->applyHit(g_player, &hit);
         }
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
-        self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
+        self->bodyUntouchable = 1;
         InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     }
     if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT

@@ -10,7 +10,7 @@
 // Ends the rest of a collider's tree, unless the tree is locked and does not move at all.
 inline void WakeUnlockedTree(Collider* collider)
 {
-    if (!(collider->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
+    if (!collider->treeLocked) {
         ResetRootRestFrames(collider);
     }
 }

@@ -319,7 +319,7 @@ static inline f32 WheelRadius(Vehicle* self, s32 frontPair)
 void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, FaceTreeNode* faceList,
                                    FaceTreeNode* cursor)
 {
-    if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0
+    if (other->treeLocked
         || (other->desc->flags & CLASS_FLAG_STRIKE_BREAKABLE) != 0) {
         for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
             VehicleWheel* wheel = &self->wheels[i];
@@ -376,7 +376,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
         }
     // Anything else meets the vehicle's contact mesh: a sphere against it, or mesh against mesh.
     } else if (self->bumper && IsObjectAttached(self->bumper)) {
-        if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+        if (other->isSphere) {
             Collider* mesh = self->bumper;
             AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count,
                             mesh->tree.nodes, NULL, &self->ramContacts);
@@ -390,7 +390,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
 // it slides, but a floor (its normal within 45 degrees of up) grips fully while it moves fast.
 void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end)
 {
-    if ((contact->end[1 - end].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
+    if (!contact->end[1 - end].body->lockedToBody) {
         contact->friction = 0.15f;
         contact->bounce = 0.5f;
     } else if (contact->normal.z * g_contactSideSigns[end] > FLOOR_MIN_NORMAL_Z

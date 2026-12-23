@@ -54,7 +54,7 @@ s32 CollectSpansOfColliders(Vec4* from, Vec4* to, s32 count, Collider** list, s3
     s32 total = 0;
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
-        if (collider->colliderFlags & (COLLIDER_FLAG_BODY_UNTOUCHABLE | COLLIDER_FLAG_PART_UNTOUCHABLE)) {
+        if (collider->bodyUntouchable || collider->partUntouchable) {
             continue;
         }
         s32 added = CollectColliderSpans(collider, from, to, max - total, out + total);
@@ -75,7 +75,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
     if (self->tree.nodes) {
         return CollectFaceTreeSpans(self->tree.nodes, from, to, NULL, max, out);
     }
-    if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
+    if (self->isSphere) {
         return CollectSphereSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
     }
     return 0;
@@ -87,7 +87,7 @@ s32 CollectColliderSpansInCut(Collider* self, FaceTreeNode* cut, Vec4* from, Vec
     if (cut) {
         return CollectFaceTreeSpans(cut, from, to, NULL, max, out);
     }
-    if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
+    if (self->isSphere) {
         return CollectSphereSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
     }
     return 0;
@@ -100,7 +100,7 @@ s32 CollectSweptColliderSpans(Collider* self, Vec4* from, Vec4* to, f32 radius, 
     if (self->tree.nodes) {
         return CollectSweptTreeSpans(&self->tree, &self->meshCopy, from, to, max, out, radius);
     }
-    if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
+    if (self->isSphere) {
         return CollectSweptSphereSpans(&self->worldPos, from, to, max, out, self->sphereRadius, radius);
     }
     return 0;

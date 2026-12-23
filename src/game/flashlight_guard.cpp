@@ -135,7 +135,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
 // Whether the collider blocks the guard's sight. What the player can control, the decoy and the see-through objects do not.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
 {
-    if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
+    if (collider->partUntouchable) {
         return 0;
     }
     if (IsObjectOfKind(collider->root, CLASS_CONTROLLABLE)) {
