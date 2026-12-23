@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The places Sly moves to and hides at with Circle: the sneak curves and sneak points he sneaks along
-// and round, and the barrels he hides in, with the darts stuck in them.
+// and around, and the barrels he hides in, with the darts stuck in them.
 #include "common.h"
 #include "list_walk.h"
 #include "game_clock.h"
@@ -45,7 +45,7 @@ ObjectList g_sneakCurveList = { NULL };
 ObjectList g_sneakPointList = { NULL };
 ObjectList g_barrelList = { NULL };
 
-// Tells each list where its members keep their link.
+// Sets where the members of each list keep their link.
 void InitSneakTargetLists()
 {
     SetListLinkOffset(&g_sneakCurveList, offsetof(SneakCurve, link));
@@ -100,9 +100,9 @@ void CopySneakCurve(SneakCurve* self, SneakCurve* src)
     self->link = saved;
 }
 
-// Where the player is held on a sneak curve at an arc length, and the heading he takes there, each when
-// given: he stands off the curve to its right with his back to it, or, in the reversed sneak, farther off
-// and facing it.
+// Computes where the player is held on a sneak curve at an arc length and the heading he takes there; either
+// output may be null. He stands off the curve to its right with his back to it, or, in the reversed sneak,
+// farther off and facing it.
 void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f32 length)
 {
     Vec4 pos;
@@ -139,7 +139,7 @@ void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f
     }
 }
 
-// The place on a sneak curve nearest the player, along the ground: its arc length, position and heading.
+// Finds the place on a sneak curve nearest the player along the ground: its arc length, position and heading.
 // He is kept off the ends of an open curve.
 void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos, f32* outHeading)
 {
@@ -183,7 +183,7 @@ void UnregisterSneakPoint(SneakPoint* self)
     RemoveFromList(&g_sneakPointList, self);
 }
 
-// Finds the camera zone the point turns on while the player sneaks round it, and turns it off for now.
+// Finds the camera zone the point turns on while the player sneaks around it, and turns it off for now.
 void PostLoadSneakPoint(SneakPoint* self)
 {
     if (self->cameraZoneId != OBJECT_ID_NONE) {
@@ -201,7 +201,8 @@ void CopySneakPoint(SneakPoint* self, SneakPoint* src)
     self->link = saved;
 }
 
-// ComputePlaceOnSneakCurve for a sneak point: the place at arcLength round its circle.
+// Computes where the player is held at an arc length around a sneak point's circle and the heading he takes
+// there, as ComputePlaceOnSneakCurve does for a curve.
 void ComputePlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f32 arcLength)
 {
     Vec4 offset;
@@ -228,7 +229,7 @@ void ComputePlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f
     }
 }
 
-// The place on a sneak point's circle nearest the player.
+// Finds the place on a sneak point's circle nearest the player.
 void FindNearestPlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading)
 {
     Vec4 center;
@@ -249,8 +250,8 @@ void InitBarrel(Barrel* self)
     self->maxHeightAbove = 300.0f;
 }
 
-// Loads the barrel and gives it a link record, whose inner rotation holds how it is turned to the player
-// while he is in it.
+// Loads the barrel and makes sure that it has a link record, whose inner rotation holds how it is turned to the
+// player while he is in it.
 void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -303,8 +304,8 @@ void StepBarrel(Barrel* self, f32 dt)
     SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
 
-// Puts the player in the barrel or lets him out. An occupied barrel hangs from the player at the pose it
-// had to him when both are turned upright, and has no motion of its own.
+// Puts the player in the barrel or lets him out. An occupied barrel is attached to the player, turned to him as
+// it was when he got in with both upright, and has no motion of its own.
 void SetBarrelOccupied(Barrel* self, s32 occupied)
 {
     Mat3 playerUpright;
@@ -336,7 +337,7 @@ void SetBarrelOccupied(Barrel* self, s32 occupied)
     self->occupiedChangeTime = g_gameClock.time;
 }
 
-// The number of darts stuck in the barrel.
+// Returns the number of darts stuck in the barrel.
 s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
@@ -352,7 +353,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
     return count;
 }
 
-// The dart that has been stuck in the barrel longest, or null.
+// Returns the dart that has been stuck in the barrel longest, or null.
 Dart* FindEarliestDartInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
@@ -370,7 +371,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     return earliest;
 }
 
-// Where the player stands to sneak round a barrel, on the side he is on, and the heading that faces it.
+// Finds where the player stands to sneak around a barrel, on the side he is on, and the heading that faces it.
 void FindNearestPlaceAroundBarrel(Barrel* self, Vec4* outPos, f32* outHeading)
 {
     Vec4 toPlayer;

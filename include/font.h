@@ -120,7 +120,7 @@ struct FontBase {
 struct Font : FontBase {
     s32 id;                 // a FontId
     ImageRecord* image;
-    PaletteRecord* palette; // NULL for an image without one
+    PaletteRecord* palette; // null for an image without one
     u64 texWord;            // the GS TEX0 register of the image and the palette
     s32 imagePacketQwc;     // the packet that uploads the image, and its size
     u8* imagePacket;

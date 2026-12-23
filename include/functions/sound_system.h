@@ -21,7 +21,7 @@ struct World;
 void UnloadLevelMusic(void);
 s32 EnsureSoundBankLoaded(s32 bank);
 s32 EnsureSoundEntryBankLoaded(s32 entry);
-void InitSoundParams(SoundParams** self);
+void InitSoundParams(SoundParams** out);
 s32 IsSoundEntryLooping(s32 entry);
 void ClearStreamVoicePending(s32 reply, s64 callbackArg);
 s32 IsStreamVoiceLocked(void);

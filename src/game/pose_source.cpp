@@ -407,6 +407,7 @@ static inline void FindKeySegment(f32 time, s32 flags, s32 count, Key* keys, f32
     FindCurveSegment(time, flags, sizeof(Key), count, (u8*)keys, outSegmentTime, outSegmentLength, (u8**)outKey);
 }
 
+// The methods of the families' base curves, which have no keys and set no value.
 void EvaluateNoPositionCurve(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition,
                              Vec4* outVelocity)
 {
@@ -647,7 +648,7 @@ void ReadAxisCurves(ScalarCurve** curves, Vec4* base, BufferedStream* stream)
     }
 }
 
-// Gives the times of all the keys of a curve of kind AXIS, sorted and each once, in back memory.
+// Collects the times of all the keys of a curve of kind AXIS, sorted and each once, in back memory.
 void GatherAxisCurveTimes(ScalarCurve** curves, s32* outCount, f32** outTimes)
 {
     s32 counts[3];
@@ -934,7 +935,7 @@ void GetKeyedScaleCurveTimes(KeyedScaleCurve* self, s32* outCount, f32** outTime
     GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
-// How far through a blend a time is: the fraction of its length, or with a key sequence of the range it is
+// How far through a blend a time is: the fraction of its length, or with a sequence of the range it is
 // in, whose index goes to *rangeIndex. Every clip is played at the same phase.
 static inline f32 GetBlendPhase(BlendSequence* sequence, BlendAnimation* blend, f32 time, s32* rangeIndex)
 {
@@ -967,8 +968,8 @@ static inline f32 GetBlendItemTime(BlendAnimation* blend, BlendSequence* sequenc
     return clipTime;
 }
 
-// Gives the sum of the clips' positions and of their velocities by weight. The weights are used as they are:
-// the owner of the blend keeps their sum 1.
+// Computes the sum of the clips' positions and of their velocities by weight. The weights are used as they
+// are: the owner of the blend keeps their sum 1.
 void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                                   Vec4* outPosition, Vec4* outVelocity)
 {
@@ -1025,7 +1026,8 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
 // Mixes the clips' rotations by weight. By default their Euler angles are summed, which is right only while
 // they are close together; with composeRotations each clip's rotation in turn is turned toward the mix of
 // those before it, by their share of the weight so far. The spin comes from the sum of the angles' rates, at
-// the summed angles, which composeRotations leaves at 0.
+// the summed angles.
+// Bug: with composeRotations the angles are not summed, so the spin is taken as if they were all 0.
 void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owner, s32 flags, Mat3* outRotation,
                                   Vec4* outSpin, f32 time, f32 speed)
 {
@@ -1099,7 +1101,8 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
 }
 
 // Mixes the clips' chain twists by weight. The mean is kept round the circle: each clip in turn moves it the
-// short way toward its own angle, by its share of the weight so far.
+// short way toward its own angle, by its share of the weight so far. A clip that does not move the owner
+// counts with the twist the owner has now.
 void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                              f32* outAngle, f32* outRate)
 {
@@ -1161,7 +1164,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
     }
 }
 
-// Gives the sum by weight of the clips' weights for a morph channel.
+// Computes the sum by weight of the clips' weights for a morph channel.
 void EvaluateWeightBlendCurve(WeightBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                               f32* outValue, f32* outRate)
 {
@@ -2041,7 +2044,7 @@ void GetOffsetScaleMatrix(StoredPoseSource* self, Mat3* out)
     *out = MulRotation(self->scale, base);
 }
 
-// Not supported: gives no weight.
+// An offset source does not offset morph weights: the weight is 0.
 f32 GetOffsetMorphWeight(PoseSource* self, s32 channel)
 {
     return 0.0f;
@@ -2056,6 +2059,7 @@ void InitVelocityAimPoseSource(VelocityAimPoseSource* self, PlacedObject* owner)
 
 // Turns the owner's x axis along its velocity and its z axis up, against gravity, and tilts it toward the
 // acceleration its position source is about to give it, as a rider leans into a turn.
+// Bug: only a track's position curve takes a null position; any other position source writes to address 0.
 void GetVelocityAimRotation(VelocityAimPoseSource* self, f32 lead, Mat3* outRotation, Vec4* outSpin)
 {
     Vec4 up;

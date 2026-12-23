@@ -60,7 +60,7 @@ struct SequenceStep {
     };
     union {
         s32 bodyId;         // STEP_LEFT_SPEAKER, STEP_RIGHT_SPEAKER: the speaker's body in the level, hidden meanwhile
-        f32 duration;       // STEP_LINE: how long the line stays at least, negative for no limit
+        f32 duration;       // STEP_LINE: how long the line stays at least, negative for no minimum
     };
     // The rest are a STEP_LINE's.
     s32 waitsForKey;        // set, it stays until the player has done waitKey
@@ -80,7 +80,7 @@ enum StepWaitFlag {
     STEP_WAIT_LEFT_PORTRAIT = 0x002,    // the left portrait to open
     STEP_WAIT_RIGHT_PORTRAIT = 0x004,
     STEP_WAIT_VOICE = 0x008,            // the voice line to end
-    STEP_WAIT_ANIMATION = 0x010,             // the line's animation to end
+    STEP_WAIT_ANIMATION = 0x010,        // the line's animation to end
     STEP_WAIT_TEXT = 0x020,             // the caption to be typed
     STEP_WAIT_ZOOM = 0x040,             // the camera to zoom in
     STEP_WAIT_DEADLINE = 0x080,         // its duration
@@ -114,9 +114,9 @@ struct StepSequence : PlacedObject {
     AnimationPlayer* animationPlayer; // plays the line's animation
     f32 waitDeadline;
     s32 cameraAnchorId;     // where the camera looks from by default
-    s32* playedSlot;        // whether it has been played, in the level's saved progress or here
+    s32* playedSlot;        // the flag that it has been played: one of the level's saved progress, or ownPlayedSlot
     s32 ownPlayedSlot;
-    s32 playedSlotIndex;    // the flag of the level's progress, by default the one of its own id
+    s32 playedSlotIndex;    // the id its flag in the level's progress goes by, by default its own
     s32 extraPlayedSlotCount;
     s32* extraPlayedSlots[STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY]; // other flags that count it as played
     s32 startPending;       // set to start it as soon as Sly can attend

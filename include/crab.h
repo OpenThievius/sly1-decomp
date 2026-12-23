@@ -21,7 +21,7 @@ struct CrabListLink {
 
 struct Crab : Collider {
     s32 state;              // a CrabState, -1 at set-up
-    f32 stateTime;          // when it was entered
+    f32 stateStartTime;     // when it was entered
     ChestHuntManager* chestHunt; // the manager it belongs to
     TreasureChest* chest;   // the chest it is after or carries
     SpawnPoint* tube;       // the tube it came out of, then the one it carries its chest to

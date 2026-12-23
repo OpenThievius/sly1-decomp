@@ -34,7 +34,6 @@
 // The fall speed from which the splash has its full strength; whatever splashes falls faster.
 #define FULL_SPLASH_FALL_SPEED 6.0f
 
-// The liquid volume's init method.
 void InitLiquidVolume(LiquidVolume* self)
 {
     InitCollider(self);
@@ -48,7 +47,6 @@ void InitLiquidVolume(LiquidVolume* self)
     self->returnPoints.hitKind = HIT_KIND_WATER;
 }
 
-// The liquid volume's start method.
 void StartLiquidVolume(LiquidVolume* self)
 {
     ListWalk walk(&self->children);
@@ -60,8 +58,10 @@ void StartLiquidVolume(LiquidVolume* self)
     }
 }
 
-// How the liquid moves at a world point: its flow and the volume's own motion there, at the volume's height,
+// Finds how the liquid moves at a world point: its flow and the volume's own motion there, at the volume's height,
 // and the motion of its waves. The spin is the volume's own. Both outputs are optional.
+// Bug: takes the point into the volume's frame as a direction, without the volume's position, so the motion
+// from the volume's spin is that of another place.
 void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Vec4* outSpin)
 {
     Vec4 local;
@@ -120,8 +120,8 @@ void SettleLiquidFloaters(World* world, ColliderAttachment** head)
     ReleaseColliderAttachments(world, removed);
 }
 
-// The liquid volume's update method: finds what is in the liquid this frame, tells the colliders that got
-// in or out, and makes the splash of what fell in.
+// Finds what is in the liquid this frame, tells the colliders that got in or out, and makes
+// the splash of what fell in.
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
 {
     s32 changed = 0;
@@ -135,7 +135,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     for (link = self->floaters; link; link = link->nextOwn) {
         link->target->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_BEFORE;
     }
-    // Bodies near the liquid that can float and are partly in it
+    // Find the bodies near the liquid that can float and are partly in it.
     for (ContactRow* row = self->body()->contacts->head; row; row = row->next) {
         c = row->other;
         if (c->buoyancyFactor < 0.0001f) {
@@ -165,8 +165,8 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (!(c->velocity.z < -MIN_SPLASH_FALL_SPEED)) {
             continue;
         }
-        // It fell in: splash where the path of its lowest point crossed the surface, the waves taken
-        // out of both
+        // It fell in: splash where the path of its lowest point crossed the surface, both without the
+        // waves.
         Vec4 from;
         Vec4 to;
         ColliderSpan spans[16];
@@ -221,20 +221,20 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     }
 }
 
-// The liquid volume's attached-step method: each floater reacts to the liquid in its own way.
+// Has a floater react to the liquid in its own way.
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 {
     Collider* floater = link->target;
     floater->descriptor()->applyLiquidContact(floater, self, dt);
 }
 
-// The liquid volume's notification handler: when the volume goes, it lets every floater go; when a floater
-// goes, it is out of the liquid.
-void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* data)
+// When the volume leaves the world, it lets every floater go. A floater that leaves the world is taken out
+// of the liquid.
+void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg)
 {
     s32 changed = 0;
     if (kind == OBJECT_NOTIFY_DETACHED) {
-        if (data == self) {
+        if (arg == self) {
             for (ColliderAttachment* node = self->floaters; node; node = node->nextOwn) {
                 RemoveColliderAttachment(node->target, node);
             }
@@ -245,7 +245,7 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* data)
             ColliderAttachment** link;
             ColliderAttachment* node;
             for (link = &self->floaters; (node = *link); link = &(*link)->nextOwn) {
-                if (node->target == (Collider*)data) {
+                if (node->target == (Collider*)arg) {
                     *link = node->nextOwn;
                     break;
                 }
@@ -266,7 +266,7 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* data)
     if (changed) {
         RegisterLiquidVolumeGroup(self);
     }
-    HandlePlacedObjectNotification(self, kind, data);
+    HandlePlacedObjectNotification(self, kind, arg);
 }
 
 // Has the world update the volume and what is in it now together.
@@ -284,15 +284,16 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
     }
 }
 
-// How much of a collider is in the liquid, 0 to 1: the share of the upright line from its lowest point to
-// its highest one (from Sly's feet, or the ground he stands on, to his). Gives the point where the line
-// leaves the liquid, before the waves move it, and the surface's normal there, each optional.
+// Returns how much of a collider is in the liquid, 0 to 1: the share of the upright line from its lowest point to
+// its highest one (from Sly's feet, or the ground he stands on, to his). *outPoint receives the point
+// where the line leaves the liquid, before the waves move it, and *outNormal the surface's normal there. Both
+// are optional.
 f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoint, Vec4* outNormal)
 {
     Vec4 from;
     Vec4 to;
     ColliderSpan spans[16];
-    // Move the line back by the waves' displacement instead of moving the liquid
+    // Move the line back by the waves' displacement instead of moving the liquid.
     if (self->model.oscillatedParts) {
         ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT,
                                       &collider->worldPos, NULL, &from, NULL, NULL);
@@ -329,7 +330,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoi
     return spans[0].time[1] - spans[0].time[0];
 }
 
-// The liquid volume's update-bounds method: grows them by its waves' largest swing.
+// Updates the volume's bounds and grows them by its waves' largest swing.
 void UpdateLiquidVolumeBounds(LiquidVolume* self)
 {
     UpdateColliderBounds(self);
@@ -348,20 +349,20 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
     }
 }
 
-// The liquid volume's prepare-hit method: drowns Sly.
+// Prepares the hit of a touch: water, which drowns Sly.
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit)
 {
     PrepareHazardHit(&self->returnPoints, source, hit);
     return 1;
 }
 
-// Property target: the volume's return points.
+// Returns the volume's return points, for the level's properties to set.
 void* GetLiquidVolumeReturnPoints(LiquidVolume* self)
 {
     return &self->returnPoints;
 }
 
-// Script built-in: forgets the volume's return points.
+// Forgets the volume's return points, for a script.
 void ClearLiquidVolumeReturnPoints(LiquidVolume* self)
 {
     self->returnPoints.pointCount = 0;

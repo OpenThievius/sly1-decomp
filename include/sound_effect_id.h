@@ -6,6 +6,7 @@
 enum SoundEffectId {
     SOUND_EFFECT_STREAM_VOICE = -2,         // the stream voice already playing (StartStreamVoice)
     SOUND_EFFECT_NONE = -1,                 // plays nothing
+    SOUND_EFFECT_TIMER_END = 0x1,           // the timer reaches its limit
     SOUND_EFFECT_GRAB = 0x8,                // the player takes hold of a climbable or a hook (their grabSound)
     SOUND_EFFECT_RELEASE = 0x9,             // and lets go of it (their releaseSound)
     SOUND_EFFECT_JUMP_ATTACK = 0xA,         // the player's jump attack
@@ -20,6 +21,8 @@ enum SoundEffectId {
     SOUND_EFFECT_LEAP = 0x50,               // the boosted leap up to a spire or a rail
     SOUND_EFFECT_LEDGE_GRAB = 0x59,
     SOUND_EFFECT_EXTRA_LIFE_PICKUP = 0x69,
+    SOUND_EFFECT_TIMER_TICK_ODD = 0x72,     // the timer's tick as each second passes, by the second left
+    SOUND_EFFECT_TIMER_TICK_EVEN = 0x73,
     SOUND_EFFECT_LUCKY_CHARM_PICKUP = 0x74,
     SOUND_EFFECT_SNEAK_NOTE = 0x77,         // PlaySneakNote's sound below level 0
     SOUND_EFFECT_COIN_PICKUP = 0x78,
@@ -29,6 +32,8 @@ enum SoundEffectId {
                                             // blocked; Mz. Ruby's dodge plays it for a wrong press
     SOUND_EFFECT_CIRCLE_REFUSED = 0x7E,     // a Circle press with nothing to do, or invisibility
                                             // under alert
+    SOUND_EFFECT_TIMER_COUNTDOWN_TICK = SOUND_EFFECT_CIRCLE_REFUSED, // the two ticks a second of a
+    SOUND_EFFECT_TIMER_COUNTDOWN_TOCK = 0x7F,                        // countdown's last ten seconds
     SOUND_EFFECT_WARP_MAP_OPEN = 0x8A,      // the warp map opened from the menu
     SOUND_EFFECT_WARP_MAP_CLOSE = 0x8B,     // and closed without a warp
     SOUND_EFFECT_BINOCUCOM_RAISE = 0x8E,    // the Binocucom raised

@@ -62,7 +62,7 @@ typedef char check_PlayerCommand[sizeof(PlayerCommand) == 0x14 ? 1 : -1];
 struct PlayerCommandQueue : BaseObject {
     s32 commandCount;
     PlayerCommand* commands;        // PLAYER_COMMAND_QUEUE_CAPACITY of them
-    Player* player;                 // the player it is bound to, or 0
+    Player* player;                 // the player it is bound to, or null
     s32 commandIndex;               // the current command; -1 before the first
     f32 commandStartTime;           // g_gameTime when it started
     PlayerCommand* pendingCommand;  // the command that drives the player until it is done

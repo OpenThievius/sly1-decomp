@@ -24,7 +24,7 @@ struct SpawnPointListLink {
 
 struct SpawnPoint : Collider {
     s32 state;              // a SpawnPointState, -1 at set-up
-    f32 stateTime;          // when it was entered
+    f32 stateStartTime;     // when it was entered
     ChestHuntManager* chestHunt; // the manager whose tube it is; none in Piranha Lake
     StateGraph* stateGraph;
     StateWalker* stateWalker; // follows the state

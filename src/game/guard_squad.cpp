@@ -35,7 +35,7 @@
 
 ValueRange g_guardSearchTimeRange = { 0.0f, 4.0f };         // how long a guard searches on after its squad has calmed down
 ValueRange g_guardAlertReactDelayRange = { 0.0f, 1.5f };    // how long a guard that sees nothing takes to react to an alert
-ValueRange g_guardLoseTargetDelayRange = { 0.0f, 0.3f };    // how long a guard goes on chasing after the alert
+ValueRange g_guardLoseTargetDelayRange = { 0.0f, 0.3f };    // how long a guard goes on chasing after the alert ends
 f32 g_guardSquadSearchSpacing[] = { 700.0f, 0.0f };         // between the guards on the ring they search; the second is unused
 ValueRange g_guardSquadSearchAngleJitter = { -0.2f, 0.2f }; // a share of the angle between two of them
 ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } }; // the second is unused
@@ -45,7 +45,7 @@ ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } };
 // The level of the music that plays during an alert.
 #define GUARD_SQUAD_ALERT_SOUND_LEVEL SOUND_LEVEL_MAX
 
-// Creates a squad for a guard the level gives none.
+// Creates a squad for a guard that the level puts in none.
 GuardSquad* CreateGuardSquad(void* world)
 {
     GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
@@ -109,7 +109,7 @@ void RemoveGuardSquadMember(GuardSquad* self, Agent* member)
     }
 }
 
-// Finds the members and search spots the level gave by id.
+// Finds the members and search spots the level names by id.
 void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.idCount; i++) {
@@ -179,16 +179,16 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
     PopBackMemoryMark();
 }
 
-// Has the squad updated once this frame, after its members (UpdateAgent).
+// Queues the squad's update, once a frame, to run after its members' own (UpdateAgent).
 void QueueGuardSquadUpdate(GuardSquad* self)
 {
     if (self->state == GUARD_SQUAD_STATE_EMPTY) {
         return;
     }
-    if (self->queued != 0) {
+    if (self->updateQueued != 0) {
         return;
     }
-    self->queued = 1;
+    self->updateQueued = 1;
     AppendQueuedCall(g_currentWorld, (QueuedCallFn)UpdateGuardSquad, self, -1, 0);
 }
 
@@ -202,7 +202,7 @@ void UpdateGuardSquad(GuardSquad* self)
 {
     s32 next;
 
-    self->queued = 0;
+    self->updateQueued = 0;
     if (self->state != GUARD_SQUAD_STATE_EMPTY) {
         self->targetSeen = DoesAnyGuardSquadMemberSeeTarget(self);
         for (;;) {
@@ -215,7 +215,7 @@ void UpdateGuardSquad(GuardSquad* self)
     }
 }
 
-// The state the squad should be in, from the one it is in and whether a member sees the target. A squad of
+// Chooses the squad's next state from the one it is in and whether a member sees the target. A squad of
 // flashlight guards whistles when it is alerted.
 s32 ChooseGuardSquadState(GuardSquad* self)
 {
@@ -252,7 +252,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
     return state;
 }
 
-// Also notes where the target is if one does.
+// Whether any member sees the target. If one does, notes where the target is.
 s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
 {
     s32 i;
@@ -312,7 +312,7 @@ void SetGuardSquadAlarmStates(GuardSquad* self, s32 message)
     }
 }
 
-// Changes the squad's state, with its music and alarms, and sets when each member is to react to it.
+// Changes the squad's state, with its music and alarms, and sets when each member reacts to the change.
 void SetGuardSquadState(GuardSquad* self, s32 newState)
 {
     if (self->state == newState) {

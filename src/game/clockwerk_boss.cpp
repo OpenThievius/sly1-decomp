@@ -178,7 +178,7 @@ void StartJetpack(Jetpack* self)
     reticle->icon = FindMaterial(RETICLE_ICON);
 }
 
-// Where the steer values hang the jetpack in its anchor's frame, and how fast it moves there.
+// Computes where the steer values hang the jetpack in its anchor's frame, and how fast it moves there.
 void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity)
 {
     Vu0::Q(*anchor) = Vu0::FromFloats(0.0f, g_jetpackAnchorSideCurve.Eval(self->steerX),
@@ -211,7 +211,7 @@ void StepJetpack(Jetpack* self, f32 dt)
     TurnColliderTowardRotation(self, dt, &self->targetRot, &g_jetpackRotationRamp);
 }
 
-void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
+void MoveJetpack(Jetpack* self, f32 dt, s32 parentMoved)
 {
     MoveCollider(self, dt, 0);
     ObjectFn recomputeFrame = self->desc->recomputeFrame;
@@ -225,7 +225,7 @@ void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
 #define JETPACK_FULL_LEAN_VERTICAL_SPEED 300.0f
 #define JETPACK_HURT_FLASH_TIME 2.0f
 
-// Drops Sly when the fall lets him go, ends the flash of a hit, and leans the jetpack into its motion.
+// Updates the jetpack: drops Sly when the fall lets him go, ends the flash of a hit, and leans into its motion.
 void UpdateJetpack(Jetpack* self, f32 dt)
 {
     UpdateControllable(self, dt);
@@ -268,7 +268,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     f32 keep = 1.0f - smoothing;
     leanX = smoothing * leanX + keep * self->steerRateX;
     leanY = smoothing * leanY + keep * self->steerRateY;
-    // Facing back along the way, its left is the frame's right.
+    // When it faces back along the way it flies, its left is the frame's right.
     TransformPointBetweenFrames(NULL, self->anchorFrame, &self->aimFrame->worldPos, &aimLocal);
     if (aimLocal.x < 0.0f) {
         leanX = -leanX;
@@ -424,6 +424,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             bankStick = -bankStick;
         }
         BuildAxisAngleMatrix(&g_unitXVector, g_jetpackBankCurve.Eval(bankStick), &bank);
+        // Bug: the pitch leaves GAME_FLAG_INVERT_JET_PACK out, so with it the jetpack pitches against its steering.
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCurve.Eval(pad->stickY), &pitch);
         Vu0::V(toward) = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
@@ -469,7 +470,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     ResetRootRestFrames(self);
 }
 
-// Ends a hit a lucky charm has taken, which spends the charm.
+// Ends a hit that a lucky charm has taken, which spends the charm.
 void FinishJetpackHit(Jetpack* self)
 {
     FinishControllableHit(self);
@@ -534,7 +535,7 @@ s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
     return 0;
 }
 
-// The steer rates a hit gives the jetpack: straight down.
+// The steer rates a hit sets on the jetpack: straight down.
 #define JETPACK_KNOCK_RATE_X 0.0f
 #define JETPACK_KNOCK_RATE_Y 3.0f
 
@@ -817,10 +818,10 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     }
     ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modePlayer, 0.0f, 1.0f);
     self->mode = mode;
-    self->modeTime = g_gameClock.time;
+    self->modeStartTime = g_gameClock.time;
 }
 
-// Whether his head follows Sly.
+// Sets whether his head follows Sly.
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled)
 {
     Animation* animation = NULL;
@@ -864,7 +865,7 @@ void StartClockwerkHead(ClockwerkHead* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkHeadLinks), g_clockwerkHeadLinks);
 }
 
-// A while after its defeat, fades out to the ending.
+// Updates the head. A while after its defeat, the game fades out to the ending.
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -876,7 +877,7 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
         SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
-    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameTime - self->startTime) {
+    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameTime - self->stateStartTime) {
         if (g_clockwerkHeadEndingStarted == 0) {
             g_clockwerkHeadEndingStarted = 1;
             FadeOutToGoalMovie(LEVEL_FLAG_KEY);
@@ -897,7 +898,7 @@ void ShowClockwerkHeadGauge(ClockwerkHead* self)
     }
 }
 
-// Each of Sly's hits takes a cell of the head's gauge and shakes it the way of his blow.
+// Each of Sly's hits takes a cell off the head's gauge and shakes the head the way of his blow.
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
 {
     Animation* animation;
@@ -958,5 +959,5 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
         break;
     }
     self->state = state;
-    self->startTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
 }

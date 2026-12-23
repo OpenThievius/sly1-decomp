@@ -11,8 +11,8 @@
 // The last word of a quadword: a DIRECT or UNPACK code there has its data start on the next
 // quadword.
 #define VIF_CODE_LAST_SLOT 3
-// How far back from the count tag AddDmaRefTag reopens the reference tag's address word is: the
-// tag's 16 bytes, less its first word.
+// AddDmaRefTag opens a new count tag right after the reference tag. This is how far before that count tag the
+// reference tag's address word lies: the tag's 16 bytes, less its first word.
 #define REF_TAG_ADDRESS_BACK 0xC
 
 // The bytes of an element of each unpack format (VifUnpackFormat); -1 for the ones that do not exist.
@@ -125,8 +125,8 @@ s32 WriteVifUnpackHeader(VifWriter* self, s32 format, s32 count, s32 address)
     return g_unpackBytesPerElement[format] * count;
 }
 
-// Appends a VIF UNPACK code and reserves its data in the packet for the caller to fill; gives the data's
-// address and its size in bytes (both 0 for an empty unpack).
+// Appends a VIF UNPACK code and reserves its data in the packet for the caller to fill. Sets *outData to the data
+// and *outSize to its size in bytes (null and 0 for an empty unpack); either may be null.
 void ReserveVifUnpack(VifWriter* self, s32 format, s32 count, s32 address, s32* outSize, u8** outData)
 {
     if (count == 0) {
@@ -178,8 +178,8 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, const void* data, s3
     }
 }
 
-// Appends a VIF UNPACK code whose data a DMA reference tag sends; nothing for a count of 0. outAddress, when
-// given, gets the place of the tag's address word, by which the data can be swapped later.
+// Appends a VIF UNPACK code whose data a DMA reference tag sends; does nothing for a count of 0. Sets *outAddress,
+// unless outAddress is null, to the tag's address word, through which the data can be swapped later.
 void WriteVifUnpackRef(VifWriter* self, s32 format, s32 count, void* data, s32 address, DmaRefAddress** outAddress)
 {
     if (count != 0) {

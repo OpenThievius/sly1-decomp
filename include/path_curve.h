@@ -14,9 +14,9 @@ struct BufferedStream;
 struct Mat4A;
 struct Camera;
 struct Rgba;
-struct VectorConstraint;   // an axis and how a difference is constrained by it (collider.cpp)
+struct VectorConstraint;   // collider.h
 
-// The kinds CreatePathCurve makes (the byte the level stream gives).
+// The kinds CreatePathCurve makes, as the level stream numbers them.
 enum PathCurveKind {
     PATH_CURVE_KIND_POLYLINE = 0,   // PathCurve: straight segments between the keys
     PATH_CURVE_KIND_SPLINE = 1,     // SplinePathCurve: Hermite segments with in and out tangents
@@ -25,9 +25,9 @@ enum PathCurveKind {
 // The points SampleSplineSegment samples one spline segment at.
 #define SPLINE_SEGMENT_SAMPLE_COUNT 20
 
-// The method table. The findNearest methods give the point of the curve nearest pos, the difference from
-// pos constrained by anchor when there is one: its position, direction, time and arc length, each when
-// given. findNearestPoint looks along the whole curve, the other two outward from a time or an arc length.
+// The method table. The findNearest methods find the point of the curve nearest pos, the difference from
+// pos constrained by anchor when there is one, and write its position, direction, time and arc length, each
+// optional. findNearestPoint looks along the whole curve, the other two outward from a time or an arc length.
 struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);
     void (*sampleAtTime)(PathCurve* self, f32 time, Vec4* outPos, Vec4* outDir);

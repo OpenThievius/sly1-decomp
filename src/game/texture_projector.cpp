@@ -101,7 +101,7 @@ void PrepareTextureProjector(TextureProjector* self)
     }
 }
 
-// Has QueueTextureProjectorPacket build the packet again.
+// Drops the packet, so that QueueTextureProjectorPacket builds it again.
 void InvalidateTextureProjectorPacket(TextureProjector* self)
 {
     self->packetQuadwords = 0;
@@ -151,13 +151,15 @@ void SetTextureProjectorImage(TextureProjector* self, s32 key)
     }
 }
 
-// Whether both half-widths are set.
+// Returns whether both half-widths are set.
 s32 HasTextureProjectorSize(TextureProjector* self)
 {
     return self->nearHalfWidth >= 0.0f && self->farHalfWidth >= 0.0f;
 }
 
 // Sets the near end's half-width, and the far end's too while that is unset.
+// Bug: the bounds are not recomputed, so they stay those of the old widths until the projector moves, turns or
+// gets a new near or far distance. The next function and SetTextureProjectorAngle do the same.
 void SetTextureProjectorNearHalfWidth(TextureProjector* self, f32 halfWidth)
 {
     self->nearHalfWidth = halfWidth;
@@ -177,7 +179,7 @@ void SetTextureProjectorFarHalfWidth(TextureProjector* self, f32 halfWidth)
     InvalidateTextureProjectorPacket(self);
 }
 
-// Whether two vectors agree in x, y and z within PROJECTOR_EPSILON.
+// Returns whether two vectors agree in x, y and z within PROJECTOR_EPSILON.
 static inline s32 AreVectorsNearlyEqual(const Vec4& a, const Vec4& b)
 {
     u128 first = Vu0::Q(a);
@@ -239,7 +241,7 @@ void SetTextureProjectorUp(TextureProjector* self, const Vec4* up)
     InvalidateTextureProjectorPacket(self);
 }
 
-// Whether the image is loaded and the part receives its kind.
+// Returns whether the image is loaded and the part receives its kind.
 s32 DoesTextureProjectorAffectPart(TextureProjector* self, u32 partFlags)
 {
     return self->image && IsMaterialInAreas(self->image, g_camera->areaMask)
@@ -247,7 +249,7 @@ s32 DoesTextureProjectorAffectPart(TextureProjector* self, u32 partFlags)
             || ((partFlags & MODEL_PART_RECEIVES_PROJECTED_LIGHT) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_LIGHT));
 }
 
-// Collider filter: a body whose faces lead to the model strips drawn there.
+// Collider filter: accepts a collider whose faces lead to the model strips drawn there.
 s32 IsTextureProjectorSurface(void* context, Collider* collider)
 {
     return (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && collider->faceStarts != NULL;
@@ -386,14 +388,14 @@ void QueueTextureProjectorPacket(TextureProjector* self)
     }
 }
 
-// Whether a point lies outside the sphere of the given center and radius.
+// Returns whether a point lies outside a sphere.
 static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32 radius)
 {
     u128 fromCenter = Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center));
     return radius * radius < Vu0::ToFpuFloat(Vu0::Dot(fromCenter, fromCenter));
 }
 
-// Whether the image is loaded and the projector's bounds touch the sphere.
+// Returns whether the image is loaded and the projector's bounds touch the sphere.
 s32 DoesTextureProjectorReachSphere(TextureProjector* self, void* center, f32 radius)
 {
     if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
@@ -406,7 +408,7 @@ s32 DoesTextureProjectorReachSphere(TextureProjector* self, void* center, f32 ra
     return reaches;
 }
 
-// Collects into out, up to max, the world's projectors that reach the sphere; *outCount gets how many.
+// Collects into out up to max of the world's projectors that reach the sphere, and sets *outCount to how many.
 void CollectTextureProjectorsInReach(World* self, void* center, s32 max, s32* outCount, TextureProjector** out, f32 radius)
 {
     ListFrame frame;

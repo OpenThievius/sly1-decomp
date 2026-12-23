@@ -137,15 +137,15 @@ typedef char check_ObjectPoolHeading[sizeof(ObjectPoolHeading) == 0x18 ? 1 : -1]
 struct ObjectPool : BaseObject {
     s32 entryCount;
     ObjectPoolEntry* entries;
-    ObjectPoolShare* share; // or 0
+    ObjectPoolShare* share; // null until it is asked for (GetObjectPoolShare)
     s32 holdsEntry;         // choose from the same entry each time instead of going on to the next one
     s32 entryIndex;         // the entry the last choice came from
-    PlacedObject* chosenObject; // the object to launch next, or 0
+    PlacedObject* chosenObject; // the object to launch next, or null
     s32 launchSourceId;     // the ids of the objects the records follow
     s32 targetId;
     s32 headingSourceId;
     s32 frameId;
-    PlacedObject* launchFrame; // the moving frame the whole launch is in, and the shot stays in; or 0
+    PlacedObject* launchFrame; // the moving frame the whole launch is in, and the shot stays in; or null
     ObjectPoolLaunch launch;
     ObjectPoolTarget target;
     ObjectPoolHeading heading;

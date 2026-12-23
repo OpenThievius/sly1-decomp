@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The aim reticle (g_aimReticle): the spinning sprite that the turret van (turret_van.cpp) and Sly's
-// jetpack (clockwerk_boss.cpp) aim with. The jetpack places it by itself; the turret van steers it
-// here.
+// jetpack (clockwerk_boss.cpp) aim with. This file steers it for the turret van; the jetpack's own
+// code does so for the jetpack.
 #include "common.h"
 #include "pad_record.h"
 #include "material.h"
@@ -93,7 +93,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     self->target = chosen;
 }
 
-// Draws the reticle: its icon on a 48-unit square that spins at the reticle's place on screen. It
+// Draws the reticle: its icon on a square 48 pixels wide that spins at the reticle's place on screen. It
 // fades out under menus and screen fades, at once when the camera snaps.
 void DrawAimReticle(AimReticle* self)
 {
@@ -110,7 +110,7 @@ void DrawAimReticle(AimReticle* self)
     if (self->alphaScale == 0.0f) {
         return;
     }
-    // The icon's texture set-up: its packet after the GIF tag
+    // The icon's texture registers: its packet without the GIF tag.
     AppendPacketQuadwords(&g_gsPacketWriter, self->icon->passes->frameQuadwords - 1,
                           self->icon->passes->frames + 1);
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);

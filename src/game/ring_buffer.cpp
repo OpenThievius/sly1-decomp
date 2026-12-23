@@ -27,7 +27,7 @@ void ResetRingBuffer(RingBuffer* self)
 }
 
 // Fills the ring from the source with up to maxBytes bytes, one contiguous run at a time; with
-// maxBytes 0 or less, with a single run of as many as fit. Gives back the count read.
+// maxBytes 0 or less, with a single run of as many as fit. Returns the count read.
 s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source)
 {
     s32 total = 0;
@@ -58,7 +58,7 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source)
 
 // Moves up to maxBytes bytes from the ring into the sink, one contiguous run at a time; with
 // maxBytes 0 or less, a single run of all there are. The bytes are free space again at once, or
-// once ReleaseRingBufferBytes is called when the sink reads them in place. Gives back the count
+// once ReleaseRingBufferBytes is called when the sink reads them in place. Returns the count
 // moved.
 s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
 {
@@ -93,7 +93,7 @@ s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
     return total;
 }
 
-// Fills the ring with count bytes from memory; gives back the number taken.
+// Fills the ring with up to count bytes from memory. Returns the number taken.
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
 {
     if (count != 0) {
@@ -121,7 +121,7 @@ void ReleaseRingBufferBytes(RingBuffer* self, s32 count)
     self->held -= count;
 }
 
-// Copies the block's next bytes, up to want of them, and gives back the count copied.
+// Copies up to want of the block's next bytes. Returns the count copied.
 s32 MemoryReader::Read(s32 want, void* dst)
 {
     s32 count = remain;

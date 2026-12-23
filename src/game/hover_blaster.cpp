@@ -72,12 +72,12 @@ ObjectLink g_hoverBlasterLinks[] = {
     { OBJECT_LINK_OPTIONAL, 0x163, offsetof(HoverBlaster, collector.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, collector.charmAnchor) },
 };
-// What the rider's springs regain over the time since a hit.
+// The share of their strength the rider's springs have, by the time since a hit.
 PaddedQuadratic g_hoverBlasterHitRecoveryCurve = { { 0.0f, 2.0f, 0.0f } };
 f32 g_hoverBlasterPositionSpringScale = 6.0f;
 f32 g_hoverBlasterRotationSpringScale = 3.0f;
-// The left stick's push gives the speed, how far the blaster and the rider lean, and how far the rider
-// sways; so does the blaster's own speed.
+// How far the left stick is pushed sets the speed and how far the blaster and the rider lean. That and the
+// blaster's speed set how far the rider sways.
 PaddedQuadratic g_hoverBlasterStickSpeedCurve = { { 0.0f, 0.0f, 800.0f } };
 ValueRange g_hoverBlasterStickSpeedRange = { 0.0f, 800.0f };
 PaddedQuadratic g_hoverBlasterLeanCurve = { { 0.0f, 1.0f, 0.0f } };
@@ -88,11 +88,11 @@ PaddedQuadratic g_hoverBlasterSpeedSwayCurve = { { 0.0f, 0.00125f, 0.0f } };
 PaddedQuadratic g_hoverBlasterStickSwayCurve = { { 0.0f, 2.0f, -1.0f } };
 f32 g_hoverBlasterSpeedSway = 15.0f;
 f32 g_hoverBlasterStickSway = 10.0f;
-// How red it is, by the time since the hit's clip ended and by a wave that starts at the hit.
+// How red it is drawn, by the time since the hit's clip ended and by a wave that starts at the hit.
 PaddedQuadratic g_hoverBlasterHitFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 PaddedQuadratic g_hoverBlasterHitPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hoverBlasterRiderImpulseScale = 0.5f;
-// Sly thrown off it, and the push of a knockback on the blaster and on its rider.
+// The speeds of Sly thrown off it, and of a knockback's push on the blaster and on its rider.
 f32 g_hoverBlasterLaunchSpeed = 700.0f;
 f32 g_hoverBlasterLaunchLift = 650.0f;
 f32 g_hoverBlasterPushSpeedWithCharm = 650.0f;
@@ -100,7 +100,7 @@ f32 g_hoverBlasterPushSpeed = 300.0f;
 f32 g_hoverBlasterRiderPushSpeed = 400.0f;
 f32 g_hoverBlasterRiderPushLift = -100.0f;
 f32 g_hoverBlasterRiderSpinSpeed = 5.0f;
-// The friction it regains over the time since a hit.
+// Its friction on the ground, and the share of that it has regained by the time since a hit.
 f32 g_hoverBlasterGripScale = 1.5f;
 PaddedQuadratic g_hoverBlasterGripCurve = { { 0.0f, 2.0f, 0.0f } };
 
@@ -190,7 +190,8 @@ void SimulateChain(ChainLink* self)
     Vec4 relVel;
     Vec4 pull;
     // After a jump, start again from where the objects are.
-    // Bug: every link takes the motion of the last one, since `step` is not set in the second loop.
+    // Bug: the last step's place is not set, since step is still on the one before it. Only the last step gets a
+    // velocity, since the second loop does not move step.
     if (self->resync != 0) {
         for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
@@ -242,8 +243,9 @@ void SimulateChain(ChainLink* self)
             f32 damp = MinF(maxDamp, -self->drag * subDt);
             f32 bend = self->bendStiffness * angle * subDt;
             Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));
-            Vu0::Set(step->vel, Vu0::MulAddX3WeightFirst(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
-                                             Vec::Of(step->vel), Vec::Scalar(bend), Vec::Of(pull)));
+            Vu0::Set(step->vel, Vu0::MulAddX3WeightFirst(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel),
+                                                         Vec::Scalar(damp), Vec::Of(step->vel), Vec::Scalar(bend),
+                                                         Vec::Of(pull)));
             Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(subDt)));
             bendFrom = segment;
         }
@@ -279,9 +281,9 @@ void SimulateChain(ChainLink* self)
     for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
         Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
-        LinkRecord* rec = step->node->linkRecord;
-        if (rec) {
-            linkRot = MulLinkRotation(MulLinkRotation(MulLinkRotation(frameRot, rec->outerRotation), step->node->initialRot),
+        LinkRecord* linkRecord = step->node->linkRecord;
+        if (linkRecord) {
+            linkRot = MulLinkRotation(MulLinkRotation(MulLinkRotation(frameRot, linkRecord->outerRotation), step->node->initialRot),
                                        step->node->linkRecord->innerRotation);
         } else {
             MulRotationInto(&linkRot, frameRot, step->node->initialRot);
@@ -300,7 +302,7 @@ void SimulateChain(ChainLink* self)
     }
 }
 
-// A chain whose head was moved starts again from where its objects are.
+// Has the chain start again from where its objects are when its head is moved.
 void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 {
     if (self->head == self) {
@@ -320,7 +322,7 @@ void InitHoverBlaster(HoverBlaster* self)
     self->headingWeightCurve = g_hoverBlasterHeadingWeightCurve;
 }
 
-// It starts parked in the hubs, where Sly has to get on, else under his control.
+// It starts parked in the hubs, where Sly has to get on, and under his control elsewhere.
 void StartHoverBlaster(HoverBlaster* self)
 {
     StartCharacter(self);
@@ -397,7 +399,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     }
 }
 
-// Heads the blaster the way an animation moves it.
+// Turns the blaster's heading to the way an animation moves it.
 void AlignHoverBlasterToMotion(HoverBlaster* self)
 {
     f32 heading, pitch, speed;
@@ -413,7 +415,7 @@ void FinishHoverBlasterHit(HoverBlaster* self)
     SetHoverBlasterState(self, HOVER_BLASTER_STATE_STEERED);
 }
 
-// m turned by r.
+// Returns the rotation m turned by r.
 static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return turned
 {
     MulRotationByRow(&turned, r, m);
@@ -514,10 +516,10 @@ void HandleHoverBlasterActivation(HoverBlaster* self, s32 active)
     }
 }
 
-// Draws it, flashing red while it recovers from a hit.
-void DrawHoverBlasterTree(HoverBlaster* self, Camera* cam, FadedTransform* xf)
+// Draws the blaster and its children, flashing red while it recovers from a hit.
+void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* transform)
 {
-    Rgba out;
+    Rgba color;
     Rgba hitColor;
     f32 stateAge;
     if (!(self->flags & PLACED_FLAG_HIDDEN)) {
@@ -533,20 +535,20 @@ void DrawHoverBlasterTree(HoverBlaster* self, Camera* cam, FadedTransform* xf)
             f32 pulseLevel = g_unitRange.Limit(g_hoverBlasterHitPulseCurve.Eval(pulse));
             f32 hit = fade * pulseLevel;
             f32 normal = 1.0f - hit;
-            out.r = (s32)(normal * g_defaultOutlineColor.r + hit * hitColor.r);
-            out.g = (s32)(normal * g_defaultOutlineColor.g + hit * hitColor.g);
-            out.b = (s32)(normal * g_defaultOutlineColor.b + hit * hitColor.b);
-            out.a = g_defaultOutlineColor.a;
+            color.r = (s32)(normal * g_defaultOutlineColor.r + hit * hitColor.r);
+            color.g = (s32)(normal * g_defaultOutlineColor.g + hit * hitColor.g);
+            color.b = (s32)(normal * g_defaultOutlineColor.b + hit * hitColor.b);
+            color.a = g_defaultOutlineColor.a;
         } else {
-            out = g_defaultOutlineColor;
+            color = g_defaultOutlineColor;
         }
-        SetObjectTreeOutlineColor(self, out.word);
-        DrawPlacedObjectTree(self, cam, xf);
+        SetObjectTreeOutlineColor(self, color.word);
+        DrawPlacedObjectTree(self, camera, transform);
     }
 }
 
-// A push on the blaster sways its rider back.
-void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
+// Applies the queued impulses. A push on the blaster sways its rider back.
+void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 parentMoved)
 {
     Vec4 local;
     Vec4 scaleVec;
@@ -556,11 +558,10 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
     u128 velocity = Vu0::Q(torso->velocity);
     Vu0::Q(scaleVec) = scale;
     Vu0::Q(torso->velocity) = Vu0::Sub(velocity, Vu0::MulX(Vu0::Q(local), scale));
-    ApplyColliderPendingImpulse(self, moved);
+    ApplyColliderPendingImpulse(self, parentMoved);
 }
 
-// It takes a hit only while Sly controls it and it is not recovering from one; it never falls into a
-// pit.
+// Returns 0 only while Sly controls it, it is not recovering from a hit and the hit is not a pit's.
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
 {
     if (kind == HIT_KIND_PIT || self->state == HOVER_BLASTER_STATE_HIT || self->state == HOVER_BLASTER_STATE_PARKED
@@ -570,7 +571,7 @@ s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
     return 0;
 }
 
-// The answer of the knockback that throws Sly off: he flies on the way the blaster went, facing back.
+// The hit callback of the knockback that throws Sly off: he flies on the way the blaster went, facing back.
 void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
 {
     Vec4 launch = self->velocity;
@@ -590,9 +591,9 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
 
 // A knockback pushes the blaster on the way it moves and sways its rider. A lucky charm then takes the
 // hit; without one Sly is thrown off.
-s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
+s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
 {
-    if (self->descriptor()->isImmuneToHit(self, req->kind)) {
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -600,8 +601,8 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
     }
     self->hitTime = g_gameClock.time;
     InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
-    if (req->kind == HIT_KIND_KNOCKBACK && req->onHit) {
-        req->onHit(req->context, self);
+    if (request->kind == HIT_KIND_KNOCKBACK && request->onHit) {
+        request->onHit(request->context, self);
         Vec4 dir;
         Vec4 push;
         Vec4 spin;
@@ -644,7 +645,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         self->partMode = PART_MODE_DROP;
     }
     msg.notice.receiver = self;
-    msg.notice.source = req->source;
+    msg.notice.source = request->source;
     self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &msg.notice);
     return 1;
 }
@@ -655,7 +656,7 @@ void CollectHoverBlasterContacts(HoverBlaster* self)
     CollectCharacterContacts(self);
 }
 
-// It grips the ground only little by little after a hit.
+// Sets a contact's friction: the blaster regains its grip on the ground little by little after a hit.
 void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact, s32 end)
 {
     if (self->descriptor()->isGroundContact(self, contact, end)) {

@@ -139,8 +139,8 @@ struct LinearScalarCurve : ScalarCurve {
 struct AngleBlendScalarCurve : ScalarCurve {
     BlendAnimation* blend;
     BlendSequence* sequence;  // null to keep the clips in step by their whole length
-    ScalarCurve** targets;    // each item's curve; null for one whose clip does not move the object, whose
-                              // rest value stands in
+    ScalarCurve** targets;    // each item's curve; null for one whose clip does not move the object, for which
+                              // the object's current twist stands in, or its default morph weight
 };
 
 // The sum of the clips' values by weight: the weight of a combined track's morph channel.
@@ -191,7 +191,7 @@ struct KeyedPositionCurve : PositionCurve {
 struct BlendedPositionCurve : PositionCurve {
     BlendAnimation* blend;
     BlendSequence* sequence;
-    PositionCurve** targets;        // as AngleBlendScalarCurve::targets
+    PositionCurve** targets;        // each item's curve, or null: the object's initial position stands in
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -238,7 +238,7 @@ struct KeyedRotationCurve : RotationCurve {
 struct BlendedRotationCurve : RotationCurve {
     BlendAnimation* blend;
     BlendSequence* sequence;
-    RotationCurve** targets;        // as AngleBlendScalarCurve::targets
+    RotationCurve** targets;        // each item's curve, or null: the object's initial angles stand in
     s32 composeRotations;           // mix the clips' rotations, not their angles, which only suits small
                                     // differences (SetBlendRotationsComposed)
 };

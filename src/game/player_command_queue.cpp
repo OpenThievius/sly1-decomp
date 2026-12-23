@@ -56,8 +56,8 @@ void InitPlayerCommandQueue(PlayerCommandQueue* self)
     self->takesPad = 1;
 }
 
-// Gives the world position and heading a command's node stands for; without a node, those of the
-// player's feet. Either output may be 0.
+// Finds the world position and heading a command's node stands for; without a node, those of the
+// player's feet. Either output may be null.
 void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading)
 {
     Vec4 anchor;
@@ -107,7 +107,7 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
     }
 }
 
-// Makes the player look at a node, or stop looking when target is 0: his focus then eases back from
+// Makes the player look at a node, or stop looking when target is null: his focus then eases back from
 // where it was (poseOffset).
 void SetCommandQueueLookTarget(PlayerCommandQueue* self, BaseObject* target)
 {
@@ -360,7 +360,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
     self->commandStartTime = g_gameTime;
 }
 
-// Tells whether a command that has started is done; the kinds that take no time are at once.
+// Whether a command that has started is done; the kinds that take no time are done at once.
 s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
 {
     s32 done;
@@ -615,7 +615,7 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     }
 }
 
-// Advances the queue and tells whether it has commands left.
+// Advances the queue. Returns whether it has commands left.
 s32 IsPlayerCommandQueueRunning(PlayerCommandQueue* self)
 {
     AdvancePlayerCommandQueue(self);
@@ -673,11 +673,11 @@ void UnbindPlayerCommandQueue(PlayerCommandQueue* self)
     }
 }
 
-// The command AddPlayerCommand hands out once the queue is full, for the caller to fill in.
+// The command AddPlayerCommand returns once the queue is full, so that the caller has one to fill in.
 static PlayerCommand g_overflowCommand;
 
-// Adds a command at the end of the queue and gives it back for its values to be filled in; once the
-// queue is full, the command given back is not in it.
+// Adds a command at the end of the queue and returns it for its values to be filled in. Once the queue is
+// full, the command returned is not in it.
 PlayerCommand* AddPlayerCommand(PlayerCommandQueue* queue, s32 kind, s32 id, s32 noWait)
 {
     if (queue->commandCount >= PLAYER_COMMAND_QUEUE_CAPACITY) {

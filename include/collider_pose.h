@@ -8,7 +8,7 @@
 
 // ColliderPose::flags.
 enum ColliderPoseFlag {
-    COLLIDER_POSE_FLAG_NO_CAMERA_TURN = 0x1,    // the camera stops turning after the stick
+    COLLIDER_POSE_FLAG_NO_CAMERA_TURN = 0x1,    // the follow camera does not swing round with the collider's motion
 };
 
 // The axis the follow camera turns about to keep its target in view.

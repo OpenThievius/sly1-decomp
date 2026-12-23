@@ -285,7 +285,7 @@ struct EffectSpawner : PlacedObject {
     f32 rateInterval;       // how often a new rate is drawn, in seconds
     f32 nextRateTime;       // when it next is
     f32 rateScale;          // scales the rate: 1.0, by the shape's volume, or by its owner (a vehicle's nitro)
-    f32 margin;             // half the side of the box around the target its particles are wrapped into, 0 for none
+    f32 wrapMargin;         // half the side of the box around the target its particles are wrapped into, 0 for none
     f32 spawnRemainder;     // the fraction of a spawn carried to the next frame
     f32 heldUntil;          // the game time it spawns nothing until; -1 for no hold, TIME_NEVER once stopped
     EffectSystem* effectSystem; // the systems its spawns go in, until they end

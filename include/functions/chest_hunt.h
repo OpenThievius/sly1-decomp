@@ -35,7 +35,7 @@ s32 ChooseSubmarineState(Submarine* self);
 void SetSubmarineState(Submarine* self, s32 state);
 s32 ChooseSubmarineAimState(Submarine* self);
 void SetSubmarineAimState(Submarine* self, s32 state);
-void HandleSubmarineNotification(Submarine* self, s32 code, ObjectNotice* notice);
+void HandleSubmarineNotification(Submarine* self, s32 kind, ObjectNotice* notice);
 void StepSubmarine(Submarine* self, f32 dt);
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index);
 void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact);

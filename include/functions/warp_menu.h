@@ -22,7 +22,7 @@ void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed);
 void AnnouncePendingWarpEntry(WarpPage* self);
 void UpdateWarpPage(WarpPage* self, f32 dt);
 void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent);
-void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);
+void HandleWarpPageNotification(WarpPage* self, s32 kind, void* arg);
 void SetWarpPageMode(WarpPage* self, s32 next);
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
 void BeginWarpPageClose(WarpPage* self);

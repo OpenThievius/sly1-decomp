@@ -230,7 +230,7 @@ static inline void KnockPlayerBack(Player* self)
 
 // Sly is hit. Unless he is immune to it, or in a barrel that takes it for him, he goes into
 // PLAYER_STATE_HURT by the kind of hit, with what follows set to end in a recovery or a death.
-// Gives whether the hit counts, one that costs a Lucky Charm or a life: not a fall in water or a
+// Returns whether the hit costs a Lucky Charm or a life, as any does but a fall in water or a
 // pit with the page that saves him from it.
 s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
 {
@@ -348,6 +348,8 @@ void ContinueAfterPlayerKnockback(Player* self)
          IsObjectOfKind(self->tossTarget.obj, CLASS_SPIRE_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_CURVE) ||
          IsObjectOfKind(self->tossTarget.obj, CLASS_SNEAK_POINT) || IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
+            // Bug: hitCounted stays set, so a fall in water or a pit after this costs a charm or a life even while he
+            // is protected.
             FinishControllableHit(self);
             BaseObject* target = self->tossTarget.obj;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -483,7 +485,7 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 // each part, filled in every g_ringFillAngleStep radians, with a strip of each texture between two of
 // the three rows, which stand off the hull by their own quadratics.
 void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
-                         RingParams* params, DeferredRequest* request)
+                           RingParams* params, DeferredRequest* request)
 {
     RingEntry entries[RING_ENTRY_CAPACITY];
     Vec4 point;
@@ -685,7 +687,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     params.textures[0] = NULL;
     params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
     DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
-                        player->ringAnchors, &params, request);
+                          player->ringAnchors, &params, request);
 }
 
 // The ring of fire around a burned Sly.
@@ -704,7 +706,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     params.textures[1] = texture;
     params.textures[0] = texture;
     DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
-                        player->ringAnchors, &params, request);
+                          player->ringAnchors, &params, request);
 }
 
 // The ring of the Electric Roll, around the ball he rolls in.

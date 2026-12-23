@@ -15,7 +15,7 @@ struct VifWriter;
 s32 CaptureStaticLighting(s32 cause);
 void InitRenderFrames(void);
 void BeginRenderFrame(void);
-void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end);
+void AddDmaRefTagIfChanged(PacketWriter* writer, void* start, void* end);
 void EndVifFramePacket(VifWriter* self, s32* outCount, u8** outBegin);
 void EndGsFramePacket(GifWriter* writer, s32* outCount, u8** outBegin);
 void SubmitRenderFrame(void);

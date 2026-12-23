@@ -78,7 +78,7 @@ s32 g_vaultRewardTable[VAULT_REWARD_COUNT] = {
     VAULT_REWARD_BLUEPRINTS_3,
     VAULT_REWARD_POLICE_FILE,
 };
-// The links and two words after them that nothing uses.
+// The vault's links, with two spare words after them.
 struct VaultLinkTable {
     ObjectLink links[26];
     s32 unused[2];
@@ -212,8 +212,8 @@ static inline void QueueVaultLine(Vault* self, BaseObject* line)
     }
 }
 
-// Sly turns to the vault or away from it. The first two times, Bentley explains the lock; once every vault
-// is open, turning away plays the movie of the whole Thievius Raccoonus.
+// Sly turns to the vault or away from it. Until he has opened two vaults Bentley explains the lock; once every
+// vault is open, turning away plays the movie of the whole Thievius Raccoonus.
 void HandleVaultActivation(Vault* self, s32 active)
 {
     s32 key;
@@ -410,12 +410,12 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 // Any episode's blueprints (VAULT_REWARD_BLUEPRINTS_1..4).
 #define VAULT_REWARD_BLUEPRINTS_ANY 0xF0000000
 
-// Sly comes near the vault. In Paris he turns to it at once; elsewhere Bentley tells him how many clue
-// bottles are left to find, and that only until Sly has an episode's blueprints.
-void HandleVaultNotification(Vault* self, s32 kind, Trigger* zone)
+// Sly comes near the vault. In Paris he turns to it at once. Elsewhere Bentley comments on the clue bottles: when
+// all are found, and before that on how many are left, but only until Sly has an episode's blueprints.
+void HandleVaultNotification(Vault* self, s32 kind, Trigger* trigger)
 {
-    HandleControllableNotification(self, kind, zone);
-    if (kind == OBJECT_NOTIFY_TRIGGER_ON && zone->owner == self->approachZone) {
+    HandleControllableNotification(self, kind, trigger);
+    if (kind == OBJECT_NOTIFY_TRIGGER_ON && trigger->owner == self->approachZone) {
         if (self->startsOnApproach != 0 && g_player) {
             g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;

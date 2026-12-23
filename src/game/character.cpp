@@ -38,8 +38,6 @@ s32 g_lastFootstepSoundId;
 #define FOOT_PROBE_NO_HIT F32_MAX
 // How far below the hip a foot probe starts.
 #define FOOT_PROBE_HIP_GAP 15.0f
-// The flattest a surface may be to stand on, as the up component of its normal: 45 degrees.
-#define CHARACTER_GROUND_MIN_UP 0.7f
 // A contact that keeps a character out of a surface it does not stand on: the surface's normal
 // flattened to horizontal (CollectCharacterContacts).
 #define CONTACT_KIND_CHARACTER_SIDE 10
@@ -83,7 +81,8 @@ void InitCharacter(Character* self)
     self->sinkRamp = g_characterSinkRamp;
 }
 
-// Finds the parts of its rig; its feet are the balls of the feet, or the ankles on a rig without them.
+// Finds the parts of the character's rig. Its feet are the balls of the feet, or the ankles on a rig without
+// them.
 void StartCharacter(Character* self)
 {
     StartPlacedObject(self);
@@ -152,7 +151,7 @@ void BuildFootProbe(Character*, PlacedObject* foot, PlacedObject*, PlacedObject*
             Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
         }
         f32 dist = Vu0::ToFpuFloat(len) - FOOT_PROBE_HIP_GAP;
-        out->distance = dist;
+        out->length = dist;
         if (dist < 0.0001f) {
             return;
         }
@@ -197,9 +196,9 @@ void PlaceFootAtProbeHit(Character*, PlacedObject* pivot, PlacedObject* foot, Fo
         probe->valid = 0;
         if (probe->span.time[0] != FOOT_PROBE_NO_HIT) {
             // The foot moves up with the probe's foot end, less one unit so that it stays in the ground
-            u128 distance = Vu0::LoadX(probe->distance);
-            Vu0::Set(vel, distance);
-            Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
+            u128 length = Vu0::LoadX(probe->length);
+            Vu0::Set(vel, length);
+            Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), length);
             Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos),
                                             Vu0::Sub(Vu0::Q(probe->span.point[0]), Vu0::Q(probe->footEnd))),
                                    Vu0::Q(dir));
@@ -266,7 +265,8 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
     PlaySneakNote();
 }
 
-// Sends each vertex of the mesh toward the same vertex of the target shape, as fast as the ramp allows.
+// Sets the velocity of each vertex of the mesh toward the same vertex of the target shape, as fast as the
+// ramp allows.
 void TrackTargetShapeVertexVelocities(Character* self)
 {
     Collider* other = self->targetShape;
@@ -289,7 +289,7 @@ void TrackTargetShapeVertexVelocities(Character* self)
     }
 }
 
-// Makes the mesh of other the shape the character takes (none for NULL). Vertices of the new shape that
+// Makes the mesh of other the shape the character takes (none for null). Vertices of the new shape that
 // lie inside the present one are taken over at once, or every vertex if all is set; the others are moved
 // there over the next frames, so that the character does not grow into a wall.
 void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
@@ -342,13 +342,13 @@ s32 GetCharacterContactAnchorMode(Character* self)
     return ANCHOR_LOCKED;
 }
 
-// Responds to a contact with the angular anchor in the mode its class asks for.
-void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 end,
+// Works out the response to a contact with the angular anchor in the mode that the character's class asks for.
+void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* contact, s32 side,
                                      ActiveSetItem* item, ImpulseRow* rows)
 {
     s32 old = self->angularAnchor.mode;
     self->angularAnchor.mode = self->descriptor()->getContactAnchorMode(self);
-    ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
+    ComputeColliderImpulseResponse(self, flags, contact, side, item, rows);
     self->angularAnchor.mode = old;
 }
 
@@ -431,7 +431,7 @@ s32 IsCharacterGroundContact(Character* self, BodyContact* contact, s32 side)
     if (!self->targetShape) {
         return 0;
     }
-    if (contact->normal.z * g_contactSideSigns[side] < CHARACTER_GROUND_MIN_UP) {
+    if (contact->normal.z * g_contactSideSigns[side] < FLOOR_MIN_NORMAL_Z) {
         return 0;
     }
     switch (contact->kind) {
@@ -446,9 +446,9 @@ s32 IsCharacterGroundContact(Character* self, BodyContact* contact, s32 side)
 }
 
 // Only the ground holds a character's feet; it slides along everything else.
-void ComputeCharacterContactMaterial(Character* self, BodyContact* out, s32 end)
+void ComputeCharacterContactMaterial(Character* self, BodyContact* out, s32 side)
 {
-    if (self->descriptor()->isGroundContact(self, out, end)) {
+    if (self->descriptor()->isGroundContact(self, out, side)) {
         f32 friction = g_characterContactFriction;
         out->bounce = 0;
         out->friction = friction;
@@ -473,10 +473,10 @@ void BuildCharacterHeadingMatrix(Character* self)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
 }
 
-void ResolveCharacterContact(Character* self, BodyContact* contact, s32 end)
+void ResolveCharacterContact(Character* self, BodyContact* contact, s32 side)
 {
-    if (self->descriptor()->isGroundContact(self, contact, end)) {
-        ResolveCharacterGroundContact(self, contact, end);
+    if (self->descriptor()->isGroundContact(self, contact, side)) {
+        ResolveCharacterGroundContact(self, contact, side);
     }
 }
 
@@ -496,9 +496,9 @@ static inline u128 RemoveAlong(u128 v, u128 n)
     return Vu0::Sub(v, Vu0::MulX(n, Vu0::Dot(v, n)));
 }
 
-// Walks on the ground: gives the character's end of the contact a velocity of its own, against which
-// friction moves the body. It is the heading's velocity along the surface, and along the up axis the
-// speed that brings the probe vertex back to the surface.
+// Walks on the ground: adds to the character's end of the contact a velocity of its own, against which
+// friction moves the body: headingVelocity along the surface, and along the up axis the speed that brings the
+// probe vertex back to the surface.
 void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 side)
 {
     Vec4 offset;
@@ -565,19 +565,19 @@ void CollectCharacterContacts(Character* self)
     for (;;) {
         BodyContact* contact = row ? row->head : self->extraContacts;
         for (; contact; contact = contact->next) {
-            s32 j = (self != contact->end[0].body);
-            if (self->descriptor()->isGroundContact(self, contact, j) != 0) {
+            s32 side = (self != contact->end[0].body);
+            if (self->descriptor()->isGroundContact(self, contact, side) != 0) {
                 Vec4 arm;
-                Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - j].point));
+                Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - side].point));
                 f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
                 if (height < bestHeight) {
                     self->groundContact = 1;
                     bestHeight = height;
                     self->groundContactTime = g_gameClock.time;
-                    self->groundContactPoint = contact->end[1 - j].point;
+                    self->groundContactPoint = contact->end[1 - side].point;
                     Vu0::Q(self->groundContactNormal) = Vu0::MulX(Vu0::Q(contact->normal),
-                                                                  Vu0::LoadScalar(g_contactSideSigns[j]));
-                    self->groundContactPart = contact->end[1 - j].part;
+                                                                  Vu0::LoadScalar(g_contactSideSigns[side]));
+                    self->groundContactPart = contact->end[1 - side].part;
                     best = contact;
                 }
             }
@@ -595,8 +595,8 @@ void CollectCharacterContacts(Character* self)
         BodyContact** link = row ? &row->head : &self->extraContacts;
         BodyContact* contact;
         while ((contact = *link)) {
-            s32 j = (self != contact->end[0].body);
-            if (contact->end[j].part != self) {
+            s32 side = (self != contact->end[0].body);
+            if (contact->end[side].part != self) {
                 link = &contact->next;
                 continue;
             }
@@ -615,9 +615,9 @@ void CollectCharacterContacts(Character* self)
                     }
                 }
                 if (kind == CONTACT_KIND_EDGE_EDGE
-                    || (j == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX
+                    || (side == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX
                                    || kind == CONTACT_KIND_SPHERE_EDGE || kind == CONTACT_KIND_SPHERE_FACE))) {
-                    f32 sign = g_contactSideSigns[j];
+                    f32 sign = g_contactSideSigns[side];
                     if (sign * contact->normal.z > 0.0f) {
                         Vec4 sideNormal;
                         Vec4 separation;
@@ -626,13 +626,13 @@ void CollectCharacterContacts(Character* self)
                         Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
                         sideNormal.z = 0.0f;
                         Vu0::Q(sideNormal) = NormalizeOrElse(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
-                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point),
-                                                      Vu0::Vec::Of(contact->end[1 - j].point)).q;
+                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point),
+                                                      Vu0::Vec::Of(contact->end[1 - side].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
                         f32 depth = Vu0::ToFloat(dot);
-                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - j].point), Vu0::Vec::Of(sideNormal),
+                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(sideNormal),
                                                  Vu0::Vec::Scalar(depth));
-                        CreatePooledContact(self, contact->end[1 - j].part, &sidePoint, &sideNormal, depth,
+                        CreatePooledContact(self, contact->end[1 - side].part, &sidePoint, &sideNormal, depth,
                                             CONTACT_KIND_CHARACTER_SIDE, NULL, NULL, &contact->next);
                     }
                 }
@@ -692,7 +692,7 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
     }
 }
 
-// Sets the spin to turn toward the heading.
+// Sets the character's spin so that it turns toward its heading.
 void TurnCharacterTowardHeading(Character* self)
 {
     Vec4 spin = self->spin;
@@ -713,7 +713,8 @@ void GetCharacterRotationAt(Character* self, Mat3* rot, Vec4* spin, f32 dt)
     Vu0::Q(*spin) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(turnRate));
 }
 
-// Sets the turn ramp to its defaults with the speeds scaled by scale, and the ramp time by 1 / sqrt(scale).
+// Sets how fast the character turns: the default ramp with its speeds times scale and its ramp time divided by
+// the square root of scale.
 void SetCharacterTurnRampScale(Character* self, f32 scale)
 {
     self->turnRamp = g_characterTurnRampDefaults;

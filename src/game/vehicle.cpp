@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vehicle: its set-up, its physics on four sprung wheels, and the driver of one that follows a path by
-// itself, who keeps a pace, picks a line past the others and steers. The rest is in world.cpp and
+// The vehicle: its set-up, its physics on four sprung wheels, and the driving of one that follows a path by
+// itself, which keeps a pace, picks a line past the others and steers. The rest is in world.cpp and
 // vehicle_effects.cpp.
 #include "common.h"
 #include "class_id.h"
@@ -52,7 +52,7 @@ ValueRange g_nitroGripRange = { 1.0f, 1.5f };
 PaddedQuadratic g_nitroAccelCurve = { { 9000.0f, 0.0f, -9000.0f } };
 ValueRange g_nitroAccelRange = { 0.0f, 9000.0f };
 PaddedQuadratic g_nitroEffectFadeCurve = { { 1.0f, -1.0f, 0.0f } };
-// hardPace and easyPace: top speed all the way.
+// The hardPace and the easyPace of a vehicle until the level sets them: top speed all the way.
 VehiclePace g_vehicleDefaultPaces[] = {
     { { { 1.0f, 0.0f, 0.0f } }, { 1.0f, 1.0f } },
     { { { 1.0f, 0.0f, 0.0f } }, { 1.0f, 1.0f } }
@@ -135,7 +135,7 @@ static inline void StartVehicleSounds(Vehicle* self)
     s32 revSound;
     s32 idleSound;
     s32 slideSound;
-    // A rival's engine sounds different from the player's
+    // The engine of a rival sounds different from the player's
     switch (g_currentWorld->soundBank) {
     case 3:
         revSound = self->enabled ? SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_RIVAL;
@@ -209,7 +209,7 @@ void StartVehicle(Vehicle* self)
     ResetVehicle(self);
 }
 
-// v made unit length into out; returns its length.
+// Stores v made unit length in out. Returns its length.
 static inline f32 NormalizeInto(Vec4& out, Vec4 v)
 {
     u128 len = Vu0::Length(Vu0::Q(v));
@@ -217,9 +217,9 @@ static inline f32 NormalizeInto(Vec4& out, Vec4 v)
     return Vu0::ToFloat(len);
 }
 
-// The vehicle's physics for one step: each wheel on the ground holds the body up like a sprung strut; the
-// weight on the wheels gives the grip, which is spent first on turning and then on the speed; and a body
-// that has left the ground or been pushed over is turned upright.
+// Runs the vehicle's physics for one step. Each wheel on the ground holds the body up like a sprung strut. The
+// weight on the wheels sets the grip, which is spent first on turning and then on the speed. A body that has
+// not stood upright for a while is turned upright, but not soon after a push.
 void StepVehicle(Vehicle* self, f32 dt)
 {
     StepCollider(self, dt);
@@ -286,15 +286,15 @@ void StepVehicle(Vehicle* self, f32 dt)
         AddColliderTorque(self, &spin);
         supportForce += Vu0::ToFloat(Vu0::Dot(Vu0::Q(force), Vu0::Q(self->rot.r[2])));
     }
-    // In the air the spin dies out, the faster the longer it is up
+    // In the air the spin dies out, the faster the longer ago the vehicle was pushed
     if (supportForce == 0.0f) {
-        f32 airTime = (g_gameClock.time - self->pushedTime) / g_pushRecoveryTime;
-        f32 damping = g_unitRange.Clamp(g_airSpinDampingCurve.Eval(airTime));
+        f32 pushRecovery = (g_gameClock.time - self->pushedTime) / g_pushRecoveryTime;
+        f32 damping = g_unitRange.Clamp(g_airSpinDampingCurve.Eval(pushRecovery));
         PaddedQuadratic spinGains;
         StoreScaledQuadword(&spinGains, damping, &g_airSpinDampingGains);
         SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, spinGains.c, dt);
     }
-    self->drive = ClampBetween(supportForce / (self->mass * g_fullWheelLoad), 0.0f, 1.0f);
+    self->wheelLoad = ClampBetween(supportForce / (self->mass * g_fullWheelLoad), 0.0f, 1.0f);
     f32 grip = self->activeZone ? self->activeZone->grip : self->grip;
     // A nitro raises the grip for g_nitroBoostTime
     f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
@@ -315,14 +315,16 @@ void StepVehicle(Vehicle* self, f32 dt)
         - self->wheels[VEHICLE_WHEEL_REAR_RIGHT].part->initialPos.x;
     f32 steerFactor = ClampBetween(self->targetSpeed / self->maxSpeed, 0.0f, 1.0f);
     steerFactor *= g_unitRange.Clamp(g_steerSpeedCurve.Eval(localVelocity.x / self->maxSpeed));
-    f32 yaw = MinF(localVelocity.x, g_steerSpeedCap) * self->steerAngle;
+    // The front wheels' speed to the side; over the wheelbase it is the rate they turn the vehicle at
+    f32 frontSideSpeed = MinF(localVelocity.x, g_steerSpeedCap) * self->steerAngle;
     f32 steerRate = steerFactor * self->steerAngle;
     Vec4 localSpin;
     Vu0::Q(localSpin) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->spin));
     f32 torqueArm = self->mass * fabsf(self->wheels[VEHICLE_WHEEL_FRONT_RIGHT].part->initialPos.x) / self->inertia.r[2].z;
     Vec4 localTorque;
     localTorque.x = localTorque.y = 0.0f;
-    f32 torqueZ = ClampToMagnitude((yaw / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt, torqueArm * gripLimit);
+    f32 torqueZ = ClampToMagnitude((frontSideSpeed / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt,
+                                   torqueArm * gripLimit);
     localTorque.z = torqueZ;
     f32 yawGripUsed = torqueZ / torqueArm;
     Vec4 worldTorque;
@@ -349,7 +351,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     }
     Vu0::Q(wantedVelocity) = Vu0::FromFloats(speed, 0.0f, 0.0f);
     Vu0::Q(wantedVelocity) = Vu0::RotateXyz(turnThisFrame, Vu0::Q(wantedVelocity));
-    // The acceleration toward it, within the grip that is left or what the nitro gives. In a race the speed
+    // The acceleration toward it, within the grip that is left or what the nitro adds. In a race the speed
     // is ramped
     f32 nitroAccel = g_nitroAccelRange.Limit(g_nitroAccelCurve.Eval(boost));
     Vec4 delta;
@@ -386,7 +388,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     AddColliderTorque(self, &worldTorque);
 }
 
-// The value nearest to x that is outside all the spans; F32_MAX if there is none.
+// Returns the value nearest to x that is outside all the spans, or F32_MAX if there is none.
 f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
 {
     if (!IsInsideAnyRange(count, spans, x)) {
@@ -410,8 +412,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
     return best;
 }
 
-// Varies the pace of a rival a little every few seconds, around what racePace gives for the progress of the
-// race.
+// Varies the pace of a rival a little every few seconds, around that of racePace for its progress in the race.
 void UpdateVehiclePace(Vehicle* self)
 {
     if (self != GetActiveControllable()) {
@@ -427,7 +428,7 @@ void UpdateVehiclePace(Vehicle* self)
     }
 }
 
-// How far to is past from on a loop, the short way around; negative if it is behind.
+// Returns how far `to` is past `from` on a loop, the short way around; negative if it is behind.
 f32 GetWrappedDifference(f32 loopLength, f32 to, f32 from)
 {
     f32 difference = to - from;
@@ -468,11 +469,11 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     Vec4 pathPoint;
     Vec4 tangent;
     Vec4 sideDir;
-    Vec4 leftEnd;
     Vec4 rightEnd;
-    Vec4 sidePathPoint;
-    // The spans it keeps out of: around each vehicle, the narrower the further that is ahead, and off the
-    // track on either side
+    Vec4 leftEnd;
+    Vec4 linePoint;
+    // The spans it keeps out of: around each vehicle ahead, the narrower the further away that one is, and off
+    // the track on either side
     s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE, NULL,
                                             ARRAY_COUNT(vehicles), vehicles);
     s32 count = 0;
@@ -514,11 +515,11 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     }
     u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
     Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
-    Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.lo));
-    Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.hi));
-    FindPathCurvePointNearestSegment(self->racingLine->curve, &leftEnd, &rightEnd, &sidePathPoint, NULL,
+    Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.lo));
+    Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.hi));
+    FindPathCurvePointNearestSegment(self->racingLine->curve, &rightEnd, &leftEnd, &linePoint, NULL,
                                      &self->racingLineTime, NULL, self->racingLineTime);
-    f32 lineOffset = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(sidePathPoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
+    f32 lineOffset = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(linePoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
     f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, &g_sideOffsetRamp, NULL);
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);
     // It stays on this side of a span between where it is and where it wants to be

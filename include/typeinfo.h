@@ -41,7 +41,7 @@ public:
 class __user_type_info : public type_info {
 public:
     __user_type_info(const char* name) : type_info(name) {}
-    // The base of type `target` in the object at `object`, or NULL when there is none or more than one.
+    // The base of type `target` in the object at `object`, or null when there is none or more than one.
     // With `sub`, of two bases the one that holds the `sub` at subObject counts.
     virtual void* findBase(const type_info& target, int publicOnly, void* object,
                            const type_info* sub = NULL, void* subObject = NULL) const;

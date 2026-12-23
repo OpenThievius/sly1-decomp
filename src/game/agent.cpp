@@ -176,7 +176,7 @@ void CopyAgent(Agent* self, Agent* source)
     self->copySource = source;
 }
 
-// Finds the objects the level gave it by id.
+// Finds the objects that the level names by id.
 void PostLoadAgent(Agent* self)
 {
     PostLoadPlacedObject(self);
@@ -201,8 +201,8 @@ void RemoveAgentFromParent(Agent* self)
     self->desc->removeFromParent(self);
 }
 
-// Finds its parts, takes its first shape and enters its first state. A guard defeated on an earlier visit
-// to the level leaves it at once.
+// Finds the agent's parts, takes its first shape and enters its first state. A guard defeated on an earlier
+// visit to the level leaves it at once.
 void StartAgent(Agent* self)
 {
     StartCharacter(self);
@@ -253,7 +253,8 @@ void StartAgent(Agent* self)
     }
 }
 
-// It ignores its own projectiles and, once defeated, everything but the fixed ground it lies on.
+// Whether the agent makes no contact with a collider: its own projectiles and, once it is defeated, everything
+// but the fixed ground it lies on.
 s32 TestAgentIgnoresContact(Agent* self, Collider* other)
 {
     if (TestCollidersIgnoreContact(self, other)) {
@@ -976,7 +977,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     }
 }
 
-// Whether the agent is on the last two legs of its path.
+// Script property getter: whether the agent is on the last two legs of its path.
 void StoreAgentNearPathEnd(Agent* self, s32* out)
 {
     if (self->pathValid && self->pathIndex >= self->pathCount - 2) {
@@ -1046,7 +1047,7 @@ void UpdateAgentState(Agent* self)
     }
 }
 
-// Moves the agent to a state, which plays clip in place of its own if one is given.
+// Moves the agent to a state, which plays clip in place of its own unless that is null.
 void ChangeAgentState(Agent* self, s32 state, Animation* clip)
 {
     self->requestBits &= ~AGENT_REQUEST_CHANGE_STATE;
@@ -1086,6 +1087,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
     self->stateLocked = 0;
     self->loopsUntilLanding = 0;
     for (s32 i = 0; i < self->attackPartCount; i++) {
+        // Bug: does not test for a part that StartAgent did not find.
         self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
     }
     switch (self->state) {
@@ -1118,7 +1120,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
         // Brought back to life
         self->state = nextState;
         InitContactPairFlags(g_currentWorld, self);
-        // fallthrough
+        // fall through
     case AGENT_STATE_HURT:
         self->contactsDisabled = 0;
         break;
@@ -1354,8 +1356,8 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     return handled;
 }
 
-// Turns a hit request into the event an attack makes: the hit of an explosive counts as a projectile's, that
-// of anything else as the cane's.
+// Turns a hit request into the event an attack makes: a hit that makes it sink counts as a jump attack, the
+// hit of an explosive as a projectile's, and any other as the cane's.
 s32 ApplyHitToAgent(Agent* self, HitRequest* request)
 {
     ObjectEvent event;
@@ -1367,6 +1369,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* request)
     event.source = request->source;
     event.target = self;
     if (request->kind == HIT_KIND_SINK) {
+        // The two enums share this value: HIT_KIND_SINK is ATTACK_KIND_JUMP_ATTACK.
         event.attackMask = request->kind;
     } else if (!event.source) {
         event.attackMask = ATTACK_KIND_CANE;
@@ -1480,24 +1483,24 @@ s32 ShouldAgentTauntAfterHit(Agent* self, Collider* receiver, Collider* source)
     return 0;
 }
 
-void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
+void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
 {
-    HandleControllableNotification(self, kind, msg);
+    HandleControllableNotification(self, kind, notice);
     switch (kind) {
     case OBJECT_NOTIFY_ANIMATION_ENDED:
-        if ((void*)msg == self->statePlayer) {
+        if ((void*)notice == self->statePlayer) {
             self->requestBits |= AGENT_REQUEST_END_STATE_CLIP;
-        } else if ((void*)msg == self->patrolPlayer) {
+        } else if ((void*)notice == self->patrolPlayer) {
             SetAgentPatrolClip(self, NULL);
         }
         break;
     // The patrol has reached a stop. If the stop is one of a group, the guard waits there until the others
     // of its squad have reached theirs (UpdatePatrolStopGroup)
     case OBJECT_NOTIFY_ANIMATION_OBJECT: {
-        if (msg->player != self->patrolPlayer) {
+        if (notice->player != self->patrolPlayer) {
             break;
         }
-        PatrolStop* reachedStop = (PatrolStop*)msg->reached;
+        PatrolStop* reachedStop = (PatrolStop*)notice->reached;
         self->patrolStop = reachedStop;
         reachedStop->desc->addListener(reachedStop, self);
         self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
@@ -1518,10 +1521,10 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
     }
     // The stop's group is ready, or a stop without an animation has lasted its time
     case OBJECT_NOTIFY_STATE_CHANGED:
-        if (msg->stop != self->patrolStop) {
+        if (notice->stop != self->patrolStop) {
             break;
         }
-        switch (msg->state) {
+        switch (notice->state) {
         case PATROL_STOP_ON:
             if (self->state == AGENT_STATE_PATROL_ACTION) {
                 PlayAgentPatrolStopAnimation(self);
@@ -1534,12 +1537,12 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         }
         break;
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        AnimationPlayer* player = msg->player;
+        AnimationPlayer* player = notice->player;
         Animation* anim = player->anim;
         if (player != self->statePlayer) {
             break;
         }
-        switch (msg->code) {
+        switch (notice->code) {
         // The agent takes the velocity of the clip's own motion
         case ANIMATION_MARKER_ROOT_MOTION:
             if (!anim->rootMotionTrack) {
@@ -1549,7 +1552,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             Vec4 trackVel;
             Vec4 reverseVector;
             PositionCurve* curve = anim->rootMotionTrack->pos;
-            curve->vt->evaluate(curve, self, msg->time, player->speed, 0, NULL, &trackVel);
+            curve->vt->evaluate(curve, self, notice->time, player->speed, 0, NULL, &trackVel);
             u128 reverse = Vu0::FromFloat(-1.0f);
             Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), reverse);
             Vu0::Q(trackVel) = Vu0::Rotate(self->headingMatrix, Vu0::Q(trackVel));
@@ -1606,7 +1609,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         case ANIMATION_MARKER_LANDING:
             if (self->loopsUntilLanding != 0) {
                 AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
-                f32 seekTime = loopStart ? loopStart->time.f : msg->time;
+                f32 seekTime = loopStart ? loopStart->time.f : notice->time;
                 SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart ? 1.0f : 0.0f);
             }
             break;
@@ -1642,16 +1645,16 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         break;
     }
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        if (msg->object == self && self->loopsUntilLanding != 0) {
+        if (notice->object == self && self->loopsUntilLanding != 0) {
             self->descriptor()->landLeap(self);
         }
         break;
     // The guards taunt a target that was hit, the nearest first and the others after it over the rest of
     // tauntDelayRange
     case OBJECT_NOTIFY_HIT: {
-        HitNotice* notice = (HitNotice*)msg;
-        Collider* receiver = (notice->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? notice->receiver : NULL;
-        Collider* source = (notice->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)notice->source : NULL;
+        HitNotice* hit = (HitNotice*)notice;
+        Collider* receiver = (hit->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? hit->receiver : NULL;
+        Collider* source = (hit->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)hit->source : NULL;
         if (!ShouldAgentTauntAfterHit(self, receiver, source)) {
             break;
         }
@@ -1786,7 +1789,7 @@ Animation* ResolveAgentClip(Agent* self, s32 id)
     return clip;
 }
 
-// Finds the clips that were given by id since the last call.
+// Finds the clips whose ids were set since the last call.
 void ResolveAgentClips(Agent* self)
 {
     IdObjectSlot* slot = self->stateClips;
@@ -1872,7 +1875,7 @@ void SetAgentPathGraphId(Agent* self, s32 id)
 }
 
 // Picks the agent's target and listens to it: the player's decoy, its assigned target, or the active
-// controllable unless that is down.
+// controllable. The active controllable is no target while it goes down from a hit.
 PlacedObject* SelectAgentTarget(Agent* self)
 {
     PlacedObject* chosen;
@@ -1957,14 +1960,14 @@ void SetAgentDecoyTarget(Agent* self, BaseObject* decoy)
 
 // An agent on its feet is held by the ground alone and slides along everything else; one that is down drags
 // on all it touches.
-void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 end)
+void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 side)
 {
     if (self->contactsDisabled != 0) {
         f32 friction = g_agentDisabledContactFriction;
         f32 bounce = g_agentDisabledContactBounce;
         out->friction = friction;
         out->bounce = bounce;
-    } else if (self->descriptor()->isGroundContact(self, out, end) != 0) {
+    } else if (self->descriptor()->isGroundContact(self, out, side) != 0) {
         f32 friction = self->groundFriction;
         out->bounce = 0.0f;
         out->friction = friction;
@@ -1980,7 +1983,7 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
     ClampCharacterContactLimit(self, flags, item);
     if (self->contactsDisabled != 0) {
         if ((flags & (SOLVE_VELOCITY | SOLVE_ITEM_FRICTION)) == (SOLVE_VELOCITY | SOLVE_ITEM_FRICTION)) {
-            if (item->contact->normal.z > 0.7f) {
+            if (item->contact->normal.z > FLOOR_MIN_NORMAL_Z) {
                 item->limit = 0.0f;
             }
         }
@@ -2063,9 +2066,9 @@ inline void InitAgentContactEvent(ObjectEvent* ev, Agent* self, Collider* part)
 #define AGENT_PLAYER_ATTACK_GRACE 0.25f
 
 // Stores and returns the velocity, at the touching point, of the part on one end of a contact.
-static inline Vec4* PartVelocityAtContact(BodyContact* contact, s32 end, Vec4* velocity)
+static inline Vec4* PartVelocityAtContact(BodyContact* contact, s32 side, Vec4* velocity)
 {
-    ComputeObjectMotionInFrame(contact->end[end].part, NULL, &contact->end[1 - end].point, velocity, NULL, NULL, NULL);
+    ComputeObjectMotionInFrame(contact->end[side].part, NULL, &contact->end[1 - side].point, velocity, NULL, NULL, NULL);
     return velocity;
 }
 
@@ -2107,17 +2110,17 @@ static inline void HitAttackContacts(Agent* self, PlacedObject* target)
         }
     }
     for (BodyContact* contact = head; contact; contact = contact->next) {
-        s32 mySide = (contact->end[0].body != self);
+        s32 side = (contact->end[0].body != self);
         s32 i;
         AgentAttackPart* attackPart;
         for (i = 0; i < self->attackPartCount; i++) {
             attackPart = &self->attackParts[i];
-            if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part)) {
+            if (attackPart->part == contact->end[side].part && IsObjectAttached(attackPart->part)) {
                 break;
             }
         }
         if (i < self->attackPartCount) {
-            Collider* part = contact->end[1 - mySide].part;
+            Collider* part = contact->end[1 - side].part;
             HitRequest request;
             Vec4 vel;
             if (IsObjectOfKind(part, CLASS_CONTROLLABLE)) {
@@ -2131,9 +2134,9 @@ static inline void HitAttackContacts(Agent* self, PlacedObject* target)
                         self->launchVelocity = g_zeroVector;
                         break;
                     }
-                    // fallthrough
+                    // fall through
                 case HIT_KIND_KNOCKBACK:
-                    Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(*PartVelocityAtContact(contact, mySide, &vel)),
+                    Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(*PartVelocityAtContact(contact, side, &vel)),
                                             Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                     ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
                     vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
@@ -2145,7 +2148,7 @@ static inline void HitAttackContacts(Agent* self, PlacedObject* target)
             } else {
                 ObjectEvent ev;
                 InitAgentContactEvent(&ev, self, part);
-                PartVelocityAtContact(contact, mySide, &ev.velocity);
+                PartVelocityAtContact(contact, side, &ev.velocity);
                 ev.attackMask = ATTACK_KIND_CANE;
                 DeliverObjectEvent(&ev, 0, NULL);
             }

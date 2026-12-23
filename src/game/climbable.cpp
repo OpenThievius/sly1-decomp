@@ -74,13 +74,13 @@ void LoadPointObject(PointObject* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
-// The world position of an object that holds one in its parent's frame.
+// Converts the position an object keeps in its parent's frame to the world's.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
     TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
-// Moves the point under another parent, staying where it is in the world.
+// Moves the point under another parent without moving it in the world.
 void ReparentPointObject(PointObject* self, BaseObject* parent)
 {
     Vec4* pos = &self->pos;
@@ -88,7 +88,7 @@ void ReparentPointObject(PointObject* self, BaseObject* parent)
     ReparentObject(self, parent);
 }
 
-// Takes the point's position out of another object's frame into the world.
+// Converts the point's position from another object's frame to the world's.
 void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other)
 {
     Vec4* pos = &self->pos;

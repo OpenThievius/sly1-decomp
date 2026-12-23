@@ -63,7 +63,7 @@ void CreatePlayerClimbBlend(Player* self)
     self->climbHandPoint.x = midX;
 }
 
-// The player's frame on a climbable at a length: z along the curve and y off its side axis, turned about
+// Finds the player's frame on a climbable at a length: z along the curve and y off its side axis, turned about
 // when he climbs against it. The side axis is carried along from the curve's start by the shortest turn
 // between the two directions; a direction that is nearly opposite to the start's leaves that turn
 // undefined, so the nearest place where it is not is used instead.
@@ -90,6 +90,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
             if (probeAt < curve->lengths[0]) {
                 continue;
             }
+            // Bug: tests the given length, not the probed one, so a length past the curve's end never leaves the loop.
             if (endLength < length) {
                 continue;
             }
@@ -165,7 +166,8 @@ void StepPlayerClimbing(Player* self)
     Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle / g_gameClock.dt));
 }
 
-// The player's control while he climbs.
+// Moves the player along his climbable each frame, as the stick or a script asks (ClimbDrive), and turns him round
+// where he has to be.
 void ControlPlayerClimbing(Player* self, PadRecord* pad)
 {
     Climbable* climbable = self->climbable;
@@ -376,7 +378,7 @@ void PinPlayerToClimbable(Player* self)
     Vec4 delta;
     Vec4 perp[2];
     Climbable* climbable = self->climbable;
-    BodyContact** last;
+    BodyContact** mirror;
     BodyContact** head;
     // The contacts join the row of the climbable's root, or the player's extra contacts.
     if (climbable->parent && (climbable->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
@@ -386,10 +388,10 @@ void PinPlayerToClimbable(Player* self)
             row = row->next;
         }
         head = &row->head;
-        last = row->mirrorHead;
+        mirror = row->mirrorHead;
     } else {
-        last = &self->extraContacts;
-        head = last;
+        mirror = &self->extraContacts;
+        head = mirror;
     }
     if (self->climbable->curve->vt->sampleAtLength) {
         self->climbable->curve->vt->sampleAtLength(self->climbable->curve, self->climbPos, &pos, &dir);
@@ -403,10 +405,10 @@ void PinPlayerToClimbable(Player* self)
     PinAlongAxis(self, climbable, &handPoint, &perp[0], &delta, head);
     PinAlongAxis(self, climbable, &handPoint, &perp[1], &delta, head);
     PinAlongAxis(self, climbable, &handPoint, &dir, &delta, head);
-    *last = *head;
+    *mirror = *head;
 }
 
-// Gives the climb over to a script, which drives him one way along the climbable (a ClimbDrive), or back to
+// Hands the climb over to a script, which drives him one way along the climbable (a ClimbDrive), or back to
 // the stick. The pad is held and the picture letterboxed while a script drives him.
 void SetPlayerClimbDrive(Player* self, s32 mode)
 {

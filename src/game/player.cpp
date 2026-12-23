@@ -130,12 +130,6 @@
 // How loud the world is while Sly hides, sneaks or cracks a vault.
 #define PLAYER_SNEAK_SOUND_LEVEL SOUND_LEVEL_MIN
 
-// The smallest surface normal z that counts as floor (a walkable slope).
-#define FLOOR_MIN_NORMAL_Z 0.7f
-
-// How far below Sly's middle his feet are.
-#define PLAYER_FOOT_DEPTH 75.0f
-
 Player* g_player = NULL;
 f32 g_airSteerSpeed = 455.0f;
 f32 g_highJumpAirSteerScale = 0.7f;
@@ -149,7 +143,7 @@ f32 g_rollContactFriction = 0.8f;
 f32 g_rollContactBounce = 0.5f;
 f32 g_rollMinDuration = 0.25f;
 
-// What of the level data Sly is made of: his clips and shapes, then his parts.
+// The objects of the level that Sly is made of: his clips and shapes, then his parts.
 ObjectLink g_playerCharacterLinks[] = {
     { 0, 0x145, offsetof(Player, stateGraph) },
     { 0, 0x82, offsetof(Player, runClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].anim) },
@@ -434,7 +428,7 @@ void InitPlayer(Player* self)
     self->footstepCues[FOOTSTEP_GAIT_CLIMB] = g_climbFootstepCues;
     self->footstepCues[FOOTSTEP_GAIT_SNEAK] = g_sneakFootstepCues;
     self->footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED] = g_reversedSneakFootstepCues;
-    self->boundsRadius = 15.0f;
+    self->caneReachRadius = 15.0f;
     Vu0::Q(self->gravity) = Vu0::FromFloats(0.0f, 0.0f, -1750.0f);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->ledgeHandOffset = g_ledgeHandOffsetInitial;
@@ -465,7 +459,7 @@ enum PlayerPoseOrder {
     PLAYER_POSE_ORDER_FOOT = 7,     // leftFootOffset, rightFootOffset
 };
 
-// Has a volume, if there is one, only reach out: nothing touches it.
+// Marks an attack volume, if there is one, so that nothing collides with it.
 static inline void MarkAttackVolume(Collider* volume)
 {
     if (volume) {
@@ -520,7 +514,7 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(NULL, self->cane, &self->caneTip->worldPos, &self->trail.edgeOffsets[0]);
     f32 length = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]),
-                                                   Vu0::Scalar((length + self->boundsRadius) / length));
+                                                   Vu0::Scalar((length + self->caneReachRadius) / length));
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->forehandClips, 0,
                                 NULL, NULL, &self->forehandBlend);
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->backhandClips, 0,
@@ -734,8 +728,8 @@ void StepPlayer(Player* self, f32 dt)
     }
 }
 
-// The friction and bounce of a contact of Sly's.
-void ComputePlayerContactMaterial(Player* self, BodyContact* contact, s32 end)
+// Sets the friction and bounce of a contact of Sly's.
+void ComputePlayerContactMaterial(Player* self, BodyContact* contact, s32 side)
 {
     if (self->state == PLAYER_STATE_ROLL) {
         contact->friction = g_rollContactFriction;
@@ -743,7 +737,7 @@ void ComputePlayerContactMaterial(Player* self, BodyContact* contact, s32 end)
     } else if (self->state == PLAYER_STATE_CLIMB) {
         contact->friction = 0.0f;
         contact->bounce = 0.0f;
-    } else if (self->descriptor()->isGroundContact(self, contact, end)) {
+    } else if (self->descriptor()->isGroundContact(self, contact, side)) {
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->rail->slides) {
             contact->friction = 0.0f;
             contact->bounce = 0.0f;
@@ -1001,7 +995,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             for (s32 i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
-                self->collector.effects[self->collector.keyInFlightCount++] = keyEffect;
+                self->collector.keysInFlight[self->collector.keyInFlightCount++] = keyEffect;
                 if (keyEffect) {
                     keyEffect->vt->init(keyEffect, &self->collector.trailSources[0]->worldPos, g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
@@ -1072,7 +1066,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             for (i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
-                self->collector.effects[self->collector.keyInFlightCount++] = keyEffect;
+                self->collector.keysInFlight[self->collector.keyInFlightCount++] = keyEffect;
                 if (keyEffect) {
                     f32 minDistance = KEY_EFFECT_MIN_DISTANCE;
                     keyEffect->vt->init(keyEffect, &padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
@@ -1154,7 +1148,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
     }
 }
 
-// Heads Sly for the aim spot or the climbable he aims at; 0 when there is neither.
+// Turns Sly's heading to the aim spot or the climbable he aims at. Returns 0 when there is neither.
 s32 AimPlayerAtTarget(Player* self)
 {
     Vec4 pos;
@@ -1192,9 +1186,9 @@ static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f
     TransformDirectionBetweenFrames(frame, NULL, dir, dir);
 }
 
-// Poses Sly's body over his clips. A cane attack on a rail holds it in a pose of its own; and while
-// he stands on something that moves, his hips give and his hands sway with its acceleration. Sliding
-// along a rail he also leans into its turns.
+// Poses Sly's body over his clips. A cane attack on a rail holds it in a pose of its own. While he
+// stands on something that moves, his body and hands sway with its acceleration, and while he slides
+// along a rail he leans into its turns.
 void PosePlayerBody(Player* self)
 {
     s32 mode;
@@ -1398,24 +1392,24 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* a
     SampleAnimationFrameChain(player->anim, markerTime, 0.0f, leg->upperSegment, self, 1, &hipPoint, NULL, NULL, NULL);
     SampleAnimationFrameChain(player->anim, markerTime, 0.0f, ankle, self, 1, &legEnd, &ankleRotation, NULL, NULL);
     Vu0::Q(legEnd) = Vu0::Add(Vu0::Vec::Of(legEnd), Vu0::Rotate(ankleRotation, Vu0::Vec::Of(ankle->linkRecord->chainTarget))).q;
-    Vu0::V(probe->probeStart) = Vu0::Add(Vu0::Vec::Of(hipPoint), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(legEnd)));
+    Vu0::V(probe->hipPoint) = Vu0::Add(Vu0::Vec::Of(hipPoint), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(legEnd)));
     LinkRecord* chain = ankle->linkRecord;
-    probe->radius = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos)))
+    probe->legReach = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->lowerSegment->pos)))
         + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(chain->chainTipOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::LoadScalar(g_footProbeBottomOffset)).q;
-    probe->hit = CollectSphereSpans(&probe->probeStart, &segmentTop, &segmentBottom, probe->radius, 1, &span) > 0;
+    probe->inReach = CollectSphereSpans(&probe->hipPoint, &segmentTop, &segmentBottom, probe->legReach, 1, &span) > 0;
     probe->footPoint = footPoint;
     probe->segmentStart = span.point[0];
     probe->segmentEnd = span.point[1];
 }
 
-// Sets a foot on the ground its probe finds. Gives 0 when Sly stands over nothing there, though the
-// leg could have reached well below him.
+// Sets a foot on the ground its probe finds. Returns 0 when Sly stands but there is no ground under
+// this foot, though the leg reaches well below him.
 s32 ProbePlayerFootGround(Player* self, FootProbe* probe, StoredPoseSource* offset)
 {
-    if (!probe->hit) {
+    if (!probe->inReach) {
         return 1;
     }
     PushBackMemoryMark();
@@ -1447,9 +1441,9 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* probe, StoredPoseSource* offs
 // his feet are set on the ground, and he teeters, once, when one finds none.
 void UpdatePlayerStanding(Player* self)
 {
-    Vec3 spin;
+    Vec4 spin;
     if (!AimPlayerAtTarget(self) && self->groundContact) {
-        ComputeObjectMotionInFrame(self->groundContactPart, NULL, &self->groundContactPoint, NULL, (Vec4*)&spin, NULL, NULL);
+        ComputeObjectMotionInFrame(self->groundContactPart, NULL, &self->groundContactPoint, NULL, &spin, NULL, NULL);
         spin.z = ClampToMagnitude(spin.z, 10.0f);
         self->heading += spin.z * g_gameClock.dt;
     }
@@ -1526,8 +1520,8 @@ void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
     MulRotationIntoBoth(out, via, turned, self->rightHand->rot);
 }
 
-// Prepares to draw Sly: fades him while he is invisible to the guards, adds this frame's point to
-// the cane's trail and queues his model, but not while the Binocucom or the map fills the screen.
+// Culls, fades and draws Sly: he is faint while invisible to the guards, and not drawn while the
+// Binocucom or the map fills the screen. Also adds this frame's point to the cane's trail.
 void ApplyPlayerTransform(Player* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform faded;
@@ -1758,12 +1752,13 @@ void UpdatePlayerBounds(Player* self)
 {
     UpdateColliderBounds(self);
     for (s32 i = 0; i < self->caneReachPointCount; i++) {
-        ExpandColliderBoundsBySphere(self, &self->caneReachPoints[i], self->boundsRadius);
+        ExpandColliderBoundsBySphere(self, &self->caneReachPoints[i], self->caneReachRadius);
     }
 }
 
-// The volume of the attack Sly makes now, with the slot its hits count under: a Dive Collection
-// counts as a jump attack and an electric roll as a dive. NULL when he makes none.
+// Returns the volume of the attack Sly makes now, or null when he makes none. slot takes the
+// AttackEventSlot its hits count under: a Dive Collection counts as a jump attack and an electric
+// roll as a dive.
 Collider* FindFirstAttachedAttackVolume(Player* self, s32* slot)
 {
     Collider* volume = self->attackVolumes[ATTACK_VOLUME_CANE];
@@ -1876,7 +1871,7 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
             Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::LoadScalar(self->climbSpeed));
             self->cameraGroundHeight = pose->position.z - PLAYER_FOCUS_HEIGHT;
         } else {
-            // Jumping, the camera keeps the height of the ground he left, within limits.
+            // In the air the camera keeps to the height of the ground he left, within limits.
             if (self->state == PLAYER_STATE_SWING) {
                 Vec4 pos;
                 GetObjectWorldPosition(self->swingHook, &pos);
@@ -2222,7 +2217,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     s32 stickPushed;
     s32 doubleJump = 0;
     s32 jump = 0;
-    // The angle he has yet to turn; nothing uses it.
+    // The angle he has yet to turn (unused).
     WrapAngle(self->stickHeading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x));
     if (pad->pressed & PAD_BUTTON_CROSS) {
         switch (self->state) {
@@ -2338,7 +2333,7 @@ jumpChosen:
     // Changes state until the one he is in is the one that follows.
     for (;;) {
         s32 state = self->state;
-        s32 sub = self->subState;
+        s32 subState = self->subState;
         s32 contextSub;
         switch (state) {
         case PLAYER_STATE_HURT:
@@ -2350,7 +2345,7 @@ jumpChosen:
             if (self->pressArmed && g_gameClock.time - self->recoverPressTime < g_hurtRecoverPressWindow[0]) {
                 RunPlayerHurtCallback(self);
                 state = self->state;
-                sub = self->subState;
+                subState = self->subState;
             }
             break;
         case PLAYER_STATE_STAND:
@@ -2360,24 +2355,24 @@ jumpChosen:
             }
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 break;
             }
             if (walkedOff) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_FALL;
+                subState = PLAYER_SUBSTATE_FALL;
                 break;
             }
             if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
-                sub = PLAYER_SUBSTATE_DIVE;
+                subState = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (circleHeld) {
                 contextSub = ChooseNearbyPlayerTarget(self, NULL, &self->contextMode);
                 if (contextSub != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
-                    sub = contextSub;
+                    subState = contextSub;
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
@@ -2386,36 +2381,36 @@ jumpChosen:
             }
             if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
-                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
+                subState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
             if (stickPushed) {
                 state = PLAYER_STATE_RUN;
-                sub = PLAYER_SUBSTATE_NONE;
+                subState = PLAYER_SUBSTATE_NONE;
             }
             break;
         case PLAYER_STATE_RUN:
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 self->jumpKind = PLAYER_JUMP_KIND_RUNNING;
                 break;
             }
             if (walkedOff) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_FALL;
+                subState = PLAYER_SUBSTATE_FALL;
                 break;
             }
             if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
-                sub = PLAYER_SUBSTATE_DIVE;
+                subState = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (circleHeld) {
                 contextSub = ChooseNearbyPlayerTarget(self, NULL, &self->contextMode);
                 if (contextSub != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
-                    sub = contextSub;
+                    subState = contextSub;
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
@@ -2424,30 +2419,30 @@ jumpChosen:
             }
             if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
-                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
+                subState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
             if (!stickPushed) {
                 state = PLAYER_STATE_STAND;
-                sub = PLAYER_SUBSTATE_NONE;
+                subState = PLAYER_SUBSTATE_NONE;
             }
             break;
         case PLAYER_STATE_STRAFE:
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 break;
             }
             if (walkedOff) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_FALL;
+                subState = PLAYER_SUBSTATE_FALL;
                 break;
             }
             if (circleHeld) {
                 contextSub = ChooseNearbyPlayerTarget(self, NULL, &self->contextMode);
                 if (contextSub != PLAYER_SUBSTATE_NONE) {
                     state = PLAYER_STATE_CONTEXT;
-                    sub = contextSub;
+                    subState = contextSub;
                     break;
                 }
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
@@ -2456,40 +2451,40 @@ jumpChosen:
             }
             if (toggleBinocucom) {
                 state = PLAYER_STATE_BINOCUCOM;
-                sub = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
+                subState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
                 break;
             }
             state = PLAYER_STATE_STAND;
-            sub = PLAYER_SUBSTATE_NONE;
+            subState = PLAYER_SUBSTATE_NONE;
             break;
         case PLAYER_STATE_AIR: {
             // Neither a leap to a target nor a Dive Collection can be broken off.
-            s32 canAct = !(sub == PLAYER_SUBSTATE_LEAP_TO_SPIRE || sub == PLAYER_SUBSTATE_LEAP_TO_RAIL
-                           || sub == PLAYER_SUBSTATE_LEAP_TO_POINT || sub == PLAYER_SUBSTATE_LEAP_TO_CURVE
-                           || sub == PLAYER_SUBSTATE_LEAP_TO_HOOK || sub == PLAYER_SUBSTATE_LEAP_TO_CLIMB
-                           || sub == PLAYER_SUBSTATE_DIVE_COLLECTION)
-                && (sub != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
+            s32 canAct = !(subState == PLAYER_SUBSTATE_LEAP_TO_SPIRE || subState == PLAYER_SUBSTATE_LEAP_TO_RAIL
+                           || subState == PLAYER_SUBSTATE_LEAP_TO_POINT || subState == PLAYER_SUBSTATE_LEAP_TO_CURVE
+                           || subState == PLAYER_SUBSTATE_LEAP_TO_HOOK || subState == PLAYER_SUBSTATE_LEAP_TO_CLIMB
+                           || subState == PLAYER_SUBSTATE_DIVE_COLLECTION)
+                && (subState != PLAYER_SUBSTATE_BARREL_EXIT || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (canAct) {
                 if (pad->pressed & PAD_BUTTON_CIRCLE) {
                     ClearPadPressedBits(pad, PAD_BUTTON_CIRCLE);
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-                    sub = ChoosePlayerLeapTarget(self, NULL);
+                    subState = ChoosePlayerLeapTarget(self, NULL);
                     break;
                 }
-                if ((sub != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->pressed & PAD_BUTTON_SQUARE)) {
+                if ((subState != PLAYER_SUBSTATE_LAUNCHED || self->airSteerSpeed != 0.0f) && (pad->pressed & PAD_BUTTON_SQUARE)) {
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-                    sub = PLAYER_SUBSTATE_JUMP_ATTACK;
+                    subState = PLAYER_SUBSTATE_JUMP_ATTACK;
                     ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
                     break;
                 }
             }
             if (canAct && divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-                sub = PLAYER_SUBSTATE_DIVE_COLLECTION;
+                subState = PLAYER_SUBSTATE_DIVE_COLLECTION;
                 break;
             }
             if (jump) {
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 // Slow motion lasts into the next jump only while Triangle is held, or for good
                 // once he has Perpetual Slow Motion.
                 if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
@@ -2501,7 +2496,7 @@ jumpChosen:
                 break;
             }
             if (doubleJump) {
-                sub = PLAYER_SUBSTATE_DOUBLE_JUMP;
+                subState = PLAYER_SUBSTATE_DOUBLE_JUMP;
             }
             break;
         }
@@ -2509,7 +2504,7 @@ jumpChosen:
         case PLAYER_STATE_CLIMB:
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 self->jumpKind = PLAYER_JUMP_KIND_FROM_HOLD;
             }
             break;
@@ -2517,13 +2512,13 @@ jumpChosen:
             if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
                     state = PLAYER_STATE_AIR;
-                    sub = PLAYER_SUBSTATE_BARREL_EXIT;
+                    subState = PLAYER_SUBSTATE_BARREL_EXIT;
                 }
                 break;
             }
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 break;
             }
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
@@ -2531,12 +2526,12 @@ jumpChosen:
             }
             if (divePressed && (GetUsableVaultRewards() & VAULT_REWARD_DIVE)) {
                 state = PLAYER_STATE_DIVE;
-                sub = PLAYER_SUBSTATE_DIVE;
+                subState = PLAYER_SUBSTATE_DIVE;
                 break;
             }
             if (walkedOff) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_FALL;
+                subState = PLAYER_SUBSTATE_FALL;
                 break;
             }
             // The other moves last as long as Circle is held.
@@ -2547,19 +2542,19 @@ jumpChosen:
                 break;
             }
             state = ChoosePlayerGroundState(self);
-            sub = PLAYER_SUBSTATE_NONE;
+            subState = PLAYER_SUBSTATE_NONE;
             break;
         case PLAYER_STATE_LEDGE_HANG:
             if (jump) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_JUMP;
+                subState = PLAYER_SUBSTATE_JUMP;
                 self->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
             }
             break;
         case PLAYER_STATE_BINOCUCOM:
             if (toggleBinocucom) {
                 if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
-                    sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
+                    subState = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     PopStackElement(&g_elementStack);
                     break;
                 }
@@ -2568,25 +2563,25 @@ jumpChosen:
                 if (screen->state == BINOCUCOM_STATE_OFF
                     || (screen->state == BINOCUCOM_STATE_CONVERSATION && screen->sequence
                         && screen->sequence->state == SEQUENCE_STATE_CLOSING)) {
-                    sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
+                    subState = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     break;
                 }
             }
             // The times he takes where he has no animation for it.
             if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && !self->binocucomRaiseAnim
                 && g_gameClock.time - self->subStateStartTime >= 0.5f) {
-                sub = PLAYER_SUBSTATE_BINOCUCOM_LOOK;
+                subState = PLAYER_SUBSTATE_BINOCUCOM_LOOK;
                 break;
             }
             if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && !self->binocucomLowerAnim
                 && g_gameClock.time - self->subStateStartTime >= 0.25f) {
                 state = PLAYER_STATE_STAND;
-                sub = PLAYER_SUBSTATE_NONE;
+                subState = PLAYER_SUBSTATE_NONE;
             }
             break;
         case PLAYER_STATE_ROLL:
             if (!(pad->buttons & PAD_BUTTON_TRIANGLE) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
-                sub = PLAYER_SUBSTATE_ROLL_END;
+                subState = PLAYER_SUBSTATE_ROLL_END;
                 break;
             }
             self->heading = self->stickHeading;
@@ -2596,14 +2591,14 @@ jumpChosen:
         case PLAYER_STATE_MINE:
             if (walkedOff) {
                 state = PLAYER_STATE_AIR;
-                sub = PLAYER_SUBSTATE_FALL;
+                subState = PLAYER_SUBSTATE_FALL;
             }
             break;
         }
-        if (state == self->state && sub == self->subState) {
+        if (state == self->state && subState == self->subState) {
             break;
         }
-        SetPlayerState(self, state, sub);
+        SetPlayerState(self, state, subState);
         toggleBinocucom = 0;
         jump = 0;
         doubleJump = 0;
@@ -2768,7 +2763,7 @@ void UpdatePlayer(Player* self, f32 dt)
             GetObjectWorldPosition(self->swingHook, &hookPos);
             for (s32 i = 1; i < self->caneReachPointCount; i++) {
                 MeasurePointToSegment(&hookPos, &self->caneReachPoints[i - 1], &self->caneReachPoints[i], &along, &distance);
-                if (distance < self->aimTarget->radius + self->boundsRadius) {
+                if (distance < self->aimTarget->radius + self->caneReachRadius) {
                     SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
                     break;
                 }
@@ -2786,7 +2781,7 @@ void UpdatePlayer(Player* self, f32 dt)
             for (i = 1; i < self->caneReachPointCount; i++) {
                 FindClosestPointsOnSegments(&reachPoints[i - 1], &reachPoints[i], &curvePoints[i - 1],
                                             &curvePoints[i], &hookPos.x, &gap, &closest);
-                if (gap < self->boundsRadius) {
+                if (gap < self->caneReachRadius) {
                     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
                     break;
                 }
@@ -2862,8 +2857,8 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
     }
 }
 
-// Gives Sly the collision shape of the state he is in, and the standing one where that has none. A
-// roll keeps the ball it set up.
+// Selects the collision shape of the state Sly is in, or the standing one where that has none. A roll
+// keeps the ball it set up.
 void SelectPlayerStateShape(Player* self)
 {
     Collider* shape;
@@ -2877,16 +2872,16 @@ void SelectPlayerStateShape(Player* self)
         }
         break;
     case PLAYER_STATE_HURT: {
-        s32 sub = self->subState;
-        if (sub != PLAYER_SUBSTATE_NONE) {
-            shape = self->subStateShapes[sub];
+        s32 subState = self->subState;
+        if (subState != PLAYER_SUBSTATE_NONE) {
+            shape = self->subStateShapes[subState];
             if (!shape) {
                 do {
-                    sub = g_hurtShapeFallbacks[sub - PLAYER_SUBSTATE_HURT_RECOVER];
-                    if (sub == PLAYER_SUBSTATE_NONE) {
+                    subState = g_hurtShapeFallbacks[subState - PLAYER_SUBSTATE_HURT_RECOVER];
+                    if (subState == PLAYER_SUBSTATE_NONE) {
                         break;
                     }
-                    shape = self->subStateShapes[sub];
+                    shape = self->subStateShapes[subState];
                 } while (!shape);
             }
         }
@@ -2915,11 +2910,11 @@ void SelectPlayerStateShape(Player* self)
     SetCharacterTargetShape(self, shape, 0);
 }
 
-// The parts of Sly that give with the ground under him (SetPlayerPartLayers).
+// The parts of Sly that can move with the ground under him (SetPlayerPartLayers).
 #define PLAYER_PART_LAYER_BODY 1 // his body and his hands (PosePlayerBody)
 #define PLAYER_PART_LAYER_FEET 2 // his feet (ProbePlayerFootGround)
 
-// Has the parts of Sly these layers name give with the ground under him, and the others not.
+// Lets the parts of Sly in layers sway with the ground under him, and holds the others to his clips.
 void SetPlayerPartLayers(Player* self, s32 layers)
 {
     if (self->bodyOffset) {
@@ -2953,7 +2948,7 @@ static inline void StopPlayerAnimation(Player* self)
     }
 }
 
-// v made unit length in place, or set to fallback when shorter than 0.0001; its length.
+// Makes v unit length, or sets it to fallback when it is shorter than 0.0001. Returns its old length.
 static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 {
     Vu0::Vec value = Vu0::Vec::Of(v);
@@ -2966,8 +2961,8 @@ static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
     return len;
 }
 
-// Has landingPoseSource carry Sly (POSE_SOURCE_MODE_TIMED_BLEND, through a leap to a target) or let
-// him go (POSE_SOURCE_MODE_UNSET).
+// Sets whether landingPoseSource carries Sly through a leap to a target
+// (POSE_SOURCE_MODE_TIMED_BLEND) or leaves him alone (POSE_SOURCE_MODE_UNSET).
 static inline void SetSelfPoseMode(Player* self, s32 mode)
 {
     self->landingPoseSource->positionMode = mode;
@@ -3037,8 +3032,8 @@ static inline void FaceCamera(Player* self)
     self->heading = ArctangentOfRatio(toCamera.y, toCamera.x);
 }
 
-// Has Sly's own camera zone follow a sneak along a target that has none, moving with what the
-// target is on.
+// Uses Sly's own camera zone for a sneak along a target that has none, and attaches the zone to what
+// the target is on.
 template <class T>
 static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
 {
@@ -3050,7 +3045,7 @@ static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
 
 // Puts Sly in a state and a sub-state: undoes what the old ones set up, sets up the new ones and
 // starts their animation, a clip from its beginning or an entry of his state graph.
-void SetPlayerState(Player* self, s32 state, s32 sub)
+void SetPlayerState(Player* self, s32 state, s32 subState)
 {
     StateGraph* walkerGraph = NULL;
     s32 entrySound = -1;
@@ -3062,7 +3057,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     s32 walkerEntry = STATE_WALKER_KEY_NONE;
     s32 keepPlaying = 0;
 
-    if (self->state == state && self->subState == sub) {
+    if (self->state == state && self->subState == subState) {
         return;
     }
     self->pendingFlags &= ~PLAYER_PENDING_STATE;
@@ -3289,6 +3284,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     hard = limit < g_gameClock.time - self->stateStartTime;
                 }
+                // Bug: takes a graph without the entry (-1) for one that has it, and one whose first state
+                // it is (0) for one without.
                 if (hard == 1 && FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerEntry = PLAYER_WALKER_ENTRY_LAND_HARD;
                 } else if (FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
@@ -3358,7 +3355,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             entrySound = self->swingHook->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
-            // What the hook hangs from gives under his weight, if a spring holds it.
+            // His weight pulls on what the hook hangs from, if a spring holds that.
             for (Collider* collider = (Collider*)self->swingHook->parent; collider; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
                     if ((collider->linearAnchor.mode != ANCHOR_LOCKED && collider->positionSource
@@ -3386,7 +3383,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PathCurve* curve = climbable->curve;
             Vec4 pathPoint;
             Vec4 refPoint;
-            // Which way up he climbs: as the climbable says, or by its slope where he grabs it.
+            // Which way he climbs: as the climbable says, or up its slope.
             switch (climbable->climbFlip) {
             case CLIMB_FLIP_NONE:
                 self->climbReversed = 0;
@@ -3395,6 +3392,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->climbReversed = 1;
                 break;
             default: {
+                // Bug: takes the slope at climbPos, still the place of his last climb, not at climbGrabPos.
                 if (curve->vt->sampleAtLength) {
                     curve->vt->sampleAtLength(curve, self->climbPos + g_climbProbeDistance, &pathPoint, NULL);
                     if (curve->vt->sampleAtLength) {
@@ -3582,7 +3580,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         ForgetReleasedGrabTargets(self);
     }
 
-    if (self->subState != sub) {
+    if (self->subState != subState) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
             self->strafeSide = STRAFE_SIDE_NONE;
@@ -3660,6 +3658,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_WATER_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_DROWN:
+            // Bug: does not test tailChain, which is null where the level has no tail for him.
             self->tailChain->gravity = g_zeroVector;
             break;
         case PLAYER_SUBSTATE_KEY_COLLECTED:
@@ -3673,7 +3672,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
 
-        switch (sub) {
+        switch (subState) {
         case PLAYER_SUBSTATE_NONE:
             break;
         case PLAYER_SUBSTATE_JUMP: {
@@ -3784,7 +3783,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
-            if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
+            if (subState == PLAYER_SUBSTATE_LEAP_TO_CURVE || subState == PLAYER_SUBSTATE_LEAP_TO_POINT) {
                 StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
                                  g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
             }
@@ -3995,12 +3994,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_KEY_COLLECTED:
         case PLAYER_SUBSTATE_KEY_EFFECT:
         case PLAYER_SUBSTATE_KEY_UNLOCK:
-            stateAnim = self->subStateAnims[sub];
-            if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedCameraZone) {
+            stateAnim = self->subStateAnims[subState];
+            if (subState == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedCameraZone) {
                 self->forcedCameraZone = self->keyCollectedCameraZone;
                 SetCameraZoneForcedState(self->keyCollectedCameraZone, CAMERA_ZONE_STATE_ON);
             }
-            if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
+            if (subState == PLAYER_SUBSTATE_KEY_UNLOCK) {
                 self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_UNLOCKING);
             }
             PopActiveSequenceElement(self->world);
@@ -4038,11 +4037,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_DEATH_KNOCKED:
         case PLAYER_SUBSTATE_DEATH_COLLAPSE:
         case PLAYER_SUBSTATE_DEATH_DROWN:
-            if (sub == PLAYER_SUBSTATE_DEATH_KNOCKED) {
+            if (subState == PLAYER_SUBSTATE_DEATH_KNOCKED) {
                 u128 vel = Vu0::Q(self->velocity);
                 if (Vu0::ToFloat(Vu0::Dot(vel, Vu0::Q(self->headingMatrix.r[0]))) > -250.0f) {
                     // Not knocked back fast, he collapses where he stands.
-                    sub = PLAYER_SUBSTATE_DEATH_COLLAPSE;
+                    subState = PLAYER_SUBSTATE_DEATH_COLLAPSE;
                 } else {
                     // The faster he flies, the more he turns his back to where he is going.
                     f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
@@ -4053,35 +4052,35 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     TurnCharacterTowardHeading(self);
                 }
             }
-            stateAnim = self->subStateAnims[sub];
-            if ((sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) && self->tailChain) {
+            stateAnim = self->subStateAnims[subState];
+            if ((subState == PLAYER_SUBSTATE_DEATH_DROWN || subState == PLAYER_SUBSTATE_WATER_SURVIVE) && self->tailChain) {
                 self->tailChain->gravity = g_waterTailGravity;
             }
-            if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {
+            if (subState == PLAYER_SUBSTATE_DEATH_DROWN) {
                 FaceCamera(self);
             }
             break;
         case PLAYER_SUBSTATE_PIT_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_PIT:
             FaceCamera(self);
-            stateAnim = self->subStateAnims[sub];
+            stateAnim = self->subStateAnims[subState];
             break;
         case PLAYER_SUBSTATE_HURT_RECOVER:
         case PLAYER_SUBSTATE_KNOCKED_DOWN:
         case PLAYER_SUBSTATE_KNOCKED_BACK:
-            stateAnim = self->subStateAnims[sub];
+            stateAnim = self->subStateAnims[subState];
             break;
         case PLAYER_SUBSTATE_SINK_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_SINK:
             self->descriptor()->setSpin(self, &g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
-            stateAnim = self->subStateAnims[sub];
+            stateAnim = self->subStateAnims[subState];
             break;
         case PLAYER_SUBSTATE_HURT_SHOCKED:
         case PLAYER_SUBSTATE_HURT_BURNED:
             animFlags = 0;
             self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
-            stateAnim = self->subStateAnims[sub];
+            stateAnim = self->subStateAnims[subState];
             if (g_freezeShockedAnimation) {
                 animSpeed = 0.0f;
             }
@@ -4146,8 +4145,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         self->state = state;
         self->stateStartTime = g_gameClock.time;
     }
-    if (sub != self->subState) {
-        self->subState = sub;
+    if (subState != self->subState) {
+        self->subState = subState;
         self->subStateStartTime = g_gameClock.time;
     }
     SelectPlayerStateShape(self);
@@ -4173,7 +4172,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     }
 }
 
-// Called by a script function that does nothing (IgnoreScriptPlayerArgument).
+// Does nothing; a script function calls it (IgnoreScriptPlayerArgument).
 void IgnorePlayerArgument(Player* self, s32 value)
 {
 }
@@ -4184,16 +4183,16 @@ void SetPlayerScripted(Player* self, s32 scripted)
     SetPlayerState(self, scripted ? PLAYER_STATE_SCRIPTED : PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
 }
 
-// Keeps Sly's probe from finding the ground, or lets it again. His contacts are found anew.
+// Sets whether Sly's probe is kept from finding the ground, and has his contacts found again.
 void SetPlayerProbeContactsDisabled(Player* self, s32 disabled)
 {
     self->probeContactsDisabled = disabled;
     self->stateBits = 0;
 }
 
-// Offers an attack to the object it struck, then to each of its parents, with the answers that
-// object has set for the kind of attack. Gives the object that takes it, or NULL when none does or
-// one on the way is in the excluded list.
+// Offers an attack to the object it struck, then to each of its parents, with the event flags that
+// object has for the kind of attack. Returns the object that takes it, or null when none does or one
+// on the way is in the excluded list.
 PlacedObject* DeliverObjectEvent(ObjectEvent* event, s32 excludedCount, PlacedObject** excluded)
 {
     PlacedObject* object;
@@ -4337,6 +4336,8 @@ void ApplyPlayerAttackHits(Player* self)
                         SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
                         SetPlayerCaneMode(self, PLAYER_CANE_MODE_FOREHAND_RECOIL);
                     } else {
+                        // Bug: a second object that recoils a forehand swing in the same frame lands here, as
+                        // the cane is in its recoil by then.
                         SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
                         SetPlayerCaneMode(self, PLAYER_CANE_MODE_BACKHAND_RECOIL);
                     }
@@ -4363,7 +4364,8 @@ done:
     self->attackVolumeContacts = NULL;
 }
 
-// Whether some other camera has taken over from the one that follows Sly, his Binocucom aside.
+// Whether the player may move the camera: not while Sly looks through the Binocucom, nor while no
+// controller moves the camera at all.
 s32 IsPlayerCameraFree(Player* self)
 {
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
@@ -4372,11 +4374,11 @@ s32 IsPlayerCameraFree(Player* self)
     return !IsTopCameraController(&g_camera->idleController);
 }
 
-// Starts the effect of a key, which Sly watches in a key scene.
-void StartPlayerKeyScene(Player* self, s32 mode, PlacedObject* other)
+// Starts a key scene (a KeySceneStart) and puts Sly in its state.
+void StartPlayerKeyScene(Player* self, s32 start, PlacedObject* other)
 {
-    StartControllableKeyScene(self, mode, other);
-    switch (mode) {
+    StartControllableKeyScene(self, start, other);
+    switch (start) {
     case KEY_SCENE_START_COLLECTED:
         SetPlayerState(self, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_COLLECTED);
         break;
@@ -4386,16 +4388,17 @@ void StartPlayerKeyScene(Player* self, s32 mode, PlacedObject* other)
     }
 }
 
-// Whether a sequence may offer its replay (allowed[0]) and whether it may start (allowed[1]) in
-// the state Sly is in. Where he is busy only a framed caption may, which does not stop him.
-void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* allowed)
+// Sets whether a sequence may have its replay offered (permissions[0]) and whether it may start
+// (permissions[1]) in the state Sly is in. While he is busy only a framed caption may start, which does
+// not stop him.
+void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* permissions)
 {
     switch (self->state) {
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_RUN:
     case PLAYER_STATE_STRAFE:
-        allowed[0] = 1;
-        allowed[1] = 1;
+        permissions[0] = 1;
+        permissions[1] = 1;
         break;
     case PLAYER_STATE_AIR:
     case PLAYER_STATE_LEDGE_HANG:
@@ -4404,30 +4407,30 @@ void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* all
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-        allowed[0] = 1;
-        allowed[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions[0] = 1;
+        permissions[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SWING:
     case PLAYER_STATE_CONTEXT:
     case PLAYER_STATE_CLIMB:
-        allowed[1] = allowed[0] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions[1] = permissions[0] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_BINOCUCOM:
-        allowed[0] = 0;
-        allowed[1] = self->pendingConversation == sequence;
+        permissions[0] = 0;
+        permissions[1] = self->pendingConversation == sequence;
         break;
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_KEY_SCENE:
-        allowed[0] = 0;
-        allowed[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions[0] = 0;
+        permissions[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SCRIPTED:
-        allowed[0] = 0;
-        allowed[1] = 1;
+        permissions[0] = 0;
+        permissions[1] = 1;
         break;
     }
     if (g_elementStack.state != ELEMENT_STACK_PLAY) {
-        allowed[0] = 0;
+        permissions[0] = 0;
     }
 }
 
@@ -4516,7 +4519,7 @@ void RunPlayerPendingInteractions(Player* self)
     g_player->heading = ArctangentOfRatio(toLock.y, toLock.x);
 }
 
-// Has Sly try a lock when he can (RunPlayerPendingInteractions), if it is still locked.
+// Queues a lock for Sly to try when he can (RunPlayerPendingInteractions), if it is still locked.
 void QueuePlayerKeyLock(Player* self, KeyLock* lock)
 {
     s32 current;
@@ -4530,7 +4533,7 @@ void QueuePlayerKeyLock(Player* self, KeyLock* lock)
     }
 }
 
-// Has Sly collect a treasure key when he can (RunPlayerPendingInteractions).
+// Queues a treasure key for Sly to collect when he can (RunPlayerPendingInteractions).
 void QueuePlayerTreasureKey(Player* self, Pickup* treasureKey)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && treasureKey->state == PICKUP_STATE_IDLE) {
@@ -4538,7 +4541,7 @@ void QueuePlayerTreasureKey(Player* self, Pickup* treasureKey)
     }
 }
 
-// Has Sly collect another pickup when he can (RunPlayerPendingInteractions).
+// Queues another pickup for Sly to collect when he can (RunPlayerPendingInteractions).
 void QueuePlayerPickup(Player* self, Pickup* pickup)
 {
     if (self->state != PLAYER_STATE_KEY_SCENE && pickup->state == PICKUP_STATE_IDLE) {

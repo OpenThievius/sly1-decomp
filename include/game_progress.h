@@ -14,25 +14,26 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the Master Thief Sprint
 };
 
-// The settings of the options page, and the scenes that play only once (GameProgress::flags).
+// GameProgress::flags: the player's choices on the options and controls pages, and the scenes, lines and
+// notices that come only once.
 enum GameFlag {
-    GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED = 0x1,    // the scene of the first clue bottle
-    GAME_FLAG_CHOICE_LINE_PLAYED = 0x2,           // the hideout's line for an episode chosen again
-    GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED = 0x4,     // the scene of a level's last clue bottle
-    GAME_FLAG_VAULT_FIRST_SCENE_PLAYED = 0x8,     // the scenes of the first two vaults
+    GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED = 0x1,      // the scene of the first clue bottle
+    GAME_FLAG_CHOICE_LINE_PLAYED = 0x2,             // the hideout's line for an episode chosen again
+    GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED = 0x4,       // the scene of a level's last clue bottle
+    GAME_FLAG_VAULT_FIRST_SCENE_PLAYED = 0x8,       // the scenes of the first two vaults
     GAME_FLAG_VAULT_SECOND_SCENE_PLAYED = 0x10,
     GAME_FLAG_VIBRATION_OFF = 0x20,
     GAME_FLAG_SPEAKERS_MONO = 0x40,
     GAME_FLAG_MUSIC_OFF = 0x80,
     GAME_FLAG_AUTOSAVE_NOTICE_SEEN = 0x100,
     // Up looks, aims or flies down unless its control is inverted.
-    GAME_FLAG_INVERT_LOOK = 0x200,                // the Binocucom
+    GAME_FLAG_INVERT_LOOK = 0x200,                  // the Binocucom
     GAME_FLAG_INVERT_TURRET = 0x400,
     GAME_FLAG_INVERT_JET_PACK = 0x800,
 };
 
 // The pages of the Thievius Raccoonus and the blueprints Sly has (GameProgress::vaultRewards). A vault
-// gives the first page he lacks, in this order. A world can forbid some (GetUsableVaultRewards).
+// holds the first page he lacks, in this order. A world can forbid some (GetUsableVaultRewards).
 enum VaultReward {
     VAULT_REWARD_POLICE_FILE = 0x1,         // from the safe in Paris
     VAULT_REWARD_DIVE = 0x2,
@@ -51,13 +52,13 @@ enum VaultReward {
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // falling into a pit costs nothing
     VAULT_REWARD_STUN = 0x8000,
     VAULT_REWARD_INVISIBILITY = 0x10000,    // from Mz. Ruby
-    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // clue bottles near Sly come to him; nothing gives it
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // clue bottles near Sly come to him; no vault or boss holds it
     // An episode's blueprints, which make the Binocucom point out its clue bottles and breakables.
     VAULT_REWARD_BLUEPRINTS_4 = 0x10000000,
     VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
     VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,
     VAULT_REWARD_BLUEPRINTS_3 = (s32)0x80000000,
-    VAULT_REWARD_ALL = (s32)0xF000FFFF,     // everything the vaults give
+    VAULT_REWARD_ALL = (s32)0xF000FFFF,     // everything the vaults hold
 };
 
 enum Episode {
@@ -157,7 +158,7 @@ struct LevelProgress {
     s32 flags;              // LevelFlag bits
     f32 elapsedTime;        // the seconds played in the level
     f32 sprintBestTimeLeft; // the most time left at the end of a Master Thief Sprint
-    f32 assistLevel;        // how much help the level gives, from 0 to 1 (assist_controller.h)
+    f32 assistLevel;        // how much help the player gets in the level, from 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // from 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
     s32 playedFlags[PLAYED_FLAG_COUNT]; // of the step sequences that play once (GetSequencePlayedSlot)
     LevelSavedValue savedValues[LEVEL_SAVED_VALUE_COUNT];
@@ -179,13 +180,13 @@ struct EpisodeProgress {
     s32 flags;              // EpisodeFlag bits
 };
 
-// The version of the saved data (GameProgress::type).
+// The version of the saved data. A slot file of another version is not loaded (ReadMemoryCardSlotFile).
 #define GAME_PROGRESS_FORMAT_VERSION 0x12
 
 struct GameProgress {
-    s32 type;               // GAME_PROGRESS_FORMAT_VERSION
+    s32 formatVersion;      // GAME_PROGRESS_FORMAT_VERSION
     s32 size;               // of this structure
-    s32 sum;                // the sum of the bytes that follow (ChecksumGameProgress)
+    s32 checksum;           // the sum of the bytes that follow (ChecksumGameProgress)
     f32 totalTime;          // the seconds played; 0 in an empty save slot
     EpisodeProgress episodes[EPISODE_COUNT];
     s32 episodeIndex;       // the episode and the level being played
@@ -193,10 +194,10 @@ struct GameProgress {
     s32 lives;
     s32 luckyCharms;        // the charms Sly wears
     s32 coins;              // up to 99: the next one buys a lucky charm or a life
-    u32 flags;        // GameFlag bits
+    u32 flags;              // GameFlag bits
     s32 vaultRewards;       // VaultReward bits
     u32 unlockedMovies;     // MOVIE_BIT of each movie the hideout's movie selector offers
-    s32 watchedMovies;      // MOVIE_BIT of each movie played to its end, which may be skipped
+    s32 watchedMovies;      // MOVIE_BIT of each movie that has been played, which may be skipped from then on
     s32 lastPowerUp;        // the PowerUp selected last
 };
 

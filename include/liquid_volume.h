@@ -11,13 +11,13 @@
 #include "contact_hazard.h"
 
 struct LiquidVolume : Collider {
-    ColliderAttachment* floaters; // the colliders in it (ColliderAttachment::nextOwn)
+    ColliderAttachment* floaters; // the colliders in it, linked by ColliderAttachment::nextOwn
     ObjectSet group;        // what the world updates together (RegisterActivationGroup): the volume, then its floaters
     Vec4 flowVelocity;      // how the liquid runs, in the volume's frame
-    s32 splashes;           // nonzero, what falls in or moves in it splashes...
-    s32 splashSoundEnabled; // ...with a sound...
-    s32 splashBurstEnabled; // ...and droplets when it is fast
-    s32 drownsPlayer;       // nonzero, water to Sly (UpdatePlayerWaterContact)
+    s32 splashes;           // set, what falls in or moves in it splashes
+    s32 splashSoundEnabled; // a splash makes a sound
+    s32 splashBurstEnabled; // a fast splash throws up droplets
+    s32 drownsPlayer;       // set, it is water to Sly (UpdatePlayerWaterContact)
     HazardReturnPoints returnPoints; // where Sly is put back
 };
 

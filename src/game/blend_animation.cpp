@@ -13,26 +13,26 @@
 #include "functions/pose_source.h"
 #include "functions/math_helpers.h"
 
-// The item at an index of a blend's items, which are stride bytes apart.
+// Returns the item at an index of a blend's items, which are stride bytes apart.
 static inline BlendEntry* GetBlendEntry(void* items, s32 stride, s32 index)
 {
     return (BlendEntry*)((u8*)items + index * stride);
 }
 
-// An item's own ranges for a sequence.
+// Returns an item's own ranges for a sequence.
 static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
 {
     return (BlendKeyRange*)((u8*)entry + rangeOffset);
 }
 
-// Debug check that the events two animations both have are the same; a release build compares nothing.
+// A debug check that two animations have the same events. A release build compares nothing.
 void CheckEventsMatch(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
 {
     for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
     }
 }
 
-// Makes a blend of count items, each a weight and a clip first (BlendEntry): an animation with one track
+// Makes a blend of count items, each of which begins with a weight and a clip (BlendEntry): an animation with one track
 // for every object that any of the clips moves, whose curves mix the clips' curves as it is played. The
 // owner then sets the weights with SetBlendItemWeights. With sequences, the clips are kept in step by
 // the markers whose ranges FillBlendItemKeyRanges put in the items: sequence i has rangeCounts[i] of them,
@@ -210,9 +210,9 @@ void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset,
     }
 }
 
-// Works out how long a blend with these weights is, and for a sequence its ranges. Each is the mean of
-// the clips' by weight; the first range's start, taken as a fraction of the cycle, is a mean round the
-// circle: each clip's within half a cycle of the first one's.
+// Works out how long a blend with these weights is, and for a sequence its ranges. Each length
+// is the mean of the clips' by weight. So is the first range's start, as a fraction of the cycle, with each
+// clip's taken within half a cycle of the first one's.
 void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges,
                             f32* outDuration)
 {
@@ -279,8 +279,8 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
     }
 }
 
-// The index of the range of a cycle, period seconds long, that a time is in, and the time into that
-// range; count when it is in none. The small tolerance covers rounding at a range's end.
+// Returns the index of the range that a time is in, of a cycle period seconds long, or count when it is in
+// none. *outRangeTime receives the time into that range. The small tolerance covers rounding at a range's end.
 s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges, f32* outRangeTime)
 {
     s32 i;
@@ -301,7 +301,7 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
     return i;
 }
 
-// Gives a blend new weights: copies the owner's items, and works out the length again. A blend that is
+// Sets a blend's weights: copies the owner's items, and works out the length again. A blend that is
 // playing stays at the same fraction of its length.
 void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items)
 {
@@ -314,11 +314,11 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
         player = player->animNext;
     }
     CopyMemory(self->items, items, itemCount * stride);
-    s32 count = self->sequenceCount;
-    if (count == 0) {
+    s32 sequenceCount = self->sequenceCount;
+    if (sequenceCount == 0) {
         ComputeBlendedDuration(stride, itemCount, items, 0, 0, NULL, &self->length);
     } else {
-        for (s32 i = 0; i < count; i++) {
+        for (s32 i = 0; i < sequenceCount; i++) {
             sequence = &self->sequences[i];
             ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges,
                                    &self->length);
@@ -330,7 +330,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
     }
 }
 
-// Has an object's combined rotation curve mix the clips' rotations, not their Euler angles
+// Makes an object's combined rotation curve mix the clips' rotations instead of their Euler angles
 // (BlendedRotationCurve::composeRotations).
 void SetBlendRotationsComposed(BlendAnimation* blend, BaseObject* object)
 {

@@ -162,8 +162,8 @@ void SetUpScreenElements(void)
     }
 }
 
-// Updates every screen element, last to first, then the screen fade, which reads the pad (a blank
-// one while the menus may not have it).
+// Updates every screen element, last to first, then the screen fade, which gets a blank pad while the
+// screens may not read the real one.
 void UpdateScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
@@ -215,8 +215,8 @@ void DrawScreenElements(void)
     DrawSavingIconElement(&g_savingIconElement);
 }
 
-// Initializes a screen element: its place, slides of a quarter of a second and the default clock, at
-// its hidden place.
+// Initializes a screen element: it is hidden, slides in and out in a quarter of a second and runs on the
+// elapsed clock.
 void InitScreenElement(ScreenElement* self, s32 index)
 {
     self->place = &g_elementPlaces[index];

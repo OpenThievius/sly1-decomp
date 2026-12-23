@@ -25,7 +25,7 @@
 #include "libm.h"
 #include "sound_effect_id.h"
 
-// A hook answers only to the cane's reach, from any height.
+// Sets up a hook, which only the cane's hook can grab, from any height.
 void InitHookSpot(HookSpot* self)
 {
     InitAimSpot(self);

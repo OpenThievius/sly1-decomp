@@ -267,6 +267,7 @@ void UpdatePadConnection(PadRecord* self)
     if (step != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECT) {
         SetPadConnectionState(self, PAD_MODE_SEARCHING, PAD_STEP_IDENTIFY);
     }
+    // Bug: while the pad is away the record keeps its last buttons, presses and sticks as if they were still held.
     if (!ready) {
         return;
     }
@@ -476,7 +477,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
 }
 
 // Reads the pad: its buttons, sticks and button pressures, as far as it is set up for them. The d-pad
-// stands in for the left stick, unless the player steers the camera itself. Gives 0 when the controller
+// stands in for the left stick, unless the player steers the camera itself. Returns 0 when the controller
 // is another type than before or has not answered for PAD_READ_TIMEOUT.
 s32 PollPadInput(PadRecord* self)
 {
@@ -623,7 +624,7 @@ static inline u16 AxisPositiveButton(s32 vertical)
     return vertical ? PAD_BUTTON_DOWN : PAD_BUTTON_RIGHT;
 }
 
-// A step along one axis, -1 or 1, or 0 for none: at once when the d-pad is pressed or the stick is
+// Returns a step along one axis, -1 or 1, or 0 for none: at once when the d-pad is pressed or the stick is
 // pushed far enough and mostly along the axis, then again and again while it is held, each repeat
 // after two thirds of the last delay.
 static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
@@ -692,19 +693,19 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
     return AxisStep(self, vertical);
 }
 
-// The step to take through a menu's choices from left to right: -1, 0 or 1.
+// Returns the step to take through a menu's choices from left to right: -1, 0 or 1.
 s32 GetPadHorizontalStep(PadRecord* self)
 {
     return StepPadAxis(self, 0);
 }
 
-// The step to take through a menu's choices from top to bottom: -1, 0 or 1.
+// Returns the step to take through a menu's choices from top to bottom: -1, 0 or 1.
 s32 GetPadVerticalStep(PadRecord* self)
 {
     return StepPadAxis(self, 1);
 }
 
-// How hard a button (PadPressure) is pressed, from 0 to 1. On a pad that does not report pressures it
+// Returns how hard a button (PadPressure) is pressed, from 0 to 1. On a pad that does not report pressures it
 // is always 1 while down.
 f32 GetPadButtonPressure(PadRecord* self, s32 pressureIndex)
 {

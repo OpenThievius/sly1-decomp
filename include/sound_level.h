@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The sound level: how alarmed the music sounds. Objects and scripts push a level and hold it until
-// they give it back (ReleaseSoundLevel, ReleaseSoundLevelGradually): an alerted guard squad, a
+// they release it (ReleaseSoundLevel, ReleaseSoundLevelGradually): an alerted guard squad, a
 // sounding alarm and a hunting Carmelita push the top one, a flashlight guard near its target and the
 // player in a sneak, vault or invisibility move the bottom one. The highest pushed is the current
 // one. UpdateSoundSystem takes the IOP toward it, at once when it rises above 0, otherwise one notch

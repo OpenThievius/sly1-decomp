@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// TriggerVolume: a volume (a sphere or a plane tree) that is not solid and is on while one of the
+// TriggerVolume: a volume (a sphere or a face tree) that is not solid and is on while one of the
 // objects it watches is inside it. Like a switch it drives other objects through its trigger
 // (switch.h). CarmelitaPerchZone derives from it.
 #ifndef TRIGGER_VOLUME_H

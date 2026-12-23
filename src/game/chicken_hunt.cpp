@@ -61,7 +61,7 @@
 
 static ChickenHuntManager* g_chickenHuntManager;    // the level's
 
-s32 g_chickenGoalPeriod = 4;        // a fleeing chicken picks its way every this many frames
+s32 g_chickenGoalPeriod = 4;        // the frames between two choices of a fleeing chicken's way
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[] = {
@@ -70,7 +70,7 @@ ObjectLink g_chickenHuntManagerLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD, 0x3FA, offsetof(ChickenHuntManager, stageGraph) },
 };
 
-// How near a chicken that runs to probe comes to the path of another over the next seconds.
+// Returns how near a chicken that runs to probe comes to the path of another over the next seconds.
 static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Chicken* other)
 {
     typedef Vu0::Vec Vec;
@@ -86,7 +86,7 @@ static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Chicken* oth
     return gap;
 }
 
-// Where a chicken runs from Sly: every few frames, the chickens taking turns, it tries headings all
+// Picks where a chicken flees to. Every few frames, the chickens taking turns, it tries headings all
 // around it. A wall close ahead, Sly's path over the next seconds, the path of another chicken or
 // rooster and the turn itself all cost; it takes the cheapest.
 void UpdateChickenFleeGoal(Chicken* self, s32 pick)
@@ -115,7 +115,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                                                                    &probe, ARRAY_COUNT(spans), spans);
                     // How far the way is clear: to where the first span starts, or ends when the
                     // chicken stands in it.
-                    // Bug: a span that covers the whole way leaves the fraction of the heading before.
+                    // Bug: a span that covers the whole way leaves clearFraction as the last heading set it.
                     switch (spanCount) {
                     case 0:
                         clearFraction = 1.0f;
@@ -151,8 +151,8 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                         MeasureChickenPathGap(self, &probe, other) / (2.0f * (other->outerRadius + self->outerRadius));
                     score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 0.5f;
                 }
-                f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
-                score += 2.0f * fabsf(turnHalves);
+                f32 halfTurns = WrapAngle(angle - self->heading) * INV_PI;
+                score += 2.0f * fabsf(halfTurns);
                 if (score < bestScore) {
                     bestScore = score;
                     bestProbe = probe;
@@ -173,8 +173,8 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
     }
 }
 
-// A chicken notices Sly when he heads toward it from near by, and forgets him only once he is
-// further away.
+// A chicken notices Sly when he heads toward it from nearby, and forgets him only once he is farther
+// away.
 s32 CanChickenSeeTarget(Chicken* self)
 {
     if (IsPadSelectFlagHeld(self->world)) {
@@ -209,7 +209,7 @@ s32 CanChickenSeeTarget(Chicken* self)
     return self->targetNear;
 }
 
-s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev)
+s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* event)
 {
     if (self->state == AGENT_STATE_HURT) {
         return 1;
@@ -217,7 +217,7 @@ s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev)
     if (self->state == AGENT_STATE_DEFEATED) {
         return 1;
     }
-    if (HandleAgentObjectEvent(self, ev) == 0) {
+    if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
     self->targetNear = 0;
@@ -244,7 +244,7 @@ void EnterChickenState(Chicken* self, s32 oldState, Animation* clip)
         break;
     case AGENT_STATE_CHASE:
         FreeAgentSpawn(self);
-        SetAnimationPlayerSpeed(self->statePlayer, g_chickenHuntManager->chickenRunSpeed);
+        SetAnimationPlayerSpeed(self->statePlayer, g_chickenHuntManager->chickenClipSpeed);
         break;
     }
 }
@@ -286,17 +286,17 @@ s32 CanBombRoosterSeeTarget(BombRooster* self)
     return 1;
 }
 
-// A bomb rooster hit by Sly blows up in his face: it knocks him back.
-s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
+// A bomb rooster that Sly hits blows up in his face and knocks him back.
+s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* event)
 {
     if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {
         return 1;
     }
-    if (HandleAgentObjectEvent(self, ev) == 0) {
+    if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
     Controllable* player = GetActiveControllable();
-    Controllable* source = (Controllable*)ev->source;
+    Controllable* source = (Controllable*)event->source;
     if (source == player) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
@@ -375,7 +375,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
     ComputeChickenHuntRates(self);
 }
 
-// Makes the hunt's rates follow its progress; past roosterTrigger the first roosters come at once.
+// Sets the hunt's rates by its progress. Once that passes roosterTrigger the first roosters come at once.
 void ComputeChickenHuntRates(ChickenHuntManager* self)
 {
     f32 progress = ClampBetween((f32)self->chickensWhacked / (f32)self->chickenGoal, 0.0f, 1.0f);
@@ -389,9 +389,9 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     self->roosterDelay.lo = Lerp(weight, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
     self->roosterDelay.hi = Lerp(weight, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
 
-    self->roosterRunSpeed = Lerp(ClampBetween(tuning->roosterSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+    self->roosterClipSpeed = Lerp(ClampBetween(tuning->roosterSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
                                  tuning->roosterSpeed.from, tuning->roosterSpeed.to);
-    self->chickenRunSpeed = Lerp(ClampBetween(tuning->chickenSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+    self->chickenClipSpeed = Lerp(ClampBetween(tuning->chickenSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
                                  tuning->chickenSpeed.from, tuning->chickenSpeed.to);
     self->maxChickens = (s32)Lerp(ClampBetween(tuning->maxChickens.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
                                   tuning->maxChickens.from, tuning->maxChickens.to);
@@ -402,7 +402,7 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     }
 }
 
-// Out of time: raises the assist level, the more the more chickens were left.
+// Raises the assist level when the time runs out, by more the more chickens were left.
 void RaiseAssistForChickenHuntFailure(ChickenHuntManager* self)
 {
     f32 whackedShare = ClampBetween((f32)self->chickensWhacked / (f32)self->chickenGoal, 0.0f, 1.0f);
@@ -460,7 +460,7 @@ void ShowChickenHuntDisplays(ChickenHuntManager* self)
     }
 }
 
-// The tuning that the level's tuning properties set.
+// Returns the tuning that the level's tuning properties set.
 void* GetChickenHuntTuning(ChickenHuntManager* self)
 {
     return &self->tunings[self->editedTuning];
@@ -545,7 +545,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         self->nextRoosterTime = g_gameClock.time + self->roosterDelay.Random();
         rooster->spawn = spawn;
         spawn->taken = 1;
-        rooster->runSpeed = self->roosterRunSpeed;
+        rooster->runSpeed = self->roosterClipSpeed;
     } while (released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS);
 }
 
@@ -592,7 +592,8 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     spawn->taken = 1;
 }
 
-// A bomb rooster blew up. If the most were out, none was scheduled: the next pair is now.
+// Counts out a bomb rooster that blew up. None is scheduled while the most are out, so the next pair is
+// scheduled now if they were.
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster)
 {
     if (self->bombRoostersOut == self->maxBombRoosters) {
@@ -633,21 +634,21 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         StopTimer(&g_timerElement);
     }
     ComputeChickenHuntRates(self);
-    // If the most were out, none was scheduled.
+    // None is scheduled while the most are out, so the next one is scheduled now if they were.
     if (self->chickensOut == self->maxChickens) {
         self->nextChickenTime = g_gameClock.time + self->chickenDelay.Random();
     }
     self->chickensOut--;
 }
 
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* notice)
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, notice);
+    HandlePlacedObjectNotification(self, kind, arg);
     switch (kind) {
     case OBJECT_NOTIFY_ANIMATION_STOPPED: {
         s32 i;
         for (i = 0; i < self->spawnCount; i++) {
-            if (self->spawns[i].animationPlayer == notice) {
+            if (self->spawns[i].animationPlayer == arg) {
                 break;
             }
         }
@@ -657,7 +658,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         break;
     }
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
-        if (notice == self->stageWalker) {
+        if (arg == self->stageWalker) {
             s32 stage;
             GetStateWalkerCurrentKey(self->stageWalker, &stage);
             if (stage == CHICKEN_HUNT_STAGE_PLAYING) {

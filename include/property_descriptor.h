@@ -40,7 +40,7 @@ enum ScriptArgKind {
 // level file's record loads it (LOAD), and where its field is. Without FIELD or FUNCTION the access
 // goes through the method at an offset in the object's class descriptor.
 enum PropertyFlag {
-    PROP_CALLABLE = 0x1,        // reading gives a function the script can call: method on the object
+    PROP_CALLABLE = 0x1,        // reading returns a function the script can call: method on the object
     PROP_GET_FIELD = 0x2,       // getter is the field's offset
     PROP_GET_FUNCTION = 0x4,    // getter is a function
     PROP_SET_FIELD = 0x10,      // putter is the field's offset

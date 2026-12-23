@@ -15,7 +15,7 @@ struct BackgroundJob {
     s32 thread;             // the thread's id, or -1 when no job runs
     MemoryCardJob run;
     MemoryCard* card;
-    s32 result;             // what the last job gave, a MemoryCardResult
+    s32 result;             // what the last job returned, a MemoryCardResult
 };
 
 typedef char check_BackgroundJob[sizeof(BackgroundJob) == 0x14 ? 1 : -1];

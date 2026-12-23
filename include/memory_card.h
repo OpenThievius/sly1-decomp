@@ -25,7 +25,7 @@ enum MemoryCardDisplayMode {
     MEMORY_CARD_DISPLAY_DISMISSED = 2   // the player closed the dialog
 };
 
-// What the memory card's functions give, and the background job (BackgroundJob::result).
+// What the memory card's functions and the background job return (BackgroundJob::result).
 enum MemoryCardResult {
     MEMORY_CARD_OK = 0,
     MEMORY_CARD_NO_SPACE = 1,
@@ -43,7 +43,7 @@ enum MemoryCardResult {
     MEMORY_CARD_BAD_CHECKSUM = 27,
     MEMORY_CARD_BAD_SAVE = 28,              // a slot file of the wrong size or format
     MEMORY_CARD_PENDING = 29,               // the call runs: SyncMemoryCardResult waits for it
-    MEMORY_CARD_IMMEDIATE = 30,             // the call gave a result at once
+    MEMORY_CARD_IMMEDIATE = 30,             // the call returned a result at once
     MEMORY_CARD_ERROR = 31,
     MEMORY_CARD_SYNC_RUNNING = 32,          // the call, or the background job, still runs
     MEMORY_CARD_SYNC_DONE = 33,             // the call has ended
@@ -97,10 +97,10 @@ struct MemoryCard {
     f32 stateTime;          // when the state was entered
     s32 targetState;        // the state the last job found, entered at the next update
     s32 displayMode;        // MemoryCardDisplayMode
-    f32 displayModeTime;    // when the mode was set
+    f32 displayModeTime;    // when displayMode was set
     f32 nextPollTime;
-    s32 cardType;           // what GetCardInfo says of the card
-    s32 freeBlocks;
+    s32 cardType;           // the card's kind, its free space and whether it is formatted, as GetCardInfo
+    s32 freeBlocks;         // last found them
     s32 formatted;
     CardSlot slots[MEMORY_CARD_SLOT_COUNT];
     CardSlot* saveSlot;     // the slot the game being played is saved to, or null
@@ -110,7 +110,7 @@ struct MemoryCard {
 
 typedef char check_MemoryCard[sizeof(MemoryCard) == 0x4F50 ? 1 : -1];
 
-// g_memoryCard.newestSlot by a name of its own (link/aliases.ld).
+// g_memoryCard.newestSlot as a variable of its own (link/aliases.ld).
 extern CardSlot* g_memoryCardNewestSlot;
 
 #endif

@@ -27,13 +27,13 @@ s32 g_screenOwner = SCREEN_OWNER_NONE;
 // Set in a plane-tree child that is a triangle.
 #define PLANE_CHILD_TRIANGLE 0x1
 
-// The node a plane-tree child is, or null for a triangle.
+// Returns the node a plane-tree child is, or null for a triangle.
 PlaneNode* GetChildNode(sptr child)
 {
     return (child & PLANE_CHILD_TRIANGLE) ? NULL : (PlaneNode*)child;
 }
 
-// The triangle a plane-tree child is, or null for a node.
+// Returns the triangle a plane-tree child is, or null for a node.
 GraphTri* GetChildTriangle(sptr child)
 {
     if (child & PLANE_CHILD_TRIANGLE) {
@@ -42,7 +42,7 @@ GraphTri* GetChildTriangle(sptr child)
     return NULL;
 }
 
-// The triangle of the plane tree that a point lies in, or null.
+// Returns the triangle of the plane tree that a point lies in, or null.
 GraphTri* FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
     while (node) {
@@ -107,7 +107,7 @@ enum PlaneSide {
     PLANE_SIDE_ON = 2,
 };
 
-// The PlaneSide of a height above a plane.
+// Returns the PlaneSide of a height above a plane.
 s32 ClassifyPlaneSide(f32 height)
 {
     if (height > 1.0f) {
@@ -133,8 +133,8 @@ static inline u128 SegmentPointAt(const Vec4& a, const Vec4& b, f32 t)
     return Vu0::MulXSum(Vu0::Q(a), Vu0::Scalar(1.0f - t), Vu0::Q(b), Vu0::Scalar(t));
 }
 
-// The parts of the segment from a to b that lie on the graph's triangles, joined where they touch: up to
-// max of them into spans, and their count.
+// Finds the parts of the segment from a to b that lie on the graph's triangles, joined where they touch. Writes
+// up to max of them to spans and returns their count.
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans)
 {
     SegmentWalkEntry cur;
@@ -251,7 +251,7 @@ s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to)
     return 1;
 }
 
-// A point's index in its graph.
+// Returns a point's index in its graph.
 s32 GetGraphPointIndex(PointGraph* graph, GraphPoint* point)
 {
     return point - graph->points;
@@ -286,8 +286,9 @@ static inline s32 WasSearched(PointGraph* graph, s32* seen, GraphPoint* point, G
     return TestAndMarkSeen(&seen[GetGraphPointIndex(graph, point)]);
 }
 
-// The shortest path between two points over the links (A*, the open list kept sorted by score). Writes the
-// points to outPath and their count, 0 for no path. The room maxPath gives is not checked.
+// Finds the shortest path between two points over the links (A*, the open list kept sorted by score). Writes
+// the points to outPath and their count, 0 for no path, to *outCount.
+// Bug: maxPath, the room in outPath, is not checked, so a longer path is written past its end.
 void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32 maxPath, s32* outCount, GraphPoint** outPath)
 {
     SearchNode start;
@@ -469,7 +470,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     return written;
 }
 
-// Moves p, when it is off the graph, to the nearest point of the outline; out takes p itself otherwise.
+// Finds the place on the graph nearest to p: p itself when it is on the graph, otherwise a point of the outline.
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 {
     if (FindPointGraphTriangleNear(self->planes, p)) {
@@ -600,6 +601,7 @@ static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(M
 // Fits a step from pos to the graph: tries the step turned by each angle of g_turnAngleSearchOrder, scaled
 // by scale, and keeps the one that stays on the graph farthest. The step becomes the way to where it leaves
 // the graph, over the scale.
+// Bug: when no turn crosses the graph, the step is taken from a point that was never set.
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step)
 {
     Mat3 turn;
@@ -640,7 +642,7 @@ static inline f32 DoubleTriangleArea(GraphTri* tri, Vec4& edge1, Vec4& edge2)
     return edge1.x * edge2.y - edge1.y * edge2.x;
 }
 
-// A random point on the graph, evenly spread over its triangles.
+// Picks a random point on the graph, evenly spread over its triangles.
 void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
 {
     Vec4 edge1;
@@ -686,7 +688,7 @@ void SetScreenOwner(s32 owner)
     }
 }
 
-// Gives the screen up.
+// Leaves the screen without an owner, whoever had it.
 void ClearScreenOwner(s32 owner)
 {
     g_screenOwner = SCREEN_OWNER_NONE;

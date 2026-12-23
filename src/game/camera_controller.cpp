@@ -75,7 +75,7 @@ s32 IsTopCameraController(CameraController* self)
     return self->owner->controllers[0].controller == self;
 }
 
-// Sets a value nothing reads.
+// Sets the idle controller's value, which has no effect.
 void SetIdleCameraControllerValue(IdleCameraController* self, s32 value)
 {
     self->unusedValue = value;
@@ -136,7 +136,7 @@ void PushTargetCameraMode(TargetCameraController* self, s32 mode)
     }
 }
 
-// Goes back to the mode before and gives the one that ended, -1 for none.
+// Goes back to the mode before. Returns the one that ended, -1 for none.
 s32 PopTargetCameraMode(TargetCameraController* self)
 {
     if (self->modeCount <= 0) {
@@ -205,8 +205,8 @@ static inline Vu0::Vec Normalized(Vu0::Vec v)
     return Vu0::DivX(v, Vu0::Length(v));
 }
 
-// f as a vector to scale others by.
-static inline Vu0::Vec ScalarHere(f32 f)
+// A scale, for the X helpers of Vu0.
+static inline Vu0::Vec MakeScale(f32 f)
 {
     Vec4 t;
     Vu0::Set(t, Vu0::FromFloat(f));
@@ -493,7 +493,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
         CaptionSpeaker* speaker = portrait->speaker;
-        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))),
+        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), MakeScale(reach * 2.0f))),
                                   Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
@@ -518,12 +518,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
     }
     }
     UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Lerp(blend, 20.0f, orbitStiffness),
-                               Lerp(blend, -7.0f, orbitDamping),
-                  Lerp(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
+                               Lerp(blend, -7.0f, orbitDamping), Lerp(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 
-// Stops looking and gives the camera its own field of view back, and its near distance unless something else
-// has changed it since.
+// Stops looking, and restores the camera's own field of view, and its near distance unless something else has
+// changed it since.
 void DeactivateTargetCameraController(TargetCameraController* self, void* arg)
 {
     Vec4 target = GetTargetCameraAnchorPoint(self);

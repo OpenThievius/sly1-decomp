@@ -24,14 +24,14 @@ struct ExplosiveAimSpotHit {
 
 typedef char check_ExplosiveAimSpotHit[sizeof(ExplosiveAimSpotHit) == 0x30 ? 1 : -1];
 
-// What it touches that sets it off.
+// Which contacts set an explosive off (Explosive::contactMode).
 enum ExplosiveContactMode {
     EXPLOSIVE_CONTACT_ANY = 0,
     EXPLOSIVE_CONTACT_NEVER = 1,
     EXPLOSIVE_CONTACT_PLAYER = 2,
 };
 
-// How it is turned when it blows.
+// How an explosive is turned when it blows (Explosive::poseMode).
 enum ExplosivePoseMode {
     EXPLOSIVE_POSE_FACE_HIT = 0,        // its z axis along the hit
     EXPLOSIVE_POSE_ALONG_VELOCITY = 1,  // its x axis along its velocity
@@ -42,7 +42,7 @@ enum ExplosivePoseMode {
 
 struct Explosive : Collider {
     s32 contactMode;        // ExplosiveContactMode
-    f32 blastTime;          // when it blows; TIME_NEVER while it was not set off
+    f32 blastTime;          // when it blows; TIME_NEVER until it is set off
     f32 settleSpeed;        // slower than this, it blows
     f32 blastRadius;
     f32 playerBlastRadius;  // how near Sly must be
@@ -53,7 +53,7 @@ struct Explosive : Collider {
     s32 debrisCount;
     Collider* debris[EXPLOSIVE_DEBRIS_CAPACITY]; // its children the blast scatters
     TriggeredEffect* blastEffect; // the effects of the blast
-    f32 blastEffectScale;      // their scale
+    f32 blastEffectScale;
     PaddedQuadratic debrisSpeedCurve; // the debris's top speed and spin by the blast radius
     ValueRange debrisSpeedRange;
     PaddedQuadratic debrisSpinCurve;
@@ -100,12 +100,12 @@ struct ExplosiveShot : Explosive {
     Vec4 anchorOffset;      // the point aimed at, in the target's frame
     Animation* animation;   // played from the launch on
     AnimationPlayer* animationPlayer;
-    s32 ready;              // it faces the way it flies
+    s32 facesVelocity;      // it is kept turned the way it flies
     s32 ignoredIdCount;
     s32 ignoredIds[SHOT_IGNORED_ID_CAPACITY];
     s32 ignoredKindCount;
     s32 ignoredKinds[SHOT_IGNORED_KIND_CAPACITY];
-    PlacedObject* launcher; // the launcher, which it passes through as well
+    PlacedObject* launcher; // what fired it, which it passes through as well
     u8 reserved3[8];
 
     const ExplosiveShotDescriptor* descriptor() const { return (const ExplosiveShotDescriptor*)desc; }
@@ -114,8 +114,11 @@ struct ExplosiveShot : Explosive {
 // The straight shot (CLASS_STRAIGHT_SHOT), which flies without gravity and is steered toward goalVelocity; and the
 // homing shot (CLASS_HOMING_SHOT), which flies a curve into its target.
 struct SteeredShot : ExplosiveShot {
-    f32 glideSpeed;         // a straight shot's speed; the seconds a homing shot takes, or 0 to go by turnRate
-    f32 turnRate;           // the most it accelerates sideways
+    union {
+        f32 glideSpeed;     // a straight shot: the speed it settles at
+        f32 flightTime;     // a homing shot: the seconds to its target, or 0 to go by maxAcceleration
+    };
+    f32 maxAcceleration;    // the most acceleration it steers with
     f32 bankScale;          // how much a homing shot leans into its curve
     f32 arrivalTime;        // when a homing shot reaches its target; it coasts from then on
     Vec4 goalVelocity;      // the velocity a straight shot keeps, or a homing shot arrives with
@@ -124,7 +127,7 @@ struct SteeredShot : ExplosiveShot {
 // The explosive hat Sly drops with the Mine move.
 struct ExplosiveHat : Explosive {
     f32 startTime;          // when it was dropped
-    s32 running;            // it spins and drifts on, until it touches something
+    s32 spinning;           // it spins and drifts forward, until it touches something
     u8 reserved[8];
 };
 

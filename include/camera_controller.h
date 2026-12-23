@@ -22,7 +22,7 @@ struct PlayingSound;       // playing_sound.h
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
 typedef void (*CameraControllerUpdateFn)(CameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 
-// A controller's methods, each 0 where it has none. All but update get the argument it was pushed with.
+// A controller's methods, each null where it has none. All but update get the argument it was pushed with.
 struct CameraControllerVt {
     CameraControllerFn activate;    // it now moves the camera
     CameraControllerFn deactivate;  // it no longer does
@@ -64,17 +64,17 @@ struct TargetCameraController : CameraController {
     f32 zoomSpeed;
     f32 maxMagnification;   // fieldOfViewMax over fieldOfViewMin
     f32 fieldOfViewMin;
-    f32 fieldOfViewMax;     // the camera's own field of view, given back at the end
-    f32 savedNearDistance;  // the camera's own near distance, given back at the end
+    f32 fieldOfViewMax;     // the camera's own field of view, restored at the end
+    f32 savedNearDistance;  // the camera's own near distance, restored at the end
     s32 modes[TARGET_CAMERA_MODE_CAPACITY]; // a stack of TargetCameraMode; the last one runs
     s32 modeCount;
     s32 zoomSoundPaused;
     PlayingSound* zoomSound; // a loop heard while the zoom moves
     PlayingSound* ambientSound; // a loop heard all the while Sly looks through the Binocucom
-    PlacedObject* framedObject; // the object the zoom keeps in view, or 0
+    PlacedObject* framedObject; // the object the zoom keeps in view, or null
     f32 frameFraction;      // the share of the view's height it fills
     f32 framedRadius;       // its size when positive, instead of its bounding radius
-    BaseObject* anchorObject; // the object to look from, or 0
+    BaseObject* anchorObject; // the object to look from, or null
 };
 typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 
@@ -95,7 +95,7 @@ struct ShotCameraController : CameraController {
 // stick and by the target's own motion, on the rail and with the settings of its camera zone, if any
 // (camera_zone.h).
 struct FollowCameraController : CameraController {
-    CameraZone* zone;       // the zone that pushed it, or 0 for the default settings
+    CameraZone* zone;       // the zone that pushed it, or null for the default settings
     f32 angle;              // the camera's place around the look point: its angle, its distance on the ground
     f32 distance;           // and its height
     f32 height;
@@ -121,7 +121,7 @@ struct FollowCameraController : CameraController {
 struct CameraControllerEntry {
     s32 priority;           // a CameraControllerPriority
     CameraController* controller;
-    Collider* target;       // whose pose it gets, or 0
+    Collider* target;       // whose pose it gets, or null
     void* argument;         // passed to its methods: the shot controller's CameraShot, a zone's CameraZone
 };
 

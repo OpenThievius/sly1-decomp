@@ -32,7 +32,7 @@
 #define FLASHLIGHT_SIGHT_POINT_COUNT 4
 #define FLASHLIGHT_SEE_THROUGH_ID_LIMIT 4   // the most a level may add, one less than the guard holds
 
-// The points of its target a guard looks for: below its center, above it and to either side. One in clear
+// The points on its target that a guard looks for: below its center, above it and to either side. One in clear
 // view is enough. An alerted guard looks further out, so that a target it chases cannot hide where it could
 // have before.
 Vec4 g_flashlightSightPointsAlerted[FLASHLIGHT_SIGHT_POINT_COUNT] = {
@@ -65,8 +65,8 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->beamId = OBJECT_ID_NONE;
 }
 
-// Finds what the guard looks at in each state and its beam, and gives the beam an aim to be turned by. Of
-// several beams under the guard, the one with beamId stays in the world.
+// Finds what the guard looks at in each state and its beam, and creates the aim that turns the beam. Of
+// several beams under the guard, only the one with beamId stays in the world.
 void ResolveFlashlightGuardLinks(FlashlightGuard* self)
 {
     for (s32 j = 0; j < AGENT_STATE_COUNT; j++) {
@@ -133,7 +133,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     }
 }
 
-// Whether the guard cannot see through the collider. Nobody hides behind a character or the decoy.
+// Whether the collider blocks the guard's sight. Characters, the decoy and the see-through objects do not.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
 {
     if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
@@ -168,24 +168,24 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         if (!self->beam || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) {
             return 0;
         }
-        // The feet, by the ground or 70 below the center
-        Vec4 lookPoint;
+        // The feet: the point on the ground, or 70 below the center in the air. Another target's center.
+        Vec4 feet;
         if (IsObjectOfKind(target, CLASS_CHARACTER)) {
             if (((Character*)target)->groundContact != 0) {
-                lookPoint = ((Character*)target)->groundContactPoint;
+                feet = ((Character*)target)->groundContactPoint;
             } else {
-                lookPoint = target->worldPos;
-                lookPoint.z -= 70.0f;
+                feet = target->worldPos;
+                feet.z -= 70.0f;
             }
         } else {
-            lookPoint = target->worldPos;
+            feet = target->worldPos;
         }
         Vec4 delta;
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(self->worldPos));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(feet), Vu0::Q(self->worldPos));
         f32 horizontalDistance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
         if (self->sneakMusicZone) {
-            near = IsPointInsideObjectShape(self->sneakMusicZone, &lookPoint);
+            near = IsPointInsideObjectShape(self->sneakMusicZone, &feet);
         } else {
             near = horizontalDistance < self->sneakMusicRadius && fabsf(delta.z) < self->sneakMusicHeight;
         }
@@ -197,7 +197,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             ReleaseSoundLevelGradually(self->sneakSoundLevel);
             self->sneakSoundLevel = NULL;
         }
-        if (!IsPointInFlashlightBeam(self->beam, &lookPoint)) {
+        if (!IsPointInFlashlightBeam(self->beam, &feet)) {
             if (self->reachRadius < horizontalDistance) {
                 return 0;
             }
@@ -334,7 +334,7 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animati
     self->lookTarget = self->stateLookTargets[self->state].obj;
 }
 
-// It does not fire at a target behind cover.
+// A flashlight guard does not attack a target that it cannot see.
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
     if (!CanAgentAttackTarget(self)) {
@@ -343,8 +343,8 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
     return self->descriptor()->canSeeTarget(self);
 }
 
-// The guard has looked around once its search clip has looped. After 5 seconds at that, the search is over for
-// the whole squad.
+// Tells the squad how the guard's search is going: done once its search clip has looped, and over for the
+// whole squad once it has also searched for 5 seconds.
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
     if (self->state == AGENT_STATE_DEFEATED) {
@@ -359,10 +359,10 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
     return AGENT_SEARCH_GOING_ON;
 }
 
-void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* msg)
+void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* arg)
 {
-    HandleAgentNotification(self, kind, (ObjectNotice*)msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_LOOPED && msg == self->statePlayer) {
+    HandleAgentNotification(self, kind, (ObjectNotice*)arg);
+    if (kind == OBJECT_NOTIFY_ANIMATION_LOOPED && arg == self->statePlayer) {
         self->searchLoopCount++;
     }
 }

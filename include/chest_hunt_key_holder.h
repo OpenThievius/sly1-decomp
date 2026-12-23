@@ -12,9 +12,9 @@ struct TriggeredEffect;  // transform_object.h
 
 struct ChestHuntKeyHolder : Collider {
     s32 state;              // a ChestHuntKeyHolderState (chest_hunt.cpp), -1 at set-up
-    f32 stateTime;          // when it was entered
+    f32 stateStartTime;     // when it was entered
     ChestHuntManager* chestHunt; // the manager that opens it; without one it leaves the level at start
-    PlacedObject* key;      // the treasure key among its children
+    PlacedObject* key;      // the treasure key, found under its first child
     Animation* openAnimation;
     AnimationPlayer* animationPlayer; // the player of openAnimation
     TriggeredEffect* openEffect; // the effects of its opening

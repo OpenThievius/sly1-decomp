@@ -38,7 +38,7 @@ OutputBuffer::~OutputBuffer()
 }
 
 // Appends size bytes to an output buffer: straight into its target memory when it has one,
-// otherwise into its staging area, flushing each time that fills. Gives back the count taken.
+// otherwise into its staging area, flushing each time that fills. Returns how many bytes it took.
 s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
 {
     s32 length = size;

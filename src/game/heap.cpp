@@ -58,7 +58,7 @@ void InitHeap(void)
     InitRecursiveLock(&g_heapLock);
 }
 
-// Takes a block that is never freed, and starts the front memory over above it. NULL for no bytes.
+// Takes a block that is never freed, and starts the front memory over above it. null for no bytes.
 void* ReservePermanentMemory(s32 size)
 {
     if (size == 0) {
@@ -76,7 +76,7 @@ void CheckAllocationSize(s32 size)
 {
 }
 
-// Takes a block of front memory. NULL for no bytes.
+// Takes a block of front memory. null for no bytes.
 void* AllocateFrontMemory(s32 size)
 {
     if (size == 0) {
@@ -94,7 +94,7 @@ void ResetFrontMemory(void)
     g_frontCursor = g_frontResetMark;
 }
 
-// Puts a copy of size bytes in front memory. NULL for no bytes.
+// Puts a copy of size bytes in front memory. null for no bytes.
 void* CopyToFrontMemory(s32 size, void* src)
 {
     void* block = AllocateFrontMemory(size);
@@ -104,7 +104,7 @@ void* CopyToFrontMemory(s32 size, void* src)
     return block;
 }
 
-// Takes a block of front memory filled with zeros. NULL for no bytes.
+// Takes a block of front memory filled with zeros. null for no bytes.
 void* AllocateZeroedFrontMemory(s32 size)
 {
     void* block = AllocateFrontMemory(size);
@@ -121,7 +121,7 @@ void PushBackMemoryMark(void)
     g_backMarks[++g_backMarkIndex] = g_backCursor;
 }
 
-// Takes a block of back memory. NULL for no bytes.
+// Takes a block of back memory. null for no bytes.
 void* AllocateBackMemory(s32 size)
 {
     if (size == 0) {
@@ -133,7 +133,7 @@ void* AllocateBackMemory(s32 size)
     return result;
 }
 
-// Takes a block of back memory filled with zeros. NULL for no bytes.
+// Takes a block of back memory filled with zeros. null for no bytes.
 void* AllocateZeroedBackMemory(s32 size)
 {
     void* block = AllocateBackMemory(size);

@@ -48,7 +48,7 @@ void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 lengt
     out->z = turns.elevation.sine * length;
 }
 
-// Splits v into its parts along and across a unit axis, each optional; gives the length along it, negative
+// Splits v into its parts along and across a unit axis, each optional. Returns the length along it, negative
 // against it.
 f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* across)
 {
@@ -231,9 +231,9 @@ void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out)
     out->z = -turns.aboutY.sine * rates->x + rates->z;
 }
 
-// The velocity that throws an object from from to to at a pitch, under the gravity of body (the world's
+// The velocity that throws an object from `from` to `to` at a pitch, under the gravity of body (the world's
 // when null). A pitch of 0 is straight at the target, or level at one below, and a quarter turn straight
-// up. Gives 0 when no speed gets there.
+// up. Returns 0 when no speed gets there.
 s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 toTarget;
@@ -269,8 +269,8 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
     return 1;
 }
 
-// The velocity that throws an object from from to to at a speed, under the gravity of body (the world's
-// when null), in the flatter of the two arcs; a target below is aimed at as if level. Gives 0 when the
+// The velocity that throws an object from `from` to `to` at a speed, under the gravity of body (the world's
+// when null), in the flatter of the two arcs; a target below is aimed at as if level. Returns 0 when the
 // speed does not get there.
 //
 // The flight time t solves (g^2 / 4) t^4 - (g rise + speed^2) t^2 + distance^2 + rise^2 = 0.
@@ -336,7 +336,7 @@ s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Co
     return 1;
 }
 
-// ComputeLaunchVelocityForPitch for a caller that takes whatever it gives.
+// ComputeLaunchVelocityForPitch for an object pool. When no speed gets there out stays as it was.
 void ComputePoolLaunchVelocity(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     ComputeLaunchVelocityForPitch(pitch, from, to, out, body);

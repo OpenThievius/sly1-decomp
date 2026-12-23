@@ -12,7 +12,7 @@ struct RoboFalcon;
 void InitRoboFalcon(RoboFalcon* self);
 void StartRoboFalcon(RoboFalcon* self);
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt);
-void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute);
+void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved);
 void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration);
 
 #include <object_link.h>

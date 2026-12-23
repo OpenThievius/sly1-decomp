@@ -60,34 +60,34 @@ struct Vu1LitVertex {
     Vec4 position;
 };
 
-// A color packed into one word, a byte a channel, red lowest.
+// Returns a color packed into one word, a byte a channel, red lowest.
 static inline u32 PackColor(Vu1Color color)
 {
     return color.channel[0] | color.channel[1] << 8 | color.channel[2] << 16 | color.channel[3] << 24;
 }
 
-// Interrupt handler for the VIF1, which the frame's packet stops once a strip has been lit: keeps the strip's
-// colors in its cache (LightCaptureRecord) and lets the packet go on.
+// The VIF1's interrupt handler. The frame's packet stops the VIF1 once a strip has been lit; this copies the
+// strip's colors to its cache (LightCaptureRecord) and lets the packet go on.
 s32 CaptureStaticLighting(s32 cause)
 {
     LightCaptureRecord* record = g_drawLightCaptures;
     Vu1LitVertex* begin = record->begin;
     Vu1LitVertex* end = record->end;
-    StripDrawCache* output = record->out;
-    Vu1LitVertex* entry;
-    u32* dst = output->baseColors;
-    for (entry = begin; entry < end; entry++) {
-        *dst++ = PackColor(entry->firstColor);
+    StripDrawCache* cache = record->cache;
+    Vu1LitVertex* vertex;
+    u32* dst = cache->baseColors;
+    for (vertex = begin; vertex < end; vertex++) {
+        *dst++ = PackColor(vertex->firstColor);
     }
-    dst = output->lightColors;
-    for (entry = begin; entry < end; entry++) {
-        *dst++ = PackColor(entry->secondColor);
+    dst = cache->lightColors;
+    for (vertex = begin; vertex < end; vertex++) {
+        *dst++ = PackColor(vertex->secondColor);
     }
-    s32 entryCount = end - begin;
+    s32 vertexCount = end - begin;
     dst += 2;
-    Vu1Color* run = g_drawLightCaptures->run;
-    Vu1Color* runEnd = run + entryCount;
-    for (Vu1Color* color = run; color < runEnd; color++) {
+    Vu1Color* accumulated = g_drawLightCaptures->accumulatedLight;
+    Vu1Color* accumulatedEnd = accumulated + vertexCount;
+    for (Vu1Color* color = accumulated; color < accumulatedEnd; color++) {
         *dst++ = PackColor(*color);
     }
     g_drawLightCaptures++;
@@ -155,17 +155,17 @@ void BeginRenderFrame(void)
     BeginDmaTag(&g_vifPacketWriter);
 }
 
-// Sends the data from value to end by reference, unless it is what was sent this way last.
-void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end)
+// Sends the data from start to end by reference, unless it is what was sent this way last.
+void AddDmaRefTagIfChanged(PacketWriter* writer, void* start, void* end)
 {
-    if (g_lastDmaRefStart != value) {
-        g_lastDmaRefStart = value;
-        AddDmaRefTag(writer, ((u32)((u8*)end - (u8*)value) + 15) >> 4, value);
+    if (g_lastDmaRefStart != start) {
+        g_lastDmaRefStart = start;
+        AddDmaRefTag(writer, ((u32)((u8*)end - (u8*)start) + 15) >> 4, start);
     }
 }
 
-// Ends a frame's VIF packet: with FINISH, for SendGsPacketAndWait, and with the group's microprogram back in
-// place for the next frame.
+// Ends a frame's VIF packet with FINISH, which SendGsPacketAndWait waits for, and puts the mesh microprogram back
+// for the next frame.
 void EndVifFramePacket(VifWriter* self, s32* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
@@ -181,7 +181,7 @@ void EndVifFramePacket(VifWriter* self, s32* outCount, u8** outBegin)
     DetachPacketBuffer(self, outCount, outBegin);
 }
 
-// Ends a frame's GS packet, with FINISH for SendGsPacketAndWait.
+// Ends a frame's GS packet with FINISH, which SendGsPacketAndWait waits for.
 void EndGsFramePacket(GifWriter* writer, s32* outCount, u8** outBegin)
 {
     BeginGifTag(writer, 0, 1, GIF_REG_AD);
@@ -279,7 +279,7 @@ void SendRenderFrameToDma(RenderFrame* self, s32 drawsScreenElements)
     }
 }
 
-// Gives the objects released while a frame was built back to the world, now that it has been drawn.
+// Puts the objects released while a frame was built back in the world's pools, now that it has been drawn.
 void RecycleFrameObjects(RenderFrame* self)
 {
     ListFrame it;
@@ -344,13 +344,13 @@ void DrainRenderFrames(s32 redraws)
     g_drawingFrame = NULL;
 }
 
-// A ZBUF value's base page and format, without its write mask.
+// Returns a ZBUF value's base page and format, without its write mask.
 static inline u64 GetZbufBaseAndFormat(const u64& zbuf)
 {
     return (zbuf & 0x1FF) | (((zbuf >> 24) & 0xF) << 24);
 }
 
-// The TEX0 value to read the frame buffer of a FRAME value as a texture. A page is 32 of TEX0's blocks.
+// Returns the TEX0 value that reads the frame buffer of a FRAME value as a texture. A page is 32 of TEX0's blocks.
 static inline u64 BuildTex0FromFrame(const u64& frame)
 {
     return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20)

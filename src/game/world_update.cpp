@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The world's update each frame, and the background checksum of the game's code in memory.
+// The world's update each frame, and the checksum of the game's code that runs along with it.
 #include "common.h"
 #include "crc32.h"
 #include "list_iter.h"
@@ -126,9 +126,8 @@ void UpdateWorldGameTime(World* self, f32 dt)
     RunQueuedCalls(self);
 }
 
-// Has every part of every updated object keep its position as its previous one, before anything
-// moves it. A part whose swept contact hit last frame keeps the position it was swept from instead,
-// once.
+// Saves the position of every part of every updated object as its previous one, before anything moves it. A part
+// whose swept contact hit last frame keeps the position it was swept from for one more frame.
 void SavePreviousPartPositions(World* self)
 {
     ListFrame frame;
@@ -143,8 +142,8 @@ void SavePreviousPartPositions(World* self)
 }
 
 // The part of the world's update that runs on the step clock and so goes on while the game is
-// paused: the object trees, animation players and fades listed for it, then each of its root
-// objects' own move, then the queued calls.
+// paused: the object trees, animation players and fades listed for it, then the moves of its root
+// objects, then the queued calls.
 void UpdateWorldStepClock(World* self, f32 dt)
 {
     if (dt == 0.0f) {

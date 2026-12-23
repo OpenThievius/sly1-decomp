@@ -37,10 +37,10 @@ ObjectLink g_raleighBossLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) },
 };
 
-// His bounces of a chase: more when it starts at his dais.
+// His bounces of a chase: more when it starts near where the level placed him.
 #define RALEIGH_BOUNCES 5
-#define RALEIGH_BOUNCES_FROM_DAIS 8
-#define RALEIGH_DAIS_RADIUS 300.0f
+#define RALEIGH_BOUNCES_FROM_START 8
+#define RALEIGH_START_RADIUS 300.0f
 
 // He sees Sly anywhere in his arena.
 void InitRaleighBoss(RaleighBoss* self)
@@ -85,8 +85,8 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     return nearest;
 }
 
-// Each chase sets the platforms for his phase and gives him his bounces. Each hit moves him on, and
-// lowers the assist the first time it lands.
+// Each chase sets the platforms for his phase and gives him his bounces. Each hit moves him on to the next phase,
+// and lowers the assist level the first time it lands.
 void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip)
 {
     PlacedObject* spared;
@@ -129,9 +129,9 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
             }
         }
         if (self->phase != RALEIGH_PHASE_3) {
-            u128 fromDais = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
-            if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromDais, fromDais))) < RALEIGH_DAIS_RADIUS) {
-                self->bouncesLeft = RALEIGH_BOUNCES_FROM_DAIS;
+            u128 fromStart = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
+            if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromStart, fromStart))) < RALEIGH_START_RADIUS) {
+                self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
             } else {
                 self->bouncesLeft = RALEIGH_BOUNCES;
             }
@@ -300,7 +300,7 @@ void ShowRaleighBossGauge(RaleighBoss* self)
     }
 }
 
-// He always stands on his platforms.
+// Never ignores the platforms he stands on.
 s32 TestRaleighBossIgnoresContact(RaleighBoss* self, Collider* other)
 {
     PlacedObject* otherRoot = other->root;

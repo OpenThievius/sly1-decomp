@@ -61,7 +61,7 @@ f32 MeasurePolylineLength(s32 count, Vec4* points, f32* lengths)
     return total;
 }
 
-// Brings a key (a time or an arc length) into the range of a table when wrap is set.
+// Brings a key (a time or an arc length) into the range of a table by whole spans of it when wrap is set.
 f32 WrapCurveKey(s32 count, f32* keys, s32 wrap, f32 key)
 {
     if (wrap == 0) {
@@ -390,7 +390,7 @@ void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* seg
     }
 }
 
-// The first step of a search along the curve in time.
+// The first step in time of a search along the curve.
 f32 GetPathCurveSearchStep(PathCurve* self)
 {
     f32* times = self->times;
@@ -591,8 +591,8 @@ void SampleSplineAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* di
     }
 }
 
-// Draws the segment from key idx to the next as a curve through matrix; the last key starts no segment, on
-// a wrapping spline either.
+// Draws the segment from key idx to the next as a curve through matrix; the last key starts no segment, not even
+// on a wrapping spline.
 void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* lineColor, s32 depthTest)
 {
     Vec4 from;

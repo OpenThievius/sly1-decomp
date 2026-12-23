@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pickups: Pickup (0x390 bytes), the base of what Sly collects by touching or striking it, and
-// its subclasses: the coin and the extra life (0x3A0 bytes, with a lifetime for dropped ones), the
-// lucky charm, the treasure key, the Master Thief Sprint's hourglass and the nitro of the Cooper Van
-// races.
+// The pickups: Pickup, the base of what Sly collects by touching or striking it, and its subclasses:
+// the coin and the extra life (with a lifetime for dropped ones), the lucky charm, the treasure key,
+// the Master Thief Sprint's hourglass and the nitro of the Cooper Van races.
 //
 // A pickup lies at rest, falls and bounces when dropped, and can be thrown out of a pool: every one
 // that goes gone joins the world's drop pool, unless it is notPooled, and guards and breakables drop
@@ -24,10 +23,10 @@ struct Pickup;
 enum PickupState {
     PICKUP_STATE_NONE = -1,         // before the first
     PICKUP_STATE_IDLE = 0,          // at rest; a dropped coin or life counts its lifetime down
-    PICKUP_STATE_COLLECTED = 1,     // gives what its class gives and moves on to another state
+    PICKUP_STATE_COLLECTED = 1,     // does what its class does when collected and moves on to another state
     PICKUP_STATE_GONE = 2,          // out of the world, in the drop pool unless it is notPooled
     PICKUP_STATE_FALLING = 3,       // dropped: falls and bounces, collectible after a second
-    PICKUP_STATE_ORBITING = 4,      // an awarded lucky charm circling Sly
+    PICKUP_STATE_ORBITING = 4,      // a collected or awarded lucky charm circling Sly
     PICKUP_STATE_ARRIVING = 5,      // the charm flying into Sly
     PICKUP_STATE_VANISHING = 6,     // its vanish animation, still collectible
     PICKUP_STATE_PULLED = 7,        // closing in on the tip of the cane; only a script sets it

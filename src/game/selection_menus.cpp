@@ -111,7 +111,7 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
     if (self->id >= SOUVENIR_DISPLAY_FIRST_EPISODE_ID
         && self->id < SOUVENIR_DISPLAY_FIRST_EPISODE_ID + SOUVENIR_DISPLAY_EPISODE_COUNT) {
         s32 episode = self->id - (SOUVENIR_DISPLAY_FIRST_EPISODE_ID - 1);
-        s32 episodeKey = LEVEL_ID(episode, 0);
+        s32 firstLevelId = LEVEL_ID(episode, 0);
 
         for (s32 i = 0; i < EPISODE_LEVEL_COUNT; i++) {
             if (!self->souvenirs[i]) {
@@ -121,10 +121,10 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
             if (i == SOUVENIR_DISPLAY_BOSS_SOUVENIR) {
                 done = g_saveData->episodes[episode].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
-                s32 levelKey = episodeKey | i;
-                u32 levelHas = GetLevelGoals(levelKey);
-                LevelProgress* level = GetLevelProgress(levelKey);
-                if ((levelHas & LEVEL_FLAG_KEY) != 0) {
+                s32 levelId = firstLevelId | i;
+                u32 goals = GetLevelGoals(levelId);
+                LevelProgress* level = GetLevelProgress(levelId);
+                if ((goals & LEVEL_FLAG_KEY) != 0) {
                     done = level->flags & LEVEL_FLAG_KEY;
                 } else {
                     done = level->flags & LEVEL_FLAG_VISITED;
@@ -280,7 +280,7 @@ void SetupHideoutChoices(Hideout* self)
     PushStackElement(&g_elementStack, &g_hideoutCaptionText);
 }
 
-// The hideout's start method: gives itself to the hideout caption, puts the element stack in its
+// The hideout's start method: hands itself to the hideout caption, puts the element stack in its
 // hideout state (which is also the state play resumes as) and queues the setup of its choices for
 // after the level has started.
 void StartHideout(Hideout* self)
@@ -371,7 +371,7 @@ void MoveHideoutChoice(Hideout* self, PadRecord* pad)
     SetHideoutChoice(self, choice, CHOICE_KEY_BROWSE);
 }
 
-// Whether a level's key names a world on the disc: its size is not 0.
+// Returns whether a level's key names a world on the disc: its size is not 0.
 static inline s32 HasWorld(const DiscFileKey* key)
 {
     return key && key->maskedSize != key->sizeMask;
@@ -520,7 +520,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     if (!self->hideout->camera.walker) {
         return;
     }
-    // Keep the voice stream fed while it plays.
+    // Until the voice has started, poll the IOP for its reply.
     if (self->voicePlaying != 0) {
         if (CheckStreamVoicePending()) {
             PollIopCommands();
@@ -603,7 +603,7 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
     self->open = open;
 }
 
-// The hideout caption's draw method: its frame, and its text centered in it and pulsing.
+// The hideout caption's draw method: draws its frame, and its text centered in it and pulsing.
 void DrawHideoutCaption(HideoutCaption* self)
 {
     if (!self->hideout || self->text[0] == 0) {
@@ -630,8 +630,8 @@ void DrawHideoutCaption(HideoutCaption* self)
     PopFontScale(self->font);
 }
 
-// The movie selector's set-up method: its size is the title line and the grid's cells, each as wide
-// as an underscore, with margins around them.
+// The movie selector's set-up method: sizes it to the title line and the grid's cells, each as wide as an
+// underscore, with margins around them.
 void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
@@ -652,7 +652,7 @@ void InitMovieSelector(MovieSelector* self)
     SetScreenElementSize(self, width, height);
 }
 
-// Whether the movie selector may play a movie (Movie); 0 for one out of range.
+// Returns whether the movie selector may play a movie (Movie); 0 for one out of range.
 u32 IsMovieUnlocked(u32 movie)
 {
     u32 mask;
@@ -737,14 +737,15 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
     self->open = open;
 }
 
+// Pushes the same scale for both of a font's axes.
 inline void PushUniformFontScale(Font* font, f32 scale)
 {
     PushFontScale(font, scale, scale);
 }
 
-// The movie selector's draw method: the title of the cursor's movie ("???" until it is unlocked), a
-// line under it, and the grid of letters 'a' to 'p' (an underscore for a locked movie), the
-// cursor's pulsing.
+// The movie selector's draw method: draws the title of the cursor's movie ("???" until it is unlocked)
+// with a line under it, and the grid of letters 'a' to 'p' (an underscore for a locked movie), of which
+// the one under the cursor pulses.
 void DrawMovieSelector(MovieSelector* self)
 {
     Rgba boxColor = self->color;

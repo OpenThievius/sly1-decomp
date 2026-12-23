@@ -107,6 +107,7 @@ struct LitUnpackHeader {
 extern "C" u32 GetSystemLanguage(void);
 #endif
 
+// Returns v clamped between lo and hi.
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 {
     if (v < lo) return lo;
@@ -335,7 +336,7 @@ void SetObjectTreeFrozen(PlacedObject* self, s32 frozen)
     }
 }
 
-// Whether a placed object is frozen, also through out.
+// Returns whether a placed object is frozen, also through out.
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
 {
     s32 frozen = (self->flags & PLACED_FLAG_FROZEN) != 0;
@@ -343,7 +344,7 @@ s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
     return frozen;
 }
 
-// Freezes a placed object, stopping its motion and its sound, or gives them back.
+// Freezes a placed object, stopping its motion and its sound, or unfreezes it and restores them.
 void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 {
     if (frozen != 0) {
@@ -368,8 +369,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
     }
 }
 
-// Freezes a collider, also holding its anchors and forgetting what it touches, or gives its anchors
-// back.
+// Freezes a collider, also locking its anchors and forgetting what it touches, or unfreezes it and restores
+// its anchors.
 void SetColliderFrozen(Collider* self, s32 frozen)
 {
     if (frozen != 0) {
@@ -400,7 +401,7 @@ void UpdateGroupsNearCamera(World* world)
         }
         PlacedObject* member = (PlacedObject*)root->cluster.head;
         PlacedObject* first = member;
-        // The first member that decides ends the search; member is left NULL when the cluster is to be inactive
+        // The first member that decides ends the search; member is left null when the cluster is to be inactive
         if (member) {
             do {
                 Camera* camera = g_camera;
@@ -451,6 +452,7 @@ void UpdateGroupsNearCamera(World* world)
     }
 }
 
+// Brings the clusters and the lists of active objects up to date, each frame.
 void UpdateWorldObjectLists(World* world)
 {
     RegroupQueuedObjects(world);
@@ -514,7 +516,7 @@ void SelectLanguage(s32 languageId)
     }
 }
 
-// The level whose world file has this key in any language, or null.
+// Returns the level whose world file has this key in any language, or null.
 const LevelDefinition* FindLevelDefinitionByAnyKey(const DiscFileKey* worldKey)
 {
     const LevelDefinition* level = g_levelDefinitions;
@@ -533,7 +535,7 @@ const LevelDefinition* FindLevelDefinitionByAnyKey(const DiscFileKey* worldKey)
 #endif
 
 #ifndef VERSION_EU
-// The level whose world file has this key, or null.
+// Returns the level whose world file has this key, or null.
 const LevelDefinition* FindLevelDefinitionByKey(const DiscFileKey* worldKey)
 {
     const LevelDefinition* level = g_levelDefinitions;
@@ -549,7 +551,7 @@ const LevelDefinition* FindLevelDefinitionByKey(const DiscFileKey* worldKey)
 }
 #endif
 
-// The level with this LevelId, or null.
+// Returns the level with this LevelId, or null.
 const LevelDefinition* FindLevelDefinition(s32 id)
 {
     const LevelDefinition* level = g_levelDefinitions;
@@ -564,7 +566,7 @@ const LevelDefinition* FindLevelDefinition(s32 id)
     return NULL;
 }
 
-// The name of the level with this id; "<none>", in PAL the empty text, when there is none.
+// Returns the name of the level with this id; "<none>", in PAL the empty text, when there is none.
 #ifdef VERSION_EU
 u16* GetLevelName(s32 id)
 {
@@ -582,8 +584,8 @@ char* GetLevelName(s32 id)
 }
 #endif
 
-// The key of a level's world file. PAL gives the one of the language being played, or null for an id
-// no level has.
+// Returns the key of a level's world file, in PAL the one of the language being played, or null for an id
+// that no level has.
 #ifdef VERSION_EU
 const DiscFileKey* GetLevelFileKey(s32 id)
 {
@@ -600,7 +602,7 @@ const DiscFileKey* GetLevelFileKey(s32 id)
 }
 #endif
 
-// The id of the level whose world file has this key, or LEVEL_NONE.
+// Returns the id of the level whose world file has this key, or LEVEL_NONE.
 s32 GetLevelIdByKey(const DiscFileKey* worldKey)
 {
 #ifdef VERSION_EU
@@ -611,7 +613,7 @@ s32 GetLevelIdByKey(const DiscFileKey* worldKey)
     return level ? level->id : LEVEL_NONE;
 }
 
-// The goals of the level with this id (LevelFlag bits).
+// Returns the goals of the level with this id (LevelFlag bits), none for an id that no level has.
 u32 GetLevelGoals(s32 id)
 {
     const LevelDefinition* level = FindLevelDefinition(id);
@@ -640,8 +642,8 @@ void CountEpisodeGoals(s32 episode, s32* keys, s32* vaults, s32* sprints)
     } while (level < end);
 }
 
-// The goals reached over the whole game (LevelFlag bits): every key found, every vault opened, every
-// sprint beaten. The key goal is the story, so it also needs the five bosses beaten.
+// Returns the goals reached over the whole game (LevelFlag bits): every key found, every vault opened,
+// every sprint beaten. The key goal is the story, so it also needs the five bosses beaten.
 s32 ComputeCompletedGoals(void)
 {
     s32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
@@ -672,8 +674,8 @@ void UnlockEpisodeMovie(s32 episode)
     }
 }
 
-// Records an episode's boss as beaten and unlocks the movie of the defeat. Mz. Ruby's page gives
-// invisibility; the last boss finishes the story.
+// Records an episode's boss as beaten and unlocks the movie of the defeat. Beating Mz. Ruby also earns her
+// page, invisibility; beating the last boss finishes the story.
 void MarkBossBeaten(s32 episode)
 {
     g_saveData->episodes[episode].flags |= EPISODE_FLAG_BOSS_BEATEN;
@@ -697,8 +699,8 @@ void MarkBossBeaten(s32 episode)
     }
 }
 
-// Unlocks the movies a goal reached over the whole game gives. The bonus movies may be skipped from
-// the start.
+// Unlocks the movies earned by a goal reached over the whole game. The bonus movies may be skipped from the
+// start.
 void UnlockGoalRewards(s32 goal)
 {
     switch (goal) {
@@ -721,8 +723,8 @@ void UnlockGoalRewards(s32 goal)
     }
 }
 
-// Fades out to the hideout, after the movie and the credits of a goal reached over the whole game;
-// the sprints' has no movie.
+// Fades out to the hideout for a goal reached over the whole game, with the goal's movie and the credits
+// playing first. The sprints' goal has no movie.
 void FadeOutToGoalMovie(s32 goal)
 {
     s32 movie = MOVIE_NONE;
@@ -748,7 +750,7 @@ void FadeOutToGoalMovie(s32 goal)
 void ResetGameProgress(GameProgress* self)
 {
     FillMemory(self, 0, sizeof(GameProgress));
-    self->type = GAME_PROGRESS_FORMAT_VERSION;
+    self->formatVersion = GAME_PROGRESS_FORMAT_VERSION;
     self->episodeIndex = EPISODE_PROLOGUE;
     self->vaultRewards = 0;
     self->size = sizeof(GameProgress);
@@ -758,7 +760,7 @@ void ResetGameProgress(GameProgress* self)
     ApplyVibrationSetting(self);
 }
 
-// The sum of the bytes of a saved game from totalTime to its end.
+// Returns the sum of the bytes of a saved game from totalTime to its end.
 s32 ChecksumGameProgress(GameProgress* progress)
 {
     u8* byte = (u8*)&progress->totalTime;
@@ -798,6 +800,7 @@ void EnterLevel(const DiscFileKey* worldKey, s32 flags)
     g_currentLevel->flags |= LEVEL_FLAG_VISITED;
 }
 
+// Adds to the time played in the game, the episode and the level.
 void AddElapsedTime(f32 seconds)
 {
     g_saveData->totalTime += seconds;
@@ -805,13 +808,13 @@ void AddElapsedTime(f32 seconds)
     g_currentLevel->elapsedTime += seconds;
 }
 
-// The progress of the level with this id, or null for LEVEL_NONE.
+// Returns the progress of the level with this id, or null for LEVEL_NONE.
 LevelProgress* GetLevelProgress(s32 id)
 {
     return id == LEVEL_NONE ? NULL : &g_saveData->episodes[LEVEL_EPISODE(id)].levels[LEVEL_INDEX(id)];
 }
 
-// What has been done in the level with this id (LevelFlag bits).
+// Returns what has been done in the level with this id (LevelFlag bits).
 s32 GetLevelProgressFlags(s32 id)
 {
     LevelProgress* level = GetLevelProgress(id);
@@ -830,7 +833,7 @@ void ResetGameSession(void)
     ResetLivesAndCharms();
 }
 
-// Gives Sly his starting lives and no charms, and clears the flag table: after a game over, too.
+// Resets Sly to his starting lives and no charms, and clears the flag table. A game over does this too.
 void ResetLivesAndCharms(void)
 {
     g_saveData->lives = SLY_STARTING_LIVES;
@@ -887,9 +890,9 @@ void ResumeAtSavedLevel(void)
 // The bosses, one in each episode but the prologue.
 #define BOSS_COUNT 5
 
-// The completion percentage the pause menu shows: a point for each level visited and each of its
-// goals done, the prologue's levels aside, and a point for each boss. 0 and 100 mean nothing and
-// everything.
+// Returns the completion percentage the pause menu shows: a point for each level visited and each of its
+// goals done, the prologue's levels aside, and a point for each boss. 0 means that nothing is done, 100
+// that everything is.
 s32 ComputeCompletionPercent(GameProgress* progress)
 {
     s32 total = 0;
@@ -932,7 +935,7 @@ void SetLuckyCharms(s32 charms)
     g_saveData->luckyCharms = charms;
 }
 
-// Whether a hit takes a lucky charm instead of a life.
+// Returns whether a hit takes a lucky charm instead of a life.
 s32 HasLuckyCharm()
 {
     return g_saveData->luckyCharms > 0 || (g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS);
@@ -941,7 +944,7 @@ s32 HasLuckyCharm()
 // The first of the step sequences a level's progress keeps a played flag for, by object id.
 #define PLAYED_FLAG_FIRST_ID 0x33B
 
-// The played flag of a step sequence in a level's progress, or null when it keeps none for the id.
+// Returns the played flag of a step sequence in a level's progress, or null when it keeps none for the id.
 s32* GetSequencePlayedSlot(LevelProgress* self, s32 id)
 {
     if (id < PLAYED_FLAG_FIRST_ID || id >= PLAYED_FLAG_FIRST_ID + PLAYED_FLAG_COUNT) return NULL;
@@ -958,7 +961,7 @@ void ResetCounter(Counter* counter)
     counter->count = 0;
 }
 
-// Gives the new count.
+// Adds one and returns the new count.
 s32 IncrementCounter(Counter* counter)
 {
     return ++counter->count;
@@ -969,13 +972,13 @@ void DecrementCounter(Counter* counter)
     counter->count--;
 }
 
-// The vault rewards Sly has and can use in this world.
+// Returns the vault rewards Sly has and can use in this world.
 s32 GetUsableVaultRewards()
 {
     return g_saveData->vaultRewards & g_currentWorld->allowedVaultRewards;
 }
 
-// The blueprints of the episode being played, or 0 for one that has none.
+// Finds the blueprints of the episode being played (VaultReward), 0 for an episode that has none.
 void GetEpisodeBlueprintsReward(u32* out)
 {
     s32 reward;
@@ -1062,7 +1065,7 @@ void CopyMeshTransformed(CollisionMesh* src, const Mat4A* matrix, CollisionMesh*
 }
 
 // Collects the edges of a mesh that end at a vertex, each once and at most maxOut, from the faces its
-// tree finds near the vertex. Gives how many.
+// tree finds near the vertex. Returns how many.
 s32 CollectVertexEdges(CollisionMesh* mesh, MeshTree* tree, s32 vertex, s32 maxOut, MeshEdge** out)
 {
     PushBackMemoryMark();
@@ -1178,7 +1181,7 @@ void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
     self->entryCount = 0;
 }
 
-// Adds the bytes of a color, a word each.
+// Adds a color, each of its bytes in a word of its own.
 void AddGifRgbaEntry(GifWriter* self, u32 color)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_RGBAQ);
@@ -1226,6 +1229,7 @@ void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z)
     entry->z = z;
 }
 
+// Adds a vertex. z is taken as it stands in the entry, four bits up (GS_DEPTH_NEAREST).
 void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
@@ -1240,7 +1244,7 @@ void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 // The ADC bit of a PACKED XYZF2 entry, in its last word: the vertex draws nothing.
 #define GIF_PACKED_XYZ_NO_KICK 0x8000
 
-// Adds a vertex that draws nothing, with a 24-bit z.
+// Adds a vertex that draws nothing, with a plain 24-bit z, which it shifts itself.
 void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);

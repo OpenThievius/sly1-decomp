@@ -29,7 +29,7 @@ u8 g_discCheckSectorBuffer[DISC_SECTOR_SIZE] __attribute__((aligned(64)));
 
 s32 g_discType = -1;            // the type of the disc in the drive (GetDiscType)
 s32 g_lastDiscReadResult = 0;   // what the last read request returned: 1 when the drive took it
-s32 g_discReadErrors[6] = { 0 }; // the first: the error of the last read the drive refused
+s32 g_discReadErrors[6] = { 0 }; // the first is the error of the last read the drive refused; the rest are unused
 
 // The characters NormalizeDiscPath keeps of a path component: before its dot, and after it.
 #define DISC_NAME_LENGTH 8
@@ -56,11 +56,11 @@ s32 GetDiscFileRangeSize(DiscFileRange* range)
 
 // Rewrites a disc path in place into the 8.3 form the disc's file system wants: upper case, ";1"
 // appended unless it ends in a separator, components cut to 8 characters and extensions to 3,
-// characters outside A-Z and 0-9 replaced by '_' and the separators replaced by zeros. Gives the
-// number of components.
+// characters outside A-Z and 0-9 replaced by '_' and the separators replaced by zeros. Returns
+// the number of components.
 s32 NormalizeDiscPath(char* path)
 {
-    // Upper-case the path and give a file name the version suffix ";1"
+    // Upper-case the path and give a file name the version suffix ";1".
 #ifdef VERSION_EU
     UppercaseByteString(path);
 #else
@@ -80,7 +80,7 @@ s32 NormalizeDiscPath(char* path)
     s32 count = 0;
     s32 componentLength = 0;
     s32 componentLimit = DISC_NAME_LENGTH;
-    // Copy each component back in place, cut to 8 characters before its dot and 3 after it
+    // Copy each component back in place, cut to 8 characters before its dot and 3 after it.
     while (in < end) {
         switch (*in) {
         // A separator ends a component that has characters
@@ -123,7 +123,7 @@ s32 NormalizeDiscPath(char* path)
         }
         in++;
     }
-    // End the last component
+    // End the last component.
     if (componentLength != 0) {
         *out = 0;
         count++;
@@ -131,7 +131,7 @@ s32 NormalizeDiscPath(char* path)
     return count;
 }
 
-// Keeps the type of the disc in the drive, stored only when it changed. Gives the type kept.
+// Records the type of the disc in the drive, and returns it.
 static inline s32 SetDiscType(s32 type)
 {
     if (g_discType == type) {
@@ -141,7 +141,7 @@ static inline s32 SetDiscType(s32 type)
     return g_discType;
 }
 
-// Asks the drive which type of disc it holds, keeps it in g_discType and gives whether it is a PS2
+// Asks the drive which type of disc it holds, records it in g_discType and returns whether it is a PS2
 // DVD, as the game's disc is.
 s32 RefreshDiscType(void)
 {
@@ -149,7 +149,7 @@ s32 RefreshDiscType(void)
     return g_discType == DISC_TYPE_PS2_DVD;
 }
 
-// Sets the drive up to read DVDs, when it holds the game's.
+// Sets the drive up to read DVDs when it holds a PS2 DVD.
 void SetMediaModeForGameDisc(void)
 {
     if (g_discType == DISC_TYPE_PS2_DVD) {
@@ -157,7 +157,7 @@ void SetMediaModeForGameDisc(void)
     }
 }
 
-// The disc access has nothing to set up at start.
+// The disc access's startup initializer. There is nothing to set up.
 void InitDiscAccessModule(void) {}
 
 // Checks that the disc is still the game's, one step a frame: once the tray has been opened and the
@@ -211,7 +211,7 @@ void FormatDiscPath(void* out, const char* name, s32 withDevice)
     strcpy(path, "\\");
     AppendString(path, name);
     s32 componentCount = NormalizeDiscPath(path);
-    // NormalizeDiscPath ended each component with a zero: turn all but the last back into '\\'
+    // NormalizeDiscPath ended each component with a zero: turn all but the last back into '\\'.
     char* joined = path;
     for (s32 i = 1; i < componentCount; i++) {
         joined[GetStringLength(joined)] = '\\';
@@ -235,7 +235,7 @@ void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
     } while (result != 1);
 }
 
-// The same as StartDiscReadUntilAccepted, straight through the CD/DVD library.
+// Like StartDiscReadUntilAccepted, but straight through the CD/DVD library.
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;

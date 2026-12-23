@@ -62,8 +62,8 @@ PaddedQuadratic g_tireSlideGainCurve = { { 0.0f, 1.0f, 0.0f } };
 ValueRange g_tireSlideGainRange = { 0.0f, 1.0f };
 f32 g_tireSlideForwardFactor = 0.75f;
 
-// Fades the nitro's effect out with the boost, and has the particles the wheels owe spawned: those of a wheel
-// that spins are thrown back from its rim, those of one that slides come up where it touches the ground.
+// Fades the nitro's effect out with the boost, and spawns the particles the wheels owe: those of a spinning wheel
+// are thrown back from its rim, and those of a sliding one come up where it touches the ground.
 void EmitVehicleWheelParticles(Vehicle* self)
 {
     if (self->nitroEffect) {
@@ -123,6 +123,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                 emission.count = (s32)wheel->spinParticlesOwed;
                 emission.frame = &spawn;
                 BaseObject* emitter = (self->activeZone) ? self->activeZone->spinEmitter : self->spinEmitter;
+                // Bug: the spin of the frame is not set here, and changes the velocity of what spawns off its center.
                 if (emitter) {
                     if (!emitter->parent) {
                         TransformStateToAncestorFrame(self, NULL, &spawn.pos, &spawn.rot, &spawn.vel, NULL);
@@ -143,6 +144,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
             emission.count = (s32)wheel->skidParticlesOwed;
             emission.frame = &spawn;
             BaseObject* emitter = (self->activeZone) ? self->activeZone->skidEmitter : self->skidEmitter;
+            // Bug: for an emitter without a parent the frame is not brought to the world, as it is for a spinning wheel.
             if (emitter) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
@@ -161,8 +163,8 @@ void UseNitro(Vehicle* self)
     }
 }
 
-// Records how far the player got in a race he lost, and makes the next one easier unless he has done better
-// than ever before.
+// Counts a race the player lost: records the place he was in, and raises the assist level by how far he got. The
+// assist level stays as it is when the place is a good one that he had never reached before.
 void RecordLostRace(Vehicle* self)
 {
     f32 progress = (f32)((self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
@@ -189,8 +191,8 @@ void RecordLostRace(Vehicle* self)
     }
 }
 
-// Follows the vehicle past the markers of the track: the lap markers count only in their order, and the last
-// lap's end decides the race; a zone holds while the vehicle is in it.
+// Follows the vehicle past the markers of the track. The lap markers count only in their order, and the end of the
+// last lap decides the race. A zone holds while the vehicle is in it.
 void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
@@ -248,8 +250,9 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
     }
 }
 
-// Sounds the engine by how fast the vehicle drives: by its own speed while the wheels are on the ground, and
-// the more by the speed it wants the less they are. Sounds the tires by how much they slide.
+// Sets the sound of the engine by how fast the vehicle drives, and that of the tires by how much they slide. With
+// weight on the wheels the engine follows the vehicle's own speed; the less they carry, the more it follows the
+// speed the vehicle wants.
 void UpdateVehicleSound(Vehicle* self, f32 dt)
 {
     if (!self->engineIdleSound) {
@@ -258,11 +261,11 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     f32 targetFraction = self->targetSpeed / g_engineSoundFullSpeed;
     targetFraction = ClampBetween(targetFraction, 0.0f, 1.0f);
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_engineSoundSpeedRamp, NULL);
-    f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity),
-                                                Vu0::Vec::Of(self->worldRot.r[0]))) / g_engineSoundFullSpeed;
-    f32 forwardSpeed = ClampBetween(forwardFraction, 0.0f, 1.0f);
-    f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->drive));
-    mix = (1.0f - mix) * forwardSpeed + mix * g_engineSoundBoost * self->soundSpeed;
+    f32 rawFraction = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity),
+                                            Vu0::Vec::Of(self->worldRot.r[0]))) / g_engineSoundFullSpeed;
+    f32 forwardFraction = ClampBetween(rawFraction, 0.0f, 1.0f);
+    f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->wheelLoad));
+    mix = (1.0f - mix) * forwardFraction + mix * g_engineSoundBoost * self->soundSpeed;
     SetSoundPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
     SetSoundVolume(self->engineIdleSound, g_engineIdleVolumeRange.Clamp(g_engineIdleVolumeCurve.Eval(mix)));
     SetSoundPitch(self->engineRevSound, g_engineRevPitchCurve.Eval(mix) + self->engineRevPitchOffset);
@@ -275,7 +278,7 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     drift.x *= g_tireSlideForwardFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_tireSlideFullSpeed;
     f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);
-    slide *= g_tireSlideGainRange.Clamp(g_tireSlideGainCurve.Eval(self->drive));
+    slide *= g_tireSlideGainRange.Clamp(g_tireSlideGainCurve.Eval(self->wheelLoad));
     SetSoundPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
     SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Clamp(g_tireSlideVolumeCurve.Eval(slide)));
 }

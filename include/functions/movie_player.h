@@ -29,7 +29,7 @@ struct PalMovieAudioHeader;
 void InitExplosiveShot(ExplosiveShot* self);
 void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
 void UnregisterExplosiveShot(ExplosiveShot* self);
-void MoveExplosiveShot(ExplosiveShot* self, s32 hold, f32 dt);
+void MoveExplosiveShot(ExplosiveShot* self, s32 parentMoved, f32 dt);
 void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
 void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform);
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other);
@@ -39,7 +39,7 @@ void InitStraightShot(ExplosiveShot* self);
 void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
 void StepStraightShot(SteeredShot* self, f32 dt);
 void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset);
-void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt);
+void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt);
 s32 FindMovieIndex(const DiscFileKey* key);
 #ifdef VERSION_EU
 u16* GetMovieTitle(s32 index);

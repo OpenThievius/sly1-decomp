@@ -99,12 +99,12 @@ Vec4 g_cameraProbeBoxMin = { -250.0f, -250.0f, -250.0f, 0.0f };
 Vec4 g_cameraProbeBoxMax = { 250.0f, 250.0f, 250.0f, 0.0f };
 Camera* g_camera = NULL;
 
-// Sets up nothing.
+// The camera's startup initializer (g_startupInitializers), with nothing to set up.
 void InitCameraModule(void)
 {
 }
 
-// Gives the point ahead of the target that its pose asks the camera to lead it by, as an offset from it. The
+// Computes the point ahead of the target that its pose asks the camera to lead it by, as an offset from it. The
 // pose's heading is the camera's side of the target, so that ahead is the other way.
 void ComputeTargetLookAheadOffset(Camera* camera, Collider* target, CameraTargetPose* targetPose, Vec4* out)
 {
@@ -127,8 +127,8 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, const Vec4* target, 
     Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*vel), Vu0::Scalar(dt));
 }
 
-// Gives the target's pose the point ahead of it that the camera looks at. The point is sprung, so that it lags
-// behind a turn; what Sly is doing sets how (his cameraSpringMode).
+// Sets the look-ahead point of the target's pose. The point is sprung, so that it lags behind a turn; what Sly
+// is doing sets how (his cameraSpringMode).
 void TrackCameraTarget(Camera* self, Collider* target, f32 dt, CameraTargetPose* targetPose)
 {
     Vec4 lookAhead;
@@ -172,7 +172,7 @@ void ResetCameraTracking(Camera* self, Collider* target, CameraTargetPose* targe
     Vu0::Q(self->lookVelocity) = Vu0::Zero();
 }
 
-// Gives the pose of a target: the tracked one as it already is, any other captured now.
+// Gets the pose of a target: the tracked one as it already is, any other captured now.
 void GetCameraTargetPose(Camera* self, Collider* target, CameraTargetPose* out, f32 dt)
 {
     Vec4 lookAhead;
@@ -185,7 +185,7 @@ void GetCameraTargetPose(Camera* self, Collider* target, CameraTargetPose* out, 
     }
 }
 
-// Gives the four fog terms the VU programs take, for a share (factor) of the camera's fog strength. They make
+// Computes the four fog terms the VU programs take, for a share (factor) of the camera's fog strength. They make
 // the fog factor at depth d as out[0] + out[1] * min(1, out[2] / d): a reciprocal fitted through no fog at
 // fogNear and fogStrength at fogFar, so that the fog keeps thickening beyond. out[3] is out[0] for the
 // vertices the clipper draws again.
@@ -358,6 +358,7 @@ void SetCameraFogColor(Camera* self, const Rgba* color)
 }
 
 // Sets the scale of every draw distance.
+// Bug: rebuilds the current camera's projection, not self's.
 void SetCameraDistanceScale(Camera* self, f32 scale)
 {
     self->distanceScale = scale;
@@ -379,13 +380,13 @@ void ResetCamera(Camera* self, s32 placeAtStart)
     self->shakeStartTime = CAMERA_NO_SHAKE_TIME;
 }
 
-// Tracks no object any more.
+// Drops all the tracked objects.
 void ClearCameraTrackedObjects(Camera* self)
 {
     self->trackedObjectCount = 0;
 }
 
-// Keeps an object from being hidden: what stands between it and the camera fades.
+// Tracks an object: what stands between it and the camera fades. Left out when there is no room.
 void AddCameraTrackedObject(Camera* self, PlacedObject* object)
 {
     if ((u32)self->trackedObjectCount < CAMERA_TRACKED_OBJECT_CAPACITY) {
@@ -393,7 +394,7 @@ void AddCameraTrackedObject(Camera* self, PlacedObject* object)
     }
 }
 
-// Undoes AddCameraTrackedObject.
+// Stops tracking an object.
 void RemoveCameraTrackedObject(Camera* self, PlacedObject* object)
 {
     for (s32 i = 0; i < self->trackedObjectCount; i++) {
@@ -533,7 +534,7 @@ void BuildCameraFacingFrames(Camera* self)
     self->billboardFrame = m;
 }
 
-// Gives the world point at a place on the screen and a depth: the inverse of ProjectPointToCamera.
+// Computes the world point at a place on the screen and a depth: the inverse of ProjectPointToCamera.
 void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
 {
     Vec4 local;
@@ -549,7 +550,7 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(camera->rotationMatrix, Vu0::Q(local)), Vu0::Q(camera->position));
 }
 
-// Gives where a world point is on the screen: x to the right and y up, from -1 to 1, and its depth in z.
+// Computes where a world point is on the screen: x to the right and y up, from -1 to 1, and its depth in z.
 void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out)
 {
     Vec4 local;
@@ -604,8 +605,8 @@ static inline u128 Unit(u128 v)
     return Vu0::DivX(v, Vu0::Length(v));
 }
 
-// Gives the normals of the four side planes of a view along axes->r[0], from the tangents of half its fields
-// of view.
+// Computes the normals of the four side planes of a view along axes->r[0], from the tangents of half its
+// fields of view.
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight)
 {
     Vu0::Q(out[0]) = Vu0::Cross(Vu0::Q(axes->r[2]),
@@ -695,7 +696,7 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* eye, const Vec4* focus)
     UpdateOrbitCameraPlacement(self, 0, eye, focus, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-// Gives a velocity at eye as the rates of an orbit around focus: of its heading, its pitch and its distance.
+// Turns a velocity at eye into the rates of an orbit around focus: of its heading, its pitch and its distance.
 // Near the focus the angles' rates are held down.
 void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity, f32* headingRate, f32* pitchRate,
                        f32* distanceRate)
@@ -719,7 +720,7 @@ void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity,
     }
 }
 
-// Gives the velocity at eye of an orbit around focus: the inverse of ComputeOrbitRates.
+// Computes the velocity at eye of an orbit around focus: the inverse of ComputeOrbitRates.
 void ComputeOrbitVelocity(const Vec4* focus, const Vec4* eye, Vec4* velocity, f32 headingRate, f32 pitchRate, f32 distanceRate)
 {
     Mat3 m;
@@ -748,9 +749,9 @@ void MoveCameraOrbitFocus(Camera* self, const Vec4* focus)
 
 // Puts the camera at eye, looking at focus, which it keeps at (screenOffsetX, screenOffsetY) on the screen,
 // from -1 to 1 to the right and up. With CAMERA_ORBIT_EASED it springs there, turning around focus rather
-// than cutting across.
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32, f32 stiffness, f32 damping,
-                                f32, f32 screenOffsetX, f32 screenOffsetY, f32 dt)
+// than cutting across. unusedMode and unusedScale have no effect.
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedMode, f32 stiffness,
+                                f32 damping, f32 unusedScale, f32 screenOffsetX, f32 screenOffsetY, f32 dt)
 {
     Vec4 offset;
     Vec4 pos;
@@ -842,7 +843,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
     self->orbitFocus = *focus;
 }
 
-// Gives the heading in the world that a stick (CameraRelativeStick) points to on the screen.
+// Computes the heading in the world that a stick (CameraRelativeStick) points to on the screen.
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out)
 {
     f32 stickAngle;
@@ -866,8 +867,7 @@ static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraContr
     MoveMemory(dst, src, n);
 }
 
-// Gives the camera another controller, which moves it while no other has a higher priority or an equal one and
-// came before it.
+// Adds a controller to the camera, after those of the same priority or a higher one. The first moves the camera.
 void PushCameraController(Camera* self, s32 priority, CameraController* controller, void* target, void* argument)
 {
     s32 i;
@@ -901,8 +901,8 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
     }
 }
 
-// Takes back the controllers that match all of the arguments that flags (CameraControllerMatch) select. The
-// next one takes over if that takes the first.
+// Removes the controllers that match all of the arguments that flags (CameraControllerMatch) select. When the
+// first one goes, the next takes over.
 void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, void* target, void* argument)
 {
     void* topArgument = NULL;
@@ -942,11 +942,11 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraContro
 
 // Whether a sphere at an offset from the camera is within a draw distance, which the zoom stretches, and in
 // *fade the alpha to draw it at: it falls from 1 to 0 over the last CAMERA_FADE_BAND.
-s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance)
+s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 drawDistance)
 {
     f32 scale = self->zoomedDistanceScale;
     f32 dist2 = Vu0::ToFloat(Vu0::Dot(offset, offset));
-    f32 far = distance * scale + radius;
+    f32 far = drawDistance * scale + radius;
     f32 far2 = far * far;
     if (far2 < dist2) {
         return 0;
@@ -961,8 +961,8 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, 
     return 1;
 }
 
-// Gives a point's place around origin, or around the world's when that is 0: its angle, its distance on the
-// ground and its height. Any of the three may be 0.
+// Computes a point's place around origin, or around the world's when that is null: its angle, its distance on
+// the ground and its height, each optional.
 void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angle, f32* dist, f32* height)
 {
     Vec4 d;
@@ -983,8 +983,8 @@ void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angl
     }
 }
 
-// Gives a point's place around origin, or around the world's when that is 0: its heading, its pitch above the
-// ground and its distance. Any of the three may be 0.
+// Computes a point's place around origin, or around the world's when that is null: its heading, its pitch above
+// the ground and its distance, each optional.
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist)
 {
     Vec4 d;
@@ -1005,8 +1005,8 @@ void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* headin
     }
 }
 
-// Makes the camera go straight to its place instead of easing, to the given angle around its target if angle
-// is not 0.
+// Makes the camera go straight to its place instead of easing: to the given angle around its target, or with a
+// null angle to one the controller chooses.
 void SnapCamera(Camera* self, f32* angle)
 {
     self->snapping = 1;
@@ -1022,7 +1022,7 @@ void QueueCameraSnap(Camera* self)
     self->snapQueued = 1;
 }
 
-// SnapCamera, to the camera's own choice of angle.
+// Snaps the camera to an angle its controller chooses.
 void SnapCameraWithoutAngle(Camera* self)
 {
     SnapCamera(self, NULL);
@@ -1046,8 +1046,8 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
     Vu0::Q(self->aimOffset) = Vu0::Sub(Vu0::Q(rayPoint), Vu0::Q(*point));
 }
 
-// Puts the camera at eye and turns it so that target is at (screenX, screenY) on the screen, once the offset
-// SetCameraAimOffsetFromScreenPoint gave it has sprung back to nothing.
+// Puts the camera at eye and turns it so that target is at (screenX, screenY) on the screen, once the aim offset
+// that SetCameraAimOffsetFromScreenPoint set has sprung back to 0.
 void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* eye, f32 screenX, f32 screenY)
 {
     Vec4 aimed;
@@ -1066,8 +1066,9 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* eye, f32 scree
     UpdateCameraMatrices(self);
 }
 
-// Finds the first stretch of a segment longer than minLength that none of the colliders is in, and gives where
-// it starts and ends, all as shares of the segment. Either output may be 0.
+// Finds the first stretch of a segment longer than minLength that none of the colliders is in, and where it
+// starts and ends (each optional), all as fractions of the segment. Returns 0, with neither set, when there is
+// none.
 s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd)
 {
     ColliderSpan spans[64];
@@ -1106,8 +1107,9 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     return 1;
 }
 
-// Finds the free point nearest origin, no farther than radius, along directions all round it; origin itself if
-// there is none.
+// Finds the free point nearest origin, no farther than radius, along directions sampled round it; origin itself
+// if there is none.
+// Bug: the headings cover only half a turn, so the free points on the other side are missed.
 void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, Vec4* out, f32 radius)
 {
     Vec4 dir;
@@ -1141,10 +1143,11 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
     *out = best;
 }
 
-// Moves origin out of the colliders' meshes near center, by as little as gives each hit what weigh asks of it,
-// and no farther than limit. context and center go to weigh.
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn weigh, f32 radius, f32 limit,
-                               void* center, Vec4* origin, Vec4* out)
+// Pushes value (a position or a velocity) away from the colliders' meshes that a sphere at center touches, by as
+// little as leaves no hit with a negative clearance (getClearance), and no farther than limit. context and center
+// go to getClearance.
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn getClearance, f32 radius,
+                               f32 limit, void* center, Vec4* value, Vec4* out)
 {
     MeshHitEntry hits[64];
     Vec4 sum;
@@ -1160,7 +1163,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
         }
     }
     if (total == 0) {
-        *out = *origin;
+        *out = *value;
         return;
     }
     // The push is a sum of the hits' normals: solve for how much of each
@@ -1177,7 +1180,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     }
     cursor = rhs;
     for (i = 0; i < total; i++) {
-        *cursor++ = weigh(context, center, origin, &hits[i]);
+        *cursor++ = getClearance(context, center, value, &hits[i]);
     }
     SolveActiveSetSystem(total, dots, rhs, weights);
     sum = g_zeroVector;
@@ -1187,7 +1190,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     }
     ClampVectorLength(&sum, &sum, limit);
     PopBackMemoryMark();
-    Vu0::Q(*out) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(sum));
+    Vu0::Q(*out) = Vu0::Add(Vu0::Q(*value), Vu0::Q(sum));
 }
 
 // Collider filter: what the camera may not pass through.
@@ -1196,8 +1199,8 @@ s32 HasCameraTree(void* context, Collider* collider)
     return collider->cameraTree.nodes != NULL;
 }
 
-// Weighs a hit of a moving camera (MeshHitClearanceFn): by how much its velocity falls short of the speed that eases
-// it out to its near clearance.
+// The clearance of a hit of the moving camera (MeshHitClearanceFn): how much faster its velocity leaves the hit
+// than the speed that eases it out to its near clearance.
 f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit)
 {
     f32 wantedSpeed;
@@ -1210,7 +1213,7 @@ f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHi
 void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
 {
     Vec4 velocity;
-    Vec4 push;
+    Vec4 allowedVelocity;
     Vec4 boxMin;
     Vec4 boxMax;
     s32 colliderCount;
@@ -1221,10 +1224,11 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasCameraTree, NULL, &colliderCount, &colliders);
-    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitClearanceFn)ComputeCameraHitClearance, g_cameraProbeRadius,
+    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitClearanceFn)ComputeCameraHitClearance,
+                              g_cameraProbeRadius,
                               Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin,
-                              &velocity, &push);
-    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::LoadScalar(clock->step));
+                              &velocity, &allowedVelocity);
+    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(allowedVelocity), Vu0::LoadScalar(clock->step));
     PopBackMemoryMark();
 }
 
@@ -1234,13 +1238,13 @@ void PushCameraViewMode(Camera* self, s32 mode)
     PushTargetCameraMode(&self->targetController, mode);
 }
 
-// Puts the target controller back in the mode before and gives the one that ended.
+// Puts the target controller back in the mode before. Returns the one that ended, -1 for none.
 s32 PopCameraViewMode(Camera* self)
 {
     return PopTargetCameraMode(&self->targetController);
 }
 
-// The mode the target controller is in.
+// The mode the target controller is in, -1 for none.
 s32 GetCameraViewMode(Camera* self)
 {
     return GetTargetCameraMode(&self->targetController);
@@ -1262,7 +1266,7 @@ void StartCameraShake(Camera* self)
 }
 
 // Whether any part of a sphere may be in view, and within a draw distance.
-s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance)
+s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistance)
 {
     Vec4 radiusVector;
     f32 fade;
@@ -1272,7 +1276,7 @@ s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistanc
     Vu0::Q(radiusVector) = Vu0::FromFloat(radius);
     if ((Vu0::PlaneSigns(Vu0::Q(self->planes[0]), Vu0::Q(self->planes[1]), Vu0::Q(self->planes[2]), offset, ones,
                          Vu0::Q(radiusVector)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
-        inView = ComputeCameraDistanceFade(self, offset, &fade, radius, fadeDistance) != 0;
+        inView = ComputeCameraDistanceFade(self, offset, &fade, radius, drawDistance) != 0;
     }
     return inView;
 }

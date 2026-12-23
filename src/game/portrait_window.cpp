@@ -422,10 +422,10 @@ void SetPortraitWindowMode(PortraitWindow* self, s32 mode)
     }
     if (oldMode == SCREEN_ELEMENT_MODE_HIDDEN) {
         if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-            self->place->dy = 0.0f;
+            self->place->marginY = 0.0f;
             SetScreenElementSize(self, CUTSCENE_PORTRAIT_BOX_WIDTH, CUTSCENE_PORTRAIT_BOX_HEIGHT);
         } else {
-            self->place->dy = -PORTRAIT_RAISE;
+            self->place->marginY = -PORTRAIT_RAISE;
             SetScreenElementSize(self, PORTRAIT_BOX_WIDTH, PORTRAIT_BOX_HEIGHT);
         }
     }

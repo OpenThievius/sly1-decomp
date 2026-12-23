@@ -14,7 +14,7 @@ struct PalTextLines;    // pal_text_lines.h
 struct LayoutBuilder : TextBoxLayout {
     LayoutBuilder() {}
 
-    // The rectangle, the text's color, in PAL its lines (NULL for none) and its alignments.
+    // The rectangle, the text's color, in PAL its lines (null for none) and its alignments.
 #ifdef VERSION_EU
     void Set(f32 x_, f32 y_, f32 w_, f32 h_, s32 colorWord, PalTextLines* textLines, s32 horizontal, s32 vertical)
     {

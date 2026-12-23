@@ -58,6 +58,7 @@
 #include "screen_to_gs.h"
 #include "scalar_math.h"
 #include "sound_effect.h"
+#include "sound_effect_id.h"
 #include "libm.h"
 #include "level_data_ids.h"
 #ifdef VERSION_EU
@@ -155,7 +156,7 @@ static inline void SetElementText(ScreenElement* element, const ElementChar* tex
 #define COUNTER_TEXT_BUFFER self->text
 #endif
 
-// Whether an element in this mode is sliding in or shown.
+// Returns whether an element in this mode is sliding in or shown.
 static inline s32 IsArrivingOrShown(s32 mode)
 {
     return mode == SCREEN_ELEMENT_MODE_SLIDING_IN || mode == SCREEN_ELEMENT_MODE_SHOWN;
@@ -171,7 +172,7 @@ struct PopCurve {
     f32 curvature;
 };
 
-// A float clamped to [lo, hi] as one conditional expression.
+// Returns x clamped between lo and hi.
 static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
 {
     return x < lo ? lo : (hi < x ? hi : x);
@@ -188,8 +189,8 @@ static inline void LerpColor(Rgba* out, Rgba* a, Rgba* b, f32 t)
     *out = r;
 }
 
-// Gives an element its defaults: the default font at scale 1, no tint and no text. The other
-// elements' set-ups begin with it.
+// Sets an element's defaults: the default font at scale 1, no tint and no text. The other elements'
+// set-up methods begin with it.
 void SetupScreenElementText(ScreenElement* self)
 {
     self->font = g_defaultFont;
@@ -201,7 +202,7 @@ void SetupScreenElementText(ScreenElement* self)
 // Eases the slide out: 2p - p^2.
 PaddedQuadratic g_slideEaseOutCoefficients = { { 0.0f, 2.0f, -1.0f } };
 
-// Per-frame slide of an element: the blend rises to 1 as it slides in and falls back to 0 as it
+// Slides an element, each frame: the blend rises to 1 as it slides in and falls back to 0 as it
 // slides out, which a shown element does once its hold time has passed. While its mode stays, the
 // element moves along the eased blend between its hidden and shown places.
 void UpdateScreenElementSlide(ScreenElement* self)
@@ -211,7 +212,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     switch (mode) {
     case SCREEN_ELEMENT_MODE_SHOWN: {
         f32 hold = self->vt->holdTime(self);
-        if (hold != 0.0f && hold <= now - self->since) {
+        if (hold != 0.0f && hold <= now - self->modeSince) {
             mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
         }
         break;
@@ -219,7 +220,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     case SCREEN_ELEMENT_MODE_SLIDING_IN: {
         f32 length = self->vt->slideInTime(self);
         if (length != 0.0f) {
-            self->blend = ClampBetween((now - self->since + self->offset) / length, 0.0f, 1.0f);
+            self->blend = ClampBetween((now - self->modeSince + self->slideOffset) / length, 0.0f, 1.0f);
         }
         if (self->blend >= 1.0f) {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
@@ -229,7 +230,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     case SCREEN_ELEMENT_MODE_SLIDING_OUT: {
         f32 length = self->vt->slideOutTime(self);
         if (length != 0.0f) {
-            f32 gone = ClampFloatSelect((now - self->since + self->offset) / length, 0.0f, 1.0f);
+            f32 gone = ClampFloatSelect((now - self->modeSince + self->slideOffset) / length, 0.0f, 1.0f);
             self->blend = 1.0f - gone;
         }
         if (self->blend <= 0.0f) {
@@ -248,7 +249,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
 }
 
 #ifndef VERSION_EU
-// Sets the element's text (NULL for none) and sizes the element to it.
+// Sets the element's text (null for none) and sizes the element to it.
 void SetScreenElementText(ScreenElement* self, const char* text)
 {
     if (text && GetStringLength(text)) {
@@ -264,7 +265,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
     PopFontScale(self->font);
 }
 #else
-// Sets the element's text from an 8-bit string (NULL for none).
+// Sets the element's text from an 8-bit string (null for none).
 void SetScreenElementByteText(ScreenElement* self, const char* text)
 {
     if (text && GetStringLength(text) != 0) {
@@ -275,7 +276,7 @@ void SetScreenElementByteText(ScreenElement* self, const char* text)
     self->vt->setText(self, self->text);
 }
 
-// Sets the element's text (NULL for none), breaks it into lines and sizes the element to them.
+// Sets the element's text (null for none), breaks it into lines and sizes the element to them.
 void SetScreenElementWideText(ScreenElement* self, const u16* text)
 {
     if (text && GetWideStringLength(text) != 0) {
@@ -376,19 +377,19 @@ void DrawScreenElementText(ScreenElement* self)
     }
 }
 
-// The seconds the element takes to slide in.
+// Returns the seconds the element takes to slide in.
 f32 GetScreenElementSlideInTime(ScreenElement* self)
 {
     return self->inTime;
 }
 
-// The seconds the element stays before it slides out, 0 for always.
+// Returns the seconds the element stays before it slides out, 0 for always.
 f32 GetScreenElementHoldTime(ScreenElement* self)
 {
     return self->holdTime;
 }
 
-// The seconds the element takes to slide out.
+// Returns the seconds the element takes to slide out.
 f32 GetScreenElementSlideOutTime(ScreenElement* self)
 {
     return self->outTime;
@@ -424,7 +425,7 @@ void ShowScreenElement(ScreenElement* self)
         self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_IN);
         break;
     case SCREEN_ELEMENT_MODE_SHOWN:
-        self->since = *self->clock;
+        self->modeSince = *self->clock;
         break;
     }
 }
@@ -453,9 +454,9 @@ void SetScreenElementMode(ScreenElement* self, s32 mode)
     case SCREEN_ELEMENT_MODE_SLIDING_IN:
     case SCREEN_ELEMENT_MODE_SLIDING_OUT:
         if (mode == SCREEN_ELEMENT_MODE_SLIDING_IN) {
-            self->offset = self->blend * self->vt->slideInTime(self);
+            self->slideOffset = self->blend * self->vt->slideInTime(self);
         } else {
-            self->offset = (1.0f - self->blend) * self->vt->slideOutTime(self);
+            self->slideOffset = (1.0f - self->blend) * self->vt->slideOutTime(self);
         }
         if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN || self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
             placeAgain = 1;
@@ -466,25 +467,25 @@ void SetScreenElementMode(ScreenElement* self, s32 mode)
         self->x = self->shownX;
         self->y = self->shownY;
         self->blend = 1.0f;
-        self->offset = 0.0f;
+        self->slideOffset = 0.0f;
         break;
     case SCREEN_ELEMENT_MODE_HIDDEN:
         placeAgain = 1;
         self->x = self->hiddenX;
         self->y = self->hiddenY;
         self->blend = 0.0f;
-        self->offset = 0.0f;
+        self->slideOffset = 0.0f;
         break;
     }
     self->mode = mode;
-    self->since = *self->clock;
+    self->modeSince = *self->clock;
     if (placeAgain) {
         PlaceScreenElement(self);
     }
 }
 
-// Whether two elements are on the screen together, for placing one against the other: both arriving
-// or shown, both leaving, or the other leaving while this one is shown.
+// Returns whether two elements are on the screen together, for placing one against the other: both
+// arriving or shown, both leaving, or the other leaving while this one is shown.
 s32 AreScreenElementsTogether(ScreenElement* self, ScreenElement* other)
 {
     s32 mode = self->mode;
@@ -508,6 +509,8 @@ void SetScreenElementSize(ScreenElement* self, f32 width, f32 height)
 // Works out where an element shows and hides (ElementPlace), whenever its size or mode or the place
 // of its anchor changes. The shown place is on a whole screen line, the hidden one past the edge it
 // slides in from. A resting element moves to its place at once.
+// Bug: a centered element is centered from the screen's corner, not from the free area's. No centered
+// element has an anchor on the side that would show it.
 void PlaceScreenElement(ScreenElement* self)
 {
     ElementPlace* place = self->place;
@@ -551,21 +554,21 @@ void PlaceScreenElement(ScreenElement* self)
         } while (place->anchor != SCREEN_ELEMENT_NONE);
     }
     // The shown place in it
-    f32 dx = self->place->dx;
-    if (dx == 0.0f) {
+    f32 marginX = self->place->marginX;
+    if (marginX == 0.0f) {
         self->shownX = (right - left - self->w) * 0.5f;
-    } else if (dx > 0.0f) {
-        self->shownX = left + dx;
+    } else if (marginX > 0.0f) {
+        self->shownX = left + marginX;
     } else {
-        self->shownX = right + dx - self->w;
+        self->shownX = right + marginX - self->w;
     }
-    f32 dy = self->place->dy;
-    if (dy == 0.0f) {
+    f32 marginY = self->place->marginY;
+    if (marginY == 0.0f) {
         self->shownY = (bottom - top - self->h) * 0.5f;
-    } else if (dy > 0.0f) {
-        self->shownY = top + dy;
+    } else if (marginY > 0.0f) {
+        self->shownY = top + marginY;
     } else {
-        self->shownY = bottom + dy - self->h;
+        self->shownY = bottom + marginY - self->h;
     }
     self->shownY = TruncateFloat(self->shownY * SCREEN_LINES_PER_UNIT) * SCREEN_LINE_HEIGHT;
     // The hidden place
@@ -612,7 +615,7 @@ void PlaceAnchoredScreenElements(ScreenElement* moved)
     }
 }
 
-// Chooses the clock the element's times are read from (NULL for the default one). Its mode starts
+// Chooses the clock the element's times are read from (null for the default one). Its mode starts
 // again when the clock changes.
 void SetScreenElementClock(ScreenElement* self, f32* clock)
 {
@@ -620,7 +623,7 @@ void SetScreenElementClock(ScreenElement* self, f32* clock)
         if (!clock) {
             clock = &g_gameClock.elapsed;
         }
-        self->since = *clock;
+        self->modeSince = *clock;
     }
     self->clock = clock;
 }
@@ -631,7 +634,7 @@ void InitCounterCaption(CounterCaption* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(FONT_ID_COUNTER);
-    self->shown = -1;
+    self->shownCount = -1;
     self->rate = 6000.0f;
     switch (self->index) {
     case SCREEN_ELEMENT_LIVES:
@@ -654,40 +657,40 @@ void InitCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_RACE_PLACE:
     case SCREEN_ELEMENT_HACKING_CODES:
     case SCREEN_ELEMENT_HACKING_HITS:
-    case SCREEN_ELEMENT_BOSS_GAUGE:     // never: the gauge has its own methods
+    case SCREEN_ELEMENT_BOSS_GAUGE:     // not reached: the gauge has methods of its own
     case SCREEN_ELEMENT_PIRANHA_COUNT:
     case SCREEN_ELEMENT_VAN_TALLY:
     case SCREEN_ELEMENT_FIRE_SLUG_TALLY:
     case SCREEN_ELEMENT_COMPLETION_PERCENT:
-        self->target = &self->shown;
+        self->target = &self->shownCount;
         break;
     }
 }
 
-// Per-frame update of a counter: slides it, counts the shown value toward the target at its rate (the
-// first one is shown at once), calls onDone when it arrives and rebuilds the text.
+// Updates a counter each frame: slides it, counts shownCount toward the target at its rate (the first
+// value is shown at once), calls onDone when it arrives and rebuilds the text.
 void UpdateCounterCaption(CounterCaption* self)
 {
     UpdateScreenElementSlide(self);
-    if (self->shown == *self->target) {
+    if (self->shownCount == *self->target) {
         return;
     }
-    if (self->shown >= 0) {
+    if (self->shownCount >= 0) {
         f32 counted = g_gameClock.dt * self->rate + self->fraction;
         s32 whole = (s32)counted;
         self->fraction = counted - (f32)whole;
         s32 goal = *self->target;
-        if (goal < self->shown) {
-            s32 down = self->shown - whole;
-            self->shown = goal < down ? down : goal;
+        if (goal < self->shownCount) {
+            s32 down = self->shownCount - whole;
+            self->shownCount = goal < down ? down : goal;
         } else {
-            s32 up = self->shown + whole;
-            self->shown = up < goal ? up : goal;
+            s32 up = self->shownCount + whole;
+            self->shownCount = up < goal ? up : goal;
         }
     } else {
-        self->shown = *self->target;
+        self->shownCount = *self->target;
     }
-    if (self->shown == *self->target && self->onDone) {
+    if (self->shownCount == *self->target && self->onDone) {
         self->onDone(self->doneArg);
         self->onDone = NULL;
         self->doneArg = NULL;
@@ -732,8 +735,8 @@ void DrawCounterCaption(CounterCaption* self)
     PopFontScale(self->font);
 }
 
-// Builds a counter's text: the shown value beside its icon, with the total for those that have one
-// ("3/5"). The keys, clue bottles and coins show nothing where there are none.
+// Builds a counter's text: the count beside its icon, with the total for those that have one ("3/5").
+// The text of the keys, clue bottles and coins is empty in levels without them.
 void FormatCounterCaption(CounterCaption* self)
 {
 #ifdef VERSION_EU
@@ -742,12 +745,12 @@ void FormatCounterCaption(CounterCaption* self)
     switch (self->index) {
     case SCREEN_ELEMENT_LIVES:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d", COUNTER_GLYPH_LIFE,
-                              self->shown);
+                              self->shownCount);
         break;
     case SCREEN_ELEMENT_CLUE_BOTTLES:
         if (*self->limit != 0) {
-            FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
-                                  *self->limit, self->shown < *self->limit ? COUNTER_GLYPH_CLUE_BOTTLE
+            FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
+                                  *self->limit, self->shownCount < *self->limit ? COUNTER_GLYPH_CLUE_BOTTLE
                                                                            : COUNTER_GLYPH_ALL_CLUE_BOTTLES);
         } else {
             COUNTER_TEXT_BUFFER[0] = 0;
@@ -757,7 +760,7 @@ void FormatCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_KEYS:
         if (g_saveData->episodeIndex >= EPISODE_TIDE_OF_TERROR
             && g_saveData->episodeIndex <= EPISODE_FIRE_IN_THE_SKY) {
-            FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d%c", self->shown,
+            FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d%c", self->shownCount,
                                   COUNTER_GLYPH_KEY);
         } else {
             COUNTER_TEXT_BUFFER[0] = 0;
@@ -766,63 +769,63 @@ void FormatCounterCaption(CounterCaption* self)
     case SCREEN_ELEMENT_COINS:
         if (g_currentWorld->coinsEnabled) {
             FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d",
-                                  COUNTER_GLYPH_COIN, self->shown);
+                                  COUNTER_GLYPH_COIN, self->shownCount);
         } else {
             COUNTER_TEXT_BUFFER[0] = 0;
         }
         break;
     case SCREEN_ELEMENT_CHEST_COUNT:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
                               *self->limit, LEVEL_GLYPH_CHEST);
         break;
     case SCREEN_ELEMENT_MINIGAME_COUNT:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
                               *self->limit, LEVEL_GLYPH_MINIGAME);
         break;
     case SCREEN_ELEMENT_RACE_LAP:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d/%d", LEVEL_GLYPH_LAP,
-                              self->shown, *self->limit);
+                              self->shownCount, *self->limit);
         break;
     case SCREEN_ELEMENT_NITRO_COUNT:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d", LEVEL_GLYPH_NITRO,
-                              self->shown);
+                              self->shownCount);
         break;
     case SCREEN_ELEMENT_RACE_PLACE:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
                               *self->limit, LEVEL_GLYPH_VAN);
         break;
     case SCREEN_ELEMENT_VAN_TALLY:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
                               g_vehicleTallyGoal, LEVEL_GLYPH_VAN);
         break;
     case SCREEN_ELEMENT_FIRE_SLUG_TALLY:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d/%d",
-                              LEVEL_GLYPH_FIRE_SLUG, self->shown, g_vehicleTallyGoal);
+                              LEVEL_GLYPH_FIRE_SLUG, self->shownCount, g_vehicleTallyGoal);
         break;
     case SCREEN_ELEMENT_HACKING_CODES:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shown,
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d/%d%c", self->shownCount,
                               *self->limit, LEVEL_GLYPH_SECURITY_CODE);
         break;
     // Bentley and a row of five bars, lit for the hits he has left
     case SCREEN_ELEMENT_HACKING_HITS:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%c%c%c%c%c",
                               LEVEL_GLYPH_BENTLEY,
-                              self->shown >= 1 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
-                              self->shown >= 2 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
-                              self->shown >= 3 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
-                              self->shown >= 4 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
-                              self->shown >= 5 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT);
+                              self->shownCount >= 1 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
+                              self->shownCount >= 2 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
+                              self->shownCount >= 3 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
+                              self->shownCount >= 4 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT,
+                              self->shownCount >= 5 ? LEVEL_GLYPH_HIT_LEFT : LEVEL_GLYPH_HIT_SPENT);
         break;
-    // Never reached: the boss gauge has its own methods
+    // Not reached: the boss gauge has methods of its own
     case SCREEN_ELEMENT_BOSS_GAUGE:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "rstuv");
         break;
     case SCREEN_ELEMENT_PIRANHA_COUNT:
         FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%c%d/5",
-                              LEVEL_GLYPH_PIRANHA, self->shown);
+                              LEVEL_GLYPH_PIRANHA, self->shownCount);
         break;
     case SCREEN_ELEMENT_COMPLETION_PERCENT:
-        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d%%", self->shown);
+        FormatToStringBounded(COUNTER_TEXT_BUFFER, SCREEN_ELEMENT_TEXT_CAPACITY, "%d%%", self->shownCount);
         break;
     }
 #ifdef VERSION_EU
@@ -832,8 +835,8 @@ void FormatCounterCaption(CounterCaption* self)
 #endif
 }
 
-// How long a counter stays: 2.5 s while the game runs, or until it is hidden while it is stopped (the
-// pause menu).
+// Returns how long a counter stays: 2.5 seconds while the game runs, or until it is hidden while the game
+// is paused.
 f32 GetCounterCaptionHoldTime(ScreenElement* self)
 {
     return g_gameClock.running ? 2.5f : 0.0f;
@@ -851,7 +854,7 @@ void InitTimerElement(TimerElement* self)
     SetTimerState(self, TIMER_STATE_STOPPED);
 }
 
-// Per-frame update of the timer: slides it, steps it, and once it has stopped slides it out, a second
+// Updates the timer each frame: slides it, steps it, and once it has stopped slides it out, a second
 // later unless hideWhenStopped is set.
 void UpdateTimerElement(TimerElement* self)
 {
@@ -869,7 +872,7 @@ void UpdateTimerElement(TimerElement* self)
     }
 }
 
-// What DrawTimerElement builds for its calls: the layout's color, then the stopwatch's string.
+// The layout's color, then the stopwatch's string (DrawTimerElement).
 union TimerDrawScratch {
     Rgba color;
     char icon[16];
@@ -950,6 +953,7 @@ void SetTimerLimit(TimerElement* self, f32 limit, TimerElementFn onEnd)
     self->onEnd = onEnd;
 }
 
+// Starts a timer that ShowTimer has shown.
 void StartTimerCounting(TimerElement* self)
 {
     SetTimerState(self, TIMER_STATE_COUNTING);
@@ -980,13 +984,13 @@ void StepTimer(TimerElement* self, f32 dt)
             if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f) {
                 if (tenthOfSecond != self->lastTenth) {
                     if (tenthOfSecond == 9) {
-                        PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TICK);
+                        PlaySoundEffect(SOUND_EFFECT_TIMER_COUNTDOWN_TICK);
                     } else if (tenthOfSecond == 4) {
-                        PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TOCK);
+                        PlaySoundEffect(SOUND_EFFECT_TIMER_COUNTDOWN_TOCK);
                     }
                 }
             } else if (oldSecond != self->lastSecond) {
-                PlaySoundEffect((oldSecond & 1) ? TIMER_SOUND_TICK_ODD : TIMER_SOUND_TICK_EVEN);
+                PlaySoundEffect((oldSecond & 1) ? SOUND_EFFECT_TIMER_TICK_ODD : SOUND_EFFECT_TIMER_TICK_EVEN);
             }
         }
     }
@@ -1022,7 +1026,7 @@ void StepTimer(TimerElement* self, f32 dt)
         }
         if (end) {
             self->time = self->limit;
-            PlaySoundEffect(TIMER_SOUND_END);
+            PlaySoundEffect(SOUND_EFFECT_TIMER_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
             if (self->onEnd) {
                 self->onEnd(self, TIMER_EVENT_EXPIRED);
@@ -1123,7 +1127,7 @@ static inline s32 FillBossGauge(BossGauge* gauge)
 // from empty. The bar's outline is on top, the face centered below it.
 void InitBossGauge(BossGauge* self)
 {
-    s32 count = FONT_ID_LEVEL_ICONS;  // the font id, later the cell count
+    s32 count = FONT_ID_LEVEL_ICONS;    // the font's id, then the number of cells
     SetupScreenElementText(self);
     self->font = GetFontById(count);
     self->scale = 1.0f;
@@ -1273,6 +1277,7 @@ void DrawBossGauge(BossGauge* self)
 
 FrameStyle g_framedCaptionStyle = {NULL};
 
+// Sets up the caption, its font a little larger than the default one.
 void InitFramedCaption(FramedCaption* self)
 {
     SetupScreenElementText(self);
@@ -1284,7 +1289,7 @@ void InitFramedCaption(FramedCaption* self)
 }
 
 #ifndef VERSION_EU
-// Sets the caption's text (NULL for none) and sizes the caption to it, a caption without one having no
+// Sets the caption's text (null for none) and sizes the caption to it, a caption without one having no
 // height.
 void SetFramedCaptionText(FramedCaption* self, const ElementChar* text)
 {
@@ -1333,6 +1338,7 @@ void DrawFramedCaption(FramedCaption* self)
 
 FrameStyle g_slidingCaptionStyle = {NULL};
 
+// Sets up the caption, translucent and its font a little smaller than the default one.
 void InitSlidingCaption(SlidingCaption* self)
 {
     SetupScreenElementText(self);
@@ -1364,7 +1370,7 @@ void SetSlidingCaptionText(SlidingCaption* self, const ElementChar* text)
     }
 }
 
-// Gives a caption its waiting text.
+// Sets a caption's waiting text.
 template <class Caption>
 static inline void TakePendingText(Caption* self)
 {
@@ -1382,7 +1388,8 @@ void SetSlidingCaptionMode(SlidingCaption* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// Whether the caption and another element are on the screen together: a caption changing its text is.
+// Returns whether the caption and another element are on the screen together. A caption that is changing its
+// text always counts.
 s32 IsSlidingCaptionOnScreenWith(SlidingCaption* self, ScreenElement* other)
 {
     return AreScreenElementsTogether(self, other) || self->pending;
@@ -1453,6 +1460,7 @@ void DrawSlidingCaption(SlidingCaption* self)
 
 FrameStyle g_locationCaptionStyle = {NULL};
 
+// Sets up the caption, without an announcement or a text waiting.
 void InitLocationCaption(LocationCaption* self)
 {
     SetupScreenElementText(self);
@@ -1490,8 +1498,8 @@ void SetLocationCaptionText(LocationCaption* self, const ElementChar* text)
 }
 
 // Writes the icons of the goals a level has (LevelFlag bits: treasure key, vault, Master Thief Sprint),
-// in color when it is done and as an outline otherwise. The best time left of a
-// beaten sprint follows its hourglass, as tenths below a second, else as minutes:seconds.
+// in color when it is done and as an outline otherwise. The best time left of a beaten sprint follows
+// its hourglass, as tenths below a second, else as minutes:seconds.
 void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals)
 {
     u32 done = progress->flags;
@@ -1525,7 +1533,8 @@ void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals)
     }
 }
 
-// Sets the element's text to a level's name and goals by the level's id, "<unknown>" for -1.
+// Sets the element's text to a level's name and goals by the level's id, or to "<unknown>" for
+// LEVEL_NONE.
 void SetElementTextToLevelId(ScreenElement* self, s32 levelId)
 {
     if (levelId != LEVEL_NONE) {
@@ -1569,9 +1578,9 @@ void SetElementWideTextToLevel(ScreenElement* self, s32 episode, s32 level)
     char icons[64];
     s32 levelId = LEVEL_ID(episode, level);
     LevelProgress* record = &g_saveData->episodes[episode].levels[level];
-    u32 levelHas = GetLevelGoals(levelId);
+    u32 goals = GetLevelGoals(levelId);
     CopyWideString(text, GetLevelName(levelId));
-    FormatLevelGoalIcons(icons, record, levelHas);
+    FormatLevelGoalIcons(icons, record, goals);
     if (GetStringLength(icons) != 0) {
         AppendStringToWide(text, " ");
         AppendStringToWide(text, icons);
@@ -1652,7 +1661,7 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 #endif
 
 // Changes the caption's mode. A caption that has slid out with a text waiting slides in again with it;
-// one hidden for good is no announcement any more.
+// one that is hidden for good is no longer an announcement.
 void SetLocationCaptionMode(LocationCaption* self, s32 mode)
 {
     if (self->pending && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -1770,7 +1779,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
     self->owner = NULL;
 }
 
-// Per-frame update of the replay prompt: shown during play while there is a briefing to replay, no
+// Updates the replay prompt each frame: it shows during play while there is a briefing to replay, no
 // menu is up and Sly is not hanging from or sneaking along something.
 void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
@@ -1808,6 +1817,7 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     PopFontScale(font);
 }
 
+// Sets up the letterbox, its bars taking half a second to slide out.
 void InitLetterboxElement(LetterboxElement* self)
 {
     SetupScreenElementText(self);
@@ -1912,6 +1922,7 @@ void InitTitleElement(TitleElement* self)
     }
 }
 
+// Draws the logo, or the title's text without it.
 void DrawTitleElement(TitleElement* self)
 {
     if (self->logo) {
@@ -1949,7 +1960,7 @@ const char* g_titlePromptLines[] = {
     (const char*)PAL_TEXT_PROMPT_RESUME_GAME,
     (const char*)PAL_TEXT_PROMPT_MENU
 };
-const char* g_noControllerText = NULL;     // unused: the text's id is PAL_TEXT_NO_CONTROLLER
+const char* g_noControllerText = NULL;     // PAL shows PAL_TEXT_NO_CONTROLLER instead
 #else
 const char* g_titlePromptLines[] = {
     "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu"
@@ -1965,6 +1976,7 @@ enum TitlePromptLine {
     TITLE_PROMPT_LINE_MENU = 2
 };
 
+// Sets up the prompt with the text for the controller and the newest save.
 void InitTitlePromptElement(TitlePromptElement* self)
 {
     SetupScreenElementText(self);
@@ -2018,7 +2030,7 @@ void RebuildTitlePromptText(TitlePromptElement* self)
 #endif
 
 #ifndef VERSION_EU
-// Changes the prompt's mode; one that has slid out with a new text due slides in again with it.
+// Changes the prompt's mode. A prompt that has slid out with a new text due slides in again with it.
 void SetTitlePromptElementMode(TitlePromptElement* self, s32 mode)
 {
     if (self->pending && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -2064,8 +2076,8 @@ void RebuildTitlePromptWideText(TitlePromptElement* self)
 }
 #endif
 
-// Per-frame update of the prompt: on the title screen it follows the controller being plugged in or
-// out and the memory card's saves.
+// Updates the prompt each frame: on the title screen it follows the controller being plugged in or out
+// and the memory card's saves.
 void UpdateTitlePromptElement(TitlePromptElement* self)
 {
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
@@ -2139,7 +2151,7 @@ void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, const Rgba*
 f32 g_beatGlyphSettleTime = 0.1f;
 f32 g_beatGlyphPeakScale = 1.3f;
 
-// Sly's head marks his answers. The counters' font has no 'K', so nothing shows for Mz. Ruby's calls.
+// Sly's head marks his answers. The counters' font has no 'K', so no glyph shows for Mz. Ruby's calls.
 #define MZ_RUBY_CALL_GLYPH 'K'
 #define MZ_RUBY_RESPONSE_GLYPH 'L'
 
@@ -2186,7 +2198,7 @@ void DrawBeatGlyphElement(ScreenElement* self)
     curve.curvature = (1.0f - g_beatGlyphPeakScale) / (g_beatGlyphSettleTime * g_beatGlyphSettleTime);
     // The curvature is negative; the FPU takes the root of the magnitude
     f32 peakTime = Fpu::Sqrt(g_beatGlyphPeakScale / curve.curvature);
-    f32 age = g_gameClock.elapsed - self->since;
+    f32 age = g_gameClock.elapsed - self->modeSince;
     if (peakTime + g_beatGlyphSettleTime < age) {
         size = 1.0f;
     } else {
@@ -2217,8 +2229,8 @@ void DrawBeatGlyphElement(ScreenElement* self)
 
 f32 g_savingIconScale = 0.7f;
 
-// Sets up the saving icon. Its text only gives it its size, and is then cleared so that the element's
-// own draw shows nothing: DrawScreenElements draws the icon over everything (DrawSavingIconElement).
+// Sets up the saving icon. Its text only sizes it, and is then cleared so that the element's own draw
+// method draws nothing: DrawAllScreenElements draws the icon over everything (DrawSavingIconElement).
 void InitSavingIconElement(SavingIconElement* self)
 {
     ElementChar glyph[2];
@@ -2234,6 +2246,7 @@ void InitSavingIconElement(SavingIconElement* self)
     self->text[0] = 0;
 }
 
+// Changes the icon's mode. A hidden icon no longer goes with the letterbox.
 void SetSavingIconElementMode(SavingIconElement* self, s32 mode)
 {
     if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -2250,7 +2263,7 @@ void DrawSavingIconElement(SavingIconElement* self)
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
-    f32 age = g_gameClock.elapsed - self->since;
+    f32 age = g_gameClock.elapsed - self->modeSince;
     if (self->mode == SCREEN_ELEMENT_MODE_SHOWN && g_letterboxElement.mode == self->mode) {
         self->withLetterbox = age < 2.0f;
     }
@@ -2280,16 +2293,14 @@ void DrawSavingIconElement(SavingIconElement* self)
 
 const char* g_savingIconGlyphs = "ab";     // Sly's mask, its eyes blue and gold
 
-// The saving icon's glyph to show now: the next one every fifth of a second.
+// Returns the glyph of the saving icon to show now: the next one every fifth of a second.
 GlyphChar GetSavingIconGlyph(void)
 {
     u32 step = (s32)(g_gameClock.elapsed * 5.0f);
     return g_savingIconGlyphs[step % (u32)GetStringLength(g_savingIconGlyphs)];
 }
 
-// The file's static initializer: builds the captions' frame styles, on the construction pass at the
-// highest priority. The points of the portrait windows and the lines of the credits, constructed
-// first, have nothing to do.
+// The file's static initializer: builds the frame styles of the captions, the title and its prompt.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
     if (priority == STATIC_INIT_DEFAULT_PRIORITY && initialize) {

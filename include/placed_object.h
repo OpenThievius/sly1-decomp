@@ -107,8 +107,8 @@ typedef void (*PlacedObjectStepFn)(PlacedObject* self, f32 dt);
 typedef void (*PlacedObjectVectorFn)(PlacedObject* self, const Vec4* v);
 typedef void (*PlacedObjectRotationFn)(PlacedObject* self, const Mat3* rot);
 typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
-typedef void (*PlacedObjectPositionAheadFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
-typedef void (*PlacedObjectRotationAheadFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
+typedef void (*PlacedObjectPositionAheadFn)(PlacedObject* self, f32 lead, Vec4* pos, Vec4* vel);
+typedef void (*PlacedObjectRotationAheadFn)(PlacedObject* self, f32 lead, Mat3* rot, Vec4* spin);
 typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, FadedTransform* transform);
 typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, ParentFrame* frame);
 typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
@@ -127,13 +127,13 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectPairFn copyFrameFrom; /* move to other's place, with its motion (CopyPlacedObjectFrame) */ \
     PlacedObjectVectorFn setVelocity; /* (SetPlacedObjectVelocity) */ \
     PlacedObjectVectorFn setSpin;   /* (SetPlacedObjectSpin) */ \
-    PlacedObjectPositionAheadFn getPositionAhead; /* the position and velocity at a time (GetPlacedObjectPositionAhead) */ \
-    PlacedObjectRotationAheadFn getRotationAhead; /* the rotation and spin at a time (GetPlacedObjectRotationAhead) */ \
-    PlacedObjectDrawFn drawTree; /* cull, fade and draw the object and its children, as draw (DrawPlacedObjectTree) */ \
+    PlacedObjectPositionAheadFn getPositionAhead; /* its position and velocity in lead seconds (GetPlacedObjectPositionAhead) */ \
+    PlacedObjectRotationAheadFn getRotationAhead; /* its rotation and spin in lead seconds (GetPlacedObjectRotationAhead) */ \
+    PlacedObjectDrawFn drawTree; /* cull, fade and draw the object and its children (DrawPlacedObjectTree) */ \
     PlacedObjectDrawFn draw;        /* draw the object itself with a transform, null for its own frame (DrawPlacedObject) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model's parts, for draw (QueuePlacedObjectModelParts) */ \
     PlacedObjectBoneMatricesFn updateBoneMatrices; /* the bones' matrices, in the frame it is drawn in (UpdateModelBoneMatrices) */ \
-    PlacedObjectPoseFn adjustPosePosition; /* 0 in every class: adjust the position and velocity a pose source gives */ \
+    PlacedObjectPoseFn adjustPosePosition; /* adjust the position and velocity a pose source gives; 0 in every class */ \
     PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* turn a pose source's rotation by linkRecord's (ApplyObjectFrameOffsetToPose) */ \
     PlacedObjectMatrixFn removeFrameOffsetFromPose; /* undo applyFrameOffsetToPose (RemoveObjectFrameOffsetFromPose) */ \
     PlacedObjectFn chooseActivePoseSources; /* pick the source of each part of the pose (ChooseActivePoseSources) */ \
@@ -218,17 +218,17 @@ struct PlacedObject : BaseObject {
     f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
     FaceTreeNode* faceTree; // its shape, as IsPointInsideObjectShape tests a point against it
-    s32 savedLinearAnchorMode; // Collider::linearAnchor's and angularAnchor's kinds, kept while the
-    s32 savedAngularAnchorMode; // collider is in a forced state (SetColliderHeldStill)
+    s32 savedLinearAnchorMode; // the modes of Collider::linearAnchor and angularAnchor, kept while the
+    s32 savedAngularAnchorMode; // collider is frozen or held still (SetColliderFrozen, SetColliderHeldStill)
     Vec4 frozenVelocity;    // velocity and spin, kept while it is frozen
-    Vec4 frozenSpin; // (SetPlacedObjectFrozen)
-    u64 savedAnchorFlags;   // bits 0, 1: Collider::colliderFlags bits 54, 55, kept as the anchors' kinds
+    Vec4 frozenSpin;        // (SetPlacedObjectFrozen)
+    u64 savedAnchorFlags;   // COLLIDER_FLAG_ANCHORS_LOCKED and _TREE_LOCKED (bits 0 and 1), kept while it is held still
     Mat3 rot;               // in the parent's frame
     Vec4 pos;               // in the parent's frame
     Mat3 worldRot;          // the same in the world (ComputePlacedObjectWorldFrame)
     Vec4 worldPos;
     Vec4 velocity;
-    Vec4 spin;   // the spin: along the axis, in radians a second
+    Vec4 spin;              // along the axis it turns about, in radians a second
     Vec4 acceleration;      // of this frame's forces (MovePlacedObject)
     Vec4 spinAcceleration;
     Vec4 initialPos;        // pos after loading or reparenting; the owner's pose sources start from it
@@ -237,7 +237,7 @@ struct PlacedObject : BaseObject {
     Vec4 initialAngles;     // its Euler angles
     ObjectList poseSources; // linked at PoseSource::link, highest key first
     PoseSource* positionSource; // the source that gives the position
-    PoseSource* rotationSource; // the one that gives the rotation and spin
+    PoseSource* rotationSource; // the source that gives the rotation and spin
     PoseSource* scaleSource;
     PoseSource** morphSources; // the source of each morph channel's weight, or null (ChooseActivePoseSources);
                             // QueuePlacedObjectModelParts applies them
@@ -279,7 +279,7 @@ struct PlacedObject : BaseObject {
             u8 surfaceKind; // the kind of surface a contact with it reports (SetColliderSurfaceKind)
             s8 defaultPositionMode; // the PoseSourceMode a new position source is given;
                             // POSE_SOURCE_MODE_UNSET leaves it its own
-            s8 defaultRotationMode; // the same for an orientation source's rotationMode
+            s8 defaultRotationMode; // the same for a new rotation source's
             u32 visibilityMaskMode : 2; // a PlacedVisibilityMaskMode
             u64 areaCullMode : 2; // a PlacedAreaCullMode
             u64 fadeCullMode : 2; // a PlacedFadeCullMode
@@ -316,7 +316,7 @@ typedef char check_PlacedObjectDescriptor[sizeof(PlacedObjectDescriptor) == 0xD0
 // PlacedObject::followState (ComputeFollowSteering).
 enum PlacedFollowState {
     FOLLOW_MOVING = 0,   // heading for the target
-    FOLLOW_ARRIVED = 1,  // close to a slow target: holding its orientation
+    FOLLOW_ARRIVED = 1,  // close to a slow target: facing as it does
 };
 
 // Bits of PlacedObject::flags above its byte fields, as bit numbers; the masks are below.
@@ -375,10 +375,10 @@ enum PlacedFadeCullMode {
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_WHOLE (2ULL << 28)
 
-// What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the position
+// What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the world position
 // before. A collider's notice has more fields after these.
 struct MoveNotice {
-    PlacedObject* object;   // unused
+    PlacedObject* object;   // the object that moved
     Vec4 before;
 };
 

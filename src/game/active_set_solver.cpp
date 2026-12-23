@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The active-set solver, the bounded linear solve that gives the contacts' impulses, and the drawing of an
+// The active-set solver, the bounded linear solve that finds the contacts' impulses, and the drawing of an
 // object into a texture (DrawPlacedObjectParts).
 #include "common.h"
 #include "shapes.h"
@@ -518,8 +518,8 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partC
     PopBackMemoryMark();
 }
 
-// Finds the x >= 0 with values + A x >= 0, one of the two 0 in each place, for a count by count matrix
-// given with one row per unknown (what a unit of it adds to each place).
+// Finds the x >= 0 with values + A x >= 0, one of the two 0 in each place, for a count by count matrix A
+// with one row per unknown (what a unit of it adds to each place).
 void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out)
 {
     ActiveSetSolver solver;

@@ -101,8 +101,8 @@ void ReadSequenceSteps(StepSequence* self, BufferedStream* stream, s32* outCount
     }
 }
 
-// Finds the word that remembers whether the sequence has been played: the level's progress keeps it for
-// those that matter beyond the visit.
+// Finds the flag that remembers whether the sequence has been played. The level's saved progress keeps it for the
+// sequences that matter beyond the visit; the others keep it themselves.
 void StartStepSequence(StepSequence* self)
 {
     StartPlacedObject(self);
@@ -154,7 +154,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         }
         break;
     case SEQUENCE_STATE_RUNNING:
-        // Gives back all it took from the game.
+        // Undo all that running took from the game.
         *self->playedSlot = 1;
         StopStreamVoice();
         TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, NULL);
@@ -234,7 +234,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 // voice or a fade-out calls off one that has not begun.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 interact[2]; // whether Sly can be offered a replay, and whether the sequence can start
+    s32 permissions[2]; // whether Sly can be offered a replay, and whether the sequence can start
 
     UpdatePlacedObject(self, dt);
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0 || IsStreamVoiceLocked()
@@ -247,42 +247,42 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
-    FillMemory(interact, 0, sizeof(interact));
+    FillMemory(permissions, 0, sizeof(permissions));
     Controllable* host = GetActiveControllable();
     if (IsTopCameraController(&g_camera->idleController)) {
-        interact[1] = 0;
-        interact[0] = 0;
+        permissions[1] = 0;
+        permissions[0] = 0;
     } else if (host) {
-        host->descriptor()->getSequencePermissions(host, self, interact);
+        host->descriptor()->getSequencePermissions(host, self, permissions);
     } else {
-        interact[1] = 1;
+        permissions[1] = 1;
     }
     s32 nextState = self->state;
     switch (nextState) {
     case SEQUENCE_STATE_IDLE:
-        if (self->startPending != 0 && g_screenFade.mode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
+        if (self->startPending != 0 && g_screenFade.mode == SCREEN_FADE_MODE_IDLE && permissions[1] != 0) {
             self->startPending = 0;
             TriggerStepSequence(self);
             nextState = self->state;
         }
         break;
     case SEQUENCE_STATE_REPLAY_OFFERED:
-        if (interact[0] == 0) {
+        if (permissions[0] == 0) {
             nextState = SEQUENCE_STATE_REPLAY_HIDDEN;
         } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
             nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     case SEQUENCE_STATE_REPLAY_HIDDEN:
-        if (interact[0] != 0) {
+        if (permissions[0] != 0) {
             nextState = SEQUENCE_STATE_REPLAY_OFFERED;
         } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
             nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     case SEQUENCE_STATE_WAITING:
-        // One that runs already is cut short, if it lets itself be.
-        if (interact[1] != 0) {
+        // A sequence already running is cut short, unless it blocks that.
+        if (permissions[1] != 0) {
             StepSequence* active = g_binocucomScreen.sequence;
             if (!active) {
                 ShowStepSequenceText(self, host);
@@ -332,10 +332,10 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 
 #define CAPTION_DEFAULT_COLOR 0x80808080
 #define CAPTION_DEFAULT_CHARS_PER_SECOND 15.0f
-// The characters by which a caption is typed ahead of its line's end.
+// How many characters before the end of its line a caption is fully typed.
 #define CAPTION_TYPING_SLACK 10
 
-// The object under which a step's speakers and subjects are looked for first.
+// Returns the object under which a step's speakers and subjects are looked for first.
 static inline PlacedObject* GetStepSearchScope(StepSequence* self)
 {
     return self->root ? self->root : self;
@@ -494,15 +494,15 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
     }
 }
 
-void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* msg)
+void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && msg == self->animationPlayer) {
+    HandlePlacedObjectNotification(self, kind, arg);
+    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && arg == self->animationPlayer) {
         self->animationPlayer = NULL;
     }
 }
 
-// The step after the current one, or null at the last.
+// Returns the step after the current one, or null at the last.
 static inline SequenceStep* GetNextSequenceStep(StepSequence* self)
 {
     return self->stepIndex < self->stepCount - 1 ? &self->steps[self->stepIndex + 1] : NULL;
@@ -682,7 +682,7 @@ void ShowStepSequenceText(StepSequence* sequence, Controllable* host)
     }
 }
 
-// Asks for the sequence. Played before, it is only offered again, and a cutscene not even that.
+// Asks for the sequence. One that has been played before is only offered as a replay, and a cutscene not even that.
 void TriggerStepSequence(StepSequence* self)
 {
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0) {
@@ -714,7 +714,7 @@ void TriggerStepSequence(StepSequence* self)
     SetStepSequenceState(self, state);
 }
 
-// Calls the sequence off, unless it is waiting or running.
+// Puts the sequence back to idle, unless it is waiting or running.
 void ResetStepSequence(StepSequence* self)
 {
     if (self->state != SEQUENCE_STATE_WAITING && self->state != SEQUENCE_STATE_RUNNING) {

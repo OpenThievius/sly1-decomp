@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Switch (0x890 bytes): a collider that turns on and off by its kind (SwitchKind) and drives other
+// Switch: a collider that turns on and off by its kind (SwitchKind) and drives other
 // objects through its trigger: a door opens, a guard's walker changes state, a scene starts.
 //
 // Trigger, which the trigger volume (trigger_volume.h) holds too, is the on and off state and what
@@ -56,7 +56,7 @@ struct Trigger {
     f32 clipSpeed;          // the speed its clips play at
     s32 persistent;         // set, it stays on across reloads (StartTrigger)
     s32 flagIndex;          // its flag-table bit: turned on, when persistent
-    f32 modeSince;          // the clock when the mode was set
+    f32 modeStartTime;      // the clock when the mode was set
     f32 duration;           // the seconds it stays done; negative, for good
     s32 mode;               // a TriggerMode
     u8 modeReserved[4];

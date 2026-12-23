@@ -101,7 +101,7 @@ struct PadRecord {
     u16 released;           // the buttons newly let go
     u8 pressure[PAD_PRESSURE_COUNT];
     PadPatternPlayer* patternPlayer; // the vibration pattern's player
-    s32 patternsEnabled;    // vibration is allowed; no code clears it
+    s32 patternsEnabled;    // vibration is allowed: always set
 };
 
 typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];

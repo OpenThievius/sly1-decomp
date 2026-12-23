@@ -20,13 +20,13 @@
 // An end of a span, as MergeOverlappingSpans sorts them.
 struct SpanEnd {
     f32 time;
-    s32 leaves;             // 0 where the segment enters, 1 where it leaves
+    s32 isExit;             // 0 where the segment enters, 1 where it leaves
     Vec4 point;
     Vec4 normal;
 };
 
-// Finds which of the listed colliders the segment meets first, and gives the span in *out (optional); null
-// when it meets none. With NEAREST_SPAN_LEAVING, a collider the segment starts inside of counts only
+// Returns which of the listed colliders the segment meets first, or null when it meets none. *out (optional)
+// receives the span inside it. With NEAREST_SPAN_LEAVING, a collider the segment starts inside of counts only
 // where the segment enters it again.
 Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out)
 {
@@ -52,7 +52,7 @@ Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count,
 }
 
 // Collects the spans of the segment inside any of the listed colliders that can be touched, at most max,
-// the overlapping ones merged; gives their number.
+// and merges the overlapping ones. Returns their number.
 s32 CollectSpansOfColliders(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
 {
     s32 total = 0;
@@ -73,7 +73,8 @@ s32 CollectSpansOfColliders(Vec4* from, Vec4* to, s32 count, Collider** list, s3
     return total;
 }
 
-// Collects the spans of the segment inside the collider's mesh or sphere, at most max; gives their number.
+// Collects the spans of the segment inside the collider's mesh or sphere, at most max. Returns their
+// number.
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes) {
@@ -97,8 +98,8 @@ s32 CollectColliderSpansInCut(Collider* self, FaceTreeNode* cut, Vec4* from, Vec
     return 0;
 }
 
-// Collects the spans of the segment, swept with radius, inside the collider's mesh or sphere, at most max;
-// gives their number.
+// Collects the spans of the segment, swept with radius, inside the collider's mesh or sphere, at most max.
+// Returns their number.
 s32 CollectSweptColliderSpans(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes) {
@@ -125,7 +126,7 @@ static inline void WriteSphereSpan(const Vec4* center, const Vec4* from, const V
 }
 
 // Finds the span of the whole line through from and to inside a sphere, its times as fractions of the segment
-// that may lie beyond its ends. Gives 0 for a miss.
+// that may lie beyond its ends. Returns 0 for a miss.
 //
 // Solves |from + t (to - from) - center|^2 = radius^2, A t^2 + B t + C = 0.
 s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* from, const Vec4* to, f32 radius, s32 max, ColliderSpan* out)
@@ -154,7 +155,7 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* from, const Vec4* to, 
     return 1;
 }
 
-// Finds the span of the segment inside a sphere, as FindSegmentSphereSpan does but cut to the segment.
+// Finds the span of the segment inside a sphere, like FindSegmentSphereSpan, but cut to the segment's ends.
 s32 CollectSphereSpans(Vec4* center, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out)
 {
     if (max <= 0) {
@@ -191,8 +192,8 @@ s32 CollectSphereSpans(Vec4* center, Vec4* from, Vec4* to, f32 radius, s32 max, 
     return 1;
 }
 
-// Collects the span of a segment swept with radius sweepRadius inside a sphere: of the segment moved that far
-// toward the sphere's center.
+// Collects the span inside a sphere of a segment swept with radius sweepRadius: that of the segment moved up
+// to that far toward the sphere's center.
 s32 CollectSweptSphereSpans(Vec4* center, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius, f32 sweepRadius)
 {
     Vec4 nearest;
@@ -210,7 +211,7 @@ s32 CollectSweptSphereSpans(Vec4* center, Vec4* from, Vec4* to, s32 max, Collide
     return CollectSphereSpans(center, &movedFrom, &movedTo, radius, max, out);
 }
 
-// v made unit length by its copy's, or fallback when it is too short.
+// Returns v at unit length, or fallback when it is too short. copy is the same vector as v.
 static inline u128 NormalizeOfCopy(u128 v, u128 copy, u128 fallback)
 {
     u128 len = Vu0::Length(copy);
@@ -232,7 +233,8 @@ static inline void SwapSpanEnds(ColliderSpan* span)
 }
 
 // Finds the span of the segment c to d (a mesh's edge) inside the capsule around the segment a to b (the
-// path of a swept sphere): time along c-d, param along a-b. Gives 0 for a miss.
+// path of a swept sphere): time along c-d, param along a-b. Returns 0 for a miss.
+// Bug: when the two are parallel, closestTime and closestParam are used without being set.
 s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, s32 max, ColliderSpan* out)
 {
     Vec4 cd;
@@ -331,6 +333,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         }
     }
     // The points and their normals: along the axis at the capsule's ends, else square to it.
+    // Bug: the point where it leaves is tested with the param of the one where it enters.
     axis = ab;
     Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Q(axis), Vu0::Q(g_unitXVector)));
     for (s32 i = 0; i < 2; i++) {
@@ -362,10 +365,10 @@ s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b)
     if (difference > 0.0001f) {
         return 1;
     }
-    return a->leaves - b->leaves;
+    return a->isExit - b->isExit;
 }
 
-// Merges the overlapping spans of an array in place; gives the number left.
+// Merges the overlapping spans of an array in place. Returns the number left.
 s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 {
     s32 j;
@@ -375,7 +378,7 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
     SpanEnd* end = ends;
     for (s32 i = 0; i < count; i++) {
         for (j = 0; j < 2; j++) {
-            end->leaves = j;
+            end->isExit = j;
             end->time = spans[i].time[j];
             end->point = spans[i].point[j];
             end->normal = spans[i].normal[j];
@@ -385,13 +388,13 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 
     SortElements(ends, count * 2, sizeof(SpanEnd), (ElementCompareFn)CompareSpanEnds);
 
-    // A merged span runs from the first span to open to the last to close
+    // A merged span runs from the first span to open to the last to close.
     ColliderSpan* merged = spans;
     SpanEnd* lastEnd = end;
     end = ends;
     s32 openCount = 0;
     while (end < lastEnd) {
-        if (end->leaves == 0) {
+        if (end->isExit == 0) {
             openCount++;
             if (openCount == 1) {
                 merged->time[0] = end->time;
@@ -416,7 +419,7 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 }
 
 // Collects the spans of a segment swept with radius inside a mesh, at most max: those of the segment itself,
-// merged with where the mesh's edges cross the capsule around it. Gives their number.
+// merged with where the mesh's edges cross the capsule around it. Returns their number.
 s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
 {
     Vec4 mid;
@@ -427,7 +430,7 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
         return 0;
     }
     PushBackMemoryMark();
-    // Cut the tree at a sphere that holds the whole sweep
+    // Cut the tree at a sphere that holds the whole sweep.
     Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
     FaceTreeNode* reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
@@ -457,7 +460,7 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
                 continue;
             }
             face->flags |= MESH_FACE_SWEEP_EDGES_TESTED;
-            // The edges to the other faces the sweep reaches
+            // The edges to the other faces the sweep reaches.
             for (MeshEdge* edge = face->edges; edge; edge = edge->next) {
                 MeshFace* neighbor = &mesh->faces[edge->face[1]];
                 if (!(neighbor->flags & MESH_FACE_SWEEP_REACHED)) {
@@ -467,7 +470,7 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
                 s32 added = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->v[0]], &mesh->verts[edge->v[1]],
                                                         radius, max - total, edgeSpans);
                 if (added > 0) {
-                    // Their times are along the edge: take those along the segment
+                    // Their times are along the edge: take the params along the segment instead.
                     ColliderSpan* span = edgeSpans;
                     ColliderSpan* edgeSpansEnd = span + added;
                     for (; span < edgeSpansEnd; span++) {

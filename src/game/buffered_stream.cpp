@@ -44,13 +44,13 @@
 #define FACE_TREE_NO_CHILD 0xFFFF       // a face tree node's missing child
 #define PLANE_LINK_LEAF 0x80000000      // a plane tree's link that is a leaf's mask, not a node
 
-// How many sectors hold the bytes.
+// Returns how many sectors hold a number of bytes.
 static inline s32 SectorsFor(s32 bytes)
 {
     return ((bytes + DISC_SECTOR_BYTES - 1) & -DISC_SECTOR_BYTES) / DISC_SECTOR_BYTES;
 }
 
-// A closed stream over a buffer, of which it uses the aligned part.
+// Makes a closed stream that will use the aligned part of a buffer.
 BufferedStream::BufferedStream(s32 size, u8* buffer, s32 flags)
 {
     sptr aligned = ((sptr)buffer + BUFFERED_STREAM_ALIGNMENT - 1) & -BUFFERED_STREAM_ALIGNMENT;
@@ -100,7 +100,7 @@ void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data)
     self->mode = BUFFERED_STREAM_MODE_MEMORY;
 }
 
-// Opens the stream over a file of the disc.
+// Opens the stream over a file of the disc, read by sectors.
 s32 OpenBufferedDiscFileStream(BufferedStream* self, DiscFileRange* range)
 {
     return OpenBufferedSectorStream(self, range->sector, range->size);
@@ -134,7 +134,7 @@ void CloseBufferedStream(BufferedStream* self)
     self->unpackCarry = 0;
 }
 
-// Has the disc reads stop count bytes earlier, and returns the bytes they still have to read.
+// Makes the disc reads stop count bytes earlier, and returns the bytes still to be read.
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 count)
 {
     return self->bytesLeft -= count;
@@ -150,7 +150,7 @@ static inline void IssueSectorRead(BufferedStream* self, s32 sector, s32 sectorC
     }
 }
 
-// Hands over the next block of the ring of chunks: gives back the chunk the reader has finished, keeps a read
+// Hands over the next block of the ring of chunks: frees the chunk the reader has finished, keeps a read
 // going into the next free chunk, and waits until some of the reader's own chunk has arrived.
 void RefillBufferedStreamFromSectors(BufferedStream* self)
 {
@@ -247,7 +247,7 @@ void RefillBufferedStreamFromFile(BufferedStream* self)
     self->nextCount = ReadFile(self->fileHandle, self->next, size);
 }
 
-// Has the next block of the stream's data handed over, and counts it off.
+// Hands over the next block of the stream's data, and takes it off the bytes left to read.
 void RefillBufferedStream(BufferedStream* self)
 {
     switch (self->mode) {
@@ -330,8 +330,8 @@ void UnpackBufferedStream(BufferedStream* self)
     self->unpackFlags = flags;
 }
 
-// Reads bytes into out, or skips them when out is null. A read past the end of the stream leaves it ended for
-// good.
+// Reads bytes into out, or skips them when out is null. Once a read has gone past the
+// end of the stream, later ones read nothing.
 void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out)
 {
     u8* dst = (u8*)out;
@@ -369,7 +369,7 @@ void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out)
     }
 }
 
-// Skips to the next address that is a multiple of a power of two.
+// Skips to the next address that is a multiple of alignment, a power of two.
 void AlignStreamPosition(BufferedStream* self, s32 alignment)
 {
     sptr aligned = ((sptr)self->cur + (alignment - 1)) & ~(alignment - 1);
@@ -660,8 +660,8 @@ void ReadStreamWideString(BufferedStream* self, void** out)
 
 #endif
 
-// Reads the key of a file the level names (its commentary, its music, an event's voice) and gives a
-// copy of it in front memory through *out, or null when the key names no file.
+// Reads the key of a file the level names (its commentary, its music, an event's voice).
+// *out receives a copy of it in front memory, or null when the key names no file.
 void ReadOptionalDiscFileKey(BufferedStream* self, DiscFileKey** out)
 {
     DiscFileKey key;

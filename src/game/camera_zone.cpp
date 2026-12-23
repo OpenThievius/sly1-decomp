@@ -127,7 +127,7 @@ struct PlacementCurves {
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
 };
 
-// Gives the point the follow camera looks at: between the target and its look-ahead position, then drawn
+// Computes the point the follow camera looks at: between the target and its look-ahead position, then drawn
 // toward the zone's rail by the settings' look scales.
 void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose* targetPose, Vec4* out, CameraZone* zone)
 {
@@ -184,7 +184,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
     if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
-    ReadVolumeTree(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->faceTree);
+    ReadVolumeTree(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->volumeTree);
     s32 curveIndex = ReadStreamS8(stream);
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
@@ -210,8 +210,8 @@ void StartCameraZone(CameraZone* self)
     StartPlacedObject(self);
 }
 
-// Switches the zone: on, it gives the follow camera its settings; off, it takes them back. Either way the
-// zone's script hears of it.
+// Switches the zone: on, it pushes the follow camera with its own settings; off, it takes it back. Either way the
+// zone's script is told.
 void SetCameraZoneState(CameraZone* self, s32 state)
 {
     if (self->state == state) {
@@ -232,7 +232,8 @@ void SetCameraZoneState(CameraZone* self, s32 state)
     self->stateChangeTime = g_gameClock.time;
 }
 
-// Holds the zone in a state, or with CAMERA_ZONE_NOT_FORCED lets it go, and updates it at once.
+// Holds the zone in a state, or with CAMERA_ZONE_NOT_FORCED lets it follow the active controllable again, and
+// updates it at once.
 void SetCameraZoneForcedState(CameraZone* self, s32 value)
 {
     if (value != self->forcedState) {
@@ -242,9 +243,9 @@ void SetCameraZoneForcedState(CameraZone* self, s32 value)
 }
 
 // Switches the zone by where the active controllable is, unless it is forced. A zone that does not
-// update in the air stays as it is while Sly jumps, so that the camera does not change in mid-leap, but for
-// a snap. Another controllable taking over switches the zone off first.
-void UpdateCameraZoneState(CameraZone* self, s32, s32)
+// update in the air stays as it is while Sly jumps, so that the camera does not change in mid-leap, except on
+// a snap. Another controllable taking over switches the zone off first. A queued call (QueuedCallFn).
+void UpdateCameraZoneState(CameraZone* self, s32 unusedSecond, s32 unusedThird)
 {
     Vec4 localPos;
     Controllable* active = GetActiveControllable();
@@ -258,7 +259,7 @@ void UpdateCameraZoneState(CameraZone* self, s32, s32)
     s32 state;
     if (self->forcedState == CAMERA_ZONE_NOT_FORCED) {
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &localPos);
-        state = IsPointInsideFaceTree(self->faceTree, &localPos) != 0;
+        state = IsPointInsideFaceTree(self->volumeTree, &localPos) != 0;
     } else {
         state = self->forcedState;
     }
@@ -269,7 +270,7 @@ void UpdateCameraZoneState(CameraZone* self, s32, s32)
     SetCameraZoneState(self, state);
 }
 
-// Per-frame update: queues the zone's own for when everything has moved, unless it is forced off.
+// Per-frame update: queues the update of the zone's state for when everything has moved, unless it is forced off.
 void UpdateCameraZone(CameraZone* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -300,8 +301,8 @@ void SetCameraZoneLookScale(CameraZone* self, f32 scale)
     self->cameraSettings.lookScaleZ = 1.0f;
 }
 
-// Gives a world point's place in the rail's frame at the zone's rail position, and in *dir the rail's direction
-// there, in the zone's own frame.
+// Computes a world point's place in the rail's frame at the zone's rail position, and in *dir the rail's
+// direction there, in the zone's own frame.
 void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, Vec4* dir)
 {
     Vec4 localPoint;
@@ -334,7 +335,7 @@ static inline f32 GetCameraRailPosition(f32 railPosition, f32 offset, s32 mode)
     return (mode != FOLLOW_CAMERA_MODE_FORWARD) ? railPosition - offset : railPosition + offset;
 }
 
-// Gives the follow camera's place in the world for a target at railPlace in the rail's frame: its own place
+// Computes the follow camera's place in the world for a target at railPlace in the rail's frame: its own place
 // there comes from the curves and ranges, offset along the rail. mode is FOLLOW_CAMERA_MODE_FORWARD, or
 // FOLLOW_CAMERA_MODE_BACKWARD for the mirrored place of a target that faces the other way.
 void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32* railPlace, PaddedQuadratic* curves,
@@ -436,7 +437,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* zo
     SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, settings->screenOffsetX, settings->screenOffsetY);
 }
 
-// Leaves the zone, giving back the field of view it overrode.
+// Leaves the zone, and restores the field of view it overrode.
 void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
 {
     CameraZone* zone = self->zone;
@@ -446,12 +447,12 @@ void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
     self->zone = NULL;
 }
 
-// Does nothing.
+// The follow camera starts only when it is activated.
 void HandleFollowCameraControllerPushed(FollowCameraController* self, void* arg)
 {
 }
 
-// Does nothing.
+// The follow camera ends when it is deactivated.
 void HandleFollowCameraControllerRemoved(FollowCameraController* self, void* arg) {}
 
 // Moves the zone's rail position along with the target: the nearest length along a curve, searched for near
@@ -482,7 +483,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
     }
 }
 
-// Makes v unit length, or gives it the fallback when it is too short, and gives back the length it had.
+// Makes v unit length, or the fallback when it is too short. Returns the length it had.
 static inline Vu0::Vec NormalizeWithLength(Vec4* v, const u128& fallback)
 {
     Vu0::Vec original = Vu0::Vec::Of(*v);
@@ -495,7 +496,7 @@ static inline Vu0::Vec NormalizeWithLength(Vec4* v, const u128& fallback)
     return length;
 }
 
-// How fast the camera drifts along with a lead: in proportion to its length on the ground, up to 1.
+// How fast the camera drifts along with a lead: in proportion to the lead's length on the ground, up to 1.
 static inline f32 ComputeDriftSpeed(const Vec4* lead, f32 scale)
 {
     f32 fullSpeed = 1.0f;
@@ -530,12 +531,12 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         allowedModes = FOLLOW_CAMERA_MODE_FREE;
         enterDriftEnabled = returnDriftEnabled = 0;
     }
-    // A player state that only moves the look point springs the camera's look offset there
     UpdateCameraZoneRailPosition(self, targetPose);
     FollowCameraSettings* settings = GetCameraZoneSettings(zone);
     Vec4 blended;
     Vec4 lookPoint;
     BlendFollowCameraLookPoint(settings, targetPose, &blended, zone);
+    // The player's state may choose the look point: the look offset springs there
     if (target == g_player && target->cameraSpringMode == CAMERA_SPRING_LOOK_POINT) {
         Vec4 goal;
         Vu0::Q(goal) = Vu0::Sub(Vu0::Q(target->cameraLookPoint), Vu0::Q(blended));
@@ -944,10 +945,10 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
     }
 }
 
-// Weighs a push out of the geometry by how deep it is alone.
-f32 GetHitDepth(void* context, void*, void*, MeshHitEntry* candidate)
+// The clearance of a hit of a camera that stands still (MeshHitClearanceFn): how far the sphere is from the mesh.
+f32 GetHitDepth(void* context, void* center, void* value, MeshHitEntry* hit)
 {
-    return candidate->depth;
+    return hit->depth;
 }
 
 // Finds a place for a snapping camera that sees the target: the wanted one, or if the geometry hides it, the
@@ -971,7 +972,8 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
     Vu0::Q(hi) = Vu0::Max(Vu0::Q(*from), Vu0::Max(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
     GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (ColliderFilterFn)HasCameraTree, NULL, &count, &list);
-    // Look from a free point, as the target itself may stand in the geometry
+    // Look from a free point, as the target itself may stand in the geometry.
+    // Bug: when the geometry covers the whole way, spanLo and spanHi keep what the last search left, at first garbage.
     FindNearestFreePointAround(count, list, &target->worldPos, &freePoint, 500.0f);
     FindFirstFreeSpan(count, list, &freePoint, wanted, 0.0f, &spanLo, &spanHi);
     if (spanHi < 1.0f) {
@@ -1047,7 +1049,7 @@ void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** 
     *nodesOut = nodes;
 }
 
-// Whether a point is inside a volume: behind the last plane its walk down the tree meets.
+// Whether a point is inside a volume: whether its walk down the tree ends behind a plane.
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point)
 {
     while (self) {
@@ -1090,9 +1092,9 @@ void QueueWorldLoad(WorldLoadRequest* self, const DiscFileKey* key, s32 arrivalP
     }
 }
 
-// Carries out the queued load: replaces the world, if another is wanted, under the load progress display and
-// saves the game when autosave is on, then puts Sly at the arrival point. A world that is not on the disc
-// leaves the old one running.
+// Carries out the queued load: replaces the world, if another is wanted, and saves the game when autosave is
+// on, then puts Sly at the arrival point. A world that is not on the disc leaves the old one running. The
+// load reports to a loading bar, which is never shown (load_progress.h).
 void RunPendingWorldLoad(WorldLoadRequest* self)
 {
     DiscFileRange file;

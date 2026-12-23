@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pose sources that add up their children's poses, and the player's cane: what it does (PlayerCaneMode),
+// The pose source that adds up the poses of the sources after it, and the player's cane: what it does (PlayerCaneMode),
 // the combo of attacks on Square, and the turn to what an attack may hit.
 #include "common.h"
 #include "animation.h"
@@ -44,7 +44,7 @@ struct CaneModeCounterparts {
     f32 unusedDuration;
 };
 
-// Whether a pose mode gives a pose of its own.
+// Whether a pose source in this mode has a pose to add.
 #define POSE_MODE_GIVES_POSE(mode) ((mode) != POSE_SOURCE_MODE_UNSET && (mode) != POSE_SOURCE_MODE_END_OF_CHAIN)
 
 #define SOUND_CANE_SWING 11
@@ -77,8 +77,8 @@ Vec4 g_jumpAttackAimOffset = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceForehand = 0;
 s32 g_forceBackhand = 0;
 
-// The position of the owner at a time: its initial one plus the offsets that the next count pose sources
-// with a position give it, and the sum of their velocities.
+// The position of the owner at a time: its initial one plus the offsets of the next count pose sources that
+// have a position, and the sum of their velocities.
 void SumLayerPositions(LayerSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
 {
     ListFrame frame;
@@ -170,6 +170,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         releaseSound = self->climbable->releaseSound;
     playReleaseSound:
         StartSoundEffect(releaseSound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        // fall through
     case PLAYER_CANE_MODE_REACH:
         self->stateBits = 0;
         break;
@@ -311,7 +312,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     } else {
         self->nextAttackAllowed = 0;
     }
-    // A cane of its own stands in for the cane while he climbs.
+    // The cane on his back takes the place of the one in his hand while he climbs.
     s32 wasClimbing = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
     s32 isClimbing = mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB;
     if (wasClimbing != isClimbing) {
@@ -553,7 +554,7 @@ static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
     }
 }
 
-// Aims a dive on the ground.
+// Turns the player to the nearest spot ahead for a dive on the ground.
 void AimPlayerDiveAhead(Player* self)
 {
     NearestAhead nearest;
@@ -561,7 +562,7 @@ void AimPlayerDiveAhead(Player* self)
     TurnTowardAimSpot(self, nearest);
 }
 
-// Aims a jump attack.
+// Turns the player to the nearest spot ahead for a jump attack.
 void AimPlayerJumpAttackAhead(Player* self)
 {
     NearestAhead nearest;

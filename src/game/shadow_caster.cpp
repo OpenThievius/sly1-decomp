@@ -22,13 +22,13 @@
 #include "functions/shadow_caster.h"
 #include "vu_programs.h"
 
-// The projection constants' float-to-integer form: a coordinate scaled by
-// PROJECTION_BIAS_UNIT plus PROJECTION_BIAS (2^33, whose unit in the last place is 1024) is a
-// float whose mantissa's low bits hold the coordinate as an integer.
+// The projection constants also convert to integers: a coordinate times PROJECTION_BIAS_UNIT plus
+// PROJECTION_BIAS (2^33, where neighboring floats are 1024 apart) is a float that holds the coordinate as an
+// integer in its low bits.
 #define PROJECTION_BIAS 8589934592.0f
 #define PROJECTION_BIAS_UNIT 1024.0f
 
-// Initializer of the shadow caster.
+// Sets up the shadow caster.
 void InitShadowCaster(ShadowCaster* self)
 {
     InitPlacedObject(self);
@@ -43,13 +43,13 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
         return;
     }
     ImageRecord* image = projector->image->textureSets->images[0];
-    // Clear the texture to black; its outermost pixels stay so.
     GifWriter gifWriter;
     VifWriter vifWriter;
     Vec4U projectionScale;
     Vec4U projectionOffset;
     Quad4 gifTag;
     PushBackMemoryMark();
+    // Clear the texture to black; its outermost pixels stay so.
     AllocateBackPacketBuffer(&gifWriter, 0x40);
     AllocateBackPacketBuffer(&vifWriter, 0x40);
     WriteVifFlushE(&vifWriter);
@@ -122,8 +122,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     PopBackMemoryMark();
 }
 
-// The shadow caster's draw method: queues the draw of its parts into the texture
-// (DrawPlacedObjectParts).
+// Queues the draw of the shadow caster's parts into the texture (DrawPlacedObjectParts).
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform)
 {
     if (self->targetProjector) {

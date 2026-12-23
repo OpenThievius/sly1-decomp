@@ -43,7 +43,7 @@
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
 
-// The vault rewards that each make a power-up usable, by PowerUp.
+// The vault rewards that make each power-up usable, by PowerUp.
 s32 g_powerUpRewards[] = {
     VAULT_REWARD_DIVE | VAULT_REWARD_DIVE_COLLECTION,
     VAULT_REWARD_ROLL | VAULT_REWARD_ELECTRIC_ROLL,
@@ -80,11 +80,11 @@ ObjectLink g_decoyLinks[] = {
 #define STUN_AGENT_LIMIT 256
 
 #define DECOY_SOUND_SPENT 0x67
-// The decoy goes away when Sly is further from it than this.
+// The decoy goes away when Sly is farther from it than this.
 #define DECOY_RELEASE_DISTANCE 2000.0f
 
 // Ends the power-up in use, selects another and shows its label. While Sly is not in control only the label
-// shows, and he gets the power-up when he is again (HandlePlayerActivation).
+// shows; he gets the power-up once he is back in control (HandlePlayerActivation).
 void SelectPowerUp(s32 powerUp)
 {
     switch (g_selectedPowerUp) {
@@ -128,7 +128,7 @@ void SelectPowerUp(s32 powerUp)
     }
 }
 
-// Whether Sly is on his feet and free to use the decoy, the stun or the mine.
+// Returns whether Sly is on his feet and free to use the decoy, the stun or the mine.
 static inline s32 CanStartGroundPowerUp(Player* self)
 {
     return self->state == PLAYER_STATE_STAND || self->state == PLAYER_STATE_RUN;
@@ -283,8 +283,8 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     }
 }
 
-// The next power-up Sly can use from start on, back for L2 and forward for R2; start itself if there is no
-// other. rewards has the vault rewards that give each.
+// Returns the next power-up after start that Sly can use, going back for L2 and forward for R2, or start itself
+// if there is no other. rewards holds the vault rewards that make each one usable.
 s32 FindNextUsablePowerUp(PadRecord* pad, s32 start, s32 count, s32* rewards)
 {
     if ((pad->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
@@ -355,7 +355,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
     self->desc->removeFromParent(self);
 }
 
-// Takes the decoy away when Sly leaves it behind; whoever bumps into one that is set out hits it.
+// Takes the decoy away when Sly leaves it behind. Bumping into a decoy that is set out counts as hitting it.
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -373,7 +373,7 @@ void UpdateDecoy(Decoy* self, f32 dt)
     self->contacts = NULL;
 }
 
-// Set out, the decoy stands up again after a knock.
+// Turns a decoy that is set out upright again after a knock.
 void StepDecoy(Decoy* self, f32 dt)
 {
     StepCollider(self, dt);
@@ -408,7 +408,7 @@ s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev)
     return handled;
 }
 
-// The decoy's mesh is stretched as well when an animation scales it (scaleSource).
+// Also stretches the decoy's mesh when an animation scales it (scaleSource).
 void ComputeDecoyWorldFrame(Decoy* self)
 {
     if (self->scaleSource) {
@@ -437,12 +437,12 @@ void ComputeDecoyWorldFrame(Decoy* self)
     }
 }
 
-// Getting into a liquid is a contact too.
-void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
+// Counts getting into a liquid as a contact too.
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* notice)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
+    HandlePlacedObjectNotification(self, kind, notice);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED,
+        CreatePooledContact(self, notice->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED,
                             NULL, NULL, &self->contacts);
     }
 }

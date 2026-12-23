@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Objects of the level that are not seen themselves: oscillators, places (transform objects), arrival points,
+// Objects of the level that are not visible themselves: oscillators, places (transform objects), arrival points,
 // level exits, camera shots and hazards.
 #include "common.h"
 #include "animation.h"
@@ -98,13 +98,13 @@ void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* part)
     link->oscillator = self;
     for (s32 i = 0; i < part->stripCount; i++) {
         ModelStrip* strip = part->strips + i;
-        StripOscillation* framePointers = strip->oscillation;
+        StripOscillation* oscillation = strip->oscillation;
         for (s32 frame = 0; frame < self->frameCount; frame++) {
-            if (framePointers->positionFrameTags[frame]) {
-                *framePointers->positionFrameTags[frame] = &self->positionFrames[frame];
+            if (oscillation->positionFrameTags[frame]) {
+                *oscillation->positionFrameTags[frame] = &self->positionFrames[frame];
             }
-            if (framePointers->texCoordFrameTags[frame]) {
-                *framePointers->texCoordFrameTags[frame] = &self->texCoordFrames[frame];
+            if (oscillation->texCoordFrameTags[frame]) {
+                *oscillation->texCoordFrameTags[frame] = &self->texCoordFrames[frame];
             }
         }
     }
@@ -175,13 +175,13 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         }
         for (s32 i = 0; i < part->stripCount; i++) {
             ModelStrip* strip = &part->strips[i];
-            StripOscillation* packetPointers = strip->oscillation;
+            StripOscillation* oscillation = strip->oscillation;
             StripUnpackHeader* vertexRange = strip->unpack;
             Vec4 verts[STRIP_VERTEX_CAPACITY];
             f32 weights[STRIP_VERTEX_CAPACITY];
             s32 vertexCount = (vertexRange->arraysEnd - vertexRange->arrayOffset) / vertexRange->arrayStride;
             Vec4* end = verts + vertexCount;
-            CopyMemory(verts, packetPointers->positions, vertexCount * sizeof(Vec4));
+            CopyMemory(verts, oscillation->positions, vertexCount * sizeof(Vec4));
             Vec4* vert;
             f32* weight = weights;
             for (vert = verts; vert < end; vert++, weight++) {
@@ -228,7 +228,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInPart));
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscillatorEntry* entry = &self->entries[j];
-                VertexTerms* out = (VertexTerms*)packetPointers->vertexTerms[entry->frame];
+                VertexTerms* out = (VertexTerms*)oscillation->vertexTerms[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
                     u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]),
@@ -494,6 +494,7 @@ void AddOscillatorWave(Oscillator* self)
 }
 
 // Adds a wobble about y, tilted about z, until told otherwise, and makes it the current entry.
+// Bug: the entry's frame is never set, so every wobble uses frame 0, even when another entry has it.
 void AddOscillatorWobble(Oscillator* self)
 {
     OscillatorEntry* entry = &self->entries[self->entryCount++];
@@ -506,7 +507,8 @@ void AddOscillatorWobble(Oscillator* self)
     self->frameCount++;
 }
 
-// The current entry, null for none. forWrite is set when the caller will change it.
+// Returns the current entry, null when there are none. With forWrite, as for a caller that will change it, the
+// vertices' terms are marked out of date.
 OscillatorEntry* GetCurrentOscillatorEntry(Oscillator* self, s32 forWrite, s32 kind)
 {
     if (self->entryCount == 0) {
@@ -538,6 +540,7 @@ void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
     }
 }
 
+// Bug: it asks for the entry as if to change it, so the vertices' terms are worked out again for nothing.
 void GetOscillatorWavelength(Oscillator* self, f32* out)
 {
     OscillatorEntry* entry = GetCurrentOscillatorWave(self, 1);
@@ -595,7 +598,8 @@ void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent
     ReparentObject(self, newParent);
 }
 
-// Takes the object's place as being in frame's coordinates and converts it to the world's.
+// TransformObject's reframe method: converts the object's position and rotation from frame's coordinates to the
+// world's.
 void ReframeTransformObject(TransformObject* self, PlacedObject* frame)
 {
     TransformPointBetweenFrames(frame, NULL, &self->pos, &self->pos);
@@ -920,7 +924,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
 void TakeLevelExit(LevelExit* self)
 {
     BaseObject* player = GetActiveControllable();
-    s32 fadeByEvent = 0;
+    s32 animationFades = 0;
     if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesSprint != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->destinationKey) == LEVEL_INDEX_HUB))) {
@@ -943,9 +947,9 @@ void TakeLevelExit(LevelExit* self)
         for (s32 i = 0; i < self->animationCount; i++) {
             Animation* animation = self->animations[i];
             CreateAnimationPlayerForObject(animation, NULL, 0.0f, 1.0f, 0, NULL);
-            fadeByEvent = fadeByEvent != 0 || HasAnimationScreenFade(animation);
+            animationFades = animationFades != 0 || HasAnimationScreenFade(animation);
         }
-        if (fadeByEvent == 0) {
+        if (animationFades == 0) {
             if (self->fadeDelay > 0.0f) {
                 self->fadeTime = g_gameTime + self->fadeDelay;
             } else if (self->animationCount > 0) {
@@ -984,8 +988,8 @@ void StartLevelExitFade(LevelExit* self)
     StartScreenFade(&g_screenFade, &request, self->exitFadeStyle);
 }
 
-// Where the player is near an exit, across and in height, and the radius of what must be in view, for its
-// destination to be announced.
+// An exit's destination is announced while the player is within these distances of it, along the ground and in
+// height, once a sphere of this radius around the exit is in view.
 #define EXIT_NEAR_DISTANCE 1000.0f
 #define EXIT_NEAR_HEIGHT 300.0f
 #define EXIT_VIEW_RADIUS 100.0f

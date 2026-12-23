@@ -3,7 +3,8 @@
 //
 // Values. A vector is a u128 or a Vec, four floats x, y, z, w. One in memory is any 16-byte object aligned to
 // 16, read and written whole through Q, V or Set. A scale is a vector of which only x counts: Scalar and its
-// kin make one from a float. A lane a helper's comment does not mention is garbage.
+// kin make one from a float, and pass it through memory as an s128 (*(u128*)&(s128)r). A lane that a helper's
+// comment does not mention is undefined.
 //
 // Arithmetic is the hardware's, not IEEE: results round toward 0, denormals are 0, and there is no infinity or
 // NaN: what overflows is the largest float of its sign.
@@ -75,7 +76,7 @@ struct Vu0 {
         return r;
     }
 
-    // FromFloat of a float still in memory.
+    // The same for a float still in memory.
     static u128 LoadX(f32 f)
     {
         u128 r;
@@ -90,7 +91,7 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-    // Scalar of a float still in memory.
+    // The same for a float still in memory.
     static u128 LoadScalar(const f32 f)
     {
         u128 r;
@@ -98,7 +99,7 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-    // LoadScalar of a float taken by reference.
+    // The same for a float taken by reference.
     static u128 LoadScalarRef(const f32& f)
     {
         u128 r;
@@ -199,7 +200,7 @@ struct Vu0 {
         return r;
     }
 
-    // a + b s.x + c t.x; w comes out 1 too large.
+    // a + b s.x + c t.x, each scale after its vector; w comes out 1 too large.
     static u128 MulAddX2(u128 a, u128 b, u128 s, u128 c, u128 t)
     {
         u128 r;
@@ -208,7 +209,7 @@ struct Vu0 {
         return r;
     }
 
-    // MulAddX2, its scales worked out before the vectors.
+    // The same with each scale before its vector.
     static u128 MulAddX2WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c)
     {
         u128 r;
@@ -217,7 +218,7 @@ struct Vu0 {
         return r;
     }
 
-    // a + b s.x + c t.x + d u.x; w comes out 1 too large.
+    // a + b s.x + c t.x + d u.x, each scale before its vector; w comes out 1 too large.
     static u128 MulAddX3WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u, u128 d)
     {
         u128 r;
@@ -332,7 +333,7 @@ struct Vu0 {
         return out;
     }
 
-    // Transform by four rows.
+    // The same through a matrix given as four rows.
     static u128 TransformRows(u128 r0, u128 r1, u128 r2, u128 r3, u128 v, f32 w)
     {
         u128 s = Scalar(w);
@@ -390,7 +391,7 @@ struct Vu0 {
         return r;
     }
 
-    // Scalar by way of a general register.
+    // A scale, made in a general register.
     static u128 ScalarInGpr(f32 f)
     {
         u128 r;
@@ -399,7 +400,7 @@ struct Vu0 {
         return *(const u128*)&slot;
     }
 
-    // ScalarInGpr of a float still in memory.
+    // The same for a float still in memory.
     static u128 LoadScalarInGpr(const f32& f)
     {
         u128 r;
@@ -408,7 +409,7 @@ struct Vu0 {
         return *(const u128*)&slot;
     }
 
-    // FromFloat of a float in a general register, where the vector stays.
+    // A float in a general register, in x of a vector that stays there.
     static u128 FromGprFloat(f32 f)
     {
         u128 r;
@@ -416,7 +417,7 @@ struct Vu0 {
         return r;
     }
 
-    // Scalar of a float in a general register.
+    // A scale from a float in a general register.
     static u128 ScalarFromGpr(f32 f)
     {
         u128 r = FromGprFloat(f);
@@ -456,13 +457,13 @@ struct Vu0 {
         return r;
     }
 
-    // Rotate by a matrix read as Vecs.
+    // Rotate, for a matrix read as Vecs.
     template <class M> static u128 RotateVecRows(const M& m, u128 v);
 
-    // RotateTransposed by a matrix read as Vecs.
+    // RotateTransposed, for a matrix read as Vecs.
     template <class M> static u128 RotateTransposedVecRows(const M& m, u128 v);
 
-    // Rotate without keeping w.
+    // Rotate, without keeping w.
     template <class M> static u128 RotateXyz(const M& m, u128 v)
     {
         const u128* r = (const u128*)&m;
@@ -703,14 +704,11 @@ struct Vu0 {
         return ToFloat(Length(Sub(Vec::Of(a), Vec::Of(b))));
     }
 
-    // The interface of a VU0 microprogram: the game's microprograms read and write fixed
-    // registers. One instruction each, volatile with a memory clobber so that they keep their
-    // order with each other and with the loads and stores around them. CollectLightsForSphere
-    // uses LoadVf, ReadViWait, MoveToVi and CallMs, with NextLightGroup (below) for its set-up
-    // block; StepParticlesVu0 has ParticleStep (below).
-
-    // Running VU0's own programs (src/vu/vu0.vsm), which take and give fixed registers. A program runs on by itself
-    // until something waits for it.
+    // Running VU0's own programs (src/vu/vu0.vsm), which read and write fixed registers. A program runs on by itself
+    // until something waits for it. Each helper is one instruction, volatile with a memory clobber so that they keep
+    // their order with each other and with the loads and stores around them. The light tests (CollectLightsForSphere)
+    // are run through LoadVf, CallMs, MoveToVi, ReadViWait and NextLightGroup, the particle program (StepParticlesVu0)
+    // through ParticleStep.
 
     // Loads the vector register vfN.
     template <int N> static void LoadVf(const void* p)
@@ -738,8 +736,8 @@ struct Vu0 {
         return r;
     }
 
-    // Between two runs of a light test (the programs at 0x60 and 0x168): waits for the last one, names the group of
-    // lights the next one tests, count of them from firstSlot, and gives the last one's result, a bit for each light
+    // Between two runs of a light test (the programs at 0x60 and 0x168): waits for the last one and names the group of
+    // lights the next one tests, count of them from firstSlot. Returns the last one's result, a bit for each light
     // that reaches the sphere, the group's last light in bit 0.
     static u32 NextLightGroup(u32 firstSlot, u32 count)
     {
@@ -751,25 +749,25 @@ struct Vu0 {
     // The particle program at 0x10, which moves one particle by a time step and widens the particles' bounds to hold
     // it.
     struct ParticleStep {
-        // Starts it on the first particle, with the matrix, the time step in scale's x and the bounds to widen.
-        static void Start(u128 row0, u128 row1, u128 row2, u128 row3, u128 scale, u128 boundA, u128 boundB,
-                          u128 extra, u128 pos)
+        // Starts it on the first particle, with the step matrix, the time step (a scale) and the bounds to widen.
+        static void Start(u128 row0, u128 row1, u128 row2, u128 row3, u128 timeStep, u128 boundsMin, u128 boundsMax,
+                          u128 velocity, u128 pos)
         {
             register u128 vf31 __asm__("vf31") = row0;
             register u128 vf30 __asm__("vf30") = row1;
             register u128 vf29 __asm__("vf29") = row2;
             register u128 vf28 __asm__("vf28") = row3;
-            register u128 vf27 __asm__("vf27") = scale;
-            register u128 vf26 __asm__("vf26") = boundA;
-            register u128 vf25 __asm__("vf25") = boundB;
-            register u128 vf24 __asm__("vf24") = extra;
+            register u128 vf27 __asm__("vf27") = timeStep;
+            register u128 vf26 __asm__("vf26") = boundsMin;
+            register u128 vf25 __asm__("vf25") = boundsMax;
+            register u128 vf24 __asm__("vf24") = velocity;
             register u128 vf23 __asm__("vf23") = pos;
             __asm__ volatile("vcallms 0x10" : : "j"(vf31), "j"(vf30), "j"(vf29), "j"(vf28), "j"(vf27), "j"(vf26),
                              "j"(vf25), "j"(vf24), "j"(vf23));
         }
 
         // Starts it on another particle; the rest stays.
-        static void Next(u128 extra, u128 pos)
+        static void Next(u128 velocity, u128 pos)
         {
             register u128 vf31 __asm__("vf31");
             register u128 vf30 __asm__("vf30");
@@ -778,7 +776,7 @@ struct Vu0 {
             register u128 vf27 __asm__("vf27");
             register u128 vf26 __asm__("vf26");
             register u128 vf25 __asm__("vf25");
-            register u128 vf24 __asm__("vf24") = extra;
+            register u128 vf24 __asm__("vf24") = velocity;
             register u128 vf23 __asm__("vf23") = pos;
             __asm__ volatile("vcallms 0x10" : : "j"(vf31), "j"(vf30), "j"(vf29), "j"(vf28), "j"(vf27), "j"(vf26),
                              "j"(vf25), "j"(vf24), "j"(vf23));
@@ -791,21 +789,21 @@ struct Vu0 {
         }
 
         // The particle it moved.
-        static void Results(u128& extra, u128& pos)
+        static void Results(u128& velocity, u128& pos)
         {
             register u128 vf22 __asm__("vf22");
             register u128 vf21 __asm__("vf21");
-            extra = vf22;
+            velocity = vf22;
             pos = vf21;
         }
 
         // The bounds so far.
-        static void Bounds(u128& boundA, u128& boundB)
+        static void Bounds(u128& boundsMin, u128& boundsMax)
         {
             register u128 vf26 __asm__("vf26");
             register u128 vf25 __asm__("vf25");
-            boundA = vf26;
-            boundB = vf25;
+            boundsMin = vf26;
+            boundsMax = vf25;
         }
     };
 

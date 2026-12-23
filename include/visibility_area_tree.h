@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // VisibilityAreaTree: the level's visibility areas, for drawing only what the camera's area can
 // see. A tree of planes splits the level into leaves, each a mask of the areas it belongs to, and a
-// table gives for each area the areas seen from it. The camera keeps the mask of the leaf it is in
+// table holds for each area the areas seen from it. The camera keeps the mask of the leaf it is in
 // (Camera::areaMask); an object keeps the mask of the areas its bounding sphere reaches, widened
 // through the table (PlacedObject::visibilityMask), and is drawn while it holds every bit of the
 // camera's.
@@ -12,7 +12,7 @@
 
 struct PlaneNode;       // plane_node.h
 
-// The mask of every area, which a level without areas gives everything.
+// The mask of every area. In a level without areas the camera and every object have it.
 #define VISIBILITY_ALL_AREAS 0x0FFFFFFF
 
 struct VisibilityAreaTree : BaseObject {

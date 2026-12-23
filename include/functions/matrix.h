@@ -14,7 +14,7 @@ struct Vec4;
 
 void ClearMatrixTranslation(Mat4A* self);
 void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
-Mat3 ComputeRotationInFrame(const Mat3& a, const Mat3& b);
+Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation);
 void InitIdentityMatrix(Mat4A* self);
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
 Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first);
@@ -32,7 +32,7 @@ f32 GetMatrixRotationCosine(const Mat3* m);
 void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
 void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out);
 void OrthonormalizeMatrix(Mat3* m);
-void ComputeTurnBetweenRotations(Mat3* a, const Mat3* b, Mat3* out);
+void ComputeTurnBetweenRotations(Mat3* from, const Mat3* to, Mat3* out);
 void MultiplyInverseFrameByMatrix(const Mat4A* frame, const Mat4A* matrix, Mat4A* out);
 void ConvertVectorToAngles(const Vec4* v, f32* heading, f32* elevation);
 void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);

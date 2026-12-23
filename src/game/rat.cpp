@@ -56,7 +56,7 @@ f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
 #define RAT_ARRIVAL_RADIUS 20.0f
 #define RAT_HOLE_APPROACH_DISTANCE 500.0f
 
-// The next squeak: about three seconds from now.
+// Returns when the rat squeaks next: about three seconds from now.
 static inline f32 PickNextRatSoundTime()
 {
     return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
@@ -120,7 +120,8 @@ void CopyRat(Rat* self, Rat* src)
     self->ratLink = link;
 }
 
-// Where the rat's hole is in the world now.
+// Sets out to where the rat's hole is in the world now.
+// Bug: a fleeing rat has no hole when none was near enough (ChooseRatHole), and this reads through the null.
 static inline void GetRatHolePoint(Rat* self, Vec4* out)
 {
     RatHole* hole = self->hole;
@@ -154,7 +155,7 @@ void StepRat(Rat* self, f32 dt)
     }
 }
 
-// The squared distance between two points.
+// Returns the squared distance between two points.
 static inline f32 GetRatDistanceSquared(Vec4& a, Vec4& b)
 {
     return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
@@ -261,7 +262,7 @@ void UpdateRat(Rat* self, f32 dt)
         case RAT_STATE_HIDDEN:
             if (self->stateEnd < g_gameClock.time && threat
                 && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < GetRatDistanceSquared(self->worldPos, threat->worldPos)) {
-                // Waits longer while any rat out is scared.
+                // Waits longer while Sly still scares one of the rats outside.
                 // Bug: tests this rat's own distance for each, which was just found safe.
                 ListFrame frame;
                 s32 anyScared = 0;
@@ -321,7 +322,7 @@ void UpdateRat(Rat* self, f32 dt)
     }
 }
 
-// Gives the rat its grip on the ground, the firmer when it does not wander.
+// Sets the rat's grip on the ground, which is firmer when it is not wandering.
 void ComputeRatContactMaterial(Rat* self, BodyContact* contact)
 {
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
@@ -334,8 +335,7 @@ void ComputeRatContactMaterial(Rat* self, BodyContact* contact)
     }
 }
 
-// Runs the rat: on a floor contact, its foot moves backward at its speed, so that friction drives it
-// forward.
+// Makes the rat run: its side of a floor contact moves backward at its speed, so that friction drives it forward.
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 {
     ContactEnd* end = &contact->end[index];
@@ -351,15 +351,15 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
     }
 }
 
-// Whether the rat has moved the distance after which its cycle turns to the next frame.
+// Returns whether the rat has moved the distance after which its cycle turns to the next frame.
 static inline s32 HasRatMovedFrame(Rat* self, f32 distance)
 {
     u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
     return distance * distance < Vu0::ToFpuFloat(Vu0::Dot(moved, moved));
 }
 
-// Shows the frame of the rat's state, the cycles turning as it covers ground.
-void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf)
+// Draws the frame of the rat's state. The cycles of the running rat advance as it covers ground.
+void DrawRatTree(Rat* self, Camera* camera, FadedTransform* parentTransform)
 {
     FadedTransform transform;
     PlacedObject* shown;
@@ -369,11 +369,11 @@ void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf)
     if (self->flags & PLACED_FLAG_HIDDEN) {
         return;
     }
-    BuildPlacedObjectTransform(self, xf, &transform);
+    BuildPlacedObjectTransform(self, parentTransform, &transform);
     switch (self->state) {
     case RAT_STATE_IDLE:
         shown = self->idleObject;
-        shown->descriptor()->drawTree(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, camera, &transform);
         break;
     case RAT_STATE_WANDER:
         if (HasRatMovedFrame(self, self->wanderFrameDistance)) {
@@ -381,7 +381,7 @@ void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf)
             self->frameAdvancePos = self->worldPos;
         }
         shown = self->wanderFrames[self->frame];
-        shown->descriptor()->drawTree(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, camera, &transform);
         break;
     case RAT_STATE_FLEE:
         if (HasRatMovedFrame(self, self->fleeFrameDistance)) {
@@ -389,7 +389,7 @@ void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf)
             self->frameAdvancePos = self->worldPos;
         }
         shown = self->fleeFrames[self->frame];
-        shown->descriptor()->drawTree(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, camera, &transform);
         break;
     }
 }
@@ -410,8 +410,8 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     return 1;
 }
 
-// Picks the rat hole to flee to: of those within neighborRadius, the one the way to which keeps
-// farthest from Sly, or the nearest of those that lead straight away from him.
+// Picks the rat hole to flee to, of those within neighborRadius: the one whose way there stays farthest from Sly,
+// or the nearest of those that lead straight away from him.
 void ChooseRatHole(Rat* self)
 {
     ListFrame frame;
@@ -419,7 +419,7 @@ void ChooseRatHole(Rat* self)
     f32 along;
     f32 dist;
     f32 bestAlong;
-    f32 bestLen;
+    f32 bestLength;
     if (!GetActiveControllable()) {
         return;
     }
@@ -436,12 +436,12 @@ void ChooseRatHole(Rat* self)
         if (!far) {
             // How far Sly is from the way to the hole, and where along it he is nearest.
             MeasurePointToSegment(&GetActiveControllable()->worldPos, &self->worldPos, &point, &along, &dist);
-            f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
-            if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
+            f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
+            if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && length < bestLength)) {
                 bestAlong = along;
                 bestDist = dist;
                 best = hole;
-                bestLen = len;
+                bestLength = length;
             }
         }
     }

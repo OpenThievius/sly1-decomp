@@ -94,7 +94,7 @@ struct __attribute__((aligned(16))) VectorComponents {
 
 // Shares the swing's acceleration at the hook (point) between the player and the body the hook hangs from:
 // works out how the relative velocity there answers a unit impulse along each axis, solves for the impulse
-// that gives target, and writes each body's linear and angular acceleration to out, in its parent's frame.
+// that causes target, and writes each body's linear and angular acceleration to out, in its parent's frame.
 void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point,
                            const VectorComponents* target, ImpulseRow* out)
 {
@@ -175,8 +175,8 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     }
 }
 
-// Steps the swing: a pendulum about the hook, with drag, the push of the stick and a length that eases to
-// the arm's and cane's reach. Leaves the acceleration that follows it in swingResponses.
+// Works out the next step of the swing: a pendulum about the hook, with drag, the push of the stick and a
+// length that eases to the reach of the arm and the cane. Stores the acceleration it takes in swingResponses.
 void ComputePlayerSwingAcceleration(Player* self)
 {
     Vec4 anchorPos;
@@ -302,8 +302,8 @@ void ComputePlayerSwingAcceleration(Player* self)
     }
 }
 
-// Applies the swing's acceleration to the player and turns him so that he hangs from the hook, facing his
-// heading.
+// The physics step on a hook: applies the swing's acceleration to the player and turns him so that he hangs
+// from the hook, facing his heading.
 void StepPlayerOnHook(Player* self)
 {
     Vec4 anchorPos;
@@ -482,7 +482,7 @@ void ForgetReleasedGrabTargets(Player* self)
     }
 }
 
-// Forces the contact between the collider and the one that carries node, or stops forcing it.
+// Forces the contacts between the collider and the one that carries node, or stops forcing them.
 void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
 {
     BaseObject* owner = node;
@@ -554,7 +554,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     *last = *head;
 }
 
-// The heading of the hook the player hangs from: that of its x axis.
+// Finds the heading of the hook the player hangs from: that of its x axis.
 void GetHookHeading(Player* self, f32* heading)
 {
     Vec4 axis;
@@ -615,7 +615,8 @@ void UpdateHookArmPose(Player* self)
     ApplyPoseSource(self->hookCanePose, 1);
 }
 
-// The player's rotation at a time, which the swing leaves to his own motion.
+// The player's rotation and spin at a time: on a hook they follow from his own motion, else from his turn
+// toward his heading.
 void GetPlayerRotationAt(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
 {
     if (self->state == PLAYER_STATE_SWING) {

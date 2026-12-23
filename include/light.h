@@ -80,7 +80,7 @@ struct Light : PlacedObject {
     // Named twice: a copied light keeps its place in World::lights (CopyLight).
     union {
         LightListLink listLink;
-        Light* next;        // the next in the world's list
+        Light* nextLight;   // the next in the world's list
     };
     s32 packetSize;
     Quad16 packet[LIGHT_PACKET_CAPACITY]; // the VIF packet that lights a batch: the color, the tones' lines,

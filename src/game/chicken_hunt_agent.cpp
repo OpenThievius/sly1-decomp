@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The agents of the chicken hunt, the chickens and the bomb roosters: their place in the world's list of
-// them and the chickens' numbers. SetHeadingDirection turns an angle into a direction.
+// them, the chickens' numbers, and the direction of the headings they try (SetHeadingDirection).
 #include "common.h"
 #include "heading_direction.h"
 #include "controllable.h"
@@ -46,7 +46,7 @@ void StartChicken(Chicken* self)
     self->number = g_chickenCounter++;
 }
 
-// The horizontal unit vector at a heading.
+// Sets a direction to the horizontal unit vector at a heading.
 void SetHeadingDirection(f32 heading, HeadingDirection* out)
 {
     ComputeSinCos(heading, &out->y, &out->x);

@@ -15,7 +15,7 @@ struct SoundLevelEntry; // sound_level.h
 #define GUARD_SQUAD_LIST_CAPACITY 16
 #define GUARD_SQUAD_ALARM_CAPACITY 4
 
-// The members, and the ids of those the level gives by id (ResolveGuardSquadIds).
+// The members, and the ids of those the level names by id (ResolveGuardSquadIds).
 struct GuardSquadMembers {
     s32 count;
     Agent* found[GUARD_SQUAD_LIST_CAPACITY];
@@ -38,8 +38,8 @@ struct GuardSquad : BaseObject {
     GuardSquadMembers members;
     GuardSquadSearchSpots searchSpots;
     s32 alarmCount;
-    Alarm* alarms[GUARD_SQUAD_ALARM_CAPACITY]; // sound during an alert
-    s32 queued;             // an update is queued for this frame
+    Alarm* alarms[GUARD_SQUAD_ALARM_CAPACITY]; // the alarms that sound during an alert
+    s32 updateQueued;       // an update is queued for this frame
     s32 waitingStopGroupId; // the PatrolStop::groupId of the stops at which the members wait for each other, or OBJECT_ID_NONE
     SoundLevelEntry* alertSoundLevel; // the alert music's sound level, held while alerted
     s32 targetSeen;         // whether a member sees the target

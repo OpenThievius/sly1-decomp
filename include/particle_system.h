@@ -31,7 +31,7 @@ enum ParticleSpriteKind {
     PARTICLE_SPRITE_SPINNING = 2,   // turned by its angle
 };
 
-// The most texture frames a particle system has.
+// The room for a particle system's texture frames. At most half of it is used (BuildParticleTextureFrames).
 #define PARTICLE_TEXTURE_FRAME_LIMIT 32
 // The most colors it has.
 #define PARTICLE_COLOR_CAPACITY 32
@@ -64,7 +64,7 @@ struct ParticleSystem : PlacedObject {
     f32 stretchScale;
     s32 particleCount;      // in all its chunks
     ObjectList chunks;      // of ParticleChunks
-    ParticleSystem* next;   // in World::activeParticleSystems
+    ParticleSystem* next;   // in the world's list of free systems or of those in use
 };
 
 typedef char check_ParticleSystem[sizeof(ParticleSystem) == 0x640 ? 1 : -1];

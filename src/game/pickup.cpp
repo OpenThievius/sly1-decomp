@@ -245,8 +245,9 @@ static inline s32 IsNearlyEqual(f32 a, f32 b)
 }
 
 // Moves a pickup for its state over dt seconds, then its children with it. An animation of its walker
-// moves and turns it on top of that, facing the camera. With skipFrame its world frame is not computed.
-void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
+// moves and turns it on top of that, facing the camera. With parentMoved its world frame is left to the parent,
+// which is being moved too.
+void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
 {
     switch (self->state) {
     // Circle Sly toward a point behind him, facing him.
@@ -374,7 +375,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         }
         child = (PlacedObject*)frame.Next();
     }
-    if (skipFrame == 0 && self->desc->recomputeFrame) {
+    if (parentMoved == 0 && self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
 }
@@ -463,8 +464,8 @@ void BouncePickupOffSurfaces(Pickup* self)
 }
 
 // Collects a pickup within the player's reach, or one the mesh of his reach object touches. With the
-// Coin Magnet page a coin within g_pickupCollectRadius is collected too, unless it is moving away
-// from him fast.
+// Coin Magnet page a coin within g_pickupCollectRadius is collected too, unless it is closing in on
+// him fast already.
 void CollectPickupNearPlayer(Pickup* self)
 {
     MeshHitEntry hit;
@@ -631,8 +632,7 @@ static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
     Vu0::Q(*scale) = Vu0::Splat(Curve[0] + x * (Curve[1] + x * Curve[2]));
 }
 
-// The transform a pickup is drawn with: an awarded charm changes size as it starts to orbit and as it
-// arrives.
+// Draws a pickup: a lucky charm shrinks as it starts to orbit Sly and again as it arrives.
 void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transform)
 {
     if (self->flags & PLACED_FLAG_HIDDEN) {
@@ -788,18 +788,18 @@ void FinishCoinVanish(CoinPickup* self)
 // The notification handler of a pickup that can vanish: when its vanish animation starts it plays the
 // world's effect for it and queues Finish, which ends the vanish.
 template <class PickupClass, void (*Finish)(PickupClass*)>
-static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind, void* target)
+static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind, void* arg)
 {
     ObjectMessage msg;
     s32 key;
-    HandlePlacedObjectNotification(self, kind, target);
+    HandlePlacedObjectNotification(self, kind, arg);
     if (kind != OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
         return;
     }
-    if (target != self->stateWalker) {
+    if (arg != self->stateWalker) {
         return;
     }
-    GetStateWalkerCurrentKey((StateWalker*)target, &key);
+    GetStateWalkerCurrentKey((StateWalker*)arg, &key);
     if (key != PICKUP_KEY_VANISHING) {
         return;
     }
@@ -829,9 +829,9 @@ static inline void UpdateDroppedPickup(PickupClass* self, f32 dt)
     }
 }
 
-void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target)
+void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* arg)
 {
-    HandleVanishingPickupNotification<CoinPickup, FinishCoinVanish>(self, kind, target);
+    HandleVanishingPickupNotification<CoinPickup, FinishCoinVanish>(self, kind, arg);
 }
 
 void UpdateCoinPickup(CoinPickup* self, f32 dt)
@@ -1029,9 +1029,9 @@ void FinishSprintHourglassVanish(SprintHourglass* self)
     self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
-void HandleSprintHourglassNotification(SprintHourglass* self, s32 kind, void* target)
+void HandleSprintHourglassNotification(SprintHourglass* self, s32 kind, void* arg)
 {
-    HandleVanishingPickupNotification<SprintHourglass, FinishSprintHourglassVanish>(self, kind, target);
+    HandleVanishingPickupNotification<SprintHourglass, FinishSprintHourglassVanish>(self, kind, arg);
 }
 
 // Updates the hourglass: it vanishes when the level has run for the world's hourglassVanishTime, so that a
@@ -1078,8 +1078,8 @@ struct PickupCandidate {
 };
 
 // Finds up to max pickups of a class in the drop pool: those gone first, then the farthest from the
-// player, so that one in view is taken last. Gives how many.
-s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
+// player, so that one near him is taken last. Returns how many it found.
+s32 GatherFreePickups(World* self, s32 classId, s32 max, Pickup** out)
 {
     Vec4 origin;
     if (max == 0) {
@@ -1092,7 +1092,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     PickupCandidate* candidates =
         (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickups) * sizeof(PickupCandidate));
     for (Pickup* pickup = (Pickup*)self->pickups.head; pickup; pickup = pickup->link.next) {
-        if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
+        if (pickup->pooled != 0 && pickup->desc->head.id == classId) {
             PickupCandidate* candidate = &candidates[n++];
             candidate->pickup = pickup;
             if (pickup->state == PICKUP_STATE_GONE) {
@@ -1115,15 +1115,15 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
 }
 
 // Drops n pickups of a class from the drop pool around a point: thrown up and outward at even angles
-// round a circle, their animations a little apart. Gives how many there were, and the pickups through
-// out when given.
-s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
+// round a circle, their animations a little apart. Returns how many there were, and writes the pickups to
+// out (optional).
+s32 ScatterPickups(World* self, s32 classId, Vec4* point, s32 n, Pickup** out)
 {
     PushBackMemoryMark();
     if (!out) {
         out = (Pickup**)AllocateBackMemory(n * sizeof(Pickup*));
     }
-    s32 count = GatherFreePickups(self, kind, n, out);
+    s32 count = GatherFreePickups(self, classId, n, out);
     f32 angleStep = TWO_PI / (f32)n;
     f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     for (s32 i = 0; i < count; i++) {
@@ -1183,9 +1183,9 @@ void FinishExtraLifeVanish(ExtraLifePickup* self)
     self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
-void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* target)
+void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* arg)
 {
-    HandleVanishingPickupNotification<ExtraLifePickup, FinishExtraLifeVanish>(self, kind, target);
+    HandleVanishingPickupNotification<ExtraLifePickup, FinishExtraLifeVanish>(self, kind, arg);
 }
 
 void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)

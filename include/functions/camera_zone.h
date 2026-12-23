@@ -31,7 +31,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream);
 void StartCameraZone(CameraZone* self);
 void SetCameraZoneState(CameraZone* self, s32 state);
 void SetCameraZoneForcedState(CameraZone* self, s32 value);
-void UpdateCameraZoneState(CameraZone* self, s32, s32);
+void UpdateCameraZoneState(CameraZone* self, s32 unusedSecond, s32 unusedThird);
 void UpdateCameraZone(CameraZone* self, f32 dt);
 void DrawCameraZone(CameraZone* self, Camera* camera, FadedTransform* transform);
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
@@ -45,7 +45,7 @@ void HandleFollowCameraControllerRemoved(FollowCameraController* self, void* arg
 void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose* targetPose);
 void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center);
-f32 GetHitDepth(void* context, void*, void*, MeshHitEntry* candidate);
+f32 GetHitDepth(void* context, void* center, void* value, MeshHitEntry* hit);
 void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
 void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** planesOut, s32* nodeCountOut, FaceTreeNode** nodesOut);
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point);

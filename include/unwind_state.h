@@ -16,7 +16,7 @@ enum UnwindSaveRule {
 
 typedef struct UnwindState {
     u8* cfa;                        // the frame's address: the stack pointer at the call
-    void* handlerTable;             // the function's handlers, NULL for none
+    void* handlerTable;             // the function's handlers, null for none
     s64 cfaOffset;                  // cfa is cfaRegister's value plus this
     s64 argsSize;                   // the arguments pushed and not yet popped
     s64 value[80];                  // each register's offset or register, by its UnwindSaveRule

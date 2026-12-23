@@ -237,8 +237,8 @@ f32 MeasureHermiteSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, 
     return MeasurePolylineLength(CURVE_LENGTH_SAMPLES, points, NULL);
 }
 
-// The most Hermite segments FindShortestHermiteDuration takes, and the forbidden windows they give:
-// two accelerations a segment, each against both signs of the limit.
+// The most Hermite segments FindShortestHermiteDuration takes, and the forbidden windows of each: two
+// accelerations, each against both signs of the limit.
 #define MAX_TIMED_SEGMENTS 5
 #define FORBIDDEN_WINDOWS_PER_SEGMENT 4
 

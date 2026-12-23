@@ -16,7 +16,7 @@ void StartVaultDial(VaultDial* self, s32 startKey);
 void StartVault(Vault* self);
 void HandleVaultActivation(Vault* self, s32 active);
 void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt);
-void HandleVaultNotification(Vault* self, s32 kind, Trigger* zone);
+void HandleVaultNotification(Vault* self, s32 kind, Trigger* trigger);
 void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId);
 void OpenVault(Vault* self);
 

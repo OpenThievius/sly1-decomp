@@ -2,7 +2,7 @@
 // ObjectGroup (g_objectGroupClass): placed objects loaded together and known by one id, the
 // group's. The level data repeats a group by naming the clones of its members (LoadObjectGroup). The
 // group itself leaves the level once it has started; its members stay, each answering to the group's
-// id through its alias.
+// id through its group record (BaseObject::groupRecord).
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H
 
@@ -10,8 +10,8 @@
 
 struct ObjectGroup;
 
-// A member of a group (ObjectGroup::members). The member's alias points to it, so it starts like an
-// ObjectGroupRecord (base_object.h).
+// A member of a group (ObjectGroup::members). The member's groupRecord points to it, so it starts like
+// an ObjectGroupRecord (base_object.h).
 struct ObjectGroupMember {
     PlacedObject* object;
     s32 groupId;

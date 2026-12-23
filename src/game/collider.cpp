@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The collider: its registration, bounds, motion, anchors, attachments, contacts and
-// the solving of collider groups, then the heap sort of records (SwapSortRecords, HeapSortRecords)
-// that other files call.
+// The collider: its registration, bounds, motion, anchors, attachments, contacts and the solving of
+// collider groups, then the heap sort of records that other files share (HeapSortRecords).
 #include "common.h"
 #include "ramp_profile.h"
 #include "sort_compare_fn.h"
@@ -91,7 +90,7 @@ AnchorPreset g_anchorPresets[] = {
     { &g_unitXVector, ANCHOR_OFF_AXIS },
 };
 
-// Whether each of v's x, y and z is smaller than epsilon in size.
+// Whether each of v's x, y and z is closer to 0 than epsilon.
 static inline s32 IsVectorNegligible(u128 v, f32 epsilon)
 {
     return fabsf(Vu0::ToFpuFloat(v)) < epsilon
@@ -151,7 +150,7 @@ void RegisterCollider(Collider* self)
 // Takes a collider out of its world, undoing RegisterCollider, and frees its touching list.
 void UnregisterCollider(Collider* self)
 {
-    Collider* oldRoot = self->body();
+    Collider* oldBody = self->body();
     World* world = self->world;
     SetColliderPartListed(self, 0);
     UnregisterPlacedObject(self);
@@ -165,8 +164,8 @@ void UnregisterCollider(Collider* self)
     ReleaseTouchedPartLinks(world, self->touching);
     u64 flags = self->colliderFlags;
     self->touching = NULL;
-    if (!(flags & COLLIDER_FLAG_ANCHORS_LOCKED) && oldRoot != self) {
-        UpdateAnchorModeFlags(oldRoot);
+    if (!(flags & COLLIDER_FLAG_ANCHORS_LOCKED) && oldBody != self) {
+        UpdateAnchorModeFlags(oldBody);
     }
 }
 
@@ -229,8 +228,9 @@ void ApplyColliderPendingMove(Collider* self, s32 parentMoved)
 
 // Adds the queued impulses (pendingLinear, pendingAngular) to the velocity and spin, then the
 // children's to theirs.
-void ApplyColliderPendingImpulse(Collider* self, s32 moved)
+void ApplyColliderPendingImpulse(Collider* self, s32 parentMoved)
 {
+    s32 moved = parentMoved;
     if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
         if (self->positionSource) {
@@ -478,7 +478,7 @@ void NotifyContactHandlers(Collider* self)
     }
 }
 
-// Where the point p projects onto the line start to end, as a fraction of its length (0 at start, 1 at end).
+// Where a point projects onto the line from start to end, as a fraction of the way (0 at start, 1 at end).
 f32 ComputeSegmentParameter(const Vec4* start, const Vec4* end, const Vec4* point)
 {
     Vec4 toPoint;
@@ -554,7 +554,8 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
     case 3: {
         Vec4* verts = self->meshCopy.verts;
         // A corner's weight is the point's height above the opposite edge as a fraction of the corner's
-        // own; the third is what remains
+        // own; the third is what remains.
+        // Bug: each weight is stored for the edge's first corner, not for the opposite corner it belongs to.
         for (s32 i = 0; i < 2; i++) {
             // The opposite corner moved back along the edge to stand over edgeStart
             f32 footAlong = ComputeSegmentParameter(&verts[corners[i]], &verts[corners[i + 1]], &verts[corners[(i + 2) % 3]]);
@@ -703,7 +704,7 @@ void SetColliderMass(Collider* self, f32 mass)
     ScaleColliderInertia(self, ratio);
 }
 
-// Scales the inertia by scale and recomputes its inverse (zeros when it cannot be inverted).
+// Multiplies the inertia by scale and recomputes its inverse (zeros when it cannot be inverted).
 void ScaleColliderInertia(Collider* self, f32 scale)
 {
     Mat3 result;
@@ -787,7 +788,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     ColliderMoveNotice notice;
     notice.object = self;
     notice.before = self->worldPos;
-    // A jump of more than 10 units of the collider the camera follows makes the camera cut.
+    // When the collider the player controls jumps more than 10 units, the camera snaps to its new place.
     if (self->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
         if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos)))) > 10.0f) {
             Camera* cam = g_camera;
@@ -850,8 +851,9 @@ void PlaceColliderClearOfContacts(Collider* self, const Vec4* start, const Vec4*
     }
 }
 
-// Collider's set-velocity method. A change of 2 or more in some axis has the body's contacts looked at
-// again.
+// Collider's set-velocity method. A change of 2 or more in some axis was to have the body's contacts
+// looked at again.
+// Bug: takes the change after the velocity is set, so it is always 0.
 void SetColliderVelocity(Collider* self, const Vec4* velocity)
 {
     SetPlacedObjectVelocity(self, velocity);
@@ -862,8 +864,9 @@ void SetColliderVelocity(Collider* self, const Vec4* velocity)
     }
 }
 
-// Collider's set-spin method. A change of 0.02 or more in some axis has the body's contacts looked at
-// again.
+// Collider's set-spin method. A change of 0.02 or more in some axis was to have the body's contacts
+// looked at again.
+// Bug: takes the change after the spin is set, so it is always 0.
 void SetColliderSpin(Collider* self, const Vec4* spin)
 {
     SetPlacedObjectSpin(self, spin);
@@ -909,8 +912,8 @@ void SetColliderAnchors(Collider* self, s32 linearMode, const Vec4* linearAxis, 
     }
 }
 
-// Collider's reparent method: gives the collider a new parent, its anchors' axes staying as they are in the
-// world.
+// Collider's reparent method: moves the collider under a new parent, its anchors' axes staying as they are in
+// the world.
 void ReparentCollider(Collider* self, BaseObject* parent)
 {
     Vec4 linearWorld;
@@ -918,19 +921,19 @@ void ReparentCollider(Collider* self, BaseObject* parent)
     if (self->parent == parent) {
         return;
     }
-    Collider* oldRoot = self->body();
+    Collider* oldBody = self->body();
     TransformDirectionBetweenFrames(self->parent, NULL, &self->linearAnchor.axis, &linearWorld);
     TransformDirectionBetweenFrames(self->parent, NULL, &self->angularAnchor.axis, &angularWorld);
     ReparentPlacedObject(self, parent);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &linearWorld, &self->linearAnchor.axis);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &angularWorld, &self->angularAnchor.axis);
     if (self->root) {
-        if ((self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) && oldRoot) {
-            UpdateAnchorModeFlags(oldRoot);
+        if ((self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) && oldBody) {
+            UpdateAnchorModeFlags(oldBody);
         }
-        Collider* newRoot = self->body();
-        if (newRoot->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) {
-            UpdateAnchorModeFlags(newRoot);
+        Collider* newBody = self->body();
+        if (newBody->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) {
+            UpdateAnchorModeFlags(newBody);
         } else {
             UpdateAnchorModeFlags(self);
         }
@@ -1037,8 +1040,8 @@ Collider* FindContactingPart(Collider* self)
     return NULL;
 }
 
-// Collider's copy method: copies another collider into this one, which keeps its own place in its
-// lists, contact table and handler and gets its own copies of the meshes and face trees.
+// Collider's copy method: copies another collider into this one, which keeps its own list links, part list,
+// contact table and handler and gets its own copies of the meshes and face trees.
 void CopyCollider(Collider* self, Collider* other)
 {
     u64 listed = (self->colliderFlags >> COLLIDER_FLAG_PART_LISTED_BIT) & 1;
@@ -1090,8 +1093,8 @@ static inline Vec4* GetWorldAnchorAxis(Collider* self, VectorConstraint* anchor,
     return &anchor->axis;
 }
 
-// Limits a world vector by one of the collider's anchors, whose axis is in the parent's frame
-// (ConstrainVectorByAnchor otherwise).
+// Limits a vector in the world by one of the collider's anchors, whose axis is in the parent's frame, as
+// ConstrainVectorByAnchor does.
 void ConstrainColliderWorldVector(Collider* self, VectorConstraint* anchor, Vec4* in, Vec4* out, Vec4* removed)
 {
     Vec4 worldAxis;
@@ -1206,6 +1209,7 @@ static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
 
 // Collider's liquid-contact method: a collider in a liquid floats up against its gravity, is dragged by
 // the flow, stops spinning, stands up on the surface and splashes.
+// Bug: with no drag flowVelocity is not set, but the splashes still go by it.
 void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
 {
     Vec4 flowVelocity;
@@ -1303,7 +1307,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
     }
 }
 
-// Collider's attached step, for an owner that does nothing to what it is attached to.
+// Collider's step-attached method: a plain collider does nothing to what it is attached to.
 void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 dt)
 {
 }
@@ -1323,7 +1327,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
         CopyMeshTransformed(&self->mesh, NULL, &self->meshCopy);
     }
     ReadFaceTree(in, &self->meshCopy, &self->tree);
-    // Mass properties.
+    // The mass, the inertia and the center of mass.
     self->mass = ReadStreamFloat(in);
     ReadStreamRotation(in, &self->inertia);
     ReadStreamVector3(in, &self->offset);
@@ -1384,7 +1388,7 @@ void LockColliderAnchors(Collider* self)
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
-// Gives the mode and the axis of an anchor preset.
+// Gets the mode and the axis of an anchor preset.
 void GetAnchorPreset(s32 index, s32* mode, Vec4* axis)
 {
     *mode = g_anchorPresets[index].mode;
@@ -1427,7 +1431,7 @@ void SetColliderIgnoresLocked(Collider* self, u32 ignores)
         | ((u64)(ignores & 1) << COLLIDER_FLAG_IGNORES_LOCKED_BIT);
 }
 
-// Property load of a flag that no level sets and nothing uses.
+// Property load: sets a flag that has no effect.
 void SetColliderUnusedFlag(Collider* self, s32 value)
 {
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_UNUSED) | ((u64)(value & 1) << COLLIDER_FLAG_UNUSED_BIT);
@@ -1447,15 +1451,15 @@ void SetColliderLedgeClass(Collider* self, u32 ledgeClass)
 }
 
 // Collider's send-notification method: tells the collider's listeners, then what it is attached to.
-void SendColliderNotification(Collider* self, s32 kind, void* data)
+void SendColliderNotification(Collider* self, s32 kind, void* arg)
 {
-    SendObjectNotification(self, kind, data);
+    SendObjectNotification(self, kind, arg);
     ColliderAttachment* next;
     for (ColliderAttachment* node = self->attached; node; node = next) {
         next = node->next;
         Collider* owner = node->owner;
         if (owner != self && owner->desc->handleNotification) {
-            owner->desc->handleNotification(owner, kind, data);
+            owner->desc->handleNotification(owner, kind, arg);
         }
     }
 }
@@ -1549,7 +1553,7 @@ void ResolveContactHandler(Collider* self)
 }
 
 // Finds the object that handles a part's contacts with the contact method at methodOffset in
-// ColliderDescriptor: the nearest contact handler from the part up whose class has it; null if none does.
+// ColliderDescriptor: the nearest contact handler from the part up whose class has the method; null if none does.
 Collider* FindContactHandler(Collider* part, s32 methodOffset)
 {
     Collider* handler;
@@ -1598,7 +1602,7 @@ void UpdateAnchorModeFlags(Collider* self)
     }
 }
 
-// Property getter: adds each part touching this collider to a script list, once; gives 0 when the list is
+// Property getter: adds each part touching this collider to a script list, once. Returns 0 when the list is
 // full.
 s32 CollectContactingPartsToScriptList(Collider* self, void* list)
 {
@@ -1618,8 +1622,8 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* list)
     return 1;
 }
 
-// Lists, once each, the parts touching this collider or its descendants, in an array in back memory; gives
-// their number, as *outCount does.
+// Lists, once each, the parts touching this collider or its descendants, in an array in back memory. Returns
+// their number, which also goes to *outCount.
 s32 CollectContactingParts(Collider* self, s32* outCount, Collider*** outParts)
 {
     Collider* body = self->body();
@@ -1733,7 +1737,7 @@ void UpdateTouchingParts(Collider* self)
 }
 
 // Collider's prepare-hit method: a plain collider deals no hit to what touches it.
-s32 PrepareColliderHit(Collider* self, BodyContact* contact, HitRequest* offer)
+s32 PrepareColliderHit(Collider* self, BodyContact* contact, HitRequest* hit)
 {
     return 0;
 }
@@ -1833,13 +1837,13 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
     }
 }
 
-// Collider's move method.
-void MoveCollider(Collider* self, f32 dt, s32 flag)
+// Collider's move method: moves the vertices of a deforming mesh too.
+void MoveCollider(Collider* self, f32 dt, s32 parentMoved)
 {
     if (self->meshMotion) {
         AdvanceColliderMeshMotion(self, dt);
     }
-    MovePlacedObject(self, dt, flag);
+    MovePlacedObject(self, dt, parentMoved);
 }
 
 // Knocks the collider at position with something moving at velocity: solves a contact between the two that
@@ -1863,9 +1867,9 @@ void KnockCollider(Collider* self, f32 strength, Vec4* position, Vec4* velocity)
     FreePooledContactChain(self->world, contact);
 }
 
-// The launch velocity that carries the collider to target under its own gravity, over a peak rise above
-// the higher of the two ends. It climbs to the peak by v^2 = -2 g h, and the flight takes until the
-// later root of g/2 t^2 + v t + (z0 - z1) = 0.
+// The launch velocity that carries the collider to target under its own gravity, over a peak that is rise
+// higher than the higher of the two ends. It climbs to the peak by v^2 = -2 g h, and the flight takes until
+// the later root of g/2 t^2 + v t + (z0 - z1) = 0.
 void ComputeColliderJumpVelocity(Collider* self, Vec4* target, Vec4* velocity, f32 rise)
 {
     f32 times[4];
@@ -1889,7 +1893,7 @@ s32 HandleColliderObjectEvent(Collider* self, ObjectEvent* event)
     return event->eventFlags != 0;
 }
 
-// Gives this collider a deforming copy of src's mesh, placed as src is, with room for extraVerts more
+// Makes this collider a deforming copy of src's mesh, placed as src is, with room for extraVerts more
 // vertices.
 void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extraVerts)
 {
@@ -2004,7 +2008,7 @@ void NumberColliderParts(Collider* self, s32* count, Collider** parts)
     }
 }
 
-// The velocity a part moving by row has at a world point.
+// The velocity at a point in the world of a part that moves by row.
 void ComputeColliderPointVelocity(Collider* part, Vec4* point, ImpulseRow* row, Vec4* out)
 {
     u128 offset = Vu0::Sub(Vu0::Q(*point), Vu0::Q(part->worldPos));
@@ -2285,7 +2289,7 @@ done:
     PopBackMemoryMark();
 }
 
-// Gathers the contacts of a group of bodies, each once, up to cap of them; gives their number. Contacts
+// Gathers the contacts of a group of bodies, each once, up to cap of them. Returns their number. Contacts
 // with a body marked before the call (COLLIDER_FLAG_MARKED) are left out.
 s32 CollectGroupContacts(s32 count, Collider** bodies, s32 cap, BodyContact** out)
 {
@@ -2353,19 +2357,19 @@ void CollectConnectedColliders(Collider* self, s32* outGroupCount, Collider** gr
     *outFixedCount = fixedCount;
 }
 
-// The bits of PlacedObject::savedAnchorFlags.
+// PlacedObject::savedAnchorFlags, as bit numbers: COLLIDER_FLAG_ANCHORS_LOCKED and COLLIDER_FLAG_TREE_LOCKED as
+// they were before the collider was held still.
 #define SAVED_ANCHORS_LOCKED_BIT 0
 #define SAVED_TREE_LOCKED_BIT 1
 
-// Holds the collider still for a solve, as if both its anchors were locked, or gives it back its own
-// anchors.
+// Holds the collider still for a solve, as if both its anchors were locked, or puts its own anchors back.
 void SetColliderHeldStill(Collider* self, s32 held)
 {
     if (held) {
         u64 flags = self->colliderFlags;
         u64 saved = self->savedAnchorFlags;
         saved &= ~((u64)1 << SAVED_ANCHORS_LOCKED_BIT);
-        saved |= (flags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1;
+        saved |= ((flags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1) << SAVED_ANCHORS_LOCKED_BIT;
         saved &= ~((u64)1 << SAVED_TREE_LOCKED_BIT);
         u64 treeLocked = (flags >> COLLIDER_FLAG_TREE_LOCKED_BIT) & 1;
         flags |= COLLIDER_FLAG_ANCHORS_LOCKED;
@@ -2380,7 +2384,7 @@ void SetColliderHeldStill(Collider* self, s32 held)
         self->angularAnchor.mode = ANCHOR_LOCKED;
         self->colliderFlags = flags;
     } else {
-        u64 anchorsLocked = (s32)self->savedAnchorFlags & 1;
+        u64 anchorsLocked = (s32)(self->savedAnchorFlags >> SAVED_ANCHORS_LOCKED_BIT) & 1;
         u64 treeLocked = (s32)(self->savedAnchorFlags >> SAVED_TREE_LOCKED_BIT) & 1;
         s32 linearMode = self->savedLinearAnchorMode;
         s32 angularMode = self->savedAngularAnchorMode;
@@ -2553,7 +2557,7 @@ void SolveColliderGroups(World* self, s32 flags, f32 dt)
     PopBackMemoryMark();
 }
 
-// Swaps two records of a table of stride-byte records.
+// Swaps two records of a table of records of stride bytes (a multiple of 4).
 void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA)
 {
     s32* b = (s32*)(base + rowB * stride);
@@ -2568,8 +2572,8 @@ void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA)
     }
 }
 
-// Heap sort, in place, of n records of size bytes (a multiple of 4) into the order compare gives
-// (compare(a, b) < 0 puts a first).
+// Heap sort, in place, of n records of size bytes (a multiple of 4) by compare (compare(a, b) < 0 puts a
+// first).
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn compare)
 {
     u8* base = (u8*)records;

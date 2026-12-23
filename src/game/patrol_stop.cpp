@@ -70,10 +70,10 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
     }
 }
 
-void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
+void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED && ((AnimationPlayer*)msg)->anim == self->animation) {
+    HandlePlacedObjectNotification(self, kind, arg);
+    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED && ((AnimationPlayer*)arg)->anim == self->animation) {
         SetPatrolStopState(self, PATROL_STOP_OFF);
     }
 }
@@ -113,8 +113,8 @@ void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* stop)
     }
 }
 
-// Starts the stops of a group a squad waits for once a guard has reached every one of them. Of other groups,
-// ends the stops that have lasted their time; those with an animation end with that.
+// For the group its squad waits for, starts all the stops once a guard has reached every one of them. For any
+// other group, ends the stops that have lasted their time; one with an animation ends when that does.
 void UpdatePatrolStopGroup(PatrolStopGroup* self)
 {
     self->updateQueued = 0;

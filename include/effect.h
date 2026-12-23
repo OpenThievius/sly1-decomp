@@ -74,8 +74,8 @@ struct EffectMethods {
     void (*move)(Effect* self, f32 dt);
     void (*update)(Effect* self, f32 dt);
     void (*draw)(Effect* self, Camera* camera);
-    void (*checkTarget)(Effect* self, s32 inside);                          // hears whether it is inside its target, every frame
-    s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // whether it takes a hit on something
+    void (*checkTarget)(Effect* self, s32 inside);                          // told every frame whether it is inside its target
+    s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // returns whether it accepts the contact
 };
 
 // Where a collected thing flies to (EFFECT_KIND_COLLECT_FLIGHT). The points and velocities are on the screen:

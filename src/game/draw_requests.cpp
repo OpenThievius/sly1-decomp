@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The deferred draw requests of a frame: they are queued while the world's objects are walked,
-// sorted into draw groups, and drawn group by group, each after what its group needs has been sent
-// to the VU. Also a GIF writer of flat-colored rectangles.
+// sorted into draw groups, and drawn group by group, after what the group needs has been sent to
+// the VU. Also the writer of flat-colored rectangles (WriteColoredSpritePacket).
 #include "common.h"
 #include "screen_element.h"
 #include "functions/collider.h"
@@ -132,8 +132,8 @@ s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredReq
     return groupEnd[DRAW_GROUP_COUNT - 1];
 }
 
-// Walks what the world draws this frame, which queues its requests: the awake objects, the objects
-// on the step clock and the screen flashes.
+// Opens the queue and has everything the world draws this frame queue its requests: the awake objects,
+// the objects on the step clock and the screen flashes.
 void QueueWorldDraws(World* self, Camera* camera)
 {
     ListFrame activeFrame;
@@ -205,7 +205,7 @@ void ClearFrameOnce(void)
     }
 }
 
-// Textures drawn into: only the microprogram, since each brings its own constants.
+// The textures that are drawn into need only the microprogram, since each brings its own constants.
 void PrepareTextureTargetGroup(DeferredRequest* marker)
 {
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
@@ -227,7 +227,7 @@ void PrepareBackgroundGroup(DeferredRequest* marker)
     CloseDmaTag(writer);
 }
 
-// The portrait brings a camera of its own, so the next group has to send the world's again.
+// The portrait. It brings a camera of its own, so the next group has to send the world's again.
 void PreparePortraitGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
@@ -261,7 +261,7 @@ void PrepareParticleOutlineGroup(DeferredRequest* marker)
 #define UNZOOMED_GROUP_FIELD_OF_VIEW 1.0f
 #endif
 
-// The group drawn at a fixed field of view, whatever the camera's. On a map screen it also uploads
+// The group drawn at a fixed field of view, whatever the camera's. When a level has a map it also uploads
 // the map's mask image.
 void PrepareUnzoomedGroup(DeferredRequest* marker)
 {
@@ -278,13 +278,13 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
         }
     }
 
-    // Send the camera's matrices at the fixed zoom, then put its zoom back.
-    f32 savedZoom = g_camera->fieldOfView;
-    f32 savedZoomGoal = g_camera->fieldOfViewGoal;
+    // Send the camera's matrices at the fixed field of view, then put its own back.
+    f32 savedFieldOfView = g_camera->fieldOfView;
+    f32 savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
     SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_FIELD_OF_VIEW);
     WriteCameraMatricesPacket(g_camera);
-    SnapCameraFieldOfView(g_camera, savedZoom);
-    g_camera->fieldOfViewGoal = savedZoomGoal;
+    SnapCameraFieldOfView(g_camera, savedFieldOfView);
+    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
 }
 
 // Draws the frame's queued requests, group by group, and closes the queue until the next frame's

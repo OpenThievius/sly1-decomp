@@ -33,13 +33,13 @@ s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object);
 void AdvanceObjectPoolEntry(ObjectPool* self);
 void ChoosePoolObject(ObjectPool* self);
 s32 EnsureObjectPoolChoice(ObjectPool* self);
-s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget);
+s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget);
 void ClearObjectPoolChoice(ObjectPool* self);
 void ResetObjectPoolLaunch(ObjectPool* self);
 void ResetObjectPoolTarget(ObjectPool* self);
 void ClearObjectPoolHeading(ObjectPool* self);
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, PlacedObject* frame);
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* to);
+void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* frame);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* frame);
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The edges and faces of a collision mesh (CollisionMesh, placed_object.h).
+// The edges and faces of a collision mesh (CollisionMesh, collider.h).
 #ifndef MESH_COLLISION_H
 #define MESH_COLLISION_H
 

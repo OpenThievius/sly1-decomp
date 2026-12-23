@@ -42,7 +42,7 @@ static inline void* AcquirePayloadSlot(FreeListPool* pool)
     return payload;
 }
 
-// Adds a reference to a payload and gives the new count.
+// Adds a reference to a payload and returns the new count.
 static inline s32 AddPayloadRef(u8* refCount)
 {
     s32 count = *refCount + 1;
@@ -63,7 +63,7 @@ s32 g_vectorPayloadCapacity = 256;
 s32 g_matrixPayloadCapacity = 256;
 s32 g_quadraticPayloadCapacity = 64;
 s32 g_pairPayloadCapacity = 64;
-s32 g_triplePayloadCapacity[16] = { 32 };    // only the first word is used
+s32 g_triplePayloadCapacity[16] = { 32 };    // the first is the capacity, the others are unused
 
 // Allocates a pool of entryCount entries from front memory, all of them free.
 void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
@@ -88,7 +88,7 @@ void ShutDownEntryPool(EntryPool* pool)
 {
 }
 
-// Takes a free entry, collecting garbage first when there is none, and gives its payload, or null
+// Takes a free entry, collecting garbage first when there is none, and returns its payload, or null
 // when the pool is full.
 void* PopFreePoolEntry(EntryPool* self)
 {
@@ -106,6 +106,7 @@ void* PopFreePoolEntry(EntryPool* self)
 }
 
 // Takes a free entry (PopFreePoolEntry) and clears its payload.
+// Bug: when the pool is full it clears the memory at a null pointer.
 void* PopZeroedPoolEntry(EntryPool* self)
 {
     void* payload = PopFreePoolEntry(self);
@@ -216,7 +217,7 @@ void DestroyScriptBinding(ScriptBinding* binding)
 }
 
 // The payloads of each kind of value: Acquire takes a zeroed one with no references yet, AddRef adds
-// a reference and gives the new count, and Release drops one and frees the payload with the last.
+// a reference and returns the new count, and Release drops one and frees the payload with the last.
 Vec4* AcquireVectorPayload(void)
 {
     return (Vec4*)AcquirePayloadSlot(&g_vectorPayloadPool);

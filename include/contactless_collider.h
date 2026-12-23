@@ -8,7 +8,7 @@
 #include "collider.h"
 
 struct ContactlessCollider : Collider {
-    Vec4 unusedVector;      // level properties that nothing reads
+    Vec4 unusedVector;      // level properties without effect
     f32 unusedPair[2];
     f32 unusedFloat;        // 1000 to 3000 in the levels
 };

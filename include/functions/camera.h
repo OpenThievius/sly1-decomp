@@ -67,11 +67,11 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* eye, const Vec4* focus);
 void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity, f32* headingRate, f32* pitchRate, f32* distanceRate);
 void ComputeOrbitVelocity(const Vec4* focus, const Vec4* eye, Vec4* velocity, f32 headingRate, f32 pitchRate, f32 distanceRate);
 void MoveCameraOrbitFocus(Camera* self, const Vec4* focus);
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32, f32 stiffness, f32 damping, f32, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedMode, f32 stiffness, f32 damping, f32 unusedScale, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
 void PushCameraController(Camera* self, s32 priority, CameraController* controller, void* target, void* argument);
 void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, void* target, void* argument);
-s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 distance);
+s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, f32 drawDistance);
 void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angle, f32* dist, f32* height);
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 void SnapCamera(Camera* self, f32* angle);
@@ -81,7 +81,7 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
 void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* eye, f32 screenX, f32 screenY);
 s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd);
 void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, Vec4* out, f32 radius);
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn getClearance, f32 radius, f32 limit, void* center, Vec4* value, Vec4* out);
 s32 HasCameraTree(void* context, Collider* collider);
 f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit);
 void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out);
@@ -90,7 +90,7 @@ s32 PopCameraViewMode(Camera* self);
 s32 GetCameraViewMode(Camera* self);
 void SetCameraFramedObject(Camera* self, PlacedObject* framedObject, f32 frameFraction, f32 framedRadius);
 void StartCameraShake(Camera* self);
-s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance);
+s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistance);
 
 #include <placed_object.h>
 #include <ramp_profile.h>

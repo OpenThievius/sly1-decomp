@@ -28,7 +28,7 @@ f32 ScoreGrabLeapTime(void* context, f32 time);
 f32 ScoreClimbableAt(void* context, f32 length);
 s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
 f32 BiasLeapTargetCost(Player* self, void* target, f32 cost, f32 bias);
-s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep);
+s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target);
 void ControlPlayerInContext(Player* self, PadRecord* pad);
 void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footPart);
 void UpdatePlayerContextAnimation(Player* self);

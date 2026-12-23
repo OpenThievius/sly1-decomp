@@ -118,7 +118,7 @@
 
 struct RaccoonLogo;
 
-// The samples DrawProjectedCurve draws a curve through.
+// The curve DrawProjectedCurve draws, as the points it draws lines between.
 #define PROJECTED_CURVE_SAMPLES 10
 struct SampledCurve {
     Vec4 points[PROJECTED_CURVE_SAMPLES];
@@ -155,7 +155,8 @@ struct ClassCopyCount {
 #define VAULT_REWARD_SPARE_BITS 0x3C0000
 
 // What a vehicle does to a body it runs into: the velocity it gives it, in its own frame, the
-// share of its own velocity it adds, and the spin per unit of that velocity.
+// share of its own velocity it adds, and the spin per unit of that velocity. Then the speed above which
+// a floor grips the vehicle fully (ComputeVehicleContactMaterial).
 Vec4 g_vehiclePushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_vehiclePushVelocityShare = 0.5f;
 f32 g_vehiclePushSpinScale = 0.002f;
@@ -215,10 +216,10 @@ void PushVehicleContacts(Vehicle* self)
 {
     Vec4 push;
     Vec4 spin;
-    if (!self->contacts) {
+    if (!self->ramContacts) {
         return;
     }
-    for (BodyContact* contact = self->contacts; contact; contact = contact->next) {
+    for (BodyContact* contact = self->ramContacts; contact; contact = contact->next) {
         s32 otherEnd = contact->end[0].body == self;
         Collider* other = contact->end[otherEnd].body;
         s32 i;
@@ -248,8 +249,8 @@ void PushVehicleContacts(Vehicle* self)
             ChangeAgentState((Agent*)other, AGENT_STATE_HURT, NULL);
         }
     }
-    FreePooledContactChain(self->world, self->contacts);
-    self->contacts = NULL;
+    FreePooledContactChain(self->world, self->ramContacts);
+    self->ramContacts = NULL;
 }
 
 // Updates the vehicle each frame: its speed and heading by its mode, then its sound, steering,
@@ -512,22 +513,22 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             Collider* mesh = self->bumper;
             AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count,
-                            mesh->tree.nodes, NULL, &self->contacts);
+                            mesh->tree.nodes, NULL, &self->ramContacts);
         } else if (faceList) {
-            AddMeshMeshContacts(self->bumper, other, faceCount, faceList, cursor, &self->contacts);
+            AddMeshMeshContacts(self->bumper, other, faceCount, faceList, cursor, &self->ramContacts);
         }
     }
 }
 
 // Sets the friction and bounce of one of the vehicle's contacts. Against something locked in place
 // it slides, but a floor (its normal within 45 degrees of up) grips fully while it moves fast.
-void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 index)
+void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end)
 {
-    if ((contact->end[1 - index].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
+    if ((contact->end[1 - end].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
         contact->friction = 0.15f;
         contact->bounce = 0.5f;
     } else {
-        if (contact->normal.z * g_contactSideSigns[index] > 0.7f) {
+        if (contact->normal.z * g_contactSideSigns[end] > 0.7f) {
             s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_vehicleGripMinSpeed;
             if (fast) {
                 contact->friction = 1.0f;
@@ -577,27 +578,27 @@ void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
 
 // Draws the vehicle, then its shadow, kept upright, and the axles as beams between its front and its
 // rear wheels.
-void DrawVehicle(Vehicle* self, Camera* viewer, FadedTransform* scale)
+void DrawVehicle(Vehicle* self, Camera* camera, FadedTransform* transform)
 {
-    DrawCollider(self, viewer, scale);
+    DrawCollider(self, camera, transform);
     // The shadow: upright, stretched as the vehicle is.
     if (self->shadow) {
         f32 axisLength[3];
-        FadedTransform transform;
+        FadedTransform shadowTransform;
         Vec4 pos;
         Mat3 rot;
         for (s32 i = 0; i < 3; i++) {
             Vu0::StoreX(axisLength[i], Vu0::Length(Vu0::Q(self->worldRot.r[i])));
         }
-        BuildPlacedObjectTransform(self, scale, &transform);
+        BuildPlacedObjectTransform(self, transform, &shadowTransform);
         RotateMatrixUpright(&self->worldRot, NULL, &rot);
         f32 scaleX = MaxF(axisLength[2], axisLength[0]);
         f32 scaleY = MaxF(axisLength[2], axisLength[1]);
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(scaleX));
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(scaleY));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->shadow->pos)));
-        BuildMatrixFromRotationAndTranslation(&pos, &rot, &transform.matrix);
-        self->shadow->descriptor()->queueModelParts(self->shadow, viewer, &transform);
+        BuildMatrixFromRotationAndTranslation(&pos, &rot, &shadowTransform.matrix);
+        self->shadow->descriptor()->queueModelParts(self->shadow, camera, &shadowTransform);
     }
     if (self->frontAxle || self->rearAxle) {
         Vec4 wheelPoints[VEHICLE_WHEEL_COUNT];
@@ -605,12 +606,12 @@ void DrawVehicle(Vehicle* self, Camera* viewer, FadedTransform* scale)
             TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
         if (self->frontAxle) {
-            DrawBeamBetweenPoints(self->frontAxle, viewer, &wheelPoints[0], &wheelPoints[1], 1.0f,
-                                  scale ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->frontAxle, camera, &wheelPoints[0], &wheelPoints[1], 1.0f,
+                                  transform ? transform->outerFade : 1.0f);
         }
         if (self->rearAxle) {
-            DrawBeamBetweenPoints(self->rearAxle, viewer, &wheelPoints[2], &wheelPoints[3], 1.0f,
-                                  scale ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->rearAxle, camera, &wheelPoints[2], &wheelPoints[3], 1.0f,
+                                  transform ? transform->outerFade : 1.0f);
         }
     }
 }
@@ -692,12 +693,12 @@ void HandleVehicleActivation(Vehicle* self, s32 active)
 
 // A tally collider that breaks scores for the first tally when this vehicle broke it, else for the
 // second, until either reaches the goal.
-void HandleVehicleNotification(Vehicle* self, s32 kind, void* msg)
+void HandleVehicleNotification(Vehicle* self, s32 kind, void* arg)
 {
-    HandleControllableNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_BROKEN && ((ContactBreakable*)msg)->id == VEHICLE_TALLY_COLLIDER_ID) {
+    HandleControllableNotification(self, kind, arg);
+    if (kind == OBJECT_NOTIFY_BROKEN && ((ContactBreakable*)arg)->id == VEHICLE_TALLY_COLLIDER_ID) {
         if (g_vanTallyCaption.ownCount < g_vehicleTallyGoal && g_fireSlugTallyCaption.ownCount < g_vehicleTallyGoal) {
-            if (((ContactBreakable*)msg)->toucher->root == self) {
+            if (((ContactBreakable*)arg)->toucher->root == self) {
                 g_vanTallyCaption.ownCount++;
             } else {
                 g_fireSlugTallyCaption.ownCount++;
@@ -797,7 +798,7 @@ void SetVehicleMode(Vehicle* self, s32 mode)
 {
     if (mode != self->mode) {
         self->mode = mode;
-        self->modeTime = g_gameClock.time;
+        self->modeStartTime = g_gameClock.time;
         if (mode == VEHICLE_MODE_PAD && self != GetActiveControllable()) {
             ActivateControllable(self);
         }
@@ -892,7 +893,7 @@ void InitWorld(World* self)
     SetListLinkOffset(&self->stateWalkers, offsetof(StateWalker, worldNext));
     SetListLinkOffset(&self->playingSounds, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
-    SetListLinkOffset(&self->lights, offsetof(Light, next));
+    SetListLinkOffset(&self->lights, offsetof(Light, nextLight));
     SetListLinkOffset(&self->projectors, offsetof(TextureProjector, next));
     SetListLinkOffset(&self->delayedEffectBursts, offsetof(DelayedEffectBurst, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, groupLink));
@@ -1644,7 +1645,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (!g_warpMenu.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
-        // Keeps 512 KiB in reserve for as long as the level is loaded; nothing uses them.
+        // Keeps 512 KiB in reserve while the level is loaded.
         AllocateZeroedFrontMemory(0x80000);
     }
     UpdateCameraLocation(g_camera);
@@ -1702,19 +1703,19 @@ s32 ClipSegmentToPlanes(Vec4* ends)
 // Draws a line between two points of the world, for debugging paths (path_curve.cpp).
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
 {
-    ProjectedLine frame;
+    ProjectedLine line;
     s32 k;
-    frame.world[0] = *from;
-    frame.world[0].w = 1.0f;
-    frame.world[1] = *to;
-    frame.world[1].w = 1.0f;
+    line.world[0] = *from;
+    line.world[0].w = 1.0f;
+    line.world[1] = *to;
+    line.world[1].w = 1.0f;
     for (k = 0; k < 2; k++) {
-        Vu0::Q(frame.clip[k]) = TransformVector4(&camera->viewProjection, Vu0::Q(frame.world[k]));
+        Vu0::Q(line.clip[k]) = TransformVector4(&camera->viewProjection, Vu0::Q(line.world[k]));
     }
-    if (ClipSegmentToPlanes(frame.clip) != 0) {
+    if (ClipSegmentToPlanes(line.clip) != 0) {
         // Divide by w and map to the screen. The projection's scale and offset leave the GS's
         // coordinates in the low bits of the floats, which DrawLineSegment takes as words.
-        Vec4* screen = frame.clip;
+        Vec4* screen = line.clip;
         for (k = 0; k < 2; k++) {
             f32 inverseW = 1.0f / screen->w;
             screen->x = screen->x * inverseW * g_projectionScale[0] + g_projectionOffset[0];
@@ -1722,10 +1723,10 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
             screen->z = screen->z * inverseW * g_projectionScale[2] + g_projectionOffset[2];
             screen++;
         }
-        frame.color = *color;
-        DrawLineSegment(*(s32*)&frame.clip[0].x, *(s32*)&frame.clip[0].y, *(s32*)&frame.clip[0].z,
-                        *(s32*)&frame.clip[1].x, *(s32*)&frame.clip[1].y, *(s32*)&frame.clip[1].z,
-                        &frame.color, depthTest);
+        line.color = *color;
+        DrawLineSegment(*(s32*)&line.clip[0].x, *(s32*)&line.clip[0].y, *(s32*)&line.clip[0].z,
+                        *(s32*)&line.clip[1].x, *(s32*)&line.clip[1].y, *(s32*)&line.clip[1].z,
+                        &line.color, depthTest);
     }
 }
 
@@ -1734,13 +1735,13 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
 void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color,
                         Camera* camera, s32 unused, f32 duration)
 {
-    SampledCurve frame;
+    SampledCurve curve;
 
-    SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, frame.points,
+    SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, curve.points,
                       0.0f, duration);
     for (u32 i = 1; i < PROJECTED_CURVE_SAMPLES; i++) {
-        frame.color = *color;
-        DrawProjectedLine(&frame.points[i - 1], &frame.points[i], &frame.color, camera, 1);
+        curve.color = *color;
+        DrawProjectedLine(&curve.points[i - 1], &curve.points[i], &curve.color, camera, 1);
     }
 }
 
@@ -1768,34 +1769,34 @@ void SetWorldSoundLevel(World* self, f32 level)
     SendIopSoundLevel((s32)(self->soundLevel + 0.5f));
 }
 
-// Script built-ins: what the player has done in the level with the id.
+// Script built-in: whether the level with the id has been visited.
 s32 IsLevelVisited(void* unused, s32 levelId)
 {
     return GetLevelProgressFlags(levelId) & LEVEL_FLAG_VISITED;
 }
 
-// Whether the level with the id has its treasure key found.
+// Script built-in: whether the treasure key of the level with the id has been found.
 s32 IsKeyFound(void* unused, s32 levelId)
 {
     return GetLevelProgressFlags(levelId) & LEVEL_FLAG_KEY;
 }
 
-// Whether the level with the id has its vault opened.
+// Script built-in: whether the vault of the level with the id has been opened.
 s32 IsVaultOpened(void* unused, s32 levelId)
 {
     return GetLevelProgressFlags(levelId) & LEVEL_FLAG_VAULT;
 }
 
-// Whether the level with the id has its Master Thief Sprint beaten.
+// Script built-in: whether the Master Thief Sprint of the level with the id has been beaten.
 s32 IsSprintBeaten(void* unused, s32 levelId)
 {
     return GetLevelProgressFlags(levelId) & LEVEL_FLAG_SPRINT;
 }
 
-// Script built-ins: whether a goal of the level with the id is open. A level's goals come in order:
-// the visit, the key, the vault and the Master Thief Sprint; one is open once every earlier goal
-// the level has is done.
-// Bug: they look at what is done in the current level, not in the one with the id.
+// Script built-in: whether the key of the level with the id is unlocked. A level's goals come in order: the
+// visit, the key, the vault and the Master Thief Sprint; one is unlocked once every earlier goal the
+// level has is done.
+// Bug: this and the two below look at what is done in the current level, not in the one with the id.
 s32 IsKeyUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
@@ -1803,7 +1804,7 @@ s32 IsKeyUnlocked(void* unused, s32 levelId)
     return (has & LEVEL_FLAG_KEY) && (needed & g_currentLevel->flags) == needed;
 }
 
-// The vault.
+// Script built-in: whether the vault of the level with the id is unlocked.
 s32 IsVaultUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
@@ -1811,7 +1812,7 @@ s32 IsVaultUnlocked(void* unused, s32 levelId)
     return (has & LEVEL_FLAG_VAULT) && (needed & g_currentLevel->flags) == needed;
 }
 
-// The Master Thief Sprint.
+// Script built-in: whether the Master Thief Sprint of the level with the id is unlocked.
 s32 IsSprintUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
@@ -1996,7 +1997,7 @@ SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)
     return PushSoundLevel(level);
 }
 
-// Script built-in: removes a sound level PushSoundLevelBuiltin gave.
+// Script built-in: removes a sound level PushSoundLevelBuiltin returned.
 void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry)
 {
     ReleaseSoundLevelGradually(entry);
@@ -2020,16 +2021,16 @@ void UpdateWorldHud(World* self)
     }
 }
 
-// Lets Sly use a vault reward in this level again.
-void AllowWorldVaultReward(World* self, s32 bit)
+// Lets Sly use a vault reward in this level again; rewardBit is the number of its VaultReward bit.
+void AllowWorldVaultReward(World* self, s32 rewardBit)
 {
-    self->allowedVaultRewards |= 1 << bit;
+    self->allowedVaultRewards |= 1 << rewardBit;
 }
 
 // Keeps Sly from using a vault reward in this level.
-void DisallowWorldVaultReward(World* self, s32 bit)
+void DisallowWorldVaultReward(World* self, s32 rewardBit)
 {
-    self->allowedVaultRewards &= ~(1 << bit);
+    self->allowedVaultRewards &= ~(1 << rewardBit);
 }
 
 // Script property: the lucky charms Sly wears.

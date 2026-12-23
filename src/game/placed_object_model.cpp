@@ -1254,12 +1254,12 @@ void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPar
             return;
         }
     }
-    for (s32 pass = 0; pass < MODEL_PART_CHAIN_COUNT; pass++) {
+    for (s32 chainIndex = 0; chainIndex < MODEL_PART_CHAIN_COUNT; chainIndex++) {
         s32 bufferBase = VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE;
         PushBackMemoryMark();
         AllocateBackPacketBuffer(&writer, 0x1000);
         s32 batchCount = 0;
-        if (pass == 0) {
+        if (chainIndex == 0) {
             bufferBase = VU1_BUFFER_FIRST_BASE;
         }
         for (i = 0; i < part->stripCount; i++) {
@@ -1314,7 +1314,7 @@ void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPar
             AddDmaRefTag(&writer, outline->qwc, outline->packet);
         }
         AddDmaReturnTag(&writer);
-        DetachPacketBufferCopy(&writer, &state->chainQwc[pass], NULL, &state->chain[pass], PACKET_MEMORY_PART_CHAIN);
+        DetachPacketBufferCopy(&writer, &state->chainQwc[chainIndex], NULL, &state->chain[chainIndex], PACKET_MEMORY_PART_CHAIN);
         PopBackMemoryMark();
         if (batchCount < 2) {
             state->chainQwc[1] = state->chainQwc[0];
@@ -1523,9 +1523,9 @@ void DrawModelPart(ModelPartRequest* self)
         header.brightestTone = LIGHT_TONE_BRIGHT;
     }
 
-    s32 useCache = state && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts;
+    s32 useCachedProjectors = state && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts;
     s32 projectorCount = 0;
-    if (!useCache && (part->flags & (MODEL_PART_RECEIVES_SHADOWS | MODEL_PART_RECEIVES_PROJECTED_LIGHT))) {
+    if (!useCachedProjectors && (part->flags & (MODEL_PART_RECEIVES_SHADOWS | MODEL_PART_RECEIVES_PROJECTED_LIGHT))) {
         CollectTextureProjectorsInReach(g_currentWorld, &self->pos, ARRAY_COUNT(projectors), &projectorCount, projectors,
                                         part->radius);
     }
@@ -1541,8 +1541,9 @@ void DrawModelPart(ModelPartRequest* self)
     // The part's prebuilt chain draws it all, unless a projector reached one of its strips this frame.
     if (state && state->chainQwc[0] != 0
         && (header.lightingMode == LIGHTING_MODE_UNLIT || header.lightingMode == LIGHTING_MODE_CACHED)
-        && (useCache || projectorCount == 0) && !(model->outlineFlags & (MODEL_OUTLINE_HIDDEN | MODEL_OUTLINE_OWN_COLOR))) {
-        if (useCache) {
+        && (useCachedProjectors || projectorCount == 0)
+        && !(model->outlineFlags & (MODEL_OUTLINE_HIDDEN | MODEL_OUTLINE_OWN_COLOR))) {
+        if (useCachedProjectors) {
             for (i = 0; i < part->stripCount; i++) {
                 StripDrawCache* earlier = &state->strips[i];
                 if (earlier->projectorCount != 0 && earlier->projectorTime == g_gameClock.time) {
@@ -1637,8 +1638,8 @@ drawStrips:
                 LightCaptureRecord* record = g_buildLightCaptures++;
                 record->begin = (Vu1LitVertex*)(((base + strip->unpack->arrayOffset) << 4) + VU1_DATA_MEMORY);
                 record->end = (Vu1LitVertex*)(((base + strip->unpack->arraysEnd) << 4) + VU1_DATA_MEMORY);
-                record->run = (Vu1Color*)(((base + strip->unpack->vertexScratch) << 4) + VU1_DATA_MEMORY);
-                record->out = stripCache;
+                record->accumulatedLight = (Vu1Color*)(((base + strip->unpack->vertexScratch) << 4) + VU1_DATA_MEMORY);
+                record->cache = stripCache;
                 if (k < lightCount) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_NORMALS],
                                           strip->packets[STRIP_PACKET_NORMALS]);
@@ -1673,7 +1674,7 @@ drawStrips:
         }
 
         // The projectors that reach the strip's sphere are queued after it.
-        if (useCache) {
+        if (useCachedProjectors) {
             if (stripCache->projectorTime == g_gameTime) {
                 projectorCount = stripCache->projectorCount;
             } else {
@@ -1688,7 +1689,7 @@ drawStrips:
         s32 j;
         for (j = 0; j < projectorCount; j++) {
             TextureProjector* projector;
-            if (useCache) {
+            if (useCachedProjectors) {
                 projector = stripCache->projectors[j];
             } else {
                 projector = projectors[j];

@@ -4,8 +4,8 @@
 // ambient sounds and the music's parameters. Then the caption speakers (CaptionSpeaker) and the
 // spire points (SpirePoint).
 //
-// How the game's sound works, from the EE's side (the IOP's sound server, reached through
-// iop_commands.cpp, does the mixing):
+// The game's side of the sound works as follows. The IOP's sound server, reached through
+// iop_commands.cpp, does the mixing.
 // - Sound effects are rows of g_soundEntries (a bank and the sound's index in it). Bank 0 stays
 //   loaded; a level loads one more (World::soundBank), and StartSoundEffect drops a sound of any
 //   other bank. A sound with no object, position or handle is a bare voice; any other gets a
@@ -104,7 +104,7 @@ enum LevelMusicState {
 #define SOUND_ENTRY_COUNT 771       // the entries the first load of a bank scans
 #define MUSIC_PARAM_COUNT 8         // the parameters ClearMusicParams resets
 
-// How far the listener is from a position (ChooseListenerDistanceFunction picks one).
+// Returns how far the listener is from a position (ChooseListenerDistanceFunction picks one).
 typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
 
 // The sneaking notes (StepSneakNotePitch): each note is a step in semitones from the last one,
@@ -123,7 +123,6 @@ s32 g_soundBankLoaded[SOUND_BANK_COUNT];    // set by a bank's first load
 s32 g_soundEntryLoops[772];                 // whether each entry loops (EnsureSoundBankLoaded)
 s32 g_musicParams[24];                      // the level music's parameters as last set or read
 
-// The data of other files.
 extern SoundEntry g_soundEntries[];
 
 s32 g_levelMusicPlayState = LEVEL_MUSIC_NONE;
@@ -154,6 +153,9 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f },
 };
+// What a setting of IOP channel 2 can select (PushIopChannel2Setting). A level sets one with a second value
+// beside it, and scripts change it; new worlds start with 0 and 0, and so do movies. What it changes in the
+// sound is up to the IOP's sound server: the game only passes it on.
 s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
 ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
 ValueRange g_defaultSoundDistance = { 3000.0f, 8000.0f }; // low and high distance from the listener
@@ -162,7 +164,7 @@ f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;
 s32 g_soundLevelBelowZero = 0;
 
-// v clamped between lo and hi.
+// Returns v clamped between lo and hi.
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 {
     if (v < lo) {
@@ -190,7 +192,7 @@ void UnloadLevelMusic(void)
     g_levelMusicVoice = 0;
 }
 
-// Unmasks a key's place on the disc into location and gives the file's size, 0 when the key names no
+// Unmasks a key's place on the disc into location and returns the file's size, 0 when the key names no
 // file.
 static inline s32 LocateDiscFile(DiscFileRange* location, const DiscFileKey* key)
 {
@@ -200,7 +202,7 @@ static inline s32 LocateDiscFile(DiscFileRange* location, const DiscFileKey* key
     return size;
 }
 
-// Loads a sound bank unless it is loaded and gives its handle, 0 on failure. Bank 0 stays loaded for
+// Loads a sound bank unless it is loaded and returns its handle, 0 on failure. Bank 0 stays loaded for
 // good; any other replaces the one loaded before it, and the level music's. The first load of a bank
 // records which of its sounds loop.
 s32 EnsureSoundBankLoaded(s32 bank)
@@ -257,28 +259,28 @@ s32 EnsureSoundBankLoaded(s32 bank)
     return g_soundBankHandles[bank];
 }
 
-// Loads the bank a sound entry belongs to (if needed) and gives its handle.
+// Loads the bank a sound entry belongs to, if needed, and returns its handle.
 s32 EnsureSoundEntryBankLoaded(s32 entry)
 {
     return EnsureSoundBankLoaded(g_soundEntries[entry].bank);
 }
 
-// Makes an object's sound parameters with their defaults: no sound, heard to 3000 units and at full
-// volume to 300, played once.
-void InitSoundParams(SoundParams** self)
+// Makes an object's sound parameters, stored in *out, with their defaults: no sound, heard up to 3000 units
+// away and at full volume up to 300, played once.
+void InitSoundParams(SoundParams** out)
 {
-    *self = (SoundParams*)AllocateZeroedFrontMemory(sizeof(SoundParams));
-    (*self)->soundId = SOUND_EFFECT_NONE;
-    (*self)->farRange = 3000.0f;
-    (*self)->nearRange = 300.0f;
-    (*self)->baseVolume = 1.0f;
-    (*self)->pitch = 0;
-    (*self)->sound = NULL;
-    (*self)->interval.lo = -1.0f;
-    (*self)->dopplerScale = 0;
+    *out = (SoundParams*)AllocateZeroedFrontMemory(sizeof(SoundParams));
+    (*out)->soundId = SOUND_EFFECT_NONE;
+    (*out)->farRange = 3000.0f;
+    (*out)->nearRange = 300.0f;
+    (*out)->baseVolume = 1.0f;
+    (*out)->pitch = 0;
+    (*out)->sound = NULL;
+    (*out)->interval.lo = -1.0f;
+    (*out)->dopplerScale = 0;
 }
 
-// Whether a sound entry loops (goes on until stopped), loading its bank first if it was never
+// Returns whether a sound entry loops (goes on until stopped), loading its bank first if it was never
 // loaded.
 s32 IsSoundEntryLooping(s32 entry)
 {
@@ -296,12 +298,12 @@ void ClearStreamVoicePending(s32 reply, s64 callbackArg)
     g_streamVoicePending = 0;
 }
 
-// Whether the stream voice is locked (StartLockedStreamVoice).
+// Returns whether the stream voice is locked (StartLockedStreamVoice).
 s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
 
 // Starts the streamed voice a disc file key names in place of the one playing and locks it, with the
-// other channels turned down to half. Does nothing when the voice is locked already or the key names
-// no file.
+// other channels turned down to half. Does nothing when the voice is locked already or there is no key; a
+// key that names no file only stops the one playing.
 void StartLockedStreamVoice(DiscFileKey* key)
 {
     if (g_streamVoiceLocked != 0) {
@@ -336,15 +338,16 @@ void StartLockedStreamVoice(DiscFileKey* key)
     SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, 3, 0.5f);
 }
 
-// Unlocks the stream voice and stops it.
+// Unlocks the stream voice and stops it. The other channels stay turned down until the next world load
+// (ResetVolumeChannelFactors).
 void StopLockedStreamVoice(void)
 {
     g_streamVoiceLocked = 0;
     StopStreamVoice();
 }
 
-// Starts a spoken line, the stream a disc file key names, in place of the one playing. Does nothing
-// when the key names no file or while a locked stream voice plays.
+// Starts a spoken line, the stream a disc file key names, in place of the one playing. Without a file to
+// play it only stops the one playing. Does nothing while a locked stream voice plays.
 void StartStreamVoice(const DiscFileKey* key)
 {
     if (g_streamVoiceLocked != 0) {
@@ -376,7 +379,7 @@ void StartStreamVoice(const DiscFileKey* key)
     RequestStreamCallback(voice, ClearStreamVoicePending, (u32)voice);
 }
 
-// Whether a spoken line has been asked for and has not started yet; once it has, sends the IOP the
+// Returns whether a spoken line has been asked for and has not started yet; once it has, sends the IOP the
 // stream voice's query.
 s32 CheckStreamVoicePending(void)
 {
@@ -428,7 +431,7 @@ void PlaceStreamVoiceAtObject(PlacedObject* object, PlayingSound** handle, f32 f
     }
 }
 
-// Whether a stream voice is playing.
+// Returns whether a stream voice is playing.
 s32 HasStreamVoice(void)
 {
     return g_streamVoice != 0;
@@ -471,7 +474,7 @@ void ResumeStreamVoice(void)
 }
 
 // Stops the level music's voice if it plays and leaves its bank loaded. LoadLevelMusic calls
-// it for a null key.
+// it when there is no key.
 void StopLevelMusic(void)
 {
     if (g_levelMusicPlayState == LEVEL_MUSIC_PLAYING) {
@@ -557,7 +560,7 @@ void SilenceLevelMusic(void)
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 0.0f);
 }
 
-// Gives the music back the volume SilenceLevelMusic took away.
+// Restores the music's volume after SilenceLevelMusic.
 void RestoreLevelMusic(void)
 {
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_SILENCE, VOLUME_CHANNEL_MUSIC, 1.0f);
@@ -575,7 +578,8 @@ void ResumeLevelMusic(void)
     ResumeIopVoice(g_levelMusicVoice);
 }
 
-// Takes a sound level entry from the world's pool, clears it and links it into the level list.
+// Takes a sound level entry from the world's pool, clears it and links it into the list of levels pushed.
+// Returns null when the pool is empty.
 SoundLevelEntry* AllocateSoundLevelEntry(void)
 {
     SoundLevelEntry* entry = (SoundLevelEntry*)PopFreeSlot(&g_currentWorld->soundLevelEntryPool);
@@ -586,7 +590,7 @@ SoundLevelEntry* AllocateSoundLevelEntry(void)
     return entry;
 }
 
-// Unlinks a sound level entry and gives it back to the world's pool.
+// Unlinks a sound level entry and puts it back in the world's pool.
 void RemoveSoundLevelEntry(SoundLevelEntry* self)
 {
     RemoveFromList(&g_currentWorld->soundLevelEntries, self);
@@ -628,8 +632,8 @@ SoundLevelEntry* PushSoundLevel(s32 level)
     return entry;
 }
 
-// Sets the current sound level to the highest one still pushed, or to 0 when there is none, after
-// one was given back.
+// Sets the current sound level to the highest one still pushed, or to 0 when there is none, after one was
+// released.
 void RecomputeSoundLevel(SoundLevelEntry* removed)
 {
     ListFrame it;
@@ -650,8 +654,8 @@ void RecomputeSoundLevel(SoundLevelEntry* removed)
     EndListWalk(&it);
 }
 
-// Removes a sound level entry; if it held the current level, recomputes the level and sends it to
-// the IOP at once, gives the music its full volume back and marks the level settled.
+// Removes a sound level entry; if it held the current level, recomputes the level, sends it to the IOP at
+// once, restores the music's full volume and marks the level settled.
 void ReleaseSoundLevel(SoundLevelEntry* self)
 {
     if (self) {
@@ -708,10 +712,10 @@ void InitSoundSystem(void)
     QueueIopStartupCommand51(2, 4);
 }
 
-// Whether the sound system's update is switched off (every playing sound then stays as it is).
+// Returns whether the sound system's update is switched off (every playing sound then stays as it is).
 s32 IsSoundUpdateDisabled(void) { return g_soundUpdateDisabled; }
 
-// The volume and pan of a sound at a distance: the full base volume up to the near range, fading
+// Works out the volume and pan of a sound at a distance: the full base volume up to the near range, fading
 // linearly to 0 at the far range with the pan following the direction to the camera's side (0.7 at
 // most), and 0 beyond the far range. Without a position it is the base volume with no pan.
 void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange,
@@ -741,9 +745,9 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
     *pan = 0.0f;
 }
 
-// The distance from the listener to a position as heard through the camera: the part along the
-// camera's axis is divided by 1 at no zoom up to 10 at full zoom, so a zoomed-in view hears things
-// along the view axis as nearer.
+// Returns the distance from the listener to a position as heard through the camera: the part along the
+// camera's axis is divided by 1 at no zoom up to 10 at full zoom, so that a zoomed-in view hears things
+// along its axis as nearer.
 f32 MeasureCameraWeightedDistance(void* listener, void* position)
 {
     Vec4 offset;
@@ -760,13 +764,13 @@ f32 MeasureCameraWeightedDistance(void* listener, void* position)
     return Vu0::ToFloat(Vu0::Length(Vu0::Q(weighted)));
 }
 
-// The plain distance from the listener to a position.
+// Returns the plain distance from the listener to a position.
 f32 MeasureListenerDistance(void* listener, void* position)
 {
     return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*(Vec4*)listener), Vu0::Q(*(Vec4*)position))));
 }
 
-// Where sounds are heard from: the active controllable while the camera is free, otherwise the
+// Returns where sounds are heard from: the active controllable while the camera is free, otherwise the
 // camera.
 Vec4* GetSoundListenerPosition(void)
 {
@@ -810,9 +814,8 @@ void UpdatePlayingSoundDoppler(PlayingSound* self)
     }
 }
 
-// The distance function used for sounds: the camera-weighted one while the camera keeps a target in
-// view or aims (TARGET_CAMERA_MODE_KEEP_IN_VIEW, TARGET_CAMERA_MODE_AIM), otherwise the plain
-// distance.
+// Returns the distance function used for sounds: the camera-weighted one while the camera keeps a target
+// in view or aims (TARGET_CAMERA_MODE_KEEP_IN_VIEW, TARGET_CAMERA_MODE_AIM), otherwise the plain distance.
 ListenerDistanceFn ChooseListenerDistanceFunction(void)
 {
     if (!IsTopCameraController(&g_camera->targetController)) {
@@ -828,14 +831,15 @@ ListenerDistanceFn ChooseListenerDistanceFunction(void)
     return MeasureCameraWeightedDistance;
 }
 
-// The distance from the listener to position, by the function ChooseListenerDistanceFunction picks.
+// Returns the distance from the listener to a position, by the function ChooseListenerDistanceFunction
+// picks.
 f32 MeasureSoundListenerDistance(void* position)
 {
     void* listener = GetSoundListenerPosition();
     return ChooseListenerDistanceFunction()(listener, position);
 }
 
-// The volume and pan of a sound at a position for the listener of the moment: the base volume
+// Works out the volume and pan of a sound at a position for the listener of the moment: the base volume
 // and no pan when there is no position, otherwise ComputeSoundVolumeAndPan on the distance.
 void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
@@ -848,7 +852,8 @@ void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolu
     }
 }
 
-// Takes a playing sound from the world's pool, clears it and links it into the world's list.
+// Takes a playing sound from the world's pool, clears it and links it into the world's list. Returns null
+// when the pool is empty.
 PlayingSound* AllocatePlayingSound(void)
 {
     PlayingSound* sound = (PlayingSound*)PopFreeSlot(&g_currentWorld->playingSoundPool);
@@ -867,8 +872,8 @@ void DetachPlayingSoundHandle(PlayingSound** handle)
     *handle = NULL;
 }
 
-// Gives a playing sound back to the pool: clears the owner's handle and the serial, so that a late
-// IOP reply no longer matches it.
+// Puts a playing sound back in the pool: clears the owner's handle and the serial, so that a late IOP reply
+// no longer matches it.
 void FreePlayingSound(PlayingSound* self)
 {
     if (self->owner) {
@@ -978,13 +983,13 @@ void InitPlayingSound(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar,
     UpdatePlayingSoundDoppler(self);
 }
 
-// Starts the voice of a playing sound for a sound entry, or gives it the stream voice. The voice
-// starts only when the sound is audible and not a repeating one; otherwise it starts silent.
+// Starts the voice of a playing sound for a sound entry, or takes the stream voice for it. A voice starts
+// only for an audible sound that does not repeat; otherwise the sound starts silent.
 void StartPlayingSoundVoice(PlayingSound* self, s32 entry)
 {
     s32 bank;
     s32 index;
-    // The stream voice is already playing; another sound's bank is loaded first.
+    // The stream voice is already playing; for any other sound its bank is loaded first.
     if (entry != SOUND_EFFECT_STREAM_VOICE) {
         bank = EnsureSoundEntryBankLoaded(entry);
         index = g_soundEntries[entry].index;
@@ -1308,13 +1313,13 @@ void ResetVolumeChannelFactors(void)
     ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
 }
 
-// The Music option: silences the music when musicOff is set, else restores it.
+// Applies the Music option: silences the music when musicOff is set, else restores it.
 void ApplyMusicOption(s32 musicOff)
 {
     SetVolumeChannelFactor(VOLUME_ROW_MUSIC_OPTION, VOLUME_CHANNEL_MUSIC, musicOff ? 0.0f : 1.0f);
 }
 
-// The Speakers option: passes mono (set) or stereo on to the IOP.
+// Applies the Speakers option: has the IOP play in mono when it is set, else in stereo.
 void ApplySpeakersOption(s32 mono)
 {
     SetIopMonoOutput(mono != 0);
@@ -1350,7 +1355,8 @@ void StopWorldSounds(s32 fadeMilliseconds)
     PollIopCommands();
 }
 
-// Sends IOP channel 2 a setting: the value g_iopChannel2Values gives for index, then value twice.
+// Sends IOP channel 2 a setting: the value of g_iopChannel2Values at index, then `value` as both of the
+// channel's pair of values.
 static inline void SendIopChannel2Setting(s32 index, s32 value)
 {
     SetIopChannelValue(2, g_iopChannel2Values[index]);
@@ -1447,7 +1453,7 @@ void SetMusicParam(s32 index, s32 value)
     }
 }
 
-// One of the level music's parameters, as last set or read back.
+// Returns one of the level music's parameters, as last set or read back.
 s32 GetMusicParam(s32 index)
 {
     return g_musicParams[index];
@@ -1485,7 +1491,7 @@ extern const SneakNoteStepRows g_sneakNoteStepRows = { {
     5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 0,
 } };
 
-// Picks the next sneaking note: its pitch in semitones from the sound's own.
+// Picks the next sneaking note and returns its pitch in semitones from the sound's own.
 s32 StepSneakNotePitch()
 {
     SneakNoteSteps steps = g_sneakNoteSteps;

@@ -55,7 +55,6 @@
 #include "level_data_ids.h"
 #include "state_walker.h"
 
-#define NEAREST_HIT_SKIP_TOUCHING 1             // FindFirstColliderOnSweptSegment: passes over a hit at the segment's very start
 #define MUGGSHOT_STEP_SOUND 0x1CC               // his heavy footfall
 
 ObjectLink g_muggshotBossLoadLinks[] = {
@@ -126,12 +125,12 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     params.textures[1] = texture;
     params.textures[0] = texture;
     DrawRingAroundAnchors(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
-                        self->ringAnchors, &params, request);
+                          self->ringAnchors, &params, request);
 }
 
 // The classes that never block his line of fire.
 s32 g_muggshotBossSeeThroughClasses[] = { CLASS_MODEL_PART_COLLIDER, CLASS_CONTROLLABLE, CLASS_EXPLOSIVE_SHOT,
-                                       CLASS_TRIGGER_VOLUME, CLASS_DECOY };
+                                          CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 150.0f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
 // How far ahead in time he leads his target at most: with full assist, then with none.
@@ -162,10 +161,11 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transf
     }
 }
 
-// The collider the segment from start to end meets first, or null, and that hit in hitOut. range is the
-// thickness of the segment.
+// Returns which of the listed colliders the segment from start to end, widened by radius, meets first, with that
+// hit in *hitOut (optional), or null when it meets none. With NEAREST_SPAN_LEAVING, a collider the segment
+// starts inside of counts only where the segment enters it again.
 Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders,
-                               ColliderSpan* hitOut, f32 range)
+                                          ColliderSpan* hitOut, f32 radius)
 {
     ColliderSpan hits[2];
     Collider* best = NULL;
@@ -173,9 +173,9 @@ Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32
 
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
-        s32 hitCount = CollectSweptColliderSpans(collider, start, end, range, 2, hits);
+        s32 hitCount = CollectSweptColliderSpans(collider, start, end, radius, 2, hits);
         s32 first = 0;
-        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
+        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_SPAN_LEAVING)) {
             first = 1;
         }
         if (first < hitCount) {
@@ -285,11 +285,11 @@ s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
     }
 }
 
-// Being hurt costs him no hit, as his fights end by the script's count of mirrors; beaten, he is
-// recorded so and the game saves.
-void EnterMuggshotBossState(MuggshotBoss* self, s32 state, Animation* clip)
+// Being hurt costs him no hit, as his fights end by the script's count of mirrors. Once he is beaten the
+// episode's boss is marked beaten and the game is saved.
+void EnterMuggshotBossState(MuggshotBoss* self, s32 previousState, Animation* clip)
 {
-    EnterAgentState(self, state, clip);
+    EnterAgentState(self, previousState, clip);
     switch (self->state) {
     case AGENT_STATE_HURT:
         self->contactsDisabled = 0;
@@ -514,7 +514,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* 
     HandleAgentNotification(self, kind, notice);
 }
 
-// The assist factor of his first two fights: none until the level's assist passes a quarter or so.
+// The assist factor of his first two fights: 0 until the level's assist level is about a quarter.
 static inline f32 EarlyFightAssistFactor()
 {
     return ClampBetween(g_currentLevel->assistLevel * 1.3f - 0.3f, 0.0f, 1.0f);

@@ -44,7 +44,7 @@ src/game/game_progress.cpp	}	205	void SetVertexColor(VertexBatch* batch, const R
 src/game/guard_squad.cpp	}	73		\nLINKER_REMNANT(func_001CC3F8);\n	
 src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
 src/game/iop_commands.cpp	}	25	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
-src/game/iop_commands.cpp	}	30	s32 LoadSoundBankAtLocation(s32 location, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
+src/game/iop_commands.cpp	}	30	s32 LoadSoundBankAtLocation(s32 sector, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	40	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
 src/game/iop_commands.cpp	}	44	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
 src/game/iop_commands.cpp	}	45	void QueueIopStartupCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
@@ -75,7 +75,7 @@ src/game/memory_card.cpp	}	134	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, 
 src/game/memory_card.cpp	}	137		\nLINKER_REMNANT(func_0018D408);\n	
 src/game/movie_player.cpp	#endif	23		\nLINKER_REMNANT(func_0018F938);\n	
 src/game/mz_ruby_boss.cpp	}	135		\nLINKER_REMNANT(func_001ED638);\n	
-src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
+src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* self, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/object_properties.cpp	}	80		\nLINKER_REMNANT(func_001C27A8);\n	
 src/game/packet_writer.cpp	}	17	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
 src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n

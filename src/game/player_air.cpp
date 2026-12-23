@@ -216,16 +216,14 @@ void StepPlayerInAir(Player* self)
     }
 }
 
-#define LEAP_AIM_RAISE 75.0f  // a leap aims this far above its target point
-
-// Sets where and when a leap lands: just above aim, moving with the target and falling as the flight leaves
-// him.
-static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& aim, const Vec4& land)
+// Sets where and when a leap lands: with his feet on landPoint, moving with the target and falling as fast
+// as gravity has made him by then.
+static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& landPoint, const Vec4& landVel)
 {
     player->landingPoseSource->endTime = g_gameTime + flightTime;
-    player->landingPoseSource->pos = aim;
-    player->landingPoseSource->pos.z += LEAP_AIM_RAISE;
-    player->landingPoseSource->velocity = land;
+    player->landingPoseSource->pos = landPoint;
+    player->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
+    player->landingPoseSource->velocity = landVel;
     player->landingPoseSource->velocity.z = player->velocity.z + flightTime * player->gravity.z;
 }
 
@@ -277,13 +275,14 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         if (!(g_doubleJumpLeapDelay[0] < g_gameTime - self->subStateStartTime)) {
             return;
         }
+        // fall through
     case PLAYER_SUBSTATE_JUMP_RISE:
     case PLAYER_SUBSTATE_FALL:
     case PLAYER_SUBSTATE_BARREL_EXIT:
     default: {
-        Vec4 bestAim;
-        Vec4 land;
-        Vec4 bestLand;
+        Vec4 bestLandPoint;
+        Vec4 landVel;
+        Vec4 bestLandVel;
         ListFrame frame;
         Barrel* bestBarrel = NULL;
         LeapTargetPoint* bestPoint = NULL;
@@ -298,11 +297,11 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             if (barrel->worldPos.z + barrel->maxHeightAbove < self->worldPos.z) {
                 continue;
             }
-            ScorePlayerLanding(self, &self->velocity, barrel, &barrel->worldPos, NULL, &time, &cost, &aim, &land);
+            ScorePlayerLanding(self, &self->velocity, barrel, &barrel->worldPos, NULL, &time, &cost, &aim, &landVel);
             if (bestCost < cost) {
                 continue;
             }
-            // Only one he will pass within 100 of, or, while he falls, is within 25 of already.
+            // Only one that he will soon pass within 100 of or, while he falls, within 25 of.
             Vec4 relPos;
             Vec4 relVel;
             Vec4 relEnd;
@@ -318,8 +317,8 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             }
             bestBarrel = barrel;
             bestPoint = NULL;
-            bestAim = aim;
-            bestLand = land;
+            bestLandPoint = aim;
+            bestLandVel = landVel;
             bestTime = time;
             bestCost = cost;
         }
@@ -337,7 +336,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(pos, self->worldPos)) {
                 continue;
             }
-            ScorePlayerLanding(self, &self->velocity, point->parent, &pos, NULL, &time, &cost, &aim, &land);
+            ScorePlayerLanding(self, &self->velocity, point->parent, &pos, NULL, &time, &cost, &aim, &landVel);
             if (bestCost < cost) {
                 continue;
             }
@@ -353,8 +352,8 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             }
             bestPoint = point;
             bestBarrel = NULL;
-            bestAim = aim;
-            bestLand = land;
+            bestLandPoint = aim;
+            bestLandVel = landVel;
             bestTime = time;
             bestCost = cost;
         }
@@ -366,13 +365,13 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
                     InitContactPairFlags(self->world, previous);
                 }
             }
-            StartPlayerLeap(self, bestTime, bestAim, bestLand);
+            StartPlayerLeap(self, bestTime, bestLandPoint, bestLandVel);
             self->barrel = bestBarrel;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
             return;
         }
         if (bestPoint) {
-            StartPlayerLeap(self, bestTime, bestAim, bestLand);
+            StartPlayerLeap(self, bestTime, bestLandPoint, bestLandVel);
             self->leapTarget = bestPoint;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_TO_TARGET);
         }
@@ -393,22 +392,21 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     }
 }
 
-#define LEDGE_FLOOR_NORMAL_Z 0.7f       // a face whose normal z exceeds it is a floor
 #define LEDGE_WALL_NORMAL_Z 0.55f       // a face whose normal z is below it is a wall
 
-// The way a ledge's edge faces: for an edge between a floor and a wall, the horizontal normal of the edge
-// on the wall's side. Returns 0 for any other edge.
+// Finds the way a ledge's edge faces: for an edge between a floor and a wall, the horizontal normal of the
+// edge on the wall's side. Returns 0 for any other edge.
 s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, Vec4* outNormal)
 {
     CollisionMesh* mesh = &collider->meshCopy;
     MeshFace* faces = mesh->faces;
     MeshFace* faceA = &faces[edge->face[0]];
     MeshFace* faceB = &faces[edge->face[1]];
-    MeshFace* flat;
-    if (faceA->normal.z > LEDGE_FLOOR_NORMAL_Z && faceB->normal.z < LEDGE_WALL_NORMAL_Z) {
-        flat = faceB;
-    } else if (faceA->normal.z < LEDGE_WALL_NORMAL_Z && faceB->normal.z > LEDGE_FLOOR_NORMAL_Z) {
-        flat = faceA;
+    MeshFace* wall;
+    if (faceA->normal.z > FLOOR_MIN_NORMAL_Z && faceB->normal.z < LEDGE_WALL_NORMAL_Z) {
+        wall = faceB;
+    } else if (faceA->normal.z < LEDGE_WALL_NORMAL_Z && faceB->normal.z > FLOOR_MIN_NORMAL_Z) {
+        wall = faceA;
     } else {
         return 0;
     }
@@ -423,7 +421,7 @@ s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, V
     normal.y = edgeDir.x;
     normal.x = -edgeDir.y;
     Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Q(normal), Vu0::Q(g_unitXVector)));
-    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(normal), Vu0::Q(flat->normal))) < 0.0f) {
+    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(normal), Vu0::Q(wall->normal))) < 0.0f) {
         Vu0::Q(normal) = Vu0::MulX(Vu0::Q(normal), Vu0::Scalar(-1.0f));
     }
     *outNormal = normal;
@@ -433,16 +431,16 @@ s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, V
 #define LEDGE_PROBE_SEGMENT_COUNT 11
 #define LEDGE_PROBE_CLEAR_COUNT 2       // the first segments, which must meet nothing
 
-// Whether there is room to hang from and to stand on a ledge at point that faces away: nothing in front of
-// it or over it, and a floor behind it.
-s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src)
+// Whether there is room to hang from and to stand on a ledge at point: nothing in front of it, the way it is
+// facing, or over it, and a floor behind it.
+s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* facing)
 {
     Mat3 axes;
     Mat4A frame;
     Vec4 segStart;
     Vec4 segEnd;
     ColliderSpan span;
-    axes.r[0] = *src;
+    axes.r[0] = *facing;
     s32 floorHits = 0;
     BuildPerpendicularPair(&axes.r[0], &axes.r[1], &g_unitZVector, &g_unitZVector);
     BuildMatrixFromRotationAndTranslation(point, &axes, &frame);
@@ -462,7 +460,7 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src)
                     if (end < LEDGE_PROBE_CLEAR_COUNT * 2 || span.time[0] == 0.0f) {
                         return 0;
                     }
-                    if (span.normal[0].z > LEDGE_FLOOR_NORMAL_Z) {
+                    if (span.normal[0].z > FLOOR_MIN_NORMAL_Z) {
                         floorHits++;
                     }
                 }
@@ -478,30 +476,31 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src)
 union LedgeScratch {
     MeshEdge* vertexEdges[LEDGE_VERTEX_EDGE_MAX];
     struct {
-        Vec4 edgeOffset;
+        Vec4 edgeFacing;
         ColliderSpan span;
     };
 };
 typedef char check_LedgeScratch[sizeof(LedgeScratch) == 0x100 ? 1 : -1];
 
 // Adds the way an edge faces to sum, when it is a ledge that touches Sly's shape.
-static inline void AddLedgeEdgeFacing(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch, u128& sum, s32& found)
+static inline void AddLedgeEdgeFacing(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch,
+                                      u128& sum, s32& found)
 {
-    if (ComputeLedgeEdgeNormal(self, part, edge, &scratch.edgeOffset) != 0) {
+    if (ComputeLedgeEdgeNormal(self, part, edge, &scratch.edgeFacing) != 0) {
         Vec4* verts = part->meshCopy.verts;
         if (CollectFaceTreeSpans(self->tree.nodes, verts + edge->v[0], verts + edge->v[1], NULL, 2, &scratch.span) > 0) {
             found = 1;
-            sum = Vu0::Add(sum, Vu0::Q(scratch.edgeOffset));
+            sum = Vu0::Add(sum, Vu0::Q(scratch.edgeFacing));
         }
     }
 }
 
 // Finds the way the ledge at a contact with part faces, from the edges round the feature touched (feature,
 // by the ContactKind), and returns whether the ledge can be grabbed.
-s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset)
+s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* outFacing)
 {
     LedgeScratch scratch __attribute__((aligned(16)));
-    Vec4 edgeOffset;
+    Vec4 edgeFacing;
     switch (kind) {
     case CONTACT_KIND_VERTEX_FACE: {
         CollisionMesh* mesh = &part->meshCopy;
@@ -510,25 +509,25 @@ s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, Me
         s32 vertex = feature.vertex - mesh->verts;
         s32 edgeCount = CollectVertexEdges(mesh, &part->tree, vertex, LEDGE_VERTEX_EDGE_MAX, scratch.vertexEdges);
         for (s32 i = 0; i < edgeCount; i++) {
-            if (ComputeLedgeEdgeNormal(self, part, scratch.vertexEdges[i], &edgeOffset) != 0) {
+            if (ComputeLedgeEdgeNormal(self, part, scratch.vertexEdges[i], &edgeFacing) != 0) {
                 found = 1;
-                sum = Vu0::Add(sum, Vu0::Q(edgeOffset));
+                sum = Vu0::Add(sum, Vu0::Q(edgeFacing));
             }
         }
         if (found == 0) {
             return 0;
         }
-        Vu0::Q(*offset) = Vu0::NormalizeOr(sum, Vu0::Q(g_unitXVector));
+        Vu0::Q(*outFacing) = Vu0::NormalizeOr(sum, Vu0::Q(g_unitXVector));
         break;
     }
     case CONTACT_KIND_EDGE_EDGE:
-        if (ComputeLedgeEdgeNormal(self, part, feature.edge, offset) == 0) {
+        if (ComputeLedgeEdgeNormal(self, part, feature.edge, outFacing) == 0) {
             return 0;
         }
         break;
     case CONTACT_KIND_EDGE_FACE: {
         MeshFace* face = feature.face;
-        if (face->normal.z < LEDGE_FLOOR_NORMAL_Z) {
+        if (face->normal.z < FLOOR_MIN_NORMAL_Z) {
             return 0;
         }
         u128 sum = Vu0::Q(g_zeroVector);
@@ -543,22 +542,22 @@ s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, Me
         if (found == 0) {
             return 0;
         }
-        Vu0::Q(*offset) = Vu0::NormalizeOr(sum, Vu0::Q(g_unitXVector));
+        Vu0::Q(*outFacing) = Vu0::NormalizeOr(sum, Vu0::Q(g_unitXVector));
         break;
     }
     default:
         break;
     }
-    return IsLedgeUsable(self, point, offset);
+    return IsLedgeUsable(self, point, outFacing);
 }
 
 #define LEDGE_GRAB_DELAY 0.15f       // no grab this soon after entering the state
 
-// The highest contact whose ledge the player can grab, with his end of it and the way the ledge faces; null
-// when there is none, and for a moment after he leaves the ground.
-BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
+// Returns the highest contact whose ledge the player can grab, with the side of it he is on and the way the
+// ledge faces, or null when there is none and for a moment after he leaves the ground.
+BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
 {
-    Vec4 offset;
+    Vec4 facing;
     Vec4 clearPoint;
     BodyContact* contact;
     if (g_gameTime - self->stateStartTime < LEDGE_GRAB_DELAY) {
@@ -601,7 +600,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             default:
                 continue;
             }
-            if (ComputeLedgeFacing(self, other, &contact->end[1 - side].point, contact->kind, feature, &offset) == 0) {
+            if (ComputeLedgeFacing(self, other, &contact->end[1 - side].point, contact->kind, feature, &facing) == 0) {
                 continue;
             }
             if ((self->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0
@@ -613,15 +612,16 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
                 continue;
             }
             Vu0::Q(clearPoint) = Vu0::MulAddX2(Vu0::Vec::Of(contact->end[1 - side].point),
-                                               Vu0::Vec::Of(offset), Vu0::Vec::Scalar(-g_ledgeClearanceBack),
+                                               Vu0::Vec::Of(facing), Vu0::Vec::Scalar(-g_ledgeClearanceBack),
                                                Vu0::Vec::Of(g_unitZVector),
                                                Vu0::Vec::LoadScalar(g_ledgeClearanceHeight)).q;
             if (FindFaceTreeNodeForPoint(&clearPoint, other->tree.nodes) != 0) {
                 continue;
             }
+            // Bug: reads the best contact's point by this contact's side, which can be Sly's own end of that one.
             if (!best || !(contact->end[1 - side].point.z < best->end[1 - side].point.z)) {
-                *outEnd = side;
-                *outPos = offset;
+                *outSide = side;
+                *outFacing = facing;
                 best = contact;
             }
         }
@@ -782,9 +782,9 @@ void SendDiveLandingEvents(Player* self)
 }
 
 #define STUCK_CHECK_INTERVAL 1.0f  // seconds in the sub-state before, and between, the checks
-#define STUCK_MIN_PUSH_Z -0.1f     // the summed push's z above it: the contacts hold Sly up
+#define STUCK_MIN_PUSH_Z -0.1f     // above it, the z of down plus the pushes means the contacts hold Sly up
 
-// The contact's normal, pointing to body.
+// The contact's normal, pointing toward the player.
 static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
 {
     Vu0::Vec normal = Vu0::Vec::Of(contact->normal);
@@ -870,7 +870,7 @@ s32 IsPlayerStuckInAir(Player* self)
 static inline void RetargetPlayerLeap(Player* player, const Vec4& targetPos, const Vec4& targetVel)
 {
     player->landingPoseSource->pos = targetPos;
-    player->landingPoseSource->pos.z += LEAP_AIM_RAISE;
+    player->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
     player->landingPoseSource->velocity = targetVel;
     player->landingPoseSource->velocity.z =
         player->velocity.z + (player->landingPoseSource->endTime - g_gameClock.time) * player->gravity.z;
@@ -882,7 +882,7 @@ void UpdatePlayerInAir(Player* self)
     Vec4 ledgeFacing;
     Vec4 targetPos;
     Vec4 targetVel;
-    s32 end;
+    s32 side;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
@@ -931,15 +931,15 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     }
-    BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeFacing);
+    BodyContact* hit = FindPlayerLedgeContact(self, &side, &ledgeFacing);
     if (hit) {
-        ContactEnd* hitEnd = &hit->end[1 - end];
+        ContactEnd* hitEnd = &hit->end[1 - side];
         Collider* part = hitEnd->part;
         self->ledgeCollider = part;
         TransformPointBetweenFrames(NULL, part, &hitEnd->point, &self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
         MeshFeature feature;
-        if (end == 0) {
+        if (side == 0) {
             feature = hit->featureEnd1;
         } else {
             feature = hit->featureEnd0;
@@ -1056,7 +1056,7 @@ void UpdatePlayerInAir(Player* self)
         TransformStateAhead(self->rail->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time,
                              &targetPos, NULL, NULL, NULL);
         self->landingPoseSource->pos = targetPos;
-        self->landingPoseSource->pos.z += LEAP_AIM_RAISE;
+        self->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_POINT: {
@@ -1133,8 +1133,8 @@ void UpdatePlayerInAir(Player* self)
     }
 }
 
-// The time at which a fall from start under the player's gravity comes down to target's height, which moves
-// at targetVel. Returns 0 when it never does.
+// Finds when a fall from start under the player's gravity comes down to the height of target, which moves at
+// targetVel. Returns 0 when it never does.
 s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* target, Vec4* targetVel, f32* time)
 {
     f32 roots[2];
@@ -1180,7 +1180,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     }
     *velocity = self->velocity;
     velocity->z = speedZ;
-    // A jump off a swing is no higher than any other.
+    // The same off a hook as from anywhere else.
     if (self->state == PLAYER_STATE_SWING) {
         velocity->z = speedZ;
     } else {
@@ -1189,7 +1189,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     velocity->z = MaxF(velocity->z, self->velocity.z);
 }
 
-// The velocity of a leap up to a spire or a rail: a set speed upward, less half the speed of a fall, and
+// The velocity of a leap up to a spire or a rail: a fixed speed upward, less half the speed of a fall, and
 // never slower than he already rises.
 void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 {
@@ -1199,7 +1199,8 @@ void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
     velocity->z = MaxF(boosted, self->velocity.z);
 }
 
-// The velocity of a double jump: the same, less all the speed of a fall.
+// The velocity of a double jump: a fixed speed upward, less the speed of a fall, and never slower than he
+// already rises.
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;

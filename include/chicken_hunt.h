@@ -39,15 +39,15 @@ struct ChickenHuntSpawn {
     BaseObject* exitPoint;  // where they come out, and the way they face
     Animation* animation;   // the clip of the object that lets one out
     AnimationPlayer* animationPlayer; // its player while it runs
-    s32 taken;              // one is still coming out
+    s32 taken;              // a chicken or rooster is still coming out
 };
 
 #define CHICKEN_HUNT_SPAWN_CAPACITY 16
 
 struct ChickenHuntManager : PlacedObject {
     s32 chickensWhacked;
-    s32 chickenGoal;        // 50 at set-up
-    f32 timeLimit;          // 90 seconds at set-up
+    s32 chickenGoal;        // 50 by default
+    f32 timeLimit;          // 90 seconds by default
     s32 spawnCount;
     ChickenHuntSpawn spawns[CHICKEN_HUNT_SPAWN_CAPACITY];
     ObjectPool* bombRoosterPool;
@@ -57,10 +57,10 @@ struct ChickenHuntManager : PlacedObject {
     s32 lastStage;
     ValueRange chickenDelay; // the values of tuning at the hunt's progress
     ValueRange roosterDelay;
-    f32 roosterRunSpeed;
-    f32 chickenRunSpeed;
+    f32 roosterClipSpeed;   // the speeds their running clips play at
+    f32 chickenClipSpeed;
     s32 maxChickens;
-    s32 maxBombRoosters;    // 2
+    s32 maxBombRoosters;    // CHICKEN_HUNT_MAX_BOMB_ROOSTERS
     s32 chickensOut;
     s32 bombRoostersOut;
     f32 nextRoosterTime;    // TIME_NEVER until the roosters start coming, and while the most are out

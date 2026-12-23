@@ -36,7 +36,7 @@ enum ClockwerkLookClip {
 
 struct ClockwerkBoss : Collider {
     s32 mode;               // ClockwerkBossMode
-    f32 modeTime;           // unused
+    f32 modeStartTime;      // the clock when the mode was set; unused
     AnimationPlayer* modePlayer; // plays the mode's blend
     BlendItemSlot flightItems[CLOCKWERK_FLIGHT_CLIP_COUNT];
     BlendAnimation* flightBlend;

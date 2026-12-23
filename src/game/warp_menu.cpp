@@ -50,7 +50,7 @@
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 
-// The field of view the warp page is built at (DrawWarpPageTree).
+// The field of view the warp page is drawn at (DrawWarpPageTree).
 #ifdef VERSION_EU
 #define WARP_PAGE_FIELD_OF_VIEW 0.975f
 #else
@@ -217,7 +217,7 @@ char g_builderText[] = "jojo";
 char g_buildDateText[16] = BUILD_DATE;
 char g_buildStampText[12] = BUILD_STAMP;
 
-// The warp entry the player is at: the current level's, or the hideout's in the hideout.
+// Returns the warp entry the player is at: the current level's, or the hideout's in the hideout.
 s32 GetCurrentWarpEntry(void)
 {
     if (g_elementStack.resumeState != ELEMENT_STACK_HIDEOUT) {
@@ -226,7 +226,7 @@ s32 GetCurrentWarpEntry(void)
     return WARP_ENTRY_HIDEOUT;
 }
 
-// The level index of an entry, -1 for the entries that are no level of the page's episode.
+// Returns the level index of an entry, or -1 for the entries that are no level of the page's episode.
 static inline s32 GetWarpEntryLevel(s32 entry)
 {
     if (entry >= WARP_ENTRY_LEVEL_COUNT) {
@@ -235,10 +235,10 @@ static inline s32 GetWarpEntryLevel(s32 entry)
     return entry;
 }
 
-// Whether an entry can be warped to: a level once it has been entered, the hub gate once the hub
-// has been entered and the gate's lock is open, the hideout always. The last episode has no levels
-// 1 and 7. The entry's episode and level go to outEpisode and outLevel when given (US leaves both
-// unset for the hub gate).
+// Returns whether an entry can be warped to: a level once it has been entered, the hub gate once the hub has been
+// entered and the gate's lock is open, the hideout always. The last episode has no levels 1 and 7. Sets
+// *outEpisode and *outLevel, unless null, to the entry's episode and level (the US version leaves them undefined
+// for the hub gate).
 s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLevel)
 {
 #ifdef VERSION_EU
@@ -286,7 +286,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
 #define TIDE_OF_TERROR_FIRST_GATED_LEVEL 6
 #define OTHER_FIRST_GATED_LEVEL 5
 
-// Whether the cursor may stop on the entry: on one that is available, and on a key level that has
+// Returns whether the cursor may stop on the entry: on one that is available, and on a key level that has
 // not been entered yet but whose part of the hub is open. Such a level is shown, but
 // HandleWarpMenuInput refuses it.
 s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
@@ -322,9 +322,8 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
     return reachable;
 }
 
-// The warp page's start method: enters the page in the warp menu, and in an episode's level makes it
-// the menu's current page. Its id tells the episode (the hideout holds a page of each), another id
-// means the current one.
+// Starts the warp page: enters it in the warp menu, and in an episode's level makes it the menu's current page.
+// Its id tells the episode (the hideout holds a page of each); any other id means the current one.
 void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
@@ -344,8 +343,8 @@ void StartWarpPage(WarpPage* self)
     g_warpMenu.pages[self->episode] = self;
 }
 
-// The warp page's post-load method: resolves its links, starts its child objects, and sets each
-// entry's rings spinning from a random angle.
+// Resolves the warp page's links, starts its child objects, and sets each entry's rings spinning from a random
+// angle.
 void PostLoadWarpPage(WarpPage* self)
 {
     ListFrame walk;
@@ -388,7 +387,7 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
     MoveWarpMarkerToEntry(self, entry);
 }
 
-// Keeps the entry whose animation a warp plays, and whether it plays in reverse, for the page of the
+// Remembers the entry whose animation a warp plays, and whether it plays in reverse, for the page of the
 // level the warp loads (AnnouncePendingWarpEntry).
 void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed)
 {
@@ -440,10 +439,9 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     g_pendingWarpEntry = WARP_ENTRY_NONE;
 }
 
-// The warp page's update method: CLOSED stops the page's animations and takes it out of the world
-// once both are gone, BROWSING moves the highlight to the cursor's entry and eases the marker
-// towards it, WARPING plays the warp's entry animation once. Every entry's rings, picture and
-// highlight ease towards their targets.
+// Updates the warp page by its mode. CLOSED stops the page's animations and takes it out of the world once both
+// are gone, BROWSING moves the highlight to the cursor's entry and eases the marker toward it, and WARPING plays
+// the warp's entry animation once. Every entry's rings, picture and highlight ease toward their targets.
 void UpdateWarpPage(WarpPage* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -531,8 +529,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     }
 }
 
-// The warp page's transform method: the page is built and drawn at WARP_PAGE_FIELD_OF_VIEW whatever the
-// camera's zoom, which is then put back.
+// Draws the warp page at WARP_PAGE_FIELD_OF_VIEW whatever the camera's zoom, which is then put back.
 void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent)
 {
     FadedTransform transform;
@@ -547,12 +544,11 @@ void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent)
     g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
 }
 
-// The warp page's notification handler: the end of an animation (msg, its player) moves the page
-// on: OPENING enters the mode it was opened for, WARPING lets the screen fade start the load, and
-// CLOSING closes the page and ends the fade.
-void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
+// Moves the warp page on when an animation ends (arg is its player): OPENING enters the mode the page was
+// opened for, WARPING lets the screen fade start the load, and CLOSING closes the page and ends the fade.
+void HandleWarpPageNotification(WarpPage* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
+    HandlePlacedObjectNotification(self, kind, arg);
     if (kind != OBJECT_NOTIFY_ANIMATION_ENDED) {
         return;
     }
@@ -564,7 +560,7 @@ void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
         SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_LOADING);
         return;
     case WARP_PAGE_CLOSING:
-        if ((AnimationPlayer*)msg != self->pagePlayer) {
+        if ((AnimationPlayer*)arg != self->pagePlayer) {
             return;
         }
         if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN) {
@@ -778,8 +774,9 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
     }
 }
 
-// The screen position (x and y in screen units) of one of an entry's two anchors, the screen's
-// center if the entry has no such anchor.
+// Sets out[0] and out[1] to the screen position (x and y in screen units) of one of an entry's two anchors, or to
+// the screen's center if the entry has no such anchor.
+// Bug: ProjectPointToCamera also writes the depth to out[2], for which DrawWarpMenu has no room.
 void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32* out)
 {
     Vec4 point;
@@ -819,7 +816,7 @@ void MoveWarpMarkerToEntry(WarpPage* self, s32 entry)
     self->selected = entry;
 }
 
-// The warp menu's set-up method: the button hints (which PAL does not show) and no page yet.
+// Sets up the warp menu for a level: the button hints (which PAL does not show) and no page yet.
 void InitWarpMenu(WarpMenu* self)
 {
     SetupScreenElementText(self);
@@ -842,8 +839,8 @@ void InitWarpMenu(WarpMenu* self)
 // The buttons that leave the map.
 #define WARP_MENU_BACK_BUTTONS (PAD_BUTTON_TRIANGLE | PAD_BUTTON_SELECT | PAD_BUTTON_START)
 
-// The warp menu's pad handler, while its page is BROWSING: Cross warps to the cursor's entry, or
-// only closes the map on the player's own.
+// Reads the pad while the warp menu's page is BROWSING: the cursor moves, and Cross warps to its entry, or only
+// closes the map on the player's own.
 void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
 {
     s32 episode;
@@ -864,8 +861,8 @@ void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
     }
-    // The menu fully shown and the page browsing (SCREEN_ELEMENT_MODE_SHOWN and WARP_PAGE_BROWSING are
-    // the same number).
+    // Wait until the menu is fully shown: SCREEN_ELEMENT_MODE_SHOWN is the same number as WARP_PAGE_BROWSING,
+    // which is the page's mode here.
     if (self->mode != self->current->mode) {
         return;
     }
@@ -1002,8 +999,8 @@ void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segm
 #define KEY_FOUND_GLYPH "k"
 #define KEY_MISSING_GLYPH "l"
 
-// The warp menu's draw method: the marker on the selected entry, then two counter-spinning rings on
-// each reachable entry and a key icon on the levels that have a treasure key.
+// Draws the marker on the selected entry, then two counter-spinning rings on each reachable entry and a key icon
+// on the levels that have a treasure key.
 void DrawWarpMenu(WarpMenu* self)
 {
     if (!self->current) {
@@ -1025,6 +1022,7 @@ void DrawWarpMenu(WarpMenu* self)
         Camera* view = g_camera;
         Vu0::Q(point) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(point));
+        // Bug: the depth it also writes goes past the end of center.
         ProjectPointToCamera(view, &point, (Vec4*)center);
         center[0] = center[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
         center[1] = center[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;

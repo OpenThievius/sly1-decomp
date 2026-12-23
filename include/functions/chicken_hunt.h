@@ -15,11 +15,11 @@ struct TimerElement;
 
 void UpdateChickenFleeGoal(Chicken* self, s32 pick);
 s32 CanChickenSeeTarget(Chicken* self);
-s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev);
+s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* event);
 void EnterChickenState(Chicken* self, s32 oldState, Animation* clip);
 s32 ChooseBombRoosterState(BombRooster* self);
 s32 CanBombRoosterSeeTarget(BombRooster* self);
-s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev);
+s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* event);
 void EnterBombRoosterState(BombRooster* self, s32 oldState, Animation* clip);
 void InitChickenHuntManager(ChickenHuntManager* self);
 void StartChickenHuntManager(ChickenHuntManager* self);
@@ -34,7 +34,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster);
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* notice);
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* arg);
 
 #include <chicken_hunt.h>
 #include <object_link.h>

@@ -7,7 +7,7 @@ func_0019CC10	ComputeAimGridWeights	writes 24 floats: the product of a 3-way wei
 func_0019CD90	DecodeAimGridPointIndex	splits an index into three grid coordinates of a (2n+1) by (n+1) by (3n+1) grid with n the grid's resolution, each divided by n (the first centered on n); LoadAimBlendGrid calls it
 func_0019CE28	SetAimBlendGridRestCoord	stores three floats in restCoordX, restCoordY and restCoordZ; the script built-in SetScriptAimBlendGridRestCoord calls it
 func_0019CE38	SetAimBlendGridOriginCoord	sets hasOriginCoord to 1 and stores three floats in restCoordX, restCoordY and restCoordZ; the script built-in SetScriptAimBlendGridOriginCoord calls it
-func_0019CE50	PredictTransformObjectPosition	places a point given in an object's frame (the target's pos, in the frame of its parent) in the world at a time with ComputeObjectFrameAhead
+func_0019CE50	PredictTransformObjectPosition	places a point given in an object's frame (the target's pos, in the frame of its parent) in the world, t seconds from now, with ComputeObjectFrameAhead
 func_0019CEC0	PredictTransformObjectInGridFrame	places the point with PredictTransformObjectPosition, subtracts the rootObject's position at the same time and rotates it back by the rootObject's rotation
 func_0019CF68	FindAimGridCellAtPoint	walks the plane tree at nodes to the leaf cell the point falls in, trying both sides when the point lies within 0.0001 of a plane and returning the first nonzero cell
 func_0019D0E0	LimitPointToAimGrid	bisects ten times the segment between originPoint and a given point for the last place FindAimGridCellAtPoint accepts, falling back to restPoint, and writes the point, the cell and the distance from the given point

@@ -66,7 +66,7 @@ DmaTag g_sprChainTagsA[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)))
 DmaTag g_sprChainTagsB[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)));
 
 // Reads the script entries of a level that is loading, makes the world's script scope with an empty
-// list of delayed calls, and evaluates each entry once in a scope of its own. The objects created with
+// list of scheduled calls, and evaluates each entry once in a scope of its own. The objects created with
 // an entry's index share its scope as their scriptScope (CreateObject), so what the entry defines
 // under a script event's number is their handler of that event.
 void LoadScriptEntryTable(World* self, BufferedStream* stream)
@@ -132,7 +132,7 @@ ScriptValue EvalScriptEntry(s32 index, World* world)
     return result;
 }
 
-// Returns the descriptor of the property of this id in the object's class, or NULL.
+// Returns the descriptor of the property of this id in the object's class, or null.
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 id)
 {
     const PropertyList* list = &g_propertyRegistry.lists[self->desc->head.id];
@@ -173,7 +173,7 @@ ScriptValue BuildScriptListFromCallback(void* obj, s32 type, PropertyGetterFn fi
 }
 
 // Returns the value of an object's property: a reference to its method that the script can call
-// (PROP_CALLABLE), the field at an offset (PROP_GET_FIELD), or what its getter gives.
+// (PROP_CALLABLE), the field at an offset (PROP_GET_FIELD), or what its getter stores.
 ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
 {
     ScriptValue result;
@@ -327,24 +327,24 @@ s32 AppendValueToScriptList(ScriptListBuilder* self, void* value)
     desc.flags = PROP_GET_FIELD;
     desc.type = self->type;
     desc.getter = 0;    // the value itself is the field
-    ScriptCell* node = NewScriptCell();
-    node->value = ReadPropertyValue(value, &desc);
+    ScriptCell* cell = NewScriptCell();
+    cell->value = ReadPropertyValue(value, &desc);
     if (self->head) {
-        self->tail->next = node;
+        self->tail->next = cell;
     } else {
-        self->head = node;
+        self->head = cell;
     }
-    self->tail = node;
+    self->tail = cell;
     return 1;
 }
 
 // Whether the value at `value`, of the list's type, is in the script list. Vectors, matrices,
-// quadratics, pairs and triples cannot be compared.
+// quadratics, pairs and triples are never found.
 s32 IsValueInScriptList(ScriptListBuilder* list, void* value)
 {
     ScriptValue probe;
-    ScriptCell* node = list->head;
-    if (node) {
+    ScriptCell* cell = list->head;
+    if (cell) {
         switch (list->type) {
         case ARG_FLOAT:
             SetScriptValueFloat(&probe, *(f32*)value);
@@ -365,11 +365,11 @@ s32 IsValueInScriptList(ScriptListBuilder* list, void* value)
             }
             break;
         }
-        while (node) {
-            if (AreScriptValuesEqual(&node->value, &probe)) {
+        while (cell) {
+            if (AreScriptValuesEqual(&cell->value, &probe)) {
                 return 1;
             }
-            node = node->next;
+            cell = cell->next;
         }
     }
     return 0;
@@ -456,8 +456,8 @@ ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values
 }
 
 // Writes a script value to an object's property: stores it in the field at an offset
-// (PROP_SET_FIELD) or gives it to the setter, a function or a method slot of the object.
-ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* val)
+// (PROP_SET_FIELD) or passes it to the setter, a function or a method slot of the object.
+ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* value)
 {
     ScriptValue result;
     void* field;
@@ -470,7 +470,7 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         } else {
             field = (char*)base + desc->putter;
         }
-        result = StoreScriptArguments(1, val, &desc->type, &field);
+        result = StoreScriptArguments(1, value, &desc->type, &field);
     } else {
         target = (desc->flags & PROP_IN_TARGET) ? desc->target(base, PROPERTY_TARGET_WRITE) : base;
         setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetterFn)desc->putter
@@ -478,11 +478,11 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         switch (desc->type) {
         CASE_INT_ARG_KINDS: {
             s32 intArg;
-            if (val->tag == SCRIPT_TAG_INT) {
-                intArg = val->i;
+            if (value->tag == SCRIPT_TAG_INT) {
+                intArg = value->i;
             } else {
                 ScriptValue converted;
-                converted = ConvertScriptValueToInt(val);
+                converted = ConvertScriptValueToInt(value);
                 intArg = converted.i;
             }
             setter(target, intArg);
@@ -490,41 +490,41 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         }
         case ARG_FLOAT: {
             f32 floatArg;
-            if (val->tag == SCRIPT_TAG_FLOAT) {
-                floatArg = val->f;
+            if (value->tag == SCRIPT_TAG_FLOAT) {
+                floatArg = value->f;
             } else {
                 ScriptValue converted;
-                converted = ConvertScriptValueToFloat(val);
+                converted = ConvertScriptValueToFloat(value);
                 floatArg = converted.f;
             }
             ((void (*)(void*, f32))setter)(target, floatArg);
             break;
         }
         case ARG_BOOL:
-            setter(target, val->i);
+            setter(target, value->i);
             break;
         case ARG_VECTOR:
-            ((PropertyPayloadSetterFn)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->p);
             break;
         case ARG_MATRIX:
-            ((PropertyPayloadSetterFn)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->p);
             break;
         case ARG_QUADRATIC:
-            ((PropertyPayloadSetterFn)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->p);
             break;
         case ARG_PAIR:
-            ((PropertyPayloadSetterFn)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->p);
             break;
         case ARG_TRIPLE:
-            ((PropertyPayloadSetterFn)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->p);
             break;
         case ARG_COLOR:
             break;
         default:
             if (desc->type & ARG_ENUM) {
-                setter(target, val->i);
+                setter(target, value->i);
             } else if (desc->type & ARG_OBJECT) {
-                ((PropertyPayloadSetterFn)setter)(target, val->p);
+                ((PropertyPayloadSetterFn)setter)(target, value->p);
             }
             break;
         }
@@ -533,6 +533,7 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
 }
 
 // Returns the object's property of this id, registered or custom.
+// Bug: for a custom property, an object without any has a null list, which is searched all the same.
 ScriptValue GetObjectProperty(BaseObject* object, s32 id)
 {
     if (id < PROPERTY_CUSTOM_ID_FIRST) {
@@ -545,6 +546,7 @@ ScriptValue GetObjectProperty(BaseObject* object, s32 id)
 }
 
 // Writes the object's property of this id, registered or custom (which must already be there).
+// Bug: searches a null list as GetObjectProperty does.
 ScriptValue UpdateObjectProperty(BaseObject* object, s32 id, ScriptValue* value)
 {
     if (id < PROPERTY_CUSTOM_ID_FIRST) {
@@ -623,7 +625,7 @@ void StartToSprChain(s32 size, ...)
 }
 
 // Sends the last blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad
-// back to the main memory addresses given, one per block and ended by NULL. A block's tag goes in the
+// back to the main memory addresses given, one per block and ended by null. A block's tag goes in the
 // quadword before it. The other transfer is free from here on.
 void StartFromSprChain(void* firstDst, ...)
 {

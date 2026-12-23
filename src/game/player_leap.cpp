@@ -40,8 +40,6 @@
 
 // The durations of a leap that ChooseTargetArcTime tries (g_targetArcDurations, which ends in a 0).
 #define TARGET_ARC_DURATION_COUNT 9
-// From Sly's position down to his feet, along which a leap is tested.
-#define TARGET_ARC_SAMPLE_DROP 75.0f
 // The length of a leap that a landing is first judged by.
 #define TARGET_ARC_TRIAL_DURATION 0.7f
 
@@ -75,8 +73,8 @@ Vec4 g_landingSearchMargin = { 200.0f, 200.0f, 200.0f, 0.0f };
 PaddedQuadratic g_landingCrowdCostCurve = { { 400.0f, -1.0f, 0.0f } };
 ValueRange g_landingCrowdCostRange = { 0.0f, 1000.0f };
 
-// Gives the leap that takes Sly to a target in duration seconds, which may move meanwhile: the velocity he
-// leaves with, where he lands and the velocity he lands with. Any of the three may be 0.
+// Works out the leap that takes Sly to a target, which may move meanwhile, in duration seconds: the velocity
+// he leaves with, where he lands and the velocity he lands with. Any of the three outputs may be null.
 void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLaunchVelocity,
                       Vec4* outEndPosition, Vec4* outEndVelocity)
 {
@@ -161,8 +159,8 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_TOSSED_TO_SAFETY);
 }
 
-// Gives the duration of a leap to a target that goes through the least geometry, a gentle leap before a strong
-// one.
+// Chooses the duration of the leap to a target that passes through the least geometry, and of the leaps that
+// pass through none the gentlest.
 void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** list, f32* out)
 {
     Vec4 start;
@@ -175,10 +173,10 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
     f32 bestTime = F32_MAX;
     f32 bestScore = bestTime;
     start = self->worldPos;
-    start.z -= TARGET_ARC_SAMPLE_DROP;
+    start.z -= PLAYER_FOOT_DEPTH;
     for (u32 i = 0; i < TARGET_ARC_DURATION_COUNT; i++) {
         ComputeTargetArc(self, target, g_targetArcDurations[i], &launchVelocity, &endPos, &endVelocity);
-        endPos.z -= TARGET_ARC_SAMPLE_DROP;
+        endPos.z -= PLAYER_FOOT_DEPTH;
         prev = start;
         f32 blockedLength = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
@@ -199,9 +197,9 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
     *out = bestTime;
 }
 
-// Gives the cost of landing on a candidate, 0 for a good place: the worst of having no floor, no headroom or
-// no footing there and of having a guard nearby. *out is the candidate, moved onto the floor, and *outTime how
-// long to leap for.
+// Returns the cost of landing on a candidate, 0 for a good place: the worst of having no floor, no headroom or
+// no footing there and of having a guard nearby. *out takes the candidate, moved onto the floor, and *outTime
+// how long to leap for.
 f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Character** guards, TargetHit* out, f32* outTime)
 {
     typedef Vu0::Vec Vec;
@@ -229,7 +227,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
         top.z += 125.0f;
         bottom.z -= 175.0f;
         if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span) || span.time[0] == score ||
-            span.normal[0].z < 0.7f) {
+            span.normal[0].z < FLOOR_MIN_NORMAL_Z) {
             score = MaxF(LANDING_COST_NO_FLOOR, score);
             hit.point = landing;
         } else {
@@ -286,7 +284,7 @@ static inline PathCurve* CurveOfPath(BaseObject* path)
     return ((PathCurveObject*)path)->curve;
 }
 
-// Gives how far along a path the point nearest to Sly is, if its curve can tell.
+// Finds how far along a path the point nearest to Sly is, if its curve can tell.
 static inline void FindDistanceAlongPath(Player* self, BaseObject* path, f32* distance)
 {
     Vec4 playerInFrame;
@@ -370,8 +368,8 @@ static inline void SearchTargetCandidates(Player* self, s32 itemCount, BaseObjec
     }
 }
 
-// Gives the best of some objects to land on and how long to leap for, preferring the nearest of the good ones,
-// or if they are all bad one of Sly's safe places. With none of either he drops straight down.
+// Chooses the best of some objects to land on and how long to leap for, the nearest of the good ones first or,
+// if they are all bad, one of Sly's safe places. With none of either he drops straight down.
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
 {
     SearchTargetCandidates(self, itemCount, items, out, outTime);

@@ -18,10 +18,10 @@ struct StateWalker;
 #endif
 
 LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor, const Rgba* stalledColor, const Rgba* longStalledColor);
-void BeginLoadProgress(LoadProgress* progress);
+void BeginLoadProgress(LoadProgress* self);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
-void EndLoadProgress(LoadProgress* progress);
-void DrawLoadProgressBar(LoadProgress* progress);
+void EndLoadProgress(LoadProgress* self);
+void DrawLoadProgressBar(LoadProgress* self);
 #ifdef VERSION_EU
 u16* GetMenuChoiceLabel(s32 page, s32 choice);
 #else

@@ -28,15 +28,15 @@ s32 CollectMeshEdgeSpans(Collider* other, Collider* self, FaceTreeNode* tree, s3
 s32 CollectNearFaceEdgeSpans(Collider* self, Collider* other, s32 count, FaceTreeNode* list, s32 cap, ColliderSpan* out);
 void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* vertices, ColliderSpan** groups, ColliderSpan** crossing);
 s32 FindEdgePathBetweenFaces(MeshFace* faces, s32 start, s32 target, ColliderSpan* crossing, ColliderSpan** out);
-void AddMeshMeshContacts(Collider* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** list);
+void AddMeshMeshContacts(Collider* self, Collider* other, s32 nodeCount, FaceTreeNode* nodes, FaceTreeNode* tree, BodyContact** list);
 s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cut, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
 void AddSphereMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, s32 count, FaceTreeNode* list, FaceTreeNode* cut, BodyContact** contacts);
 void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** contacts);
 void FindPartSupportPoint(Collider* part, Vec4* normal, Vec4* out, f32* outDepth, f32 planeDist);
-s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* tree, BodyContact** contacts);
+s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 nodeCount, FaceTreeNode* nodes, FaceTreeNode* tree, BodyContact** contacts);
 s32 IntersectSegmentWithSphere(Vec4* center, Vec4* start, Vec4* end, f32* outTime, Vec4* outPoint, Vec4* outNormal, f32* outPlaneDist, f32 radius);
 s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** contacts);
-void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cut, BodyContact** contacts);
+void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCount, FaceTreeNode* nodes, FaceTreeNode* cut, BodyContact** contacts);
 BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep);
 
 #endif

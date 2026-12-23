@@ -22,7 +22,7 @@ struct ContactHazard;
 struct HazardReturnPoints {
     Collider* owner;            // a ContactHazard or a LiquidVolume
     u32 hitKind;                // HitKind
-    f32 unusedProperty;         // a level and script property no code reads
+    f32 unusedProperty;         // a property of the level data without effect
     s32 dropsPlayer;            // set, he is put down at the return point; otherwise he is tossed to it
     s32 idCount;
     s32 ids[HAZARD_RETURN_POINT_CAPACITY];

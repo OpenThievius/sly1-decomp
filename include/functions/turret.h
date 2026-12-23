@@ -23,7 +23,7 @@ void HandleTurretActivation(Turret* self, s32 active);
 s32 IsTurretSightTarget(Turret* self, Collider* collider);
 void AimTurret(Turret* self);
 void FireTurret(Turret* self);
-void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message);
+void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* notice);
 s32 TestTurretIgnoresContact(Turret* self, Collider* other);
 void StartTurretKeyScene(Turret* self, s32 mode, PlacedObject* other);
 void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, s32* permissions);

@@ -16,7 +16,7 @@ struct Collider;   // collider.h
 
 // Where the camera's target is this frame, which the controller in action gets.
 struct CameraTargetPose {
-    ColliderPose pose;      // what the target's capturePose method gives
+    ColliderPose pose;      // as the target's capturePose method wrote it
     Vec4 lookAheadPosition; // pose.position plus the camera's sprung look-ahead offset
 };
 
@@ -24,7 +24,8 @@ struct CameraTargetPose {
 enum CameraSpringMode {
     CAMERA_SPRING_NORMAL = 0,       // look-ahead and look offsets at the normal rates
     CAMERA_SPRING_SLOW = 1,         // a weak look-ahead spring; the look offset only slows down
-    CAMERA_SPRING_LOOK_POINT = 2 // only the look-ahead offset moves
+    CAMERA_SPRING_LOOK_POINT = 2    // the look-ahead offset as normal; the follow camera springs the look offset toward
+                                    // the player's cameraLookPoint
 };
 
 // RemoveCameraControllers' flags: which fields an entry must match to be removed.

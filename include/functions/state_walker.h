@@ -52,7 +52,7 @@ void StartNextStateWalkerEdge(StateWalker* self);
 void CommitStateWalkerArrival(StateWalker* self);
 void HandleStateWalkerAnimationEnd(StateWalker* self, s32 kind, AnimationPlayer* player);
 void AdvanceStateWalkerTime(StateWalker* self, f32 dt);
-void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload);
+void CallStateWalkerListeners(StateWalker* self, s32 kind, void* arg);
 void AddStateWalkerListener(StateWalker* self, BaseObject* listener);
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to);
 extern s32 g_stripCornersEven[];

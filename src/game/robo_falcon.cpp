@@ -65,7 +65,7 @@ void StartRoboFalcon(RoboFalcon* self)
     self->distanceCurve->keys = (HermiteScalarKey*)AllocateFrontMemory(ROBO_FALCON_KEY_CAPACITY * sizeof(HermiteScalarKey));
 }
 
-// Flies on along the path; near Sly in its dive, or at the path's end, it hits him and is gone.
+// Flies on along the path. Once it is near Sly in its dive, or at the path's end, it hits him and is gone.
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 {
     Controllable* target;
@@ -96,6 +96,8 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
                                ? HIT_KIND_BURN
                                : HIT_KIND_KNOCKBACK,
                            self);
+            // Bug: the target may be null, which only the range test above allows for. IsObjectOfKind above reads
+            // through a null active controllable, and at the path's end so does this call through a null target.
             target->descriptor()->applyHit(target, &hit);
             TriggerEffect(self->impactEffect);
             self->desc->removeFromParent(self);
@@ -110,7 +112,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 }
 
 // Moves the falcon to its place on the path, facing along it and banked into its turns.
-void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
+void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
 {
     if (self->distanceCurve) {
         Vec4 pos;
@@ -146,7 +148,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
         }
         child = (PlacedObject*)children.Next();
     }
-    if (skipRecompute == 0 && self->desc->recomputeFrame) {
+    if (parentMoved == 0 && self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
 }
@@ -194,7 +196,7 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
         key->inTangentType = SCALAR_KEY_TANGENT_SMOOTH;
         key->inSlope = speeds[i];
     }
-    // The run takes what it takes at those speeds; stretch it to the duration.
+    // Scale the time the run takes at those speeds to the duration.
     f32 scale = duration / key->time;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];

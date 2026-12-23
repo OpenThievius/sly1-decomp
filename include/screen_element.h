@@ -4,7 +4,7 @@
 // map, the hideout's choice and movie selector, the Binocucom, the letterbox and the saving icon
 // are 37 objects (screen_element_set.cpp), each with a table of methods (class_descriptors.cpp).
 //
-// How they run (screen_element_set.cpp, element_stack.cpp):
+// The elements run as follows (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
 //   SetUpScreenElements calls setUp on each as a level starts.
 // - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (handlePad)
@@ -94,8 +94,8 @@ enum ScreenElementMode {
 
 // The screen edge an element slides in from (ElementPlace::slideEdge).
 enum ScreenEdge {
-    SCREEN_EDGE_NONE = -1,      // no slide: the letterbox, the Binocucom, the menus and the others that draw
-                                // their own entrance by the blend
+    SCREEN_EDGE_NONE = -1,      // no slide: the elements that draw an entrance of their own from the blend, such
+                                // as the letterbox and the menus
     SCREEN_EDGE_LEFT = 0,
     SCREEN_EDGE_RIGHT = 1,
     SCREEN_EDGE_TOP = 2,
@@ -116,8 +116,8 @@ enum ElementRelation {
 // (AreScreenElementsTogether). So an anchored element moves aside while its anchor shows (the keys
 // below the clue bottles) and takes the place back when the anchor goes.
 struct ElementPlace {
-    f32 dx;         // margin from the free area's left edge (> 0) or right edge (< 0); 0 centers the element
-    f32 dy;         // the same from the top (> 0) or the bottom (< 0)
+    f32 marginX;    // from the free area's left edge (> 0) or right edge (< 0); 0 centers the element
+    f32 marginY;    // the same from the top (> 0) or the bottom (< 0)
     s32 slideEdge;  // the side of the screen it slides in from (ScreenEdge)
     s32 anchor;     // the element it is placed against (ScreenElementIndex), SCREEN_ELEMENT_NONE for the screen
     s32 relation;   // which side of that element (ElementRelation)
@@ -138,7 +138,8 @@ typedef char ElementChar;
 struct ScreenElementMethods {
     void (*init)(ScreenElement* self, s32 index);                  // InitScreenElement
     void (*setUp)(ScreenElement* self);                            // SetupScreenElementText in the base
-    void (*updateSlide)(ScreenElement* self);                      // each frame: slide, count, step
+    void (*updateSlide)(ScreenElement* self);                      // each frame: slides the element, and steps
+                                                                   // what it counts or times
                                                                    // (UpdateScreenElementSlide)
     void (*setTopOfStack)(ScreenElement* self, s32 top);           // it became the top of the element stack
                                                                    // (1) or is no longer (0)
@@ -192,7 +193,7 @@ struct ScreenElement {
 #endif
     Rgba color;                 // the text's color, its alpha 0 to 255
     f32 scale;                  // the text's size
-    FrameStyle* frame;          // the frame drawn behind the text, NULL for none
+    FrameStyle* frame;          // the frame drawn behind the text, null for none
     s32 index;                  // its ScreenElementIndex
     ElementPlace* place;        // its record of g_elementPlaces
     f32 x;                      // where it is now
@@ -207,9 +208,9 @@ struct ScreenElement {
     f32 inTime;                 // seconds to slide in
     f32 holdTime;               // seconds to stay, 0 for always
     f32 outTime;                // seconds to slide out
-    f32 offset;                 // seconds into the slide it already was when the mode began
+    f32 slideOffset;            // how far into its slide it already was when the mode began, in seconds
     s32 mode;                   // a ScreenElementMode
-    f32 since;                  // the clock when the mode began
+    f32 modeSince;              // the clock when the mode began
     f32* clock;                 // the clock it reads (g_gameClock.elapsed by default)
     s32 open;                   // 1 while a menu is open; the menus alone use it
 };
@@ -217,20 +218,20 @@ struct ScreenElement {
 // A counter of the HUD: the lives, clue bottles, keys, coins, a minigame's score ... (`index` says
 // which). It follows a counter kept elsewhere, counting up or down to it.
 struct CounterCaption : ScreenElement {
-    s32 shown;                  // the value on the display, -1 before the first update
+    s32 shownCount;             // the count on the display, -1 before the first update
     s32* target;                // the counter it follows
     s32* limit;                 // the total beside it (the 5 of "3/5"), for those that have one
     f32 rate;                   // counts per second
-    f32 fraction;               // the part of a count not yet taken
+    f32 fraction;               // the part of a count carried over to the next update
     void (*onDone)(void* arg);  // called once with doneArg when it reaches the counter
     World* doneArg;
-    s32 ownCount;               // the counter of a caption that nothing else counts for (`target` points here)
+    s32 ownCount;               // the counter of a caption whose count is kept nowhere else (`target` points here)
 };
 
 // What a timer is doing (TimerElement::state, SetTimerState).
 enum TimerState {
     TIMER_STATE_STOPPED = 0,    // slides out by itself
-    TIMER_STATE_SHOWN = 1,      // on screen at its start time, not yet counting (ShowTimer)
+    TIMER_STATE_SHOWN = 1,      // on the screen at its start time, not yet counting (ShowTimer)
     TIMER_STATE_COUNTING = 2,   // counts at its rate, ticking (StepTimer)
 };
 
@@ -238,13 +239,6 @@ enum TimerState {
 #define TIMER_NO_WARNING 3.4028235e+38f
 // The stopwatch of the counters' font, the first character of the timer's text.
 #define TIMER_GLYPH_CLOCK 'T'
-// The timer's sounds: the end, the tick of each odd and even second, and the two ticks a second of a
-// countdown's last ten seconds.
-#define TIMER_SOUND_END 1
-#define TIMER_SOUND_TICK_ODD 0x72
-#define TIMER_SOUND_TICK_EVEN 0x73
-#define TIMER_SOUND_COUNTDOWN_TICK 0x7E
-#define TIMER_SOUND_COUNTDOWN_TOCK 0x7F
 
 struct TimerElement;
 
@@ -300,7 +294,7 @@ struct FramedCaption : ScreenElement {
 };
 
 // A caption whose letters slide in one by one (g_slidingCaption). A new text waits, by its pointer,
-// until the caption has slid out. Unused: nothing in the game shows it.
+// until the caption has slid out. Unused.
 struct SlidingCaption : ScreenElement {
     s32 pending;                // a new text waits
     const ElementChar* pendingText;
@@ -318,12 +312,12 @@ struct LocationCaption : ScreenElement {
 // Bentley's icon with a pulsing L1 button beside it, at the bottom left: his last briefing can be
 // heard again (g_replayPromptElement).
 struct ReplayPromptElement : ScreenElement {
-    StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or NULL
+    StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or null
 };
 
 // The title screen's logo, or the game's name as text without it (g_titleElement).
 struct TitleElement : ScreenElement {
-    Material* logo;             // the logo's picture, or NULL
+    Material* logo;             // the logo's picture, or null
 };
 
 // The title screen's prompt (g_titlePromptElement): "Press START button for New Game" or "... to
@@ -332,7 +326,7 @@ struct TitlePromptElement : ScreenElement {
     s32 controllerConnected;
     s32 offersResume;           // the newest save has been played: START resumes it
 #ifndef VERSION_EU
-    s32 pending;                // rebuild the text once hidden; nothing sets it
+    s32 pending;                // rebuild the text once hidden; unused
 #endif
 };
 
@@ -400,7 +394,7 @@ struct PortraitWindow : ScreenElement {
     f32 speakingSince;          // the game clock when speaking was set
     s32 phase;                  // a PortraitPhase
     f32 phaseSince;             // the game clock when phase was set; unused
-    CaptionSpeaker* speaker;    // the speaker it is to show, or NULL
+    CaptionSpeaker* speaker;    // the speaker it is to show, or null
     CaptionSpeaker* shownSpeaker; // the one it shows until it has closed
     PlacedObject* speakerBody;  // the speaker's own body in the level, hidden while a cutscene caption draws
                                 // the talking head in its place
@@ -502,11 +496,11 @@ struct BinocucomScreen : ScreenElement {
                                 // right stick
     Font* compassFont;          // a smaller copy of the font, for the compass
     f32 compassScroll;          // 0 to 1, how far the compass's ticks have scrolled with the aim
-    s32 lensMaskQwc;            // the GS packet of the darkened bands around the eyepieces and its length in
-                                // quadwords,
-    u8* lensMaskPacket;         // built once (SetupBinocucomScreen) and sent every frame (DrawBinocucomScreen)
+    s32 lensMaskQwc;            // the length of lensMaskPacket in quadwords
+    u8* lensMaskPacket;         // the GS packet of the darkened bands around the eyepieces, built once
+                                // (SetupBinocucomScreen) and sent every frame (DrawBinocucomScreen)
     s32 reticlePalette;         // a ReticlePalette (AimTurret)
-    StepSequence* sequence;     // the sequence whose text it shows, NULL while Sly only looks
+    StepSequence* sequence;     // the sequence whose text it shows, null while Sly only looks
     s32 markersOn;              // 1 while the blueprints' markers are kept (UpdateBinocucomMarkers)
     s32 savedMarkersOn;         // markersOn when the screen was last closed (SetBinocucomScreenOpen)
     s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side a wanted object lies off screen
@@ -548,7 +542,7 @@ struct PauseMenu : ScreenElement {
 
 // The warp menu (g_warpMenu): the map screen, which shows one warp page (warp_page.h) at a time.
 struct WarpMenu : ScreenElement {
-    WarpPage* current;          // the page on view, NULL for none
+    WarpPage* current;          // the page on view, null for none
     WarpPage* pages[EPISODE_COUNT]; // the level's warp pages by episode (StartWarpPage enters them)
     f32 cursorScale;            // eased toward cursorScaleTarget; unused
     f32 cursorScaleTarget;      // 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
@@ -556,7 +550,7 @@ struct WarpMenu : ScreenElement {
 
 // The hideout's caption (g_hideoutCaptionText), which runs the hideout's episode choice from the pad.
 struct HideoutCaption : ScreenElement {
-    Hideout* hideout;           // the hideout whose choice it runs (StartHideout), NULL outside the hideout
+    Hideout* hideout;           // the hideout whose choice it runs (StartHideout), null outside the hideout
     s32 voicePlaying;           // 1 while an episode's voice line plays
     f32 lastLineTime;           // when the last episode line started; -g_hideoutEpisodeLineGap at first, so
                                 // that a line may play at once
@@ -597,7 +591,7 @@ struct SprintCaption : ScreenElement {
 struct AimReticle : ScreenElement {
     Vec4 aimRate;               // the speed of aim's x and y, eased to the stick (SteerTurretVanReticle)
     Vec4 aim;                   // the point aimed at: x and y on the screen, -1 to 1, and its depth
-    AimSpot* target;            // the spot under the reticle, or NULL (SteerTurretVanReticle)
+    AimSpot* target;            // the spot under the reticle, or null (SteerTurretVanReticle)
     Material* icon;             // the sprite (RETICLE_ICON)
     f32 alphaScale;             // 0 to 1, eased as the menus and fades come and go (DrawAimReticle)
 };

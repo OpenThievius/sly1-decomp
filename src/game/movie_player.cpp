@@ -107,11 +107,11 @@ enum MovieThreadStep {
 #define ADPCM_LOOP_END 0x1
 #define ADPCM_LOOP_REPEAT 0x2
 #define ADPCM_LOOP_START 0x4
-// What PAL's FeedMovieDecoder reports.
+// What PAL's FeedMovieDecoder returns.
 enum PalMovieFeedResult {
-    PAL_MOVIE_FEED_TAKEN = 0,       // the decoder took data (or there is none yet, not waiting)
+    PAL_MOVIE_FEED_TAKEN = 0,       // the decoder took data, or none has arrived yet and it does not wait
     PAL_MOVIE_FEED_RINGS_FULL = 1,  // it took none: a ring is short of room and must drain
-    PAL_MOVIE_FEED_END = 2,         // the reader is at its end (or nothing is taken with room)
+    PAL_MOVIE_FEED_END = 2,         // all of the movie is read, or the decoder takes no more of it
 };
 #endif
 
@@ -163,7 +163,7 @@ enum MovieAudioState {
 
 u8 g_movieDisplayThreadStack[MOVIE_DISPLAY_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
-// Finds where on the disc the movie a key names is; whether the key names one.
+// Finds where on the disc the movie a key names is, and returns whether the key names one.
 static inline s32 LocateMovieFile(DiscFileRange* location, const DiscFileKey* key)
 {
     ClearDiscFileRange(location);
@@ -176,7 +176,7 @@ static inline s32 LocateMovieFile(DiscFileRange* location, const DiscFileKey* ke
     return size != 0;
 }
 
-// A movie's bit in the save data's movie words, 0 for a movie that is not one of the sixteen.
+// Returns a movie's bit in the save data's sets of movies, 0 for a movie that is not one of the sixteen.
 static inline s32 SavedMovieBit(u32 movie)
 {
     if (movie >= MOVIE_COUNT) {
@@ -185,13 +185,13 @@ static inline s32 SavedMovieBit(u32 movie)
     return MOVIE_BIT(movie);
 }
 
-// Whether the reader has used all the data it holds.
+// Returns whether the reader has used all the data it holds.
 static inline bool ReaderEmpty(StreamReader* reader)
 {
     return reader->readyLength == reader->usedLength;
 }
 
-// Whether every component of a vector is within 0.0001 of zero (too short to face along).
+// Returns whether every component of a vector is within 0.0001 of zero, too short to face along.
 static inline s32 IsNearlyZeroVector(const Vec4& v)
 {
     return fabsf(Vu0::ToFpuFloat(Vu0::Q(v))) < 0.0001f
@@ -201,8 +201,7 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
 
 ObjectLink g_explosiveShotLinks[] = { { OBJECT_LINK_OPTIONAL, 0x317, offsetof(ExplosiveShot, animation) } };
 f32 g_homingShotLookahead = 0.5f;
-// Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
-// the titles in the text table.
+// Each movie's title (movie.h), shown by the hideout's movie selector; in PAL the titles' text ids.
 #ifdef VERSION_EU
 const char* g_movieTitles[MOVIE_COUNT] = {
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SECRET_POLICE_FILE),
@@ -250,11 +249,10 @@ s32 g_logoMovieWatched;
 void InitExplosiveShot(ExplosiveShot* self)
 {
     InitExplosive(self);
-    self->ready = 1;
+    self->facesVelocity = 1;
 }
 
-// Its load method: loads the explosive, resolves its links and has it always updated, whatever its
-// activation group.
+// Its load method: loads the explosive, resolves its links and keeps it active, however far the camera is.
 void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream)
 {
     LoadExplosive(self, stream);
@@ -273,16 +271,16 @@ void UnregisterExplosiveShot(ExplosiveShot* self)
 }
 
 // Its move method: turns it to its velocity, then moves it as a collider, without its pose sources.
-void MoveExplosiveShot(ExplosiveShot* self, s32 hold, f32 dt)
+void MoveExplosiveShot(ExplosiveShot* self, s32 parentMoved, f32 dt)
 {
-    if (self->ready != 0) {
+    if (self->facesVelocity != 0) {
         BuildBasisFromX(&self->velocity, &self->rot);
     }
     PoseSource* savedPosition = self->positionSource;
     PoseSource* savedOrientation = self->rotationSource;
     self->positionSource = NULL;
     self->rotationSource = NULL;
-    MoveCollider(self, dt, hold);
+    MoveCollider(self, dt, parentMoved);
     self->positionSource = savedPosition;
     self->rotationSource = savedOrientation;
 }
@@ -296,15 +294,15 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
     if (self->animation) {
         CreateAnimationPlayerForObject(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
-    if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
+    if (self->facesVelocity != 0 && !IsNearlyZeroVector(self->velocity)) {
         Mat3 facing;
         BuildBasisFromX(&self->velocity, &facing);
         self->descriptor()->setRotation(self, &facing);
     }
 }
 
-// Its draw method: draws it and its children where it is, moved and turned by what its pose sources
-// give, unless it is hidden.
+// Its draw method: draws it and its children where it is, moved and turned by its pose sources, unless it
+// is hidden.
 void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform)
 {
     Vec4 position;
@@ -338,7 +336,7 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
     }
 }
 
-// Its contact-ignore method: whether the shot passes through an object: its launcher, one of its
+// Its contact-ignore method: returns whether the shot passes through an object: its launcher, one of its
 // ignored ids or kinds, or whatever any collider ignores.
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
 {
@@ -395,7 +393,7 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 }
 
 // The straight shot's step method: steps the collider, then pulls it back to the velocity it keeps
-// with an acceleration of turnRate at most.
+// with an acceleration of maxAcceleration at most.
 void StepStraightShot(SteeredShot* self, f32 dt)
 {
     Vec4 accel;
@@ -403,12 +401,12 @@ void StepStraightShot(SteeredShot* self, f32 dt)
     StepCollider(self, dt);
     Vu0::Q(dtVector) = Vu0::FromFloat(dt);
     Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->goalVelocity), Vu0::Q(self->velocity)), Vu0::Q(dtVector));
-    ClampVectorLength(&accel, &accel, self->turnRate);
+    ClampVectorLength(&accel, &accel, self->maxAcceleration);
     AddColliderForce(self, &accel);
 }
 
-// The homing shot's launch method: launches it and sets when it reaches its target: glideSpeed seconds
-// from now when that is positive, otherwise as soon as an acceleration of turnRate allows, four
+// The homing shot's launch method: launches it and sets when it reaches its target: flightTime seconds
+// from now when that is positive, otherwise as soon as an acceleration of maxAcceleration allows, four
 // seconds at most.
 void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 {
@@ -418,7 +416,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
     Vec4 pos;
     ColliderSpan hit;
     LaunchExplosiveShot(self, anchor, offset);
-    f32 flightTime = self->glideSpeed;
+    f32 flightTime = self->flightTime;
     if (flightTime > 0.0f) {
         self->arrivalTime = g_gameTime + flightTime;
     } else {
@@ -426,11 +424,11 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
         ComputeObjectFrameAhead(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         // One over the trip's time: how far along from minus half the velocity toward 1.5 times the
-        // gap an acceleration of turnRate reaches, a quarter at least.
+        // gap an acceleration of maxAcceleration reaches, a quarter at least.
         Vu0::Q(halfBack) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
-        ClampVectorLength(&halfBack, &halfBack, self->turnRate * 0.75f);
+        ClampVectorLength(&halfBack, &halfBack, self->maxAcceleration * 0.75f);
         Vu0::Q(reach) = Vu0::MulAddX(Vu0::Q(halfBack), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
-        FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->turnRate, 1, &hit);
+        FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->maxAcceleration, 1, &hit);
         f32 exitTime = hit.time[1];
         f32 rate = 0.25f;
         rate = MaxF(rate, exitTime);
@@ -440,8 +438,8 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 
 // The homing shot's move method: until its arrival time it follows a Hermite curve to where its target
 // will be a moment ahead, afterwards it coasts. It faces its velocity and banks into its turns.
-// Then moves its children, and recomputes its frame unless hold is set.
-void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
+// Then moves its children, and recomputes its frame unless its parent moved (parentMoved) and will do it.
+void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
 {
     Vec4 accel;
     f32 now = g_gameClock.time;
@@ -472,7 +470,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
     // Face the velocity, banked by the sideways part of the acceleration against gravity.
-    if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
+    if (self->facesVelocity != 0 && !IsNearlyZeroVector(self->velocity)) {
         Vec4 dir;
         Vec4 upHint;
         Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
@@ -490,12 +488,12 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
             child->descriptor()->move(child, dt, 1);
         }
     }
-    if (hold == 0 && self->desc->recomputeFrame) {
+    if (parentMoved == 0 && self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
 }
 
-// The movie (Movie) a key names, or MOVIE_NONE.
+// Returns the movie (Movie) a key names, or MOVIE_NONE.
 s32 FindMovieIndex(const DiscFileKey* key)
 {
     const DiscFileKey* movieKey = g_movieKeys;
@@ -507,7 +505,7 @@ s32 FindMovieIndex(const DiscFileKey* key)
     return MOVIE_NONE;
 }
 
-// The title of a movie (Movie). PAL gives the empty text for anything else.
+// Returns the title of a movie (Movie). In PAL anything else has the empty text for a title.
 #ifdef VERSION_EU
 u16* GetMovieTitle(s32 index)
 {
@@ -597,7 +595,7 @@ void CreateMovieDisplayThread(void)
 
 #ifdef VERSION_EU
 // Takes the audio's format and parameters from its header, opens the IOP's ring for that format and
-// resets the sink. Whether the ring opened.
+// resets the sink. Returns whether the ring opened.
 s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieAudioHeader* header)
 {
     s32 format = header->format;
@@ -679,7 +677,7 @@ void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data)
 #endif
 
 // Writes up to count bytes of the movie's audio, whole kilobytes, into the IOP's ring, wrapping at its
-// end; with count 0 or less, a single run of all that fits. Gives how many bytes it wrote. PAL
+// end; with count 0 or less, a single run of all that fits. Returns how many bytes it wrote. PAL
 // splits the channels of its channel block audio and writes a block at a time, setting the loop
 // flags by the block's slot among its channel's four.
 #ifdef VERSION_EU
@@ -867,14 +865,14 @@ void UpdateIopRingSink(IopRingSink* self)
 }
 #endif
 
-// The bytes are copied to the IOP's memory, so the caller's are free at once.
+// Returns 0: the bytes are copied to the IOP's memory, so the caller's are free at once.
 s32 IopRingSink::ReadsInPlace()
 {
     return 0;
 }
 
 // Starts the IPU's input DMA on up to MOVIE_IPU_CHUNK bytes of video, whole quadwords, with the DMA
-// channels held while it is set up; gives the bytes sent.
+// channels held while it is set up. Returns the bytes sent.
 s32 IpuDmaSink::Put(s32 size, u8* data)
 {
     s32 bytes = size & 0xFFFFFFF0;
@@ -891,7 +889,7 @@ s32 IpuDmaSink::Put(s32 size, u8* data)
     return bytes;
 }
 
-// The IPU's DMA reads the video from the ring's memory.
+// Returns 1: the IPU's DMA reads the video from the ring's memory.
 s32 IpuDmaSink::ReadsInPlace()
 {
     return 1;
@@ -900,7 +898,6 @@ s32 IpuDmaSink::ReadsInPlace()
 // Opens the movie's audio: silences the game's sounds, waits for the IOP and the disc to settle, sets
 // the volumes and opens the IOP's ring; the audio stays closed when it cannot be opened. PAL opens
 // the ring once the header is in (InitIopRingSinkFromHeader).
-// Returns no value, though it is declared to.
 s32 StartMovieAudio(MovieAudioStream* self)
 {
     SuspendIopVoices(IOP_ALL_VOICES);
@@ -959,9 +956,9 @@ void StopMovieAudio(MovieAudioStream* self)
     ResumeIopVoices(IOP_ALL_VOICES);
 }
 
-// Takes one packet of movie audio, first the header, then the data; 0 when there is no room for it
-// yet, otherwise 1. PAL takes only the packets of one track and, when the header is in, opens the
-// IOP's ring for its format.
+// Takes one packet of movie audio, first the header, then the data. Returns 0 when there is no room for it
+// yet, otherwise 1. PAL takes only the packets of one track and, when the header is in, opens the IOP's
+// ring for its format.
 #ifdef VERSION_EU
 s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
 {
@@ -1069,8 +1066,8 @@ void UpdateMovieAudio(MovieAudioStream* self)
     }
 }
 
-// The video stream's handler: puts a packet's payload into the video ring if it has room; 1 when it
-// did, otherwise 0, which stops the demultiplexer until the IPU drains the ring.
+// The video stream's handler: puts a packet's payload into the video ring if it has room. Returns 1 when
+// it did, otherwise 0, which stops the demultiplexer until the IPU drains the ring.
 s32 AcceptMovieVideo(MpegHandle* decoder, MpegStreamPacket* packet, void* arg)
 {
     MoviePlayer* player = (MoviePlayer*)arg;
@@ -1240,8 +1237,8 @@ void PlayQueuedMovies(MoviePlayer* self)
 }
 
 // Plays one movie to its end, or until it is skipped or the disc is taken out. Only a movie watched
-// before may be skipped. The game's time stands still meanwhile. A movie that cannot be opened gives
-// a sound instead.
+// before may be skipped. The game's time stands still meanwhile. A movie that cannot be opened plays the
+// menus' refusing sound instead.
 void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
 {
     SetScreenOwner(SCREEN_OWNER_MOVIE);
@@ -1418,8 +1415,8 @@ void FinishMovie(MoviePlayer* self)
     g_saveData->watchedMovies |= SavedMovieBit(self->movieIndex);
 }
 
-// Hands the demultiplexer the movie data the reader holds, waiting for some when there is none and
-// wait is set, and gives back how many bytes it took. PAL gives a PalMovieFeedResult instead.
+// Hands the demultiplexer the movie data the reader holds, waiting for some when there is none and wait is
+// set. Returns how many bytes it took; PAL returns a PalMovieFeedResult instead.
 #ifdef VERSION_EU
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 {
@@ -1449,6 +1446,8 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 #else
 s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
 {
+    // Bug: with wait set this never returns once the whole movie has been read and used. PAL returns
+    // PAL_MOVIE_FEED_END.
     while (ReaderEmpty(self->reader)) {
         PumpStreamReader(self->reader);
         if (ReaderEmpty(self->reader) && !wait) {

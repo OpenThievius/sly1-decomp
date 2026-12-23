@@ -93,8 +93,8 @@ void DrawOpeningCredits(OpeningCredits* self)
 // Shows the credits with lineCount lines at the margins (x, y).
 void ShowOpeningCredits(OpeningCredits* self, s32 lineCount, f32 x, f32 y)
 {
-    self->place->dx = x;
-    self->place->dy = y;
+    self->place->marginX = x;
+    self->place->marginY = y;
     self->lineCount = lineCount;
 #ifdef VERSION_EU
     Font* font = self->lineCaptions[0].font;

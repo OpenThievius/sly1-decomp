@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Formatted text (a printf of our own), the string functions, the recursive lock and the render thread.
+// Formatted text (the game's own printf), the string functions, the recursive lock and the render thread.
 #include "common.h"
 #include "output_buffer.h"
 #include "glyph_char.h"
@@ -25,9 +25,10 @@
 // The file handle of an output buffer that goes to the debug output.
 #define OUTPUT_BUFFER_NO_FILE -1
 
-// Whether the character is an upper-case letter.
+// Returns whether a character is an upper-case letter.
 static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
 
+// Returns a character in lower case.
 static inline s32 ToLowerChar(s32 ch) { return IsUpperChar(ch) ? ch + CHAR_CASE_OFFSET : ch; }
 
 // Turns a string into upper case in place.
@@ -354,6 +355,7 @@ s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
     return negative;
 }
 
+// Returns the radix an integer conversion writes in.
 s32 GetConversionRadix(GlyphChar conversion)
 {
     switch (conversion) {
@@ -472,7 +474,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     AppendRepeated(sink, padScratch, ' ', trailing);
 }
 
-// The power of ten of a number's first digit; 0 for a number that is not positive.
+// Returns the power of ten of a number's first digit; 0 for a number that is not positive.
 s32 GetDecimalExponent(double value)
 {
     s32 exponent;
@@ -489,8 +491,8 @@ s32 GetDecimalExponent(double value)
     return exponent;
 }
 
-// The digit of a number at a place (a power of ten); '0' beyond the 15 digits a double has. valueExponent
-// is the place of its first digit.
+// Returns the digit of a number at a place (a power of ten); '0' beyond the 15 digits a double has.
+// valueExponent is the place of the number's first digit.
 GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
 {
     s32 digit;
@@ -523,6 +525,8 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     s32 exponentForm = spec->conversion == 'e';
     if (spec->conversion == 'g' && (exponent < -4 || exponent >= spec->precision)) {
         exponentForm = 1;
+        // Bug: the caller's spec stays changed, so each element of a vector written with an exponent lowers the
+        // precision of those after it by one.
         spec->precision--;
     }
     s32 firstPlace = exponentForm ? exponent : 0;
@@ -827,7 +831,7 @@ void* AppendString(char* dst, const char* src)
     return dst;
 }
 
-// The first place a character is in a string, or NULL.
+// Returns where a character first is in a string, or null.
 char* FindCharInString(const char* s, s32 ch)
 {
     while (*(const GlyphChar*)s != 0) {
@@ -866,7 +870,7 @@ u16* AppendWideString(u16* dst, const u16* src)
     return dst;
 }
 
-// The difference between the first characters that differ in two strings; 0 for equal ones.
+// Returns the difference between the first characters that differ in two strings; 0 for equal ones.
 s32 CompareWideStrings(const u16* a, const u16* b)
 {
     while (*a != 0 || *b != 0) {
@@ -905,6 +909,7 @@ u16* AppendStringToWide(u16* dst, const char* src)
 // The full-width space.
 #define WIDE_IDEOGRAPHIC_SPACE 0x3000
 
+// Returns whether a character is a space, plain or full-width.
 s32 IsWideCharSpace(s32 wide)
 {
     u16 c = (u16)wide;
@@ -914,7 +919,7 @@ s32 IsWideCharSpace(s32 wide)
     return c == WIDE_IDEOGRAPHIC_SPACE;
 }
 
-// Whether a character is a digit, plain or full-width (0xFF10 to 0xFF19).
+// Returns whether a character is a digit, plain or full-width (0xFF10 to 0xFF19).
 u32 IsWideCharDigit(s32 wide)
 {
     u16 c = (u16)wide;
@@ -981,7 +986,7 @@ void EnterRecursiveLock(RecursiveLock* self)
     }
 }
 
-// Gives the lock up once; it is free when the thread has done so as often as it took it.
+// Releases the lock once. It is free when the thread has released it as often as it took it.
 void LeaveRecursiveLock(RecursiveLock* self)
 {
     if (--self->count == 0) {

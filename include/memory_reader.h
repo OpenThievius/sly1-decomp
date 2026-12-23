@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-// A source of bytes. Read copies up to count bytes to dst and gives back how many it copied, 0 once
-// the source has no more.
+// A source of bytes. Read copies up to count bytes to dst and returns how many it copied, 0 once the
+// source has no more.
 class ByteSource {
 public:
     virtual s32 Read(s32 count, void* dst) = 0;
@@ -23,7 +23,7 @@ public:
     s32 Read(s32 count, void* dst);
 };
 
-// A source with no bytes: Read always gives back 0.
+// A source with no bytes: Read always returns 0.
 class EmptySource : public ByteSource {
 public:
     s32 Read(s32 count, void* dst);

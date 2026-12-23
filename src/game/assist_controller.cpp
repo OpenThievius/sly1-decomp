@@ -77,9 +77,9 @@ void ResetAssistForLevel(AssistController* self)
     self->mercyCharmsGiven = 0;
 }
 
-// On entering a level, after ResetAssistForLevel. Reloading the level just played tops Sly's lucky
+// Runs on entering a level, after ResetAssistForLevel. Reloading the level just played tops Sly's lucky
 // charms up to what his assist level has earned; a fresh entry holds the assist level to the tuning's
-// entry bounds. Then removes the lucky charm pickups.
+// entry bounds. Then takes the lucky charm pickups out of the level if Sly cannot use them.
 void ApplyLevelEntryAssist(AssistController* self)
 {
     if (g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) {
@@ -101,7 +101,7 @@ void ApplyLevelEntryAssist(AssistController* self)
     RemoveLuckyCharmPickups(g_currentWorld);
 }
 
-// Called once the level is loaded: nothing to do.
+// Called once the level is loaded, when the controller has nothing left to set up.
 void NotifyAssistControllerLoaded(AssistController* self)
 {
 }
@@ -165,19 +165,19 @@ void ResetAssist(AssistController* self)
 }
 
 // Drops what a defeated guard or a broken object leaves at a point, while the world's coins are
-// enabled: n coins for n above 0, or for COIN_DROP_ASSISTED an extra life when one is due and the
-// extra-life meter is not empty (which costs the meter), else a bonus of coins when one is due, else
+// enabled: coinCount coins when it is above 0, or for COIN_DROP_ASSISTED an extra life when one is due and the
+// extra-life meter is not empty (this takes some off the meter), else a bonus of coins when one is due, else
 // a few. Unless keepCountdowns is set the drop counts toward both and wears the meter down a little.
-void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCountdowns)
+void DropRewardPickups(AssistController* self, Vec4* point, s32 coinCount, s32 keepCountdowns)
 {
     s32 dropLife = 0;
-    if (g_currentWorld->coinsEnabled != 0 && n != COIN_DROP_NONE) {
+    if (g_currentWorld->coinsEnabled != 0 && coinCount != COIN_DROP_NONE) {
         if (!keepCountdowns) {
             self->dropsUntilLife--;
             self->dropsUntilBonus--;
         }
-        if (n > 0) {
-            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
+        if (coinCount > 0) {
+            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, coinCount, NULL);
         } else {
             if (self->dropsUntilLife < 0) {
                 if (g_currentLevel->extraLifeMeter != 0.0f) {
@@ -209,9 +209,9 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCount
                     minCoins = self->coinsMin;
                     maxCoins = self->coinsMax;
                 }
-                n = RandomIntInRange(minCoins, maxCoins);
-                if (n) {
-                    ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
+                coinCount = RandomIntInRange(minCoins, maxCoins);
+                if (coinCount) {
+                    ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, coinCount, NULL);
                 }
             }
         }

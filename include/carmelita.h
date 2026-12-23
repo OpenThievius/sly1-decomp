@@ -42,11 +42,11 @@ struct Carmelita : Collider {
     BaseObject* shortPropAnimation; // unused
     BaseObject* longPropAnimation; // unused
     BaseObject* shotTarget; // what she fires at
-    TransformObject* playerSpot; // the target she puts where Sly stands
+    TransformObject* playerSpot; // the target she moves to where Sly stands to fire at him
     s32 mode;               // CarmelitaMode
     f32 modeStartTime;      // unused
     f32 heading;            // the way she turns to
-    f32 leapLeadTime;       // how long the clip from her turn into her leap lasts
+    f32 leapLeadTime;       // the length of the clip from her turn into her leap
     f32 leapStartTime;      // when that clip starts, to end as she lands
     f32 arrivalTime;        // when she lands
     RampProfileHead turnRamp;

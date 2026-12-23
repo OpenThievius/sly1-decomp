@@ -2,7 +2,7 @@
 // A stream read front to back through a buffer: the level files and the memory card's files. It
 // reads from one of three sources (BufferedStreamMode): a block in memory, read in place; whole
 // disc sectors, read ahead into a ring of chunks with one disc read in flight at a time; or a file
-// opened through the IOP. A refill hands the reader a block (next, nextCount); a packed stream
+// open through the IOP, which the game never uses. A refill hands the reader a block (next, nextCount); a packed stream
 // unpacks it into a window on the scratchpad first (UnpackBufferedStream). The readers
 // (ReadStreamU8 .. ReadStreamFloat, ReadStreamBytes) take their bytes from cur.
 #ifndef BUFFERED_STREAM_H
@@ -15,7 +15,7 @@ struct LoadProgress;    // load_progress.h
 // What a stream reads from (BufferedStream::mode).
 enum BufferedStreamMode {
     BUFFERED_STREAM_MODE_CLOSED = -1,
-    BUFFERED_STREAM_MODE_FILE = 0,      // a file opened through the IOP; no function here opens one
+    BUFFERED_STREAM_MODE_FILE = 0,      // a file open through the IOP (fileHandle); unused
     BUFFERED_STREAM_MODE_SECTORS = 1,   // whole disc sectors into a ring of chunks
     BUFFERED_STREAM_MODE_MEMORY = 2,    // a block already in memory
 };
@@ -39,7 +39,7 @@ struct BufferedStream {
     s32 nextCount;          // that block's bytes not yet taken
     s32 unpackFlags;        // the unpacker's flag byte, with the count of its items left above it
     s32 unpackCarry;        // the bytes a full window wrote past its end, moved to the next window's start
-    LoadProgress* progress; // the progress bar RefillBufferedStream reports to, or 0
+    LoadProgress* progress; // the loading bar RefillBufferedStream reports to, or null
     s32 fileHandle;         // a file stream's IOP file
     s32 readDone;           // the bytes of the disc read in flight that have arrived
     s32 readSize;           // the bytes of the disc read in flight, 0 for none

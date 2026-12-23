@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The collectibles: things Sly picks up by reaching them. Collectible (0x5A0 bytes) is knocked
-// loose, flies off and is collected when the player's reach touches it. PersistentCollectible
-// (0x5B0) stays collected in the flag table. The levels place only the third class, the clue bottle
-// (0x5C0), which the saved game remembers.
+// The collectibles: things Sly picks up by reaching them. A Collectible flies off and is
+// collected when the player's reach touches it. A PersistentCollectible also stays collected, by a bit of
+// the flag table. The levels place only the third class, the ClueBottle, which the saved game remembers.
 #ifndef COLLECTIBLE_H
 #define COLLECTIBLE_H
 
@@ -13,7 +12,7 @@ struct TriggeredEffect;    // transform_object.h
 struct TransformObject; // transform_object.h
 struct Collectible;
 
-// What the activation-state method (CollectibleDescriptor::getActivationState) gives.
+// What the activation-state method (CollectibleDescriptor::getActivationState) returns.
 enum CollectibleActivationState {
     COLLECTIBLE_DETACHED = 0,   // out of the world: collected, or never there
     COLLECTIBLE_ACTIVE = 1,
@@ -41,7 +40,7 @@ struct CollectibleDescriptor {
 
 struct Collectible : Collider {
     f32 reachBonus;         // added to the player's pickup reach; 100 by default
-    s32 activated;          // clear, it cannot be collected; set at set-up
+    s32 activated;          // clear, it cannot be collected; set by default
     s32 hasScreenFade;      // unused: one of its collect animations fades the screen
     s32 animationIdCount;
     s32 animationIds[COLLECTIBLE_ANIMATION_ID_CAPACITY]; // collect animations outside it, by object id

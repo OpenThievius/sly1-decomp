@@ -21,7 +21,7 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     if (n == 0) {
         return;
     }
-    // The first row as it is, and the first column divided by the first pivot.
+    // The first row is copied, and the first column divided by the first pivot.
     for (i = 0; i < n; i++) {
         AT(factor, 0, i) = AT(matrix, 0, i);
     }
@@ -68,8 +68,8 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     }
 }
 
-// Solves M^T x = rhs with the factors of M. M has a row for each unknown, what a unit of it adds to each
-// place of rhs. An unknown whose pivot is 0 is 0.
+// Solves M^T x = rhs with the factors of M. Row i of M holds what a unit of the
+// unknown x[i] adds to each element of rhs. An unknown whose pivot is 0 comes out as 0.
 void SolveTransposedLU(s32 n, f32* factor, f32* rhs, f32* x)
 {
     s32 i;

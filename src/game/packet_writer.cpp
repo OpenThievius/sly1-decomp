@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The DMA channels the game uses, and the display-list writer (PacketWriter, packet_writer.h): its buffer and
+// The DMA channels the game uses, and the plain packet writer (PacketWriter, packet_writer.h): its buffer and
 // the DMA tags it opens and closes.
 #include "common.h"
 #include "packet_writer.h"
@@ -86,13 +86,13 @@ void UsePacketBufferMemory(PacketWriter* self, s32 quadwordCount, void* memory)
     self->end = buffer + quadwordCount * 16;
 }
 
-// Closes the packet and gives its size in quadwords and its start, each if asked for. The writer lets go
-// of the buffer.
-void DetachPacketBuffer(PacketWriter* self, s32* outQwc, u8** outPacket)
+// Closes the packet and lets go of the buffer. The packet's size in quadwords and its start go to
+// *outQuadwordCount and *outPacket (both optional).
+void DetachPacketBuffer(PacketWriter* self, s32* outQuadwordCount, u8** outPacket)
 {
     CloseDmaTag(self);
-    if (outQwc) {
-        *outQwc = (u32)(self->cur - self->begin) >> 4;
+    if (outQuadwordCount) {
+        *outQuadwordCount = (u32)(self->cur - self->begin) >> 4;
     }
     if (outPacket) {
         *outPacket = self->begin;
@@ -100,20 +100,19 @@ void DetachPacketBuffer(PacketWriter* self, s32* outQwc, u8** outPacket)
     ClearPacketBuffer(self);
 }
 
-// The same, also giving a copy of the packet in front memory if asked for (memoryTag: a PacketMemoryTag,
-// unused).
-void DetachPacketBufferCopy(PacketWriter* self, s32* outQwc, u8** outPacket, u8** outCopy, s32 memoryTag)
+// The same, and with outCopy also copies the packet into front memory (memoryTag: a PacketMemoryTag, unused).
+void DetachPacketBufferCopy(PacketWriter* self, s32* outQuadwordCount, u8** outPacket, u8** outCopy, s32 memoryTag)
 {
     CloseDmaTag(self);
-    u32 qwc = (u32)(self->cur - self->begin) >> 4;
-    if (outQwc) {
-        *outQwc = qwc;
+    u32 quadwordCount = (u32)(self->cur - self->begin) >> 4;
+    if (outQuadwordCount) {
+        *outQuadwordCount = quadwordCount;
     }
     if (outPacket) {
         *outPacket = self->begin;
     }
     if (outCopy) {
-        *outCopy = (u8*)CopyToFrontMemory(qwc * 16, self->begin);
+        *outCopy = (u8*)CopyToFrontMemory(quadwordCount * 16, self->begin);
     }
     ClearPacketBuffer(self);
 }
@@ -154,16 +153,16 @@ void BeginDmaTag(PacketWriter* self)
     OpenCountTag(self);
 }
 
-// Appends a reference tag, which sends qwc quadwords from address. An open count tag is closed and
+// Appends a reference tag, which sends quadwordCount quadwords from address. An open count tag is closed and
 // opened again after it.
-void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
+void AddDmaRefTag(PacketWriter* self, s32 quadwordCount, void* address)
 {
     s32 reopen = 0;
     if (self->openDmaTag) {
         CloseDmaTag(self);
         reopen = 1;
     }
-    AppendDmaTag(self, (u64)qwc | DMA_TAG_REFS | ((u64)(u32)address << 32));
+    AppendDmaTag(self, (u64)quadwordCount | DMA_TAG_REFS | ((u64)(u32)address << 32));
     if (reopen) {
         OpenCountTag(self);
     }

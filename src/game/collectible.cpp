@@ -58,7 +58,7 @@
 #include "level_data_ids.h"
 #include "state_walker.h"
 
-// The end of a clue bottle's keyframe objects (its bob): 32 ids from CLUE_BOTTLE_KEYFRAME_FIRST.
+// The end of the ids of a clue bottle's bob keyframes, 32 from CLUE_BOTTLE_KEYFRAME_FIRST on.
 #define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
 
 #define SOUND_LAST_BOTTLE_COLLECTED 0x21    // as the last bottle starts to fly
@@ -94,14 +94,14 @@ void LoadCollectible(Collectible* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     FindOrGroupTriggeredEffects(&self->collectEffect, self);
-    ListWalk frame(&self->children);
-    BaseObject* child = (BaseObject*)frame.First();
+    ListWalk walk(&self->children);
+    BaseObject* child = (BaseObject*)walk.First();
     while (child) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             self->animations[self->animationCount++] = (Animation*)child;
             StartAndDetachObject(child);
         }
-        child = (BaseObject*)frame.Next();
+        child = (BaseObject*)walk.Next();
     }
 }
 
@@ -133,8 +133,8 @@ void StartCollectible(Collectible* self)
     }
 }
 
-// Updates a collectible: an active one the player's reach has touched, or whose distance is within it,
-// flies off away from him and is collected.
+// Updates a collectible. An active one is collected, flying off away from the player, once his reach
+// object has touched it or it is within his reach.
 void UpdateCollectible(Collectible* self, f32 dt)
 {
     Vec4 velocity;
@@ -160,7 +160,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
             return;
         }
     }
-    // Its velocity: the reach object's, the push along the ground away from it, and the lift.
+    // Its velocity: the reach object's, plus a push away from it along the ground and a lift.
     self->desc->reparent(self, NULL);
     Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
     velocity.z = 0.0f;
@@ -196,7 +196,7 @@ void PlayCollectEffect(Collectible* self)
     }
 }
 
-// The activation-state method: a CollectibleActivationState.
+// The activation-state method: returns a CollectibleActivationState.
 s32 GetCollectibleActivationState(Collectible* self)
 {
     if (IsObjectAttached(self)) {
@@ -211,26 +211,26 @@ void AddCollectibleAnimationId(Collectible* self, s32 id)
     self->animationIds[self->animationIdCount++] = id;
 }
 
-// Notes which of its collect animations have ended, and when the player's state animation ends stops
+// Notes which of its collect animations have ended. When the player's state animation ends it stops
 // listening to him.
-void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* message)
+void HandleCollectibleNotification(Collectible* self, s32 kind, ObjectNotice* notice)
 {
-    HandlePlacedObjectNotification(self, msg, message);
-    if (msg == OBJECT_NOTIFY_ANIMATION_ENDED) {
+    HandlePlacedObjectNotification(self, kind, notice);
+    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
         for (s32 i = 0; i < self->animationCount; i++) {
-            if (((AnimationPlayer*)message)->anim == self->animations[i]) {
+            if (((AnimationPlayer*)notice)->anim == self->animations[i]) {
                 self->animationEnded[i] = 1;
             }
         }
         Player* player = g_player;
-        if (player && (AnimationPlayer*)message == player->stateAnimPlayer) {
+        if (player && (AnimationPlayer*)notice == player->stateAnimPlayer) {
             player->desc->removeListener(player, self);
             self->playerAnimationEnded = 1;
         }
     }
 }
 
-// The contact filter: a collectible passes through guards and explosives.
+// The contact filter: returns 1 for guards and explosives, which a collectible passes through.
 s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 {
     if (IsObjectOfKind(other, CLASS_AGENT) || IsObjectOfKind(other, CLASS_EXPLOSIVE)) {
@@ -416,7 +416,8 @@ void StartClueBottle(ClueBottle* self)
 }
 
 // Updates a clue bottle. With the clue bottle magnet (a reward no vault gives) one near the player's
-// reach object is collected unless it is moving away from it fast, as Coin Magnet does for coins.
+// reach object is collected at once, unless the two are already closing in on each other fast. Coin
+// Magnet does the same for coins.
 void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
     Vec4 targetMotion;
@@ -440,7 +441,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (g_clueBottleMagnetRadius * g_clueBottleMagnetRadius < Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
         return;
     }
-    // The bottle's motion relative to the reacher, along the direction away from it.
+    // The bottle's motion relative to the reach object, along the direction away from it.
     ComputeObjectMotionInFrame(target, NULL, &target->worldPos, &targetMotion, NULL, NULL, NULL);
     ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &bottleMotion, NULL, NULL, NULL);
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
@@ -513,7 +514,7 @@ void TakeClueBottle(ClueBottle* self)
     self->descriptor()->collect(self);
 }
 
-// Finds a clue bottle without its flight to the counter (CollectAllClueBottles).
+// Records a clue bottle as found without its flight to the counter (CollectAllClueBottles).
 void MarkClueBottleFound(ClueBottle* self)
 {
     self->desc->removeFromParent(self);
@@ -541,9 +542,9 @@ void GetClueBottleFound(ClueBottle* self, s32* found)
     *found = (bits & mask) != 0;
 }
 
-void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
+void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 parentMoved)
 {
-    ApplyColliderPendingImpulse(self, moved);
+    ApplyColliderPendingImpulse(self, parentMoved);
 }
 
 // An attack on a clue bottle: a knock shakes it loose, a strike collects it.
@@ -560,8 +561,8 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
     return 1;
 }
 
-// The transform a clue bottle is drawn with: it turns about the vertical, upright when it has a
-// parent, and bobs through its keyframes and back over each cycle.
+// Draws a clue bottle and its children. It turns about the vertical, upright when it has a parent, and
+// bobs through its keyframes and back over each cycle.
 void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transformIn)
 {
     Mat3 spin;
@@ -596,8 +597,8 @@ void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transf
     DrawPlacedObjectTree(self, camera, &transform);
 }
 
-// The button code "Collect All Clue Bottles in Current Level": finds every bottle and removes the
-// breakables they are in.
+// The button code "Collect All Clue Bottles in Current Level": finds every bottle and removes
+// the breakables that hold them.
 void CollectAllClueBottles(s32 arg)
 {
     ClueBottle* bottles[256];

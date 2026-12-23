@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001000C8	IsScriptObjectOfKind	IsObjectOfKind with kind mask 7 on the object and one int argument, returned as a script bool
+func_001000C8	IsScriptObjectOfKind	IsObjectOfKind on the object and one class id argument (ARG_CLASS_KIND), returned as a script bool
 func_00100178	QueueScriptObjectRemovalAtStart	no-argument builtin whose only effect is QueueObjectRemovalAtStart on the object
 func_00100218	RemoveScriptObjectFromParentList	builtin: no arguments, calls removeFromParent (RemoveObjectFromParentList) on the object, empty result
 func_001002C0	AddScriptObjectToParentList	builtin: no arguments, calls addToParent (AddObjectToParentList) on the object, empty result

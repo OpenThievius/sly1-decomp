@@ -24,7 +24,7 @@ void StepDecoy(Decoy* self, f32 dt);
 void CollectDecoyContacts(Decoy* self);
 s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev);
 void ComputeDecoyWorldFrame(Decoy* self);
-void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
+void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* notice);
 
 #include <object_link.h>
 #include <ramp_profile.h>

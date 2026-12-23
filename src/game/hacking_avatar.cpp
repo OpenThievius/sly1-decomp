@@ -65,7 +65,7 @@ enum HackingAvatarState {
 #define HACKING_AVATAR_REFILL_HITS 3
 // How long it cannot be hit again after a charm saved it, in seconds.
 #define HACKING_AVATAR_RECOVER_DURATION 2.0f
-// Its outline: green, and the red it flashes while it recovers.
+// Its outline's color: green, and the red it flashes while it recovers.
 #define HACKING_AVATAR_COLOR_NORMAL 0x8010FF00
 #define HACKING_AVATAR_COLOR_HIT 0x800000FF
 
@@ -127,8 +127,8 @@ void StartHackingAvatar(HackingAvatar* self)
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
-// Collects the code it touched and takes the hits of the last frame. A hit that takes a health bar
-// slows the game down and swells the avatar, which pushes away what is around it.
+// Collects the code it touched and takes the hits noted since its last update. A hit that takes a health
+// bar slows the game down and swells the avatar, which pushes away what is around it.
 void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 aimTurn;
@@ -158,7 +158,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     } else if (self->hitPending) {
         CreateAnimationPlayerForObject(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft--;
-        g_hackingHitsCaption.shown = -1; // redraw it at once
+        g_hackingHitsCaption.shownCount = -1; // redraw it at once
     }
     self->hitPending = 0;
     f32 progress;
@@ -261,7 +261,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
     ResetRootRestFrames(self);
 }
 
-// Turns the avatar toward its heading and speeds it up toward the velocity asked for.
+// Turns the avatar toward its heading and accelerates it toward desiredVelocity.
 void StepHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 facing;
@@ -277,8 +277,8 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
     AddColliderForce(self, &accel);
 }
 
-// Notes what the avatar touched, for its update: a loose item takes a health bar, or with none left
-// knocks it back; a code is collected.
+// Notes what the avatar touched, for its update: a loose item takes a health bar or, with none left,
+// knocks the avatar back; a code is collected.
 void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     ContactEnd* other = &contact->end[1 - end];
@@ -317,7 +317,8 @@ s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
     return 0;
 }
 
-// Knocks the avatar back and fails it, unless a lucky charm saves it or it still takes another hit.
+// Knocks the avatar back. Unless it is still recovering from another hit, a lucky charm then saves it, or
+// without one it fails.
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 {
     HitNotice notice;
@@ -368,7 +369,7 @@ void FinishHackingAvatarHit(HackingAvatar* self)
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
-// A knockback's answer: pushes the avatar away from the object that hit it.
+// The hit callback of a knockback: pushes the avatar away from the object that hit it.
 void PushHackingAvatarAway(void* hitter, void* avatar)
 {
     PlacedObject* from = (PlacedObject*)hitter;
@@ -417,7 +418,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
         self->descriptor()->setSpin(self, &spin);
         self->hitsLeft = 0;
-        g_hackingHitsCaption.shown = -1; // redraw it at once
+        g_hackingHitsCaption.shownCount = -1; // redraw it at once
         if (state == HACKING_AVATAR_STATE_FAILED) {
             RaiseAssistForFailure(&g_assistController, 1.0f);
         }

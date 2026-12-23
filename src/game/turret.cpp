@@ -173,7 +173,7 @@ void HandleTurretActivation(Turret* self, s32 active)
     }
 }
 
-// Whether a shot can hit the collider.
+// Returns whether a shot can hit the collider.
 s32 IsTurretSightTarget(Turret* self, Collider* collider)
 {
     if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
@@ -193,7 +193,7 @@ s32 IsTurretSightTarget(Turret* self, Collider* collider)
     return 1;
 }
 
-// Aims at what is under the crosshair, and colors the crosshair by it.
+// Aims at what is under the reticle, and colors the reticle by it.
 void AimTurret(Turret* self)
 {
     if (EnsureObjectPoolChoice(self->pool)) {
@@ -210,7 +210,7 @@ void AimTurret(Turret* self)
         Collider** colliders;
         s32 colliderCount;
 
-        // The ray from the camera through the crosshair
+        // The ray from the camera through the reticle
         GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
         Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f,
                                              1.0f - centerY * SCREEN_TO_PROJECTION_Y, 10.0f));
@@ -269,7 +269,7 @@ void AimTurret(Turret* self)
     }
 }
 
-// Starts a shot when the last one is over; the clip's marker sends it off (HandleTurretNotification).
+// Starts a shot once the last one is over. A marker of the firing animation launches it (HandleTurretNotification).
 void FireTurret(Turret* self)
 {
     s32 currentKey;
@@ -281,18 +281,18 @@ void FireTurret(Turret* self)
     }
 }
 
-void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
+void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* notice)
 {
-    HandleControllableNotification(self, kind, message);
+    HandleControllableNotification(self, kind, notice);
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
-        AnimationPlayer* source = message->player;
+        AnimationPlayer* source = notice->player;
         if (source == walker->animationPlayer) {
-            if (message->code == TURRET_MESSAGE_LAUNCH) {
+            if (notice->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
         } else if (self->coveredAgent && source == self->coveredAgent->statePlayer) {
-            switch (message->code) {
+            switch (notice->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
                 break;

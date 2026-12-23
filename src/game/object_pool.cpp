@@ -64,14 +64,14 @@ void InitObjectPool(ObjectPool* self)
     AppendQueuedCall(self->world, (QueuedCallFn)SpawnObjectPoolCopies, self, 0, 0);
 }
 
-// The pool left the live tree.
+// Takes the pool out of the world and drops its choice.
 void UnregisterObjectPool(ObjectPool* self)
 {
     UnregisterObject(self);
     ClearObjectPoolChoice(self);
 }
 
-// The pool's share record, made when first asked for.
+// Returns the pool's share record, made when first asked for.
 void* GetObjectPoolShare(ObjectPool* self)
 {
     if (!self->share) {
@@ -244,7 +244,7 @@ void SetObjectPoolFrozen(ObjectPool* self, s32 frozen)
     }
 }
 
-// The entry of the object with an id, or null.
+// Returns the entry of the object with an id, or null.
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* self, s32 id)
 {
     s32 i;
@@ -310,8 +310,8 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
     return 0;
 }
 
-// Whether an object can be launched: it is not in the level, not in a state of its own that keeps it, and no
-// other pool that shares it has chosen it.
+// Whether an object can be launched: it is not in the level already, it is neither an explosive that cannot be
+// chosen nor a broken object, and no other pool that shares it has chosen it.
 s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
 {
     ObjectPoolShare* share = self->share;
@@ -433,44 +433,45 @@ s32 EnsureObjectPoolChoice(ObjectPool* self)
     return self->chosenObject != NULL;
 }
 
-// Launches the pool's object, choosing one first if need be, with the motion of the placed object it starts
-// from, or at the target, or with the velocity the level sets. Returns 0 when there is no object.
-s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
+// Launches the pool's object, choosing one first if need be. It takes the motion of the placed object it starts
+// from; with none, it goes at the target when aimAtTarget is set, or else with the velocity the level sets.
+// Returns 0 when there is no object.
+s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 {
     Vec4 launchPos;
     Vec4 aimPoint;
     Vec4 dir;
     Mat3 launchRot;
-    PlacedObject* obj = pool->chosenObject;
+    PlacedObject* obj = self->chosenObject;
     if (!obj) {
-        ChoosePoolObject(pool);
-        if (!pool->chosenObject) {
+        ChoosePoolObject(self);
+        if (!self->chosenObject) {
             return 0;
         }
-        obj = pool->chosenObject;
+        obj = self->chosenObject;
     }
 
     // Where it starts, and the point it aims at: toward the target, as far as the reach.
-    GetObjectPoolLaunchTransform(&pool->launch, &launchPos, &launchRot, pool->launchFrame);
-    ComputeObjectPoolTargetPoint(&pool->target, &launchPos, &aimPoint, pool->launchFrame);
+    GetObjectPoolLaunchTransform(&self->launch, &launchPos, &launchRot, self->launchFrame);
+    ComputeObjectPoolTargetPoint(&self->target, &launchPos, &aimPoint, self->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
     u128 distance = NormalizeVectorOr(dir, g_unitXVector);
-    f32 reach = pool->target.reachRange.Clamp(pool->target.reachCurve.Eval(Vu0::ToFpuFloat(distance)));
+    f32 reach = self->target.reachRange.Clamp(self->target.reachCurve.Eval(Vu0::ToFpuFloat(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
 
     // A shot does not hit whoever launched it.
-    if (pool->parent && pool->parent->root && (pool->parent->root->desc->flags & CLASS_FLAG_COLLIDER)
+    if (self->parent && self->parent->root && (self->parent->root->desc->flags & CLASS_FLAG_COLLIDER)
         && IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
-        ((ExplosiveShot*)obj)->launcher = pool->parent->root;
+        ((ExplosiveShot*)obj)->launcher = self->parent->root;
     }
 
     // It stays in the moving frame it is launched in.
-    if (pool->launchFrame) {
+    if (self->launchFrame) {
         if (!obj->linkRecord) {
             obj->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         obj->linkRecord->flags |= LINK_FOLLOWS_FRAME;
-        obj->linkRecord->followed = pool->launchFrame;
+        obj->linkRecord->followed = self->launchFrame;
     }
 
     // Put it into the level, in its initial pose when others share it.
@@ -478,22 +479,22 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     SetColliderAnchors((Collider*)obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     obj->descriptor()->setPosition(obj, &launchPos);
     obj->descriptor()->setRotation(obj, &launchRot);
-    if (pool->share && pool->share->shared != 0) {
-        ObjectPoolPose* pose = pool->share->chosenPose;
+    if (self->share && self->share->shared != 0) {
+        ObjectPoolPose* pose = self->share->chosenPose;
         obj->initialPos = pose->pos;
         obj->initialAngles = pose->angles;
     }
 
-    if (pool->launch.placedObject) {
+    if (self->launch.placedObject) {
         Vec4 vel;
         Vec4 spin;
-        ComputeObjectMotionInFrame(pool->launch.placedObject, NULL, &pool->launch.placedObject->worldPos, &vel,
+        ComputeObjectMotionInFrame(self->launch.placedObject, NULL, &self->launch.placedObject->worldPos, &vel,
                                    &spin, NULL, NULL);
         obj->descriptor()->setVelocity(obj, &vel);
         obj->descriptor()->setSpin(obj, &spin);
     } else {
         if (aimAtTarget != 0) {
-            ObjectPoolHeading* heading = &pool->heading;
+            ObjectPoolHeading* heading = &self->heading;
             if (IsObjectOfKind(obj, CLASS_HOMING_SHOT) || IsObjectOfKind(obj, CLASS_STRAIGHT_SHOT)) {
                 // These shots fly straight: along the heading, or toward the target.
                 Vec4 delta;
@@ -502,12 +503,12 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 f32 pitch;
                 Vu0::Q(delta) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
-                    GetObjectPoolHeadingYaw(heading, &yaw, pool->launchFrame);
+                    GetObjectPoolHeadingYaw(heading, &yaw, self->launchFrame);
                 } else {
                     yaw = ArctangentOfRatio(delta.y, delta.x);
                 }
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
-                    GetObjectPoolHeadingPitch(heading, &pitch, pool->launchFrame);
+                    GetObjectPoolHeadingPitch(heading, &pitch, self->launchFrame);
                 } else {
                     pitch = ArctangentOfRatio(delta.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta)))));
                 }
@@ -518,7 +519,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                     speed = ((ExplosiveShot*)obj)->initialSpeed;
                 }
                 BuildYawPitchMatrix(yaw, pitch, &headingRot);
-                Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(headingRot.r[0]), Vu0::Scalar(speed));
+                Vu0::Q(self->launch.velocity) = Vu0::MulX(Vu0::Q(headingRot.r[0]), Vu0::Scalar(speed));
             } else {
                 // Everything else is thrown in an arc that comes down on the target.
                 // Bug: the heading's yaw has no effect; it is only compared with the target's.
@@ -527,57 +528,57 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
                     f32 yaw;
                     f32 directYaw = ArctangentOfRatio(delta.y, delta.x);
-                    GetObjectPoolHeadingYaw(heading, &yaw, pool->launchFrame);
+                    GetObjectPoolHeadingYaw(heading, &yaw, self->launchFrame);
                     directYaw = WrapAngle(directYaw);
                     AreFloatsNearlyEqual(directYaw, WrapAngle(yaw), 0.0001f);
                 }
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     f32 launchPitch;
-                    GetObjectPoolHeadingPitch(heading, &launchPitch, pool->launchFrame);
-                    ComputePoolLaunchVelocity(launchPitch, &launchPos, &aimPoint, &pool->launch.velocity,
+                    GetObjectPoolHeadingPitch(heading, &launchPitch, self->launchFrame);
+                    ComputePoolLaunchVelocity(launchPitch, &launchPos, &aimPoint, &self->launch.velocity,
                                                    (Collider*)obj);
                 } else if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    ComputeLaunchVelocityForSpeed(heading->speed, &launchPos, &aimPoint, &pool->launch.velocity,
+                    ComputeLaunchVelocityForSpeed(heading->speed, &launchPos, &aimPoint, &self->launch.velocity,
                                                  (Collider*)obj);
                 } else {
-                    ComputeLaunchVelocityForPitch(0.5f, &launchPos, &aimPoint, &pool->launch.velocity, (Collider*)obj);
+                    ComputeLaunchVelocityForPitch(0.5f, &launchPos, &aimPoint, &self->launch.velocity, (Collider*)obj);
                 }
             }
         }
-        obj->descriptor()->setVelocity(obj, &pool->launch.velocity);
-        if (pool->launch.spinRange.hi > 0.0f) {
+        obj->descriptor()->setVelocity(obj, &self->launch.velocity);
+        if (self->launch.spinRange.hi > 0.0f) {
             Vec4 spin;
-            f32 spinSize = pool->launch.spinRange.Random();
+            f32 spinSize = self->launch.spinRange.Random();
             spin.x = RandomFloatInRange(-1.0f, 1.0f);
             spin.y = RandomFloatInRange(-1.0f, 1.0f);
             spin.z = RandomFloatInRange(-1.0f, 1.0f);
             Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(spinSize)));
             obj->descriptor()->setSpin(obj, &spin);
         } else {
-            obj->descriptor()->setSpin(obj, &pool->launch.spin);
+            obj->descriptor()->setSpin(obj, &self->launch.spin);
         }
     }
 
-    if (pool->launch.lifetime > 0.0f && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
-        ((Explosive*)obj)->blastTime = g_gameTime + pool->launch.lifetime;
+    if (self->launch.lifetime > 0.0f && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
+        ((Explosive*)obj)->blastTime = g_gameTime + self->launch.lifetime;
     }
 
     // Tell a shot where it is going.
     if (IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
-        switch (pool->target.aimMode) {
+        switch (self->target.aimMode) {
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
             ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, NULL, &aimPoint);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
-            PlacedObject* frame = pool->target.frameObject;
+            PlacedObject* frame = self->target.frameObject;
             Vec4* point;
-            if (frame || !pool->target.aimSpot) {
-                point = &pool->target.point;
+            if (frame || !self->target.aimSpot) {
+                point = &self->target.point;
             } else {
-                frame = pool->target.aimSpot->parent;
-                point = &pool->target.aimSpot->pos;
+                frame = self->target.aimSpot->parent;
+                point = &self->target.aimSpot->pos;
             }
             ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, frame, point);
             break;
@@ -594,8 +595,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     }
 
     PlacedObject** launched = &obj;
-    TriggerScriptEvent(pool, SCRIPT_EVENT_LAUNCHED, 1, &launched);
-    ClearObjectPoolChoice(pool);
+    TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, &launched);
+    ClearObjectPoolChoice(self);
     return 1;
 }
 
@@ -632,7 +633,7 @@ void ClearObjectPoolHeading(ObjectPool* self)
     FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
 }
 
-// Where a launch record's shots start, in a frame (the world's when null).
+// Finds where a launch record's shots start and which way they face, in a frame (the world's when null).
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, PlacedObject* frame)
 {
     if (self->pointObject) {
@@ -654,43 +655,43 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotat
     }
 }
 
-// The point a target record aims at from the launch point, in a frame (the world's when null).
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* to)
+// Finds the point a target record aims at from the launch point, in a frame (the world's when null).
+void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* frame)
 {
-    Vec4 here;
-    Mat3 rot;
-    Vec4 toPos;
-    Mat3 toRot;
-    PlacedObject* frame;
+    Vec4 targetPos;
+    Mat3 targetRot;
+    Vec4 framePos;
+    Mat3 frameRot;
+    PlacedObject* targetFrame;
     Vec4* localPoint;
     if (self->frameObject || !self->aimSpot) {
-        frame = self->frameObject;
+        targetFrame = self->frameObject;
         localPoint = &self->point;
     } else {
-        frame = self->aimSpot->parent;
+        targetFrame = self->aimSpot->parent;
         localPoint = &self->aimSpot->pos;
     }
     switch (self->aimMode) {
     case OBJECT_POOL_AIM_MODE_CURRENT:
-        TransformPointBetweenFrames(frame, to, localPoint, out);
+        TransformPointBetweenFrames(targetFrame, frame, localPoint, out);
         return;
     case OBJECT_POOL_AIM_MODE_LEAD:
     case OBJECT_POOL_AIM_MODE_HOMING: {
-        TransformPointBetweenFrames(frame, NULL, localPoint, &here);
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(here), Vu0::Q(*launchPoint))));
+        TransformPointBetweenFrames(targetFrame, NULL, localPoint, &targetPos);
+        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(*launchPoint))));
         f32 lead = self->leadTime.Limit(self->leadCurve.Eval(distance));
-        ComputeObjectFrameAhead(frame, NULL, lead, &here, &rot, NULL, NULL);
-        Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*localPoint)), Vu0::Q(here));
-        if (to) {
-            ComputeObjectFrameAhead(to, NULL, lead, &toPos, &toRot, NULL, NULL);
-            Vu0::Q(*out) = Vu0::RotateTransposed(toRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(toPos)));
+        ComputeObjectFrameAhead(targetFrame, NULL, lead, &targetPos, &targetRot, NULL, NULL);
+        Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(*localPoint)), Vu0::Q(targetPos));
+        if (frame) {
+            ComputeObjectFrameAhead(frame, NULL, lead, &framePos, &frameRot, NULL, NULL);
+            Vu0::Q(*out) = Vu0::RotateTransposed(frameRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(framePos)));
         }
         break;
     }
     }
 }
 
-// The yaw a heading record gives, in a frame.
+// Finds the yaw a heading record sets, in a frame.
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* frame)
 {
     Mat3 rot;
@@ -706,7 +707,7 @@ void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* fr
     }
 }
 
-// The pitch a heading record gives, in a frame.
+// Finds the pitch a heading record sets, in a frame.
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* frame)
 {
     Mat3 rot;

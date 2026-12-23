@@ -55,7 +55,7 @@
 #define LETTERBOX_CAPTION_LIFT 66.40001f
 #endif
 
-// The level being played, as g_levelBonuses and IsSprintUnlocked name it.
+// Returns the id of the level being played.
 static inline s32 GetCurrentLevelId()
 {
     return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -103,6 +103,7 @@ char g_bestTimeText[64] = { 0 };
 u16 g_emptyText[4] = { 0 };
 #endif
 
+// Returns the entry of a level in g_levelBonuses, or null.
 const LevelBonus* FindLevelBonus(s32 levelId)
 {
     const LevelBonus* entry = g_levelBonuses;
@@ -117,7 +118,7 @@ const LevelBonus* FindLevelBonus(s32 levelId)
     return NULL;
 }
 
-// Whether a level has a commentary to play.
+// Returns whether a commentary's key names a file that is not empty.
 static inline s32 HasCommentaryVoice(const DiscFileKey* key)
 {
     if (!key) {
@@ -126,8 +127,7 @@ static inline s32 HasCommentaryVoice(const DiscFileKey* key)
     return key->maskedSize != key->sizeMask;
 }
 
-// The caption as a level starts: a level whose sprint is beaten offers its commentary, as long as it has
-// one.
+// Sets the caption up as a level starts. A level whose sprint is beaten offers its commentary, if it has one.
 void InitSprintCaption(SprintCaption* self)
 {
     SetupScreenElementText(self);

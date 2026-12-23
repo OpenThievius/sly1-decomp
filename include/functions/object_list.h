@@ -13,15 +13,15 @@ struct ObjectList;
 void SetListLinkOffset(ObjectList* self, s32 offset);
 void ClearList(ObjectList* self);
 void ClearListLinks(ListLink* links);
-ListLink* GetListLinks(ObjectList* list, void* item);
+ListLink* GetListLinks(ObjectList* self, void* item);
 void AppendToList(ObjectList* self, void* item);
 void PrependToList(ObjectList* self, void* item);
 void InsertBeforeInList(ObjectList* self, void* before, void* item);
-void RemoveFromList(ObjectList* list, void* item);
+void RemoveFromList(ObjectList* self, void* item);
 s32 IsInList(ObjectList* self, void* item);
 s32 IsListEmpty(ObjectList* self);
 void SpliceListToEnd(ObjectList* dst, ObjectList* src);
-s32 CountListItems(ObjectList* list);
+s32 CountListItems(ObjectList* self);
 extern ListFrame* g_activeListFrames;
 
 #endif

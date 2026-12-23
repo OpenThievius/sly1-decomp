@@ -16,7 +16,7 @@ struct StepSequence;
 
 void InitControllable(Controllable* self);
 void CopyControllable(Controllable* self, Controllable* src);
-void HandleControllableNotification(Controllable* self, s32 kind, void* msg);
+void HandleControllableNotification(Controllable* self, s32 kind, void* arg);
 void HandleControllableActivation(Controllable* self, s32 active);
 void CaptureControllablePose(Controllable* self, f32 dt, ColliderPose* pose);
 s32 IsControllableCameraFree(Controllable* self);
@@ -38,7 +38,7 @@ void ActivateControllableByIndex(s32 index);
 void SetControllableEnabled(Controllable* self, s32 enabled);
 void ActivateControllable(Controllable* self);
 PickupCollector* GetActivePickupCollector();
-void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* flags);
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* permissions);
 void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence);
 void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad);
 void UpdateControllable(Controllable* self, f32 dt);

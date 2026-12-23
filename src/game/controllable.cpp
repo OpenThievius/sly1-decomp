@@ -75,17 +75,17 @@ static inline s32 IsZeroVector(const u128& v)
 
 RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
-// The Lucky Charm a hit costs, when it is drawn as an effect: it spins (the object shown is set at
-// the spawn) ...
+// The Lucky Charm that a hit costs, drawn as an effect: how it spins. FinishControllableHit sets the
+// object it shows.
 SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 0 }, { 1.0f, 2.0f, 0.0f },
                                              { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
 
-// What pickups get when nothing is active: nothing for them to fly to.
+// The pickup collector while no controllable is active: pickups have nothing to fly to.
 static PickupCollector g_defaultPickupCollector = {
     0, NULL, { NULL, NULL, NULL }, 0.0f, NULL, { NULL, NULL, NULL, NULL },
     { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL }, 0, *(Quad16*)&g_zeroVector, NULL
 };
-// ... and is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
+// How that charm moves: it is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
 SpawnMotion g_lostCharmSpawnData = {
     { 1000.0f, 1200.0f }, 1.0f, { 0 }, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
     { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, -1.0f, 0.0f }
@@ -93,7 +93,7 @@ SpawnMotion g_lostCharmSpawnData = {
 s32 g_controllableCount;
 Controllable* g_controllables[CONTROLLABLE_CAPACITY];
 
-// Enabled from the start; pickups fly to the object itself.
+// Sets a controllable up as it is made: enabled, with pickups flying to the object itself.
 void InitControllable(Controllable* self)
 {
     InitCollider(self);
@@ -115,17 +115,17 @@ void CopyControllable(Controllable* self, Controllable* src)
 
 // Leaving a liquid stops the splash sound, and a key that has landed leaves the list of keys in
 // flight.
-void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
+void HandleControllableNotification(Controllable* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
+    HandlePlacedObjectNotification(self, kind, arg);
     switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
         EndPlayingSound(self->splashSound, 0);
         break;
     case OBJECT_NOTIFY_EFFECT_ENDED:
         for (s32 i = 0; i < self->collector.keyInFlightCount; i++) {
-            if (self->collector.effects[i] == msg) {
-                self->collector.effects[i] = NULL;
+            if (self->collector.keysInFlight[i] == arg) {
+                self->collector.keysInFlight[i] = NULL;
                 break;
             }
         }
@@ -167,7 +167,7 @@ s32 IsControllableCameraFree(Controllable* self)
     return 1;
 }
 
-// Makes it the active one unless it already is.
+// Makes a controllable the active one unless it already is.
 void ActivateControllableUnlessActive(Controllable* self)
 {
     if (self != GetActiveControllable()) {
@@ -211,7 +211,7 @@ void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* othe
             return;
         }
         Effect* key = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
-        self->collector.effects[0] = key;
+        self->collector.keysInFlight[0] = key;
         self->collector.keyInFlightCount = 1;
         if (key) {
             key->vt->init(key, &other->worldPos, 1.0f, NULL);
@@ -241,7 +241,7 @@ void SetControllableKeySceneMode(Controllable* self, s32 mode)
     }
 }
 
-// The active controllable, or 0.
+// Returns the active controllable, or null.
 Controllable* GetActiveControllable()
 {
     s32 index = g_activeControllableIndex;
@@ -251,7 +251,7 @@ Controllable* GetActiveControllable()
     return g_controllables[index];
 }
 
-// The active controllable, else the player when he is enabled, else the first of the list, else 0.
+// Returns the active controllable, else the player when he is enabled, else the first of the list, else null.
 Controllable* GetCurrentControllable(void)
 {
     Controllable* current = GetActiveControllable();
@@ -264,7 +264,7 @@ Controllable* GetCurrentControllable(void)
     return current;
 }
 
-// Its index in the list, or -1.
+// Returns the index of a controllable in the list, or -1.
 s32 FindControllableIndex(Controllable* obj)
 {
     for (s32 i = 0; i < g_controllableCount; i++) {
@@ -300,7 +300,7 @@ void AddToControllableList(Controllable* self)
     }
 }
 
-// Takes it off the list, deactivating it first if it is the active one.
+// Takes a controllable off the list, and stops it first if it is the active one.
 void RemoveFromControllableList(Controllable* self)
 {
     s32 index = FindControllableIndex(self);
@@ -356,7 +356,7 @@ void ActivateControllableByIndex(s32 index)
     }
 }
 
-// Enabled, it is listed and may be made active.
+// Enables or disables a controllable. An enabled one is listed and may be made active.
 void SetControllableEnabled(Controllable* self, s32 enabled)
 {
     if (self->enabled == enabled) {
@@ -370,13 +370,13 @@ void SetControllableEnabled(Controllable* self, s32 enabled)
     }
 }
 
-// Hands it control, or takes control from everything when it is not listed.
+// Makes a controllable the active one, or makes none active when it is not listed.
 void ActivateControllable(Controllable* self)
 {
     ActivateControllableByIndex(FindControllableIndex(self));
 }
 
-// Where pickups fly to now.
+// Returns the pickup collector of the active controllable, which says where pickups fly to.
 PickupCollector* GetActivePickupCollector()
 {
     Controllable* active = GetActiveControllable();
@@ -387,10 +387,10 @@ PickupCollector* GetActivePickupCollector()
 }
 
 // Any sequence may start, and have its replay offered.
-void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* flags)
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* permissions)
 {
-    flags[1] = 1;
-    flags[0] = 1;
+    permissions[1] = 1;
+    permissions[0] = 1;
 }
 
 // Raises the Binocucom screen with the sequence's text.
@@ -509,7 +509,7 @@ void EmitControllableKeyTrail(Controllable* self)
         } else {
             count = 0;
             for (s32 k = 0; k < self->collector.keyInFlightCount; k++) {
-                Effect* key = self->collector.effects[k];
+                Effect* key = self->collector.keysInFlight[k];
                 if (key && g_gameClock.time >= key->start) {
                     from[count] = key->prevPos;
                     to[count] = key->pos;

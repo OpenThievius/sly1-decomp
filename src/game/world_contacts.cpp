@@ -57,7 +57,7 @@ void SetContactPairFlags(World* self, BodyContactTable* a, BodyContactTable* b, 
     }
 }
 
-// Adds an empty row about the other table's body to a table.
+// Adds an empty row about the other table's body to a table and returns it.
 ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other)
 {
     ContactRow* row = (ContactRow*)TakePoolSlot(&self->contactRowPool);
@@ -68,8 +68,8 @@ ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTabl
     return row;
 }
 
-// Takes the row about the other table's body out of the rows at *head and returns it, or 0 when
-// there is none.
+// Takes the row about the other table's body out of the rows at *head. Returns the row, or null when there is
+// none.
 ContactRow* UnlinkContactRow(void* unused, ContactRow** head, BodyContactTable* other)
 {
     ContactRow* row = *head;
@@ -85,7 +85,7 @@ ContactRow* UnlinkContactRow(void* unused, ContactRow** head, BodyContactTable* 
     return row;
 }
 
-// The contact row of this collider's body about the other collider's body, or 0.
+// Returns the contact row of a collider's body about the other collider's body, or null.
 ContactRow* FindContactRow(Collider* self, Collider* other)
 {
     ContactRow* row = self->body()->contacts->head;
@@ -98,7 +98,7 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
     return NULL;
 }
 
-// The first contact between the two colliders' bodies, or 0 when they have none.
+// Returns the first contact between the two colliders' bodies, or null when they have none.
 BodyContact* GetContactsBetween(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
@@ -110,16 +110,16 @@ BodyContact* GetContactsBetween(Collider* self, Collider* other)
 }
 
 // Adds the two ends of a body's box to each sweep axis, as the body joins the world.
-void AddColliderToSweepAxes(World* self, Collider* collider)
+void AddColliderToSweepAxes(World* self, Collider* body)
 {
     for (s32 axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
         SweepEntry* entry = &self->sweepAxes[axis].entries[self->bodyCount * 2];
-        entry->bound = &(&collider->boundsMin.x)[axis];
+        entry->bound = &(&body->boundsMin.x)[axis];
         entry->end = 0;
-        entry->body = collider;
+        entry->body = body;
         entry++;
-        entry->bound = &(&collider->boundsMax.x)[axis];
-        entry->body = collider;
+        entry->bound = &(&body->boundsMax.x)[axis];
+        entry->body = body;
         entry->end = 1;
     }
     MarkSweepAxesUnsorted(self);
@@ -154,13 +154,13 @@ void RemoveColliderFromSweepAxes(World* self, Collider* body)
     }
 }
 
-// Has the sweep axes sorted again: a body has moved, or one has joined the world.
+// Marks the sweep axes for sorting, after a body has moved or one has joined the world.
 void MarkSweepAxesUnsorted(World* self)
 {
     self->sweepAxesSorted = 0;
 }
 
-// Sorts the sweep axes, by insertion, as they change little from one frame to the next. Two boxes
+// Sorts the sweep axes by insertion, since they change little from one frame to the next. Two boxes
 // overlap on an axis while the low end of each lies below the high end of the other, so each time
 // a low and a high end pass each other the pair's overlap flag for the axis changes.
 void SortSweepAxes(World* self)
@@ -209,11 +209,11 @@ void SortSweepAxes(World* self)
 
 // Clears ContactStateBit bits of a collider's body, so that the next contact pass redoes what they
 // stand for: the collider has moved or changed.
-void InvalidateContactState(void* unused, Collider* collider, u32 mask)
+void InvalidateContactState(void* unused, Collider* collider, u32 bits)
 {
     Collider* body = collider->body();
     if (body) {
-        body->stateBits &= ~mask;
+        body->stateBits &= ~bits;
     }
 }
 

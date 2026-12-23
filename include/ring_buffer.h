@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The ring buffers the movie player streams through (ring_buffer.cpp): FillRingBuffer writes into one
 // from a source of bytes and DrainRingBuffer hands what it holds to a sink. A sink that reads the
-// bytes in place keeps them held until ReleaseRingBufferBytes gives their space back.
+// bytes in place keeps them held until ReleaseRingBufferBytes frees their space.
 #ifndef RING_BUFFER_H
 #define RING_BUFFER_H
 

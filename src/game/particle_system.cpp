@@ -259,6 +259,8 @@ void BuildParticleTextureFrames(ParticleSystem* self)
         duplicates = count - table->imageCount;
     }
     self->frameCount = count;
+    // Bug: every image is written, even those past the count, so a material with more than
+    // PARTICLE_TEXTURE_FRAME_LIMIT of them overruns the array.
     TextureRegWrite* write = self->frames;
     for (s32 i = 0; i < imageCount; i++) {
         write->value = GetTextureTex0(table, i, 0);

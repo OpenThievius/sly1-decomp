@@ -100,7 +100,7 @@ void SetBinocucomState(BinocucomScreen* self, s32 state);
 void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject);
 void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
 
-// The cosine wave the colors of the reticle run along, at x.
+// Returns the cosine wave the colors of the reticle run along, at x.
 static inline f32 ColorWaveAt(f32 x, f32 wavelength, f32 phase)
 {
     return Cosine(phase + (x / wavelength) * 2.0f * PI);
@@ -243,6 +243,7 @@ void InitNotchedEdge(NotchedEdge* edge, const PaddedQuadratic* parabola, f32 not
     edge->notchTipValue = parabola->Eval(0.5f) + notchDepth;
 }
 
+// Returns the edge's y at a step.
 f32 EvaluateNotchedEdge(const NotchedEdge* edge, s32 step)
 {
     if (step < edge->notchStart || edge->notchEnd < step) {
@@ -260,6 +261,7 @@ f32 EvaluateNotchedEdge(const NotchedEdge* edge, s32 step)
     return edge->notchTipValue;
 }
 
+// The screen's init method: it covers the whole screen and types 15 characters a second.
 void InitBinocucomScreen(BinocucomScreen* self, s32 index)
 {
     self->w = SCREEN_WIDTH;
@@ -269,6 +271,7 @@ void InitBinocucomScreen(BinocucomScreen* self, s32 index)
     InitScreenElement(self, index);
 }
 
+// Clears what the screen showed: its text and subject, and the reticle's and the compass's movement.
 void ClearBinocucomScreen(BinocucomScreen* self)
 {
     self->vt->setText(self, NULL);
@@ -279,6 +282,7 @@ void ClearBinocucomScreen(BinocucomScreen* self)
     self->compassScroll = 0.4f;
 }
 
+// The screen's set-up method: makes its two fonts and builds the packet of the lens mask.
 void SetupBinocucomScreen(BinocucomScreen* self)
 {
     SetupScreenElementText(self);
@@ -471,7 +475,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 // The glyphs of the button icons' font for the two sticks.
 enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 
-// A layout placed and sized, for text of one line or a box, aligned to its top left.
+// Fills in a layout for text of one line or for a box, aligned to its top left, and returns it.
 static inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w, f32 h, s32 colorWord)
 {
     layout->Pos(x, y);
@@ -860,7 +864,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(LENS_BOTTOM_Y - 8.0f), 0, 0);
 }
 
-// Sorts objects by their distance from the camera, the farthest first.
+// Compares objects by their distance from the camera, to sort the farthest first.
 s32 CompareObjectsFarthestFirst(const void* first, const void* second)
 {
     Vec4 positionA;
@@ -874,6 +878,7 @@ s32 CompareObjectsFarthestFirst(const void* first, const void* second)
     return aIsNearer == 0 ? -1 : 1;
 }
 
+// Sets a layout to the whole screen, with no tint, aligned to the top left.
 static inline void ResetLabelLayout(LayoutBuilder* layout)
 {
     layout->Pos(0.0f, 0.0f);
@@ -1066,6 +1071,8 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
     }
 }
 
+// Sets the speed of the animations that stand still while the Binocucom's screen shows, if the level has
+// any.
 static inline void SetFrozenAnimationsSpeed(f32 speed)
 {
     Animation* group = (Animation*)FindFirstObjectById(g_currentWorld,
@@ -1082,7 +1089,7 @@ static inline void SetFrozenAnimationsSpeed(f32 speed)
     }
 }
 
-// The world's frozen animations stand still while the screen shows.
+// Changes the screen's mode. The world's frozen animations stand still while it shows.
 void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
 {
     if (mode == self->mode) {
@@ -1097,6 +1104,7 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
+// Changes what the screen shows, with the sounds of raising and lowering the Binocucom.
 void SetBinocucomState(BinocucomScreen* self, s32 state)
 {
     if (state == self->state) {
@@ -1131,12 +1139,12 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
     self->stateSince = g_gameTime;
 }
 
-// Gives the position and radius of an object that may get a marker, and the points of its marker's
-// effect (Effect::points).
+// What a kind of object with markers supplies: a function that finds an object's position and radius, and
+// one that lists the points of its marker's effect (Effect::points).
 typedef void (*MarkerPositionFn)(PlacedObject* target, Vec4* position, f32* radius);
 typedef s32 (*MarkerPointsFn)(void* source, s32 maxPoints, void* points);
 
-// Sorts marker candidates by distance, detached objects last.
+// Compares marker candidates by distance, to sort the nearest first and detached objects last.
 s32 CompareMarkerCandidates(MarkerCandidate* a, MarkerCandidate* b)
 {
     if (!IsObjectAttached(a->target)) {
@@ -1260,20 +1268,22 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     }
 }
 
+// Finds where the marker of a clue bottle or a breakable goes: at the object's position, with no radius.
 void GetMarkerTargetPosition(PlacedObject* target, Vec4* position, f32* radius)
 {
     *position = target->worldPos;
     *radius = 0.0f;
 }
 
+// Lists the points of a marker's effect: the outline of the object's position alone, as the camera sees it.
+// Returns their number.
 s32 GetMarkerEffectPoints(void* source, s32 maxPoints, void* points)
 {
     *(Vec4*)points = ((PlacedObject*)source)->worldPos;
     return ComputeHullSeenFromCamera((Vec4*)points, 1, (HullPoint*)points);
 }
 
-// Turns the markers on or off. The markers there are end: at once with removeNow, fading out
-// without it.
+// Turns the markers on or off. The markers there were go away, at once with removeNow or else fading out.
 void SetBinocucomMarkersOn(BinocucomScreen* self, s32 markersOn, s32 removeNow)
 {
     if (markersOn == self->markersOn) {
@@ -1312,8 +1322,8 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
     }
 }
 
-// While Sly looks, the sticks push the reticle, which eases back to its place, and turn the compass.
-// The turret's sight stays below the center.
+// The screen's pad handler. While Sly looks, the sticks push the reticle, which eases back to its place,
+// and turn the compass. The turret's sight stays below the center.
 void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
 {
     switch (self->state) {
@@ -1355,6 +1365,8 @@ void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
 extern const RampProfileHead g_binocucomAimActiveRamp = { 80.0f, 50.0f, 0.5f };
 extern const RampProfileHead g_binocucomAimIdleRamp = { 250.0f, 200.0f, 0.1f };
 
+// Opens or closes the screen as it becomes the top of the element stack or stops being so: resumes or
+// pauses the sequence's voice, and brings back or saves the markers.
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
 {
     u32 blueprints;
@@ -1394,6 +1406,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     }
 }
 
+// Hides the screen at once and stops its sequence.
 void ResetBinocucomScreen(BinocucomScreen* self)
 {
     ResetScreenElement(self);
@@ -1453,7 +1466,7 @@ void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
     self->textSince = g_gameClock.time;
 }
 
-// Whether the whole text has been typed.
+// Returns whether the whole text has been typed.
 s32 IsBinocucomTextTyped(BinocucomScreen* self)
 {
     if (self->text[0] == 0) {
@@ -1465,17 +1478,20 @@ s32 IsBinocucomTextTyped(BinocucomScreen* self)
     return typed >= length;
 }
 
+// Sets the object the target camera looks at, or null.
 void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject)
 {
     self->subject = subject;
 }
 
+// Sets the zoom a step waits for the camera to reach.
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent)
 {
     self->targetZoom = ClampBetween(percent * 0.01f, 0.0f, 1.0f);
 }
 
-// The view, its conversations and the turret's sight appear and go at once; the captions slide.
+// Returns the seconds the screen takes to slide in: none for the view, its conversations and the turret's
+// sight, which appear and go at once, and an element's own for the captions.
 f32 GetBinocucomSlideInTime(BinocucomScreen* self)
 {
     switch (self->state) {
@@ -1490,6 +1506,7 @@ f32 GetBinocucomSlideInTime(BinocucomScreen* self)
     }
 }
 
+// Returns the seconds the screen takes to slide out, by the same rule.
 f32 GetBinocucomSlideOutTime(BinocucomScreen* self)
 {
     switch (self->state) {
@@ -1504,7 +1521,7 @@ f32 GetBinocucomSlideOutTime(BinocucomScreen* self)
     }
 }
 
-// An alpha faded from a toward b by t.
+// Returns an alpha faded from a toward b by t.
 static inline u8 FadeAlpha(u8 a, u8 b, f32 t)
 {
     if (a == b) {
@@ -1529,6 +1546,8 @@ static inline u8 FadeAlpha(u8 a, u8 b, f32 t)
 #endif
 #define TEXT_CURSOR "&.~ffffff|"            // a white bar, in the text's markup
 
+// Draws what the state shows: the view and its overlays or the turret's reticle, the text typed so far in
+// its box, and the button a step waits for.
 void DrawBinocucomScreen(BinocucomScreen* self)
 {
     if (AreMenusClosed() == 0) {
@@ -1727,6 +1746,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
 
 #define RETICLE_CENTER_Y (SCREEN_HEIGHT / 2 - 66.0f)
 
+// Finds the reticle's center on the screen.
 void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y)
 {
     *x = self->aimX + SCREEN_CENTER_X;
@@ -1784,7 +1804,8 @@ inline void TextBoxLayout::Color(const Rgba* value)
 }
 
 #ifdef VERSION_EU
-// PAL's lines took the place of the first alignment, and the alignments moved a word on.
+// PAL's layout has the lines where US has the horizontal alignment, so these two set the lines and the
+// horizontal alignment. LayoutBuilder (layout_builder.h) names them by what they set.
 inline void TextBoxLayout::SetHorizontalAlign(s32 value)
 {
     lines = (PalTextLines*)(uptr)value;

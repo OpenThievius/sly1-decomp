@@ -147,7 +147,7 @@ void UpdateMurrayGoal(Murray* self, s32 onEntry)
     }
 }
 
-// How a shot of the turret's turns him, from straight away from the turret.
+// How far from straight away from the turret he faces after one of its shots hits him, in radians.
 #define MURRAY_SHOT_HURT_TURN 4.0f
 #define MURRAY_SHOT_DEFEAT_TURN 4.7f
 
@@ -259,8 +259,8 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
     return 1;
 }
 
-// Whether any of his threats is still about: an agent neither defeated nor, unless it carries a
-// flashlight, taunting, or anything else still in the world. With none he leaves his cover.
+// Whether any of his threats is still in the world and still dangerous. An agent is not once it is defeated or
+// taunts, though a flashlight guard is even while it taunts. With no threat left he leaves his cover.
 s32 CanMurraySeeThreat(Murray* self)
 {
     s32 i;
@@ -293,7 +293,7 @@ s32 CanMurrayAttackTarget(Murray* self)
     return 0;
 }
 
-// Adds a threat, unless it is already dealt with or he has his fill. Returns whether it did.
+// Adds a threat, unless it is out of the world or defeated, or the list is full. Returns whether it was added.
 s32 AddMurrayThreat(Murray* self, Agent* threat)
 {
     if (threat && IsObjectAttached(threat) && (!IsObjectOfKind(threat, CLASS_AGENT) || threat->state != AGENT_STATE_DEFEATED)) {

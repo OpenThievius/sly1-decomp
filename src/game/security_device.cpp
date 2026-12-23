@@ -70,7 +70,7 @@ ObjectLink g_laserLinks[] = {
     { OBJECT_LINK_OPTIONAL, 0x28B, offsetof(Laser, alarmBeamObject) },
 };
 
-// A laser came or went: their traces are to be spread again.
+// Set when a laser has come or gone, so that the traces of the others are spread again (StaggerLaserTraces).
 s32 g_laserStaggerDirty = 0;
 
 ObjectLink g_searchlightLinks[] = {
@@ -90,8 +90,8 @@ void SetSecurityDeviceAlarm(SecurityDevice* self, Alarm* alarm)
     self->alarm = alarm;
 }
 
-// Tripping sets the alarm sounding, which at once switches every one of its devices, this one too, to alarm
-// mode: a state entered on that way is kept.
+// Changes the device's state. Tripping sets the alarm sounding, which at once switches every one of its devices, this
+// one too, to alarm mode; when that changes this device's state, the new state is kept.
 void EnterSecurityDeviceState(SecurityDevice* self, s32 state)
 {
     if (self->state == state) {
@@ -159,7 +159,7 @@ s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object)
     return 0;
 }
 
-// The device hurt Sly: stops the track it rides, until he has recovered (UpdateSecurityDevice).
+// Stops the track the device rides once it has hurt Sly, until he has recovered (UpdateSecurityDevice).
 void HoldSecurityDeviceTrack(SecurityDevice* self)
 {
     AnimationPlayer* track = FindDrivingAnimationPlayer(self);
@@ -287,7 +287,7 @@ void PostLoadLaser(Laser* self)
     EndListWalk(&frame);
 }
 
-// Gives every beam after the first its own copies of the first beam's cut effects.
+// Starts the laser: every beam after the first gets its own copies of the first beam's cut effects.
 void StartLaser(Laser* self)
 {
     LaserBeam* first = &self->beams[0];
@@ -409,7 +409,7 @@ void UpdateLaser(Laser* self, f32 dt)
     self->descriptor()->enterState(self, state);
 }
 
-// A frozen laser does not count when the traces are spread.
+// Freezes or unfreezes the laser. A frozen one does not count when the traces are spread.
 void SetLaserFrozen(Laser* self, s32 frozen)
 {
     SetColliderFrozen(self, frozen);
@@ -520,7 +520,7 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
     return (collider->flags & PLACED_FLAG_HIDDEN) == 0;
 }
 
-// Looks for the nearest object that cuts each beam, a few times a second. A laser that only Sly trips looks
+// Looks for the nearest object that cuts each beam, every LASER_TRACE_INTERVAL. A laser that only Sly trips looks
 // at him alone, and not at all at a beam the camera does not see. A cut beam ends at the object; one Sly
 // cuts in alarm mode burns him.
 void TraceLaserBeams(Laser* self, s32* state)
@@ -707,7 +707,7 @@ void EnterLaserState(Laser* self, s32 state)
     EnterSecurityDeviceState(self, state);
 }
 
-// How far a beam reaches: it grows as the laser comes on and shrinks, from where it was last drawn to, as
+// Returns how far a beam reaches: it grows as the laser comes on and shrinks, from where it was last drawn to, as
 // it goes out.
 f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
 {
@@ -782,7 +782,8 @@ void StartSearchlight(Searchlight* self)
     self->descriptor()->enterState(self, self->initialState);
 }
 
-// Tripped in alarm mode, the light shrinks, burns Sly while its beam reaches out to him, and grows back.
+// Updates the searchlight. Tripped in alarm mode, the light shrinks, burns Sly while its beam reaches out to him,
+// and grows back.
 void UpdateSearchlight(Searchlight* self, f32 dt)
 {
     s32 step;
@@ -964,7 +965,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
     }
 }
 
-// The light itself touches nothing.
+// The contact filter of a searchlight: its light touches nothing.
 s32 TestSearchlightIgnoresContact()
 {
     return 1;
@@ -1021,6 +1022,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
         }
     }
     PushBackMemoryMark();
+    // Bug: the box reaches from Sly to the root of the light's tree and not to the light, so it can miss what blocks it.
     GatherCollidersInBox(self->world, NULL, &player->worldPos, &self->root->worldPos,
                          (ColliderFilterFn)CanColliderBlockSearchlight, self, &count, &list);
     if (!FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &self->worldPos, &player->worldPos, count, list, NULL)) {
@@ -1040,7 +1042,7 @@ void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
     self->descriptor()->enterState(self, state);
 }
 
-// Goes out; when that is because the alarm was just disabled, for good.
+// Has the searchlight go out, for good when that is because the alarm was just disabled.
 void ShutDownSearchlight(Searchlight* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
@@ -1055,7 +1057,7 @@ void ShutDownSearchlight(Searchlight* self)
     }
 }
 
-// It goes out first, and comes on again in alarm mode.
+// Switches the searchlight to alarm mode: it goes out first, and comes on again as an alarmed one.
 void SwitchSearchlightToAlarm(Searchlight* self)
 {
     if (self->alarmMode == SECURITY_ALARM_MODE_IDLE) {
@@ -1104,7 +1106,7 @@ void EnterSearchlightState(Searchlight* self, s32 state)
     }
 }
 
-// The light is aimed at Sly from the start of the zap until it grows back.
+// Starts a step of the zap. The light is aimed at Sly from the start of the zap until it grows back.
 void EnterSearchlightZapStep(Searchlight* self, s32 step)
 {
     if (self->zapStep == step) {
@@ -1167,7 +1169,7 @@ void StartFloorSensor(FloorSensor* self)
     self->descriptor()->enterState(self, self->initialState);
 }
 
-// A sensor with a cycle of its own stays armed for a while, blinks out, stays off and comes on again.
+// Updates the sensor. One with a cycle of its own stays armed for a while, blinks out, stays off and comes on again.
 void UpdateFloorSensor(FloorSensor* self, f32 dt)
 {
     UpdateSecurityDevice(self, dt);
@@ -1292,7 +1294,7 @@ void ShutDownFloorSensor(FloorSensor* self)
     }
 }
 
-// A sensor without a cycle goes out first, and comes on again in alarm mode.
+// Switches the sensor to alarm mode: one without a cycle goes out first, and comes on again as an alarmed one.
 void SwitchFloorSensorToAlarm(FloorSensor* self)
 {
     self->alarmMode = SECURITY_ALARM_MODE_SOUNDING;
@@ -1309,7 +1311,8 @@ void SwitchFloorSensorToAlarm(FloorSensor* self)
     }
 }
 
-// A trip only marks the sensor as tripped: it stays armed, and its time goes on.
+// Changes the sensor's state. A trip only marks it as tripped and ends its sound: it stays armed, and its time
+// goes on.
 void EnterFloorSensorState(FloorSensor* self, s32 state)
 {
     if (self->state == state) {

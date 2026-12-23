@@ -46,7 +46,7 @@ enum ScriptValueTag {
     SCRIPT_TAG_CLOSURE = 0x1F,
     SCRIPT_TAG_OBJECT = 0x20,       // a game object, or null
     SCRIPT_TAG_METHOD = 0x21,       // an object's method, bound to it
-    SCRIPT_TAG_NOTHING = 0x22,      // the result of a function that gives none
+    SCRIPT_TAG_NOTHING = 0x22,      // the result of a function that returns none
 };
 
 // The operators that make a list a special form when they head it (EvalScriptExpression). A list
@@ -117,7 +117,7 @@ struct ScriptCell {
 
 typedef char check_ScriptCell[sizeof(ScriptCell) == 0xC ? 1 : -1];
 
-// A key bound to a value: a variable of a scope, by its symbol's key, or an object's extra
+// A key bound to a value: a variable of a scope, by its symbol's key, or an object's custom
 // property, by its id.
 struct ScriptBinding {
     s32 key;
@@ -129,7 +129,7 @@ struct ScriptBinding {
 
 typedef char check_ScriptBinding[sizeof(ScriptBinding) == 0x10 ? 1 : -1];
 
-// The extra properties of an object, newest first.
+// The custom properties of an object, newest first.
 struct ScriptBindingList {
     ScriptBinding* head;
 };

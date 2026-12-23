@@ -241,7 +241,7 @@ struct TouchedPartLink {
 
 // The types of the methods Collider adds.
 typedef void (*ColliderFn)(Collider* self);
-typedef void (*ColliderApplyPendingFn)(Collider* self, s32 flag);
+typedef void (*ColliderApplyPendingFn)(Collider* self, s32 parentMoved);
 typedef void (*ColliderAttachmentStepFn)(Collider* self, ColliderAttachment* node, f32 dt);
 typedef void (*ColliderMeshCopyFn)(Collider* self, Collider* src, s32 extraVerts);
 typedef void (*ColliderPartNumberFn)(Collider* self, s32* count, Collider** parts);
@@ -265,7 +265,7 @@ typedef s32 (*ColliderFilterFn)(void* context, Collider* part);
 // handled by the nearest object from the part up that has the method asked for (FindContactHandler:
 // computeContactMaterial, resolveContact, clampContactLimit and handleContact).
 #define COLLIDER_DESCRIPTOR_SLOTS \
-    ColliderApplyPendingFn applyPendingMove;    /* move by the queued move and turn; the flag: an ancestor moved */ \
+    ColliderApplyPendingFn applyPendingMove; /* move by the queued move and turn; parentMoved: an ancestor moved */ \
     ColliderApplyPendingFn applyPendingImpulse; /* add the queued impulses to the velocities */ \
     ColliderApplyPendingFn applyPendingImpulseHalfStep; /* the same, moving by half a step of them too */ \
     ColliderFn updateBounds;            /* recompute a body's box, bounding sphere and outer radius */ \
@@ -287,7 +287,7 @@ typedef s32 (*ColliderFilterFn)(void* context, Collider* part);
     ColliderUpdateFn updateBody;        /* unused */ \
     ColliderFn notifyContactHandlers;   /* tell the handlers of the contacts that pushed */ \
     ColliderFn savePreviousPosition;    /* keep the position for the next sweep */ \
-    ColliderPoseFn capturePose;         /* give the pose the camera follows */ \
+    ColliderPoseFn capturePose;         /* write the pose the camera follows */ \
     ColliderLiquidFn applyLiquidContact; /* float in a liquid volume for a step */ \
     ColliderHitFn prepareHit;           /* fill in the hit the collider deals to what touches it; 0 for none */
 

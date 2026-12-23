@@ -10,13 +10,13 @@
 struct MeshHitEntry {
     Vec4 point;
     Vec4 normal;
-    f32 depth;              // how deep the mesh reaches into the sphere there
+    f32 depth;              // the sphere's surface to the mesh along the normal, negative where the mesh reaches in
     s32 kind;               // a ContactKind (collider.h): with a face, an edge or a vertex
     MeshFeature feature;    // that face, edge or vertex
 };
 
-// What ComputeConstrainedPushOut asks of a hit: how far to push along its normal. context, center and point are
-// the function's own arguments.
-typedef f32 (*MeshHitClearanceFn)(void* context, void* center, void* point, MeshHitEntry* hit);
+// What ComputeConstrainedPushOut asks of a hit: how much room value has along the hit's normal. Where that is
+// negative, value is pushed until it is 0. context, center and value are the function's own arguments.
+typedef f32 (*MeshHitClearanceFn)(void* context, void* center, void* value, MeshHitEntry* hit);
 
 #endif

@@ -50,12 +50,12 @@
 #define CARMELITA_BARK_COUNT 7
 #define CARMELITA_BARK_CHANCE 20        // percent
 
-// Every this many shots, at most, one is fired at Sly himself.
+// The most shots she fires at the pattern's targets before one at Sly himself.
 #define CARMELITA_MAX_SHOTS_BEFORE_PLAYER 3
-// How near the new perch her own must be for her to stay on it.
+// A new perch no farther than this from her counts as the one she is on.
 #define CARMELITA_SAME_PERCH_DISTANCE 5.0f
 
-// The Carmelita that chases Sly now.
+// The Carmelita that is chasing Sly, or null.
 Carmelita* g_currentCarmelita = NULL;
 ObjectLink g_carmelitaLoadLinks[] = {
     { 0, 0x2EE, offsetof(Carmelita, stateGraph) },
@@ -177,8 +177,8 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
     }
 }
 
-// Her next mode: on a perch she goes to that of the zone Sly entered last, or fires when a shot is
-// ready.
+// Chooses her next mode. On a perch she sets off for that of the zone Sly entered last, or fires when a
+// shot is ready.
 s32 ChooseCarmelitaMode(Carmelita* self)
 {
     s32 mode = self->mode;
@@ -253,7 +253,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
     return mode;
 }
 
-// Makes the zone hers: its attack pattern picks her shots, and the music rises while she has one.
+// Moves her to a zone, whose attack pattern then picks her shots. The music rises while she has one.
 void SetCarmelitaPerchZone(Carmelita* self, CarmelitaPerchZone* zone)
 {
     if (zone == self->perchZone) {
@@ -281,7 +281,8 @@ void SetCarmelitaPerchZone(Carmelita* self, CarmelitaPerchZone* zone)
     }
 }
 
-// Fires the shot her clip has reached, so that it hits its target after the pattern's flight time.
+// Fires her pool's chosen shot when her clip reaches its marker, at the speed that takes it to its target
+// in the pattern's flight time.
 void FireCarmelitaShot(Carmelita* self)
 {
     Vec4 targetPos;
@@ -306,25 +307,27 @@ void FireCarmelitaShot(Carmelita* self)
         f32 changeFraction = pattern->speedChangeFraction;
         if (endRatio == 1.0f) {
             f32 speed = distance / pattern->flightTime;
-            shot->turnRate = 0.0f;
+            shot->maxAcceleration = 0.0f;
             shot->glideSpeed = speed;
             shot->initialSpeed = speed;
         } else {
             // With the first speed s, the end ratio e and the change fraction f, a flight of time T
             // covers s T (f (1 + e) / 2 + e (1 - f)).
+            // Bug: with an end ratio below 1 maxAcceleration comes out negative, which turns the
+            // acceleration around: the shot speeds up instead of slowing down (StepStraightShot).
             f32 speed = (2.0f * distance) / ((changeFraction - endRatio * changeFraction
                                               + (2.0f * endRatio)) * pattern->flightTime);
             shot->initialSpeed = speed;
             shot->glideSpeed = speed * endRatio;
-            shot->turnRate = (shot->glideSpeed - speed) / (changeFraction * pattern->flightTime);
+            shot->maxAcceleration = (shot->glideSpeed - speed) / (changeFraction * pattern->flightTime);
         }
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(shot->initialSpeed));
     } else if (IsObjectOfKind(shot, CLASS_HOMING_SHOT)) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::LoadScalar(pattern->riseSpeed));
         Vu0::Q(shot->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-pattern->dropSpeed));
-        shot->glideSpeed = pattern->flightTime;
+        shot->flightTime = pattern->flightTime;
     } else {
-        // An arc under the world's gravity, then sped up or slowed to the flight time.
+        // An arc under the world's gravity, sped up or slowed down to last the flight time.
         Vec4 velocity;
         if (ComputeLaunchVelocityForPitch(pattern->launchAngle, &launchPos, &targetPos, &velocity, NULL) == 0) {
             return;
@@ -343,7 +346,7 @@ void FireCarmelitaShot(Carmelita* self)
     }
 }
 
-// Stands her still on her zone's perch.
+// Puts her on her zone's perch, standing still.
 void PlaceCarmelitaOnPerch(Carmelita* self)
 {
     Vec4 perchPos;
@@ -439,7 +442,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
     switch (mode) {
-    // The clip's marker launches her, which sets when she lands.
+    // The times are set when the clip's marker launches her (LeapCarmelitaToPerch).
     case CARMELITA_MODE_TURN: {
         Vec4 perchPos;
         Vec4 toPerch;
@@ -510,7 +513,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     SetStateWalkerTarget(self->stateWalker, key);
 }
 
-// Starts the chase with this Carmelita.
+// Makes this the Carmelita that chases Sly.
 void SetCurrentCarmelita(Carmelita* self)
 {
     g_currentCarmelita = self;

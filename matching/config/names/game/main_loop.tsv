@@ -11,4 +11,4 @@ func_00185758	RunMainLoop	after startup it loops forever: plays queued movies, r
 func_001858F8	LoadIopModules	loads the IOP image ioprp243.img and the six modules named in g_iopModuleNames one by one
 func_00185A58	LoadVu0Microprograms	a startup initializer (run by RunStartupInitializers): sets transferTags in the VIF0 channel's chcr, sends the packet g_vu0ProgramChain on it, waits and clears transferTags
 func_00185AC8	LoadVu1Microprograms	a startup initializer (run by RunStartupInitializers): sets transferTags in the VIF1 channel's chcr, sends the packet g_vu1ProgramChain on it, waits and clears transferTags
-func_00185B38	RunStartupInitializers	calls each of the 29 functions of g_startupInitializers in order while updating the progress bar with UpdateLoadProgress
+func_00185B38	RunStartupInitializers	calls each of the 29 functions of g_startupInitializers in order while reporting to a loading bar with UpdateLoadProgress

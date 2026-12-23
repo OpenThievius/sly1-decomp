@@ -19,7 +19,7 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Ve
 void SettleLiquidFloaters(World* world, ColliderAttachment** head);
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt);
-void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* data);
+void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg);
 void RegisterLiquidVolumeGroup(LiquidVolume* self);
 f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoint, Vec4* outNormal);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);

@@ -147,7 +147,7 @@ extern const SoundEntry g_soundEntries[] = {
     { 6, 69 }, { 6, 70 }, { 6, 71 }, { 6, 72 }, { 6, 73 }, { 6, 74 }, { 6, 75 }, { 6, 76 },
     { 6, 77 }, { 6, 78 }, { 6, 79 },
 };
-// Whether each of those sounds loops whatever its bank says of it.
+// Whether each of those sounds is treated as looping whatever its bank says.
 extern const s32 g_soundEntryForcedLoops[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -797,7 +797,7 @@ extern const DiscFileKey g_logoMovieKey = { 0x7B8D8CBA, 0xC8592892, 0x8A48CE17, 
 extern const DiscFileKey g_logoMovieKey = { 0xEF312076, 0x53B6BFB5, 0x4846D1FF, 0x0EAD57EE, 0x9E3389D7, 0xEF3E4A62, 0x4846D2BB, 0x531DFFB1 };
 #endif
 
-// By Movie.
+// The movies' files, by Movie.
 #ifdef VERSION_EU
 extern const DiscFileKey g_movieKeys[] = {
     { 0x39DE460B, 0xE26E408C, 0x1ECF3598, 0xFD1C7453, 0x84E29AFF, 0x39DD0963, 0x1ECF3589, 0xE7D9C088 },
@@ -838,7 +838,7 @@ extern const DiscFileKey g_movieKeys[] = {
 };
 #endif
 
-// By ScreenElementIndex, with a null at the end.
+// The screen elements, by ScreenElementIndex, with a null at the end.
 ScreenElement* const g_screenElements[] = {
     &g_letterboxElement,
     &g_binocucomScreen,
@@ -959,14 +959,14 @@ extern const Vec4 g_unitYVector = { 0.0f, 1.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
-// What the bounds of a collider without parts start from: every point widens them.
+// The empty bounds a collider's start from. Every point added widens them.
 extern const Vec4 g_colliderBoundsStartMin = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
 extern const Vec4 g_colliderBoundsStartMax = { -F32_MAX, -F32_MAX, -F32_MAX, 0.0f };
-// What makes each of the game's four code checks come out as zero (VerifyCodeChecksum, the movie
-// player's, the CodeChecksum object's and StepMemoryChecksum), written after the link
-// (tools/checksums.py).
+// The words that make each of the game's four code checks come out as zero: VerifyCodeChecksum, the movie
+// player's, the CodeChecksum object's and StepMemoryChecksum. tools/checksums.py writes them after the link.
 extern const u32 g_codeChecksumWords[] = { 0, 0, 0, 0 };
 
+// Unused.
 u8 g_reservedData[56] = { 0 };
 // The end of g_classDescriptorTable.
 ClassHead g_emptyClass = { NULL, 0 };

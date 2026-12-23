@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The element stack (g_elementStack): what the game is doing, on the title screen, playing or paused,
-// and the menus open one over the other, the top of which gets the pad.
+// The element stack (g_elementStack): what the game is doing (showing the title screen, playing, paused),
+// and the menus open one over the other, of which the top one gets the pad.
 #ifndef ELEMENT_STACK_H
 #define ELEMENT_STACK_H
 
@@ -10,7 +10,7 @@ struct ScreenElement;
 
 // What the game is doing (SetElementStackState).
 enum ElementStackState {
-    ELEMENT_STACK_NONE = -1,        // ElementStack::resumeState only: none, play resumes
+    ELEMENT_STACK_NONE = -1,        // ElementStack::resumeState only: play has no stand-in
     ELEMENT_STACK_MEMORY_CARD = 0,  // the memory card check at boot
     ELEMENT_STACK_TITLE = 1,
     ELEMENT_STACK_HIDEOUT = 2,      // choosing an episode in the hideout
@@ -28,10 +28,10 @@ enum ElementStackState {
 struct ElementStack {
     u8 reserved[4];
     s32 state;              // an ElementStackState
-    f32 stateTime;          // the clock when the state was set
-    ScreenElement* items[ELEMENT_STACK_CAPACITY];   // the first is always NULL, for the game itself
+    f32 stateTime;          // the elapsed time when the state was set
+    ScreenElement* items[ELEMENT_STACK_CAPACITY];   // the first is always null, for the game itself
     s32 count;
-    s32 resumeState;        // the state that takes the place of play, as the title's does, or ELEMENT_STACK_NONE
+    s32 resumeState;        // the state entered in place of play (such as the title's), or ELEMENT_STACK_NONE
 };
 
 #endif

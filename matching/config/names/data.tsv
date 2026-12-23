@@ -234,8 +234,8 @@ D_0021DBD8	g_dartClass	class descriptor of Dart (class_descriptors.cpp defines i
 D_0021DD08	g_dartShooterClass	class descriptor of DartShooter (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named DartShooter methods and its parent chain is read from the descriptor). Identified as a dart shooter: the levels place them in A Cunning Disguise (nine) and A Daring Rescue (three); it fires darts (class 0x46) at Sly or at the rats (class 0x41) scripts report in range, like the game's dart shooters and booby-trapped rugs, whose darts pin rats
 D_0021DE40	g_flashlightBeamClass	class descriptor of FlashlightBeam (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightBeam methods and its parent chain is read from the descriptor). Identified as a flashlight guard's beam: only the flashlight guard uses the class, taking the one whose id matches its beamId (StartFlashlightGuard), aiming it with an aim pose source, scaling it by its alert state, and seeing only what lies inside its face tree (IsPointInFlashlightBeam) or close by
 D_0021DF10	g_explosiveShotClass	class descriptor of ExplosiveShot (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ExplosiveShot methods and its parent chain is read from the descriptor). Identified as an explosive fired from object pools (LaunchChosenPoolObject stores the launcher's root as the contact it ignores); it faces its velocity and ignores up to 4 ids and 4 kinds (TestExplosiveShotIgnoresContact)
-D_0021E048	g_straightShotClass	class descriptor of the straight shot, CLASS_STRAIGHT_SHOT (class_descriptors.cpp defines it; its own methods in matching/config/us/classes.tsv are InitStraightShot, LaunchStraightShot and StepStraightShot and its parent chain is read from the descriptor). No gravity (InitStraightShot); it steers toward the velocity it keeps (goalVelocity) with at most the acceleration turnRate (StepStraightShot)
-D_0021E180	g_homingShotClass	class descriptor of the homing shot, CLASS_HOMING_SHOT (class_descriptors.cpp defines it; its own methods in matching/config/us/classes.tsv are LaunchHomingShot and MoveHomingShot and its parent chain is read from the descriptor). Named from behavior: until a set arrival time it follows a Hermite curve to its anchor object's position a moment ahead (MoveHomingShot), then coasts. Same layout as the straight shot's (SteeredShot); for this class glideSpeed is an arrival delay in seconds
+D_0021E048	g_straightShotClass	class descriptor of the straight shot, CLASS_STRAIGHT_SHOT (class_descriptors.cpp defines it; its own methods in matching/config/us/classes.tsv are InitStraightShot, LaunchStraightShot and StepStraightShot and its parent chain is read from the descriptor). No gravity (InitStraightShot); it steers toward the velocity it keeps (goalVelocity) with at most the acceleration maxAcceleration (StepStraightShot)
+D_0021E180	g_homingShotClass	class descriptor of the homing shot, CLASS_HOMING_SHOT (class_descriptors.cpp defines it; its own methods in matching/config/us/classes.tsv are LaunchHomingShot and MoveHomingShot and its parent chain is read from the descriptor). Named from behavior: until a set arrival time it follows a Hermite curve to its anchor object's position a moment ahead (MoveHomingShot), then coasts. Same layout as the straight shot's (SteeredShot); for this class the union's flightTime is an arrival delay in seconds
 D_0021E2B8	g_objectPoolClass	class descriptor of ObjectPool (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectPool methods and its parent chain is read from the descriptor)
 D_0021E358	g_frameRunAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 1, the table of FrameRunAnimator (include/material.h)
 D_0021E378	g_framePingPongAnimatorMethods	method table GetAnimatorMethods returns for cursor animator type 2, the table of FramePingPongAnimator (include/material.h)
@@ -294,14 +294,14 @@ D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_ch
 D_002214A0	g_worldClass	class descriptor of World (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named World methods and its parent chain is read from the descriptor)
 D_00221520	g_cameraClass	class descriptor of Camera (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Camera methods and its parent chain is read from the descriptor)
 D_002215A0	g_classRootProperties	the 2 (property id, descriptor) pairs (ids 1 and 2) in g_propertyRegistry.lists[0], the entry of class index 0, the root
-D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_objectClass in g_propertyRegistry.lists[CLASS_FLAG_PLACED_OBJECT]; FindPropertyDescriptor indexes that registry by the object's class id
-D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_propertyRegistry.lists[CLASS_FLAG_COLLIDER]; FindPropertyDescriptor indexes that registry by the object's class id
+D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_objectClass in g_propertyRegistry.lists[CLASS_OBJECT]; FindPropertyDescriptor indexes that registry by the object's class id
+D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_propertyRegistry.lists[CLASS_PLACED_OBJECT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00221A50	g_colliderProperties	the 149 (property id, descriptor) pairs of class g_colliderClass in g_propertyRegistry.lists[CLASS_COLLIDER]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00221EF8	g_modelPartColliderProperties	the 149 (property id, descriptor) pairs of class g_modelPartColliderClass in g_propertyRegistry; FindPropertyDescriptor indexes that registry by the object's class id
 D_002223A0	g_controllableProperties	the 153 (property id, descriptor) pairs of class g_controllableClass in g_propertyRegistry.lists[CLASS_CONTROLLABLE]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00222868	g_characterProperties	the 156 (property id, descriptor) pairs of class g_characterClass in g_propertyRegistry.lists[CLASS_CHARACTER]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_propertyRegistry.lists[CLASS_PLAYER]; FindPropertyDescriptor indexes that registry by the object's class id
-D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_propertyRegistry.lists[CLASS_FLAG_CONTROLLABLE]; FindPropertyDescriptor indexes that registry by the object's class id
+D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_propertyRegistry.lists[CLASS_AGENT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_002238C8	g_flashlightGuardProperties	the 211 (property id, descriptor) pairs of class g_flashlightGuardClass in g_propertyRegistry.lists[CLASS_FLASHLIGHT_GUARD]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00223F60	g_coneGuardProperties	the 208 (property id, descriptor) pairs of class g_coneGuardClass in g_propertyRegistry.lists[CLASS_CONE_GUARD]; FindPropertyDescriptor indexes that registry by the object's class id
 D_002245E0	g_raleighBossProperties	the 208 (property id, descriptor) pairs of class g_raleighBossClass in g_propertyRegistry.lists[CLASS_RALEIGH_BOSS]; FindPropertyDescriptor indexes that registry by the object's class id
@@ -309,7 +309,7 @@ D_00224C60	g_muggshotBossProperties	the 203 (property id, descriptor) pairs of c
 D_002252B8	g_pandaKingBossProperties	the 201 (property id, descriptor) pairs of class g_pandaKingBossClass in g_propertyRegistry.lists[CLASS_PANDA_KING_BOSS]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00225900	g_murrayProperties	the 201 (property id, descriptor) pairs of class g_murrayClass in g_propertyRegistry.lists[CLASS_MURRAY]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00225F48	g_piranhaAgentProperties	the 198 (property id, descriptor) pairs of class g_piranhaAgentClass in g_propertyRegistry.lists[CLASS_PIRANHA_AGENT]; FindPropertyDescriptor indexes that registry by the object's class id
-D_00226578	g_chickenHuntAgentProperties	the 198 (property id, descriptor) pairs of class g_chickenHuntAgentClass in g_propertyRegistry.lists[CLASS_FLAG_STRIKE_BREAKABLE]; FindPropertyDescriptor indexes that registry by the object's class id
+D_00226578	g_chickenHuntAgentProperties	the 198 (property id, descriptor) pairs of class g_chickenHuntAgentClass in g_propertyRegistry.lists[CLASS_CHICKEN_HUNT_AGENT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00226BA8	g_chickenAgentProperties	the 199 (property id, descriptor) pairs of class g_chickenAgentClass in g_propertyRegistry.lists[CLASS_CHICKEN_AGENT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_002271E0	g_bombRoosterAgentProperties	the 198 (property id, descriptor) pairs of class g_bombRoosterAgentClass in g_propertyRegistry.lists[CLASS_BOMB_ROOSTER_AGENT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_propertyRegistry.lists[CLASS_MZ_RUBY_BOSS]; FindPropertyDescriptor indexes that registry by the object's class id
@@ -325,7 +325,7 @@ D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pai
 D_0022ABD8	g_hackingAvatarProperties	the 159 (property id, descriptor) pairs of class g_hackingAvatarClass in g_propertyRegistry.lists[CLASS_HACKING_AVATAR]; FindPropertyDescriptor indexes that registry by the object's class id
 D_0022B0D0	g_effectSystemProperties	the 149 (property id, descriptor) pairs of class g_effectSystemClass in g_propertyRegistry.lists[CLASS_EFFECT_SYSTEM]; FindPropertyDescriptor indexes that registry by the object's class id
 D_0022B578	g_liquidVolumeProperties	the 160 (property id, descriptor) pairs of class g_liquidVolumeClass in g_propertyRegistry.lists[CLASS_LIQUID_VOLUME]; FindPropertyDescriptor indexes that registry by the object's class id
-D_0022BA78	g_breakableProperties	the 179 (property id, descriptor) pairs of class g_breakableClass in g_propertyRegistry.lists[CLASS_FLAG_EXPLOSIVE]; FindPropertyDescriptor indexes that registry by the object's class id
+D_0022BA78	g_breakableProperties	the 179 (property id, descriptor) pairs of class g_breakableClass in g_propertyRegistry.lists[CLASS_BREAKABLE]; FindPropertyDescriptor indexes that registry by the object's class id
 D_0022C010	g_strikeBreakableProperties	the 179 (property id, descriptor) pairs of class g_strikeBreakableClass in g_propertyRegistry.lists[CLASS_STRIKE_BREAKABLE]; FindPropertyDescriptor indexes that registry by the object's class id
 D_0022C5A8	g_alarmBoxProperties	the 180 (property id, descriptor) pairs of class g_alarmBoxClass in g_propertyRegistry; FindPropertyDescriptor indexes that registry by the object's class id
 D_0022CB48	g_dartShooterProperties	the 186 (property id, descriptor) pairs of class g_dartShooterClass in g_propertyRegistry.lists[CLASS_DART_SHOOTER]; FindPropertyDescriptor indexes that registry by the object's class id
@@ -357,7 +357,7 @@ D_00234A48	g_explosiveShotProperties	the 175 (property id, descriptor) pairs of 
 D_00234FC0	g_straightShotProperties	the 178 (property id, descriptor) pairs of class g_straightShotClass in g_propertyRegistry.lists[CLASS_STRAIGHT_SHOT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00235550	g_homingShotProperties	the 179 (property id, descriptor) pairs of class g_homingShotClass in g_propertyRegistry.lists[CLASS_HOMING_SHOT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00235AE8	g_explosiveHatProperties	the 169 (property id, descriptor) pairs of class g_explosiveHatClass in g_propertyRegistry.lists[CLASS_EXPLOSIVE_HAT]; FindPropertyDescriptor indexes that registry by the object's class id
-D_00236030	g_beeProperties	the 167 (property id, descriptor) pairs of class g_beeClass in g_propertyRegistry.lists[CLASS_FLAG_ANIMATION]; FindPropertyDescriptor indexes that registry by the object's class id
+D_00236030	g_beeProperties	the 167 (property id, descriptor) pairs of class g_beeClass in g_propertyRegistry.lists[CLASS_BEE]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00236568	g_ratProperties	the 160 (property id, descriptor) pairs of class g_ratClass in g_propertyRegistry.lists[CLASS_RAT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00236A68	g_crabProperties	the 150 (property id, descriptor) pairs of class g_crabClass in g_propertyRegistry.lists[CLASS_CRAB]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00236F18	g_treasureChestProperties	the 153 (property id, descriptor) pairs of class g_treasureChestClass in g_propertyRegistry.lists[CLASS_TREASURE_CHEST]; FindPropertyDescriptor indexes that registry by the object's class id
@@ -421,7 +421,7 @@ D_002434E8	g_ratHoleProperties	the 26 (property id, descriptor) pairs of class g
 D_002435B8	g_levelExitProperties	the 34 (property id, descriptor) pairs of class g_levelExitClass in g_propertyRegistry.lists[CLASS_LEVEL_EXIT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_propertyRegistry.lists[CLASS_POINT_OBJECT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00243780	g_sneakPointProperties	the 30 (property id, descriptor) pairs of class g_sneakPointClass in g_propertyRegistry.lists[CLASS_SNEAK_POINT]; FindPropertyDescriptor indexes that registry by the object's class id
-D_00243870	g_leapTargetPointProperties	the 25 (property id, descriptor) pairs of class g_leapTargetPointClass in g_propertyRegistry.lists[CLASS_FLAG_LIQUID_VOLUME]; FindPropertyDescriptor indexes that registry by the object's class id
+D_00243870	g_leapTargetPointProperties	the 25 (property id, descriptor) pairs of class g_leapTargetPointClass in g_propertyRegistry.lists[CLASS_LEAP_TARGET_POINT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00243938	g_spirePointProperties	the 25 (property id, descriptor) pairs of class g_spirePointClass in g_propertyRegistry.lists[CLASS_SPIRE_POINT]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00243A00	g_binocucomLabelProperties	the 23 (property id, descriptor) pairs of class g_binocucomLabelClass in g_propertyRegistry.lists[CLASS_BINOCUCOM_LABEL]; FindPropertyDescriptor indexes that registry by the object's class id
 D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_propertyRegistry.lists[CLASS_ANIMATION]; FindPropertyDescriptor indexes that registry by the object's class id
@@ -732,8 +732,8 @@ D_00261370	g_explosiveApproachCurve	quadratic curve (1, -1, 0) DetonateExplosive
 D_00261380	g_explosiveDistanceCurve	quadratic curve (2, -1.5, 0) DetonateExplosive evaluates at the gap between the two radii (sphereRadius plus outerRadius) over blastRadius, limited to g_unitRange, as a factor of the push
 D_00261390	g_faceTreeBelowBounds	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_faceTreeEmptyBelow ClassifySphereInFaceTree gives a cut's empty back side
 D_002613B0	g_faceTreeAboveBounds	the same face with a plane distance of +1e8, the face of the stand-in node g_faceTreeEmptyAbove ClassifySphereInFaceTree gives a cut's empty front side
-D_002613D0	g_faceTreeEmptyBelow	the stand-in node ClassifySphereInFaceTree sets the plane tree's back link to
-D_002613E0	g_faceTreeEmptyAbove	the stand-in node ClassifySphereInFaceTree sets the plane tree's front link to
+D_002613D0	g_faceTreeEmptyBelow	the stand-in node ClassifySphereInFaceTree sets a cut node's back link to when its back side is outside the solid
+D_002613E0	g_faceTreeEmptyAbove	the stand-in node ClassifySphereInFaceTree sets a cut node's front link to when its front side is inside the solid
 D_002613EC	g_discSectorCheckState	state of StepDiscSectorCheck: ResetDiscSectorCheck stores 3, the steps move it to 1 and 2, movie_player tests it for 3
 D_002613F0	g_discType	-1 at start; RefreshDiscType stores GetDiscType's result in it when it changes and tests it against DISC_TYPE_PS2_DVD, as SetMediaModeForGameDisc does; the value 0x14 is a PS2 DVD in the public CD/DVD command documentation
 D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin StartLowLevelDiscReadUntilAccepted
@@ -839,8 +839,8 @@ D_00262050	g_liquidSplashSounds	ids (82..85) are the sound ids SpawnLiquidSplash
 D_00262178	g_burstSpeedScaleRange	range (0.5, 2.0) SpawnEffectBurst clamps the scale to with ClampToRange, for the ratio it multiplies the burst's speeds by
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
 D_00262188	g_beeTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call
-D_00262190	g_beeTargetSpeedRange	range (500, 800) the radius of the random tangent targetVelocity (targetSpeedRange) of the Hermite move
-D_00262198	g_beeTargetClimbSpeedRange	range (-300, 300) the height of the random tangent targetVelocity (targetClimbSpeedRange)
+D_00262190	g_beeTargetSpeedRange	range (500, 800) the horizontal speed of the random targetVelocity (targetSpeedRange) the Hermite move ends with
+D_00262198	g_beeTargetClimbSpeedRange	range (-300, 300) the vertical speed of the random targetVelocity (targetClimbSpeedRange)
 D_002621A0	g_beeLandingCheckDelayRange	range (15, 60) the delay between checks (landingCheckDelayRange) StartBee and the state steps draw nextLandingCheckTime from
 D_002621A8	g_beePerchTimeRange	range (30, 120) a random time added to stateEnd when the bee enters state 6 (perchTimeRange)
 D_002621B0	g_beePerchFrameDelayRange	range (0.05, 0.2) the delay to the next index advance in state 6 for every index but 0 (perchFrameDelayRange)
@@ -1362,7 +1362,7 @@ D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterC
 D_0026DAC8	g_racePlaceCaption	screen element 11: HandleVehicleActivation points it at the race vehicle's place out of the number of racers
 D_0026DD48	g_hackingCodeCaption	caption StartHackingAvatar points at the avatar's codesCollected with limit g_hackingCodeTotal; shown by hacking_avatar.cpp
 D_0026DFC8	g_hackingHitsCaption	caption StartHackingAvatar points at the avatar's hitsLeft with rate 4.0; shown with g_hackingCodeCaption
-D_0026E228	g_hackingHitsCaptionShown	g_hackingHitsCaption's shown word (CounterCaption::shown, given its own label by the split); hacking_avatar.cpp sets it to -1 so the caption redraws at once
+D_0026E228	g_hackingHitsCaptionShown	g_hackingHitsCaption's count on show (CounterCaption::shownCount, given its own label by the split); hacking_avatar.cpp sets it to -1 so the caption redraws at once
 D_0026E248	g_bossGauge	the bosses' health gauge (BossGauge, screen_element.h): a vertical bar each of the five bosses shows and hides and takes a cell off with DecrementBossGauge; InitBossGauge picks its segments by episode
 D_0026E4E0	g_piranhaCountCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3; its format is "%c%d/5" with icon 'F', which font 4 of the skiff level 0x0304 draws as a piranha; it follows SwampSkiff::fuelShots
 D_0026E744	g_piranhaCountCaptionTarget	the address of g_piranhaCountCaption's target field (CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
@@ -1673,7 +1673,7 @@ D_00275250	g_vehicleDefaultPaces	two VehiclePace records InitVehicle copies into
 D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
 D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), ...) into the Vehicle's fields (part, strutTop and suspensionBone for each of the four wheels, then single fields, among them frontAxle, rearAxle, walkerGraph, bumper, nitroEffect, spinEmitter and skidEmitter)
 D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since uprightTime exceeds it
-D_00275394	g_pushRecoveryTime	2.0: StepVehicle waits that long since pushedTime before steering upright, and divides the time since pushedTime by it for g_airSpinDampingCurve
+D_00275394	g_pushRecoveryTime	2.0: StepVehicle waits that long since pushedTime (the last ram by another vehicle) before steering upright, and divides the time since pushedTime by it for g_airSpinDampingCurve
 D_002753A0	g_uprightGains	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
 D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the wheel's skidParticlesOwed times dt
 D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepVehicle
@@ -1683,7 +1683,7 @@ D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel
 D_002753E0	g_suspensionSpringCurve	quadratic curve (0, 0, 1) of the wheel's compression fraction t that weights the displacement term of the push in StepVehicle
 D_002753F0	g_airSpinDampingCurve	quadratic curve (0, 0, 1) StepVehicle evaluates at the time fraction since pushedTime, clamped to g_unitRange, when no wheel pushes (supportForce == 0) to scale g_airSpinDampingGains
 D_00275400	g_airSpinDampingGains	vector (0, 2.5, 0.25, 0) StepVehicle scales by g_airSpinDampingCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
-D_00275410	g_fullWheelLoad	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in drive
+D_00275410	g_fullWheelLoad	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the fraction stored in wheelLoad: the push per mass at which the wheels are fully loaded
 D_00275414	g_gripLimitCap	11250.0: upper bound (<? operator) of the grip limit grip * sum / mass in StepVehicle
 D_00275418	g_steerRateGain	7.0 multiplies steerRate, the steering ratio times steerAngle, in the yaw torque of StepVehicle
 D_0027541C	g_steerSpeedCap	2500.0: StepVehicle takes the minimum of the forward speed local.x and this for the yaw term
@@ -1699,8 +1699,8 @@ D_00275490	g_paceRamp	ramp profile (0.05, 0, 0.25, 0) UpdateVehiclePace uses to 
 D_002754A0	g_paceChangeInterval	range (1.5, 2.5) UpdateVehiclePace draws a random time from it for the next pace change, paceChangeTime
 D_002754B0	g_avoidSpanCurve	quadratic curve (1000, -0.5, 0) ChooseVehicleSideOffset evaluates at the wrapped gap to a vehicle ahead; the result, limited by g_avoidSpanRange, is the half width of the blocked span
 D_002754C0	g_avoidSpanRange	range (0, 625) limit of g_avoidSpanCurve in ChooseVehicleSideOffset
-D_002754C8	g_sideOffsetRange	range (-1300, 1300) ChooseVehicleSideOffset uses as the two lateral ends of the line it intersects with the curve and as the allowed range of the chosen lateral offset
-D_002754D0	g_sideOffsetRamp	ramp profile (1125, 0, 0.1) ChooseVehicleSideOffset passes to ApproachValueWithRamp to move the lateral offset sideTarget toward the nearest curve point
+D_002754C8	g_sideOffsetRange	range (-1300, 1300) ChooseVehicleSideOffset uses as the two ends across the path of the line it intersects with the curve and as the allowed range of the chosen side offset
+D_002754D0	g_sideOffsetRamp	ramp profile (1125, 0, 0.1) ChooseVehicleSideOffset passes to ApproachValueWithRamp to move the side offset sideTarget toward the nearest curve point
 D_002754DC	g_turnProbeLength	750.0: AimVehicleAlongPath samples the tangent this far beyond the look-ahead and divides it by the turn angle for the corner speed
 D_002754E0	g_cornerSpeedFactor	first element 1.0 multiplies the corner speed radicand (probe length / bend angle * grip * gravity term) in AimVehicleAlongPath; second element 0 unread
 D_002754E8	g_steerAngleRamp	ramp profile (8, 0, 0.25) SteerVehicle passes to ApproachAngleWithRamp to move steerAngle
@@ -1717,14 +1717,14 @@ D_00275550	g_engineIdleVolumeRange	ValueRange clamp of that volume (0..1)
 D_00275560	g_engineRevPitchCurve	quadratic giving the pitch offset of engineRevSound from the mix
 D_00275570	g_engineRevVolumeCurve	quadratic giving the volume of engineRevSound from the mix
 D_00275580	g_engineRevVolumeRange	ValueRange clamp of that volume
-D_00275590	g_engineSoundMixCurve	quadratic of drive that gives the weight between the forward-speed and the speed-ramp fractions
+D_00275590	g_engineSoundMixCurve	quadratic of wheelLoad that gives the weight between the forward-speed and the speed-ramp fractions
 D_002755A0	g_engineSoundMixRange	ValueRange limit (0.25..1) of that weight
 D_002755A8	g_engineSoundBoost	1.1: factor the ramped speed fraction is multiplied by in the mix
 D_002755AC	g_tireSlideFullSpeed	1000: the sideways drift speed is divided by it to get the slide fraction
 D_002755B0	g_tireSlidePitchCurve	quadratic giving the pitch offset of slideSound from the slide fraction
 D_002755C0	g_tireSlideVolumeCurve	quadratic giving the volume of slideSound from the slide fraction
 D_002755D0	g_tireSlideVolumeRange	ValueRange clamp of that volume
-D_002755E0	g_tireSlideGainCurve	quadratic of drive the slide fraction is multiplied by
+D_002755E0	g_tireSlideGainCurve	quadratic of wheelLoad the slide fraction is multiplied by
 D_002755F0	g_tireSlideGainRange	ValueRange clamp of that gain (0..1)
 D_002755F8	g_tireSlideForwardFactor	0.75: factor applied to the local x of the drift before its length is taken
 D_00275600	g_vehiclePushVelocity	vector (2000, 0, 2000, 0) PushVehicleContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)

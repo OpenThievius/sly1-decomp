@@ -242,7 +242,7 @@ ScriptValue AddScriptObjectToParentList(BaseObject* obj, s32 count, ScriptValue*
     return result;
 }
 
-// Gives a copy of the object in the given world, under the given parent.
+// Returns a copy of the object in the given world, under the given parent.
 ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -397,7 +397,7 @@ ScriptValue SetScriptAimHold(PlacedObject* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// The rotation mode, the tilt scale and the sample time (SetVelocityAim).
+// Sets how the object aims along its velocity (SetVelocityAim).
 ScriptValue SetScriptVelocityAim(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -423,7 +423,7 @@ ScriptValue SetScriptObjectScrollScale(PlacedObject* obj, s32 count, ScriptValue
     return result;
 }
 
-// The object's crossfading elements and its descendants'.
+// Sets the crossfade of the object's textures and its descendants'.
 ScriptValue SetScriptObjectTreeCrossfadeRatio(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -469,7 +469,7 @@ ScriptValue FadeInScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args
     return result;
 }
 
-// At once when the time is 0.
+// A time of 0 fades it out within a frame.
 ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -481,7 +481,7 @@ ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// The object's state walker on the state graph of this id, or any for -1.
+// Returns the object's state walker on the state graph of this id, or on any for -1.
 ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -492,7 +492,7 @@ ScriptValue FindScriptObjectStateWalker(PlacedObject* obj, s32 count, ScriptValu
     return result;
 }
 
-// The object's player of the animation of this id, or any for -1.
+// Returns the object's player of the animation of this id, or of any for -1.
 ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -503,7 +503,7 @@ ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, Script
     return result;
 }
 
-// The animation player that poses the object or the nearest of its parents that has one.
+// Returns the animation player that poses the object or the nearest of its parents that has one.
 ScriptValue FindScriptDrivingAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -615,7 +615,7 @@ ScriptValue FindOrCreateScriptSeekedAnimationPlayer(Animation* obj, s32 count, S
     return result;
 }
 
-// 0 when the animation has no marker of this key.
+// Returns 0 when the animation has no marker of this key.
 ScriptValue GetScriptAnimationMarkerTime(Animation* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -874,19 +874,20 @@ ScriptValue TriggerScriptEffect(EffectBurst* obj, s32 count, ScriptValue* args)
     return result;
 }
 
+// The flags say which of the effect's settings the arguments replace (SpawnMessageFlag).
 ScriptValue TriggerScriptEffectWithMessage(EffectBurst* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
-    Vec4 firstVector;
-    Vec4 secondVector;
-    s32 kind;
+    Vec4 direction;
+    Vec4 point;
+    s32 flags;
     PlacedObject* owner;
     f32 scale;
     f32 radius;
 
-    result = StoreScriptArgumentsVa(6, args, kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    TriggerEffectWithMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
+    result = StoreScriptArgumentsVa(6, args, kinds, &flags, &owner, &direction, &point, &scale, &radius);
+    TriggerEffectWithMessage(obj, flags, owner, &direction, &point, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -904,15 +905,15 @@ ScriptValue TriggerScriptEffectGroupWithMessage(TriggeredEffectGroup* obj, s32 c
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT, ARG_VECTOR, ARG_VECTOR, ARG_FLOAT, ARG_FLOAT };
-    Vec4 firstVector;
-    Vec4 secondVector;
-    s32 kind;
+    Vec4 direction;
+    Vec4 point;
+    s32 flags;
     PlacedObject* owner;
     f32 scale;
     f32 radius;
 
-    result = StoreScriptArgumentsVa(6, args, kinds, &kind, &owner, &firstVector, &secondVector, &scale, &radius);
-    TriggerEffectWithMessage(obj, kind, owner, &firstVector, &secondVector, scale, radius);
+    result = StoreScriptArgumentsVa(6, args, kinds, &flags, &owner, &direction, &point, &scale, &radius);
+    TriggerEffectWithMessage(obj, flags, owner, &direction, &point, scale, radius);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -938,7 +939,7 @@ ScriptValue DestroyScriptStateWalker(StateWalker* obj, s32 count, ScriptValue* a
     return result;
 }
 
-// Between the fewest and the most coins, around the point.
+// Scatters minCount to maxCount coins around the point.
 ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -952,7 +953,7 @@ ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Makes this the world's only setting.
+// Replaces the world's stack of settings with this one.
 ScriptValue SetScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -977,7 +978,7 @@ ScriptValue PushScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// The one before it applies again; the last one stays.
+// Goes back to the setting below the top one. The last setting is never removed.
 ScriptValue PopScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -997,7 +998,7 @@ ScriptValue IsScriptLevelVisited(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// The level's treasure key.
+// Whether the level's treasure key has been found.
 ScriptValue IsScriptKeyFound(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1018,7 +1019,7 @@ ScriptValue IsScriptVaultOpened(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// The level's Master Thief Sprint.
+// Whether the level's Master Thief Sprint has been beaten.
 ScriptValue IsScriptSprintBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1029,8 +1030,8 @@ ScriptValue IsScriptSprintBeaten(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Whether the level has the goal and the current level has done all those before it, in the order visit,
-// key, vault, sprint; so for the two functions below.
+// Whether a goal of the level is open: here the key, in the next two functions the vault and the sprint. The
+// goals open in that order after the visit (IsKeyUnlocked).
 ScriptValue IsScriptKeyUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1105,7 +1106,7 @@ ScriptValue IsScriptBossBeaten(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// The save's completion percentage.
+// Returns the save's completion percentage.
 ScriptValue GetScriptSaveCompletionPercent(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1124,6 +1125,7 @@ ScriptValue PopScriptActiveSequenceElement(World* obj, s32 count, ScriptValue* a
     return result;
 }
 
+// The page's answer goes to the state walker.
 ScriptValue ShowScriptPauseMenuPageForWalker(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1155,7 +1157,7 @@ ScriptValue HideScriptLetterbox(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Gives a handle for RemoveScriptSoundLevel.
+// Returns a handle for RemoveScriptSoundLevel.
 ScriptValue PushScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1169,7 +1171,7 @@ ScriptValue PushScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 ScriptValue RemoveScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    SoundLevelEntry* handle; // the handle PushScriptSoundLevel gave the script as an integer
+    SoundLevelEntry* handle; // the handle PushScriptSoundLevel returned as an int
     s32 kinds[] = { ARG_INT };
     result = StoreScriptArgumentsVa(1, args, kinds, &handle);
     RemoveSoundLevelBuiltin(obj, handle);
@@ -1434,7 +1436,7 @@ ScriptValue AddScriptAgentHitClip(Agent* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Plays a clip in the state; a state of -1 ends the forcing.
+// Keeps the agent in a state, playing a clip; a state of -1 lets it choose for itself again.
 ScriptValue ForceScriptAgentState(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1511,7 +1513,7 @@ ScriptValue DetonateScriptExplosive(Explosive* obj, s32 count, ScriptValue* args
     return result;
 }
 
-// The launch angle, and the scale of the steering in the air.
+// Throws Sly to the target, leaving at an angle, with his steering in the air scaled.
 ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1534,7 +1536,7 @@ ScriptValue DropScriptPlayerFromHold(Player* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Does nothing.
+// Accepted for the scripts that call it; it has no effect.
 ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1657,7 +1659,7 @@ ScriptValue ClearScriptDartShooterRange(DartShooter* obj, s32 count, ScriptValue
     return result;
 }
 
-// The player or a rat that comes into range of the dart shooter.
+// Called for the player or a rat that comes into range of the dart shooter.
 ScriptValue NoteScriptObjectInDartShooterRange(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1759,7 +1761,7 @@ ScriptValue DisableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue
     return result;
 }
 
-// At most the entry's total.
+// Sets how many of the entry's objects are in use, at most its total.
 ScriptValue SetScriptObjectPoolEntryCount(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1781,7 +1783,7 @@ ScriptValue ChooseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* 
     return result;
 }
 
-// Gives whether an object was launched.
+// Returns whether an object was launched.
 ScriptValue LaunchScriptChosenPoolObject(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1837,15 +1839,15 @@ ScriptValue SetScriptStepSequenceCutsceneMode(StepSequence* obj, s32 count, Scri
     return result;
 }
 
-// The played flag of another sequence, which counts this one as played too.
+// Counts this sequence as played once another one, by its level and played flag, has been.
 ScriptValue AddScriptStepSequencePlayedSlot(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_LEVEL, ARG_ID };
-    s32 levelKey;
+    s32 levelId;
     u32 slotId;
-    result = StoreScriptArgumentsVa(2, args, kinds, &levelKey, &slotId);
-    AddStepSequencePlayedSlot(obj, levelKey, slotId);
+    result = StoreScriptArgumentsVa(2, args, kinds, &levelId, &slotId);
+    AddStepSequencePlayedSlot(obj, levelId, slotId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -1859,7 +1861,7 @@ ScriptValue TriggerScriptStepSequence(StepSequence* obj, s32 count, ScriptValue*
     return result;
 }
 
-// Nothing while the sequence waits or runs.
+// Has no effect while the sequence is waiting or running.
 ScriptValue ResetScriptStepSequence(StepSequence* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1933,7 +1935,7 @@ ScriptValue AdvanceScriptMuggshotBossPhase(MuggshotBoss* obj, s32 count, ScriptV
     return result;
 }
 
-// Script function: adds a line to one of the vault's reactions (VaultReaction).
+// Adds a line to one of the vault's reactions (VaultReaction).
 ScriptValue AddScriptVaultReactionLine(Vault* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2001,7 +2003,7 @@ ScriptValue IsScriptPointInFlashlightBeam(FlashlightBeam* obj, s32 count, Script
     return result;
 }
 
-// Gives whether the agent was added to Murray's targets.
+// Returns whether the agent was added to Murray's targets.
 ScriptValue AddScriptMurrayThreat(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2224,7 +2226,7 @@ ScriptValue PlayScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, S
     return result;
 }
 
-// None for -1.
+// An id of -1 sets none.
 ScriptValue SetScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2265,7 +2267,7 @@ ScriptValue EndScriptMzRubyBossTimeline(MzRubyBoss* obj, s32 count, ScriptValue*
     return result;
 }
 
-// The player keeps time with the music, its animation lasting this many beats.
+// Keeps the animation player in time with the music, its animation lasting this many beats.
 ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2472,7 +2474,7 @@ ScriptValue TakeScriptDecoyHit(Decoy* obj, s32 count, ScriptValue* args)
 #define FIELD_FLOAT_DEFAULT_PROPERTY(valueType, Class, field, number) \
     PROPERTY_4(valueType, GET_FIELD(Class, field), SET_FIELD(Class, field), LOAD_FIELD(Class, field), \
         DEFAULT_FLOAT(number))
-// The same for a field of the object that targetFunction gives.
+// The same for a field of the object that targetFunction returns.
 #define TARGET_FIELD_PROPERTY(valueType, targetFunction, Class, field) \
     PROPERTY_4(valueType, GET_FIELD(Class, field), SET_FIELD(Class, field), LOAD_FIELD(Class, field), \
         IN_TARGET(targetFunction))
@@ -2950,7 +2952,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddTeleportVolumeObjectId));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddTeleportVolumeClassId));
     PROPERTY_1(ARG_BOOL, LOAD_FIELD(TeleportVolume, ignoresListed));
-    PROPERTY_1(ARG_ID, LOAD_FIELD(TeleportVolume, id));
+    PROPERTY_1(ARG_ID, LOAD_FIELD(TeleportVolume, destinationId));
 
     // CLASS_EFFECT_SPAWNER
     PROPERTY_3(ARG_INT, GET_FIELD(EffectSpawner, remaining), SET_FUNCTION(SetEffectSpawnerLimit),
@@ -3264,6 +3266,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_MATRIX, GET_FIELD(Camera, rotationMatrix), SET_FUNCTION(SetCameraOrientation));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fieldOfView), SET_FUNCTION(SnapCameraFieldOfView));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fieldOfViewGoal), SET_FIELD(Camera, fieldOfViewGoal));
+    // Bug: scripts can neither read nor write a ramp profile, so this property has no effect.
     PROPERTY_2(ARG_RAMP_PROFILE, GET_FIELD(Camera, fieldOfViewRamp), SET_FIELD(Camera, fieldOfViewRamp));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, nearDistance), SET_FUNCTION(SetCameraNearDistance));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, farDistance), SET_FUNCTION(SetCameraFarDistance));
@@ -3568,18 +3571,18 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ExplosiveShot, anchorObject),
         SET_FIELD(ExplosiveShot, anchorObject));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(ExplosiveShot, anchorOffset), SET_FIELD(ExplosiveShot, anchorOffset));
-    FIELD_PROPERTY(ARG_BOOL, ExplosiveShot, ready);
+    FIELD_PROPERTY(ARG_BOOL, ExplosiveShot, facesVelocity);
     LOAD_CALL_PROPERTY(AddScriptShotIgnoredId, 1);
     LOAD_CALL_PROPERTY(AddScriptShotIgnoredKind, 1);
 
     // CLASS_STRAIGHT_SHOT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, glideSpeed, 2000.0f);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, turnRate, 5000.0f);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, maxAcceleration, 5000.0f);
     PROPERTY_2(ARG_VECTOR, GET_FIELD(SteeredShot, goalVelocity), SET_FIELD(SteeredShot, goalVelocity));
 
     // CLASS_HOMING_SHOT
-    FIELD_PROPERTY(ARG_FLOAT, SteeredShot, glideSpeed);
-    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, turnRate, 1500.0f);
+    FIELD_PROPERTY(ARG_FLOAT, SteeredShot, flightTime);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, maxAcceleration, 1500.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, bankScale, 1.0f);
     FIELD_PROPERTY(ARG_VECTOR, SteeredShot, goalVelocity);
 

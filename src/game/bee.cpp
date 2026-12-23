@@ -41,15 +41,16 @@
 #include "level_data_ids.h"
 #include "scalar_math.h"
 
-// Its buzz, and the sound it makes when struck (RAT_SOUND_CAUGHT).
+// Its buzz, and the sound it makes when struck, which a caught rat makes too (RAT_SOUND_CAUGHT).
 #define BEE_SOUND_LOOP 0x41
 #define BEE_SOUND_STRUCK 0x3A
-// The attacks its aim spot answers to: all that Sly makes up close.
+// The attacks its aim spot attracts: all that Sly makes up close.
 #define BEE_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
 // The surface kind it reports while flying.
 #define BEE_SURFACE_KIND_FLYING 11
-// Flight: the most acceleration it steers with, the ticks its flight time is a whole number of, the
-// limit its arc keeps to, its speed at a landing point and its upward speed leaving a perch.
+// Flight: the most acceleration it steers with, the tick its flight time is a whole number of, the most
+// acceleration along each axis at an arc's ends, its speed at a landing point and its upward speed
+// leaving a perch.
 #define BEE_MAX_STEER_ACCEL 3000.0f
 #define BEE_TICKS_PER_SECOND 60.0f
 #define BEE_TICK 0.016666668f
@@ -171,7 +172,7 @@ void StepBee(Bee* self, f32 dt)
         Vec4 pos;
         Vec4 vel;
         Vec4 accel;
-        // The acceleration that brings its velocity to the arc's one step on.
+        // The acceleration that brings its velocity to the arc's velocity one step ahead.
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
         EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos,
                                      &self->targetVelocity, &pos, &vel, NULL);
@@ -199,8 +200,8 @@ void StepBee(Bee* self, f32 dt)
     }
 }
 
-// Moves the bee on when its state's time is up, and shows its next frame. A buzzing bee flies on and
-// on; one that perches now and then looks for a place to land, and once perched flies off when its
+// Moves the bee on when its state's time is up, and shows its next frame. A buzzing bee flies without
+// a stop; one that perches now and then looks for a place to land, and once perched flies off when its
 // support goes or Sly comes near.
 void UpdateBee(Bee* self, f32 dt)
 {
@@ -329,7 +330,7 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     }
 }
 
-// Any hit strikes the bee, knocks it when the event does, and sets off its effects where it was hit.
+// Any hit strikes the bee. It is knocked away if the event knocks, and its effects play where it was hit.
 s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
 {
     if (self->state != BEE_STATE_STRUCK) {
@@ -349,7 +350,7 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
 }
 
 // Leaves the old state and enters the new one. A flight heads for a random point about its home (or
-// the landing point) on an arc that takes the fewest ticks that keep it within BEE_MAX_ARC_ACCEL.
+// the landing point) on the shortest arc, in whole ticks, that keeps within BEE_MAX_ARC_ACCEL.
 void SetBeeState(Bee* self, s32 state)
 {
     if (self->state == state) {
@@ -547,7 +548,7 @@ s32 IsBeeScared(Bee* self)
     return 0;
 }
 
-// Whether a collider can hold a bee up: one that takes contacts and is not the bee's own body.
+// Whether a collider can hold a bee up: one that takes contacts, is not hidden and is not part of the bee.
 s32 IsBeeGroundCandidate(void* bee, Collider* candidate)
 {
     if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == ((Bee*)bee)->root) {
@@ -556,8 +557,8 @@ s32 IsBeeGroundCandidate(void* bee, Collider* candidate)
     return !(candidate->flags & PLACED_FLAG_HIDDEN);
 }
 
-// Whether nothing solid lies within searchRadius below the perched bee. Looks only now and then, and
-// answers no in between.
+// Whether nothing solid lies within searchRadius below the perched bee. Looks only every
+// BEE_SUPPORT_CHECK_INTERVAL seconds, and returns 0 in between.
 s32 IsBeeUnsupported(Bee* self)
 {
     if (g_gameClock.time - self->lastSupportCheckTime < BEE_SUPPORT_CHECK_INTERVAL) {

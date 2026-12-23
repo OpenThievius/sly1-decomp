@@ -11,7 +11,7 @@ typedef struct HandlerSpan {
     u32 end;
     s32 handler;            // the address to continue at
     void* type;             // what the exception's match is given: a function that returns the type a catch
-                            // clause takes; NULL for a cleanup, which runs for any exception
+                            // clause takes; null for a cleanup, which runs for any exception
 } HandlerSpan;
 
 #define HANDLER_SPAN_END 0xFFFFFFFFu

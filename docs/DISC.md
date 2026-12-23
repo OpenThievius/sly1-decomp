@@ -235,7 +235,7 @@ the file puts it, an object group's copies included, and does not take out what 
 detaches or make the objects the game adds (see above): a census counts placements and their
 copies, not what is drawn. Where it follows a class's links it searches the object's
 descendants depth first, which can find an object retail's lookup would not (one already out of
-the tree, or a group member behind its alias). Script entries are kept as the nodes the file
+the tree, or a group member behind its group record). Script entries are kept as the nodes the file
 holds (see Scripts); a name node (0x1C) is a variable whose value is known only at run time.
 
 ### Geometry

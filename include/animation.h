@@ -97,7 +97,7 @@ enum AnimEventKind {
     ANIM_EVENT_REMOVE_CAMERA_CONTROLLER = 13,
     ANIM_EVENT_PAD_SELECT_ON = 14,          // SetAnimationPlayerPadSelect
     ANIM_EVENT_PAD_SELECT_OFF = 15,
-    ANIM_EVENT_SET_COLLIDER_ANCHORS = 16,   // secondArg: the linear and the angular one's kind, -1 to keep it
+    ANIM_EVENT_SET_COLLIDER_ANCHORS = 16,   // secondArg: the linear and the angular one's mode, -1 to keep it
     ANIM_EVENT_SELF_DRIVEN_ON = 17,         // the object steers after its track itself (POSE_SOURCE_MODE_SELF_DRIVEN)
     ANIM_EVENT_SELF_DRIVEN_OFF = 18,
     ANIM_EVENT_SCRIPTED_ON = 19,            // takes Sly out of the player's hands; secondArg: set to pose the objects now
@@ -118,7 +118,7 @@ enum AnimEventKind {
     ANIM_EVENT_STOP_TIMER = 34,
     ANIM_EVENT_APPLY_TRACK_POSITION = 35,   // puts the object at its track's position at once
     ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
-    ANIM_EVENT_VIBRATION = 37,     // shakes the controller
+    ANIM_EVENT_VIBRATION = 37,              // shakes the controller
     ANIM_EVENT_NOTIFY_OBJECT = 38,          // OBJECT_NOTIFY_ANIMATION_MESSAGE; secondArg: its value
     ANIM_EVENT_MARKER = 39,                 // firstArg: its key; OBJECT_NOTIFY_ANIMATION_MARKER to the player's listeners
     ANIM_EVENT_SCRIPT_EVENT = 40,           // SCRIPT_EVENT_ANIMATION_SCRIPT

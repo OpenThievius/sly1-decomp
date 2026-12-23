@@ -17,8 +17,8 @@
 #define GAME_CLOCK_MAX_STEP 0.033333335f
 #endif
 
-// The game time's two scales. The first eases to 0 and back for a pause and is set by the player's
-// commands; the second is the game speed of the power-ups and of what the player hits.
+// The game time's two scales. The first eases to 0 and back for a pause, and the player's commands set
+// it; the second is the faster or slower motion of the power-ups and the hacking avatar's hits.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 
@@ -35,7 +35,7 @@ void SetGameClockScale(f32 scale)
     SetGameClockRunning(&g_gameClock, scale > 0.0f);
 }
 
-// The time since the clock's last tick, in seconds.
+// Returns the time since the clock's last tick, in seconds.
 static inline f32 SecondsSinceLastTick(GameClock* self, s64 now)
 {
     return (u64)(now - self->lastTick) * SECONDS_PER_CYCLE;
@@ -62,7 +62,7 @@ void AdvanceGameClock(GameClock* self)
     self->lastTick = now;
 }
 
-// Advances the elapsed time alone, by the whole real step, as while a movie plays.
+// Advances the elapsed time alone, by the whole real step. The movie player does so while a movie plays.
 void AdvanceGameClockElapsed(GameClock* self)
 {
     s64 now = ReadCycleCounter();
@@ -84,14 +84,15 @@ void SetGameClockRunning(GameClock* self, s32 running)
     self->running = running;
 }
 
-// Starts measuring from now.
+// Restarts the measuring of the frame's time from now.
 void ResetGameClockTick(void)
 {
     g_lastCycleCount = ReadCop0Count();
     g_gameClock.lastTick = ReadCycleCounter();
 }
 
-// The count register extended to 64 bits with the times it has wrapped: each wrap must see a read.
+// Returns the count register extended to 64 bits by the times it has wrapped. It has to be called at least
+// once per wrap to count them all.
 s64 ReadCycleCounter(void)
 {
     u64 count = ReadCop0Count() & 0xFFFFFFFF;

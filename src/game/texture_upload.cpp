@@ -17,7 +17,8 @@
 #include "functions/vif_writer.h"
 #include "gs_registers.h"
 
-// Copied again when the materials' packets are built again, or, with a cursor, as it moves.
+// The copies kept. Each is made again when the materials' packets are built again and, if a cursor animates it, as
+// the cursor moves.
 PacketCopy g_packetCopies[PACKET_COPY_CAPACITY];
 
 // Images start on a four-page boundary after the palettes, and a 32-bit one on a page (8 KB).
@@ -45,7 +46,7 @@ void InitPacketCopies()
     g_packetCopyCount = 0;
 }
 
-// The smallest n, at most 31, with 1 << n not below the argument.
+// Returns the smallest exponent, at most 31, whose power of 2 is not below n.
 u32 CeilLog2(u32 n)
 {
     u32 count = 0;
@@ -67,7 +68,7 @@ void InitBumpAllocator(BumpAllocator* self, s32 start, s32 limit)
 // Frees everything.
 void ResetBumpAllocator(BumpAllocator* self) { self->next = self->start; }
 
-// Takes the next size units.
+// Takes the next size units and returns where they start.
 s32 AllocateBump(BumpAllocator* self, s32 size)
 {
     s32 address = self->next;
@@ -199,14 +200,14 @@ void UploadMaskedImages(s32 mask, BumpAllocator* allocator)
 void* BuildMaskedImagesGifPacket(s32 mask)
 {
     GifWriter packet;
-    BumpAllocator span;
+    BumpAllocator blocks;
 
     u8* out = NULL;
-    InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
+    InitBumpAllocator(&blocks, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     PushBackMemoryMark();
     AllocateBackPacketBuffer(&packet, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&packet);
-    if (PlaceMaskedImages(mask, &span, &packet) != 0) {
+    if (PlaceMaskedImages(mask, &blocks, &packet) != 0) {
         BeginGifTag(&packet, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
         EndGifPacket(&packet);
@@ -273,7 +274,9 @@ void AddMaterialPassCopy(Material* material, MaterialPass* pass, u8* dstAddr, s3
     }
 }
 
-// The same for the texture coordinate offsets of a cursor.
+// Copies the texture coordinate offsets of a cursor into place, and keeps the copy, linked to the cursor.
+// Bug: the copy that takes the last free place gets no link, so its offsets follow the cursor only when
+// RemakePacketCopies makes every copy again.
 void AddTexCoordOffsetCopy(u8* dstAddr, s32 size, MaterialCursor* cursor)
 {
     PacketCopy localCopy;
@@ -300,7 +303,7 @@ void AddTexCoordOffsetCopy(u8* dstAddr, s32 size, MaterialCursor* cursor)
     }
 }
 
-// Moves the destinations of the copies from first on with a packet that was moved.
+// Moves the destinations of the copies from first on along with a packet that was moved.
 void RebasePacketCopies(s32 first, u32 size, u8* oldBase, u8* newBase)
 {
     u8* oldEnd = oldBase + size;
@@ -327,15 +330,15 @@ static inline void MarkLastGifTag(GifWriter* writer)
     *(u64*)((uptr)writer->cur - 16) |= GIF_TAG_EOP;
 }
 
-// The same as a VIF packet to call from a chain. The images and palettes of a warp page keep only
-// IMAGE_MASK_WARP_PAGE afterwards.
+// Makes a VIF packet, to call from a chain, that uploads the images of a mask; null when there is none. The images
+// and palettes of a warp page keep only IMAGE_MASK_WARP_PAGE afterwards.
 void* BuildMaskedImagesVifPacket(u32 mask)
 {
-    BumpAllocator span;
+    BumpAllocator blocks;
     s32 packetCount;
     u8* packetBegin;
 
-    InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
+    InitBumpAllocator(&blocks, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     GifWriter gifWriter;
     u8* result = NULL;
     VifWriter vifWriter;
@@ -349,7 +352,7 @@ void* BuildMaskedImagesVifPacket(u32 mask)
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
             UsePacketBufferMemory(&gifWriter, sizeof(scratch) / 16, scratch);
-            s32 address = AllocateBump(&span, record->bumpSize);
+            s32 address = AllocateBump(&blocks, record->bumpSize);
             BuildPaletteTexRegister(record, address);
             StartPaletteUpload(record, address, &gifWriter);
             MarkLastGifTag(&gifWriter);
@@ -366,7 +369,7 @@ void* BuildMaskedImagesVifPacket(u32 mask)
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
             UsePacketBufferMemory(&gifWriter, sizeof(scratch) / 16, scratch);
-            s32 address = AllocateBump(&span, record->bumpSize);
+            s32 address = AllocateBump(&blocks, record->bumpSize);
             BuildImageTexRegister(record, address);
             StartImageUpload(record, address, &gifWriter);
             MarkLastGifTag(&gifWriter);
@@ -379,7 +382,7 @@ void* BuildMaskedImagesVifPacket(u32 mask)
         }
     }
     // Close the packet with a texture flush and keep a copy of it.
-    if (span.next > span.start) {
+    if (blocks.next > blocks.start) {
         RewindPacketBuffer(&gifWriter);
         UsePacketBufferMemory(&gifWriter, sizeof(scratch) / 16, scratch);
         BeginGifTag(&gifWriter, 0, 1, GIF_REG_AD);

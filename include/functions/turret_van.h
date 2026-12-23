@@ -29,7 +29,7 @@ s32 GetTurretVanHitPhase(TurretVan* self);
 void FinishTurretVanHit(TurretVan* self);
 void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player);
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
-void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message);
+void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* notice);
 void ExtractTurretVanContacts(TurretVan* self);
 void SetTurretVanMode(TurretVan* self, s32 mode);
 

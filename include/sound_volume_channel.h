@@ -26,12 +26,12 @@ enum VolumeChannel {
 #define VOLUME_ROW_COUNT 11
 enum VolumeFactorRow {
     VOLUME_ROW_DEFAULT_MIX = 0,     // the defaults: the music at 0.5 (g_defaultVolumeChannelFactors)
-    VOLUME_ROW_LEVEL_MUSIC = 1,     // the music's volume the level gives (World::musicVolume)
+    VOLUME_ROW_LEVEL_MUSIC = 1,     // the music's volume in the level (World::musicVolume)
     VOLUME_ROW_MUSIC_SILENCE = 2,   // SilenceLevelMusic / RestoreLevelMusic (animation events 3 and 2)
     VOLUME_ROW_MUSIC_OPTION = 3,    // the Music: Off option (ApplyMusicOption)
     VOLUME_ROW_TIME_SCALE = 4,      // effects and music dim to 60% as the game clock slows to a pause (ApplyStackTimeScale)
     VOLUME_ROW_BINOCUCOM = 5,       // effects and music at 0.6 while Sly looks through the Binocucom
-    VOLUME_ROW_WORLD_FADE = 6,      // SetWorldFadeVolume (screen_fade's world load fade)
+    VOLUME_ROW_WORLD_FADE = 6,      // SetWorldFadeVolume: every channel, as the screen fades between levels
     VOLUME_ROW_SOUND_LEVEL = 7,     // music faded while the sound level is below 0
     VOLUME_ROW_STREAM_DUCK = 8,     // effects, music and channel 3 halved while a locked stream voice plays
     VOLUME_ROW_SEQUENCE_DIM = 9,    // effects and music at 0.6 during a cutscene that dims them (step_sequence.cpp)

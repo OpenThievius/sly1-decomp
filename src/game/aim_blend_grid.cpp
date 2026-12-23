@@ -39,8 +39,8 @@ void InitAimBlendGrid(AimBlendGrid* self)
     self->rootObjectId = OBJECT_ID_NONE;
 }
 
-// Loads the grid: the poses' clip ids, the points, the cells and the plane tree. A node's child is
-// stored as n + 1 for node n, ~n for cell n and 0 for the outside.
+// Loads the grid: the poses' clip ids, the points, the cells and the plane tree. The data gives a
+// node's child as n + 1 for node n, ~n for cell n and 0 for the outside.
 void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
 {
     for (s32 slot = 0; slot < AIM_GRID_SLOT_COUNT; slot++) {
@@ -155,10 +155,10 @@ void StartAimBlendGrid(AimBlendGrid* self)
 
 // Blends the pose for an aim point inside a cell of the grid. Each corner's weight is the point's
 // barycentric coordinate: its distance from the face opposite the corner as a share of the corner's
-// own distance.
+// own distance from it.
 void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
 {
-    s32 face[AIM_GRID_CELL_CORNER_COUNT - 1];
+    s32 faceCorners[AIM_GRID_CELL_CORNER_COUNT - 1];
     Vec4 side1;
     Vec4 side2;
     Vec4 normal;
@@ -167,15 +167,15 @@ void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
     s32 slot;
     for (i = 0; i < AIM_GRID_CELL_CORNER_COUNT; i++) {
         for (s32 j = 0; j < AIM_GRID_CELL_CORNER_COUNT - 1; j++) {
-            face[j] = cell->corner[(i + j + 1) % AIM_GRID_CELL_CORNER_COUNT];
+            faceCorners[j] = cell->corner[(i + j + 1) % AIM_GRID_CELL_CORNER_COUNT];
         }
         Vec4* gridPoints = self->mesh.verts;
-        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[face[1]]), Vu0::Q(gridPoints[face[0]]));
-        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(gridPoints[face[2]]), Vu0::Q(gridPoints[face[0]]));
+        Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[faceCorners[1]]), Vu0::Q(gridPoints[faceCorners[0]]));
+        Vu0::Q(side2) = Vu0::Sub(Vu0::Q(gridPoints[faceCorners[2]]), Vu0::Q(gridPoints[faceCorners[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
         Vu0::Q(normal) = Vu0::DivX(Vu0::Q(normal), Vu0::Length(Vu0::Q(normal)));
         f32 pointDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(normal)));
-        f32 faceDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[face[0]]), Vu0::Q(normal)));
+        f32 faceDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[faceCorners[0]]), Vu0::Q(normal)));
         f32 cornerDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[cell->corner[i]]), Vu0::Q(normal)));
         cornerWeights[i] = (pointDist - faceDist) / (cornerDist - faceDist);
     }
@@ -273,7 +273,7 @@ void SetAimBlendGridRestCoord(AimBlendGrid* self, f32 x, f32 y, f32 z)
     self->restCoordZ = z;
 }
 
-// Gives the grid an origin coordinate (a level property).
+// Sets the grid's origin coordinate (a level property).
 // Bug: stores it as the rest coordinate, so the origin is always (0, 0, 0).
 void SetAimBlendGridOriginCoord(AimBlendGrid* self, f32 x, f32 y, f32 z)
 {
@@ -283,7 +283,7 @@ void SetAimBlendGridOriginCoord(AimBlendGrid* self, f32 x, f32 y, f32 z)
     self->restCoordZ = z;
 }
 
-// Finds where a transform object will be at time t.
+// Finds where a transform object will be t seconds from now.
 void PredictTransformObjectPosition(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 pos;
@@ -292,7 +292,7 @@ void PredictTransformObjectPosition(AimBlendGrid* self, TransformObject* target,
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
-// Finds where a transform object will be at time t in the frame of the grid's root object.
+// Finds where a transform object will be t seconds from now, in the frame of the grid's root object.
 void PredictTransformObjectInGridFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 rootPos;
@@ -346,8 +346,8 @@ AimGridCell* FindAimGridCellAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4
 }
 
 // Limits an aim point to the grid. A point outside is drawn back toward the grid's origin point, to
-// the farthest point still inside (ten bisections), or to the rest point when none is. Gives the
-// point, its cell and its distance from target, each output optional.
+// the farthest point still inside (ten bisections), or replaced by the rest point when none is. Returns
+// the point, its cell and its distance from target through its outputs, each optional.
 void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCell** cellOut, f32* distOut)
 {
     Vec4 point;
@@ -395,8 +395,8 @@ void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCel
     }
 }
 
-// Poses the reach at an aim spot: where the spot will be when the cane move ends (at least one
-// frame ahead), limited to the grid.
+// Poses the reach at an aim spot, at the place it will have when the cane move ends (at least one
+// frame ahead).
 void PoseAimGridAtSpot(Player* self, AimBlendGrid* grid, AimSpot* target)
 {
     Vec4 targetPoint;
@@ -414,8 +414,8 @@ void PoseAimGridAtSpot(Player* self, AimBlendGrid* grid, AimSpot* target)
     }
 }
 
-// Poses the reach at the point of a climbable's curve nearest the player, searched for from the
-// length *curvePos, which moves to it.
+// Poses the reach at the point of a climbable's curve nearest the player. The search starts at the
+// length *curvePos along the curve, which is then set to the point found.
 void PoseAimGridAtClimbable(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos)
 {
     Vec4 local;

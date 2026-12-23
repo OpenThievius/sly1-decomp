@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The transform and fades a collider is drawn with (BuildPlacedObjectTransform): the distance fades
-// (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply the two alphas.
+// The transform and fades a placed object or a part of its model is drawn with (BuildPlacedObjectTransform):
+// the distance fades, the part's angle fade and its ModelPartState::fade multiply the two alphas.
 #ifndef FADED_TRANSFORM_H
 #define FADED_TRANSFORM_H
 

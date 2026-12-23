@@ -27,10 +27,10 @@ void ClearListLinks(ListLink* links)
     links->next = NULL;
 }
 
-// An item's links in the list.
-ListLink* GetListLinks(ObjectList* list, void* item)
+// Returns an item's links in the list.
+ListLink* GetListLinks(ObjectList* self, void* item)
 {
-    return (ListLink*)((u8*)item + list->offset);
+    return (ListLink*)((u8*)item + self->offset);
 }
 
 // Puts an item at the end of the list.
@@ -84,31 +84,31 @@ void InsertBeforeInList(ObjectList* self, void* before, void* item)
 }
 
 // Takes an item out of the list. A walk that stands on it steps back to the item before, so it can go on.
-void RemoveFromList(ObjectList* list, void* item)
+void RemoveFromList(ObjectList* self, void* item)
 {
-    ListLink* link = GetListLinks(list, item);
+    ListLink* links = GetListLinks(self, item);
     ListFrame* frame = g_activeListFrames;
     for (; frame; frame = frame->prev) {
-        if (frame->link == (u8*)link) {
-            if (link->prev) {
-                frame->link = (u8*)GetListLinks(list, link->prev);
+        if (frame->link == (u8*)links) {
+            if (links->prev) {
+                frame->link = (u8*)GetListLinks(self, links->prev);
             } else {
-                frame->link = (u8*)list;
+                frame->link = (u8*)self;
             }
         }
     }
-    if (link->prev) {
-        GetListLinks(list, link->prev)->next = link->next;
+    if (links->prev) {
+        GetListLinks(self, links->prev)->next = links->next;
     } else {
-        list->head = link->next;
+        self->head = links->next;
     }
-    if (link->next) {
-        GetListLinks(list, link->next)->prev = link->prev;
+    if (links->next) {
+        GetListLinks(self, links->next)->prev = links->prev;
     } else {
-        list->tail = link->prev;
+        self->tail = links->prev;
     }
-    link->next = NULL;
-    link->prev = NULL;
+    links->next = NULL;
+    links->prev = NULL;
 }
 
 // Whether an item is in the list: it has one after it, or is the last.
@@ -142,13 +142,13 @@ void SpliceListToEnd(ObjectList* dst, ObjectList* src)
     }
 }
 
-// How many items the list has.
-s32 CountListItems(ObjectList* list)
+// Returns how many items the list has.
+s32 CountListItems(ObjectList* self)
 {
     s32 count = 0;
-    u8* item = (u8*)list->head;
+    u8* item = (u8*)self->head;
     if (item) {
-        s32 linkOffset = list->offset;
+        s32 linkOffset = self->offset;
         do {
             item = (u8*)((ListLink*)(item + linkOffset))->next;
             count++;

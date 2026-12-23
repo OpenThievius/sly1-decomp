@@ -229,8 +229,8 @@ void UpdatePlayerWaterContact(Player* self)
     }
 }
 
-// The point of a collider's surface straight above or below Sly, moved with its waves; 0 when it
-// has none within g_waterProbeTop above and g_waterProbeBottom below him.
+// Finds the point of a collider's surface straight above or below Sly, moved with its waves. Returns 0 when
+// it has none between g_waterProbeTop above and g_waterProbeBottom below him.
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface)
 {
     Vec4 moved;
@@ -258,8 +258,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
 }
 
 // What a liquid does to Sly in it: surviving or drowning, he floats up to his chest and drifts with
-// the flow; in any other state he is buoyed like any collider, thrown up out of it only once he
-// falls back.
+// the flow; otherwise he is buoyed like any collider, though launched or knocked back only once he
+// falls.
 void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
 {
     switch (self->subState) {

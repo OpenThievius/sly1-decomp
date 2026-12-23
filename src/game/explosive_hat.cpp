@@ -23,10 +23,10 @@ f32 g_explosiveHatPushSpeed = 50.0f;
 f32 g_explosiveHatUprightGain[] = { 0.0f, 45.0f, 0.0f, 0.0f };
 f32 g_explosiveHatSpinGain[] = { 0.0f, 2.5f, 0.0f, 0.0f };
 f32 g_explosiveHatPushGain[] = { 0.0f, 7.5f, 0.0f, 0.0f };
-// The share of those gains by the time since it was dropped.
+// The share of those gains it has, by the time since it was dropped.
 f32 g_explosiveHatGainCurve[] = { 0.0f, 4.0f, 0.0f, 0.0f };
 
-// Sly drops the hat he wears: the explosive one takes its place.
+// Sly drops the hat he wears, and the explosive one takes its place.
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
@@ -47,7 +47,7 @@ void DropPlayerExplosiveHat(Player* self)
         hat->descriptor()->reparent(hat, NULL);
         hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
         hat->startTime = g_gameClock.time;
-        hat->running = 1;
+        hat->spinning = 1;
         if (target != self->headBone) {
             target->desc->removeFromParent(target);
         }
@@ -76,14 +76,14 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     RotateMatrixUpright(&self->rot, NULL, &upright);
     StoreScaledQuadword(&uprightGains, gainShare, g_explosiveHatUprightGain);
     StoreScaledQuadword(&gains, gainShare, g_explosiveHatSpinGain);
-    if (self->running != 0) {
+    if (self->spinning != 0) {
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalar(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
         uprightGains = g_zeroCurve;
     }
     SteerColliderTowardRotation(self, &upright, &uprightGains.x, &spin, gains.gains, dt);
-    if (self->running != 0) {
+    if (self->spinning != 0) {
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::LoadScalar(g_explosiveHatPushSpeed));
     } else {
         push = g_zeroVector;
@@ -95,14 +95,14 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end)
 {
     HandleExplosiveContact(self, contact, end);
-    self->running = 0;
+    self->spinning = 0;
 }
 
-void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* message)
+void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* notice)
 {
-    HandleExplosiveNotification(self, kind, message);
-    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->object == self) {
-        self->running = 0;
+    HandleExplosiveNotification(self, kind, notice);
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && notice->object == self) {
+        self->spinning = 0;
     }
 }
 

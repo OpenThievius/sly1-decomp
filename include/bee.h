@@ -25,7 +25,7 @@ enum BeeMode {
 
 // Bee::state (SetBeeState).
 enum BeeState {
-    BEE_STATE_NONE = -1,   // at set-up, and between two flights
+    BEE_STATE_NONE = -1,   // before the first state, and between two flights
     BEE_STATE_FLY = 0,     // to a random point about its home
     BEE_STATE_STRUCK = 1,  // hit: falls and fades out
     BEE_STATE_GONE = 2,    // out of the world after being struck
@@ -51,16 +51,16 @@ struct Bee : Collider {
     s32 perchFrameCount;
     PlacedObject* perchFrames[BEE_PERCH_FRAME_CAPACITY];
     PlacedObject* struckObject; // what it shows, fading out, while struck
-    TriggeredEffect* hitEffect; // the effects of its being struck
+    TriggeredEffect* hitEffect; // the effects played when it is struck
     AimSpot* aimSpot;       // where Sly's attacks aim at it
     ListLink beeLink;       // its link in World::bees
     PlayingSound* loopSound; // its buzz
     Vec4 targetPos;         // where its flight ends
     Vec4 targetVelocity;    // and its velocity there
-    ValueRange targetRadiusRange; // targetPos about its home
-    ValueRange targetHeightRange;
-    ValueRange targetSpeedRange; // targetVelocity
-    ValueRange targetClimbSpeedRange;
+    ValueRange targetRadiusRange; // how far to the side of its home it picks targetPos
+    ValueRange targetHeightRange; // and how far above it
+    ValueRange targetSpeedRange; // the horizontal speed of targetVelocity
+    ValueRange targetClimbSpeedRange; // and the vertical one
     s32 endFrameId;         // the id of the frame it ends a flight with, -1 for none (perch mode)
     s32 endFrame;           // that frame's index in flyFrames
     f32 endFrameShare;      // the last fraction of the flight that shows it

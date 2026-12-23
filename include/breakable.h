@@ -35,7 +35,7 @@ enum BreakableContentKind {
 struct BreakableContent {
     s32 kind;               // a BreakableContentKind
     s32 id;                 // the id the child must have
-    Breakable* object;      // the child, of any class
+    Breakable* object;      // the child itself, which need not be a breakable
 };
 
 // Breakable::breakers: what can break it (CanObjectBreak); 0, anything can.
@@ -75,7 +75,7 @@ struct Breakable : Collider {
     s32 breakEffectId;      // the id of its break effect; OBJECT_ID_NONE: the effect spawners among its children
     TriggeredEffect* breakEffect; // plays when it breaks
     s32 breakRadiusKind;    // a BreakRadiusKind
-    f32 breakEffectScale;
+    f32 breakEffectScale;   // scales its break effect; 0 leaves the size to the radius breakRadiusKind picks, in percent
     f32 knockScale;         // the share of an attack's velocity a knock pushes it with; 1 at set-up
     f32 outwardScaleMin;    // a flung object's velocity away from the center is its offset times a
     f32 outwardScaleMax;    // random factor in this range (0.8 to 1.2 at set-up) ...
@@ -91,7 +91,7 @@ struct Breakable : Collider {
     s32 attackerKinds[BREAKABLE_ATTACKER_KIND_CAPACITY]; // classes whose attacks count whatever breakers says
     s32 breakPending;       // set, the next update breaks it open
     s32 staysWhenBroken;    // set, it stays in the world once broken
-    s32 broken;             // takes attacks without effect
+    s32 broken;             // set once it has broken; attacks then have no effect
     s32 staysIntact;        // set, breaking only marks it broken: nothing is let go, played or taken away
     s32 flagIndex;          // its flag-table bit: broken
     s32 hitsToBreak;        // 1 at set-up

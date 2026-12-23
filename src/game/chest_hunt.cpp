@@ -140,7 +140,7 @@ enum ChestHuntKeyHolderState {
 };
 
 // Where the vibration setting comes from (g_vibrationSetting): the saved game's option until the
-// player changes it, then his choice, which holds whatever game is loaded.
+// player changes it, then the player's choice, which holds whatever game is loaded.
 enum VibrationSetting {
     VIBRATION_SETTING_UNSET = 0,
     VIBRATION_SETTING_FOLLOW_OPTION = 1,
@@ -274,7 +274,7 @@ void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
     self->gun->descriptor()->setRotation(self->gun, &rot);
 }
 
-// Vu0::NormalizeOr that also gives the length it found.
+// Vu0::NormalizeOr that also stores the length of v.
 static inline u128 NormalizeOrWithLength(u128 v, u128 fallback, f32& length)
 {
     u128 len = Vu0::Length(v);
@@ -306,10 +306,10 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             f32 distance;
             Vu0::Set(dir, NormalizeOrWithLength(offset, Vu0::Q(g_unitXVector), distance));
             // The target's speed away adds to the ramp's; the rest of its velocity is kept as is.
-            f32 along = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
+            f32 speedAway = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
-            profile.ramp.maxSpeed = limits->ramp.maxSpeed + along;
-            profile.ramp.endSpeed = limits->ramp.endSpeed + along;
+            profile.ramp.maxSpeed = limits->ramp.maxSpeed + speedAway;
+            profile.ramp.endSpeed = limits->ramp.endSpeed + speedAway;
             profile.ramp.rampTime = limits->ramp.rampTime;
             f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile.ramp, &rampSpeed);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(covered));
@@ -330,7 +330,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
     ResetRootRestFrames(self);
 }
 
-// Reads the two sticks; one pushed past its threshold also gives its heading through the camera.
+// Reads the two sticks. One pushed past its threshold also sets its heading, relative to the camera.
 void ReadSubmarineInput(Submarine* self, PadRecord* pad)
 {
     if (pad->stickMagnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
@@ -492,10 +492,10 @@ static inline void FireSubmarineGun(Submarine* self, EffectSpawner** barrel)
     ResumeEffectSpawner(*barrel);
 }
 
-void HandleSubmarineNotification(Submarine* self, s32 code, ObjectNotice* notice)
+void HandleSubmarineNotification(Submarine* self, s32 kind, ObjectNotice* notice)
 {
-    HandleControllableNotification(self, code, notice);
-    switch (code) {
+    HandleControllableNotification(self, kind, notice);
+    switch (kind) {
     case OBJECT_NOTIFY_ANIMATION_MARKER:
         switch (notice->code) {
         case SUBMARINE_MARKER_FIRE_LEFT:
@@ -522,8 +522,8 @@ void StepSubmarine(Submarine* self, f32 dt)
     TurnColliderTowardRotation(self, g_gameClock.dt, &headingRot, &g_submarineTurnRamp.ramp);
 }
 
-// Drives the submarine through its contacts: the surface it touches moves against its drive, the
-// part along the contact's normal left out.
+// Drives the submarine by friction: its velocity at the contact is offset against its drive, except along the
+// contact's normal, so that the friction pushes it the way it drives.
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
     if (!HasSelfDrivenPoseSource(self)) {
@@ -537,7 +537,7 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
     }
 }
 
-// The ground grips the submarine hard, so that it follows its drive.
+// Makes the ground grip the submarine hard, so that it follows its drive.
 void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
 {
     if (HasSelfDrivenPoseSource(self)) {
@@ -548,7 +548,7 @@ void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
     }
 }
 
-// The collider's impulse response; against a chest or a crab the submarine cannot be moved up or
+// Computes the collider's impulse response. Against a chest or a crab the submarine cannot be moved up or
 // down, so it shoves them aside instead of riding up on them.
 void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item,
                                      ImpulseRow* row)
@@ -631,7 +631,7 @@ void AddChestHuntTubeId(ChestHuntManager* self, s32 id)
     self->tubeIds[self->tubeCount++] = id;
 }
 
-// The variant of the hunt the level is in, by what the player has already won here.
+// Returns the variant of the hunt the level is in, by what the player has already won here.
 s32 GetCurrentChestHuntVariant(void)
 {
     s32 flags = g_currentLevel->flags;
@@ -799,7 +799,7 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
     case CHEST_HUNT_STATE_SUCCEEDED:
         // The key reaches the submarine first, if there is one to win.
         if (self->keyHolder) {
-            if (self->keyHolder->state == KEY_HOLDER_DONE && self->keyHolder->stateTime + 3.0f < g_gameClock.time) {
+            if (self->keyHolder->state == KEY_HOLDER_DONE && self->keyHolder->stateStartTime + 3.0f < g_gameClock.time) {
                 next = CHEST_HUNT_STATE_DONE;
             }
         } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
@@ -1077,7 +1077,7 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* chest)
     self->chestsOut--;
 }
 
-// The crab is out of its tube: the tube is free again.
+// Frees the tube of a crab that has come out of it.
 void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
 {
     RemoveFromList(&self->usedTubes, crab->tube);
@@ -1091,7 +1091,7 @@ static inline void PlayChestHuntSound(s32 sound, Vec4* position, f32 farRange, f
     StartSoundEffect(sound, NULL, NULL, position, farRange, nearRange, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
-// The crab takes hold of its chest, which moves with it from now on.
+// Has the crab take hold of its chest, which moves with it from then on.
 void GrabChestWithCrab(ChestHuntManager* self, Crab* crab)
 {
     crab->chest->desc->reparent(crab->chest, crab);
@@ -1101,7 +1101,7 @@ void GrabChestWithCrab(ChestHuntManager* self, Crab* crab)
     PlayChestHuntSound(SOUND_CRAB_GRABBED, NULL, 3000.0f, 300.0f);
 }
 
-// The crab lets go of the chest it carries, which sinks to the ground.
+// Has the crab let go of the chest it carries, which sinks to the ground.
 void DropChestFromCrab(ChestHuntManager* self, Crab* crab)
 {
     TreasureChest* chest = crab->chest;
@@ -1111,13 +1111,13 @@ void DropChestFromCrab(ChestHuntManager* self, Crab* crab)
     SetColliderAnchors(chest, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
 }
 
-// The crab starts backing into its tube.
+// Activates the tube a crab starts to back into.
 void ActivateCrabTube(ChestHuntManager* self, Crab* crab)
 {
     SetSpawnPointState(crab->tube, SPAWN_POINT_ACTIVE);
 }
 
-// The crab is in its tube with its chest: counts the delivery, which loses the hunt, and takes both
+// Counts the delivery of a crab that is in its tube with its chest, which loses the hunt, and takes both
 // back.
 void DeliverChestWithCrab(ChestHuntManager* self, Crab* crab)
 {
@@ -1176,14 +1176,14 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* crab)
     self->crabsOut--;
 }
 
-// The distance between two points on the ground.
+// Returns the distance between two points on the ground, whatever their heights.
 static inline f32 GroundDistance(u128 a, u128 b)
 {
     u128 d = Vu0::Sub(a, b);
     return Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
 }
 
-// Gives a crab the nearest waiting chest to go after. Gives 0 when none waits.
+// Sends a crab after the nearest waiting chest. Returns 0 when none waits.
 s32 PairCrabWithNearestChest(ChestHuntManager* self, Crab* crab)
 {
     ListFrame frame;
@@ -1236,7 +1236,7 @@ void LinkCrabAndChest(ChestHuntManager* self, Crab* crab, TreasureChest* chest)
     }
 }
 
-// Sends the nearest wandering crab after a waiting chest. Gives 0 when no crab is free.
+// Sends the nearest wandering crab after a waiting chest. Returns 0 when no crab is free.
 s32 PairChestWithNearestCrab(ChestHuntManager* self, TreasureChest* chest)
 {
     ListFrame frame;
@@ -1262,7 +1262,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, TreasureChest* chest)
     return 1;
 }
 
-// Gives a crab with a chest the nearest free tube to carry it to. Gives 0 when none is free.
+// Assigns a crab with a chest the nearest free tube to carry it to. Returns 0 when none is free.
 s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* crab)
 {
     ListFrame frame;
@@ -1288,11 +1288,12 @@ void ChooseCrabRoamPoint(ChestHuntManager* self, Crab* crab)
 {
     f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     f32 radius = RandomFloatInRange(0.0f, self->roamRadius);
+    // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
     ComputePolarOffset(&crab->roamPoint, angle, radius, 0.0f);
     crab->roamPoint.y *= self->arenaStretchY;
 }
 
-// The tuning the level's tuning properties set: at no assist or at full assist (editedTuning).
+// Returns the tuning the level's tuning properties set: at no assist or at full assist (editedTuning).
 void* GetChestHuntTuning(ChestHuntManager* self)
 {
     return &self->tunings[self->editedTuning];
@@ -1371,7 +1372,7 @@ void UpdateCrab(Crab* self, f32 dt)
     }
 }
 
-// v made unit length (v is never zero).
+// Returns v made unit length; v must not be zero.
 static inline u128 Normalized(Vec4 v)
 {
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
@@ -1398,6 +1399,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
             Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(span.point[0]), Vu0::Scalar(0.5f), Vu0::Q(span.point[1]), Vu0::Scalar(0.5f));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
             Vu0::Q(dir) = Normalized(dir);
+            // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
             Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->chestHunt->innerRadius * 1.5f));
         }
     }
@@ -1528,7 +1530,7 @@ void SetCrabState(Crab* self, s32 state)
     self->state = state;
     Animation* animation = NULL;
     StateGraph* stateGraph = NULL;
-    self->stateTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
     TargetBinding* binding = bindings;
     switch (state) {
     case CRAB_IN_TUBE:
@@ -1572,7 +1574,7 @@ void SetCrabState(Crab* self, s32 state)
     }
 }
 
-// Sets off an object's effects where a shot hit it, thrown along the shot and up.
+// Sets off an object's effects where a shot hit it, thrown along the shot and upward.
 static inline void SpawnHitEffects(TriggeredEffect* effect, const ObjectEvent* ev, const f32& lift)
 {
     if (effect) {
@@ -1585,7 +1587,7 @@ static inline void SpawnHitEffects(TriggeredEffect* effect, const ObjectEvent* e
     }
 }
 
-// A shot takes a crab out. Shot while it backs into its tube, its chest breaks open as well.
+// A shot takes a crab out. When it is shot as it backs into its tube, its chest breaks open as well.
 s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
 {
     if (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
@@ -1715,7 +1717,7 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
 {
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) && !self->parent) {
         s32 hits = self->state;
-        if (hits != TREASURE_CHEST_BROKEN && !(g_gameClock.time < self->stateTime + self->hitInterval)) {
+        if (hits != TREASURE_CHEST_BROKEN && !(g_gameClock.time < self->stateStartTime + self->hitInterval)) {
             hits++;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
@@ -1735,7 +1737,7 @@ s32 ChooseTreasureChestState(TreasureChest* self)
     s32 next = self->state;
     switch (next) {
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
-        if (self->recoverDelay < g_gameClock.time - self->stateTime) {
+        if (self->recoverDelay < g_gameClock.time - self->stateStartTime) {
             next--;
         }
         break;
@@ -1756,7 +1758,7 @@ void SetTreasureChestState(TreasureChest* self, s32 state)
         RemoveOpenedTreasureChest(self->chestHunt, self);
     }
     self->state = state;
-    self->stateTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
     StateWalker* walker = self->stateWalker;
     if (walker) {
         s32 stateKey = g_treasureChestStateKeys[state];
@@ -1827,7 +1829,7 @@ void SetSpawnPointState(SpawnPoint* self, s32 state)
     }
     self->state = state;
     StateWalker* walker = self->stateWalker;
-    self->stateTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
     if (walker) {
         s32 stateKey = g_spawnPointStateKeys[state];
         if (oldState == -1) {
@@ -1864,7 +1866,7 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
     SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 
-// dir = d made unit length, or fallback when d is shorter than 0.0001.
+// Sets dir to d made unit length, or to the fallback when d is shorter than 0.0001.
 static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
 {
     Vu0::Q(dir) = d;
@@ -1912,7 +1914,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
     }
     self->state = state;
     Animation* animation = NULL;
-    self->stateTime = g_gameClock.time;
+    self->stateStartTime = g_gameClock.time;
     switch (state) {
     case KEY_HOLDER_OPENING: {
         TriggeredEffect* effect = self->openEffect;
@@ -1958,7 +1960,7 @@ s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
     return next;
 }
 
-// Sends a step of the player's pattern to its pad.
+// Sends a step of the pattern being played to the pad.
 static inline void SendPadPatternStep(PadPatternPlayer* self, s32 step)
 {
     u8 motors[2];
@@ -1967,7 +1969,7 @@ static inline void SendPadPatternStep(PadPatternPlayer* self, s32 step)
     SetPadActuatorBytes(self->port, self->slot, motors);
 }
 
-// Gives the player to a pad; a player that had one stops what it plays first.
+// Assigns the pattern player to a pad. One that had a pad stops what it plays there first.
 void ClaimPadPatternPlayer(PadPatternPlayer* self, s32 port, s32 slot)
 {
     if (self->state == PAD_PATTERN_UNCLAIMED) {
@@ -2068,7 +2070,7 @@ void InitVibrationSetting(void)
     }
 }
 
-// Writes the player's choice, if he made one, into a loaded game's options.
+// Writes the player's choice, if there is one, into a loaded game's options.
 void ApplyVibrationSetting(GameProgress* progress)
 {
     switch (g_vibrationSetting) {

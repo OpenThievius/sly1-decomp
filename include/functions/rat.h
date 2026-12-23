@@ -24,7 +24,7 @@ void StepRat(Rat* self, f32 dt);
 void UpdateRat(Rat* self, f32 dt);
 void ComputeRatContactMaterial(Rat* self, BodyContact* contact);
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index);
-void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf);
+void DrawRatTree(Rat* self, Camera* camera, FadedTransform* parentTransform);
 s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event);
 void ChooseRatHole(Rat* self);
 void SetRatHidden(Rat* self, s32 hidden);

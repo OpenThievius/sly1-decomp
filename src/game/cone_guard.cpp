@@ -79,8 +79,8 @@ void DrawConeGuard(ConeGuard* self, Camera* camera, FadedTransform* transform)
     DrawAgent(self, camera, transform);
 }
 
-// Whether the guard sees its target. It never sees one off its leash; once it has seen the target it keeps
-// seeing it, and until then the target has to be in the sight zone or the cone, and not hidden.
+// Whether the guard sees its target. It never sees one beyond its leash. Until it has seen the target,
+// that has to be in the sight zone or the cone, and not hidden; from then on it keeps seeing it.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world)) {

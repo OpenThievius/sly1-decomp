@@ -72,8 +72,7 @@
 #define GS_RGBAQ_BITS(r, g, b, a, qBits) \
     ((u64)(r) | (u64)(g) << 8 | (u64)(b) << 16 | (u64)(a) << 24 | (u64)(qBits) << 32)
 
-// A GIF register word, built from a zeroed doubleword: TEX1's and CLAMP's fields (public GS
-// documentation).
+// The value of a GS texture register, with the fields of TEX1 and CLAMP that are set here.
 union GifWord {
     u64 bits;
     struct {
@@ -883,6 +882,7 @@ void StepAnimators(f32 dt)
     }
 }
 
+// The size of a type of animator (MaterialAnimatorType), 0 for an unknown one.
 s32 GetAnimatorSize(s32 type)
 {
     switch (type) {
@@ -906,6 +906,7 @@ s32 GetAnimatorSize(s32 type)
     return 0;
 }
 
+// The methods of a type of animator, or null for an unknown one.
 const MaterialAnimatorMethods* GetAnimatorMethods(s32 type)
 {
     switch (type) {

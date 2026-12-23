@@ -42,13 +42,13 @@ struct ObjectCallback {
     ObjectCallback* next;
 };
 
-// The object group (ObjectGroup) an object is a member of, by the group's record of it
-// (ObjectGroupMember, object_group.h). The object answers to the group's id as well as its own, and the finders treat
-// the group as one instance: they find its members by the group's id, and a search from outside
-// does not reach into it.
+// The object group (ObjectGroup) an object is a member of: the start of the group's own record of the
+// member (ObjectGroupMember, object_group.h). The object answers to the group's id as well as its own, and
+// the finders treat the group as one instance: they find its members by the group's id, and a search
+// from outside does not reach into it.
 struct ObjectGroupRecord {
     BaseObject* member;     // the member the record was made for; another object when this one is a copy
-    s32 id;                 // the group's id
+    s32 groupId;
 };
 
 // The head of a class descriptor, by which IsObjectOfKind and IsClassOfKind climb to the parent
@@ -120,7 +120,7 @@ struct BaseObject {
     BaseObject* nextOfClass; // the next object of its class (World::objectsByClass)
     ObjectCallback* callbacks; // told of the object's notifications
     ScriptScope* scriptScope; // the scope of the object's script, with its event handlers; or 0
-    ObjectGroupRecord* alias;     // the object group it is a member of, or 0
+    ObjectGroupRecord* groupRecord; // the object group it is a member of, or 0
 };
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
@@ -163,28 +163,28 @@ enum ScriptEvent {
 };
 
 // The notification kinds (sendNotification, handleNotification and the callbacks): what happened to
-// the object, or what it heard from an animation player, a state walker, a zone or a sound. "msg"
+// the object, or what it heard from an animation player, a state walker, a zone or a sound. "arg"
 // is the argument that comes with it.
 enum ObjectNotification {
-    OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (msg: the object)
-    OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (msg: the object)
-    OBJECT_NOTIFY_MOVED = 3,            // its position was set (a MoveNotice: the old position and the object)
-    OBJECT_NOTIFY_ROTATED = 4,          // its rotation was set (msg: the object)
-    OBJECT_NOTIFY_ANIMATION_ENDED = 5,  // an animation player reached the end in hold mode (msg: the player)
+    OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (arg: the object)
+    OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (arg: the object)
+    OBJECT_NOTIFY_MOVED = 3,            // its position was set (a MoveNotice: the old world position and the object)
+    OBJECT_NOTIFY_ROTATED = 4,          // its rotation was set (arg: the object)
+    OBJECT_NOTIFY_ANIMATION_ENDED = 5,  // an animation player reached the end in hold mode (arg: the player)
     OBJECT_NOTIFY_ANIMATION_STOPPED = 6, // an animation player was stopped (StopAnimationPlayer)
     OBJECT_NOTIFY_ANIMATION_LOOPED = 7, // an animation player wrapped around in loop mode
-    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (msg: the sound)
+    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (arg: the sound)
     OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
     OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // a collider got into a liquid volume (an ObjectNotice: the volume and the collider)
     OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the collider got out of it (an ObjectNotice, as for CONTACT_BEGAN)
-    OBJECT_NOTIFY_TRIGGER_ON = 0xC,     // a trigger activated (msg: the trigger)
-    OBJECT_NOTIFY_TRIGGER_OFF = 0xD,    // a trigger deactivated (msg: the trigger)
-    OBJECT_NOTIFY_BROKEN = 0xE,         // a breakable broke open (msg: itself)
+    OBJECT_NOTIFY_TRIGGER_ON = 0xC,     // a trigger activated (arg: the trigger)
+    OBJECT_NOTIFY_TRIGGER_OFF = 0xD,    // a trigger deactivated (arg: the trigger)
+    OBJECT_NOTIFY_BROKEN = 0xE,         // a breakable broke open (arg: itself)
     OBJECT_NOTIFY_RELEASED = 0xF,       // an object was released from a breakable (an ObjectNotice: the collider and the object)
-    OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
+    OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (arg: the effect)
     OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (an ObjectNotice: the player and the value)
     OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (an ObjectNotice: the player, the time and the marker's code)
-    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (msg: the walker)
+    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (arg: the walker)
     OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip's ANIM_EVENT_OBJECT_CALLBACK (an ObjectNotice: player, object, time)
     OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (an ObjectNotice: the stop, its old and new state)
     OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)

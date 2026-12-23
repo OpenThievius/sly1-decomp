@@ -2,8 +2,8 @@
 // The aim blend grid (AimBlendGrid): the poses of Sly reaching out with his cane, by where the cane's
 // tip ends up. The level data gives the tip's position for the blends at a grid of points
 // (left to right, low to high, and four levels), cells of four neighboring points, and a plane tree
-// that finds the cell a point is in. Aiming at a point limits it to the grid (LimitPointToAimGrid)
-// and blends the poses of its cell's corners (BlendAimGridCell).
+// that finds the cell a point is in. Aiming at a point first limits it to the grid (LimitPointToAimGrid)
+// and then blends the poses of its cell's corners (BlendAimGridCell).
 #ifndef AIM_BLEND_GRID_H
 #define AIM_BLEND_GRID_H
 
@@ -16,8 +16,9 @@ struct PlacedObject;
 struct Vec4;
 struct Mat3;
 
-// Samples the chain of objects from o up to top (not included) at time t and scale: the n
+// Samples where an animation puts each of the n objects from o up to top (not included) at time t: their
 // positions, rotations, velocities and spins, each output optional (placed_object.cpp).
+// The velocities and spins are multiplied by scale.
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin);
 
@@ -50,8 +51,8 @@ struct AimGridSlot {
 };
 
 struct AimBlendGrid : BaseObject {
-    s32 rootObjectId;       // -1 at set-up
-    s32 aimedObjectId;      // -1 at set-up
+    s32 rootObjectId;       // -1 by default
+    s32 aimedObjectId;      // -1 by default
     Collider* rootObject;   // the object the poses animate (Sly), whose frame the grid is in
     PlacedObject* aimedObject; // the part of it whose position the points give (the cane's tip)
     s32 unusedWordProperty; // unused

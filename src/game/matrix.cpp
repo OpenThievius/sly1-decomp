@@ -33,7 +33,7 @@ struct __attribute__((aligned(16))) Matrix3x4 {
 // The fourth row of a transform without a position.
 extern const Vec4 g_unitWVector = { 0.0f, 0.0f, 0.0f, 1.0f };
 
-// Makes a matrix whose first three rows hold a rotation a transform with no position.
+// Clears the position of a transform, and sets its last column to that of any transform.
 void ClearMatrixTranslation(Mat4A* self)
 {
     self->m[0][3] = 0.0f;
@@ -42,7 +42,7 @@ void ClearMatrixTranslation(Mat4A* self)
     *(Vec4*)self->m[3] = g_unitWVector;
 }
 
-// Copies the rotation of a transform, without its position; gives destination.
+// Copies the rotation of a transform, without its position. Returns destination.
 void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
 {
     Vu0::Q(destination->m[0]) = Vu0::Q(source->m[0]);
@@ -52,12 +52,12 @@ void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
     return destination;
 }
 
-// b a^T: the rotation b in the axes of a.
-Mat3 ComputeRotationInFrame(const Mat3& a, const Mat3& b) return out
+// The rotation in the axes of frame, both given in the same parent's: rotation frame^T.
+Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation) return out
 {
-    Vu0::Q(out.r[0]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[0]));
-    Vu0::Q(out.r[1]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[1]));
-    Vu0::Q(out.r[2]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[2]));
+    Vu0::Q(out.r[0]) = Vu0::RotateTransposed(frame, Vu0::Q(rotation.r[0]));
+    Vu0::Q(out.r[1]) = Vu0::RotateTransposed(frame, Vu0::Q(rotation.r[1]));
+    Vu0::Q(out.r[2]) = Vu0::RotateTransposed(frame, Vu0::Q(rotation.r[2]));
 }
 
 // Makes a matrix the identity.
@@ -70,7 +70,7 @@ void InitIdentityMatrix(Mat4A* self)
     self->m[0][0] = 1.0f;
 }
 
-// Multiplies every element of a matrix by scale's x; gives out.
+// Multiplies every element of a matrix by scale's x. Returns out.
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
 {
     Vu0::Q(out->m[0]) = Vu0::MulX(Vu0::Q(in->m[0]), scale);
@@ -374,11 +374,11 @@ void OrthonormalizeMatrix(Mat3* m)
     Vu0::Q(m->r[1]) = Vu0::DivX(Vu0::Q(m->r[1]), Vu0::Length(Vu0::Q(m->r[1])));
 }
 
-// a^T b: the turn, in the parent's axes, that takes the rotation a to b.
-void ComputeTurnBetweenRotations(Mat3* a, const Mat3* b, Mat3* out)
+// The turn, in the parent's axes, that takes the rotation `from` to the rotation `to`: from^T to.
+void ComputeTurnBetweenRotations(Mat3* from, const Mat3* to, Mat3* out)
 {
     Mat3 product;
-    Vu0::MulTransposed(product, *a, *b);
+    Vu0::MulTransposed(product, *from, *to);
     *out = product;
 }
 
@@ -414,7 +414,7 @@ void BuildBasisFromX(Vec4* x, Mat3* out)
     BuildBasisFromXAndZHint(x, &g_unitZVector, out);
 }
 
-// Turns a frame by the least that stands its z row up. Gives that turn and the frame after it, each optional.
+// Turns a frame by the least that stands its z row up. Writes that turn and the frame after it, each optional.
 void RotateMatrixUpright(Mat3* self, Mat3* outTurn, Mat3* out)
 {
     Mat3 rotation;
@@ -438,8 +438,8 @@ void RotateMatrixUpright(Mat3* self, Mat3* outTurn, Mat3* out)
     }
 }
 
-// Inverts an n by n matrix by Gauss-Jordan elimination on its columns, with pivoting. Gives 0, and garbage
-// in inverse, when it is singular.
+// Inverts an n by n matrix by Gauss-Jordan elimination on its columns, with pivoting. Returns 0, with inverse
+// undefined, when it is singular.
 s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse)
 {
     s32 ok = 0;
@@ -620,8 +620,8 @@ void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
     Vu0::Q(out->r[2]) = Vu0::Cross(Vu0::Q(out->r[0]), Vu0::Q(out->r[1]));
 }
 
-// Builds the least turn that takes the direction of from to that of to; a half turn is about any axis
-// perpendicular to it. A vector of no length counts as z.
+// Builds the least turn that takes the direction of `from` to that of `to`; a half turn is about any axis
+// perpendicular to them. A vector of no length counts as z.
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 {
     Vec4 fromUnit = *from;
@@ -700,8 +700,8 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, M
     *out = MultiplyMatrices(frame, step);
 }
 
-// BuildShortestArcRotation without its trigonometry; a half turn is about x, and a vector of no length gives
-// no turn.
+// BuildShortestArcRotation without its trigonometry; a half turn is about x, and there is no turn when either
+// vector has no length.
 void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
 {
     Vec4 axis;

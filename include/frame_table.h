@@ -11,7 +11,7 @@
 typedef struct FrameDesc {
     u32 length;                 // of what follows it
     s32 commonDelta;            // from the common record to this field; 0 marks a common record itself
-    void* codeStart;            // the function, NULL for one the linker left out
+    void* codeStart;            // the function, null for one the linker left out
     u32 codeSize;
 } FrameDesc;
 

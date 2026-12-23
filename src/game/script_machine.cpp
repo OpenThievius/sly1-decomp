@@ -29,7 +29,7 @@
 
 ScriptCollector g_scriptCollector;
 
-// A symbol: the value of the variable it names, or an unset value when there is none.
+// A symbol: returns the value of the variable it names, or an unset value when there is none.
 ScriptValue EvalScriptVariable(ScriptCell* expr, ScriptScope* scope)
 {
     ScriptValue value;
@@ -271,7 +271,7 @@ ScriptValue EvalScriptLambda(ScriptCell* expr, ScriptScope* scope)
     return result;
 }
 
-// A function's body, one expression or more: the last one's value.
+// Evaluates a function's body, one expression or more, and returns the last one's value.
 ScriptValue EvalScriptBody(ScriptCell* body, ScriptScope* scope)
 {
     ScriptValue result;
@@ -399,6 +399,7 @@ ScriptValue EvalScriptImport(ScriptCell* expr, ScriptScope* scope)
     return result;
 }
 
+// Evaluates an expression in a scope: a constant, a symbol, a special form or a call.
 ScriptValue EvalScriptExpression(ScriptCell* expr, ScriptScope* scope)
 {
     ScriptValue result;
@@ -457,7 +458,7 @@ void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
     scope->parents[scope->parentCount++] = parent;
 }
 
-// Defines a variable in the scope itself, hiding any other of the name. Gives nothing.
+// Defines a variable in the scope itself, hiding any other of the name. Returns nothing.
 ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
@@ -470,7 +471,7 @@ ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
     return result;
 }
 
-// Changes the variable found through the scope chain, if there is one. Gives nothing.
+// Changes the variable found through the scope chain, if there is one. Returns nothing.
 ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
@@ -496,8 +497,8 @@ s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptV
     return 0;
 }
 
-// The variable of that key in the scope or, when searchParents is set, in the scopes above it,
-// depth first; null when there is none.
+// Returns the value of the variable with that key in the scope or, when searchParents is set, in the
+// scopes above it, depth first; null when there is none.
 ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
 {
     ScriptValue* found = NULL;
@@ -524,8 +525,8 @@ done:
     return found;
 }
 
-// Copies a scope: it keeps the parents, and gets copies of the variables whose closures run in
-// the copy.
+// Makes dst a copy of a scope, with the same parents and its own copies of the variables. The closures
+// among them get the copy as their scope.
 void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
 {
     dst->parentCount = src->parentCount;
@@ -544,7 +545,7 @@ ScriptScope* NewScriptScope(void)
     return scope;
 }
 
-// The scope pool's finalizer. The variables are entries of their own pool.
+// The scope pool's finalizer. There is nothing to free: the variables are entries of their own pool.
 void DestroyScriptScope(ScriptScope* scope)
 {
 }
@@ -578,7 +579,7 @@ void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope)
     self->rootScopes[self->rootScopeCount++] = scope;
 }
 
-// Keeps an object's extra properties for the rest of the level.
+// Keeps an object's custom properties for the rest of the level.
 void AddScriptRootBindingList(ScriptCollector* self, ScriptBindingList* list)
 {
     self->rootBindingLists[self->rootBindingListCount++] = list;
@@ -728,7 +729,7 @@ void MarkReachableScriptValues(ScriptCollector* self)
     }
 }
 
-// Collects the garbage of the five pools: marks what the root scopes, the objects' extra
+// Collects the garbage of the five pools: marks what the root scopes, the objects' custom
 // properties and the arguments of the script events still queued lead to, then frees the rest.
 void CollectScriptGarbage(ScriptCollector* self)
 {

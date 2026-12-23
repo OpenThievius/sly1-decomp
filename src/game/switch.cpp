@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The breakables (breakable.h) with their debris and the land mine, the queries of a mesh's
-// BSP tree, and the triggers with the two colliders built on them, the switch (switch.h) and the
-// trigger volume (trigger_volume.h).
+// The breakables (breakable.h) with their debris and the land mine, the queries of a face tree (a mesh's
+// BSP tree, FaceTreeNode), and the triggers with the two colliders built on them, the switch (switch.h)
+// and the trigger volume (trigger_volume.h).
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -72,7 +72,7 @@
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
 
-// The stand-in nodes ClassifySphereInFaceTree gives an empty side of a cut: their faces have no normal, so
+// The stand-in nodes ClassifySphereInFaceTree puts on an empty side of a cut: their faces have no normal, so
 // that every point lies far in front of the one and far behind the other.
 MeshFace g_faceTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
 MeshFace g_faceTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
@@ -134,8 +134,8 @@ void StartBreakable(Breakable* self)
     AppendQueuedCall(self->world, (QueuedCallFn)TakeBreakableContents, self, 0, 0);
 }
 
-// Takes one child of a breakable out of the world and records it in its contents, unless it is one
-// that stays where it is.
+// Records one child of a breakable in its contents and takes it out of the world, unless it is one
+// that stays there.
 static inline void TakeBreakableChild(Breakable* self, Breakable* child)
 {
     s32 i;
@@ -175,6 +175,7 @@ static inline void TakeBreakableChild(Breakable* self, Breakable* child)
         }
     }
     if (i >= self->contentCount) {
+        // Bug: the capacity is not checked, so with too many children this writes past the contents.
         content = &self->contents[self->contentCount];
         self->contentCount++;
         content->kind = BREAKABLE_CONTENT_HIDDEN_FLUNG;
@@ -210,9 +211,9 @@ void UpdateBreakable(Breakable* self, f32 dt)
     }
 }
 
-// An attack on a breakable, by an object that can break it or whose class always counts. A knock
+// Handles an attack on a breakable by an object that can break it or whose class always counts. A knock
 // pushes it. A strike counts one hit, with a rumble when Sly deals it by hand, and the last one
-// needed breaks it open. Gives 0 when it takes no notice of the attack.
+// needed breaks it open. Returns 0 when it takes no notice of the attack.
 s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev)
 {
     Vec4 push;
@@ -363,7 +364,7 @@ void BreakOpen(Breakable* self)
                 message.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
                 message.owner = self;
                 message.scale = self->breakEffectScale;
-                message.radius = radius;
+                message.percent = radius;
                 effect->desc->receiveMessage(effect, &message);
             } else {
                 SpawnSmokePuff(&self->worldPos, radius);
@@ -494,7 +495,7 @@ void AddBreakableAttackerKind(Breakable* self, s32 kind)
     }
 }
 
-// The breakable's own break sound, made on first use.
+// Returns the breakable's own break sound, made on first use.
 void* GetBreakSoundParams(Breakable* self)
 {
     if (!self->breakSound) InitSoundParams(&self->breakSound);
@@ -536,7 +537,8 @@ void UpdateDebris(Debris* self, f32 dt)
     UpdateCollider(self, dt);
     s32 next = self->state;
     if (next != DEBRIS_STATE_HELD) {
-        if (next == DEBRIS_STATE_FLYING && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameTime - self->stateSince)) {
+        if (next == DEBRIS_STATE_FLYING
+            && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameTime - self->stateStartTime)) {
             next = DEBRIS_STATE_FADING;
         }
     }
@@ -544,10 +546,10 @@ void UpdateDebris(Debris* self, f32 dt)
 }
 
 // A piece starts flying when the breakable that held it lets it go.
-void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* msg)
+void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* notice)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_RELEASED && (Debris*)msg->object == self) {
+    HandlePlacedObjectNotification(self, kind, notice);
+    if (kind == OBJECT_NOTIFY_RELEASED && (Debris*)notice->object == self) {
         SetDebrisState(self, DEBRIS_STATE_FLYING);
     }
 }
@@ -576,7 +578,7 @@ void SetDebrisState(Debris* self, s32 state)
 {
     if (state != self->state) {
         self->state = state;
-        self->stateSince = g_gameClock.time;
+        self->stateStartTime = g_gameClock.time;
         if (state == DEBRIS_STATE_FADING) {
             FadeOutPlacedObject(self, self->fadeTime);
         }
@@ -651,22 +653,22 @@ void UpdateLandMine(LandMine* self, f32 dt)
 
 // An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
-    FaceTreeNode* node;     // the subtree still to walk (0: the segment is in a leaf)
+    FaceTreeNode* node;     // the subtree still to walk (null: the segment is in a leaf)
     f32 start;              // where the part starts
-    FaceTreeNode* solid;    // the node behind whose face the part lies (0: in front)
+    FaceTreeNode* solid;    // the node behind whose face the part lies (null: in front)
     MeshFace* face;         // the face crossed at start
 };
 
-// The point a fraction t along the segment from segStart to segEnd.
+// Returns the point a fraction t along the segment from segStart to segEnd.
 static inline u128 PointAlongSegment(Vec4* segStart, Vec4* segEnd, f32 t)
 {
     return Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(t)).q;
 }
 
-// Intersects a segment with a mesh's BSP tree: writes to spans (at most max) each run of the segment
+// Intersects a segment with a face tree: writes to spans (at most max) each run of the segment
 // that lies inside the solid, with the points, the fractions of the segment and the faces where it
 // enters and leaves. With groups (one per node) a run is also split where the solid node's group
-// changes. Gives the number of runs.
+// changes. Returns the number of runs.
 s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
@@ -769,23 +771,22 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
-// Classifies a sphere (point, radius eps) against a face tree (FaceTreeSide). A node the sphere
-// cuts, with sides that answer differently, is copied to *output with its children replaced by the
-// cut parts of the two sides, so that the nodes written form the part of the tree the sphere touches
-// and the last one is its root.
-s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output)
+// Returns the side of a face tree a sphere is on (FaceTreeSide). A node the sphere cuts, with sides that
+// answer differently, is copied to *output with its children replaced by the cut parts of the two sides,
+// so that the nodes written form the part of the tree the sphere touches and the last one is its root.
+s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceTreeNode** output)
 {
     f32 distance;
     s32 answer;
     while (node) {
         MeshFace* face = node->face;
-        f32 dot = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
+        f32 dot = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*center), Vu0::Q(face->normal)));
         distance = dot - face->dist;
-        if (eps < distance) {
+        if (radius < distance) {
             node = node->front;
             continue;
         }
-        if (distance < -eps) {
+        if (distance < -radius) {
             node = node->back;
             continue;
         }
@@ -794,13 +795,13 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeN
         FaceTreeNode* belowCut;
         FaceTreeNode* aboveCut;
         if (node->back) {
-            belowAnswer = ClassifySphereInFaceTree(node->back, point, eps, output);
+            belowAnswer = ClassifySphereInFaceTree(node->back, center, radius, output);
             belowCut = *output - 1;
         } else {
             belowAnswer = FACE_TREE_INSIDE;
         }
         if (node->front) {
-            aboveAnswer = ClassifySphereInFaceTree(node->front, point, eps, output);
+            aboveAnswer = ClassifySphereInFaceTree(node->front, center, radius, output);
             aboveCut = *output - 1;
         } else {
             aboveAnswer = FACE_TREE_OUTSIDE;
@@ -837,13 +838,13 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeN
         goto done;
     }
     // A leaf: the side of the last plane it is on.
-    answer = eps < distance;
+    answer = radius < distance;
 done:
     return answer;
 }
 
-// The node behind whose plane a point's region of the tree lies, or null when the point is in front
-// of the solid.
+// Returns the node behind whose face the part of the solid that holds a point lies, or null when the point is
+// outside the solid.
 FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
@@ -862,13 +863,13 @@ FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
     }
 }
 
-// A pointer into one block moved to the same place in a copy of the block.
+// Returns a pointer into one block moved to the same place in a copy of the block.
 template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, void* newBase)
 {
     return (T*)((u8*)newBase + ((u8*)pointer - (u8*)oldBase));
 }
 
-// Copies the BSP tree of mesh for copy, a copy of the mesh: the new nodes, in front memory, point at
+// Copies the face tree of mesh for copy, a copy of the mesh: the new nodes, in front memory, point at
 // the copy's faces.
 void CloneFaceTree(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst)
 {
@@ -915,14 +916,16 @@ s32 IsObjectInIdList(TriggerIdList* list, BaseObject* object)
     return 0;
 }
 
-// Adds a clip to one side of a trigger; false once the side is full.
+// Adds a clip to one side of a trigger. Returns false once the side is full.
+// Bug: the callers ignore the result, so further clips are written past the list.
 bool AddTriggerClip(TriggerClips* side, BaseObject* clip)
 {
     side->clips.values[side->clips.count++] = clip;
     return side->clips.count < TRIGGER_CLIP_CAPACITY;
 }
 
-// Adds a clip's id to a list; false once the list is full.
+// Adds a clip's id to a list. Returns false once the list is full.
+// Bug: the callers ignore the result, so further ids are written past the list.
 bool AddTriggerClipId(TriggerIdList* list, s32 id)
 {
     list->values[list->count++] = id;
@@ -993,7 +996,7 @@ void SetTriggerMode(Trigger* self, s32 mode)
     s32 turnsOn = old == TRIGGER_MODE_OFF && mode == TRIGGER_MODE_ON;
     s32 turnsOff = old != TRIGGER_MODE_UNSET && mode == TRIGGER_MODE_OFF;
     self->mode = mode;
-    self->modeSince = g_gameClock.time;
+    self->modeStartTime = g_gameClock.time;
     ResetRootRestFrames(self->owner);
     if (turnsOn != 0) {
         TurnTriggerOn(self, 0, 0);
@@ -1004,8 +1007,7 @@ void SetTriggerMode(Trigger* self, s32 mode)
 }
 
 // Sets the on state (isOn) or off state of the walker with a graph id on the object with an id, in a
-// table of walker targets, adding an entry for it if need be. Gives 0 when the table is full; it
-// leaves the last entry unused.
+// table of walker targets, adding an entry for it if need be. Returns 0 when the table is full.
 s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32 id, s32 graphId, s32 state)
 {
     for (s32 i = 0; i < *count; i++) {
@@ -1020,6 +1022,7 @@ s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32
         }
     }
     s32 used = *count;
+    // Bug: the last entry of the table is never used.
     if (used + 1 >= capacity) {
         return 0;
     }
@@ -1036,8 +1039,7 @@ s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32
     return 1;
 }
 
-// Sends the walkers of a table to their on states or off states. Stops at the first entry whose
-// object is not found.
+// Sends the walkers of a table to their on states or off states.
 void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, void* context, s32 isOn)
 {
     PlacedObject* found;
@@ -1046,6 +1048,8 @@ void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, void* c
         if (GatherObjectsWithId(self,
                                 OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                 target->id, context, 1, &found) != 1) {
+            // Bug: an entry whose object is not found, or has another of the same id just as near in the tree,
+            // leaves out the entries after it too.
             return;
         }
         StateWalker* walker = FindObjectStateWalker(found, target->graphId);
@@ -1189,7 +1193,7 @@ void AddSwitchLeverRotation(Switch* self, BaseObject* marker, Mat3* rotation)
     self->leverRotationCount++;
 }
 
-// The address of a matrix's row i.
+// Returns the address of a matrix's row i.
 static inline Vec4* RowOf(Mat3* matrix, s32 i)
 {
     return &matrix->r[i];
@@ -1237,33 +1241,33 @@ void StartSwitch(Switch* self)
     }
     case SWITCH_KIND_LEVER: {
         Mat3 rows;
-        Vec4 sideTip;
+        Vec4 firstTip;
         Vec4 lastTip;
         Vec4 axis;
         s32 lastIndex = self->leverRotationCount - 1;
         TransformDirectionBetweenFrames(self->parent, self, &self->angularAnchor.axis, &axis);
-        Vec4* side;
-        Vec4* last;
-        const Vec4* up;
+        Vec4* firstDirection;
+        Vec4* lastDirection;
+        const Vec4* testAxis;
         // By the hinge axis (X, Y or else Z), the rows of the first and last rotations that are the
         // limit normals and the directions the lever points in, and the unit axis of the test point.
         if (axis.x > SWITCH_AXIS_PICK) {
             rows.r[0] = self->leverRotations[0].r[2];
-            side = &self->leverRotations[0].r[1];
-            up = &g_unitYVector;
-            last = RowOf(&self->leverRotations[lastIndex], 1);
+            firstDirection = &self->leverRotations[0].r[1];
+            testAxis = &g_unitYVector;
+            lastDirection = RowOf(&self->leverRotations[lastIndex], 1);
             rows.r[1] = self->leverRotations[lastIndex].r[2];
         } else if (axis.y > SWITCH_AXIS_PICK) {
             rows.r[0] = self->leverRotations[0].r[0];
-            side = &self->leverRotations[0].r[2];
-            up = &g_unitZVector;
-            last = RowOf(&self->leverRotations[lastIndex], 2);
+            firstDirection = &self->leverRotations[0].r[2];
+            testAxis = &g_unitZVector;
+            lastDirection = RowOf(&self->leverRotations[lastIndex], 2);
             rows.r[1] = self->leverRotations[lastIndex].r[0];
         } else {
             rows.r[0] = self->leverRotations[0].r[1];
-            side = &self->leverRotations[0].r[0];
-            up = &g_unitXVector;
-            last = RowOf(&self->leverRotations[lastIndex], 0);
+            firstDirection = &self->leverRotations[0].r[0];
+            testAxis = &g_unitXVector;
+            lastDirection = RowOf(&self->leverRotations[lastIndex], 0);
             rows.r[1] = self->leverRotations[lastIndex].r[1];
         }
         if (self->parent) {
@@ -1272,12 +1276,12 @@ void StartSwitch(Switch* self)
             rows.r[2] = self->worldPos;
         }
         CopyMemory(&self->firstLimitNormal, &rows, 2 * sizeof(Vec4));
-        Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(SWITCH_TIP_LENGTH));
-        Vu0::Q(sideTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(SWITCH_TIP_LENGTH));
-        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(SWITCH_TIP_LENGTH));
+        Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*testAxis), Vu0::Scalar(SWITCH_TIP_LENGTH));
+        Vu0::Q(firstTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*firstDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
+        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*lastDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
 
         // Turn the limit that faces toward the other one around.
-        Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(sideTip));
+        Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work))) > 0.0f) {
             Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
         } else {
@@ -1353,11 +1357,11 @@ s32 PassesSwitchFilters(Switch* self, BaseObject* object)
     return 1;
 }
 
-// x: the distance FindNearestSwitchSlidePoint starts from, farther than any point.
+// The distance FindNearestSwitchSlidePoint starts from (its x), farther than any point.
 extern const Vec4 g_slidePointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
-// The index of a slider's point nearest its position, with the distance through distance when given;
-// 0 when it has no points.
+// Returns the index of the slider's point nearest its position, or 0 when it has no points. Stores the distance to
+// it when distance is not null.
 s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
 {
     f32 best = g_slidePointStartDistance.x;
@@ -1379,8 +1383,9 @@ s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
     return nearest;
 }
 
-// The index of a lever's rotation nearest its own, with the angle between them through angle when
-// given; 0 when it has no rotations.
+// Returns the index of the lever's rotation nearest its own, or 0 when it has no rotations. Stores the angle between
+// them when angle is not null.
+// Bug: a lever turned 90 degrees or more from every one of them gets an index that was never set.
 s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
 {
     Mat3 product;
@@ -1502,10 +1507,10 @@ void UpdateSwitch(Switch* self, f32 dt)
     case TRIGGER_MODE_DONE: {
         Player* player = g_player;
         if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
-            self->trigger.modeSince = g_gameTime;
+            self->trigger.modeStartTime = g_gameTime;
         }
         f32 duration = self->trigger.duration;
-        if (duration >= 0.0f && duration < g_gameTime - self->trigger.modeSince) {
+        if (duration >= 0.0f && duration < g_gameTime - self->trigger.modeStartTime) {
             SetSwitchMode(self, TRIGGER_MODE_RESETTING);
         }
         break;
@@ -1604,7 +1609,7 @@ void UpdateSwitch(Switch* self, f32 dt)
     }
 }
 
-// An attack on a switch: turns a struck switch on.
+// Handles an attack on a switch, which turns a struck switch on.
 s32 HandleSwitchObjectEvent(Switch* self, ObjectEvent* ev)
 {
     s32 handled = HandleColliderObjectEvent(self, ev);
@@ -1666,7 +1671,7 @@ void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
     SetTriggerMode(&self->trigger, mode);
 }
 
-// Updates a trigger volume: it is on while an object it watches is inside its sphere or its plane
+// Updates a trigger volume: it is on while an object it watches is inside its sphere or its face
 // tree. A done one goes back to on or off after its duration. One that reports what is inside keeps
 // the objects and raises a script event when they change.
 void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
@@ -1677,7 +1682,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     UpdateCollider(self, dt);
     switch (self->trigger.mode) {
     case TRIGGER_MODE_DONE:
-        if (self->trigger.duration >= 0.0f && self->trigger.duration < g_gameTime - self->trigger.modeSince) {
+        if (self->trigger.duration >= 0.0f && self->trigger.duration < g_gameTime - self->trigger.modeStartTime) {
             if (self->turnsOnAgain != 0) {
                 SetTriggerVolumeMode(self, TRIGGER_MODE_ON);
             } else {
@@ -1750,7 +1755,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     SetTriggerVolumeMode(self, anyInside ? TRIGGER_MODE_ON : TRIGGER_MODE_OFF);
 }
 
-// Lists the objects inside a trigger volume for a script; 0 when the list takes no more.
+// Lists the objects inside a trigger volume for a script. Returns 0 when the list takes no more.
 s32 ListTriggerVolumeInside(TriggerVolume* self, ScriptListBuilder* builder)
 {
     for (s32 i = 0; i < self->insideCount; i++) {

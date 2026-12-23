@@ -84,14 +84,14 @@ struct ChestHuntManager : PlacedObject {
     s32 chestLimit;         // the values of tuning at the hunt's progress
     s32 crabLimit;
     ValueRange chestDelay;
-    f32 nextChestTime;      // TIME_NEVER while chestLimit are out
+    f32 nextChestTime;      // when the next chest drops; TIME_NEVER while as many as chestLimit are out
     ValueRange crabDelay;
-    f32 nextCrabTime;       // TIME_NEVER while crabLimit are out
+    f32 nextCrabTime;       // when the next crab comes out; TIME_NEVER while as many as crabLimit are out
     f32 crabSpeed;
     f32 crabTurn;
     s32 variant;            // the ChestHuntVariant it runs: the level places one manager per variant
     s32 state;              // a ChestHuntState, -1 at set-up
-    f32 stateStartTime;
+    f32 stateStartTime;     // when the state was entered
     StepSequence* sequence; // the scene the state plays, if any
 };
 

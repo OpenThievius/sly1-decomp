@@ -38,7 +38,7 @@ struct TextBoxLayout {
     f32 w, h;
     Rgba color;
 #ifdef VERSION_EU
-    PalTextLines* lines;    // the text's line breaks (BreakTextIntoLines), NULL for one line of the whole text
+    PalTextLines* lines;    // the text's line breaks (BreakTextIntoLines), null for one line of the whole text
 #endif
     s32 horizontalAlign;    // a TextAlign
     s32 verticalAlign;      // a TextAlign

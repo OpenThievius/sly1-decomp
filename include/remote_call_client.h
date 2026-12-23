@@ -19,7 +19,7 @@ struct ServiceRecord;
 typedef void (*RemoteCallEndFn)(void* arg);
 
 typedef struct RemoteCallClient {
-    struct RemoteCallPacket* packet;    // the request in flight, NULL when none
+    struct RemoteCallPacket* packet;    // the request in flight, null when none
     s32 packetId;                       // that packet's id, to tell when the pool gave it to another client
     s32 semaphore;                      // what a waiting request sleeps on, -1 when it does not wait
     s32 reserved[2];
@@ -27,7 +27,7 @@ typedef struct RemoteCallClient {
     s32 lookupWord;                     // the third word of the reply to the lookup, unused
     RemoteCallEndFn callback;
     void* callbackArg;
-    struct ServiceRecord* server;       // the service's record on the IOP, NULL until it is bound
+    struct ServiceRecord* server;       // the service's record on the IOP, null until it is bound
 } RemoteCallClient;
 
 // Declared here for the C libraries; include/functions/remote_call.h has the rest.

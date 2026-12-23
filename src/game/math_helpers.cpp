@@ -51,7 +51,7 @@ f32 ClampToMagnitude(f32 value, f32 limit)
 }
 
 // Moves a value toward a target for dt seconds: at maxSpeed, slowing evenly to endSpeed over the last
-// rampTime seconds. Gives the new value, and the velocity it ends with in outVelocity (optional).
+// rampTime seconds. Returns the new value, and stores the velocity it ends with in outVelocity (optional).
 //
 // With s seconds to go inside the ramp, the speed is endSpeed + (maxSpeed - endSpeed) s / rampTime and the
 // distance to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime).
@@ -171,7 +171,7 @@ u128 ApproachPointWithRamp(u128 point, u128 target, f32 dt, RampProfileHead* ram
     return target;
 }
 
-// ApproachValueWithRamp for a rotation, about the axis of the turn that is left. Gives the new rotation and
+// ApproachValueWithRamp for a rotation, about the axis of the turn that is left. Writes the new rotation and
 // the spin it ends with, each optional.
 void ApproachRotationWithRamp(Mat3* rotation, const Mat3* target, RampProfileHead* ramp, f32 dt, Mat3* outRotation, Vec4* outSpin)
 {
@@ -255,8 +255,8 @@ s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance)
     return fabsf(a - b) / scale < tolerance;
 }
 
-// Solves a x^2 + b x + c = 0, a not 0: writes its real roots to roots, for a > 0 the larger first, and gives
-// their number (1 for two within 0.0002).
+// Solves a x^2 + b x + c = 0, a not 0: writes its real roots to roots, for a > 0 the larger first. Returns
+// their number (1 for two within 0.0002, 0 for none).
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
 {
     f32 discriminant = b * b - a * (4.0f * c);
@@ -343,8 +343,8 @@ double TruncateDouble(double x)
 }
 
 // Rounds a float toward zero, except that one a rounding error below a whole number (every bit of its
-// fraction set) gives that number.
-// Bug: adds 1 to such a negative number too: -1.9999999 gives 0.
+// fraction set) becomes that number.
+// Bug: adds 1 to such a negative number too: -1.9999999 becomes 0.
 f32 TruncateFloat(f32 x)
 {
     f32 buf[2];
@@ -436,7 +436,7 @@ s32 CompareFloats(f32* a, f32* b)
     return 0;
 }
 
-// Checks a vector in debug builds.
+// Probably a check of a vector for debug builds; it does nothing in this one.
 void DebugCheckVector(Vec4* v)
 {
 }
@@ -451,7 +451,7 @@ struct MinimumSample {
 #define MINIMUM_SEARCH_STEPS 10
 
 // Finds a minimum of fn(ctx, x) near x, between lo and hi: walks downhill by step until the function rises on
-// both sides, then halves that bracket. Gives the minimum's place and value, each optional.
+// both sides, then halves that bracket. Writes the minimum's place and value, each optional.
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY)
 {
     // The bracket's low end, the midpoint below the middle, the middle, the midpoint above it

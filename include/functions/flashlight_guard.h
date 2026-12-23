@@ -22,7 +22,7 @@ void AimFlashlightBeam(FlashlightGuard* self);
 void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animation* clip);
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self);
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self);
-void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* msg);
+void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 kind, void* arg);
 void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen);
 
 #include <placed_object.h>

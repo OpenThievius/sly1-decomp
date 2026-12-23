@@ -242,7 +242,7 @@ void CloneObject(BaseObject* self, BaseObject* src)
     self->desc->copyFrom(self, src);
 }
 
-// Makes the object a copy of another: its custom properties, script scope, own fields, id and alias.
+// Makes the object a copy of another: its custom properties, script scope, own fields, id and group.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->customProperties) {
@@ -266,7 +266,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
         self->scriptScope = scopeCopy;
         AddScriptRootScope(&g_scriptCollector, scopeCopy);
     }
-    self->alias = src->alias;
+    self->groupRecord = src->groupRecord;
 }
 
 // Adds a callback to a list, the first to be called.
@@ -319,10 +319,10 @@ void RemoveObjectListener(BaseObject* self, BaseObject* listener)
 }
 
 // Tells the object something happened to it (ObjectNotification), then its callbacks and listeners.
-void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
+void SendObjectNotification(BaseObject* self, s32 kind, void* arg)
 {
     if (self->desc->handleNotification) {
-        self->desc->handleNotification(self, kind, payload);
+        self->desc->handleNotification(self, kind, arg);
     }
     // A callback may remove itself.
     ObjectCallback* node = self->callbacks;
@@ -330,7 +330,7 @@ void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
         void* ctx = node->ctx;
         NotificationFn fn = node->fn;
         node = node->next;
-        fn(ctx, kind, payload);
+        fn(ctx, kind, arg);
     }
 }
 
@@ -346,7 +346,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
     if (id == OBJECT_ID_NONE) {
         return 0;
     }
-    if (self->id == id || (self->alias && self->alias->id == id)) {
+    if (self->id == id || (self->groupRecord && self->groupRecord->groupId == id)) {
         return 1;
     }
     return 0;
@@ -355,9 +355,9 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
 // The id of the object's group, or OBJECT_ID_NONE.
 s32 GetGroupIdOrNone(BaseObject* self)
 {
-    ObjectGroupRecord* alias = self->alias;
-    if (alias) {
-        return alias->id;
+    ObjectGroupRecord* record = self->groupRecord;
+    if (record) {
+        return record->groupId;
     }
     return OBJECT_ID_NONE;
 }
@@ -365,16 +365,16 @@ s32 GetGroupIdOrNone(BaseObject* self)
 // The id others find the object by: its group's, or else its own.
 s32 GetEffectiveObjectId(BaseObject* self)
 {
-    if (self->alias) {
-        return self->alias->id;
+    if (self->groupRecord) {
+        return self->groupRecord->groupId;
     }
     return self->id;
 }
 
 // The object's group property.
-void GetObjectGroupId(BaseObject* self, s32* aliasId)
+void GetObjectGroupId(BaseObject* self, s32* out)
 {
-    *aliasId = GetGroupIdOrNone(self);
+    *out = GetGroupIdOrNone(self);
 }
 
 // Runs the object's script handler of an event, in a new scope under the one the handler was made in, with
@@ -408,6 +408,7 @@ void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args)
 // Whether to drop an event. An update is dropped while the object's timer between updates runs; entering or
 // leaving the world's lists, and the start or end of a touch, when the same is already queued; and
 // entering cancels a queued leaving, or the other way around.
+// Bug: a touch is compared with the first one queued only, so a repeat behind another object's touch is kept.
 s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     s32** argList = (s32**)args;
@@ -540,7 +541,7 @@ void SetCustomObjectPropertyPair(BaseObject* self, s32 key, const ScriptFloatPai
     SetCustomObjectProperty(self, key, &value);
 }
 
-// Sets one of the object's custom properties to an integer, whatever the word stands for.
+// Sets one of the object's custom properties to an id, kept as an integer.
 void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n)
 {
     ScriptValue value;

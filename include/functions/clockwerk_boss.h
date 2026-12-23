@@ -21,7 +21,7 @@ void InitJetpack(Jetpack* self);
 void StartJetpack(Jetpack* self);
 void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity);
 void StepJetpack(Jetpack* self, f32 dt);
-void MoveJetpack(Jetpack* self, f32 dt, s32 unused);
+void MoveJetpack(Jetpack* self, f32 dt, s32 parentMoved);
 void UpdateJetpack(Jetpack* self, f32 dt);
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad);
 void FinishJetpackHit(Jetpack* self);

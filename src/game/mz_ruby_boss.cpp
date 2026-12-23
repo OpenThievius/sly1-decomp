@@ -69,7 +69,7 @@
 #include "state_walker.h"
 #include "screen_element.h"
 
-// The entry AppendMzRubyTimelineEntry gives its callers to fill in once a timeline is full.
+// The entry AppendMzRubyTimelineEntry returns once a timeline is full, so that its callers have one to fill in.
 MzRubyTimelineEntry g_mzRubyDroppedTimelineEntry;
 
 // The width in beats of the window in which a press answers a note: with no assist, then with full; and
@@ -493,7 +493,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, self->objectFade->level, &params.rows[2].shape);
         DrawRingAroundAnchors(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
-                            self->ringAnchors, &params, request);
+                              self->ringAnchors, &params, request);
     }
 }
 

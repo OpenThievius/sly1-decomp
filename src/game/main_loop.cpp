@@ -82,12 +82,12 @@ enum {
     LIGHT_TEST_POINT_PROGRAM = 0x60,
     LIGHT_TEST_SPOT_PROGRAM = 0x168,
 };
-// The mask of directional lights, which reach every sphere.
+// The mask of a group of directional lights, which reach every sphere.
 #define LIGHT_TEST_ALL_PASS 0xFFFF
 
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
-#define STARTUP_UNSHOWN_COUNT 3     // the first initializers, before the progress bar can be drawn
+#define STARTUP_UNSHOWN_COUNT 3     // the first initializers, before a loading bar could be drawn
 
 // A point light as VU0 takes it: its position negated, and its range in w.
 struct LightVector {
@@ -105,7 +105,7 @@ struct LightGroup {
 
 typedef void (*StartupFn)(void);
 
-// The last frame a light that is not dynamic changed: what was lit before then is lit again.
+// The last frame in which a light that is not dynamic changed. What was lit before it is lit again.
 s32 g_lightingChangeFrame = 0;
 s32 g_hasDynamicLights = 0;
 Light* g_sortedLights[256] = { NULL };
@@ -158,6 +158,8 @@ s32 CompareLightsForGrouping(void* a, void* b)
 
 // Sorts the world's lights into groups of one kind and the same flags, and sends VU0 each light's
 // position or planes, for CollectLightsForSphere.
+// Bug: when the groups run out, the lights left over are still written, past the space reserved for the
+// grouped ones.
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
@@ -167,7 +169,7 @@ void UploadLightVolumes(World* world)
     s32 slots = 0;
     LightGroup* group = NULL;
     Light* light;
-    for (light = (Light*)world->lights.head; light && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
+    for (light = (Light*)world->lights.head; light && count < ARRAY_COUNT(g_sortedLights); light = light->nextLight) {
         g_sortedLights[count++] = light;
     }
     HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareLightsForGrouping);
@@ -249,9 +251,9 @@ void UploadLightVolumes(World* world)
 }
 
 // Finds the lights that reach a sphere, up to maxLights of them, among the groups that have no flag
-// beyond allowedFlags. Gives the lights, how many, and how many of those are not dynamic; returns
-// the brightest tone any of them has. VU0 tests one group while the lights of the previous one are
-// taken, so the loop runs once more after the last group.
+// beyond allowedFlags. The outputs receive the lights, how many they are, and how many of
+// those are not dynamic. Returns the brightest tone any of them has. VU0 tests one group while the
+// lights of the previous one are taken, so the loop runs once more after the last group.
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights,
                            s32* staticCount, s32* outCount, Light** out)
 {
@@ -310,7 +312,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
     return brightestTone;
 }
 
-// Sets the pose source up with no target and an aim that follows one straight, without limits on the yaw.
+// Sets the pose source up without a target. Its aim will point straight at one, with no limits on the yaw.
 void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
@@ -324,8 +326,8 @@ void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner)
     self->farKey = -1;
 }
 
-// Sets what to aim at and the point on it, in its own frame. None, or what the player controls, leaves
-// the aim on whatever the player controls.
+// Sets the object to aim at and the point on it, in its own frame. With no object, or the one the player
+// controls, the aim follows whatever the player controls.
 void AssignAimTarget(TargetAimPoseSource* self, void* object, const Vec4* point)
 {
     if (!object || object == GetActiveControllable()) {
@@ -339,7 +341,7 @@ void AssignAimTarget(TargetAimPoseSource* self, void* object, const Vec4* point)
     }
 }
 
-// What it aims at: the target set, or else what the player controls.
+// Returns what it aims at: the target set, or else what the player controls.
 PlacedObject* ResolveAimTarget(TargetAimPoseSource* self)
 {
     if (self->hasTarget == 0) {
@@ -348,8 +350,8 @@ PlacedObject* ResolveAimTarget(TargetAimPoseSource* self)
     return (PlacedObject*)self->target;
 }
 
-// Takes its near key while the target is within its aim range, which also keeps the owner awake, and its
-// far key beyond; a new key means the owner's pose sources are sorted again.
+// Takes its near key while the target is within its aim range, and its far key beyond. A target in range also
+// keeps the owner awake, and a new key has the owner's pose sources sorted again.
 void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
@@ -370,7 +372,7 @@ void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
     }
 }
 
-// The rotation that aims the owner at where the target will be dt from now, each angle through its
+// Finds the rotation that aims the owner at where the target will be dt seconds from now, each angle through its
 // curve and limits. A held aim keeps the owner's rotation; a target out of range turns it back to
 // its initial one. It only turns the owner: the offset is zero.
 void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
@@ -450,8 +452,8 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 }
 
 // Restarts the IOP with the disc's own image and loads the game's modules there. The remote calls and
-// the disc have to be set up both before the reset, to read the image, and after it. With no disc
-// ready it hangs.
+// the disc have to be set up both before the reset, to read the image, and after it. It hangs if the disc
+// in the drive is not a PS2 DVD.
 void LoadIopModules()
 {
     char path[256];
@@ -506,15 +508,15 @@ void LoadVu1Microprograms()
     g_vif1Channel->chcr.control.transferTags = 0;
 }
 
-// Runs the startup initializers behind a progress bar, which can be drawn only once the first few
-// have run.
+// Runs the startup initializers. It reports the steps left to a loading bar, which is never shown
+// (load_progress.h), from the first step at which the display could draw one.
 void RunStartupInitializers(void)
 {
     LoadProgress progress;
     Rgba barColor, restColor, slowColor, stalledColor;
     s32 stepsLeft;
 
-    // The bar is blue on gray, which turns yellow and then red when an initializer takes long.
+    // The bar would be blue on gray, the gray turning yellow and then red while the count stalls.
     barColor.word = 0x7F0000;
     restColor.word = 0x3F3F3F;
     slowColor.word = 0x3F3F;

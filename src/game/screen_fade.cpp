@@ -68,7 +68,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
         if (self->style != SCREEN_FADE_STYLE_MAP) {
             f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? 1.0f : 0.25f;
             if (duration < elapsed) {
-                if (self->style == SCREEN_FADE_STYLE_CUT) {     // another, quick fade in
+                if (self->style == SCREEN_FADE_STYLE_CUT) {     // fade in once more, quickly
                     self->style = SCREEN_FADE_STYLE_QUICK;
                     self->modeStartTime = g_gameClock.elapsed;
                     self->opacity = 1.0f;
@@ -247,8 +247,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 }
 
 // Starts the screen fade, in a style, to load a level and arrive at an arrival point.
-// The request's arrivalScopeId is left unset, which only an arrivalPointId of OBJECT_ID_NONE makes
-// harmless (FindArrivalPoint then ignores the scope).
+// Bug: leaves arrivalScopeId unset, so a stray value can pick the object the arrival point is looked for under.
 void StartLevelFade(const DiscFileKey* levelKey, s32 arrivalPointId, s32 style)
 {
     FadeRequest request;

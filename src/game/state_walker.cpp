@@ -92,15 +92,15 @@ void CopyVec2(Point2* dst, Point2* src)
     dst->y = src->y;
 }
 
-// Drops the first entry of a three-entry window: the other two move down.
+// Drops the first of three entries: the other two move down.
 template <class T>
 static inline void DropFirst(T* window)
 {
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
-// The eye animator's followObject method: moves the cursor to the strip's texture coordinates where the
-// segment from the object's gaze target to its eye center crosses the strip, flipped, offset and clamped.
+// Turns an eye toward its object's gaze target: moves the cursor to the texture coordinates of the point where the
+// segment from the gaze target to the eye's center crosses the eye's strip, flipped, offset and clamped.
 // Bug: with no triangle crossed the coordinates are never set.
 void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
@@ -208,7 +208,7 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
 
 extern const char g_unusedKanjiTag[] = ".Kanji.";
 
-// The Shift-JIS code of a printable ASCII character; 0 for any other.
+// Returns the Shift-JIS code of a printable ASCII character, or 0 for any other.
 u16 MapAsciiToShiftJis(u8 ch)
 {
     // For punctuation, 1 + the digits and letters that come before its run in ASCII (so
@@ -307,7 +307,7 @@ void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
     BuildFreeList(pool, size, count);
 }
 
-// Takes the first slot off the pool's free list, or gives back 0 when it is empty.
+// Takes the first slot off the pool's free list. Returns null when the list is empty.
 void* PopFreeSlot(FreeListPool* pool)
 {
     FreeSlot* slot = pool->head;
@@ -317,13 +317,14 @@ void* PopFreeSlot(FreeListPool* pool)
     return slot;
 }
 
-// Takes a slot from the pool, or gives back 0 when it is empty.
+// Takes a slot from the pool. Returns null when the pool is empty.
 void* TakePoolSlot(FreeListPool* pool)
 {
     return PopFreeSlot(pool);
 }
 
 // Takes a slot from the pool's free list, zeroed.
+// Bug: with an empty pool it zeroes the memory at address 0 instead.
 void* PopZeroedFreeSlot(FreeListPool* pool)
 {
     void* slot = PopFreeSlot(pool);
@@ -331,7 +332,7 @@ void* PopZeroedFreeSlot(FreeListPool* pool)
     return slot;
 }
 
-// Puts a slot back at the head of the pool's free list (nothing for 0).
+// Puts a slot back at the head of the pool's free list; does nothing for null.
 void PushFreeSlot(FreeListPool* pool, void* slot)
 {
     if (slot) {
@@ -438,7 +439,7 @@ StateWalker* CreateStateWalker(StateGraph* self, BaseObject* object, s32 startKe
     return walker;
 }
 
-// The walker in the graph's list that drives object, or 0.
+// Returns the graph's walker that drives object, or null.
 StateWalker* FindStateWalkerForObject(StateGraph* self, BaseObject* object)
 {
     ListFrame frame;
@@ -450,7 +451,7 @@ StateWalker* FindStateWalkerForObject(StateGraph* self, BaseObject* object)
     return NULL;
 }
 
-// The index of the state with that key in the graph, or -1.
+// Returns the index of the graph's state with a key, or -1.
 s32 FindGraphStateIndex(StateGraph* self, s32 key)
 {
     for (s32 i = 0; i < self->stateCount; i++) {
@@ -461,20 +462,20 @@ s32 FindGraphStateIndex(StateGraph* self, s32 key)
     return -1;
 }
 
-// FindGraphStateIndex, but 0 instead of -1 when the key is not there.
+// Returns the index of the graph's state with a key, or 0 when there is none.
 s32 FindGraphStateIndexOrZero(StateGraph* self, s32 key)
 {
     s32 index = FindGraphStateIndex(self, key);
     return index < 0 ? 0 : index;
 }
 
-// The key of state number index of the graph.
+// Returns the key of the graph's state with an index.
 u32 GetGraphStateKey(StateGraph* self, s32 index)
 {
     return self->states[index].key;
 }
 
-// Stops a walker's animation and gives the walker back to the world's pool.
+// Stops a walker's animation and puts the walker back in the world's pool.
 void DestroyStateWalker(StateWalker* self)
 {
     StateGraph* graph = self->graph;
@@ -514,8 +515,7 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
     }
 }
 
-// Gives through *out the key of one of the walker's states given by index, or
-// STATE_WALKER_KEY_NONE for -1.
+// Sets *out to the key of the graph's state with an index, or to STATE_WALKER_KEY_NONE for -1.
 static inline void GetStateKeyOrNone(StateWalker* walker, s32 state, s32* out)
 {
     if (state >= 0) {
@@ -525,7 +525,7 @@ static inline void GetStateKeyOrNone(StateWalker* walker, s32 state, s32* out)
     }
 }
 
-// Gives through *out the key of the state the walker is heading for, or STATE_WALKER_KEY_NONE.
+// Sets *out to the key of the state the walker is heading for, or to STATE_WALKER_KEY_NONE.
 void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
     s32 key;
@@ -533,7 +533,7 @@ void GetStateWalkerTargetKey(StateWalker* self, s32* out)
     *out = key;
 }
 
-// Gives through *out the key of the state the walker is in, or STATE_WALKER_KEY_NONE.
+// Sets *out to the key of the state the walker is in, or to STATE_WALKER_KEY_NONE.
 void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
     s32 key;
@@ -541,7 +541,7 @@ void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
     *out = key;
 }
 
-// Gives through *out the key of the state the walker is moving to along its current edge, or
+// Sets *out to the key of the state the walker is moving to along its current edge, or to
 // STATE_WALKER_KEY_NONE.
 void GetStateWalkerNextKey(StateWalker* self, s32* out)
 {
@@ -551,6 +551,8 @@ void GetStateWalkerNextKey(StateWalker* self, s32* out)
 }
 
 // Sets the speed the walker's animations play at.
+// Bug: on an edge walked backward this makes the animation play forward, back to where the walk along the edge
+// began, since the speed is not negated.
 void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 {
     self->speed = speed;
@@ -672,6 +674,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
                 for (i = 0; i < candidateCount; i++) {
                     totalWeight += candidates[i]->weight;
                 }
+                // Bug: with weights that are all 0 no edge is picked, and candidates is read past its last one.
                 f32 pick = RandomFloatInRange(0.0f, totalWeight);
                 for (i = 0; i < candidateCount; i++) {
                     pick -= candidates[i]->weight;
@@ -738,7 +741,7 @@ done:
     CallStateWalkerListeners(self, OBJECT_NOTIFY_WALKER_EDGE_STARTED, self);
 }
 
-// The walker has reached the end of its edge: the next state becomes the current one.
+// Ends the walker's edge: the next state becomes the current one.
 void CommitStateWalkerArrival(StateWalker* self)
 {
     NotifyStateWalkerChange(self, self->currentState, self->nextState);
@@ -746,8 +749,7 @@ void CommitStateWalkerArrival(StateWalker* self)
     self->nextState = -1;
 }
 
-// The callback of the walker's animation players: at the end of the edge's animation, goes on to
-// the next edge.
+// Goes on to the next edge when the animation of the walker's edge ends.
 void HandleStateWalkerAnimationEnd(StateWalker* self, s32 kind, AnimationPlayer* player)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_ENDED && player == self->animationPlayer) {
@@ -757,6 +759,7 @@ void HandleStateWalkerAnimationEnd(StateWalker* self, s32 kind, AnimationPlayer*
 }
 
 // Moves the walker forward by dt seconds, over as many edges as that takes.
+// Bug: an edge walked backward starts at its animation's end, so it takes no time here.
 void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 {
     AnimationPlayer* player;
@@ -773,11 +776,11 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 }
 
 // Sends a notification to the walker's object and to each of its listeners.
-void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
+void CallStateWalkerListeners(StateWalker* self, s32 kind, void* arg)
 {
     BaseObject* object = self->object;
     if (object) {
-        object->desc->sendNotification(object, kind, payload);
+        object->desc->sendNotification(object, kind, arg);
     }
     // Read the next link before the call: a listener may remove itself.
     ObjectCallback* node = self->listeners;
@@ -785,11 +788,11 @@ void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
         void* ctx = node->ctx;
         NotificationFn fn = node->fn;
         node = node->next;
-        fn(ctx, kind, payload);
+        fn(ctx, kind, arg);
     }
 }
 
-// Has the object's notification handler called with each of the walker's notifications.
+// Adds an object whose notification handler is called with each of the walker's notifications.
 void AddStateWalkerListener(StateWalker* self, BaseObject* listener)
 {
     AddCallbackNode(self->graph->world, &self->listeners, (NotificationFn)listener->desc->handleNotification, listener);

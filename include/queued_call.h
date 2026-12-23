@@ -15,7 +15,7 @@ typedef void (*QueuedCallFn)(void* arg, s32 secondArg, s32 thirdArg);
 struct QueuedCall {
     union {
         QueuedCallFn fn;
-        void (*notify)(void* arg, s32 kind, void* payload); // a callback, told of something (ObjectNotification)
+        void (*notify)(void* ctx, s32 kind, void* arg); // a callback, told of something (ObjectNotification)
     };
     void* arg;              // the object the function runs on, or a callback's listener
     s32 secondArg;

@@ -168,7 +168,7 @@ s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* r
 
 // Fills a grid of weights, rowCount by columnCount floats stride bytes apart at out: each is its
 // row's weight times its column's. The weights follow as arguments, the rows' then the columns',
-// each set without its first, which is what the others leave of 1. Gives whether any changed.
+// each set without its first, which is what the others leave of 1. Returns whether any changed.
 s32 FillBlendWeightGrid(s32 stride, s32 rowCount, s32 columnCount, void* out, ...)
 {
     f32 rows[16];
@@ -207,7 +207,7 @@ s32 FillBlendWeightGrid(s32 stride, s32 rowCount, s32 columnCount, void* out, ..
 
 // Weighs a gait blend each frame: between the slow and the fast clips by the speed he moves at,
 // and between level ground, up and down by where the next foothold is. The three slopes' footholds
-// are joined top to bottom, and where that line meets the ground gives the slope to use.
+// are joined top to bottom, and the slope to use is taken from where that line meets the ground.
 void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* blend, AnimationPlayer* player)
 {
     f32 fastWeight;

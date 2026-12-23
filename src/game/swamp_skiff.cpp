@@ -176,15 +176,15 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         if (id == OBJECT_ID_NONE) {
             object = PopCloneFromBatch(self->world, ReadStreamS16(stream));
         } else {
-            s32 recordArg = ReadStreamS16(stream);
-            object = (PlacedObject*)CreateObject(id, self->world, NULL, recordArg, ReadStreamS16(stream));
+            s32 objectId = ReadStreamS16(stream);
+            object = (PlacedObject*)CreateObject(id, self->world, NULL, objectId, ReadStreamS16(stream));
             object->desc->load(object, stream);
             PushCloneBatch(self->world, object, ReadStreamS16(stream));
         }
         ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
         member->object = object;
         member->groupId = self->id;
-        object->alias = (ObjectGroupRecord*)member;
+        object->groupRecord = (ObjectGroupRecord*)member;
         AppendToList(&self->members, member);
         members[i] = object;
     }
@@ -252,7 +252,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
 }
 
 // Copies a group whose members were copied before it: the copy's members are the objects under its
-// parent whose alias still names the original's; a member with no copy is shared.
+// parent whose group record is still the original's; a member with no copy is shared.
 void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
 {
     ObjectGroupListLink groupLink = self->groupLink;
@@ -264,7 +264,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     for (ObjectGroupMember* oldMember = (ObjectGroupMember*)oldMembers.head; oldMember; oldMember = oldMember->next) {
         PlacedObject* copy;
         for (copy = (PlacedObject*)self->parent->children.head; copy; copy = (PlacedObject*)copy->next) {
-            if (copy->alias == (ObjectGroupRecord*)oldMember) {
+            if (copy->groupRecord == (ObjectGroupRecord*)oldMember) {
                 break;
             }
         }
@@ -272,7 +272,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
         member->groupId = self->id;
         if (copy) {
             member->object = copy;
-            copy->alias = (ObjectGroupRecord*)member;
+            copy->groupRecord = (ObjectGroupRecord*)member;
         } else {
             member->object = oldMember->object;
         }
@@ -340,6 +340,7 @@ void StartSwampSkiff(SwampSkiff* self)
     AddStateWalkerListener(self->stageWalker, self);
 }
 
+// Turns rot by tilt.
 static inline void TiltRotation(Mat3& rot, const Mat3& tilt)
 {
     u128 tilt0 = Vu0::Q(tilt.r[0]);
@@ -398,8 +399,8 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     AddColliderForce(self, &force);
 }
 
-// Whether the skiff can lie on a collider: any but its own parts and those left out of collider
-// queries, except the water.
+// Returns whether the skiff can lie on a collider: any but its own parts and the untouchable ones, though the
+// water, which is untouchable, does count.
 s32 CanColliderCarrySwampSkiff(void* root, Collider* collider)
 {
     if (collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
@@ -410,8 +411,8 @@ s32 CanColliderCarrySwampSkiff(void* root, Collider* collider)
     return collider->root != root;
 }
 
-// Updates the skiff's speeds for what it lies on and its ground normal, the mean of the slopes under
-// its four probes.
+// Updates the skiff's top speed and push for what it lies on, and its ground normal, the mean of the slopes
+// under its four probes.
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
 {
     Vec4 sum;
@@ -469,8 +470,8 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     ResetRootRestFrames(self);
 }
 
-// Finds the unlit torch to aim the flamethrower at: the one its reach point passes nearest to within
-// the lookahead time, near enough and ahead of the skiff; none when there is no such torch.
+// Returns the unlit torch to aim the flamethrower at: the one its reach point passes nearest to within the
+// lookahead time, near enough and ahead of the skiff, or null when there is no such torch.
 TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
 {
     TikiTorch* torches[64];
@@ -528,7 +529,7 @@ void RaiseAssistForSwampSkiffFailure(SwampSkiff* self)
     RaiseAssistForFailure(&g_assistController, 1.0f - litShare * 0.8f);
 }
 
-// The game's timer ran out: the game is lost, unless the last torch was just lit.
+// Loses the game when its timer runs out, unless the last torch was just lit.
 void EndSwampSkiffOnTimeout(TimerElement* timer, s32 event)
 {
     if (event == TIMER_EVENT_EXPIRED && g_swampSkiff->stageWalker) {
@@ -638,7 +639,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
     }
 }
 
-// Lets the next piranha that is not out leap from a random free spawn point, once its time has come.
+// Has the first piranha that is not out leap from a random free spawn point, once its time has come.
 void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
 {
     ListFrame frame;
@@ -677,7 +678,7 @@ void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
-// The piranha is out of its spawn point, which is free again.
+// Frees the spawn point a piranha has leapt out of.
 void ReleasePiranhaSpawnPoint(SwampSkiff* self, Piranha* piranha)
 {
     SpawnPoint* point = piranha->spawnPoint;
@@ -696,6 +697,7 @@ void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* contact)
 // Floats the skiff on the water: pushes it up by how deep it lies, draws its velocity toward the
 // water's flow and damps its spin, all scaled by the depth, more along the surface's normal; and
 // throws up its wake.
+// Bug: without drag flowVelocity is never set, and the wake's strength is computed from it.
 void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt)
 {
     Vec4 flowVelocity;
@@ -714,14 +716,14 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
                                       offsets, NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])), Vu0::Q(g_unitZVector)));
     }
-    f32 push = self->buoyancyFactor * liquid->buoyancyFactor;
-    f32 hold = self->dragFactor * liquid->dragFactor;
-    if (push != 0.0f) {
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
+    f32 buoyancy = self->buoyancyFactor * liquid->buoyancyFactor;
+    f32 drag = self->dragFactor * liquid->dragFactor;
+    if (buoyancy != 0.0f) {
+        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-buoyancy * depth));
         ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
         AddColliderForce(self, &force);
     }
-    if (hold != 0.0f) {
+    if (drag != 0.0f) {
         Vec4 velAlong;
         Vec4 velAcross;
         Vec4 targetVelAlong;
@@ -736,24 +738,24 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         SplitVectorAlongAxis(&force, &normal, &velAlong, &velAcross);
         f32 normalGain = g_swampSkiffContactNormalGainBias + depth;
         for (i = 0; i < 3; i++) {
-            gains.gains[i] = g_swampSkiffContactVelocityGain.gains[i] * normalGain * hold;
+            gains.gains[i] = g_swampSkiffContactVelocityGain.gains[i] * normalGain * drag;
         }
         Vu0::Q(targetVelAlong) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(velAlong));
         SteerColliderTowardPosition(self, NULL, NULL, &targetVelAlong, gains.gains, dt);
         for (i = 0; i < 3; i++) {
-            gains.gains[i] = g_swampSkiffContactVelocityGain.gains[i] * depth * hold;
+            gains.gains[i] = g_swampSkiffContactVelocityGain.gains[i] * depth * drag;
         }
         Vu0::Q(targetVelAcross) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(velAcross));
         SteerColliderTowardPosition(self, NULL, NULL, &targetVelAcross, gains.gains, dt);
         Vu0::Q(spinChange) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->spin));
         SplitVectorAlongAxis(&spinChange, &normal, &spinAlong, &spinAcross);
         for (i = 0; i < 3; i++) {
-            gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * depth * hold;
+            gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * depth * drag;
         }
         Vu0::Q(targetSpinAlong) = Vu0::Add(Vu0::Q(self->spin), Vu0::Q(spinAlong));
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAlong, gains.gains, dt);
         for (i = 0; i < 3; i++) {
-            gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * hold;
+            gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * drag;
         }
         Vu0::Q(targetSpinAcross) = Vu0::Add(Vu0::Q(self->spin), Vu0::Q(spinAcross));
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAcross, gains.gains, dt);
@@ -863,8 +865,8 @@ s32 ChoosePiranhaState(Piranha* self)
     return next;
 }
 
-// Where a piranha swims: straight away from the skiff where an agent would chase it, else from one
-// random point of the lake to another.
+// Sets where a piranha swims: straight away from the skiff where an agent would chase it, else from one random
+// point of the lake to another.
 void UpdatePiranhaGoal(Piranha* self, s32 onEntry)
 {
     Vec4 step;
@@ -929,8 +931,7 @@ void EnterPiranhaState(Piranha* self, s32 oldState, Animation* clip)
     }
 }
 
-// A fleeing piranha swims faster the nearer the skiff is, the less so the more assist the level
-// gives.
+// A fleeing piranha swims faster the nearer the skiff is, and slower the higher the level's assist level.
 void UpdatePiranhaState(Piranha* self)
 {
     f32 curve[3];
@@ -954,10 +955,10 @@ void UpdatePiranhaState(Piranha* self)
     SetAnimationPlayerSpeed(self->statePlayer, EvaluateClampedQuadratic(curve, range, distance));
 }
 
-void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* notice)
+void HandlePiranhaNotification(Piranha* self, s32 kind, ObjectNotice* notice)
 {
-    HandleAgentNotification(self, code, notice);
-    switch (code) {
+    HandleAgentNotification(self, kind, notice);
+    switch (kind) {
     case OBJECT_NOTIFY_CONTACT_ENDED:
         if (notice->object == self) {
             self->liquid = NULL;
@@ -971,8 +972,7 @@ void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* notice)
     }
 }
 
-// The skiff runs over a piranha inside its zone, as a cane hit would take it, and gains a shot of
-// fuel.
+// A piranha inside the skiff's zone is run over: it takes the hit of a cane, and the skiff gains a shot of fuel.
 void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveControllable();
@@ -999,7 +999,7 @@ s32 CanPiranhaAttackTarget(Piranha* self)
     return 0;
 }
 
-// A piranha notices the skiff within its sight distance and loses it only further away.
+// Returns whether a piranha sees the skiff: it notices it within its sight distance and loses it only farther away.
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
     Controllable* skiff = GetActiveControllable();

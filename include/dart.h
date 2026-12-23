@@ -29,12 +29,12 @@ struct Dart : Collider {
     f32 stateStart;         // the time the state started
     f32 flightSpeed;
     f32 fireEffectPercent;  // the size, in percent, of the world's effect as it is fired
-    f32 landEffectPercent;  // and as it strikes something, when it has no effect of its own
+    f32 landEffectPercent;  // the same as it strikes something, when it has no effects of its own
     f32 fadeOutTime;
     f32 fadeDelay;          // how long it stays stuck before it fades
     ListLink dartLink;      // its link in World::darts
-    Animation* landingClip; // quivers as it sticks
-    AnimationPlayer* landingPlayer; // plays it
+    Animation* landingClip; // its quivering as it sticks
+    AnimationPlayer* landingPlayer; // plays landingClip
     Collider* flightTarget; // what it flies at
     f32 flightTime;         // how long it takes to get there
     f32 aimHeight;          // how far above the target it aims

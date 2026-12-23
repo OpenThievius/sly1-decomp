@@ -21,7 +21,7 @@ struct TreasureChestListLink {
 
 struct TreasureChest : Collider {
     s32 state;              // a TreasureChestState (chest_hunt.cpp): the hits it has taken, -1 at set-up
-    f32 stateTime;          // when it last changed
+    f32 stateStartTime;     // when it last changed
     ChestHuntManager* chestHunt; // the manager that dropped it
     Crab* crab;             // the crab after it or carrying it
     StateGraph* stateGraph;

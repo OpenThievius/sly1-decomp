@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Walks along an ObjectList that stay valid when an element is removed on the way: RemoveFromList moves
-// every walk begun and not ended (g_activeListFrames) past the element.
+// Walks along an ObjectList that stay valid when an item is removed on the way: RemoveFromList moves every
+// walk that stands on the item (g_activeListFrames) back to the one before it.
 #ifndef LIST_WALK_H
 #define LIST_WALK_H
 
@@ -18,12 +18,12 @@ inline void BeginListWalk(ListFrame* it, ObjectList* list)
     g_activeListFrames = it;
 }
 
-// The next element, NULL at the end.
+// Returns the next item, null at the end.
 template <class T> inline T* NextInList(ListFrame* it)
 {
-    T* obj = *(T**)it->link;
-    it->link = (u8*)obj + it->offset;
-    return obj;
+    T* item = *(T**)it->link;
+    it->link = (u8*)item + it->offset;
+    return item;
 }
 
 inline void EndListWalk(ListFrame* it)
@@ -44,15 +44,15 @@ struct ListWalk : ListFrame {
     ~ListWalk() { g_activeListFrames = prev; }
     void* First()
     {
-        void* n = *(void**)list;
-        link = (u8*)n + offset;
-        return n;
+        void* item = *(void**)list;
+        link = (u8*)item + offset;
+        return item;
     }
     void* Next()
     {
-        void* n = *(void**)link;
-        link = (u8*)n + offset;
-        return n;
+        void* item = *(void**)link;
+        link = (u8*)item + offset;
+        return item;
     }
 };
 

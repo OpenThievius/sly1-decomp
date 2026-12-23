@@ -7,7 +7,7 @@
 
 #include "common.h"
 
-// The address word of a DMA reference tag in a packet. WriteVifUnpackRef can give its place, so that
+// The address word of a DMA reference tag in a packet. WriteVifUnpackRef can return where it is, so that
 // the data the tag sends can later be swapped for other data (an oscillator's frames).
 typedef void* DmaRefAddress;
 

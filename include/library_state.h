@@ -22,7 +22,7 @@ typedef struct LibraryState {
     u32 reserved14[8];
     u32 randomSeed;
     u32 reserved23[94];
-    SignalHandler* signalHandlers;                  // NULL until a signal is raised
+    SignalHandler* signalHandlers;                  // null until a signal is raised
     u32 reserved118[3];
     LibraryStream streamRecords[LIBRARY_STREAM_COUNT];
 } LibraryState;

@@ -22,7 +22,7 @@ void SetStepSequencePlayed(StepSequence* self, s32 value);
 void SetStepSequenceState(StepSequence* self, s32 next);
 void UpdateStepSequence(StepSequence* self, f32 dt);
 void StartSequenceStep(StepSequence* self, SequenceStep* step);
-void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* msg);
+void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* arg);
 s32 UpdateStepWaits(StepSequence* self);
 void SkipRemainingSteps(StepSequence* self);
 void RunStepSequence(StepSequence* self);

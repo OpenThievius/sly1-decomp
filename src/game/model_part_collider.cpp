@@ -160,7 +160,6 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                 BuildCameraFacingMatrix(self, cam, part->cameraFacing, &request.pos, &request.transform.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
-            // Back to the scenery's own frame for the next part
             if (part->matrix || part->cameraFacing != 0) {
                 request.transform.matrix = g_identityMatrix4.m;
             }

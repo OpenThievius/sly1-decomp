@@ -33,7 +33,7 @@ enum DrawGroup {
     DRAW_GROUP_PARTICLES = 15,      // the particle systems' sprites
     DRAW_GROUP_OVERLAY = 16,        // over the scene and the particles: the Binocucom's markers, and full-screen
                                     // fills of mode SCREEN_FLASH_OVERLAY
-    DRAW_GROUP_UNZOOMED = 17,       // drawn at a fixed zoom, whatever the camera's: the warp pages
+    DRAW_GROUP_UNZOOMED = 17,       // drawn at a fixed field of view, whatever the camera's: the warp pages
 };
 
 #define DRAW_GROUP_COUNT 18

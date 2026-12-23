@@ -47,7 +47,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 onEntry);
 void LeavePiranhaState(Piranha* self, s32 nextState);
 void EnterPiranhaState(Piranha* self, s32 oldState, Animation* clip);
 void UpdatePiranhaState(Piranha* self);
-void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* notice);
+void HandlePiranhaNotification(Piranha* self, s32 kind, ObjectNotice* notice);
 void UpdatePiranha(Piranha* self, f32 dt);
 s32 CanPiranhaAttackTarget(Piranha* self);
 s32 CanPiranhaSeeTarget(Piranha* self);

@@ -11,13 +11,13 @@ struct GameClock {
     f32 time;               // the game time since the world loaded, the sum of dt
     f32 dt;                 // the game step: the real step scaled, 0 while paused
     f32 previousDt;         // the last frame's dt
-    f32 elapsed;            // the sum of step, never set back
+    f32 elapsed;            // the elapsed time, the sum of step; never set back
     f32 step;               // the real step, one to two frames long, or dt when that is longer than a frame: the
                             // step of what goes on while the game is paused
-    s64 lastTick;           // the cycle count of the last step
+    s64 lastTick;           // the cycle count at the last step
 };
 
-// g_gameClock.time as a variable of its own (link/aliases.ld).
+// Another name for g_gameClock.time (link/aliases.ld). Which of the two a line uses has no meaning.
 extern f32 g_gameTime;
 
 inline const f32& ClockDt(const GameClock* c) { return c->dt; }

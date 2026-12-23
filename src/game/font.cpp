@@ -67,7 +67,7 @@ struct FontHeader {
 #define TEXT_COLOR_CODE_LENGTH 7
 #define TEXT_SCALE_CODE_LENGTH 3
 
-// A color for the GS: its alpha is halved, rounding up, from 0 to 255 to the GS's 0 to 128.
+// Returns a color for the GS: its alpha is halved, rounding up, from 0 to 255 to the GS's 0 to 128.
 static inline u32 FontColorToGs(u32 color)
 {
     return (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
@@ -77,7 +77,7 @@ static inline u32 FontColorToGs(u32 color)
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
     ((right) >= 0.0f && (left) <= SCREEN_WIDTH && (bottom) >= 0.0f && (top) <= SCREEN_HEIGHT)
 
-// The height in texels of the font's texture: TEX0's TH field (bits 30 to 33) is its log2.
+// Returns the height in texels of the font's texture: TEX0's TH field (bits 30 to 33) is its log2.
 static inline s32 FontTextureHeight(Font* self)
 {
     s32 log2Height = (s32)((self->texWord >> 30) & 0xF);
@@ -87,12 +87,13 @@ static inline s32 FontTextureHeight(Font* self)
 // A texel coordinate in the GS's 12.4 fixed point.
 #define GS_TEXEL(texel) ((texel) << 4)
 
+// Starts without a default font, at start-up; a level's fonts bring one.
 void ClearDefaultFont(void)
 {
     g_defaultFont = NULL;
 }
 
-// Whether the world has the font of an id; there is none for -1.
+// Returns whether the level has the font of an id; there is none for FONT_ID_NONE.
 s32 IsFontLoaded(s32 id)
 {
     if (id == FONT_ID_NONE || !g_fonts[id]) {
@@ -101,7 +102,7 @@ s32 IsFontLoaded(s32 id)
     return 1;
 }
 
-// The font of an id, the default font if the world has none for it; NULL for -1.
+// Returns the font of an id, or the default font if the level has none for it; null for FONT_ID_NONE.
 Font* GetFontById(s32 id)
 {
     if (id == FONT_ID_NONE) {
@@ -114,7 +115,7 @@ Font* GetFontById(s32 id)
     return g_defaultFont;
 }
 
-// The font a text's '&' code names by its key, or NULL.
+// Returns the font a text's '&' code names by its key, or null.
 #ifdef VERSION_EU
 Font* FindFontByKeyChar(s32 keyChar)
 {
@@ -158,13 +159,13 @@ void CopyFontMetrics(Font* src, Font* dst)
     dst->drawZ = src->drawZ;
 }
 
-void FontBase::Begin(Vec4U* rect, GifWriter* writer)
+void FontBase::Begin(Vec4U* clip, GifWriter* writer)
 {
-    if (rect) {
-        s32 right = (s32)(rect->x + rect->z) - 1;
-        s32 bottom = (s32)((rect->y + rect->w) * GS_LINES_PER_UNIT) - 1;
-        s32 top = (s32)(rect->y * GS_LINES_PER_UNIT);
-        s32 left = (s32)rect->x;
+    if (clip) {
+        s32 right = (s32)(clip->x + clip->z) - 1;
+        s32 bottom = (s32)((clip->y + clip->w) * GS_LINES_PER_UNIT) - 1;
+        s32 top = (s32)(clip->y * GS_LINES_PER_UNIT);
+        s32 left = (s32)clip->x;
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(writer, GS_SCISSOR_1, GS_SCISSOR(left, right, top, bottom));
     }
@@ -178,7 +179,7 @@ void FontBase::End(Vec4U* clip, GifWriter* writer)
     }
 }
 
-// The width of a string on one line; 0 for NULL.
+// Returns the width of a string on one line; 0 for null.
 f32 MeasureFontString(Font* self, const char* text)
 {
     if (!text) {
@@ -195,7 +196,7 @@ f32 MeasureFontString(Font* self, const char* text)
 }
 
 #ifndef VERSION_EU
-// The height of a string once wrapped to a width.
+// Wraps a string to a width and returns its height.
 f32 MeasureFontStringHeight(Font* self, char* text, f32 width)
 {
     f32 lineHeight = (f32)self->height * self->sy;
@@ -203,9 +204,9 @@ f32 MeasureFontStringHeight(Font* self, char* text, f32 width)
     return lineHeight * (f32)lines;
 }
 
-// Wraps a string in place, writing a newline over the last space or tab that fits in the limit, or over
-// the character that passes it when the line has none. Returns the number of lines. A limit of 0 only
-// counts them.
+// Wraps a string in place, writing a newline over the last space or tab that fits in the limit. Returns the
+// number of lines. A limit of 0 only counts them.
+// Bug: in a word wider than the limit the newline takes the place of the character that passes it.
 s32 WrapFontString(Font* self, char* text, f32 limit)
 {
     s32 lines = 1;
@@ -356,8 +357,8 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
 }
 #endif
 
-// Pushes the font's scale and sets a new one: the first scale pushed times scaleX and scaleY. Bug: sx is
-// pushed for both, so a font whose two scales differ does not get its sy back.
+// Pushes the font's scale and sets a new one: the first scale pushed times scaleX and scaleY.
+// Bug: sx is pushed for both, so a font whose two scales differ does not get its sy back.
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY)
 {
     FontScale* saved = &font->stack[font->depth++];
@@ -367,7 +368,7 @@ void PushFontScale(Font* font, f32 scaleX, f32 scaleY)
     font->sy = font->stack[0].y * scaleY;
 }
 
-// Goes back to the last scale pushed.
+// Goes back to the scale before the last PushFontScale.
 void PopFontScale(Font* font)
 {
     FontScale* saved = &font->stack[--font->depth];
@@ -385,20 +386,20 @@ Font* Font::Clone(f32 scaleX, f32 scaleY)
 }
 
 // Makes a font a copy of another, sharing its images and glyphs.
-void CopyFont(Font* self, Font* dst)
+void CopyFont(Font* src, Font* dst)
 {
-    CopyFontMetrics(self, dst);
-    dst->id = self->id;
-    dst->image = self->image;
-    dst->palette = self->palette;
-    dst->texWord = self->texWord;
-    dst->imagePacketQwc = self->imagePacketQwc;
-    dst->imagePacket = self->imagePacket;
-    dst->palettePacketQwc = self->palettePacketQwc;
-    dst->palettePacket = self->palettePacket;
-    dst->glyphCount = self->glyphCount;
-    dst->glyphs = self->glyphs;
-    dst->uploadMask = self->uploadMask;
+    CopyFontMetrics(src, dst);
+    dst->id = src->id;
+    dst->image = src->image;
+    dst->palette = src->palette;
+    dst->texWord = src->texWord;
+    dst->imagePacketQwc = src->imagePacketQwc;
+    dst->imagePacket = src->imagePacket;
+    dst->palettePacketQwc = src->palettePacketQwc;
+    dst->palettePacket = src->palettePacket;
+    dst->glyphCount = src->glyphCount;
+    dst->glyphs = src->glyphs;
+    dst->uploadMask = src->uploadMask;
 }
 
 s32 Font::Has(s32 key)
@@ -406,7 +407,7 @@ s32 Font::Has(s32 key)
     return FindFontGlyph(this, key) != NULL;
 }
 
-// A glyph's width and a texel of space after it, or the space's width without a glyph.
+// Returns a glyph's width with a texel of space after it, or a space's width without a glyph.
 f32 Font::Width(s32 key)
 {
     FontGlyph* glyph = FindFontGlyph(this, key);
@@ -489,7 +490,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
     return (f32)spaceWidth * sx;
 }
 
-// The character's width runs up the screen and its height across.
+// Turned, the character's width runs up the screen and its height across it.
 void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindFontGlyph(this, key);
@@ -601,8 +602,8 @@ void LoadFont(Font* font, BufferedStream* stream)
     ReadStreamBytes(stream, font->glyphCount * sizeof(FontGlyph), font->glyphs);
 }
 
-// Gives the font's image and palette their places in video memory, and builds the packets that upload
-// them for AddFontImagesToFrame.
+// Places the font's image and palette in video memory, and builds the packets that upload them for
+// AddFontImagesToFrame.
 void UploadFontImages(Font* self, BumpAllocator* vram)
 {
     GifWriter packet;
@@ -625,7 +626,7 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
     }
 }
 
-// The glyph of a character, or NULL, by binary search: the glyphs are sorted by character.
+// Returns the glyph of a character, or null. The search is binary: the glyphs are sorted by character.
 FontGlyph* FindFontGlyph(Font* self, GlyphKey key)
 {
 #ifdef VERSION_EU
@@ -727,7 +728,7 @@ void SetTextDefaultColor(GameTextReader* self, const Rgba* color)
 }
 
 #ifdef VERSION_EU
-// How many characters into its text the reader is.
+// Returns how many characters into its text the reader is.
 s32 GetTextReaderOffset(PalTextReader* self)
 {
     switch (self->kind) {
@@ -739,7 +740,7 @@ s32 GetTextReaderOffset(PalTextReader* self)
     return 0;
 }
 
-// The length of the reader's text in characters, codes included.
+// Returns the length of the reader's text in characters, codes included.
 s32 GetTextReaderLength(PalTextReader* self)
 {
     switch (self->kind) {
@@ -751,7 +752,7 @@ s32 GetTextReaderLength(PalTextReader* self)
     return 0;
 }
 
-// The character i places from the reader's next one.
+// Returns the character i places from the reader's next one.
 s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 {
     switch (self->kind) {
@@ -797,7 +798,8 @@ static inline void SkipTextChars(PalTextReader* self, s32 n)
     ((void (*)(PalTextReader*, s32))AdvanceTextReader)(self, n);
 }
 
-// Reads the next character, acting on the codes before it (text_reader.h); 0 at the text's end.
+// Reads the next character, acting on the codes before it (text_reader.h), and returns it, 0 at the text's
+// end.
 s32 ReadTextCharAnyWidth(PalTextReader* self)
 {
     s32 done = self->plain;
@@ -890,6 +892,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 units = PeekTextReaderChar(self, 1);
                 s32 tenths = PeekTextReaderChar(self, 2);
                 f32 scale = (f32)(units - '0') + (f32)(tenths - '0') * 0.1f;
+                // Bug: PushFontScale multiplies by the font's first scale again, which sx and sy already hold.
                 PushFontScale(self->font, scale * self->font->sx, scale * self->font->sy);
                 SkipTextChars(self, TEXT_SCALE_CODE_LENGTH);
             } else {
@@ -906,7 +909,8 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
     return ch;
 }
 #else
-// Reads the next character, acting on the codes before it (text_reader.h); 0 at the text's end.
+// Reads the next character, acting on the codes before it (text_reader.h), and returns it, 0 at the text's
+// end.
 s32 ReadTextChar(TextReader* self)
 {
     s32 done = 0;
@@ -997,6 +1001,7 @@ s32 ReadTextChar(TextReader* self)
             } else {
                 f32 scale = (f32)(code[1] - '0') + (f32)(code[2] - '0') * 0.1f;
                 Font* font = self->font;
+                // Bug: PushFontScale multiplies by the font's first scale again, which sx and sy already hold.
                 PushFontScale(font, scale * font->sx, scale * font->sy);
                 self->cur += TEXT_SCALE_CODE_LENGTH;
             }
@@ -1010,7 +1015,7 @@ s32 ReadTextChar(TextReader* self)
 }
 #endif
 
-// The next character of a text of the version's kind.
+// Reads the next character of a text of the version's kind.
 static inline s32 ReadGameTextChar(GameTextReader* reader)
 {
 #ifdef VERSION_EU
@@ -1020,7 +1025,7 @@ static inline s32 ReadGameTextChar(GameTextReader* reader)
 #endif
 }
 
-// The number of characters of a text, codes left out.
+// Returns the number of characters of a text, codes left out.
 s32 CountTextChars(GameTextReader* self)
 {
     s32 count = 0;
@@ -1031,7 +1036,7 @@ s32 CountTextChars(GameTextReader* self)
     return count;
 }
 
-// Cuts a text off after the character at a position.
+// Cuts a text off after count + 1 of its characters, codes left out.
 void TruncateReaderText(GameTextReader* self, s32 count)
 {
     RewindTextReader(self);
@@ -1048,7 +1053,7 @@ void TruncateReaderText(GameTextReader* self, s32 count)
 #endif
 }
 
-// The width of a text on one line, newlines counted as characters.
+// Returns the width of a text on one line, newlines counted as characters.
 f32 SumTextWidth(GameTextReader* self)
 {
     f32 width = 0.0f;
@@ -1224,6 +1229,8 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
 }
 #else
 // Wraps a text in place as WrapFontString does a string, and returns its number of lines.
+// Bug: in a word wider than the limit the newline goes over the character after the one that passes it,
+// even over the text's end, and its line is counted twice.
 s32 WrapTextLines(TextReader* self, f32 limit)
 {
     s32 lines = 1;
@@ -1262,14 +1269,14 @@ s32 WrapTextLines(TextReader* self, f32 limit)
     return lines;
 }
 
-// The height of a text once wrapped to a limit.
+// Wraps a text to a limit and returns its height.
 f32 MeasureTextHeight(TextReader* self, f32 limit)
 {
     f32 lineHeight = (f32)self->defaultFont->height * self->defaultFont->sy;
     return lineHeight * (f32)WrapTextLines(self, limit);
 }
 
-// The width of a text's widest line.
+// Returns the width of a text's widest line.
 f32 MeasureTextWidth(TextReader* self)
 {
     f32 best = 0.0f;
@@ -1288,7 +1295,7 @@ f32 MeasureTextWidth(TextReader* self)
     return best;
 }
 
-// Wraps a text to a limit and gives its size; either out pointer may be NULL.
+// Wraps a text to a limit and measures it; either out pointer may be null.
 void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
 {
     s32 lines = WrapTextLines(self, limit);
@@ -1376,7 +1383,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
 #define FONT_VRAM_START 0x1400
 #define FONT_VRAM_LIMIT 0x1E00
 
-// Gives every loaded font its place in video memory.
+// Places the images of every loaded font in video memory, one after another.
 void UploadAllFontImages(void)
 {
     BumpAllocator allocator;

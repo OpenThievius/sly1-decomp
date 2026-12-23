@@ -283,7 +283,7 @@ struct AnimationPlayer {
     ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterActivationGroup)
     PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // where roots keeps its objects
     QueuedCall* callbacks;  // told of its events (NotifyAnimationPlayerCallbacks)
-    s32 sortKey;            // the key of its track sources (SetAnimationPlayerSortKey)
+    s32 sortKey;            // never set; a script reads it as the key of its track sources
 };
 
 typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];

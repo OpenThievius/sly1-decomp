@@ -19,7 +19,7 @@ struct ScriptScope;         // script_builtin.h
 #define SCRIPT_MARKED_CLOSURE_CAPACITY 1024
 
 struct ScriptCollector {
-    // The roots, kept from one collection to the next
+    // The roots, kept from one collection to the next: scopes, and objects' custom properties
     s32 rootScopeCount;
     ScriptScope* rootScopes[SCRIPT_ROOT_SCOPE_CAPACITY];
     s32 rootBindingListCount;

@@ -26,7 +26,7 @@ struct PatrolStop : PlacedObject {
     s32 state;              // a PatrolStopState
     f32 stateTime;          // the clock when the state last changed
     f32 stateDuration;      // how long the guard stays at a stop without an animation, in seconds
-    Animation* animation;   // what the guard does there, link 0x2EB
+    Animation* animation;   // what the guard does there, or null
     s32 groupId;            // the stops at which guards wait for each other share one; OBJECT_ID_NONE for none
     s32 targetCount;
     WalkerTarget targets[PATROL_STOP_TARGET_CAPACITY]; // the state walkers it moves as it goes on and off
@@ -36,7 +36,7 @@ struct PatrolStop : PlacedObject {
 
 typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];
 
-// The objects a patrol stop finds when it starts, and space that nothing uses.
+// The objects a patrol stop finds when it starts, and unused space.
 struct PatrolStopLinks {
     ObjectLink links[1];
 #ifdef VERSION_EU
@@ -50,7 +50,7 @@ struct PatrolStopLinks {
 
 // The stops with one groupId, or a single stop without one.
 struct PatrolStopGroup {
-    void** methods;         // g_patrolStopGroupMethods; not used
+    void** methods;         // g_patrolStopGroupMethods; unused
     s32 count;
     PatrolStop* stops[PATROL_STOP_GROUP_CAPACITY];
     s32 updateQueued;       // an update is queued for this frame

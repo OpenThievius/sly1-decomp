@@ -2,7 +2,7 @@ symbol	name	evidence
 func_001AA268	SetupScreenElementText	the base element's setUp method: takes the font from g_defaultFont, sets scale 1, color TEXT_COLOR_NO_TINT and an empty text
 func_001AA298	UpdateScreenElementSlide	the base element's updateSlide method: advances the blend by the slide-in, hold or slide-out time, moves the element between its hidden and shown positions, then sets the mode through setMode
 func_001AA4F0	SetScreenElementText	the setText method in the element tables: copies the text (or clears it), measures it with the font and sets the element's size
-func_001AA5A0	ApplyCounterTextCodes	rewrites the text so characters missing from the font are taken from fonts 3 or 4 and digits after a slash are wrapped in color codes; font 3 has the episode's icons and font 4 the level's
+func_001AA5A0	ApplyCounterTextCodes	rewrites a counter's text so that characters missing from the font are taken from fonts 3 or 4 and digits after a slash are wrapped in color codes; font 3 has the episode's icons and font 4 the level's
 func_001AA788	SetScreenElementScale	stores the text scale in scale
 func_001AA790	DrawScreenElementText	the base element's draw method: builds a LayoutBuilder from position, size and color, draws the frame behind it, then draws the text with the font
 func_001AA898	GetScreenElementSlideInTime	the slideInTime method of screen elements: returns inTime
@@ -14,21 +14,21 @@ func_001AA8C0	SetScreenElementSlideOutTime	stores the slide-out time in outTime
 func_001AA8C8	ResetScreenElement	the reset method of screen elements: calls setMode with SCREEN_ELEMENT_MODE_HIDDEN
 func_001AA8F0	ShowScreenElement	the show method of screen elements: from SCREEN_ELEMENT_MODE_HIDDEN or SCREEN_ELEMENT_MODE_SLIDING_OUT goes to SCREEN_ELEMENT_MODE_SLIDING_IN, in SCREEN_ELEMENT_MODE_SHOWN restarts the hold clock (since)
 func_001AA958	HideScreenElement	the hide method of screen elements: from SCREEN_ELEMENT_MODE_SLIDING_IN or SCREEN_ELEMENT_MODE_SHOWN goes to SCREEN_ELEMENT_MODE_SLIDING_OUT
-func_001AA998	SetScreenElementMode	the setMode method of screen elements: sets offset, the time into the slide, for SCREEN_ELEMENT_MODE_SLIDING_IN and SCREEN_ELEMENT_MODE_SLIDING_OUT, snaps position and blend for SCREEN_ELEMENT_MODE_HIDDEN and SCREEN_ELEMENT_MODE_SHOWN, stores mode and the clock (since), and re-places anchored elements
+func_001AA998	SetScreenElementMode	the setMode method of screen elements: sets slideOffset, the time into the slide, for SCREEN_ELEMENT_MODE_SLIDING_IN and SCREEN_ELEMENT_MODE_SLIDING_OUT, snaps position and blend for SCREEN_ELEMENT_MODE_HIDDEN and SCREEN_ELEMENT_MODE_SHOWN, stores mode and the clock (modeSince), and re-places anchored elements
 func_001AAAC8	AreScreenElementsTogether	the isOnScreenWith method of ScreenElementMethods: returns 1 when both are arriving or shown, both in SCREEN_ELEMENT_MODE_SLIDING_OUT, or the other in SCREEN_ELEMENT_MODE_SLIDING_OUT while this one is in SCREEN_ELEMENT_MODE_SHOWN
 func_001AAB20	SetScreenElementSize	stores the width and height when they are not negative, then places the element
-func_001AAB60	PlaceScreenElement	computes the shown position from the placement record (offset from the screen edge or the anchor element) on a 640 by 492.8 screen, the hidden position by the side it slides in from, and moves the element if hidden or shown
+func_001AAB60	PlaceScreenElement	computes the shown position from the placement record (margins from the screen edge or the anchor element) on a 640 by 492.8 screen, the hidden position by the side it slides in from, and moves the element if hidden or shown
 func_001AAEC0	PlaceAnchoredScreenElements	for each of the 37 placement records anchored to the given element, places that element again
-func_001AAF58	SetScreenElementClock	the setClock method of ScreenElementMethods: switches clock (default g_gameClock.elapsed) and restarts the mode time (since) when the clock changes
-func_001AAF88	InitCounterCaption	the setUp method in the sixteen caption tables: sets text setup, font FONT_ID_COUNTER, shown -1, rate 6000 and by element index the target it counts (game state fields or its own shown value)
-func_001AB058	UpdateCounterCaption	the updateSlide method in the caption tables: slides, counts shown towards target at rate, runs the onDone callback once, rebuilds the text and resizes the element
+func_001AAF58	SetScreenElementClock	the setClock method of ScreenElementMethods: switches clock (default g_gameClock.elapsed) and restarts the mode time (modeSince) when the clock changes
+func_001AAF88	InitCounterCaption	the setUp method in the sixteen caption tables: sets text setup, font FONT_ID_COUNTER, shownCount -1, rate 6000 and by element index the target it counts (game state fields or its own shownCount)
+func_001AB058	UpdateCounterCaption	the updateSlide method in the caption tables: slides, counts shownCount towards target at rate, runs the onDone callback once, rebuilds the text and resizes the element
 func_001AB198	DrawCounterCaption	the draw method in the counter caption tables: draws the text with its alpha set by the pause menu's fade (g_pauseMenuElement.fade) while that menu is not hidden, else opaque
-func_001AB2B8	FormatCounterCaption	by element index formats the shown value (and limit) with a per-caption format string into the text, then substitutes glyphs
-func_001AB5D8	GetCounterCaptionHoldTime	the holdTime method in the caption tables: returns 2.5 while g_gameClock is running, else 0
+func_001AB2B8	FormatCounterCaption	by element index formats shownCount (and limit) with a per-caption format string into the text, then adds the codes for its icons and total (ApplyCounterTextCodes)
+func_001AB5D8	GetCounterCaptionHoldTime	the holdTime method in the counter captions' tables: returns 2.5 while g_gameClock is running, else 0
 func_001AB600	InitTimerElement	the setUp method in g_timerElementMethods: text setup, font FONT_ID_COUNTER, lastSecond and lastTenth -1, no warning time (TIMER_NO_WARNING), hideWhenStopped set, state TIMER_STATE_STOPPED
 func_001AB660	UpdateTimerElement	the updateSlide method in g_timerElementMethods: slides, and unless hidden steps the timer, or in TIMER_STATE_STOPPED hides itself if arriving or shown, at once with hideWhenStopped set, else after a second
 func_001AB710	DrawTimerElement	the draw method in g_timerElementMethods: draws the frame, then the glyph TIMER_GLYPH_CLOCK and the time text, in warnColor once warned
-func_001AB890	ShowTimer	clears the callbacks and warning, sets the time to the argument, rate -1 and state 1, steps once and shows the element
+func_001AB890	ShowTimer	clears the callbacks and warning, sets the time to the argument, rate -1 and state 1 (TIMER_STATE_SHOWN), steps once and shows the element, without starting to count (StartTimerCounting does)
 func_001AB920	SetTimerRate	stores the rate (seconds per second) in rate
 func_001AB928	SetTimerLimit	stores the end callback and the limit time
 func_001AB938	StartTimerCounting	sets the timer state to 2

@@ -345,7 +345,7 @@ void SetScriptValueMethod(ScriptValue* self, ScriptBoundMethod* method)
     self->method = method;
 }
 
-// The number `value` as an int: a float is truncated.
+// Returns the number as an int, truncating a float.
 ScriptValue ConvertScriptValueToInt(const ScriptValue* value)
 {
     if (value->tag == SCRIPT_TAG_INT) {
@@ -356,7 +356,7 @@ ScriptValue ConvertScriptValueToInt(const ScriptValue* value)
     return converted;
 }
 
-// The number `value` as a float.
+// Returns the number as a float.
 ScriptValue ConvertScriptValueToFloat(const ScriptValue* value)
 {
     if (value->tag == SCRIPT_TAG_FLOAT) {
@@ -367,7 +367,7 @@ ScriptValue ConvertScriptValueToFloat(const ScriptValue* value)
     return converted;
 }
 
-// Reads a list from a level and gives its first cell, or null when it is empty. Each cell is a byte
+// Reads a list from a level and returns its first cell, or null when it is empty. Each cell is a byte
 // (its tag, and whether another cell follows) and the value's data: a word, the payload's floats,
 // or the cells of a nested list.
 ScriptCell* ReadScriptList(BufferedStream* stream)
@@ -469,7 +469,7 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
 }
 
 // Binds key to value ahead of the list's other bindings, without looking for an older binding of
-// the key. Gives nothing.
+// the key. Returns nothing.
 ScriptValue AddScriptBinding(ScriptBindingList* list, s32 key, const ScriptValue* value)
 {
     ScriptValue result;
@@ -482,7 +482,7 @@ ScriptValue AddScriptBinding(ScriptBindingList* list, s32 key, const ScriptValue
     return result;
 }
 
-// Changes the value bound to key, if there is one. Gives nothing.
+// Changes the value bound to key, if there is one. Returns nothing.
 ScriptValue UpdateScriptBinding(ScriptBindingList* list, s32 key, const ScriptValue* value)
 {
     for (ScriptBinding* binding = list->head; binding; binding = binding->next) {
@@ -520,6 +520,7 @@ void CopyScriptBindingList(ScriptBindingList* src, ScriptBindingList* dst)
     dst->head = copy;
 }
 
+// Allocates an empty list of custom properties from front memory.
 ScriptBindingList* NewScriptBindingList(void)
 {
     ScriptBindingList* list = (ScriptBindingList*)AllocateZeroedFrontMemory(sizeof(ScriptBindingList));

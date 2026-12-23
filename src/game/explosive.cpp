@@ -51,9 +51,9 @@
 #include "shapes.h"
 
 #define EXPLOSIVE_MAX_AIM_HITS 4
-// How much later another explosive in the blast goes off, in seconds.
+// How much later another explosive caught in the blast goes off, in seconds.
 #define EXPLOSIVE_CHAIN_DELAY 0.1f
-// The push aims this far above an object's position, so that it lifts as it flies.
+// The push aims this far above an object's position, so that the object is lifted too.
 #define EXPLOSIVE_PUSH_LIFT 200.0f
 // A pushed object's random spin about each axis, at most, for its push.
 #define EXPLOSIVE_SPIN_PER_IMPULSE 0.01f
@@ -113,8 +113,8 @@ void CopyExplosive(Explosive* self, Explosive* other)
 void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
-    ListWalk frame(&self->children);
-    for (void* child = frame.Next(); child; child = frame.Next()) {
+    ListWalk walk(&self->children);
+    for (void* child = walk.Next(); child; child = walk.Next()) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DEBRIS)) {
             s32 count = self->debrisCount;
             if ((u32)count < EXPLOSIVE_DEBRIS_CAPACITY) {
@@ -129,14 +129,14 @@ void StartExplosive(Explosive* self)
     }
 }
 
-// It blows when it falls into water.
-void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* msg)
+// An explosive that any contact sets off also blows when it falls into a liquid.
+void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* notice)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
+    HandlePlacedObjectNotification(self, kind, notice);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        Explosive* target = (Explosive*)msg->object;
-        if (target == self && target->contactMode == EXPLOSIVE_CONTACT_ANY) {
-            StartExplosiveCountdown(target, 0.0f);
+        Explosive* object = (Explosive*)notice->object;
+        if (object == self && object->contactMode == EXPLOSIVE_CONTACT_ANY) {
+            StartExplosiveCountdown(object, 0.0f);
         }
     }
 }
@@ -196,20 +196,20 @@ void RecordExplosiveAimSpotHits(Explosive* self)
             continue;
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, CONTACT_PAIR_FORCED, 0);
-        ExplosiveAimSpotHit* entry = &self->aimSpotHits[self->aimSpotHitCount++];
-        entry->object = owner;
+        ExplosiveAimSpotHit* hit = &self->aimSpotHits[self->aimSpotHitCount++];
+        hit->object = owner;
         u128 point = Vu0::Q(span.point[0]);
-        Vu0::Q(entry->point) = point;
+        Vu0::Q(hit->point) = point;
         u128 normal = Vu0::Q(span.normal[0]);
-        Vu0::StoreX(entry->depth, Vu0::Dot(point, normal));
-        Vu0::Q(entry->normal) = normal;
+        Vu0::StoreX(hit->depth, Vu0::Dot(point, normal));
+        Vu0::Q(hit->normal) = normal;
         if (self->aimSpotHitCount >= EXPLOSIVE_MAX_AIM_HITS) {
             return;
         }
     }
 }
 
-// The contact with the owner of an aim spot it went through.
+// Makes the contact with the owner of an aim spot that the explosive went through.
 void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last,
                                 BodyContact** result)
 {
@@ -221,8 +221,8 @@ void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, Fac
             }
         }
         if (i < self->aimSpotHitCount) {
-            ExplosiveAimSpotHit* entry = &self->aimSpotHits[i];
-            CreatePooledContact(self, other, &entry->point, &entry->normal, entry->depth, CONTACT_KIND_SWEPT_SPHERE, NULL,
+            ExplosiveAimSpotHit* hit = &self->aimSpotHits[i];
+            CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, CONTACT_KIND_SWEPT_SPHERE, NULL,
                                 NULL, result);
         }
     }
@@ -239,8 +239,8 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
         return;
     }
     pos = self->worldPos;
-    ContactEnd* side = &contact->end[1 - end];
-    Collider* hitter = side->part;
+    ContactEnd* otherEnd = &contact->end[1 - end];
+    Collider* hitter = otherEnd->part;
     switch (self->contactMode) {
     case EXPLOSIVE_CONTACT_NEVER:
         return;
@@ -252,7 +252,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
         break;
     }
     case EXPLOSIVE_CONTACT_ANY:
-        if (FindFirstColliderOnSegment(0, &self->previousPos, &self->worldPos, 1, &side->part, &span)) {
+        if (FindFirstColliderOnSegment(0, &self->previousPos, &self->worldPos, 1, &otherEnd->part, &span)) {
             pos = span.point[0];
         }
         break;
@@ -272,19 +272,19 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
 }
 
 // A strike sets it off.
-s32 HandleExplosiveObjectEvent(Explosive* self, ObjectEvent* ev)
+s32 HandleExplosiveObjectEvent(Explosive* self, ObjectEvent* event)
 {
-    s32 handled = HandleColliderObjectEvent(self, ev);
-    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
+    s32 handled = HandleColliderObjectEvent(self, event);
+    if (handled != 0 && (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
-        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitZVector));
+        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitZVector));
         RecordExplosiveHit(self, NULL, NULL, &dir);
         StartExplosiveCountdown(self, 0.0f);
     }
     return handled;
 }
 
-// Keeps where and how it was when it was first hit, for the blast to start from.
+// Records its position, rotation and motion at the first hit, for the blast to start from.
 void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* direction)
 {
     Mat3 turn;
@@ -324,8 +324,8 @@ void StartExplosiveCountdown(Explosive* self, f32 delay)
     self->blastTime = g_gameTime + delay;
 }
 
-// The answer of the blast's hit: throws the receiver up and away from the explosive, or on the way a
-// straight shot flew.
+// The hit callback of the blast: throws the receiver up and away from the explosive, or along the flight
+// of a straight shot.
 void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
@@ -364,6 +364,8 @@ void DetonateExplosive(Explosive* self)
                 }
             }
             if (i >= count) {
+                // Bug: count stays as it was, so the last of the touching parts is left out, or the hitter itself
+                // when nothing touches.
                 Collider** withHitter = (Collider**)AllocateBackMemory((count + 1) * sizeof(Collider*));
                 withHitter[0] = self->hitter;
                 CopyMemory(withHitter + 1, list, count * sizeof(Collider*));
@@ -437,17 +439,17 @@ void DetonateExplosive(Explosive* self)
                 collider->descriptor()->setSpin(collider, &newSpin);
             }
         }
-        ObjectEvent ev;
-        FillMemory(&ev, 0, sizeof(ev));
-        ev.target = collider;
-        ev.pos = self->hitPos;
-        ev.velocity = self->velocity;
-        ev.attackMask = ATTACK_KIND_PROJECTILE;
-        ev.source = self;
-        DeliverObjectEvent(&ev, 0, NULL);
+        ObjectEvent event;
+        FillMemory(&event, 0, sizeof(event));
+        event.target = collider;
+        event.pos = self->hitPos;
+        event.velocity = self->velocity;
+        event.attackMask = ATTACK_KIND_PROJECTILE;
+        event.source = self;
+        DeliverObjectEvent(&event, 0, NULL);
     }
     PopBackMemoryMark();
-    // Go back to where and how it was hit.
+    // Go back to the position, rotation and motion it had when it was hit.
     Vec4 at;
     PlacedObject* frame;
     if (self->linkRecord && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0) {
@@ -517,7 +519,7 @@ void DetonateExplosive(Explosive* self)
     self->blastTime = TIME_NEVER;
 }
 
-// The blast's sound, set up with the defaults on first use.
+// Returns the blast's sound, set up with the defaults on first use.
 SoundParams* GetExplosiveBlastSound(Explosive* self)
 {
     if (!self->blastSound) {

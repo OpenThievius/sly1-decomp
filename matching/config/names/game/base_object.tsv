@@ -16,7 +16,7 @@ func_00182FC8	IsObjectAttached	walks up the parent chain checking each node is i
 func_00183028	GetObjectAttached	writes IsObjectAttached through its out pointer (a script built-in of RegisterObjectProperties)
 func_00183058	CreateObjectCopy	creates an object of the same class and id with CreateObject for the given world and parent, then calls its cloneFrom with the original
 func_001830B0	CloneObject	the cloneFrom method of a plain object: only calls copyFrom with the source; PlacedObject's override also clones the children
-func_001830D8	CopyObjectData	the copyFrom method: copies the source's bytes after the 0x34-byte header and its two property blocks (customProperties, scriptScope), re-registers the id in the world's id lists and takes the alias
+func_001830D8	CopyObjectData	the copyFrom method: copies the source's bytes after the 0x34-byte header and its two property blocks (customProperties, scriptScope), re-registers the id in the world's id lists and takes the groupRecord
 func_001831E8	AddCallbackNode	takes a node from the pool TakeCallRecord, stores fn and ctx in it and pushes it on the list head (AddObjectCallback and AddObjectListener call it)
 func_00183238	RemoveCallbackNode	walks the list for the node whose two keys match, unlinks it and returns it to the pool with ReleaseCallRecords
 func_00183290	AddObjectCallback	the addCallback method: adds a function and context to the callbacks list through AddCallbackNode
@@ -25,9 +25,9 @@ func_001832F0	AddObjectListener	the addListener method: adds to the callbacks li
 func_00183320	RemoveObjectListener	the removeListener method: removes from the callbacks list the entry of the listener's handleNotification with the listener as context (RemoveCallbackNode)
 func_00183350	SendObjectNotification	the sendNotification method: calls handleNotification (kind, payload) when it is set, then calls each callback of the callbacks list with the same kind and payload
 func_001833D0	LoadObjectProperties	the load method: calls ReadPropertyRecords, which reads (index, value) records from the level stream until the stream ends and applies each with ApplyPropertyRecord using the table g_objectPropertyDescriptors
-func_001833F0	MatchesObjectId	0 for id -1, else 1 when the id equals the object's own id or its alias's id
-func_00183438	GetGroupIdOrNone	returns the alias's id, or -1 when the object has no alias
-func_00183458	GetEffectiveObjectId	returns the alias's id when the object has an alias, otherwise its own id
+func_001833F0	MatchesObjectId	0 for id -1, else 1 when the id equals the object's own id or its group record's
+func_00183438	GetGroupIdOrNone	returns the groupId of the object's groupRecord, or -1 without one
+func_00183458	GetEffectiveObjectId	returns the groupId of the object's groupRecord when it has one, otherwise its own id
 func_00183478	GetObjectGroupId	writes GetGroupIdOrNone through its out pointer (a script built-in of RegisterObjectProperties)
 func_001834A0	RunScriptEventHandler	the queued call TriggerScriptEvent appends: looks the event key up in the object's scriptScope (parents too), makes a scope under the handler's defining one, binds its first parameter to the object (SetScriptValueObject) and the others to the argument list's items, and evaluates the handler's body there
 func_00183668	SuppressScriptEvent	decides by the event index (thirty, jtbl_0024B170: only SCRIPT_EVENT_UPDATE, SCRIPT_EVENT_REGISTERED, SCRIPT_EVENT_UNREGISTERED, SCRIPT_EVENT_TOUCH_START and SCRIPT_EVENT_TOUCH_END leave the return-0 case) whether TriggerScriptEvent should drop an event: the update while eventTimer has not run out, or for the other four the same event already queued for the object in the world's queued calls (World::queuedCallHead; the two touch events only with the same other object), registered and unregistered also cancelling a queued opposite (which it unlinks); nonzero drops it

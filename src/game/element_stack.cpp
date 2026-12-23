@@ -43,13 +43,13 @@ LzssFormat g_unusedLzssFormats[] = {
     { 3, 11, 5, 0x1F },
 };
 
-// Initializes the global element stack that the pause and map screens push to and pop from.
+// Initializes the game's element stack, which the pause menu and the map are pushed on.
 void InitGlobalElementStack(void)
 {
     InitElementStack(&g_elementStack);
 }
 
-// Enters play with no resume state and leaves the stack holding only its empty base slot.
+// Enters play with no resume state, with nothing on the stack but its empty base slot.
 void InitElementStack(ElementStack* self)
 {
     self->resumeState = ELEMENT_STACK_NONE;
@@ -92,7 +92,7 @@ void UpdateElementStack(ElementStack* self)
         ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
     }
     switch (self->state) {
-    // Once the memory card check is over and its page closed, on to the next level.
+    // Goes on to the next level once the memory card check is over and its page closed.
     case ELEMENT_STACK_MEMORY_CARD:
         if (IsMemoryCardCheckOver()) {
             TakeLevelExit(FindDefaultLevelExit());
@@ -158,7 +158,7 @@ void UpdateElementStack(ElementStack* self)
             nextState = ELEMENT_STACK_PAUSED;
         }
         break;
-    // The game speeds back up over 0.5 seconds after the pause menu closes.
+    // The game speeds back up over 0.5 seconds, then plays on.
     case ELEMENT_STACK_UNPAUSING:
         if (sinceStateSet <= 0.5f) {
             ApplyStackTimeScale(self, 2.0f * sinceStateSet);
@@ -262,7 +262,7 @@ void ResetElementStack(ElementStack* self)
 
 // Switches the stack's state (play stands for the resume state when one is set). Leaving the title
 // screen hides its logo and prompt. Entering a state sets the game clock's scale (stopped while
-// paused or in the warp menu, else normal) and does the state's own set-up.
+// paused or in the warp menu, else normal) and does the state's own setup.
 void SetElementStackState(ElementStack* self, s32 state)
 {
     if (state == ELEMENT_STACK_PLAY && self->resumeState != ELEMENT_STACK_NONE) {
@@ -353,7 +353,7 @@ s32 AreMenusClosed(void)
     return 1;
 }
 
-// Whether the portrait windows may be drawn: as AreMenusClosed, and neither Sly's own look through
+// Whether the portrait windows may be drawn: AreMenusClosed holds, and neither Sly's own look through
 // the Binocucom nor a cutscene caption is up.
 s32 IsPortraitWindowDrawAllowed(void)
 {
@@ -367,7 +367,7 @@ s32 IsPortraitWindowDrawAllowed(void)
     return 1;
 }
 
-// Whether the speakers' models may be drawn in their portrait windows.
+// Whether the speakers' models may be drawn in their portrait windows: the same test as AreMenusClosed.
 s32 AreMenusClosedForPortraits(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0

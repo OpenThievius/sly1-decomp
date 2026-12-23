@@ -34,7 +34,7 @@ s32 WrapFontString(Font* self, char* text, f32 limit);
 void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void PopFontScale(Font* font);
-void CopyFont(Font* self, Font* dst);
+void CopyFont(Font* src, Font* dst);
 s32 AddFontImagesToFrame(Font* self, GifWriter* writer);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);
 void LoadFont(Font* font, BufferedStream* stream);

@@ -10,7 +10,7 @@
 struct ExceptionRecordHeader;
 
 // Whether an exception's handler is one of a type. The type is a handler span's; the table is the one
-// the span is in, or NULL.
+// the span is in, or null.
 typedef s32 (*ExceptionMatchFn)(struct ExceptionRecordHeader* self, void* type, void* table);
 
 typedef struct ExceptionRecordHeader {

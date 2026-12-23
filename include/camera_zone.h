@@ -67,7 +67,7 @@ struct CameraZone : PlacedObject {
     s32 planeCount;         // the volume: its planes and the tree of them
     FaceTreePlane* planes;
     s32 nodeCount;
-    FaceTreeNode* faceTree;
+    FaceTreeNode* volumeTree;
     PathCurve* curve;       // the rail when it is a curve
     FollowCameraSettings cameraSettings;
     s32 usesCylindricalFrame; // the rail frame's x and y are an angle and a distance

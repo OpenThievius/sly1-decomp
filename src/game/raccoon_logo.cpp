@@ -34,7 +34,7 @@
 #define LOGO_DEFAULT_COLOR 0x80808080
 #define LOGO_BLACK 0x80000000
 
-// The primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
+// Returns the primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 GetTrianglePrim(s32 prim, u8 gsAlpha)
 {
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
@@ -57,7 +57,7 @@ BuiltLogoColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
 
 RaccoonLogo* g_raccoonLogo;
 
-// The leap target point's copy method. The copy keeps its own list link.
+// Copies the leap target point but keeps its own list link.
 void CopyLeapTargetPoint(LeapTargetPoint* self, LeapTargetPoint* src)
 {
     PointObjectLink savedLink = self->link;
@@ -76,15 +76,14 @@ void StartLeapTargetPoint(LeapTargetPoint* self)
     }
 }
 
-// Initializer of the raccoon logo, of which a level has one.
+// Sets up the level's raccoon logo.
 void InitRaccoonLogo(RaccoonLogo* self)
 {
     InitObject(self);
     g_raccoonLogo = self;
 }
 
-// The raccoon logo's load method: its points, bounds and parts. A part's color is that of the
-// material of its number.
+// Loads the raccoon logo's points, bounds and parts. Each part takes its color from its own material.
 void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
 {
     s32 j;
@@ -220,6 +219,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
                     point.v = self->points[*corner].v;
                     projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+                    // Bug: should need all four tests to pass; every point passes one of them.
                     visible = visible || projected.x > 0.0f || projected.x < SCREEN_WIDTH || projected.y > 0.0f
                         || projected.y < SCREEN_HEIGHT;
                 }

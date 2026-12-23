@@ -185,8 +185,8 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
     }
 }
 
-// The van is hit by whatever it touches that hurts. Sly's body, loose at first, stiffens again in the half
-// second after a hit.
+// Hits the van with whatever harmful it touches. Sly's body is loose after a hit and stiffens again within half a
+// second.
 void UpdateTurretVan(TurretVan* self, f32 dt)
 {
     HitRequest request;
@@ -258,7 +258,7 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
     }
 }
 
-// Flashes the van red after a hit, and lets the flash fade out once Sly has recovered.
+// Draws the van, flashing red after a hit; the flash fades out once Sly has recovered.
 void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
@@ -287,7 +287,7 @@ void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transfor
     DrawPlacedObjectTree(self, camera, transform);
 }
 
-// The camera follows the gun.
+// Captures the van's pose for the camera, which follows the gun.
 void CaptureTurretVanPose(TurretVan* self, f32 dt, ColliderPose* pose)
 {
     CaptureVehiclePose(self, dt, pose);
@@ -362,13 +362,13 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
     return 1;
 }
 
-void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message)
+void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* notice)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
-        AnimationPlayer* sender = message->player;
-        if (walker && sender == walker->animationPlayer) {
-            switch (message->code) {
+        AnimationPlayer* source = notice->player;
+        if (walker && source == walker->animationPlayer) {
+            switch (notice->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
                 break;
@@ -378,7 +378,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* messag
             }
         }
     }
-    HandleVehicleNotification(self, kind, message);
+    HandleVehicleNotification(self, kind, notice);
 }
 
 void ExtractTurretVanContacts(TurretVan* self)

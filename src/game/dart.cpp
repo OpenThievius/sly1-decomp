@@ -89,10 +89,10 @@ void LoadDart(Dart* self, BufferedStream* stream)
     FindOrGroupTriggeredEffects(&self->landEffect, self);
 }
 
-void HandleDartNotification(Dart* self, s32 kind, void* msg)
+void HandleDartNotification(Dart* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && msg == self->landingPlayer) {
+    HandlePlacedObjectNotification(self, kind, arg);
+    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && arg == self->landingPlayer) {
         self->landingPlayer = NULL;
         SetDartState(self, DART_STATE_LANDED);
     }
@@ -143,7 +143,7 @@ void SetDartState(Dart* self, s32 state)
     }
 }
 
-// The hit callback of a dart: throws who it strikes up and along its flight.
+// The hit callback of a dart: throws whoever it strikes up and along its flight.
 void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
 {
     Vec4 away = dart->velocity;
@@ -158,8 +158,8 @@ void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
     }
 }
 
-// Flies the dart at its target, or deals with what it touched: it hits Sly unless he is in a barrel,
-// sticks in a barrel, knocks out a dart already stuck and flies on, and hits anything else.
+// Flies the dart at its target, or deals with what it touched. It hits Sly unless he is in a barrel,
+// sticks in a barrel, knocks out a dart already stuck there and flies on, and hits anything else.
 void UpdateFlyingDart(Dart* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
@@ -221,12 +221,12 @@ void UpdateFlyingDart(Dart* self, f32 dt)
         }
         if (lands) {
             PlaySoundEffect(DART_SOUND_LAND);
-            BaseObject* group = self->landEffect;
-            if (group) {
+            BaseObject* effect = self->landEffect;
+            if (effect) {
                 ObjectMessage message;
                 message.flags = SPAWN_MESSAGE_POINT;
                 message.point = self->worldPos;
-                group->desc->receiveMessage(group, &message);
+                effect->desc->receiveMessage(effect, &message);
             } else {
                 SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
             }
@@ -262,14 +262,15 @@ void InitDartShooter(DartShooter* self)
     self->templateDartId = OBJECT_ID_NONE;
 }
 
-// Back at rest the launcher returns to its place, or, broken, the shooter lets its walker go.
-void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
+// When the shooter comes back to rest its launcher returns to its place or, if the shooter is broken, its
+// walker is destroyed.
+void HandleDartShooterNotification(DartShooter* self, s32 kind, void* arg)
 {
     s32 key;
 
-    HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && msg == self->walker) {
-        GetStateWalkerTargetKey((StateWalker*)msg, &key);
+    HandlePlacedObjectNotification(self, kind, arg);
+    if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && arg == self->walker) {
+        GetStateWalkerTargetKey((StateWalker*)arg, &key);
         if (key == DART_SHOOTER_KEY_IDLE) {
             if (self->broken != 0) {
                 DestroyStateWalker(self->walker);
@@ -329,7 +330,7 @@ void StartDartShooter(DartShooter* self)
     self->walker = CreateStateWalker(self->stateGraph, self, DART_SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
-// Picks what the shooter does next each time its walker comes to rest: Sly in range comes first, then
+// Picks what the shooter does next each time its walker comes to rest. Sly, when in range, comes before
 // the rats.
 void UpdateDartShooter(DartShooter* self, f32 dt)
 {
@@ -387,7 +388,7 @@ void UpdateDartShooter(DartShooter* self, f32 dt)
     }
 }
 
-// The shooter does not touch the darts it fires.
+// The contact filter: returns 1 for the shooter's own darts, which it does not touch.
 s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 {
     if (IsObjectOfKind(other, CLASS_DART) && ((Dart*)other)->shooter == self) {
@@ -418,8 +419,8 @@ void BreakDartShooter(DartShooter* self)
     BreakOpen(self);
 }
 
-// Sends the shooter's walker to a key. Newly aiming, the shooter may fire at once; back from firing it
-// waits out its delay.
+// Sends the shooter's walker to a key. A shooter that starts to aim may fire at once; one that
+// has just fired waits out its delay.
 void SetDartShooterKey(DartShooter* self, s32 key)
 {
     s32 current;
@@ -499,7 +500,7 @@ s32 AcquireDart(DartShooter* self)
     return 1;
 }
 
-// Fires the loaded dart at Sly or the rat aimed at, leading it by the time of flight.
+// Fires the loaded dart at Sly or the rat aimed at, ahead of him by his motion over the dart's flight.
 void FireHeldDart(DartShooter* self)
 {
     Vec4 aimPoint;
@@ -578,7 +579,7 @@ void FreeEarliestStuckDart(DartShooter* self)
     }
 }
 
-// The first rat in range that is there to be shot at, or null.
+// Returns the first rat in range that can be shot at, or null.
 Rat* FindRatInRange(DartShooter* self)
 {
     for (s32 i = 0; i < self->ratsInRangeCount; ++i) {
@@ -607,7 +608,7 @@ void AddDartShooterRatId(DartShooter* self, s32 ratId)
     }
 }
 
-// Forgets who is in range, before the script reports it anew.
+// Forgets who is in range, before the script reports it again.
 void ClearDartShooterRange(DartShooter* self)
 {
     self->ratsInRangeCount = 0;

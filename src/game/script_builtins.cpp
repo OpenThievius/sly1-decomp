@@ -364,7 +364,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     return result;
 }
 
-// Declared here without its result, which nothing in this file takes.
+// Declared without its result, which the copies here ignore.
 extern "C" void CopyBytes(void* dst, const void* src, s32 n);
 
 struct __attribute__((aligned(16))) ScriptMatrixRow {
@@ -680,7 +680,7 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// The result of a built-in that gives none.
+// The result of a built-in that returns none.
 static inline ScriptValue ReturnScriptNothing()
 {
     ScriptValue result;
@@ -699,13 +699,14 @@ ScriptValue PrintScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     return ReturnScriptNothing();
 }
 
-// Does nothing with its argument.
+// Accepts any value and returns nothing.
 ScriptValue DiscardScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return ReturnScriptNothing();
 }
 
-// (= a b), for two numbers of the same kind.
+// (= a b), for two numbers.
+// Bug: compares their words, so an int and a float of the same value are equal only at 0.
 ScriptValue AreScriptNumbersEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -774,7 +775,7 @@ ScriptValue IsScriptNumberGreaterOrEqual(s32 count, ScriptValue* args, ScriptSco
 }
 
 // (eqv? a b): whether two ints, bools, symbols, lists, functions or objects are the same one.
-// Bug: gives an undefined result for two floats, vectors or other payloads of the same kind.
+// Bug: returns an undefined result for two floats, vectors or other payloads of the same kind.
 ScriptValue AreScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -799,9 +800,9 @@ ScriptValue AreScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope* 
     return result;
 }
 
-// Whether two values are equal, comparing lists item by item and closures by their parameters,
-// scope and body.
-// Bug: gives an undefined result for two floats, vectors or other payloads of the same kind.
+// Whether two values are equal, comparing lists item by item and closures by their number of
+// parameters, scope and body.
+// Bug: returns an undefined result for two floats, vectors or other payloads of the same kind.
 ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
 {
     ScriptValue result;
@@ -982,7 +983,7 @@ ScriptValue IsScriptObject(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// Whether the value is the null object, which the searches for an object give when they find none.
+// Whether the value is the null object, which the searches for an object return when they find none.
 ScriptValue IsScriptNullObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1242,7 +1243,7 @@ ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
-// (filter function list): the list of the items the function gives true for.
+// (filter function list): the list of the items the function returns true for.
 ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1294,6 +1295,8 @@ ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (for-each function list): calls the function for its effects.
+// Bug: the last call's result is overwritten without releasing its reference, so a vector or other payload it
+// holds keeps its pool slot until the pools are set up again.
 ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1349,7 +1352,7 @@ ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (matrix row...) with three or four vectors, or (matrix number...) with the nine numbers of a
-// rotation or all sixteen, row by row. What is not given is the identity's.
+// rotation or all sixteen, row by row. The rest is taken from the identity matrix.
 ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1431,7 +1434,7 @@ ScriptValue MakeScriptFloatTriple(s32 count, ScriptValue* args, ScriptScope* sco
 }
 
 // (element value index): a component of a vector, quadratic, pair or triple, or a row of a matrix.
-// (element matrix row column) gives one element of a matrix.
+// (element matrix row column) returns one element of a matrix.
 ScriptValue GetScriptElement(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1639,8 +1642,8 @@ ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* 
 // Shorter vectors than this have no usable direction.
 #define SCRIPT_NORMALIZE_MIN_LENGTH 0.0001f
 
-// (normalize vector [fallback]): the unit vector in the vector's direction. A vector too short to
-// have one gives the fallback, or the zero vector.
+// (normalize vector [fallback]): the unit vector in the vector's direction. For a vector too
+// short to have one it returns the fallback, or the zero vector.
 ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1694,7 +1697,7 @@ ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScop
 
 // (ballistic-velocity start target angle [collider]): the velocity that throws something from the
 // start to the target (ComputeLaunchVelocityForPitch), under the collider's gravity or, without
-// one, the world's.
+// one, the world's. The zero vector when no speed reaches the target.
 ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1712,7 +1715,7 @@ ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope
     return result;
 }
 
-// (angle-and-axis a b): the list (angle axis) of the rotation that turns the first vector to the
+// (axis-angle-between a b): the list (angle axis) of the rotation that turns the first vector to the
 // second.
 ScriptValue GetScriptAxisAngleBetweenVectors(s32 count, ScriptValue* args, ScriptScope* scope)
 {
@@ -1758,7 +1761,7 @@ ScriptValue MultiplyScriptInverseByMatrix(s32 count, ScriptValue* args, ScriptSc
 }
 
 // (interpolate-rotation from to weight): the rotation `weight` of the way from one matrix's
-// rotation to the other's, turning about a single axis.
+// rotation to the other's, turning about a single axis. The weight must be a float.
 ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1919,7 +1922,8 @@ ScriptValue ConvertScriptFloatToInt(s32 count, ScriptValue* args, ScriptScope* s
     return result;
 }
 
-// (ceiling number). Bug: a whole number goes up to the next one.
+// (ceiling number)
+// Bug: a whole number, or any number below -1, comes out one too high.
 ScriptValue RoundScriptFloatUp(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -1928,6 +1932,7 @@ ScriptValue RoundScriptFloatUp(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (round number)
+// Bug: most numbers below -0.5 come out one too high: -2 becomes -1.
 ScriptValue RoundScriptFloat(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2156,7 +2161,7 @@ ScriptValue MakeScriptObjectList(s32 count, void** objects)
     return list;
 }
 
-// The most objects the searches by id, and by class, give.
+// The most objects the searches by id, and by class, return.
 #define SCRIPT_FOUND_BY_ID_MAX 64
 #define SCRIPT_FOUND_BY_CLASS_MAX 256
 
@@ -2407,9 +2412,9 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
     return result;
 }
 
-// (start-sound id object): plays a sound, at the object if there is one. The sound is let
-// go of at once, so it plays to its end by itself, and the int given back, meant for `stop-sound`,
-// is the playing sound's address, or 0.
+// (start-sound id object): plays a sound, at the object if there is one. Returns the playing
+// sound's address as an int for `stop-sound`, or 0. Its handle is dropped at once, so the sound plays to
+// its end by itself.
 ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2424,6 +2429,7 @@ ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (stop-sound sound)
+// Bug: a sound that has already ended is ended again, or another sound that took its record.
 ScriptValue StopScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2462,7 +2468,7 @@ enum ScriptSampleMask {
 };
 
 // (sample-animation animation time speed object top depth mask): poses the object and its parents
-// up to `top` by the animation at a time (SampleAnimationFrameChain). Gives a list with, for each
+// up to `top` by the animation at a time (SampleAnimationFrameChain). Returns a list with, for each
 // bit of the ScriptSampleMask in order, the list of that quantity for each of the `depth` objects.
 ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* scope)
 {

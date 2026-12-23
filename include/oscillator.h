@@ -97,7 +97,7 @@ struct Oscillator : BaseObject {
     s32 currentEntry;               // the entry that properties and script calls set, -1 for none
     OscillatorFrame positionFrames[OSCILLATOR_FRAME_CAPACITY];
     OscillatorFrame texCoordFrames[OSCILLATOR_FRAME_CAPACITY];
-    OscillatedPart* partList;            // the parts it moves (OscillatedPart::oscillatorNext)
+    OscillatedPart* partList;       // the parts it moves (OscillatedPart::oscillatorNext)
     s32 vertexTermsDirty;           // an entry changed: the vertices' terms must be worked out again
 };
 

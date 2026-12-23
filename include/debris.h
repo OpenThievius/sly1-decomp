@@ -17,7 +17,7 @@ enum DebrisState {
 
 struct Debris : Collider {
     s32 state;              // a DebrisState
-    f32 stateSince;         // the clock when the state was set
+    f32 stateStartTime;     // the clock when the state was set
     f32 maxFlightTime;      // it fades after flying this long; 10 seconds by default
     f32 fadeTime;           // 1.5 seconds by default
     Breakable* holder;      // the breakable that held it, or none

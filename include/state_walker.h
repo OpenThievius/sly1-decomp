@@ -25,7 +25,7 @@ struct StateWalker {
     StateWalker* worldNext; // in World::stateWalkers
     StateWalker* worldPrev;
     StateGraph* graph;      // the graph it walks
-    BaseObject* object;     // the object it drives, or 0
+    BaseObject* object;     // the object it drives, or null
     s32 playFlags;          // the play mode flags each edge's animation is started with
     AnimationPlayer* animationPlayer; // plays the current edge's animation
     s32 currentState;       // the index of the state it is in, -1 none
@@ -38,14 +38,13 @@ struct StateWalker {
 
 typedef char check_StateWalker[sizeof(StateWalker) == 0x40 ? 1 : -1];
 
-// The key that names no state: what GetStateWalkerTargetKey gives for a walker heading nowhere,
-// and a key argument that asks for none.
+// The key that names no state: the target key of a walker heading nowhere, and the key argument that asks for
+// no state.
 #define STATE_WALKER_KEY_NONE -1
 
 #include "functions/state_walker.h"
 
-// Gives through *out the key of the state the walker heads for, or of the one it is in when it
-// heads for none.
+// Sets *out to the key of the state the walker heads for, or of the one it is in when it heads for none.
 static inline void GetStateWalkerDestinationKey(StateWalker* walker, s32* out)
 {
     GetStateWalkerTargetKey(walker, out);

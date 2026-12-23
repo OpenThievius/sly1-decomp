@@ -12,14 +12,14 @@ struct StripDrawCache;  // model_part.h
 struct Vu1LitVertex;    // render_frame.cpp
 struct Vu1Color;        // render_frame.cpp
 
-// Colors to copy out of VU1 memory while the frame is drawn. A strip's static lights are worked out once, by
-// the lighting microprogram; CaptureStaticLighting then keeps the colors in the strip's cache, for later frames
-// to draw instead of lighting the strip again.
+// A strip's vertex colors, to copy out of VU1 memory while the frame is drawn. The lighting microprogram works a
+// strip's static lights out once; CaptureStaticLighting then keeps the colors in the strip's cache, and later
+// frames draw those instead of lighting the strip again.
 struct LightCaptureRecord {
     Vu1LitVertex* begin;    // the lit vertices
     Vu1LitVertex* end;
-    Vu1Color* run;          // a further color for each of them
-    StripDrawCache* out;
+    Vu1Color* accumulatedLight; // what the lights add up to, a color for each of them
+    StripDrawCache* cache;
 };
 
 struct RenderFrame {
@@ -30,12 +30,12 @@ struct RenderFrame {
     LightCaptureRecord* lightCaptures;
     u8 reserved[4];
     u32 uploadedFonts;      // a bit for each font whose images gsPacket uploads already
-    s32 needsSkyImages;    // g_skyImagesPacket is to be sent while vifPacket is drawn
-    // What the packets still use, given back to the world once the frame is drawn (RecycleFrameObjects)
+    s32 needsSkyImages;     // set, g_skyImagesPacket is sent while vifPacket is drawn
+    // What the packets still use, put back in the world's pools once the frame is drawn (RecycleFrameObjects)
     ObjectList releasedParticleSystems;
     ObjectList detachedParticleChunks;
     ObjectList releasedProjectors;
-    s32 imageMask;          // the areas the camera sees, whose images are drawn with (SwitchActiveImageMask)
+    s32 imageMask;          // the camera's areas, whose images the frame draws with (SwitchActiveImageMask)
 };
 
 typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];
