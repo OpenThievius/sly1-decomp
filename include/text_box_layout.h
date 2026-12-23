@@ -15,6 +15,8 @@
 
 #pragma interface
 
+#include "shapes.h"
+
 struct PalTextLines;    // pal_text_lines.h
 
 // Where the text sits in the layout's rectangle on one axis (DrawFontString, DrawAlignedText):

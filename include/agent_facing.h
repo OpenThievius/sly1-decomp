@@ -8,7 +8,7 @@
 #include "vu0.h"
 #include "functions/agent.h"
 #include "functions/arctangent_of_ratio.h"
-#include "functions/oscillator.h"
+#include "functions/transform_object.h"
 
 // Turns an agent toward a point of the world.
 inline void FaceAgentTowardPoint(Agent* self, const Vec4& point)

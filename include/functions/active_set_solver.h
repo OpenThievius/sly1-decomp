@@ -10,9 +10,7 @@ struct ActiveSetItem;
 struct ActiveSetSolver;
 struct BodyContact;
 struct Collider;
-struct DeferredRequest;
 
-void DrawPlacedObjectParts(DeferredRequest* self);
 void InitActiveSetSolver(ActiveSetSolver* self, s32 count);
 void ResetActiveSetSolver(ActiveSetSolver* self);
 void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item);
@@ -22,9 +20,5 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, 
 void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts, s32* partCounts, Collider*** parts, f32 dt);
 void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partCounts, Collider*** parts, f32 maxLinear, f32 maxAngular);
 void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out);
-
-#include <shapes.h>
-
-extern Mat4A g_unitSquareToClipMatrix;
 
 #endif

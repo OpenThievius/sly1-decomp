@@ -1,0 +1,25 @@
+symbol	name	evidence
+func_001585F8	StartTriggeredEffect	TriggeredEffect's start method: runs StartObject, then the object's removeFromParent method
+func_00158630	ComputeTriggeredEffectFrame	writes a triggered effect's position and rotation in its parent's frame by composing its pos and rot with those of each group along the chain of group links; GenerateSpawnEndPoints and SpawnEffectBurst call it
+func_00158730	TriggerEffect	builds a zeroed ObjectMessage and passes it to the object's receiveMessage method
+func_00158778	TriggerEffectWithMessage	fills a ObjectMessage with two words (kind, owner), two 16-byte vectors (direction, point) and two floats (scale, radius) and passes it to receiveMessage
+func_001587C0	ReceiveTriggeredEffectMessage	TriggeredEffect's receiveMessage method: does nothing (TriggeredEffectGroup and CLASS_EFFECT_BURST override it)
+func_001587C8	LoadTriggeredEffectGroup	TriggeredEffectGroup's load method: for each entry in the stream creates an object with CreateObject, loads it and keeps it (or its members) as a group member when it is of class CLASS_TRIGGERED_EFFECT_GROUP or CLASS_EFFECT_BURST, up to TRIGGERED_EFFECT_GROUP_CAPACITY (8)
+func_00158980	CopyTriggeredEffectGroup	TriggeredEffectGroup's copyFrom method: replaces each member by a copy made with CreateObjectCopy, calls the copy's removeFromParent and points its group back at itself
+func_00158A10	ResolveTriggeredEffectGroupLinks	TriggeredEffectGroup's postLoad method: calls the postLoad method of each of its members
+func_00158A80	ReceiveTriggeredEffectGroupMessage	TriggeredEffectGroup's receiveMessage method: passes the message to receiveMessage of every member
+func_00158B00	InitEffectSource	EffectSource's init method: runs the base set-up and sets both object ids (targetId, pathCurveId) to OBJECT_ID_NONE
+func_00158B30	LoadEffectSource	EffectSource's load method: allocates the 0x200-byte shared settings, reads a path-curve kind index and builds the curve with CreatePathCurve and its read method, and reads more for shape kind SPAWN_SHAPE_MESH
+func_00158C28	CopyEffectSource	EffectSource's copyFrom method: runs CopyObjectData and counts one more user of the shared settings
+func_00158C60	ResolveEffectSourceLinks	EffectSource's postLoad method: finds the objects for targetId and pathCurveId (FindFirstObjectById) into the settings' shape.target and shape.curve, then runs ResolveSpawnSettingsLinks
+func_00158D38	ReceiveEffectSourceMessage	EffectSource's receiveMessage method: does nothing
+func_00158D40	AddEffectSourceSegment	makes the object's own record and adds a range entry to it with AddSpawnSegment
+func_00158DD8	GetEffectSourceSettings	with own set, replaces the shared record by a copy (UnshareSpawnSettings) before returning it
+func_00158E10	InitEffectBurst	EffectBurst's init method: runs InitEffectSource and sets the three ids shownObjectId, hitMarkId and colliderId to OBJECT_ID_NONE
+func_00158E48	ResolveEffectBurstLinks	EffectBurst's postLoad method: runs ResolveEffectSourceLinks, then looks up the objects for its three ids into the settings' output.effects (shownObject, hitMarkObject, and collider only if of kind CLASS_COLLIDER)
+func_00158F10	HandleEffectBurstNotification	EffectBurst's handleNotification method: through ForgetDetachedSystem, on message kind 2 calls a method of the system it holds (effectSystem or particleSystem) and clears that field
+func_00158F80	ReceiveEffectBurstMessage	EffectBurst's receiveMessage method: with a positive delay copies the message into a pooled DelayedEffectBurst due at now plus the delay and appends it to World::delayedEffectBursts, else sends it at once with SpawnEffectBurst
+func_00159068	EnsureEffectBurstSound	returns soundParams, first making it with InitSoundParams when it is 0
+func_001590A0	SpawnEffectBurst	copies the spawn settings from settings, applies the fields the message's flags select (count, target, direction, point or frame, scale), draws the count from countMin to countMax when none is given and spawns the effects through SpawnFromSettings
+func_00159478	FindOrGroupTriggeredEffects	gathers the class 0x77 objects under the object with GatherObjectsOfClass; none gives 0, one is returned, more are collected (up to 8) into a new class 0x78 object that becomes their owner
+func_00159588	DispatchDelayedEffectBursts	walks World::delayedEffectBursts and for each DelayedEffectBurst whose due time has passed sends its message with SpawnEffectBurst, unlinks it and returns it to delayedEffectBurstPool

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player in the air (PLAYER_STATE_AIR): jumps, falls, leaps and the air attacks, with the ledges he can
-// grab, and the points he leaps to by himself.
+// grab.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -25,21 +25,22 @@
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
-#include "functions/game_progress.h"
+#include "functions/collision_mesh.h"
 #include "functions/matrix.h"
-#include "functions/oscillator.h"
+#include "functions/transform_object.h"
 #include "functions/placed_object.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
 #include "functions/player.h"
 #include "functions/player_leap.h"
 #include "functions/player_target.h"
-#include "functions/climbable.h"
-#include "functions/object_list.h"
+#include "functions/point_object.h"
 #include "functions/sneak_targets.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"
-#include "functions/switch.h"
+#include "functions/face_tree.h"
 #include "pose_source.h"
 #include "animation.h"
 #include "mesh_collision.h"
@@ -53,6 +54,7 @@
 #include "functions/global_tables.h"
 #include "functions/pad_input.h"
 #include "functions/player_air.h"
+#include "functions/leap_target_point.h"
 #include "functions/character.h"
 #include "math_constants.h"
 #include "scalar_math.h"
@@ -119,7 +121,6 @@ QuadraticCurve g_leapLaunchRiseCurve = { { 682.0f, 0.5f, 0.0f } };
 f32 g_leapLaunchRiseRange[] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
 QuadraticCurve g_doubleJumpRiseCurve = { { 682.0f, 1.0f, 0.0f } };
 ValueRange g_doubleJumpRiseRange = { -F32_MAX, 682.0f };
-ObjectList g_leapTargetPointList = {NULL};
 
 #define AIR_MIN_STICK_LEVEL 0.0001f  // a stick level above it steers
 // The leaps ControlPlayerInAir makes by itself.
@@ -1156,26 +1157,4 @@ void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
     *velocity = self->velocity;
     velocity->z = g_doubleJumpRiseRange.Limit(g_doubleJumpRiseCurve.Eval(velocity->z));
     velocity->z = MaxF(velocity->z, self->velocity.z);
-}
-
-void InitLeapTargetPointList(void)
-{
-    SetListLinkOffset(&g_leapTargetPointList, offsetof(LeapTargetPoint, link));
-}
-
-void ClearLeapTargetPointList(void)
-{
-    ClearList(&g_leapTargetPointList);
-}
-
-void RegisterLeapTargetPoint(LeapTargetPoint* self)
-{
-    RegisterObject(self);
-    AppendToList(&g_leapTargetPointList, self);
-}
-
-void UnregisterLeapTargetPoint(LeapTargetPoint* self)
-{
-    UnregisterObject(self);
-    RemoveFromList(&g_leapTargetPointList, self);
 }

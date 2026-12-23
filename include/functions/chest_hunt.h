@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct ActiveSetItem;
 struct BodyContact;
 struct BufferedStream;
 struct ChestHuntKeyHolder;
@@ -14,34 +13,11 @@ struct ChestHuntManager;
 struct ChestHuntTuning;
 struct Collider;
 struct Crab;
-struct GameProgress;
-struct ImpulseRow;
 struct ObjectEvent;
-struct ObjectNotice;
-struct PadPattern;
-struct PadPatternPlayer;
-struct PadRecord;
 struct SpawnPoint;
-struct Submarine;
 struct TreasureChest;
 struct Vec4;
 
-void InitSubmarine(Submarine* self);
-void LoadSubmarine(Submarine* self, BufferedStream* stream);
-void StartSubmarine(Submarine* self);
-void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt);
-void UpdateSubmarine(Submarine* self, f32 dt);
-void ReadSubmarineInput(Submarine* self, PadRecord* pad);
-s32 ChooseSubmarineState(Submarine* self);
-void SetSubmarineState(Submarine* self, s32 state);
-s32 ChooseSubmarineAimState(Submarine* self);
-void SetSubmarineAimState(Submarine* self, s32 state);
-void HandleSubmarineNotification(Submarine* self, s32 kind, ObjectNotice* notice);
-void StepSubmarine(Submarine* self, f32 dt);
-void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index);
-void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact);
-void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row);
-s32 IsSubmarineCameraFree(void);
 void InitChestHuntManager(ChestHuntManager* self);
 void SetChestHuntChestTemplateId(ChestHuntManager* self, s32 id);
 void SetChestHuntCrabTemplateId(ChestHuntManager* self, s32 id);
@@ -104,25 +80,11 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self);
 void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt);
 void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state);
 s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
-void ClaimPadPatternPlayer(PadPatternPlayer* self, s32 port, s32 slot);
-void UpdatePadPatternPlayer(PadPatternPlayer* self);
-void StartPadPatternFromTable(PadPatternPlayer* self, s32 index, f32 duration);
-void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration);
-void SetPadPatternState(PadPatternPlayer* self, s32 state);
-void StopPadPatternOutput(PadPatternPlayer* self);
-void InitVibrationSetting(void);
-void ApplyVibrationSetting(GameProgress* progress);
-s32 IsVibrationEnabled(GameProgress* progress);
-void ToggleVibration(GameProgress* progress);
 
 #include <chest_hunt_manager.h>
 #include <object_link.h>
-#include <pad_pattern.h>
 #include <ramp_profile.h>
 
-extern ObjectLink g_submarineLoadLinks[];
-extern ObjectLink g_submarineStartLinks[];
-extern RampProfile g_submarineTurnRamp;
 extern ObjectLink g_crabLinks[];
 extern ObjectLink g_treasureChestLoadLinks[];
 extern ObjectLink g_treasureChestStartLinks[];
@@ -131,9 +93,6 @@ extern s32 g_treasureChestStateKeys[];
 extern ObjectLink g_spawnPointLinks[];
 extern s32 g_spawnPointStateKeys[];
 extern ObjectLink g_chestHuntKeyHolderLinks[];
-extern PadPattern g_padPatterns[];
-extern s32 g_vibrationSetting;
-extern const RampProfile g_submarineGunTurnRamp;
 extern const ChestHuntTuning g_defaultChestHuntTuning;
 
 #endif

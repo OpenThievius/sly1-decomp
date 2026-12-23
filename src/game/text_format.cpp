@@ -1,24 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// Formatted text (the game's own printf), the string functions, the recursive lock and the render thread.
+// Formatted text, the game's own printf.
 #include "common.h"
 #include "output_buffer.h"
 #include "glyph_char.h"
-#include "semaphore_params.h"
-#include "thread_params.h"
 #include "functions/heap.h"
 #include "functions/output_buffer.h"
-#include "functions/render_frame.h"
 #include "functions/math_helpers.h"
 #include "functions/char_class_table.h"
 #include "functions/logarithm_base10.h"
 #include "functions/memory_set.h"
 #include "functions/power.h"
 #include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "double_bits.h"
 #include "char_class.h"
-#include "recursive_lock.h"
-#include "kernel_calls.h"
-#include "link_symbols.h"
 #include "varargs.h"
 #include "libc.h"
 
@@ -30,9 +25,6 @@ static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR
 
 // Returns a character in lower case.
 static inline s32 ToLowerChar(s32 ch) { return IsUpperChar(ch) ? ch + CHAR_CASE_OFFSET : ch; }
-
-// Returns a character in upper case.
-static inline s32 ToUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_LOWER ? ch - CHAR_CASE_OFFSET : ch; }
 
 // Turns a string into upper case in place.
 #ifdef VERSION_EU
@@ -86,15 +78,11 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
     }
 }
 
-#define RENDER_THREAD_STACK_SIZE 0x20000
-u8 g_renderThreadStack[RENDER_THREAD_STACK_SIZE] __attribute__((aligned(16)));
-
 s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va);
 s32 ParseSignedDecimal(GlyphChar* text, s32* out);
 s32 GetConversionRadix(GlyphChar conversion);
 
 u8 g_hexDigits[] = "0123456789abcdef";
-ThreadIds g_threadIds = { 0, 0, 0, 0 };
 
 // Takes an argument from a list, where each has a slot of 8 bytes.
 static inline u8* TakeArgSlot(u8** va)
@@ -773,203 +761,4 @@ s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
 {
     void* ap = VA_START(fmt);
     return FormatToStringBoundedVa(dst, cap, fmt, ap);
-}
-
-extern "C" s32 GetStringLength(const char* s)
-{
-    s32 length = 0;
-    while (*(const GlyphChar*)s) {
-        s++;
-        length++;
-    }
-    return length;
-}
-
-void* CopyString(void* dst, const char* src)
-{
-    s32 length = GetStringLength(src);
-    CopyMemory(dst, src, length + 1);
-    return dst;
-}
-
-void* AppendString(char* dst, const char* src)
-{
-    s32 dstLength = GetStringLength(dst);
-    s32 srcLength = GetStringLength(src);
-    CopyMemory(dst + dstLength, src, srcLength + 1);
-    return dst;
-}
-
-// Returns where a character first is in a string, or null.
-char* FindCharInString(const char* s, s32 ch)
-{
-    while (*(const GlyphChar*)s != 0) {
-        if (*(const GlyphChar*)s == ch) {
-            return (char*)s;
-        }
-        s++;
-    }
-    return NULL;
-}
-
-#ifdef VERSION_EU
-// The string functions for 16-bit characters.
-
-u32 GetWideStringLength(const u16* s)
-{
-    s32 length = 0;
-    while (*s != 0) {
-        s++;
-        length++;
-    }
-    return length;
-}
-
-void* CopyWideString(void* dst, const u16* src)
-{
-    CopyMemory(dst, src, (GetWideStringLength(src) + 1) * sizeof(u16));
-    return dst;
-}
-
-u16* AppendWideString(u16* dst, const u16* src)
-{
-    s32 dstLength = GetWideStringLength(dst);
-    s32 srcLength = GetWideStringLength(src);
-    CopyMemory(dst + dstLength, src, (srcLength + 1) * sizeof(u16));
-    return dst;
-}
-
-// Returns the difference between the first characters that differ in two strings; 0 for equal ones.
-s32 CompareWideStrings(const u16* a, const u16* b)
-{
-    while (*a != 0 || *b != 0) {
-        s32 difference = *a - *b;
-        if (difference != 0) {
-            return difference;
-        }
-        a++;
-        b++;
-    }
-    return 0;
-}
-
-u16* CopyStringToWide(u16* dst, const char* src)
-{
-    const u8* in = (const u8*)src;
-    u16* out = dst;
-    while (*in != 0) {
-        *out++ = *in++;
-    }
-    *out = 0;
-    return dst;
-}
-
-u16* AppendStringToWide(u16* dst, const char* src)
-{
-    const u8* in = (const u8*)src;
-    u16* out = dst + GetWideStringLength(dst);
-    while (*in != 0) {
-        *out++ = *in++;
-    }
-    *out = 0;
-    return dst;
-}
-
-// The full-width space.
-#define WIDE_IDEOGRAPHIC_SPACE 0x3000
-
-// Returns whether a character is a space, plain or full-width.
-s32 IsWideCharSpace(s32 wide)
-{
-    u16 c = (u16)wide;
-    if (c < 0x80) {
-        return (g_charClassTable + 1)[c] & CHAR_CLASS_SPACE;
-    }
-    return c == WIDE_IDEOGRAPHIC_SPACE;
-}
-
-// Returns whether a character is a digit, plain or full-width (0xFF10 to 0xFF19).
-u32 IsWideCharDigit(s32 wide)
-{
-    u16 c = (u16)wide;
-    if (c < 0x80) {
-        return (g_charClassTable + 1)[c] & CHAR_CLASS_DIGIT;
-    }
-    return (u16)(c - 0xFF10) < 10;
-}
-
-void UppercaseByteString(char* text)
-{
-    u8* s = (u8*)text;
-    while (*s != 0) {
-        *s = ToUpperChar(*s);
-        s++;
-    }
-}
-#else
-void UppercaseString(char* text)
-{
-    while (*text != 0) {
-        *text = ToUpperChar(*text);
-        text++;
-    }
-}
-#endif
-
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
-{
-    SemaphoreParams params;
-
-    FillMemory(&params, 0, sizeof(params));
-    params.initCount = initCount;
-    params.maxCount = maxCount;
-    return NewSemaphore(&params);
-}
-
-void InitRecursiveLock(RecursiveLock* self)
-{
-    self->holder = RECURSIVE_LOCK_NO_HOLDER;
-    self->sema = CreateLockSemaphore(1, 1);
-}
-
-// Takes the lock, or takes it once more when this thread already holds it.
-void EnterRecursiveLock(RecursiveLock* self)
-{
-    s32 thread = GetCurrentThreadId();
-    if (thread != self->holder) {
-        AwaitSemaphore(self->sema);
-        self->holder = thread;
-        self->count = 1;
-    } else {
-        self->count++;
-    }
-}
-
-// Releases the lock once. It is free when the thread has released it as often as it took it.
-void LeaveRecursiveLock(RecursiveLock* self)
-{
-    if (--self->count == 0) {
-        self->holder = RECURSIVE_LOCK_NO_HOLDER;
-        PostSemaphore(self->sema);
-    }
-}
-
-// The lower number runs first.
-#define MAIN_THREAD_PRIORITY 4
-#define RENDER_THREAD_PRIORITY 2
-
-// Makes the calling thread the main one and creates the render thread, which InitRenderFrames starts.
-void CreateRenderThread(void)
-{
-    ThreadParams params;
-
-    g_threadIds.main = GetCurrentThreadId();
-    SetThreadPriority(g_threadIds.main, MAIN_THREAD_PRIORITY);
-    FillMemory(&params, 0, sizeof(params));
-    params.stackSize = sizeof(g_renderThreadStack);
-    params.stack = g_renderThreadStack;
-    params.priority = RENDER_THREAD_PRIORITY;
-    params.gp = g_globalPointer;
-    params.entry = RunRenderThread;
-    g_threadIds.render = MakeThread(&params);
 }

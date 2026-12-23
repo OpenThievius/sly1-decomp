@@ -12,7 +12,7 @@
 #include "disc_file_range.h"
 #include "recursive_lock.h"
 #include "functions/heap.h"
-#include "functions/text_format.h"
+#include "functions/threads.h"
 #include "functions/memory_set.h"
 #include "link_symbols.h"
 #include "u128.h"

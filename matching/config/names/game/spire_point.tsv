@@ -1,0 +1,5 @@
+symbol	name	evidence
+func_001C10A8	InitSpirePoint	SpirePoint's init method: InitObject, then sets maxHeightAbove to the largest float
+func_001C10D8	RegisterSpirePoint	SpirePoint's registerInWorld method: RegisterObject, then adds itself to World::spirePoints
+func_001C1110	UnregisterSpirePoint	SpirePoint's unregisterFromWorld method: UnregisterObject, then removes itself from World::spirePoints
+func_001C1148	CopySpirePoint	SpirePoint's copyFrom method: saves its link, runs the base copy CopyObjectData and restores it

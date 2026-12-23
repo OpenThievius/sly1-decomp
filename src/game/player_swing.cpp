@@ -21,7 +21,7 @@
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/matrix.h"
-#include "functions/oscillator.h"
+#include "functions/transform_object.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_swing.h"

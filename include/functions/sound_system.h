@@ -6,14 +6,12 @@
 
 #include "common.h"
 
-struct CaptionSpeaker;
 struct DiscFileKey;
 struct PlacedObject;
 struct PlayingSound;
 struct Point2;
 struct SoundLevelEntry;
 struct SoundParams;
-struct SpirePoint;
 struct ValueRange;
 struct Vec4;
 struct World;
@@ -93,13 +91,6 @@ void ReadBackMusicParam(s32 index, s32);
 void ClearMusicParams(void);
 s32 StepSneakNotePitch();
 void PlaySneakNote(void);
-void InitCaptionSpeaker(CaptionSpeaker* self);
-void StartCaptionSpeaker(CaptionSpeaker* self);
-void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id);
-void InitSpirePoint(SpirePoint* self);
-void RegisterSpirePoint(SpirePoint* self);
-void UnregisterSpirePoint(SpirePoint* self);
-void CopySpirePoint(SpirePoint* self, SpirePoint* src);
 
 #include <sound_volume_channel.h>
 #include <value_range.h>

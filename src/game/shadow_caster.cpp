@@ -8,14 +8,18 @@
 #include "deferred_request.h"
 #include "material.h"
 #include "texture_set.h"
-#include "functions/active_set_solver.h"
 #include "draw_requests.h"
+#include "model_part.h"
+#include "model_part_request.h"
 #include "functions/draw_requests.h"
 #include "functions/packet_writer.h"
 #include "functions/placed_object.h"
+#include "functions/gif_writer.h"
+#include "functions/placed_object_model.h"
+#include "functions/render_frame.h"
+#include "functions/matrix.h"
 #include "functions/texture_upload.h"
 #include "gs_registers.h"
-#include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/vif_writer.h"
 #include "functions/memory_set.h"
@@ -27,6 +31,14 @@
 // integer in its low bits.
 #define PROJECTION_BIAS 8589934592.0f
 #define PROJECTION_BIAS_UNIT 1024.0f
+
+// Carries the unit square to the clip space, so that a texture's 0 to 1 fills the target.
+Mat4A g_unitSquareToClipMatrix = { {
+    { 2.0f, 0.0f, 0.0f, 0.0f },
+    { 0.0f, 2.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f, 0.0f },
+    { -1.0f, -1.0f, 0.0f, 1.0f },
+} };
 
 // Sets up the shadow caster.
 void InitShadowCaster(ShadowCaster* self)
@@ -136,4 +148,31 @@ void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transfor
     BuildPlacedObjectTransform(self, transform, &request.transform);
     request.shadowCaster = self;
     QueueDeferredRequest(&request);
+}
+
+// Deferred draw callback of a texture render object (QueueShadowCasterDraw): draws the object's parts, as
+// its draw range projects them, between the packets that set up its texture as the target and set the
+// screen back.
+void DrawPlacedObjectParts(DeferredRequest* self)
+{
+    ModelPartRequest request;
+    Mat4A matrix;
+    ShadowCaster* object = self->shadowCaster;
+    AddDmaRefTag(&g_vifPacketWriter, object->beginPacketQwc, object->beginPacket);
+    FillMemory(&request, 0, sizeof(request));
+    request.group = DRAW_GROUP_PARTS;
+    request.callback = DrawModelPart;
+    request.transform = self->transform;
+    request.obj = object;
+    request.model = &object->model;
+    matrix = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
+    BeginDmaTag(&g_vifPacketWriter);
+    WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
+    WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
+    CloseDmaTag(&g_vifPacketWriter);
+    for (s32 partIndex = 0; partIndex < object->model.partCount; partIndex++) {
+        request.part = &object->model.parts[partIndex];
+        DrawModelPart(&request);
+    }
+    AddDmaRefTag(&g_vifPacketWriter, object->softenPacketQwc, object->softenPacket);
 }

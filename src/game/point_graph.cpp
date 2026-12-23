@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Point graphs (PointGraphObject), the walkable areas agents path over, and which part of the game has
-// the screen.
+// Point graphs (PointGraphObject), the walkable areas agents path over.
 #include "common.h"
 #include "point_graph_object.h"
 #include "collider.h"
@@ -16,13 +15,10 @@
 #include "functions/math_helpers.h"
 #include "functions/memory_copy.h"
 #include "math_constants.h"
-#include "kernel_calls.h"
 #include "scalar_math.h"
-#include "screen_owner.h"
 
 // The turns (radians) FitStepToPointGraph tries, nearest straight ahead first.
 f32 g_turnAngleSearchOrder[] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
-s32 g_screenOwner = SCREEN_OWNER_NONE;
 
 // Set in a plane-tree child that is a triangle.
 #define PLANE_CHILD_TRIANGLE 0x1
@@ -661,19 +657,4 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     Vu0::Vec weight2 = Vu0::Vec::Scalar(1.0f - u - v);
     Vu0::Vec corner2 = Vu0::Vec::Of(tri->corner[2]->pos);
     Vu0::V(*out) = Vu0::MulXSum3(corner0, weight0, corner1, weight1, corner2, weight2);
-}
-
-// Hands the screen over to another part of the game (ScreenOwner), once the data cache is written back.
-void SetScreenOwner(s32 owner)
-{
-    if (g_screenOwner != owner) {
-        SyncCache(CACHE_WRITE_BACK_DATA);
-        g_screenOwner = owner;
-    }
-}
-
-// Leaves the screen without an owner, whoever had it.
-void ClearScreenOwner(s32 owner)
-{
-    g_screenOwner = SCREEN_OWNER_NONE;
 }

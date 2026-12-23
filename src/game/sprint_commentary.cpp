@@ -31,8 +31,10 @@
 #include "functions/sound_system.h"
 #include "functions/pickup.h"
 #include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "functions/element_stack.h"
 #include "functions/world.h"
+#include "functions/world_builtins.h"
 #include "functions/font.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"

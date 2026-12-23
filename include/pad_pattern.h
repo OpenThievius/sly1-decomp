@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns and the player each pad has
+// The pad's vibration patterns (pad_pattern.cpp): the table g_padPatterns and the player each pad has
 // (PadRecord::patternPlayer).
 #ifndef PAD_PATTERN_H
 #define PAD_PATTERN_H

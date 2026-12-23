@@ -466,9 +466,9 @@ class VersionInlineTest(unittest.TestCase):
                          + text.replace("INCLUDE_ASM(func_00100040);\n", "\n"))
 
     def test_the_markers_go_back_into_the_primarys_unit_alone(self):
-        shared = versions.ROOT / "src" / "game" / "camera_zone.cpp"     # a file with markers of both versions
+        shared = versions.ROOT / "src" / "game" / "world_load.cpp"     # a file with a marker of PAL's
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(asm_func.paths, "BUILD", Path(tmp) / "build"):
-            unit = Path(tmp) / "camera_zone.cpp"
+            unit = Path(tmp) / "world_load.cpp"
             unit.write_text(version_units.unit_text(shared))
             self.assertEqual(asm_func.unit_of(unit, shared), (unit, unit.read_text()))
             self.assertFalse((Path(tmp) / "build").exists())

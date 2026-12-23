@@ -8,19 +8,13 @@
 
 struct BodyContact;
 struct Camera;
-struct ChainLink;
 struct FadedTransform;
 struct HitRequest;
 struct HoverBlaster;
 struct ObjectNotice;
 struct PadRecord;
-struct PlacedObject;
 struct Player;
 
-void InitChainLink(ChainLink* self);
-void StartChainLink(ChainLink* self);
-void SimulateChain(ChainLink* self);
-void CopyChainLinkFrame(ChainLink* self, PlacedObject* other);
 void InitHoverBlaster(HoverBlaster* self);
 void StartHoverBlaster(HoverBlaster* self);
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt);
@@ -40,11 +34,9 @@ s32 GetHoverBlasterHitPhase(HoverBlaster* self);
 void SetHoverBlasterState(HoverBlaster* self, s32 state);
 
 #include <object_link.h>
-#include <placed_object.h>
 #include <quadratic_curve.h>
 #include <value_range.h>
 
-extern Vec4 g_chainLinkDefaultTipOffset;
 extern PaddedQuadratic g_hoverBlasterHeadingWeightCurve;
 extern ObjectLink g_hoverBlasterLinks[];
 extern PaddedQuadratic g_hoverBlasterHitRecoveryCurve;

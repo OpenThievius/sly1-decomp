@@ -1,0 +1,6 @@
+symbol	name	evidence
+func_001E2268	CreateLockSemaphore	zeroes a SemaphoreParams, stores its two arguments in initCount and maxCount and hands it to NewSemaphore (a kernel create call), returning the id
+func_001E22C0	InitRecursiveLock	sets last to -1 and the semaphore to CreateLockSemaphore(1, 1); the callers pass g_heapLock
+func_001E22F8	EnterRecursiveLock	takes the current thread id (GetCurrentThreadId); when it differs from last it waits on the semaphore (AwaitSemaphore) and sets count to 1, otherwise adds 1 to count
+func_001E2358	LeaveRecursiveLock	subtracts 1 from count and, at 0, clears last to -1 and signals the semaphore with PostSemaphore
+func_001E2398	CreateRenderThread	fills a thread init record (entry RunRenderThread, 0x20000-byte stack g_renderThreadStack, priority 2, global pointer) and creates the thread into g_threadIds

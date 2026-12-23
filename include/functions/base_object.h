@@ -9,8 +9,6 @@
 
 struct BaseObject;
 struct BufferedStream;
-struct Light;
-struct LightFalloff;
 struct ObjectCallback;
 struct PaddedQuadratic;
 struct PlacedObject;
@@ -60,37 +58,5 @@ void SetCustomObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQua
 void SetCustomObjectPropertyPair(BaseObject* self, s32 key, const ScriptFloatPair* src);
 void SetCustomObjectPropertyId(BaseObject* self, s32 key, s32 n);
 void SetCustomObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src);
-void InitLight(Light* self);
-void ComputeLightWorldFrame(Light* self);
-void RemoveLightFromWorldList(Light* self);
-void AddLightToWorldList(Light* self);
-void RegisterLight(Light* self);
-void UnregisterLight(Light* self);
-void CopyLight(Light* self, Light* other);
-void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* slope);
-void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1);
-void FitFalloffLine(LightFalloff* self, f32* intercept, f32* slope);
-void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope);
-void NoteStaticLightChange(Light* self);
-void RebuildLightPacket(Light* self);
-void SetLightKind(Light* self, s32 kind);
-void SetLightColor(Light* self, Vec4* hsv);
-void SetLightMidLevel(Light* self, f32 level);
-void SetLightDarkLevel(Light* self, f32 level);
-void SetLightBrightAngle(Light* self, f32 angle);
-void SetLightMidAngle(Light* self, f32 angle);
-void SetLightDarkAngle(Light* self, f32 angle);
-void SetLightDirection(Light* self, Vec4* dir);
-void SetLightDynamic(Light* self, s32 dynamic);
-void SetLightRange(Light* self, LightFalloff* range);
-void SetLightOuterAngle(Light* self, f32 angle);
-void SetLightInnerAngle(Light* self, f32 angle);
-void SetLightUpVector(Light* self, Vec4* up);
-void UpdateLightConeTangents(Light* self);
-void UpdateLightAreaMask(Light* self);
-void SetLightMidAndDarkLevels(Light* self, f32 level);
-void GetLightMidLevel(Light* self, f32* level);
-void SetLightColorRgb(Light* self, Vec4* rgb);
-void GetLightColorRgb(Light* self, Vec4* rgb);
 
 #endif

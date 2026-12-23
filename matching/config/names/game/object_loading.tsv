@@ -1,0 +1,8 @@
+symbol	name	evidence
+func_0011E560	InitObjectProperties	entry 12 of the startup table g_startupInitializers: calls RegisterObjectProperties, which fills the table g_objectPropertyDescriptors with the object built-ins (IsScriptObjectOfKind, RemoveScriptObjectFromParentList, ...)
+func_0011E580	CreateObject	allocates a record of the size in g_classDescriptorTable[classIndex], stores its descriptor, id, parent, world and script scope, links it into the world's lists by id and by class (World::objectsByClass[classIndex]) and runs the class's init method
+func_0011E680	ApplyPropertyRecord	reads one value from the stream per the record's type and flags and stores it to a field at an offset, passes it to a setter at a table slot or a given function, or calls a multi-value setter with an array of script values
+func_0011EC40	ReadPropertyRecords	reads indices from the stream while they are not negative and applies each to the record g_objectPropertyDescriptors + (index << 5) with ApplyPropertyRecord
+func_0011ECA0	GetKeyedObjectIndex	subtracts 12 from the id and gives -1 unless the result is 0..30, the slots of World::keyedObjects
+func_0011ECB8	LoadChildObjects	reads a count, then a class, an id and a script scope for each, creates each object under the given parent with CreateObject, runs its load method on the stream and files it in keyedObjects at GetKeyedObjectIndex(id) when that is valid
+func_0011EDA8	ApplyObjectClassDefaults	PlacedObject's applyClassDefaults method: walks the entries of g_propertyRegistry for the object's class id and, for each whose flags have PROP_CLASS_DEFAULT, opens a memory stream on the descriptor's value and hands it to ApplyPropertyRecord with the object

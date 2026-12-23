@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Texture projectors (texture_projector.h): the slab of space one covers and its bounds, the model strips
-// it reaches and its draw packet, which draws those strips again with the projected image. The file
-// ends with two methods of the path-curve object.
+// it reaches and its draw packet, which draws those strips again with the projected image.
 #include "common.h"
 #include "fpu.h"
 #include "vu0.h"
-#include "path_curve_object.h"
 #include "world.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
@@ -19,18 +17,14 @@
 #include "material.h"
 #include "mesh_collision.h"
 #include "functions/material.h"
-#include "functions/base_object.h"
-#include "functions/buffered_stream.h"
 #include "functions/camera.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/path_curve.h"
 #include "functions/packet_writer.h"
-#include "functions/pose_source.h"
 #include "functions/texture_projector.h"
 #include "functions/texture_upload.h"
 #include "functions/world.h"
-#include "functions/switch.h"
+#include "functions/face_tree.h"
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
 #include "vif_unpack.h"
@@ -419,39 +413,4 @@ void CollectTextureProjectorsInReach(World* self, const Vec4* center, s32 max, s
         }
     }
     *outCount = count;
-}
-
-// Loads a path-curve object: its curve's kind and data, then its properties.
-void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
-{
-    self->curve = CreatePathCurve(ReadStreamU8(stream));
-    if (self->curve->vt->read) {
-        self->curve->vt->read(self->curve, stream);
-    }
-    ReadPropertyRecords(self, stream);
-}
-
-// Gives the object a new parent, moving the curve's points, which are kept in the parent's frame, from
-// the old parent's frame to the new one's.
-// Bug: the curves apply the two transforms in the wrong order, so the points only keep their place in
-// the world when the two commute (as when neither parent is rotated).
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
-{
-    Mat4A oldFrame;
-    Mat4A newFrame;
-    if (self->parent) {
-        BuildMatrixFromRotationAndTranslation(&self->parent->worldPos, &self->parent->worldRot, &oldFrame);
-    } else {
-        oldFrame = g_identityMatrix4.m;
-    }
-    if (newParent) {
-        PlacedObject* placedParent = (PlacedObject*)newParent;
-        BuildMatrixFromRotationAndTranslation(&placedParent->worldPos, &placedParent->worldRot, &newFrame);
-    } else {
-        newFrame = g_identityMatrix4.m;
-    }
-    if (self->curve->vt->transformPoints) {
-        self->curve->vt->transformPoints(self->curve, &oldFrame, &newFrame);
-    }
-    ReparentObject(self, newParent);
 }

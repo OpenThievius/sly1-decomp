@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_0012B6B8	InitCodeChecksum	CodeChecksum's init method: sets the range CODE_CHECKSUM_START (0x100018) .. g_codeChecksumLength in cursor and remaining, crc to CRC32_INITIAL and fills table with the CRC-32 table
+func_0012B760	UpdateCodeChecksum	CodeChecksum's update method: folds up to 64 words of the range into crc and flags a mismatch in g_checksumMismatch when the sum is nonzero at the end

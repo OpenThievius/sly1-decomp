@@ -1,25 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// The raccoon logo (raccoon_logo.h), and two methods of the leap target point (point_object.h).
+// The raccoon logo (raccoon_logo.h).
 #include "common.h"
 #include "gs_color.h"
-#include "point_object.h"
 #include "raccoon_logo.h"
 #include "controllable.h"
-#include "object_finder.h"
 #include "scalar_math.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
-#include "functions/game_progress.h"
+#include "functions/gif_writer.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/pose_source.h"
+#include "functions/object_loading.h"
 #include "functions/material.h"
 #include "functions/controllable.h"
 #include "functions/raccoon_logo.h"
-#include "functions/effect_spawner.h"
 #include "functions/render_frame.h"
 #include "level_data_ids.h"
 #include "material.h"
@@ -45,25 +42,6 @@ GsColor g_logoGray(0xBF, 0xBF, 0xBF, 0x7F);
 GsColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
 
 RaccoonLogo* g_raccoonLogo;
-
-// Copies the leap target point but keeps its own list link.
-void CopyLeapTargetPoint(LeapTargetPoint* self, LeapTargetPoint* src)
-{
-    PointObjectLink savedLink = self->link;
-    CopyObjectData(self, src);
-    self->link = savedLink;
-}
-
-// Starts the leap target point and finds the collider a leap to it passes through, if it has one.
-void StartLeapTargetPoint(LeapTargetPoint* self)
-{
-    StartObject(self);
-    if (self->passThroughColliderId != OBJECT_ID_NONE) {
-        self->passThroughCollider =
-            (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                           self->passThroughColliderId, self);
-    }
-}
 
 // Sets up the level's raccoon logo.
 void InitRaccoonLogo(RaccoonLogo* self)

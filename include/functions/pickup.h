@@ -6,12 +6,10 @@
 
 #include "common.h"
 
-struct BodyContact;
 struct BufferedStream;
 struct Camera;
 struct CoinPickup;
 struct Collider;
-struct ConveyorBelt;
 struct ExtraLifePickup;
 struct FadedTransform;
 struct LuckyCharmPickup;
@@ -24,12 +22,6 @@ struct TreasureKey;
 struct Vec4;
 struct World;
 
-void InitConveyorBelt(ConveyorBelt* self);
-void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* stream);
-void StartConveyorBelt(ConveyorBelt* self);
-void ResolveConveyorBeltContact(ConveyorBelt* self, BodyContact* contact, s32 end);
-void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed);
-void ApplyConveyorBeltScroll(ConveyorBelt* self);
 void InitPickup(Pickup* self);
 void LoadPickup(Pickup* self, BufferedStream* stream);
 void CopyPickup(Pickup* self, PlacedObject* other);

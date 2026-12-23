@@ -25,6 +25,7 @@ struct Vec3;
 struct VertexRefs;
 struct VifWriter;
 
+void CollectModelAnimators(PlacedObjectModel* model);
 void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, PlacedObject* owner);
 void WriteStripPrologueMscal(s32 batchIndex, VifWriter* writer);
 void WriteOutlinePrologueMscal(s32 batchIndex, VifWriter* writer);

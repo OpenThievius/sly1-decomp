@@ -6,10 +6,7 @@
 
 #include "common.h"
 
-struct BaseObject;
-struct BufferedStream;
 struct Collider;
-struct PathCurveObject;
 struct TextureProjector;
 struct Vec4;
 struct World;
@@ -35,8 +32,6 @@ void BuildTextureProjectorPacket(TextureProjector* self);
 void QueueTextureProjectorPacket(TextureProjector* self);
 s32 DoesTextureProjectorReachSphere(TextureProjector* self, const Vec4* center, f32 radius);
 void CollectTextureProjectorsInReach(World* self, const Vec4* center, s32 max, s32* outCount, TextureProjector** out, f32 radius);
-void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream);
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent);
 extern f32 g_projectorClipMargin;
 
 #endif

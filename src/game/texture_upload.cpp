@@ -13,7 +13,7 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "texture_upload_packet.h"
-#include "functions/game_progress.h"
+#include "functions/gif_writer.h"
 #include "functions/vif_writer.h"
 #include "gs_registers.h"
 #include "scalar_math.h"

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Treasure in the Depths, the submarine job of Tide of Terror, and the pad's vibration patterns.
+// Treasure in the Depths, the submarine job of Tide of Terror: the chest hunt with its chests, crabs,
+// spawn points and key holder. The submarine itself is in submarine.cpp.
 //
 // The chest hunt manager drops 40 treasure chests into the arena; Sly steers the submarine with the
 // left stick and fires its gun with the right one. Shots break a chest open, which counts it.
@@ -10,19 +11,18 @@
 #include "object_motion.h"
 #include "class_id.h"
 #include "game_clock.h"
-#include "screen_fade.h"
 #include "pause_menu_page.h"
 #include "tuning_blend.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "effect_spawner.h"
 #include "triggered_effect.h"
-#include "camera.h"
 #include "crab.h"
 #include "treasure_chest.h"
 #include "spawn_point.h"
 #include "chest_hunt_key_holder.h"
 #include "chest_hunt_manager.h"
+#include "submarine.h"
 #include "point_object.h"
 #include "step_sequence.h"
 #include "binocucom.h"
@@ -33,7 +33,6 @@
 #include "game_progress.h"
 #include "object_message.h"
 #include "object_event.h"
-#include "pad_record.h"
 #include "animation.h"
 #include "pose_source.h"
 #include "ramp_profile.h"
@@ -41,15 +40,17 @@
 #include "list_walk.h"
 #include "playing_sound.h"
 #include "functions/base_object.h"
-#include "functions/camera.h"
 #include "functions/collider.h"
 #include "functions/collider_span.h"
 #include "functions/effect_spawner.h"
+#include "functions/triggered_effect.h"
+#include "functions/object_finder.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/oscillator.h"
 #include "functions/placed_object.h"
-#include "functions/climbable.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
+#include "functions/point_object.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/sound_system.h"
@@ -59,16 +60,16 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
+#include "functions/world_builtins.h"
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/chest_hunt.h"
+#include "functions/submarine.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
-#include "functions/pad.h"
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
-#include "pad_pattern.h"
 #include "pickup.h"
 #include "scalar_math.h"
 #include "sound_effect.h"
@@ -78,24 +79,6 @@
 #include "state_walker.h"
 #include "unaligned_word.h"
 #include "normalize.h"
-
-// The submarine's states (Submarine::state).
-enum SubmarineState {
-    SUBMARINE_STATE_IDLE = 0,      // the left stick is released
-    SUBMARINE_STATE_MOVING = 1,
-    SUBMARINE_STATE_STARTING = 2,  // its start animation brings it into the arena
-    SUBMARINE_STATE_EXITING = 3,   // its exit animation takes it out as the level fades
-};
-
-// The submarine's gun (Submarine::aimState): it fires while the right stick is pushed.
-enum SubmarineAimState {
-    SUBMARINE_AIM_RESTING = 0,
-    SUBMARINE_AIM_AIMING = 1,
-};
-
-// How far the left stick must be pushed to turn the submarine, and the right one to fire.
-#define SUBMARINE_MOVE_STICK_THRESHOLD 0.3f
-#define SUBMARINE_AIM_STICK_THRESHOLD 0.8f
 
 // The random spots DropTreasureChest tries before it gives up until the next frame.
 #define CHEST_DROP_TRIES 8
@@ -137,31 +120,6 @@ enum ChestHuntKeyHolderState {
     KEY_HOLDER_DONE = 3,           // the submarine has the key
 };
 
-// Where the vibration setting comes from (g_vibrationSetting): the saved game's option until the
-// player changes it, then the player's choice, which holds whatever game is loaded.
-enum VibrationSetting {
-    VIBRATION_SETTING_UNSET = 0,
-    VIBRATION_SETTING_FOLLOW_OPTION = 1,
-    VIBRATION_SETTING_ON = 2,
-    VIBRATION_SETTING_OFF = 3,
-};
-
-ObjectLink g_submarineLoadLinks[] = {
-    { OBJECT_LINK_OPTIONAL, SUBMARINE_GRAPH_ID, offsetof(Submarine, stateGraph) },
-    { OBJECT_LINK_OPTIONAL, SUBMARINE_AIM_GRAPH_ID, offsetof(Submarine, aimStateGraph) },
-};
-
-ObjectLink g_submarineStartLinks[] = {
-    { OBJECT_LINK_NO_START, SUBMARINE_GUN_ID, offsetof(Submarine, gun) },
-    { OBJECT_LINK_NO_START, SUBMARINE_WAKE_ID, offsetof(Submarine, wakeRoot) },
-    { OBJECT_LINK_NO_START, SUBMARINE_LEFT_GUN_SPAWNER_ID, offsetof(Submarine, leftGunSpawner) },
-    { OBJECT_LINK_NO_START, SUBMARINE_RIGHT_GUN_SPAWNER_ID, offsetof(Submarine, rightGunSpawner) },
-    { OBJECT_LINK_OPTIONAL, SUBMARINE_START_CLIP, offsetof(Submarine, startAnimation) },
-    { OBJECT_LINK_OPTIONAL, SUBMARINE_EXIT_CLIP, offsetof(Submarine, exitAnimation) },
-};
-
-RampProfile g_submarineTurnRamp = { { 20.0f, 0.0f, 0.3f }, 0.0f };
-
 ObjectLink g_crabLinks[] = {
     { OBJECT_LINK_OPTIONAL, CRAB_ROAM_CLIP, offsetof(Crab, roamAnimation) },
     { OBJECT_LINK_OPTIONAL, CRAB_CARRY_CLIP, offsetof(Crab, carryAnimation) },
@@ -198,367 +156,6 @@ s32 g_spawnPointStateKeys[] = { SPAWN_POINT_KEY_IDLE, SPAWN_POINT_KEY_ACTIVE };
 ObjectLink g_chestHuntKeyHolderLinks[] = {
     { OBJECT_LINK_OPTIONAL, KEY_HOLDER_OPEN_CLIP, offsetof(ChestHuntKeyHolder, openAnimation) },
 };
-
-PadPattern g_padPatterns[] = {
-    { 1, { { { 1, 0 }, 0.05f } } },
-    { 2, { { { 0, 150 }, 0.05f }, { { 0, 0 }, 0.05f } } },
-    { 2, { { { 0, 210 }, 0.05f }, { { 0, 0 }, 0.1f } } },
-    { 2, { { { 0, 255 }, 0.1f }, { { 0, 0 }, 0.1f } } },
-    { 7, { { { 0, 210 }, 0.1f }, { { 0, 190 }, 0.01f }, { { 0, 170 }, 0.01f }, { { 0, 150 }, 0.01f },
-           { { 0, 130 }, 0.01f }, { { 0, 110 }, 0.01f }, { { 0, 0 }, 0.25f } } },
-    { 2, { { { 1, 255 }, 0.1f }, { { 1, 0 }, 0.05f } } },
-    { 2, { { { 0, 170 }, 0.05f }, { { 0, 0 }, 0.1f } } },
-    { 2, { { { 0, 170 }, 0.05f }, { { 0, 0 }, 0.1f } } },
-    { 2, { { { 0, 170 }, 0.05f }, { { 0, 0 }, 0.1f } } },
-    { 3, { { { 0, 160 }, 0.15f }, { { 0, 0 }, 0.1f }, { { 0, 90 }, 0.05f } } },
-    { 5, { { { 0, 255 }, 0.2f }, { { 0, 0 }, 0.08f }, { { 0, 200 }, 0.13f }, { { 0, 0 }, 0.06f },
-           { { 0, 150 }, 0.11f } } },
-};
-
-s32 g_vibrationSetting = VIBRATION_SETTING_UNSET;
-
-void InitSubmarine(Submarine* self)
-{
-    InitControllable(self);
-    self->state = -1;
-    self->topSpeed = 2000.0f;
-    self->aimState = -1;
-}
-
-void LoadSubmarine(Submarine* self, BufferedStream* stream)
-{
-    LoadCollider(self, stream);
-    ResolveObjectLinks(self, ARRAY_COUNT(g_submarineLoadLinks), g_submarineLoadLinks);
-}
-
-// Starts the submarine on its start animation. Without a chest hunt manager it leaves the level.
-void StartSubmarine(Submarine* self)
-{
-    StartPlacedObject(self);
-    if (self->chestHunt) {
-        ResolveObjectLinks(self, ARRAY_COUNT(g_submarineStartLinks), g_submarineStartLinks);
-        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
-        if (self->stateGraph) {
-            self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
-        }
-        if (self->aimStateGraph) {
-            self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, STATE_WALKER_KEY_NONE,
-                                                     ANIMATION_PLAYER_FOLLOW_CURVES);
-        }
-        self->wakeSpawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, CLASS_EFFECT_SPAWNER,
-                                                      self->wakeRoot, SUBMARINE_WAKE_SPAWNER_CAPACITY, self->wakeSpawners);
-        SetSubmarineState(self, SUBMARINE_STATE_STARTING);
-        SetSubmarineAimState(self, SUBMARINE_AIM_RESTING);
-    } else {
-        self->desc->removeFromParent(self);
-    }
-}
-
-extern const RampProfile g_submarineGunTurnRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
-
-// Drives the submarine from the pad: the left stick sets its velocity, the right one the way its
-// gun turns.
-void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
-{
-    Mat3 rot;
-    if (self->stateAnimDone != 0) {
-        StopAnimationPlayer(self->stateAnimPlayer);
-        self->stateAnimPlayer = NULL;
-        self->stateAnimDone = 0;
-    }
-    ReadSubmarineInput(self, pad);
-    ComputePolarOffset(&self->moveVelocity, self->heading, self->moveStickLength * self->topSpeed, 0.0f);
-    RampProfileHead ramp = g_submarineGunTurnRamp.ramp;
-    f32 yaw = ArctangentOfRatio(self->gun->worldRot.r[0].y, self->gun->worldRot.r[0].x);
-    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
-    BuildYawPitchMatrix(yaw, 0.0f, &rot);
-    TransformRotationBetweenFrames(NULL, self, &rot, &rot);
-    self->gun->descriptor()->setRotation(self->gun, &rot);
-}
-
-// Updates the submarine. While an animation drives it, it takes the animation's position and
-// velocity; on the exit animation it does not jump there but closes the distance along a ramp.
-void UpdateSubmarine(Submarine* self, f32 dt)
-{
-    UpdateControllable(self, dt);
-    if (HasSelfDrivenPoseSource(self)) {
-        Vec4 pos;
-        Vec4 vel;
-        Vec4 toTarget;
-        Vec4 dir;
-        Vec4 sideVel;
-        RampProfile profile;
-        f32 rampSpeed;
-        self->positionSource->vt->getPosition(self->positionSource, 0.0f, &pos, &vel);
-        if (self->state == SUBMARINE_STATE_EXITING) {
-            Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos));
-            dir = toTarget;
-            f32 distance;
-            Vu0::Set(dir, NormalizeOrWithLength(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector), distance));
-            // The target's speed away adds to the ramp's; the rest of its velocity is kept as is.
-            f32 speedAway = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
-            RampProfile* limits = self->positionRamp;
-            profile.ramp.maxSpeed = limits->ramp.maxSpeed + speedAway;
-            profile.ramp.endSpeed = limits->ramp.endSpeed + speedAway;
-            profile.ramp.rampTime = limits->ramp.rampTime;
-            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile.ramp, &rampSpeed);
-            Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(covered));
-            Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::LoadScalar(rampSpeed));
-        }
-        self->descriptor()->setPosition(self, &pos);
-        self->descriptor()->setVelocity(self, &vel);
-        self->heading = ArctangentOfRatio(vel.y, vel.x);
-    }
-    s32 state;
-    while ((state = ChooseSubmarineState(self)) != self->state) {
-        SetSubmarineState(self, state);
-    }
-    s32 aimState;
-    while ((aimState = ChooseSubmarineAimState(self)) != self->aimState) {
-        SetSubmarineAimState(self, aimState);
-    }
-    ResetRootRestFrames(self);
-}
-
-// Reads the two sticks. One pushed past its threshold also sets its heading, relative to the camera.
-void ReadSubmarineInput(Submarine* self, PadRecord* pad)
-{
-    if (pad->stickMagnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
-    }
-    self->moveStickLength = pad->stickMagnitude;
-    if (pad->secondStickMagnitude > SUBMARINE_AIM_STICK_THRESHOLD) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
-    }
-    self->aimStickLength = pad->secondStickMagnitude;
-}
-
-s32 ChooseSubmarineState(Submarine* self)
-{
-    s32 next = self->state;
-    switch (next) {
-    case SUBMARINE_STATE_IDLE:
-        if (self->moveStickLength > 0.0f) {
-            next = SUBMARINE_STATE_MOVING;
-        }
-        break;
-    case SUBMARINE_STATE_MOVING:
-        if (self->moveStickLength == 0.0f) {
-            next = SUBMARINE_STATE_IDLE;
-        }
-        break;
-    case SUBMARINE_STATE_STARTING:
-        if (!self->stateAnimPlayer) {
-            next = SUBMARINE_STATE_MOVING;
-        }
-        break;
-    }
-    return next;
-}
-
-// Switches the submarine's state: its state walker, its wake (none while idle), the start or exit
-// animation and the engine's loop sound. Exiting also begins the level exit.
-void SetSubmarineState(Submarine* self, s32 state)
-{
-    s32 oldState = self->state;
-    if (oldState == state) {
-        return;
-    }
-    Animation* animation = NULL;
-    self->state = state;
-    s32 walkerKey = STATE_WALKER_KEY_NONE;
-    s32 stopWake = 0;
-    s32 loopSound = SOUND_EFFECT_SUBMARINE_ENGINE;
-    switch (state) {
-    case SUBMARINE_STATE_IDLE:
-        walkerKey = SUBMARINE_KEY_IDLE;
-        stopWake = 1;
-        loopSound = SOUND_EFFECT_NONE;
-        break;
-    case SUBMARINE_STATE_MOVING:
-        walkerKey = SUBMARINE_KEY_MOVING;
-        break;
-    case SUBMARINE_STATE_STARTING:
-        walkerKey = SUBMARINE_KEY_MOVING;
-        animation = self->startAnimation;
-        break;
-    case SUBMARINE_STATE_EXITING:
-        walkerKey = SUBMARINE_KEY_MOVING;
-        animation = self->exitAnimation;
-        BeginLevelExit(0, SCREEN_FADE_STYLE_SLOW);
-        break;
-    }
-    for (s32 i = 0; i < self->wakeSpawnerCount; i++) {
-        if (stopWake) {
-            StopEffectSpawner(self->wakeSpawners[i]);
-        } else {
-            ResumeEffectSpawner(self->wakeSpawners[i]);
-        }
-    }
-    if (self->stateWalker) {
-        if (oldState == -1) {
-            TeleportStateWalker(self->stateWalker, walkerKey);
-        } else {
-            SetStateWalkerTarget(self->stateWalker, walkerKey);
-        }
-    }
-    if (animation) {
-        CreateAnimationPlayerForObject(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
-    }
-    if (self->engineSound) {
-        if (loopSound == self->engineSound->entry) {
-            return;
-        }
-        EndPlayingSound(self->engineSound, 0);
-        self->engineSound = NULL;
-    }
-    if (loopSound != SOUND_EFFECT_NONE) {
-        StartSoundEffect(loopSound, &self->engineSound, self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
-    }
-}
-
-s32 ChooseSubmarineAimState(Submarine* self)
-{
-    s32 next = self->aimState;
-    switch (next) {
-    case SUBMARINE_AIM_RESTING:
-        if (self->aimStickLength >= SUBMARINE_AIM_STICK_THRESHOLD) {
-            next = SUBMARINE_AIM_AIMING;
-        }
-        break;
-    case SUBMARINE_AIM_AIMING:
-        if (self->aimStickLength < SUBMARINE_AIM_STICK_THRESHOLD) {
-            next = SUBMARINE_AIM_RESTING;
-        }
-        break;
-    }
-    return next;
-}
-
-// Switches the gun's state: its state walker, whose aiming clip fires the two barrels
-// (HandleSubmarineNotification), and its loop sound.
-void SetSubmarineAimState(Submarine* self, s32 state)
-{
-    s32 oldState = self->aimState;
-    if (oldState == state) {
-        return;
-    }
-    self->aimState = state;
-    s32 walkerKey;
-    s32 loopSound;
-    switch (state) {
-    case SUBMARINE_AIM_RESTING:
-        walkerKey = SUBMARINE_AIM_KEY_RESTING;
-        loopSound = SOUND_EFFECT_NONE;
-        break;
-    case SUBMARINE_AIM_AIMING:
-        walkerKey = SUBMARINE_AIM_KEY_AIMING;
-        loopSound = SOUND_EFFECT_SUBMARINE_GUN_AIM;
-        break;
-    }
-    if (self->aimStateWalker) {
-        if (oldState == -1) {
-            TeleportStateWalker(self->aimStateWalker, walkerKey);
-        } else {
-            SetStateWalkerTarget(self->aimStateWalker, walkerKey);
-        }
-    }
-    if (self->gunSound) {
-        if (loopSound == self->gunSound->entry) {
-            return;
-        }
-        EndPlayingSound(self->gunSound, 0);
-        self->gunSound = NULL;
-    }
-    if (loopSound != SOUND_EFFECT_NONE) {
-        StartSoundEffect(loopSound, &self->gunSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-    }
-}
-
-// Fires a barrel of the gun: its spawner launches a shot.
-static inline void FireSubmarineGun(Submarine* self, EffectSpawner** barrel)
-{
-    StartSoundEffect(SOUND_EFFECT_SUBMARINE_FIRE, NULL, NULL, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, NULL,
-                     NULL);
-    ResumeEffectSpawner(*barrel);
-}
-
-void HandleSubmarineNotification(Submarine* self, s32 kind, ObjectNotice* notice)
-{
-    HandleControllableNotification(self, kind, notice);
-    switch (kind) {
-    case OBJECT_NOTIFY_ANIMATION_MARKER:
-        switch (notice->code) {
-        case SUBMARINE_MARKER_FIRE_LEFT:
-            FireSubmarineGun(self, &self->leftGunSpawner);
-            break;
-        case SUBMARINE_MARKER_FIRE_RIGHT:
-            FireSubmarineGun(self, &self->rightGunSpawner);
-            break;
-        }
-        break;
-    case OBJECT_NOTIFY_ANIMATION_ENDED:
-        if ((AnimationPlayer*)notice == self->stateAnimPlayer) {
-            self->stateAnimDone = 1;
-        }
-        break;
-    }
-}
-
-void StepSubmarine(Submarine* self, f32 dt)
-{
-    Mat3 headingRot;
-    StepCollider(self, dt);
-    BuildYawPitchMatrix(self->heading, 0.0f, &headingRot);
-    TurnColliderTowardRotation(self, g_gameClock.dt, &headingRot, &g_submarineTurnRamp.ramp);
-}
-
-// Drives the submarine by friction: its velocity at the contact is offset against its drive, except along the
-// contact's normal, so that the friction pushes it the way it drives.
-void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
-{
-    if (!HasSelfDrivenPoseSource(self)) {
-        Vec4* velocity = &contact->end[index].velocity;
-        Vec4 drive;
-        Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
-        Vu0::Q(drive) = Vu0::Sub(Vu0::Q(self->moveVelocity),
-                                 Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(self->moveVelocity),
-                                                                             Vu0::Q(contact->normal))));
-        Vu0::Q(*velocity) = Vu0::Sub(oldVelocity.q, Vu0::Q(drive));
-    }
-}
-
-// Makes the ground grip the submarine hard, so that it follows its drive.
-void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
-{
-    if (HasSelfDrivenPoseSource(self)) {
-        return;
-    }
-    if (contact->normal.z > FLOOR_MIN_NORMAL_Z) {
-        contact->friction = 20.0f;
-    }
-}
-
-// Computes the collider's impulse response. Against a chest or a crab the submarine cannot be moved up or
-// down, so it shoves them aside instead of riding up on them.
-void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item,
-                                     ImpulseRow* row)
-{
-    VectorConstraint savedAnchor;
-    Collider* other = contact->end[1 - side].body;
-    savedAnchor = self->linearAnchor;
-    if (other && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
-        self->linearAnchor.mode = ANCHOR_OFF_AXIS;
-        self->linearAnchor.axis = g_unitZVector;
-    }
-    ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
-    self->linearAnchor = savedAnchor;
-}
-
-s32 IsSubmarineCameraFree(void)
-{
-    return 0;
-}
 
 extern const ChestHuntTuning g_defaultChestHuntTuning = {
     { 2.0f, 5.0f, { 0.0f, 1.0f, 0.0f } },
@@ -1900,164 +1497,4 @@ s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
         break;
     }
     return next;
-}
-
-// Sends a step of the pattern being played to the pad.
-static inline void SendPadPatternStep(PadPatternPlayer* self, s32 step)
-{
-    u8 motors[2];
-    motors[0] = self->pattern->steps[step].motors[0];
-    motors[1] = self->pattern->steps[step].motors[1];
-    SetPadActuatorBytes(self->port, self->slot, motors);
-}
-
-// Assigns the pattern player to a pad. One that had a pad stops what it plays there first.
-void ClaimPadPatternPlayer(PadPatternPlayer* self, s32 port, s32 slot)
-{
-    if (self->state == PAD_PATTERN_UNCLAIMED) {
-        SetPadPatternState(self, PAD_PATTERN_IDLE);
-    } else {
-        SetPadPatternState(self, PAD_PATTERN_RELEASING);
-    }
-    self->port = port;
-    self->slot = slot;
-}
-
-// Steps a pad's vibration, once a frame: the pattern's steps in a loop until its time is up or the
-// game pauses, then the motors held off for a few frames.
-void UpdatePadPatternPlayer(PadPatternPlayer* self)
-{
-    f32 dt = g_gameClock.step;
-    switch (self->state) {
-    case PAD_PATTERN_PLAYING:
-        if (g_gameClock.running != 0 && self->timeLeft > 0.0f) {
-            self->stepTime -= dt;
-            if (self->stepTime <= 0.0f) {
-                self->step++;
-                if (self->step >= self->pattern->count) {
-                    self->step = 0;
-                }
-                SendPadPatternStep(self, self->step);
-                self->stepTime = self->pattern->steps[self->step].duration;
-            }
-            self->timeLeft -= dt;
-        } else {
-            SetPadPatternState(self, PAD_PATTERN_RELEASING);
-        }
-        break;
-    case PAD_PATTERN_RELEASING:
-    case PAD_PATTERN_STOPPING:
-        if (self->stepTime > 0.0f) {
-            StopPadPatternOutput(self);
-            self->stepTime -= dt;
-        } else {
-            SetPadPatternState(self, self->state == PAD_PATTERN_RELEASING ? PAD_PATTERN_IDLE : PAD_PATTERN_UNCLAIMED);
-        }
-        break;
-    }
-}
-
-void StartPadPatternFromTable(PadPatternPlayer* self, s32 index, f32 duration)
-{
-    StartPadPattern(self, &g_padPatterns[index], duration);
-}
-
-// Vibrates the pad with a pattern for `duration` seconds, from the pattern's start even when it is
-// already playing.
-void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
-{
-    if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0 && IsVibrationEnabled(g_saveData)) {
-        self->timeLeft = duration;
-        self->pattern = pattern;
-        self->step = 0;
-        self->stepTime = pattern->steps[0].duration;
-        self->state = -1;
-        SetPadPatternState(self, PAD_PATTERN_PLAYING);
-    }
-}
-
-void SetPadPatternState(PadPatternPlayer* self, s32 state)
-{
-    if (state == self->state) {
-        return;
-    }
-    switch (state) {
-    case PAD_PATTERN_PLAYING:
-        SendPadPatternStep(self, 0);
-        break;
-    case PAD_PATTERN_RELEASING:
-    case PAD_PATTERN_STOPPING:
-        StopPadPatternOutput(self);
-        self->stepTime = g_gameClock.step * 4.0f;
-        break;
-    case PAD_PATTERN_UNCLAIMED:
-    case PAD_PATTERN_IDLE:
-        break;
-    }
-    self->state = state;
-}
-
-void StopPadPatternOutput(PadPatternPlayer* self)
-{
-    u8 motors[2];
-    motors[0] = 0;
-    motors[1] = 0;
-    SetPadActuatorBytes(self->port, self->slot, motors);
-}
-
-void InitVibrationSetting(void)
-{
-    if (g_vibrationSetting == VIBRATION_SETTING_UNSET) {
-        g_vibrationSetting = VIBRATION_SETTING_FOLLOW_OPTION;
-    }
-}
-
-// Writes the player's choice, if there is one, into a loaded game's options.
-void ApplyVibrationSetting(GameProgress* progress)
-{
-    switch (g_vibrationSetting) {
-    case VIBRATION_SETTING_FOLLOW_OPTION:
-        break;
-    case VIBRATION_SETTING_ON:
-        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
-        break;
-    case VIBRATION_SETTING_OFF:
-        progress->flags |= GAME_FLAG_VIBRATION_OFF;
-        break;
-    }
-}
-
-s32 IsVibrationEnabled(GameProgress* progress)
-{
-    switch (g_vibrationSetting) {
-    case VIBRATION_SETTING_FOLLOW_OPTION:
-        break;
-    case VIBRATION_SETTING_ON:
-        return 1;
-    case VIBRATION_SETTING_UNSET:
-    case VIBRATION_SETTING_OFF:
-        return 0;
-    }
-    return (progress->flags & GAME_FLAG_VIBRATION_OFF) == 0;
-}
-
-// Turns vibration on or off, in the game's options and as the player's choice.
-void ToggleVibration(GameProgress* progress)
-{
-    switch (g_vibrationSetting) {
-    case VIBRATION_SETTING_FOLLOW_OPTION:
-        progress->flags ^= GAME_FLAG_VIBRATION_OFF;
-        break;
-    case VIBRATION_SETTING_ON:
-        progress->flags |= GAME_FLAG_VIBRATION_OFF;
-        break;
-    case VIBRATION_SETTING_OFF:
-        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
-        break;
-    }
-    if (progress->flags & GAME_FLAG_VIBRATION_OFF) {
-        g_vibrationSetting = VIBRATION_SETTING_OFF;
-    } else {
-        g_vibrationSetting = VIBRATION_SETTING_ON;
-    }
 }

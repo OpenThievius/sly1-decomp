@@ -2811,7 +2811,7 @@ near miss's notes had stopped.
   the flag on both paths. The mesh object `self->bumper` is read at each use (retail reloads it).
   The last instruction, `lwc1 $f12, 0x3CC(a0)` where ours read `(s0)`, is AddSphereMeshContacts'
   parameter order: declared `(Collider* a, f32 radius, ...)` the move to a0 comes before the
-  float's load, and CSE takes the base from a0. Every other caller (agent.cpp, oscillator.cpp,
+  float's load, and CSE takes the base from a0. Every other caller (agent.cpp, contact_hazard.cpp,
   player.cpp) and the definition (collider_contact.cpp, which never reads the float) match with
   that order, so all now declare it.
 

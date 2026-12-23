@@ -11,7 +11,7 @@
 #include "functions/heap.h"
 #include "functions/memory_set.h"
 #include "functions/script_machine.h"
-#include "functions/state_walker.h"
+#include "functions/slot_pool.h"
 #include "functions/script_value.h"
 #include "functions/script_memory.h"
 

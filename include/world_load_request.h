@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A world to load (g_worldLoadRequest): QueueWorldLoad asks for it and the main loop carries it out
-// (RunPendingWorldLoad, camera_zone.cpp).
+// (RunPendingWorldLoad, world_load.cpp).
 #ifndef WORLD_LOAD_REQUEST_H
 #define WORLD_LOAD_REQUEST_H
 

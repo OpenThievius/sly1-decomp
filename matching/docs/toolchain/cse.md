@@ -1332,7 +1332,7 @@ ternary, an inline taking the index or returning the link) read one pseudo.
 Every other caller is indifferent (2026-11-10): the 22 functions of src/game that call it
 (ReadSequenceSteps, LoadTriggeredEffectGroup, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
 LoadAimBlendGrid, LoadCollider, LoadWorld, LoadArrivalPoint, LoadLevelExit, LoadAnimation,
-LoadLinkRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and
+LoadLinkRecord, ReadAnimationEvents, func_001289C0, the seven readers of object_loading.cpp and anim_curve.cpp and
 LoadStateGraph) print EXACT with every declaration of their file changed to `s16`, as with `s32`.
 So `s16` is the likely real type, and only the definition holds it back.
 
@@ -1355,7 +1355,7 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
 
 Twenty-two definition forms were tried. ReadVolumeTree matched later with the `s32` declaration
 (commit 8489d90a): each link is set through a static inline function that takes the index as a
-parameter (`SetChild`, src/game/camera_zone.cpp).
+parameter (`SetChild`, src/game/volume_tree.cpp).
 
 ### A vector local declared, then assigned: which copy cse2 makes canonical (func_001ED738, matched 2026-12-07)
 

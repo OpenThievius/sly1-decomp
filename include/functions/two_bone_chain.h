@@ -6,19 +6,8 @@
 
 #include "common.h"
 
-struct BufferedStream;
-struct Camera;
-struct DrawForwardingCollider;
-struct DrawForwardingObject;
-struct FadedTransform;
-struct HookSpot;
 struct PlacedObject;
-struct TransformObject;
 
-void InitHookSpot(HookSpot* self);
-void LoadHookSpot(TransformObject* self, BufferedStream* stream);
-void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform);
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTransform* transform);
 void SolveTwoBoneChain(PlacedObject* self);
 extern const f32 g_unusedChainLimitLow;
 extern const f32 g_unusedChainLimitHigh;

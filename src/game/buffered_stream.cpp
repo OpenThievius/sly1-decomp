@@ -18,7 +18,7 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/iop_file_client.h"
-#include "functions/pause_menu.h"
+#include "functions/load_progress.h"
 #include "functions/cdvd.h"
 #include "functions/memory_copy.h"
 

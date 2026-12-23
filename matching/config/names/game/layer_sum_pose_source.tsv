@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_001C5F18	SumLayerPositions	the getPosition method in g_layerSumPoseSourceMethods: adds to the outputs, for each of the next count pose sources on the link.next chain that gives a position and is not of the base table g_restPoseSourceMethods, the source's position (its getPosition) less the owner's initialPos, and its velocity
+func_001C6028	SumLayerRotations	the getRotation method in g_layerSumPoseSourceMethods, the rotation counterpart of SumLayerPositions: combines the rotations of the next count pose sources (their getRotation) with ComputeTurnBetweenRotations

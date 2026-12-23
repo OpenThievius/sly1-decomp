@@ -8,7 +8,7 @@
 #include "plane_node.h"
 #include "functions/base_object.h"
 #include "functions/heap.h"
-#include "functions/pose_source.h"
+#include "functions/object_loading.h"
 #include "functions/buffered_stream.h"
 #include "functions/visibility_area_tree.h"
 #include "vu0.h"

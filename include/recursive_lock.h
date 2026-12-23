@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A lock that the thread holding it may take again (text_format.cpp).
+// A lock that the thread holding it may take again (threads.cpp).
 #ifndef RECURSIVE_LOCK_H
 #define RECURSIVE_LOCK_H
 

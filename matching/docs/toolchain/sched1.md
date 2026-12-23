@@ -1771,7 +1771,7 @@ func_00141D88 and func_00141F48 (the same head: `c = Dot(pa,pa) - r*r`, `hb = Do
 
 ### Two axes through one inline method: the clamp's store first in its block (func_00185538)
 
-GetAimRotation (main_loop.cpp) runs the yaw and the pitch toward its target each through a
+GetAimRotation (target_aim_pose_source.cpp) runs the yaw and the pitch toward its target each through a
 quadratic `a + x*(b + x*c)` and a clamp to a range, from two 0x20-byte records at +0x50 and
 +0x70 of the aim (curve at +0, ValueRange at +0x10). Retail clamps the yaw in one register (sum,
 result and the store all `$f3`), stores it first in the block that starts the pitch, and

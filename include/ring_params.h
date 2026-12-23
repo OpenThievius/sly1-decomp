@@ -8,7 +8,7 @@
 #include "common.h"
 #include "object_finder.h"
 #include "functions/heap.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "shapes.h"
 #include "point2.h"
 

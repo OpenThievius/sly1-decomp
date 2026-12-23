@@ -1,0 +1,11 @@
+symbol	name	evidence
+func_00159F20	GetObjectHashList	returns the world's hash list for an object id: the entry of World::hashLists at (id * 0x95675) and 0x1FF; CreateObject appends each object to its id's list, the id finders walk it
+func_00159F48	CollectObjectInSearchScope	tests one candidate against a search scope (ObjectSearchFlags: descendants, children, ancestors, nearest, world) by the marks the gather puts on the asker's ancestors and by the aliases on the way, and appends it to a bounded array and counts it when it passes and is attached (or unattached ones are wanted)
+func_0015A198	GatherObjectsWithId	collects the objects of an object id (the world's hash list for it, a group's members in its place) that lie in the scope the flags' low byte names, marking the asker's ancestors meanwhile (CollectObjectInSearchScope); FindFirstObjectById and the two finders after it call it with one result wanted
+func_0015A418	FindFirstObjectById	runs GatherObjectsWithId with the given flags and OBJECT_SEARCH_TRUE_COUNT, one result wanted, and returns that object
+func_0015A448	FindNearestObjectById	runs GatherObjectsWithId with OBJECT_SEARCH_TRUE_COUNT and OBJECT_SEARCH_NEAREST (the object of the id nearest the asker in the tree), one result wanted, and returns that object (SetStepSequenceState and some thirty others call it)
+func_0015A480	FindDescendantById	runs GatherObjectsWithId with OBJECT_SEARCH_TRUE_COUNT and OBJECT_SEARCH_DESCENDANTS (below the asker), one result wanted, and returns that object
+func_0015A4B8	IsClassOfKind	walks up the descriptor of the class at g_classDescriptorTable[index] through its parents and returns 1 when one has the class id given
+func_0015A4F0	GatherObjectsOfClass	collects up to max objects of a class id and its subclasses (IsObjectOfKind, IsClassOfKind) by the low byte of the flags: from the world's per-class chains (World::objectsByClass), from the root's children, or from a parent chain; returns the count
+func_0015A838	FindFirstObjectOfClass	runs GatherObjectsOfClass with the given flags and OBJECT_SEARCH_TRUE_COUNT, one result wanted, and returns it
+func_0015A868	FindCommonAncestor	returns the first object on the first parent chain that also appears on the second

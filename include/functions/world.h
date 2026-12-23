@@ -7,28 +7,18 @@
 #include "common.h"
 #include <collider.h>
 #include <queued_call.h>
-#include <scaled_quadword.h>
 
 struct BaseObject;
-struct BodyContact;
 struct BodyContactTable;
 struct BufferedStream;
 struct Camera;
 struct Collider;
 struct ColliderAttachment;
-struct ColliderPose;
-struct FaceTreeNode;
-struct FadedTransform;
-struct PadRecord;
-struct PathCurveObject;
 struct PlacedObject;
 struct QueuedCall;
 struct Rgba;
-struct SoundLevelEntry;
-struct StateWalker;
 struct TouchedPartLink;
 struct Vec4;
-struct Vehicle;
 struct World;
 
 #ifdef VERSION_EU
@@ -36,29 +26,6 @@ struct World;
 struct DiscFileKey;
 #endif
 
-void PushVehicleContacts(Vehicle* self);
-void UpdateVehicle(Vehicle* self, f32 dt);
-void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt);
-void UpdateVehicleScreenElements(Vehicle* self);
-void ReleaseVehicleContacts(Vehicle* self);
-void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor);
-void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end);
-void UpdateVehicleBoneMatrices(Vehicle* self, FadedTransform* transform);
-void DrawVehicle(Vehicle* self, Camera* camera, FadedTransform* transform);
-void UpdateVehicleBounds(Vehicle* self);
-void StartVehicleKeyScene(Vehicle* self, s32 mode, PlacedObject* other);
-void LocateVehicleOnPath(Vehicle* self);
-void RecomputeVehicleFrame(Vehicle* self);
-void CaptureVehiclePose(Vehicle* self, f32 dt, ColliderPose* pose);
-void HandleVehicleActivation(Vehicle* self, s32 active);
-void HandleVehicleNotification(Vehicle* self, s32 kind, void* arg);
-void SetVehiclePath(Vehicle* self, PathCurveObject* path);
-void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path);
-void AddVehicleLapMarker(Vehicle* self, PlacedObject* item);
-void AddVehicleZoneMarker(Vehicle* self, PlacedObject* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter, BaseObject* skidEmitter);
-void SetVehicleMode(Vehicle* self, s32 mode);
-void ResetVehicle(Vehicle* self);
-Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 void InitWorldHashLists(World* self);
 void InitWorld(World* self);
 void ResetWorldSubsystems(World* world);
@@ -96,54 +63,10 @@ void LoadWorld(World* self, BufferedStream* stream);
 s32 ClipSegmentToPlanes(Vec4* ends);
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest);
 void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color, Camera* camera, s32 unused, f32 duration);
-void SetWorldAmbientMidLevel(World* self, f32 level);
-void SetWorldAmbientDarkLevel(World* self, f32 level);
-void SetWorldSoundLevel(World* self, f32 level);
-s32 IsLevelVisited(void* unused, s32 levelId);
-s32 IsKeyFound(void* unused, s32 levelId);
-s32 IsVaultOpened(void* unused, s32 levelId);
-s32 IsSprintBeaten(void* unused, s32 levelId);
-s32 IsKeyUnlocked(void* unused, s32 levelId);
-s32 IsVaultUnlocked(void* unused, s32 levelId);
-s32 IsSprintUnlocked(void* unused, s32 levelId);
-void SetLevelSavedValue(void* unused, s32 levelId, s32 key, s32 value);
-s32 GetLevelSavedValue(void* unused, s32 levelId, s32 key);
-s32 IsEpisodeVisited(void* unused, s32 episode);
-s32 IsBossBeaten(void* unused, s32 episode);
-s32 GetSaveCompletionPercent(void* unused);
-void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, Vec4* center);
-void SetAssistLevelBuiltin(f32 level);
-void GetAssistLevelBuiltin(void* unused, f32* out);
-void SetExtraLifeMeter(void* unused, f32 level);
-void GetExtraLifeMeter(void* unused, f32* out);
-void AcquirePadSelectFlag(World* self);
-void ReleasePadSelectFlag(World* self);
-s32 IsPadSelectFlagHeld(World* self);
-void GetStreamVoicePresent(void* unused, s32* out);
-void SetWorldBrightness(World* self, f32 brightness);
-void SetWorldBrightnessTarget(World* self, f32 brightness);
-void PopActiveSequenceElement(World* world);
-void ShowPauseMenuPageForWalker(void* unused, s32 page, StateWalker* walker);
-void ShowLetterbox(World* self);
-void HideLetterbox(World* self);
-SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level);
-void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry);
-void SetWorldHudOwner(World* self, PlacedObject* owner);
-void UpdateWorldHud(World* self);
-void AllowWorldVaultReward(World* self, s32 rewardBit);
-void DisallowWorldVaultReward(World* self, s32 rewardBit);
-void GetSavedLuckyCharms(void* unused, s32* out);
-void GetSavedLives(void* unused, s32* out);
 
 #include <light.h>
 #include <placed_object.h>
-#include <ramp_profile.h>
 
-extern Vec4 g_vehiclePushVelocity;
-extern f32 g_vehiclePushVelocityShare;
-extern f32 g_vehiclePushSpinScale;
-extern f32 g_vehicleGripMinSpeed;
-extern RampProfile g_wheelReturnRamp;
 extern s32 g_defaultLightKinds;
 extern Vec4 g_defaultLightColor;
 extern f32 g_defaultLightBrightAngle;

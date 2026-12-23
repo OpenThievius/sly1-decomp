@@ -1,26 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// The camera zones and the follow camera that takes its settings from them, the face trees of volumes, and
-// the world load.
+// The camera zones (camera_zone.h) and the follow camera, which takes its settings from them.
 #include "common.h"
 #include "object_motion.h"
 #include "mesh_hit_entry.h"
-#include "sound_volume_channel.h"
-#include "class_id.h"
 #include "game_clock.h"
-#include "screen_fade.h"
-#include "screen_owner.h"
 #include "player_state.h"
 #include "camera_zone.h"
 #include "collider.h"
-#include "world.h"
 #include "camera_controller.h"
 #include "camera.h"
 #include "player.h"
 #include "buffered_stream.h"
-#include "disc_file_range.h"
-#include "load_progress.h"
-#include "game_progress.h"
-#include "memory_card.h"
 #include "screen_element.h"
 #include "vu0.h"
 #include "fpu.h"
@@ -32,42 +22,31 @@
 #include "sound_effect_id.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
-#include "functions/signal_repeater.h"
 #include "functions/game_clock.h"
-#include "functions/game_progress.h"
+#include "functions/activation_group.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/memory_card.h"
 #include "functions/camera_zone.h"
-#include "functions/oscillator.h"
+#include "functions/volume_tree.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
-#include "functions/point_graph.h"
-#include "functions/assist_controller.h"
-#include "functions/pose_source.h"
-#include "functions/selection_menus.h"
-#include "functions/sound_system.h"
+#include "functions/object_loading.h"
 #include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/world_contacts.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
 #include "functions/buffered_stream.h"
 #include "math_constants.h"
-#include "world_load_request.h"
 #include "queued_call.h"
-#include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/float_remainder.h"
 #include "functions/global_tables.h"
-#include "functions/draw_requests.h"
 #include "functions/memory_set.h"
 #include "functions/player.h"
 #include "functions/screen_element_set.h"
 #include "libm.h"
 #include "scalar_math.h"
-#include "object_finder.h"
 #include "normalize.h"
 
 // The seconds a zone's return drift waits: after the player last turned the camera, and after a start, a snap
@@ -986,176 +965,4 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
         Vu0::Q(*out) = Vu0::PointBetween(best, *out, (spanLo + spanHi) * 0.5f);
     }
     PopBackMemoryMark();
-}
-
-// Links one of a node's two children by its index in the table, -1 for none.
-static inline void SetChild(FaceTreeNode* node, s32 side, FaceTreeNode* nodes, s32 index)
-{
-    if (index == -1) {
-        node->children[side] = NULL;
-    } else {
-        node->children[side] = &nodes[index];
-    }
-}
-
-// Reads the face tree of a volume: its planes, then the nodes that split space by them.
-void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** planesOut, s32* nodeCountOut,
-                    FaceTreeNode** nodesOut)
-{
-    s32 planeCount = ReadStreamU16(stream);
-    FaceTreePlane* planes = (FaceTreePlane*)AllocateFrontMemory(planeCount * sizeof(FaceTreePlane));
-    for (s32 i = 0; i < planeCount; i++) {
-        planes[i].dist = ReadStreamFloat(stream);
-        ReadStreamVector3(stream, &planes[i].normal);
-    }
-    s32 nodeCount = ReadStreamU16(stream);
-    FaceTreeNode* nodes = (FaceTreeNode*)AllocateFrontMemory(nodeCount * sizeof(FaceTreeNode));
-    for (s32 i = 0; i < nodeCount; i++) {
-        FaceTreeNode* node = &nodes[i];
-        node->plane = &planes[ReadStreamU16(stream)];
-        SetChild(node, 0, nodes, ReadStreamS16(stream));
-        SetChild(node, 1, nodes, ReadStreamS16(stream));
-    }
-    *planeCountOut = planeCount;
-    *planesOut = planes;
-    *nodeCountOut = nodeCount;
-    *nodesOut = nodes;
-}
-
-// Whether a point is inside a volume: whether its walk down the tree ends behind a plane.
-s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point)
-{
-    while (self) {
-        FaceTreePlane* plane = self->plane;
-        if (Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*point))) - plane->dist < 0.0f) {
-            self = self->back;
-            if (!self) {
-                return 1;
-            }
-        } else {
-            self = self->front;
-            if (!self) {
-                return 0;
-            }
-        }
-    }
-    return 0;
-}
-
-// Starts with no world wanted and none loaded.
-WorldLoadRequest::WorldLoadRequest()
-{
-    key = NULL;
-    flags = 0;
-    arrivalScopeId = arrivalPointId = OBJECT_ID_NONE;
-    FillMemory(&current, 0, sizeof(current));
-}
-
-WorldLoadRequest g_worldLoadRequest;
-
-// Asks for a world to be loaded before the next frame, unless a load is already waiting.
-void QueueWorldLoad(WorldLoadRequest* self, const DiscFileKey* key, s32 arrivalPointId, s32 arrivalScopeId, s32 flags)
-{
-    if (self->state == 0) {
-        self->state = 1;
-        self->key = key;
-        self->arrivalPointId = arrivalPointId;
-        self->arrivalScopeId = arrivalScopeId;
-        self->flags = flags;
-    }
-}
-
-// Carries out the queued load: replaces the world, if another is wanted, and saves the game when autosave is
-// on, then puts Sly at the arrival point. A world that is not on the disc leaves the old one running. The
-// load reports to a loading bar, which is never shown (load_progress.h).
-void RunPendingWorldLoad(WorldLoadRequest* self)
-{
-    SetScreenOwner(SCREEN_OWNER_WORLD_LOAD);
-    if (self->key) {
-        DiscFileRange file;
-        DiscFileKey requested = *self->key;
-        LoadProgress progress;
-        Rgba green, gray, yellow, red;
-        self->key = NULL;
-        if (!LocateDiscFile(&file, &requested)) {
-            goto end;
-        }
-        s32 isNewLevel = !IsSameDiscFile(&requested, &self->current);
-        green.word = 0x3F00;
-        gray.word = 0x3F3F3F;
-        yellow.word = 0x3F3F;
-        red.word = 0x3F;
-        InitLoadProgress(&progress, &green, &gray, &yellow, &red);
-        BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
-                              BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
-        stream.SetProgress(&progress);
-        if (stream.progress) {
-            BeginLoadProgress(stream.progress);
-        }
-        if (OpenBufferedDiscFileStream(&stream, &file) == 0) {
-            goto end;
-        }
-        ResetWorldSubsystems(g_currentWorld);
-        g_currentWorld = NULL;
-        ReadLevelFileHeader(isNewLevel, &stream);
-        SetGameClockTime(&g_gameClock, 0.0f);
-        SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-        self->current = requested;
-        EnterLevel(&self->current, self->flags);
-        g_currentWorld = (World*)CreateObject(CLASS_WORLD, NULL, NULL, CREATED_WORLD_ID, -1);
-        SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
-        g_currentWorld->desc->load(g_currentWorld, &stream);
-        CloseBufferedStream(&stream);
-        if (stream.progress) {
-            EndLoadProgress(stream.progress);
-        }
-        // Autosave a change of level, once the player has been told of autosaving
-        if (g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) {
-            CardSlot* saved = g_memoryCard.saveSlot;
-            if (saved && (saved->data.episodeIndex != g_saveData->episodeIndex
-                          || saved->data.levelIndex != g_saveData->levelIndex)) {
-                StartMemoryCardSave(&g_memoryCard);
-            }
-        }
-    }
-    ResetCamera(g_camera, 1);
-    UpdateSoundSystem();
-    SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
-    PlacePlayerAtArrivalId(g_currentWorld, self->arrivalPointId, self->arrivalScopeId);
-    NotifyAssistControllerLoaded(&g_assistController);
-    ResetCounter(&g_sprintSpeedUpCounter);
-    RestoreHideoutCamera(&g_hideoutCaptionText);
-    UpdateWorldContacts(g_currentWorld, 0);
-    UpdateCamera(g_camera, 0, g_gameClock.step);
-    if (self->flags & WORLD_LOAD_FLAG_SHOW_LIVES) {
-        g_livesCaption.vt->show(&g_livesCaption);
-    }
-    SetGameClockScale(1.0f);
-end:
-    ResetVolumeChannelFactors();
-    SetVolumeChannelFactor(VOLUME_ROW_LEVEL_MUSIC, VOLUME_CHANNEL_MUSIC, g_currentWorld->musicVolume);
-    ClearScreenOwner(SCREEN_OWNER_WORLD_LOAD);
-    self->state = 0;
-}
-
-// Starts the current level again, from its beginning or from the last checkpoint; mode is a ReloadLevelMode.
-void ReloadLevel(s32 mode)
-{
-    s32 loadFlags;
-    SetMasterVolume(0.0f);
-    switch (mode) {
-    case RELOAD_LEVEL_KEEP_LIVES:
-        loadFlags = 0;
-        break;
-    case RELOAD_LEVEL_FROM_CHECKPOINT:
-        ReloadLevelFromCheckpoint(&g_flagTable);
-        return;
-    case RELOAD_LEVEL_RESET_LIVES:
-        loadFlags = WORLD_LOAD_FLAG_RESET_LIVES;
-        break;
-    case RELOAD_LEVEL_NEW_SESSION:
-        loadFlags = WORLD_LOAD_FLAG_NEW_SESSION;
-        break;
-    }
-    QueueWorldLoad(&g_worldLoadRequest, &g_worldLoadRequest.current, OBJECT_ID_NONE, OBJECT_ID_NONE, loadFlags);
 }

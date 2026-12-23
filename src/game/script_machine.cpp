@@ -16,7 +16,7 @@
 #include "queued_call.h"
 #include "functions/base_object.h"
 #include "functions/heap.h"
-#include "functions/object_properties.h"
+#include "functions/script_entries.h"
 #include "functions/text_format.h"
 #include "functions/script_memory.h"
 #include "functions/script_builtins.h"

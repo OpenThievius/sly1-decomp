@@ -7,7 +7,7 @@
 #include "functions/aim_spot.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
-#include "functions/oscillator.h"
+#include "functions/transform_object.h"
 
 AimSpotList g_aimSpotList = { NULL };
 

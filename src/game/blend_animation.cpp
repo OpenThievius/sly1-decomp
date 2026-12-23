@@ -9,8 +9,9 @@
 #include "collider.h"
 #include "class_id.h"
 #include "functions/heap.h"
-#include "functions/placed_object.h"
-#include "functions/pose_source.h"
+#include "functions/object_loading.h"
+#include "functions/anim_curve.h"
+#include "functions/animation.h"
 #include "functions/math_helpers.h"
 
 // Returns the item at an index of a blend's items, which are stride bytes apart.

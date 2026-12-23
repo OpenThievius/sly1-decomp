@@ -511,7 +511,7 @@ numbers, from the `.lreg` dump and matching/tools/globalalloc.py:
   the float compare: its life starts two insns later.
 - So the radius is not the last parameter: `(world, center, radius, allowedFlags, maxLights,
   staticCount, outCount, out)`. A float parameter takes `$f12` wherever it is declared, so the
-  callers' code is the same, and their declarations (placed_object_model.cpp, game_progress.cpp)
+  callers' code is the same, and their declarations (placed_object_model.cpp, vertex_batch.cpp)
   already had it third, after the center it belongs with. outCount is then 2 references over
   88 insns (priority 227 against 223) and the function is EXACT, US and PAL.
 - The four one-instruction helpers with the new signature still differ in the two places the

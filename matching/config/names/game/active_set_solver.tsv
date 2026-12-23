@@ -1,5 +1,4 @@
 symbol	name	evidence
-func_001533A8	DrawPlacedObjectParts	deferred draw callback queued by QueueShadowCasterDraw: adds DMA ref tags, writes a matrix to VIF, then runs the part drawer DrawModelPart for each of the model's parts
 func_00153528	InitActiveSetSolver	clears the 0x50-byte solver record, allocates 2n items of 0x60 bytes, makes its four lists and allocates the matrix, factor, right-hand-side and solution arrays
 func_00153608	ResetActiveSetSolver	empties its four lists, clears each 0x60-byte item's x, residual and list link and files every item in the pending list
 func_001536C8	AddActiveSetItem	appends an item to the active-set solver: fills the new column of every existing item's row with the dot product of the item's axis and the existing item's response at the new item's contact, appends it to the pending list and counts it in count; AddFrictionItemsAndSolve and SolveContacts call it

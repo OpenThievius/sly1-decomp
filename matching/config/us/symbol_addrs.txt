@@ -124,7 +124,7 @@ D_00249E48 = 0x00249E48;
 D_00249D80 = 0x00249D80;
 // Two nops after func_0013E430's return, 8 bytes that no alignment explains (functions are
 // 8-aligned and func_0013E430 ends on 16): the words the linker left of a stripped function.
-// Named so that switch.cpp can hold them (LINKER_REMNANT).
+// Named so that face_tree.cpp can hold them (LINKER_REMNANT).
 func_0013E650 = 0x0013E650; // type:func
 // The start of the memory card library's .data inside a coarse label (D_0027AE84): its
 // identification string, which no code reads, after the previous object's table.
@@ -180,7 +180,7 @@ D_002771C8 = 0x002771C8;
 // pointer table in its .data (binocucom.cpp's compass strings, pointed to by D_00261128; pause_menu's
 // function the linker stripped, ending collider_span's .rodata.
 // The vtable of the ring buffer reader's base class (one virtual, func_0013CCE8): ring_buffer's
-// Named so that switch.cpp can hold them (LINKER_REMNANT).
+// Named so that face_tree.cpp can hold them (LINKER_REMNANT).
 // The end of muggshot_boss.cpp's .bss: DrawMuggshotBossBurnRing's static record (D_002BE490, 0x80
 // bytes) ends here, and the zeros up to memory_card.cpp's 64-aligned buffer (D_002BE540) are the
 // linker's padding, inside splat's label D_002BE490.

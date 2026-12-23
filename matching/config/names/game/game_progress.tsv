@@ -1,20 +1,4 @@
 symbol	name	evidence
-func_0015F678	QueueObjectForRegroup	sets PLACED_FLAG_REGROUP_QUEUED in the object's flags and appends it to the world's regroupObjects unless the bit is already set
-func_0015F6C0	MergeObjectClusters	makes self the clusterOwner of every member of the other object's cluster and splices that list onto the end of self's; RegisterActivationGroup uses it (through MergeActivationGroup) to merge the clusters of an activation group's members
-func_0015F710	DissolveObjectCluster	takes each root out of the owner's list, makes it a cluster of its own and queues it with QueueObjectForRegroup
-func_0015F7D8	MergeActivationGroup	for the group's objects that IsObjectAttached accepts, merges the cluster of each one's clusterOwner into that of the first accepted object's with MergeObjectClusters
-func_0015F8B0	RegisterActivationGroup	for a group of 2 or more, records it in each member's activationGroups (max PLACED_OBJECT_GROUP_CAPACITY, counted by activationGroupCount) then merges the members' clusters
-func_0015F930	RemoveFromPointerArray	finds value scanning the array from its last entry, shifts the tail down with MoveMemory and decrements the count
-func_0015F9A0	UnregisterActivationGroup	removes the group from each member's group table (RemoveFromPointerArray) and dissolves the first member's cluster that still exists
-func_0015FA58	RegroupQueuedObjects	clears bit 39 on each queued object and, for those that head their own cluster, re-merges every group they belong to, then empties the queue
-func_0015FB28	SetObjectTreeFrozen	calls the class's setFrozen method on the object, if it has one, then recurses into each of its children whose class flag CLASS_FLAG_PLACED_OBJECT is set
-func_0015FBA0	GetPlacedObjectFrozen	returns bit 38 of the flags, the bit SetPlacedObjectFrozen sets and clears, and stores it in *out
-func_0015FBB8	SetPlacedObjectFrozen	PlacedObject's setFrozen method: on, saves velocity and spin to frozenVelocity and frozenSpin, zeroes them through setVelocity and setSpin and sets PLACED_FLAG_FROZEN in the flags; off, clears the bit and restores them
-func_0015FCD8	SetColliderFrozen	Collider's setFrozen method: on, saves the anchor modes to savedLinearAnchorMode and savedAngularAnchorMode, locks the anchors (ANCHOR_LOCKED), zeroes acceleration and spinAcceleration, gives back the touching list and calls the base SetPlacedObjectFrozen(1); off, calls it with 0 and restores the modes
-func_0015FD78	UpdateGroupsNearCamera	original assembly: for each cluster owner among the world's rootPlacedObjects (clusterOwner pointing to itself) marks the whole cluster (PLACED_FLAG_IN_ACTIVE_LISTS in flags) active when a member is within its radius (outerFadeDistance plus boundRadius) of the camera or its group mode bits force it, freezing or unfreezing the members' trees (SetObjectTreeFrozen) and adding them to or removing them from the world's activeRoots and updatedObjects
-func_0015FF58	UpdateWorldObjectLists	runs RegroupQueuedObjects, then UpdateGroupsNearCamera on the world; UpdateWorldGameTime calls it
-func_0015FF88	StartActivationGroup	ActivationGroup's start method: looks each of the idCount ids up under its parent (FindDescendantById(world, id, parent)) and appends the non-null hits to members, then passes them to RegisterActivationGroup, which merges the members' clusters into one group that UpdateGroupsNearCamera starts or freezes together
-func_00160050	AddActivationGroupId	stores a member id at ids[idCount] of an activation group (class 0x87) and increments idCount, for StartActivationGroup
 func_00160070	InitGameSession	a menu callback: runs ResetGameSessionAndFade
 func_001600A0	FindLevelDefinitionByKey	walks the 46 entries of g_levelDefinitions and returns the one whose world key is the same as the argument's (words 2 ^ 6), or 0
 func_00160110	FindLevelDefinition	walks the 46 entries of g_levelDefinitions and returns the one with the level id (episode << 8 | level), or 0
@@ -50,41 +34,6 @@ func_00160D10	GetUsableVaultRewards	the vault rewards Sly has (GameProgress::vau
 func_00160D30	GetEpisodeBlueprintsReward	writes the current episode's blueprints bit (VAULT_REWARD_BLUEPRINTS_1 to VAULT_REWARD_BLUEPRINTS_4), 0 for Paris and episode 5; StartVault gives it for an episode's third vault
 func_00160D98	GetMaxLuckyCharms	returns 2, the most charms Sly can wear (a blue and a gold one in the game): AwardLuckyCharm, CollectCoin and RemoveLuckyCharmPickups compare luckyCharms with it
 func_00160DA0	LoseLife	lowers g_saveData->lives by one, ends any framed caption, cutscene or streamed line, then reloads the hub (LEVEL_INDEX_HUB) at its arrival point, restarts the level at the last signal repeater's arrival point with its flag table (ReloadLevelFromCheckpoint) while lives are 0 or more, or opens the pause menu's PAUSE_MENU_PAGE_GAME_OVER, "Game Over. Try again?", when they run out; then raises the assist level (RaiseAssistForFailure); called when a death clip ends (FinishPlayerDeath) and from HandleMurrayNotification
-func_00160E80	ClearCollisionMesh	zeroes vertCount, verts, faceCount, faces, edgeCount and edges of a collision mesh, its vertex, face and edge counts and tables (InitCollider calls it on the collider's mesh)
-func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's verts, faces, faceCenters and faceRadii arrays (counts vertCount and faceCount) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
-func_00161028	CollectVertexEdges	queries a mesh's face tree around one vertex and gathers up to maxOut distinct edges, from the chains of the faces found, that have the vertex as one of their two ends; returns the count
-func_001611B8	InitGifPacket	GifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the own-packet flag, stores the vtable g_gifPacketMethods and clears the tag fields openGifTag, registerCount and entryCount
-func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the writer's virtual Close with flag 1
-func_00161278	CloseGifTag	GifWriter::Close, the close method in g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (entryCount / registerCount) and, when n is set, bit 15 into the first word of openGifTag
-func_001612E8	CountGifEntry	increments entryCount of the packet; every Add* writer below calls it first
-func_001612F8	ReserveGifPackedData	closes any open tag, writes a tag with nloop, nreg and prim, stores the pointer past it in *out and advances the cursor over nloop * nreg quadwords
-func_001613C0	BeginGifTag	closes any open tag then writes a new one: prim a1 at bit 47, register count a2 at bit 60, register list a3, remembering it as the open tag
-func_00161458	AddGifRgbaEntry	adds a packed entry whose four words are the four bytes of value (register 1, RGBAQ)
-func_001614C8	AddGifUvEntry	adds a packed entry of two integers (register 3, UV)
-func_00161520	AddGifStEntry	adds a packed entry of three floats (register 2, ST with Q)
-func_00161588	AddGifXyzEntry	adds a packed entry of two integers and a 64-bit value (register 5, XYZ2)
-func_001615F0	AddGifXyzfEntry	adds a packed entry of three words and a fourth word a4 << 4 (register 4, XYZF2)
-func_00161670	AddGifXyzfNoDrawEntry	like AddGifXyzfEntry but masks the third word to 24 bits and sets bit 15 of the fourth (the drawing-kick-off disable bit)
-func_00161708	AddGifRegisterWrite	adds an address-and-data entry (register 14, A+D): the value a2 first, the register address a1 second
-func_00161768	BeginGifRegListTag	closes any open tag and writes a tag in register-list mode (bit 58) with register count a1, remembering it as the open tag
-func_001617E8	AddGifRgbaqRegListEntry	adds one 64-bit register-list entry counted as RGBAQ: the color in the low word, the float Q's bits in the high word
-func_00161860	AddGifUvRegListEntry	counts a register-list entry and writes the 64-bit UV word (u and v << 16) at the writer's cursor (the font's glyph drawing calls it)
-func_001618C0	AddGifXyzfRegListEntry	counts a register-list entry and writes the 64-bit XYZF word (x, y << 16, z in bits 32 to 55, fog in the top byte) at the writer's cursor
-func_00161958	AddGifImageTag	writes a 16-byte tag with the quadword count in the low bits and mode 2 (image) at bit 58
-func_001619C0	ConstructVertexBatch	the compiler's constructor of VertexBatch: an empty count-down over the 0x94 vertices (BatchVertex's empty constructor), then clears the current vertex (0x28 bytes at current) and 0xB0 bytes, sets the 1.0 and flag words, copies 16 bytes in and calls ResetVertexBatch; returns this (DrawTrailRibbon, DrawRingAroundAnchors)
-func_00161A88	DestructVertexBatch	the compiler's destructor of VertexBatch: an empty body that frees the batch with FreeObjectMemory (__builtin_delete) when bit 0 of its in-charge flag is set
-func_00161AB0	SetVertexBatchTransform	flushes the vertex batch (FlushVertexBatch), then builds the matrix from rotation and translation into transform and its rigid inverse into rigidInverse (InvertRigidTransform); the batch's other setters are SetVertexBatchMaterial, SetVertexPosition and SetVertexColor
-func_00161B10	SelectVertexBatchLights	for a vertex batch whose material is lit (MATERIAL_KIND_LIT), finds up to 16 lights around its bounds with CollectLightsForSphere into staticLightCount, lightCount and lights and sets lightingMode to LIGHTING_MODE_GROUPED, else clears the counts and sets it to LIGHTING_MODE_UNLIT
-func_00161B80	ResetVertexBatch	clears material and vertexCount and zeroes the 0x1720-byte vertex list
-func_00161BB0	SetVertexBatchMaterial	flushes the vertex batch (FlushVertexBatch), stores the Material its vertices are drawn with in material and sets the vertex color to white
-func_00161C00	BuildUnlitVertexPacket	writes the batch's vertex positions, texture coordinates, scaled colors and strip tags into g_vifPacketWriter for the material kinds 1, 6, 7 and 8
-func_00161F70	BuildLitVertexPacket	as BuildUnlitVertexPacket, for the material kind MATERIAL_KIND_LIT (0): also writes the normals four vertices at a time and the packets of the batch's lights
-func_00162508	FlushVertexBatch	when a material is set and at least 3 vertices are in, copies the batch's first 11 quadwords into the packet and dispatches on the material's kind (BuildUnlitVertexPacket or BuildLitVertexPacket); then empties the batch
-func_00162680	SetVertexPosition	copies a three-float vector into the current vertex's pos
-func_001626A8	SetVertexColor	stores a 32-bit color in the current vertex's color (SetVertexBatchMaterial and DrawTrailRibbon pass 0xFFFFFFFF or a color whose alpha they set)
-func_001626C0	SetVertexTexCoord	copies 8 bytes into the current vertex's texCoord; DrawTrailRibbon passes a float pair (0,1.0) for one edge and (0,0) for the other
-func_001626D8	AddVertex	stores the current vertex into the list and, when the list is full, flushes and restarts it keeping its last two
-func_00162810	CollectModelAnimators	allocates animatorCount pointers and copies in each model part's animator that is not null (PlacedObjectModel::animators)
 func_eu_00160568	SelectLanguageFromSystem	only in PAL: maps its argument, the system language GetSystemLanguage returns, through the 7-word table g_systemLanguageCodes and stores in g_languageIndex the index of the first of the five language ids g_languageIds that matches; PAL's func_00160538 (paired with InitGameSession) calls it after clearing g_languageIndex
 func_eu_00160620	SelectLanguage	only in PAL: stores in g_languageIndex the index of its argument among the five language ids g_languageIds; ActivatePauseMenuSelection calls it for the menu rows 0x1B to 0x21 with the row less 0x1B
 func_eu_00160680	FindLevelDefinitionByAnyKey	only in PAL, in place of US FindLevelDefinitionByKey (absent from PAL): walks PAL's level table g_levelDefinitions (0xAC-byte records, each with five 0x20-byte world keys, one per language [inference]) and returns the record holding the key

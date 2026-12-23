@@ -2986,7 +2986,7 @@
 #define SetFollowObjects                           func_0012B5B8
 #define InitCodeChecksum                           func_0012B6B8
 #define UpdateCodeChecksum                         func_0012B760
-#define InitPlacedObjectModule                     func_0012B868
+#define InitAnimationModule                        func_0012B868
 #define InitAnimation                              func_0012B870
 #define LoadAnimation                              func_0012B8C8
 #define ReadAnimationEvents                        func_0012BC38

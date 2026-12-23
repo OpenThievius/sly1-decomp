@@ -15,7 +15,7 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
-#include "functions/placed_object.h"
+#include "functions/animation.h"
 #include "scalar_math.h"
 #include "varargs.h"
 #include "functions/player_blend.h"

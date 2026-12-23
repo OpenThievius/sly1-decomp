@@ -504,7 +504,7 @@ combine statistics" line says why:
 ### A product written out in the caller: its matrix in the freed vector slots (func_0012CD78)
 
 func_0012CD78 (the chain walk that samples positions, rotations, velocities and spins, in
-placed_object.cpp) ends each step with the product of two rotations, as MulRotation does: each
+animation.cpp) ends each step with the product of two rotations, as MulRotation does: each
 row rotated, stored to a vector and then to a matrix. Retail's frame has the matrix at 0x130
 and the three row vectors at 0x160, 0x170, 0x180, and the rotated vectors of the blocks before
 it (0x130, 0x140, 0x150; the spin's at 0x130 again) in the matrix's bytes. With MulRotation

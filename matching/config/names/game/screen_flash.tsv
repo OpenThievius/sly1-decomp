@@ -1,0 +1,4 @@
+symbol	name	evidence
+func_00159CA0	DrawScreenFill	callback of the screen flash's DeferredRequest: fills a ScreenFillPacket with the request's col through BuildScreenClearPacket and writes it as VIF direct inside a DMA tag
+func_00159D00	UpdateScreenFlash	blends the screen flash's startColor, holdColor and endColor by the time since its startTime and queues the color as a DeferredRequest, or clears running and unlinks it when the flash is over
+func_00159ED0	StartScreenFlash	if the screen flash is not running, sets running, stores g_gameClock.time in startTime and links it into the world's runningScreenFlashes

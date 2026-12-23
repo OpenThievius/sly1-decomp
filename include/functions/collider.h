@@ -5,7 +5,6 @@
 #define FUNCTIONS_COLLIDER_H
 
 #include "common.h"
-#include <sort_compare_fn.h>
 #include <vu0.h>
 
 struct ActiveSetItem;
@@ -126,8 +125,6 @@ void SetColliderHeldStill(Collider* self, s32 held);
 void SortCollidersByContactCount(s32 n, Collider** bodies);
 void SolveColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s32 flags);
 void SolveColliderGroups(World* self, s32 flags, f32 dt);
-void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA);
-void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn compare);
 extern f32 g_liquidVelocityGains[];
 extern f32 g_liquidSpinGains[];
 

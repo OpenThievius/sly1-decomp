@@ -5,7 +5,7 @@ RegisterObjectProperties (src/game/object_host_functions.cpp) fills the 1,179 de
 g_objectPropertyDescriptors at startup; this module expands the file's own macros in that function
 and parses the statements they give, resolving the enum names they use (ARG_*, PROP_*, CLASS_*, ...) from the headers that file includes and from
 the file itself. A level names a descriptor by its index in the table (ReadPropertyRecords),
-and ApplyPropertyRecord (src/game/pose_source.cpp) reads the value as the descriptor's flags and
+and ApplyPropertyRecord (src/game/object_loading.cpp) reads the value as the descriptor's flags and
 type say. The class registry g_propertyRegistry (src/game/property_registry.cpp) gives each
 class's descriptors, from which ApplyObjectClassDefaults applies the PROP_CLASS_DEFAULT ones.
 """

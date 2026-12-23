@@ -1,6 +1,4 @@
 symbol	name	evidence
-func_0017FE00	CopyLeapTargetPoint	LeapTargetPoint's copyFrom method: runs CopyObjectData, keeping its own link
-func_0017FE48	StartLeapTargetPoint	LeapTargetPoint's start method: runs StartObject and, when its passThroughColliderId is set, finds the nearest unattached object with that id (FindFirstObjectById) and stores it in passThroughCollider: the collider whose partMode the leap to the point sets to 3
 func_0017FE90	InitRaccoonLogo	RaccoonLogo's init method: runs the base init InitObject and stores itself in the global g_raccoonLogo; the lists draw a raccoon's head, Sly's calling card
 func_0017FEC0	LoadRaccoonLogo	RaccoonLogo's load method: reads the points, two corner pairs (boundsMin and boundsMax) and the five lists of index triples (LOGO_PART_COUNT) from the stream, giving each list a color from FindMaterial; the lists draw a raccoon's head, Sly's calling card
 func_00180108	DrawRaccoonLogo	for each of four groups, emits a GIF color entry (alpha scaled by d) and the projected XYZF of every triangle's three vertices; the lists draw a raccoon's head, Sly's calling card

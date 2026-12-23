@@ -6,6 +6,7 @@
 #define TYPEINFO_H
 #pragma interface
 
+#include "common.h"
 #include "exception.h"
 #include "placement.h"
 

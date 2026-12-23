@@ -5,7 +5,7 @@
 
 #include "common.h"
 #include "spr_transfer.h"
-#include "functions/object_properties.h"
+#include "functions/spr_transfer.h"
 
 // The scratchpad address of one of its blocks.
 inline u32 CurrentSprTransferAddress(s32 block)

@@ -1252,9 +1252,9 @@ near misses that reach retail or come closest at some N (marked *), by address:
 
 | Function | File | EXACT for N |
 | --- | --- | --- |
-| func_00120470 | pose_source.cpp | 8-17 |
+| func_00120470 | anim_curve.cpp | 8-17 |
 | func_00127B20 | placed_object.cpp | 9-21 |
-| func_0012CD78 | placed_object.cpp | 9-25 |
+| func_0012CD78 | animation.cpp | 9-25 |
 | func_00130C58* | placed_object.cpp | none; 6 lines off at 29-31 (49 at 26-28, 179 at 15-25) |
 | func_00138C00 | world_contacts.cpp | 8-29 |
 | func_0013AD80* | particle_system.cpp | 23-30 (matched there, row at vf30) |
@@ -1268,7 +1268,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00154370 | active_set_solver.cpp | 10-17 |
 | func_00157B88 | effect_spawner.cpp | 9-18 |
 | func_0015E318 | font.cpp | 14-31 |
-| func_0015FD78 | game_progress.cpp | 8-17 |
+| func_0015FD78 | activation_group.cpp | 8-17 |
 | func_0016C528 | two_bone_chain.cpp | 13-31 |
 | func_00177990 | player.cpp | **15**-31 |
 | func_00178678 | player.cpp | 9-20 |
@@ -1282,7 +1282,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001A15D8 | effect.cpp | 13-**15** |
 | func_001AF108 | security_device.cpp | 8-22 |
 | func_001B2140 | texture_projector.cpp | 9-31 |
-| func_001B55C0 | state_walker.cpp | 8-20 |
+| func_001B55C0 | material_animator.cpp | 8-20 |
 | func_001BC978 | collider.cpp | 9-17 |
 | func_001C57C8 | character.cpp | 8-17 |
 | func_001C9AF8 | agent.cpp | 10-31 |
@@ -1296,7 +1296,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001D8E40 | vehicle.cpp | 12-31 |
 | func_001D9488* | vehicle.cpp | 30-31 |
 | func_001D9AC8 | vehicle.cpp | 9-24 |
-| func_001DDE90 | hover_blaster.cpp | 9-**15** |
+| func_001DDE90 | chain_link.cpp | 9-**15** |
 | func_001DF520 | hover_blaster.cpp | 10-31 |
 | func_001F2840 | oscillator.cpp | 9-24 |
 | func_001F2EF0 | oscillator.cpp | 9-20 |
@@ -1408,8 +1408,8 @@ proving a file") shows these edges, and none excludes them. The new units build 
 built whole and the full builds print `MATCH` on US and PAL.
 
 - **vehicle.cpp in three.** vehicle.cpp (0x1D62E0 to 0x1D8E40, vf15),
-  vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, vf30) and world.cpp (0x1D9AC8 to 0x1DDCE0,
-  vf15). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
+  vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, vf30) and vehicle_update.cpp (0x1D9AC8 to 0x1DB480,
+  vf15; world.cpp and world_builtins.cpp were cut from its end later). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
   give no edge: func_001D9488 calls func_001D9338 before it, and it, func_001D8E40 and
   func_001D9678 are called only by UpdateVehicle (func_001D9C98, class 0x19's method at
   +0x54) after it, func_001D92F0 only by ControlVehicle (+0x134). The edges are the data's.
@@ -1419,7 +1419,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   that no reader shows. Of the places on 16, 0x275500 (the middle unit from func_001D8E40, whose
   three range pairs start there) leaves three globals defined in vehicle.cpp and read only
   across (D_00275240 by func_001D8E40; D_002751D4 and D_002751DC, 60 and 0.75, by
-  func_001D9D78 and func_001DAF08 in world.cpp), and D_002751D8 read on both sides;
+  func_001D9D78 and func_001DAF08 in vehicle_update.cpp), and D_002751D8 read on both sides;
   0x275530 (from func_001D92F0) leaves four (D_00275518 and D_00275524, read only by
   func_001D9678, and the same two). The middle unit has no `.rodata` and world.cpp's
   starts at 0x24DC98, its pairs (on 8; the unit has no jump table). The functions that

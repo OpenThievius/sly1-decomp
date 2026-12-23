@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The loading bar (LoadProgress), which is never shown, and the pause menu (g_pauseMenuElement,
-// PauseMenu in pause_menu.h).
+// The pause menu (g_pauseMenuElement, PauseMenu in pause_menu.h).
 //
 // The pause menu is one screen element that shows one page at a time (PauseMenuPage; its title,
 // scales and choices are in g_pauseMenuPages). Three layers ask for pages (SetPauseMenuLayerPage):
@@ -26,11 +25,9 @@
 #include "game_progress.h"
 #include "gs_color.h"
 #include "gs_double_buffer.h"
-#include "load_progress.h"
 #include "memory_card.h"
 #include "menu_text.h"
 #include "object_finder.h"
-#include "packet_writer.h"
 #include "pad_record.h"
 #include "pause_menu_page.h"
 #include "scalar_math.h"
@@ -48,25 +45,25 @@
 #include "controllable.h"
 #include "level_data_ids.h"
 #include "world_load_request.h"
-#include "functions/camera_zone.h"
+#include "functions/world_load.h"
 #include "functions/chest_hunt.h"
+#include "functions/pad_pattern.h"
 #include "functions/display.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/element_stack.h"
 #include "functions/font.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
-#include "functions/draw_requests.h"
 #include "functions/iop_commands.h"
 #include "functions/math_helpers.h"
 #include "functions/memory_card.h"
-#include "functions/oscillator.h"
-#include "functions/packet_writer.h"
+#include "functions/level_exit.h"
 #include "functions/pad_input.h"
 #include "functions/vehicle_effects.h"
 #include "functions/pause_menu.h"
 #include "functions/placed_object.h"
+#include "functions/object_class.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
@@ -77,6 +74,7 @@
 #include "functions/substring.h"
 #include "functions/controllable.h"
 #include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "functions/world.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
@@ -167,20 +165,6 @@ enum PauseMenuChoice {
 #define SCREEN_ADJUST_MIN_Y 10.0f
 #define SCREEN_ADJUST_MAX_Y 90.0f
 #endif
-
-// The loading bar: from pixel 10, six screen lines tall.
-#define LOAD_BAR_LEFT_PIXEL 10
-#define LOAD_BAR_LEFT 10.0f
-#define LOAD_BAR_FULL_WIDTH 620.0f
-#ifdef VERSION_EU
-#define LOAD_BAR_ROW 471.03705f            // in screen lines
-#define LOAD_BAR_HEIGHT 5.4915257f
-#else
-#define LOAD_BAR_ROW 412.9091f             // in screen lines
-#define LOAD_BAR_HEIGHT 6.6000004f
-#endif
-
-#define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * SCREEN_LINE_HEIGHT)
 
 // The choices of the main page. BuildPauseMenuPage keeps those the game allows, and turns Exit Level
 // into Exit to Hideout where leaving goes there.
@@ -482,90 +466,6 @@ f32 g_screenAdjustX = 0;
 f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
-
-// Turns the bar off and clears its count.
-static inline void ClearLoadProgress(LoadProgress* self)
-{
-    self->active = 0;
-    self->stalls = 0;
-    self->remaining = 0;
-    self->total = 0;
-    self->scale = 0;
-}
-
-// Sets the bar's colors and clears its count.
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor,
-                               const Rgba* stalledColor, const Rgba* longStalledColor)
-{
-    self->barColor = *barColor;
-    self->restColor = *restColor;
-    self->stalledColor = *stalledColor;
-    self->longStalledColor = *longStalledColor;
-    ClearLoadProgress(self);
-    return self;
-}
-
-// Clears the count for a new load.
-void BeginLoadProgress(LoadProgress* self)
-{
-    ClearLoadProgress(self);
-}
-
-// Takes the loader's count of what remains and redraws the bar, while the bar is active. The first
-// count is the whole; a count equal to the last one is a stall.
-void UpdateLoadProgress(LoadProgress* self, s32 remaining)
-{
-    if (self->active != 0) {
-        if (self->total == 0) {
-            self->scale = remaining << 1;
-            self->total = remaining;
-            ClearBothFrameBuffers();
-        } else if (self->remaining == remaining) {
-            self->stalls++;
-        } else {
-            self->stalls = 0;
-        }
-        self->remaining = remaining;
-        DrawLoadProgressBar(self);
-    }
-}
-
-// Clears the count once the load is over.
-void EndLoadProgress(LoadProgress* self)
-{
-    ClearLoadProgress(self);
-}
-
-// Draws the loading bar near the bottom of the screen, straight to both frame buffers: the part
-// loaded in the bar's color, the rest in a color that tells how long the count has stalled.
-void DrawLoadProgressBar(LoadProgress* self)
-{
-    Quad16 packet[64];
-
-    s32 barWidth = (s32)((f32)self->total * LOAD_BAR_FULL_WIDTH / (f32)self->scale);
-    s32 loadedWidth = (s32)((f32)barWidth * (f32)(self->total - self->remaining) / (f32)self->total);
-    GifWriter writer;
-    UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
-    BeginDmaTag(&writer);
-    WriteColoredSpritePacket(self->barColor.r, self->barColor.g, self->barColor.b, 255, LOAD_BAR_LEFT,
-                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
-                             LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
-    Rgba restColor;
-    if (self->stalls <= 0) {
-        restColor = self->restColor;
-    } else if (self->stalls == 1) {
-        restColor = self->stalledColor;
-    } else {
-        restColor = self->longStalledColor;
-    }
-    WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
-                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
-    EndGifPacket(&writer);
-    AddDmaEndTag(&writer);
-    CloseDmaTag(&writer);
-    DetachPacketBuffer(&writer, NULL, NULL);
-    SendPacketToBothBuffers(packet);
-}
 
 #ifdef VERSION_EU
 // Writes a save slot's summary into dst: the completion percent and the level's name.

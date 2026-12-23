@@ -1,0 +1,50 @@
+symbol	name	evidence
+func_0012B868	InitAnimationModule	the first entry of g_startupInitializers[0]; its body is empty, and it stands right before InitAnimation
+func_0012B870	InitAnimation	Animation's init method: runs InitObject, sets the link offset of the players list to animNext, and assistSpeedCurve to 1.0, 0, 0, assistSpeedMin to 0, assistSpeedMax and assistSpeed to 1.0
+func_0012B8C8	LoadAnimation	Animation's load method: reads subjectId, length, the target ids (searchRootIds), the tracks with their position, rotation, scale, chain-twist and morph curves, the start, timed and end event lists, and the property records
+func_0012BC38	ReadAnimationEvents	reads a count and that many 16-byte events from the stream, each by its kind in a large switch, merging equal-time kind 0 events into one group
+func_0012C140	CopyAnimation	Animation's copyFrom method: calls CopyObjectData
+func_0012C160	StartAnimation	Animation's start method: after StartObject evaluates the animation's assistSpeedCurve at the level's assistLevel (c0 + a*(c1 + a*c2), property 183 a quadratic), clamps it to assistSpeedMin..assistSpeedMax into assistSpeed (the factor SetAnimationPlayerSpeed multiplies every player's speed by) and queues PlayAutoStartAnimation when autoStart (property 179) is set
+func_0012C208	PlayAutoStartAnimation	plays the animation on its subject (subjectId, attached or not, or none) through CreateAnimationPlayerForObject; StartAnimation queues it for an animation with autoStart
+func_0012C288	CreateAnimationPlayer	takes a player from the world's pool, sets its time and speed, links it into the animation's list and the world's lists, binds each track to the object found for its target key, runs the start events and the seek
+func_0012C7B0	CreateAnimationPlayerForObject	calls CreateAnimationPlayer for an object with no preset target pairs
+func_0012C7D8	NewAnimationPlayerForObject	CreateAnimationPlayerForObject, returning the player it makes
+func_0012C808	FindAnimationPlayerForObject	walks the animation's players for the one that was started for the object (AnimationPlayer::object)
+func_0012C840	FindOrCreateAnimationPlayerAndSeek	uses the player FindAnimationPlayerForObject finds, else creates one, then seeks it with SeekAnimationPlayer
+func_0012C8F8	FindOrCreateSeekedAnimationPlayer	calls FindOrCreateAnimationPlayerAndSeek with its arguments and returns the player it stores
+func_0012C918	ReplaceAnimationPlayer	stops the player in *out with StopAnimationPlayer and clears it, then creates a new one into *out when an animation is given
+func_0012C9A8	HasAnimationScreenFade	returns 1 when one of the animation's timed events is a screen fade (ANIM_EVENT_SCREEN_FADE), else 0
+func_0012C9E8	FindNearestAnimationPathTime	samples the owner's position track from 0 to the animation length in steps of a tenth (at least 0.5), keeps the time nearest the point and refines it with RefineNearestAnimationPathTime; with no track returns time 0 and the owner's position
+func_0012CBE8	FindAnimationMarkerEvent	returns the first ANIM_EVENT_MARKER event whose key (firstArg) equals the argument, searching the start, timed and end event lists; RunAnimationEvent hands a marker event's time and key to the player's callbacks as message 0x13
+func_0012CCC0	GetAnimationMarkerTime	the time of the marker event FindAnimationMarkerEvent finds for the key, 0.0 when there is none; LandAgentLeap seeks an animation player to it
+func_0012CCE8	FindAnimationTrackForObject	walks the animation's tracks for the first whose target id MatchesObjectId accepts for the object
+func_0012CD78	SampleAnimationFrameChain	like AccumulateFrameChain but each level's position and rotation come from the animation's track at time t scaled by the animation's factors; fills arrays of position, rotation, velocity and spin
+func_0012D1B0	GatherAnimationEventObjects	counts the timed events of kind ANIM_EVENT_OBJECT_CALLBACK and fills a new array with the object FindFirstObjectById finds for each one's id
+func_0012D2A8	MakeRootMotionTrack	copies the track out, shifts the later tracks down with MoveMemory, puts it last and stores it in rootMotionTrack
+func_0012D398	MakeObjectRootMotionTrack	when the animation has no rootMotionTrack yet, finds the track of the given object with FindAnimationTrackForObject and moves it last with MakeRootMotionTrack; ResolveAgentClip calls it before starting the animation
+func_0012D3E0	SkipBlendAnimationLoad	empty; BlendAnimation's load method (LoadObjectProperties in the base object), for the blend animation BuildCombinedBlendAnimation creates (never loaded from a stream)
+func_0012D3E8	SkipBlendAnimationStart	empty; BlendAnimation's start method (StartObject in the base object)
+func_0012D3F0	SkipBlendAnimationCopy	empty; BlendAnimation's copyFrom method (CopyObjectData in the base object)
+func_0012D3F8	NewAnimationPlayer	takes a player from the world's animationPlayerPool, stores the table g_animationPlayerClass, makes the followers list with the offset of TrackPoseSource::playerLink and points roots.objects at its own rootStore
+func_0012D448	SetAnimationPlayerPadSelect	when the flag differs from padSelect, takes (AcquirePadSelectFlag) or gives back (ReleasePadSelectFlag) the world's hold on PAD_SELECT_SCENE and stores it
+func_0012D4A8	SeekAnimationEventCursor	sets nextEventIndex to the first timed event at or after the time (forward speed) or one past the last event at or before it (backward)
+func_0012D570	FindAnimationPlayerPoseSource	walks the player's pose source list and returns the first whose owner passes MatchesObjectId against the key
+func_0012D5D0	RunAnimationEvent	one big switch on the event kind: moves the time, plays or stops sounds, switches objects on and off, sets pose source modes, fades the screen, starts effects and sends notifications
+func_0012E4E0	RunSeekAnimationEvents	runs the timed events up to the current time that set state (types 9, 10, 14 to 18, 28, 39), stopping and zeroing the speed at a type 8 event
+func_0012E5D0	RunAnimationEventsToTime	runs the timed events the time has passed, forward for events before it and backward when the time went back, stopping when one sets the out flag
+func_0012E710	FreeEndedAnimationPlayer	takes a player out of World::endedAnimationPlayers, where StopAnimationPlayer puts it, and returns it to the pool
+func_0012E760	StopAnimationPlayer	runs the end events, notifies callbacks, releases the callbacks, takes the player out of the animation's and the world's lists and sends the animation message 0xB
+func_0012E928	ReleaseAnimationPlayerPoseSource	finds the player's pose source for a key and calls its release slot
+func_0012E968	GetDriveFalloffScale	1.0 below the minimum distance of a drive event, 0.15 from its maximum and a linear ramp between: the speed scale UpdateAnimationPlayer applies as the driven object strays
+func_0012E9E0	ApplyAnimationLoopMode	when the player's time is past the animation length or below 0, clamps it, wraps it or reflects it (reversing the speed) by the animation's endMode
+func_0012EBD8	UpdateAnimationPlayer	per-step advance of an animation player: stops on a flagged owner, scales its speed by a range falloff weight and the driven pose source, advances time and handles looping and ending
+func_0012F0A0	SeekAnimationPlayer	sets the time (absolute, from the current time, or from the end), sets the speed, repositions the event cursor or runs the events, and refreshes the pose sources
+func_0012F190	ApplyAnimationPlayerPoseSources	walks the followers list and calls ApplyPoseSource on each item with the argument
+func_0012F1D8	UnsettleAnimationPlayerPoseSources	walks the player's followers list and calls UnsettlePoseSource on each item
+func_0012F210	RefineNearestAnimationPathTime	from a starting time, searches the owner's track curve for the time nearest the point (bounded by end and radius) and returns the time, position and direction; called by FindNearestAnimationPathTime
+func_0012F6B0	SetAnimationPlayerSpeed	stores speed times speedScale times the animation's assistSpeed as the player's speed
+func_0012F6D0	SetAnimationPlayerSpeedScale	stores a new speedScale and re-applies the old speed divided by the old scale through SetAnimationPlayerSpeed
+func_0012F718	SetAnimationPlayerSortKey	stores the value in key of each pose source of the player's followers list and re-sorts the pose sources of each one's owner (SortPoseSources)
+func_0012F760	NotifyAnimationPlayerCallbacks	calls sendNotification of the player's object, then each callback record of the callbacks list with the two arguments
+func_0012F7E0	AddAnimationPlayerCallback	adds a callback (function and argument) to the player's callbacks list with AddCallbackNode, the list NotifyAnimationPlayerCallbacks calls; StartNextStateWalkerEdge calls it
+func_0012F810	AddAnimationPlayerListener	adds an object's handleNotification method and the object itself to the player's callbacks, as the player's notifications then reach it

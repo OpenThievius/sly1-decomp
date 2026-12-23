@@ -6,9 +6,3 @@ func_00191F68	RegisterClimbable	Climbable's registerInWorld method: RegisterObje
 func_00191FA0	UnregisterClimbable	Climbable's unregisterFromWorld method: UnregisterObject, then removes it from the list g_climbableList
 func_00191FD8	StartClimbable	Climbable's start method: StartObject, then when steerGuideId is not -1 stores in steerGuide what FindFirstObjectById finds for it
 func_00192020	CopyClimbable	Climbable's copyFrom method: saves the 8 bytes of link, calls CopyObjectData and restores them
-func_00192068	LoadPointObject	PointObject's load method: reads the point (three floats via ReadStreamVector3) from the level stream into pos, then runs the base load ReadPropertyRecords
-func_001920B0	ConvertPositionToWorld	converts pos out of the object's parent frame (TransformPointBetweenFrames with frame NULL) into the output, as GetObjectWorldPosition does
-func_001920E0	ReparentPointObject	PointObject's reparent method: converts the position (&pos) against the parent and the new value with TransformPointBetweenFrames, then calls ReparentObject
-func_00192128	ConvertPointObjectToWorld	PointObject's reframe method: converts the position (pos) out of the other object's frame into the world in place with TransformPointBetweenFrames
-func_00192150	LoadBinocucomLabel	BinocucomLabel's load method: loads the point through LoadPointObject, then reads a string from the stream into text via ReadStreamString (ReadStreamWideString in the EU version)
-func_00192190	ResetBinocucomLabel	stores 0.5 in labelAlpha and labelScale of a BinocucomLabel; SetBinocucomScreenOpen and DrawBinocucomLabels call it

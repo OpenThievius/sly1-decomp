@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The race cars and the Cooper Van (vehicle.cpp, vehicle_effects.cpp, world.cpp). The van with its roof turret is in
-// turret_van.h.
+// The race cars and the Cooper Van (vehicle.cpp, vehicle_effects.cpp, vehicle_update.cpp). The van with its roof
+// turret is in turret_van.h.
 #ifndef VEHICLE_H
 #define VEHICLE_H
 

@@ -16,7 +16,7 @@
 #include "draw_requests.h"
 #include "functions/draw_requests.h"
 #include "functions/matrix.h"
-#include "functions/object_properties.h"
+#include "functions/spr_transfer.h"
 #include "functions/placed_object.h"
 #include "functions/placed_object_model.h"
 #include "functions/math_helpers.h"

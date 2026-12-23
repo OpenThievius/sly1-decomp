@@ -9,30 +9,9 @@
 struct AnimationPlayer;
 struct BaseObject;
 struct BufferedStream;
-struct EyeAnimator;
-struct FreeListPool;
-struct ModelPartRequest;
-struct PlacedObject;
-struct Point2;
-struct SkyDome;
 struct StateGraph;
 struct StateWalker;
-struct Vec3;
 
-void CopyVec3(Vec3* dst, Vec3* src);
-void CopyVec2(Point2* dst, Point2* src);
-void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
-u16 MapAsciiToShiftJis(u8 ch);
-void ConvertStringToShiftJis(const char* src, u16* dst);
-void StartSkyDome(SkyDome* self);
-void UpdateSkyDome(SkyDome* self, f32 dt);
-void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count);
-void InitSlotPool(FreeListPool* pool, s32 size, s32 count);
-void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count);
-void* PopFreeSlot(FreeListPool* pool);
-void* TakePoolSlot(FreeListPool* pool);
-void* PopZeroedFreeSlot(FreeListPool* pool);
-void PushFreeSlot(FreeListPool* pool, void* slot);
 void LoadStateGraph(StateGraph* self, BufferedStream* stream);
 void StartStateGraph(StateGraph* self);
 void CreateInitialStateWalker(StateGraph* self);
@@ -55,10 +34,5 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt);
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* arg);
 void AddStateWalkerListener(StateWalker* self, BaseObject* listener);
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to);
-extern s32 g_stripCornersEven[];
-extern s32 g_stripOppositeCornerEven[];
-extern s32 g_stripCornersOdd[];
-extern s32 g_stripOppositeCornerOdd[];
-extern const char g_unusedKanjiTag[];
 
 #endif

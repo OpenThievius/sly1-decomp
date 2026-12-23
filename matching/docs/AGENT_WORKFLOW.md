@@ -287,7 +287,7 @@ Measured on this compiler; add to this list when you learn something.
     functions, is a choice too, decided by the maintainer: on 2026-11-12, on loop.c's threshold
     (matching/docs/toolchain/loops.md, "A threshold of 94" and "The splits on the threshold"),
     vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, `-mvu0-use-vf0-vf30`) was cut out of vehicle.cpp
-    for func_001D9488, leaving vehicle.cpp (to 0x1D8E40) and world.cpp (from 0x1D9AC8),
+    for func_001D9488, leaving vehicle.cpp (to 0x1D8E40) and vehicle_update.cpp (from 0x1D9AC8),
     and curve_segment.cpp (0x130168 to 0x130F48, the same flags) out of placed_object.cpp for
     func_00130C58, where the role changes inside the range the data allows.
     Its edges are where each data section separates with the fewest globals defined in one unit
@@ -299,7 +299,7 @@ Measured on this compiler; add to this list when you learn something.
     first and the vtable (`.align 3`, 8 bytes per entry and 8 for the end) after it. So a GCC
     vtable followed by another function's literal or jump table ends a file's `.rodata`:
     D_0024A0E0 (PacketWriter's base, packet_writer.cpp) before PivotActiveSet's jump table at
-    0x24A100 (active_set_solver.cpp), and D_0024A6F8 (the GIF writer's, game_progress.cpp) before
+    0x24A100 (active_set_solver.cpp), and D_0024A6F8 (the GIF writer's, gif_writer.cpp) before
     ReadPlacedObjectModel's FLT_MAX at 0x24A710 (placed_object_model.cpp).
   - Functions GCC emits after the static initializer and before `_GLOBAL_$I$` (the setters at
     0x137248 to 0x137268) look like inline functions it emitted out of line at the end of the file.
@@ -317,7 +317,7 @@ Measured on this compiler; add to this list when you learn something.
   - The first stretch of `.rodata` (0x217380 to 0x248D80) is three such files, linked between
     entry.cpp and object_host_functions.cpp (an empty range at 0x1000C8): class_descriptors.cpp
     (the class descriptors and method tables, grouped by the file of their methods but in no
-    order of those files: oscillator's classes at 0x2178C0, switch.cpp's at 0x218970,
+    order of those files: oscillator's classes at 0x2178C0, breakable.cpp's at 0x218970,
     oscillator's again at 0x21C038), property_registry.cpp (the property lists by class id),
     and global_tables.cpp (tables read all over: the sound table, the classes by id, the disc
     check's checksum table, keys, the level table whose names are in sprint_commentary.cpp's

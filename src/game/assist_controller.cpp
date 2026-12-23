@@ -15,7 +15,7 @@
 #include "functions/game_progress.h"
 #include "functions/math_helpers.h"
 #include "functions/assist_controller.h"
-#include "functions/camera_zone.h"
+#include "functions/world_load.h"
 #include "functions/memory_set.h"
 #include "functions/world.h"
 #include "rounded_lerp.h"

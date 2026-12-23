@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: CC0-1.0
 """Animations (class 0x83, LoadAnimation), blend animations (0x84, SkipBlendAnimationLoad), state
 graphs (0x88, LoadStateGraph) and step sequences (0x65, LoadStepSequence), with the readers they
-share: the animation curves (src/game/pose_source.cpp), ReadAnimationEvents
-(src/game/placed_object.cpp) and ReadSequenceSteps (src/game/step_sequence.cpp).
+share: the animation curves (src/game/anim_curve.cpp), ReadAnimationEvents
+(src/game/animation.cpp) and ReadSequenceSteps (src/game/step_sequence.cpp).
 
 Curves are read and dropped; what tools want (ids, lengths, disc records, captions) goes into
 obj.fields.
@@ -22,7 +22,7 @@ TRACK_STREAM_MORPHS = 0x10
 TRACK_STREAM_ROOT_MOTION = 0x20
 
 
-# --- Curves (pose_source.cpp) ---------------------------------------------------------------
+# --- Curves (anim_curve.cpp) ----------------------------------------------------------------
 
 def read_hermite_scalar_curve(s):
     """ReadHermiteScalarCurve (scalar kind 0)."""

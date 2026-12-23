@@ -255,6 +255,14 @@ struct __attribute__((aligned(16))) SpawnSettings {
 
 typedef char check_SpawnSettings[sizeof(SpawnSettings) == 0x200 ? 1 : -1];
 
+// The systems a spawn goes in: where they are kept from one spawn to the next, and the object that listens to a new
+// one. Each may be null.
+struct SpawnSystems {
+    ParticleSystem** particleSystem;
+    EffectSystem** effectSystem;
+    BaseObject* listener;
+};
+
 // An effect spawner. Spawners that name one shared spawner by its id (sharedId) spawn nothing themselves: the
 // shared one spawns once, and its particles are drawn at each of them, its instances.
 struct EffectSpawner : PlacedObject {
@@ -294,5 +302,20 @@ struct EffectSpawner : PlacedObject {
 };
 
 typedef char check_EffectSpawner[sizeof(EffectSpawner) == 0x350 ? 1 : -1];
+
+// Lets go of the effect or particle system a spawner or burst keeps when it ends.
+template <class Holder>
+static inline void ForgetDetachedSystem(Holder* self, s32 kind, BaseObject* other)
+{
+    if (kind == OBJECT_NOTIFY_DETACHED) {
+        if (other == self->effectSystem) {
+            other->desc->removeListener(other, self);
+            self->effectSystem = NULL;
+        } else if (other == self->particleSystem) {
+            other->desc->removeListener(other, self);
+            self->particleSystem = NULL;
+        }
+    }
+}
 
 #endif

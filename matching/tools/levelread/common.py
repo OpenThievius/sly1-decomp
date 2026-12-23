@@ -6,12 +6,12 @@
     LoadPlacedObject      src/game/placed_object.cpp       load_placed_object
     LoadLinkRecord        src/game/placed_object.cpp       read_follow_record
     ReadPlacedObjectModel src/game/placed_object_model.cpp read_placed_object_model
-    ReadAnimator          src/game/material.cpp         read_animator
+    ReadAnimator          src/game/material_animator.cpp read_animator
     LoadCollider          src/game/collider.cpp            load_collider
     ReadCollisionMesh    src/game/buffered_stream.cpp     read_mesh
     ReadFaceTree          src/game/buffered_stream.cpp     read_face_tree
     ReadPlaneTree         src/game/buffered_stream.cpp     read_plane_tree
-    ReadVolumeTree        src/game/camera_zone.cpp         read_mesh_tables
+    ReadVolumeTree        src/game/volume_tree.cpp         read_mesh_tables
 
 None of these reads depends on state set before the loader runs (the init methods,
 InitPlacedObject and InitCollider, set nothing a read tests). The one dependency inside them:
@@ -60,7 +60,7 @@ MODEL_PART_HAS_RADIUS_SCALE = 0x200
 
 OSC_WEIGHT_MODE_NONE = -1       # include/oscillator.h
 
-# ReadAnimator (include/material.h, src/game/material.cpp)
+# ReadAnimator (include/material.h, src/game/material_animator.cpp)
 ANIMATOR_NONE = 0
 ANIMATOR_LAST = 8                # ANIMATOR_EYE: GetAnimatorMethods knows types 1-8
 ANIMATOR_PARAMS_STREAM_SIZE = 0x1C

@@ -7,23 +7,11 @@
 #include "common.h"
 
 struct BaseObject;
-struct BodyContact;
-struct Breakable;
 struct BufferedStream;
 struct Collider;
-struct ColliderSpan;
-struct CollisionMesh;
-struct ContactBreakable;
-struct Debris;
-struct FaceTreeNode;
-struct LandMine;
 struct Mat3;
-struct MeshTree;
 struct ObjectEvent;
-struct ObjectNotice;
 struct ScriptListBuilder;
-struct SoundParams;
-struct StrikeBreakable;
 struct Switch;
 struct Trigger;
 struct TriggerClips;
@@ -33,41 +21,6 @@ struct Vec4;
 struct WalkerTarget;
 struct World;
 
-void InitBreakable(Breakable* self);
-void LoadBreakable(Breakable* self, BufferedStream* stream);
-void CopyBreakable(Breakable* self, Breakable* other);
-void StartBreakable(Breakable* self);
-void TakeBreakableContents(Breakable* self);
-void UpdateBreakable(Breakable* self, f32 dt);
-s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev);
-void BreakOpen(Breakable* self);
-void SetBreakableBroken(Breakable* self, s32 broken);
-void AddIgnoredBreakableContent(Breakable* self, s32 id);
-void AddFlungBreakableContent(Breakable* self, s32 id);
-void AddHiddenAtRestBreakableContent(Breakable* self, s32 id);
-void AddAtRestBreakableContent(Breakable* self, s32 id);
-void SetBreakableByPlayer(Breakable* self, s32 enabled);
-void GetBreakableByPlayer(Breakable* self, s32* enabled);
-void SetBreakableByExplosives(Breakable* self, s32 enabled);
-void GetBreakableByExplosives(Breakable* self, s32* enabled);
-void AddBreakerId(Breakable* self, s32 id);
-void AddBreakerKind(Breakable* self, s32 kind);
-void AddBreakableAttackerKind(Breakable* self, s32 kind);
-SoundParams* GetBreakSoundParams(Breakable* self);
-s32 CanObjectBreak(Breakable* self, BaseObject* object);
-void UpdateDebris(Debris* self, f32 dt);
-void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* notice);
-s32 TestDebrisIgnoresContact(Debris* self, Collider* other);
-void SetDebrisState(Debris* self, s32 state);
-void InitStrikeBreakable(StrikeBreakable* self);
-void InitContactBreakable(ContactBreakable* self);
-void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact, s32 end);
-void HandleLandMineContact(LandMine* self, BodyContact* contact, s32 end);
-void UpdateLandMine(LandMine* self, f32 dt);
-s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
-s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceTreeNode** output);
-FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
-void CloneFaceTree(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst);
 void FindTriggerClips(World* world, TriggerClips* side, BaseObject* context);
 s32 IsObjectInIdList(TriggerIdList* list, BaseObject* object);
 bool AddTriggerClip(TriggerClips* side, BaseObject* clip);
@@ -118,14 +71,8 @@ void AddTriggerVolumeWatchedId(TriggerVolume* self, s32 id);
 void SetSwitchWalkerTarget(Switch* self, s32 isOn, s32 id, s32 graphId, s32 state);
 void SetTriggerVolumeWalkerTarget(TriggerVolume* self, s32 isOn, s32 id, s32 graphId, s32 state);
 
-#include <collider.h>
-#include <mesh_collision.h>
 #include <placed_object.h>
 
-extern MeshFace g_faceTreeBelowBounds;
-extern MeshFace g_faceTreeAboveBounds;
-extern FaceTreeNode g_faceTreeEmptyBelow;
-extern FaceTreeNode g_faceTreeEmptyAbove;
 extern s32 g_discSectorCheckState;
 extern const Vec4 g_slidePointStartDistance;
 

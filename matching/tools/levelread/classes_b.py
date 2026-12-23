@@ -52,7 +52,7 @@ def load_signal_repeater(s, obj, ctx):
     common.load_collider(s, obj, ctx)
 
 
-# LoadConveyorBelt (pickup.cpp)
+# LoadConveyorBelt (conveyor_belt.cpp)
 @loader("LoadConveyorBelt")
 def load_conveyor_belt(s, obj, ctx):
     common.load_collider(s, obj, ctx)

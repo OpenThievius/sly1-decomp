@@ -8,8 +8,7 @@
 #include "placed_object.h"
 #include "collider.h"
 #include "functions/collider_contact.h"
-#include "functions/placed_object.h"
-#include "functions/state_walker.h"
+#include "functions/slot_pool.h"
 #include "functions/world_contacts.h"
 #include "functions/memory_move.h"
 

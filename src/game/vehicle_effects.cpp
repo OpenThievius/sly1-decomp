@@ -23,7 +23,7 @@
 #include "functions/state_walker.h"
 #include "functions/controllable.h"
 #include "functions/math_helpers.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"

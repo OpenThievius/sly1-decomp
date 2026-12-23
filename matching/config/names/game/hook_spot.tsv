@@ -1,0 +1,5 @@
+symbol	name	evidence
+func_0016C470	InitHookSpot	HookSpot's init method: runs its parent's set-up (InitAimSpot), then sets attackMask to ATTACK_KIND_HOOK, grabSound to SOUND_EFFECT_GRAB, releaseSound to SOUND_EFFECT_RELEASE and maxHeightAbove to the largest float
+func_0016C4B8	LoadHookSpot	HookSpot's load method: a tail call to ReadTransformObject
+func_0016C4E8	ForwardColliderDraw	DrawForwardingCollider's draw method: a tail call to DrawCollider
+func_0016C508	ForwardPlacedObjectDraw	DrawForwardingObject's draw method: a tail call to DrawPlacedObject, the transform draw DrawFlashlightBeam ends with

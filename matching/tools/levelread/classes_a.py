@@ -43,7 +43,7 @@ def load_mz_ruby_dodge_collider(s, obj, ctx):
 
 @loader("LoadSubmarine")
 def load_submarine(s, obj, ctx):
-    """LoadSubmarine (src/game/chest_hunt.cpp)."""
+    """LoadSubmarine (src/game/submarine.cpp)."""
     common.load_collider(s, obj, ctx)
 
 
@@ -55,7 +55,7 @@ def load_swamp_skiff(s, obj, ctx):
 
 @loader("LoadBreakable")
 def load_masked_collider(s, obj, ctx):
-    """LoadBreakable (src/game/switch.cpp); the receiver lookup reads nothing."""
+    """LoadBreakable (src/game/breakable.cpp); the receiver lookup reads nothing."""
     common.load_collider(s, obj, ctx)
 
 

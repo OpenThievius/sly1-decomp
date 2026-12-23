@@ -120,7 +120,7 @@ def read_script_value_chain(s, ctx):
 
 
 def load_script_entry_table(s, ctx):
-    """LoadScriptEntryTable (object_properties.cpp): gives the entries' chains and the count of the
+    """LoadScriptEntryTable (script_entries.cpp): gives the entries' chains and the count of the
     script's names."""
     count = s.u32()
     name_count = s.s32()

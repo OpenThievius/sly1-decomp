@@ -1,0 +1,7 @@
+symbol	name	evidence
+func_0017FD48	InitLeapTargetPointList	sets the link offset of the list g_leapTargetPointList to that of LeapTargetPoint::link with SetListLinkOffset
+func_0017FD70	ClearLeapTargetPointList	zeroes the head and tail of the list g_leapTargetPointList with ClearList
+func_0017FD90	RegisterLeapTargetPoint	LeapTargetPoint's registerInWorld method, for the point ControlPlayerInAir leaps Sly to: runs RegisterObject then appends itself to the list g_leapTargetPointList with AppendToList
+func_0017FDC8	UnregisterLeapTargetPoint	LeapTargetPoint's unregisterFromWorld method: runs UnregisterObject then removes itself from the list g_leapTargetPointList with RemoveFromList
+func_0017FE00	CopyLeapTargetPoint	LeapTargetPoint's copyFrom method: runs CopyObjectData, keeping its own link
+func_0017FE48	StartLeapTargetPoint	LeapTargetPoint's start method: runs StartObject and, when its passThroughColliderId is set, finds the nearest unattached object with that id (FindFirstObjectById) and stores it in passThroughCollider: the collider whose partMode the leap to the point sets to 3

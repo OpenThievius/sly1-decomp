@@ -10,9 +10,6 @@ struct BufferedStream;
 struct Camera;
 struct CameraTargetPose;
 struct CameraZone;
-struct DiscFileKey;
-struct FaceTreeNode;
-struct FaceTreePlane;
 struct FadedTransform;
 struct FollowCameraController;
 struct FollowCameraSettings;
@@ -21,7 +18,6 @@ struct PadRecord;
 struct PaddedQuadratic;
 struct ValueRange;
 struct Vec4;
-struct WorldLoadRequest;
 
 FollowCameraSettings* GetCameraZoneSettings(CameraZone* self);
 void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose* targetPose, Vec4* out, CameraZone* zone);
@@ -47,18 +43,12 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
 void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center);
 f32 GetHitDepth(void* context, Vec4* center, Vec4* value, MeshHitEntry* hit);
 void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
-void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** planesOut, s32* nodeCountOut, FaceTreeNode** nodesOut);
-s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point);
-void QueueWorldLoad(WorldLoadRequest* self, const DiscFileKey* key, s32 arrivalPointId, s32 arrivalScopeId, s32 flags);
-void RunPendingWorldLoad(WorldLoadRequest* self);
-void ReloadLevel(s32 mode);
 
 #include <camera_zone.h>
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
 #include <value_range.h>
-#include <world_load_request.h>
 
 extern f32 g_followCameraSightCheckDelay;
 extern f32 g_followCameraOutOfSightDelay;
@@ -76,6 +66,5 @@ extern PaddedQuadratic g_followCameraTurnResumeCurve;
 extern RampProfile g_followCameraTurnScaleRamp;
 extern RampProfile g_followCameraRecenterRamp;
 extern Vec4 g_followCameraProbeOffsets[];
-extern WorldLoadRequest g_worldLoadRequest;
 
 #endif

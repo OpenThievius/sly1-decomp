@@ -10,14 +10,12 @@
 extern "C" {
 #endif
 s32 PrintFormatted(const char* fmt, ...);
-s32 GetStringLength(const char* s);
 #ifdef __cplusplus
 }
 #include <glyph_char.h>
 
 struct FormatSpec;
 struct OutputBuffer;
-struct RecursiveLock;
 
 s32 ParseSignedDecimal(GlyphChar* text, s32* out);
 s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va);
@@ -37,33 +35,7 @@ s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
 s32 FormatToString(char* dst, const char* fmt, ...);
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap);
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...);
-void* CopyString(void* dst, const char* src);
-void* AppendString(char* dst, const char* src);
-char* FindCharInString(const char* s, s32 ch);
-void UppercaseString(char* text);
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
-void InitRecursiveLock(RecursiveLock* self);
-void EnterRecursiveLock(RecursiveLock* self);
-void LeaveRecursiveLock(RecursiveLock* self);
-void CreateRenderThread(void);
-
-#include <thread_params.h>
-
-extern u8 g_renderThreadStack[] __attribute__((aligned(16)));
 extern u8 g_hexDigits[];
-extern ThreadIds g_threadIds;
-
-#ifdef VERSION_EU
-u32 GetWideStringLength(const u16* s);
-void* CopyWideString(void* dst, const u16* src);
-u16* AppendWideString(u16* dst, const u16* src);
-s32 CompareWideStrings(const u16* a, const u16* b);
-u16* CopyStringToWide(u16* dst, const char* src);
-u16* AppendStringToWide(u16* dst, const char* src);
-s32 IsWideCharSpace(s32 wide);
-u32 IsWideCharDigit(s32 wide);
-void UppercaseByteString(char* text);
-#endif
 #endif
 
 #endif

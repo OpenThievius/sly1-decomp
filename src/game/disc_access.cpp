@@ -14,6 +14,7 @@
 #include "disc_sync.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "functions/pause_menu.h"
 #include "functions/cdvd.h"
 #include "functions/disc_access.h"

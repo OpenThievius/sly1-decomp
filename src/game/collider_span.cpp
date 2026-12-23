@@ -11,7 +11,7 @@
 #include "functions/memory_set.h"
 #include "functions/sort.h"
 #include "functions/vector_math.h"
-#include "functions/switch.h"
+#include "functions/face_tree.h"
 #include "math_constants.h"
 #include "mesh_collision.h"
 #include "scalar_math.h"

@@ -7,11 +7,8 @@
 #include "common.h"
 
 struct BufferedStream;
-struct LeapTargetPoint;
 struct RaccoonLogo;
 
-void CopyLeapTargetPoint(LeapTargetPoint* self, LeapTargetPoint* src);
-void StartLeapTargetPoint(LeapTargetPoint* self);
 void InitRaccoonLogo(RaccoonLogo* self);
 void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader);
 void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);

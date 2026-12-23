@@ -29,7 +29,7 @@
 #include "functions/controllable.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/screen_element_set.h"
 #include "functions/world.h"
 #include "power_up.h"

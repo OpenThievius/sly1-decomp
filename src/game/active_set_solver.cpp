@@ -1,31 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// The active-set solver, the bounded linear solve that finds the contacts' impulses, and the drawing of an
-// object into a texture (DrawPlacedObjectParts).
+// The active-set solver (active_set_solver.h), the bounded linear solve that finds the contacts' impulses.
 #include "common.h"
 #include "shapes.h"
 #include "list_walk.h"
-#include "shadow_caster.h"
-#include "packet_writer.h"
 #include "collider.h"
 #include "active_set_solver.h"
-#include "texture_projector.h"
-#include "deferred_request.h"
-#include "draw_requests.h"
-#include "model_part_request.h"
-#include "model_part.h"
 #include "vu0.h"
 #include "fpu.h"
-#include "vu_programs.h"
 #include "functions/collider.h"
 #include "functions/heap.h"
-#include "functions/placed_object_model.h"
 #include "functions/object_list.h"
-#include "functions/packet_writer.h"
 #include "functions/lu_solve.h"
-#include "functions/vif_writer.h"
 #include "functions/memory_set.h"
-#include "functions/render_frame.h"
-#include "functions/matrix.h"
 
 // What cut a pivot step short.
 enum ActiveSetStepStop {
@@ -40,41 +26,6 @@ enum ActiveSetStepStop {
 #define ACTIVE_SET_EPSILON 0.0001f          // changes and values smaller than this count as 0
 #define ACTIVE_SET_ENTER_RESIDUAL (-0.01f)  // a pending item's residual must be below this to enter
 #define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
-
-// Carries the unit square to the clip space, so that a texture's 0 to 1 fills the target.
-Mat4A g_unitSquareToClipMatrix = { {
-    { 2.0f, 0.0f, 0.0f, 0.0f },
-    { 0.0f, 2.0f, 0.0f, 0.0f },
-    { 0.0f, 0.0f, 0.0f, 0.0f },
-    { -1.0f, -1.0f, 0.0f, 1.0f },
-} };
-
-// Deferred draw callback of a texture render object (QueueShadowCasterDraw): draws the object's parts, as
-// its draw range projects them, between the packets that set up its texture as the target and set the
-// screen back.
-void DrawPlacedObjectParts(DeferredRequest* self)
-{
-    ModelPartRequest request;
-    Mat4A matrix;
-    ShadowCaster* object = self->shadowCaster;
-    AddDmaRefTag(&g_vifPacketWriter, object->beginPacketQwc, object->beginPacket);
-    FillMemory(&request, 0, sizeof(request));
-    request.group = DRAW_GROUP_PARTS;
-    request.callback = DrawModelPart;
-    request.transform = self->transform;
-    request.obj = object;
-    request.model = &object->model;
-    matrix = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
-    BeginDmaTag(&g_vifPacketWriter);
-    WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
-    CloseDmaTag(&g_vifPacketWriter);
-    for (s32 partIndex = 0; partIndex < object->model.partCount; partIndex++) {
-        request.part = &object->model.parts[partIndex];
-        DrawModelPart(&request);
-    }
-    AddDmaRefTag(&g_vifPacketWriter, object->softenPacketQwc, object->softenPacket);
-}
 
 // Sets up the solver for count contacts, in back memory: room for an item and a friction item each, and
 // the matrices the pivoting uses.

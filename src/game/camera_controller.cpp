@@ -21,7 +21,7 @@
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
-#include "functions/climbable.h"
+#include "functions/point_object.h"
 #include "functions/sound_system.h"
 #include "functions/controllable.h"
 #include "functions/math_helpers.h"

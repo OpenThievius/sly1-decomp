@@ -6,50 +6,17 @@
 
 #include "common.h"
 
-struct ActivationGroup;
-struct Collider;
-struct CollisionMesh;
 struct Counter;
 struct DiscFileKey;
 struct EpisodeProgress;
 struct GameProgress;
-struct GifWriter;
 struct LevelDefinition;
 struct LevelProgress;
-struct Mat3;
-struct Mat4A;
-struct Material;
-struct MeshEdge;
-struct MeshTree;
-struct ObjectSet;
-struct PlacedObject;
-struct PlacedObjectModel;
-struct Point2;
-struct Rgba;
-struct Vec4;
-struct VertexBatch;
-struct World;
 
 #ifdef VERSION_EU
 #include <pal_language.h>
 #endif
 
-void QueueObjectForRegroup(World* world, PlacedObject* obj);
-void MergeObjectClusters(World* world, PlacedObject* self, PlacedObject* other);
-void DissolveObjectCluster(World* world, PlacedObject* owner);
-void MergeActivationGroup(World* self, ObjectSet* group);
-void RegisterActivationGroup(World* world, ObjectSet* group);
-void RemoveFromPointerArray(s32* count, void** entries, void* value);
-void UnregisterActivationGroup(World* world, ObjectSet* group);
-void RegroupQueuedObjects(World* world);
-void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
-s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out);
-void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen);
-void SetColliderFrozen(Collider* self, s32 frozen);
-void UpdateGroupsNearCamera(World* world);
-void UpdateWorldObjectLists(World* world);
-void StartActivationGroup(ActivationGroup* self);
-void AddActivationGroupId(ActivationGroup* self, s32 id);
 void InitGameSession();
 const LevelDefinition* FindLevelDefinitionByKey(const DiscFileKey* worldKey);
 const LevelDefinition* FindLevelDefinition(s32 id);
@@ -89,37 +56,6 @@ s32 GetUsableVaultRewards();
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
-void ClearCollisionMesh(CollisionMesh* self);
-void CopyMeshTransformed(CollisionMesh* src, const Mat4A* matrix, CollisionMesh* dst);
-s32 CollectVertexEdges(CollisionMesh* mesh, MeshTree* tree, s32 vertex, s32 maxOut, MeshEdge** out);
-void EndGifPacket(GifWriter* self);
-void CountGifEntry(GifWriter* self, s32 format, s32 reg);
-void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out);
-void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRgbaEntry(GifWriter* self, u32 color);
-void AddGifUvEntry(GifWriter* self, s32 u, s32 v);
-void AddGifStEntry(GifWriter* self, f32 s, f32 t, f32 q);
-void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z);
-void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data);
-void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers);
-void AddGifRgbaqRegListEntry(GifWriter* self, s32 color, f32 q);
-void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v);
-void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog);
-void AddGifImageTag(GifWriter* self, s32 count);
-void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
-void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius);
-void ResetVertexBatch(VertexBatch* batch);
-void SetVertexBatchMaterial(VertexBatch* batch, Material* material);
-void BuildUnlitVertexPacket(VertexBatch* batch);
-void BuildLitVertexPacket(VertexBatch* batch);
-void FlushVertexBatch(VertexBatch* batch);
-void SetVertexPosition(VertexBatch* batch, const Vec4* position);
-void SetVertexColor(VertexBatch* batch, const Rgba* color);
-void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord);
-void AddVertex(VertexBatch* batch, s32 noDraw);
-void CollectModelAnimators(PlacedObjectModel* model);
 
 #include <game_progress.h>
 

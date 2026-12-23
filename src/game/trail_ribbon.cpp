@@ -18,7 +18,7 @@
 #include "functions/placed_object.h"
 #include "functions/packet_writer.h"
 #include "functions/trail_ribbon.h"
-#include "functions/game_progress.h"
+#include "functions/vertex_batch.h"
 #include "functions/camera.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"

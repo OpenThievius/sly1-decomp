@@ -1,0 +1,9 @@
+symbol	name	evidence
+func_001F4378	FindDefaultLevelExit	collects up to 64 LevelExit objects from the world and returns the first whose isDefaultExit is nonzero, the exit BeginLevelExit leaves by when no exit is named
+func_001F4408	BeginLevelExit	ExitLevelFromPauseMenu, ActivatePauseMenuSelection and RunAnimationEvent call it: in EPISODE_LAST, or in an episode's intro whose hub lacks LEVEL_FLAG_VISITED, starts the level fade to g_hideoutLevelKey, else in an intro starts the level fade to the hub, else hands the default level exit to TakeLevelExit, or with none starts the screen fade with g_worldLoadRequest.current
+func_001F4500	LoadLevelExit	LevelExit's load method: reads the destinations, the place and the volume tree, then creates its animations with CreateObject and loads each through its load method
+func_001F4660	StartLevelExit	LevelExit's start method: runs StartPlacedObject, runs postLoad and start of each of its animations, and may run removeFromParent of the topmost parent
+func_001F4760	SetLevelExitState	sets the exit's state and stamps the clock in stateStartTime; LEVEL_EXIT_STATE_LEAVING also sets PLACED_FLAG_GROUP_FORCE_ON in the flags and calls AcquirePadSelectFlag
+func_001F4808	TakeLevelExit	finishes a best-time run in progress (FinishSprint) or, for an exit with usesDefaultExit, runs BeginLevelExit; else sets LEVEL_EXIT_STATE_LEAVING, starts its animations and sets its fadeTime, and raises its SCRIPT_EVENT_ACTIVATED
+func_001F4A30	StartLevelExitFade	picks one of the exit's two destinations and arrival points by the treasure key flag of the level its keySource names and starts a screen fade to it with StartScreenFade
+func_001F4AE0	UpdateLevelExit	LevelExit's update method, its override of UpdatePlacedObject; it finishes the exit with TakeLevelExit

@@ -1,0 +1,7 @@
+symbol	name	evidence
+func_001E4E38	ConstructWorldLoadRequest	WorldLoadRequest's constructor: clears state, key and flags, sets the two ids at 8 and arrivalScopeId to -1 and clears the 0x20-byte current key
+func_001E4E80	QueueWorldLoad	when its state word is 0 sets it to 1 and stores its four arguments (SetScreenFadeMode and ReloadLevel pass the request)
+func_001E4EA8	RunPendingWorldLoad	handles the request QueueWorldLoad stored: when it holds a blob it opens a stream on it, frees the old record g_currentWorld, makes a new one with CreateObject and loads it from the stream, then updates the tracker and clears the request state to 0
+func_001E5278	ReloadLevel	queues a load of the level loaded last (g_worldLoadRequest.current) with its default arrival: mode 0 keeps lives and charms, 2 resets them, 3 resets the session (EnterLevel's flags 2 and 4), and mode 1 restarts from the last checkpoint instead (ReloadLevelFromCheckpoint); the reload button codes call it
+func_001E5328	ConstructWorldLoadRequestGlobal	the file's static initializer: on the construction pass runs ConstructWorldLoadRequest on g_worldLoadRequest
+func_001E5358	ConstructWorldLoadRequestGlobalAtStartup	the file's _GLOBAL_$I$: calls ConstructWorldLoadRequestGlobal(1, 0xFFFF); entry of the startup init list g_constructorList

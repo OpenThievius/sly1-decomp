@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The object groups (ObjectGroup), then Piranha Lake: the swamp skiff (SwampSkiff), its piranhas
-// (Piranha) and the tiki torches (TikiTorch).
+// Piranha Lake: the swamp skiff (SwampSkiff), its piranhas (Piranha) and the tiki torches (TikiTorch).
 #include "common.h"
 #include "object_motion.h"
 #include "ramp_profile.h"
@@ -21,18 +20,19 @@
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
 #include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/signal_repeater.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/object_properties.h"
 #include "functions/oscillator.h"
 #include "functions/chest_hunt.h"
 #include "functions/placed_object.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
 #include "functions/point_graph.h"
-#include "functions/climbable.h"
+#include "functions/point_object.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
-#include "functions/script_machine.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/controllable.h"
@@ -41,8 +41,6 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/liquid_volume.h"
-#include "list_walk.h"
-#include "object_group.h"
 #include "world.h"
 #include "tiki_torch.h"
 #include "point_object.h"
@@ -58,11 +56,11 @@
 #include "mul_rotation.h"
 #include "value_range.h"
 #include "liquid_volume.h"
-#include "functions/buffered_stream.h"
 #include "functions/player.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/world.h"
+#include "functions/world_builtins.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/class_descriptors.h"
 #include "functions/game_clock.h"
@@ -82,9 +80,6 @@
 // A piranha's state from the time it leaps out of its spawn point until it is in the water. It is
 // never hurt, so it has the agents' state for that to itself.
 #define PIRANHA_STATE_ENTERING AGENT_STATE_HURT
-
-// The most members a group is loaded with.
-#define OBJECT_GROUP_MEMBER_CAPACITY 64
 
 f32 g_swampSkiffAfloatTopSpeed = 2200.0f;
 f32 g_swampSkiffAfloatPushStrength = 4000.0f;
@@ -145,138 +140,6 @@ ObjectLink g_tikiTorchLinks[] = {
 };
 // The level's swamp skiff.
 SwampSkiff* g_swampSkiff = NULL;
-
-void InitObjectGroup(ObjectGroup* self)
-{
-    InitPlacedObject(self);
-    AppendToList(&self->world->objectGroups, self);
-}
-
-// Loads a group: its frame, its members, each a clone of one loaded before or a new object that
-// reads itself, then what a level changes of single members (script scope, visibility, fade
-// distance, properties). A group of one member also reads the objects attached to it.
-void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
-{
-    PlacedObject* members[OBJECT_GROUP_MEMBER_CAPACITY];
-    PlacedObject* object;
-    s32 i;
-
-    SetListLinkOffset(&self->members, offsetof(ObjectGroupMember, next));
-    ReadStreamRotation(stream, &self->rot);
-    ReadStreamVector3(stream, &self->pos);
-    s32 memberCount = ReadStreamU8(stream);
-    RecomputeObjectFrame(self);
-    for (i = 0; i < memberCount; i++) {
-        s32 classId = ReadStreamS16(stream);
-        if (classId == OBJECT_ID_NONE) {
-            object = PopCloneFromBatch(self->world, ReadStreamS16(stream));
-        } else {
-            s32 objectId = ReadStreamS16(stream);
-            object = (PlacedObject*)CreateObject(classId, self->world, NULL, objectId, ReadStreamS16(stream));
-            object->desc->load(object, stream);
-            PushCloneBatch(self->world, object, ReadStreamS16(stream));
-        }
-        ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(*member));
-        member->object = object;
-        member->groupId = self->id;
-        object->groupRecord = (ObjectGroupRecord*)member;
-        AppendToList(&self->members, member);
-        members[i] = object;
-    }
-    // Each override names a member, or an object under one, by its id.
-    s32 overrideCount = ReadStreamU8(stream);
-    for (s32 j = 0; j < overrideCount; j++) {
-        PlacedObject* target = NULL;
-        f32 noFadeLimit = DEFAULT_OUTER_FADE_DISTANCE;
-        s32 memberId = ReadStreamS16(stream);
-        for (i = 0; i < memberCount; i++) {
-            object = members[i];
-            if (object->id == memberId) {
-                target = object;
-            } else if (object->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                target = (PlacedObject*)FindFirstObjectById(
-                    self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, memberId, object);
-            }
-            if (target) {
-                break;
-            }
-        }
-        s32 scopeId = ReadStreamS16(stream);
-        if (scopeId != OBJECT_ID_NONE) {
-            ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
-            if (target->scriptScope) {
-                AddScriptScopeParent(scope, target->scriptScope);
-            }
-            target->scriptScope = scope;
-        }
-        s32 visibilityMask = ReadStreamU32(stream);
-        if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            target->visibilityMask = visibilityMask;
-        }
-        s32 fadeMode = ReadStreamS8(stream);
-        if (fadeMode == PLACED_FADE_CULL_WHOLE) {
-            target->fadeCullMode = fadeMode;
-            target->outerFadeDistance = ReadStreamFloat(stream);
-            if (target->outerFadeDistance == FADE_DISTANCE_UNSET) {
-                target->outerFadeDistance = noFadeLimit;
-            }
-        }
-        ReadPropertyRecords(target, stream);
-    }
-    for (i = 0; i < memberCount; i++) {
-        PlacedObject* member = members[i];
-        if (member->desc->reframe) {
-            member->desc->reframe(member, self);
-        }
-        member->desc->reparent(member, self->parent);
-    }
-    if (memberCount == 1) {
-        LoadChildObjects(self->world, self, stream);
-        if (!IsListEmpty(&self->children)) {
-            ListWalk frame(&self->children);
-            PlacedObject* member = members[0];
-            PlacedObject* child;
-            while ((child = NextInList<PlacedObject>(&frame))) {
-                child->desc->reparent(child, member);
-            }
-        }
-    }
-    self->desc->removeFromParent(self);
-    self->desc->addToParent(self);
-}
-
-// Copies a group whose members were copied before it: the copy's members are the objects under its
-// parent whose group record is still the original's; a member with no copy is shared.
-void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
-{
-    ObjectGroupListLink groupLink = self->groupLink;
-    CopyPlacedObject(self, src);
-    self->groupLink = groupLink;
-    ObjectList oldMembers = self->members;
-    ClearList(&self->members);
-    ListFrame frame;
-    for (ObjectGroupMember* oldMember = (ObjectGroupMember*)oldMembers.head; oldMember; oldMember = oldMember->next) {
-        PlacedObject* copy = (PlacedObject*)self->parent->children.head;
-        while (copy && copy->groupRecord != (ObjectGroupRecord*)oldMember) {
-            copy = (PlacedObject*)copy->next;
-        }
-        ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
-        member->groupId = self->id;
-        if (copy) {
-            member->object = copy;
-            copy->groupRecord = (ObjectGroupRecord*)member;
-        } else {
-            member->object = oldMember->object;
-        }
-        AppendToList(&self->members, member);
-    }
-}
-
-void StartObjectGroup(ObjectGroup* self)
-{
-    StartPlacedObject(self);
-    self->desc->removeFromParent(self);
-}
 
 void InitSwampSkiff(SwampSkiff* self)
 {

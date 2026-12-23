@@ -14,6 +14,7 @@
 struct StateGraph;
 struct StateEdge;
 struct AnimationPlayer;
+struct BaseObject;      // base_object.h
 struct ObjectCallback;  // base_object.h
 struct ClassHead;       // base_object.h
 

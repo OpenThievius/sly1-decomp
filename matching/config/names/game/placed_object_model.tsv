@@ -1,4 +1,5 @@
 symbol	name	evidence
+func_00162810	CollectModelAnimators	allocates animatorCount pointers and copies in each model part's animator that is not null (PlacedObjectModel::animators)
 func_00162890	ReadPlacedObjectModel	LoadPlacedObject's reader of the object's model from the level stream: counts, matrices, animation records, strips and outlines, whose packets and packet copies (g_packetCopyCount) it moves to front memory (CopyModelPart, BuildStripLightingPackets)
 func_00163938	WriteStripPrologueMscal	writes the VIF MSCAL of a strip's prologue (g_batchTransformProgram 0x18C0 or g_batchHeaderCopyProgram 0x18F8 by the strip's batch index in its part); BuildStripMeshPacket and BuildLitStripMeshPacket call it
 func_00163990	WriteOutlinePrologueMscal	writes the VIF MSCAL of an outline's prologue (g_outlineTransformProgram 0xFA0 or g_outlineHeaderCopyProgram 0xFD8 by the outline's batch index in its part); BuildOutlinePacket calls it before the edge program

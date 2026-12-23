@@ -2,25 +2,18 @@
 // ChestHuntManager (g_chestHuntManagerClass), the manager of Treasure in the Depths
 // (chest_hunt.cpp): it drops the treasure chests (TreasureChest), sends the crabs (Crab) out of
 // their tubes, counts the chests opened against chestTotal and fails the job when a crab delivers
-// one. The submarine Sly drives in it (Submarine) is here too.
+// one.
 #ifndef CHEST_HUNT_MANAGER_H
 #define CHEST_HUNT_MANAGER_H
 
-#include "controllable.h"
 #include "placed_object.h"
 #include "progress_blend.h"
 #include "value_range.h"
 
-struct Animation;          // animation.h
-struct AnimationPlayer;    // pose_source.h
 struct ChestHuntKeyHolder; // chest_hunt_key_holder.h
 struct ChestHuntManager;
-struct EffectSpawner;      // effect_spawner.h
-struct PlayingSound;       // playing_sound.h
-struct StateGraph;         // state_graph.h
-struct StateWalker;        // state_walker.h
 struct StepSequence;       // step_sequence.h
-struct Submarine;
+struct Submarine;          // submarine.h
 
 // The visits to the level a manager is for: the level places one for each it has a hunt for.
 enum ChestHuntVariant {
@@ -102,38 +95,5 @@ struct ChestHuntManager : PlacedObject {
 };
 
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];
-
-// The submarine Sly drives in Treasure in the Depths (chest_hunt.cpp): the left stick moves it,
-// the right one turns its gun and fires it.
-#define SUBMARINE_WAKE_SPAWNER_CAPACITY 3
-struct Submarine : Controllable {
-    s32 state;              // a SubmarineState, -1 at set-up
-    s32 aimState;           // the gun's SubmarineAimState, -1 at set-up
-    f32 heading;            // where the left stick points
-    f32 moveStickLength;    // how far it is pushed
-    f32 aimHeading;         // where the right stick points
-    f32 aimStickLength;     // how far it is pushed
-    f32 topSpeed;           // the speed at a full push
-    Vec4 moveVelocity;      // the velocity the left stick asks for
-    StateGraph* stateGraph;
-    StateWalker* stateWalker; // follows state
-    PlayingSound* engineSound;
-    PlacedObject* gun;      // turned toward aimHeading
-    StateGraph* aimStateGraph;
-    StateWalker* aimStateWalker; // follows aimState
-    PlayingSound* gunSound;
-    EffectSpawner* leftGunSpawner; // fires the left barrel's shots
-    EffectSpawner* rightGunSpawner; // and the right barrel's
-    BaseObject* wakeRoot;   // the bubbles behind it hang under it
-    s32 wakeSpawnerCount;
-    EffectSpawner* wakeSpawners[SUBMARINE_WAKE_SPAWNER_CAPACITY];
-    ChestHuntManager* chestHunt; // the manager whose hunt it plays; without one it leaves the level at start
-    Animation* exitAnimation;
-    Animation* startAnimation;
-    AnimationPlayer* stateAnimPlayer; // the player of either
-    s32 stateAnimDone;      // set when it ends
-};
-
-typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 
 #endif

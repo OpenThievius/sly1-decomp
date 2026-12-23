@@ -1,0 +1,9 @@
+symbol	name	evidence
+func_0012F840	InitTeleportVolume	TeleportVolume's init method: runs InitCollider, sets both anchors to ANCHOR_LOCKED with SetColliderAnchors and sets destinationId to OBJECT_ID_NONE
+func_0012F888	CopyTeleportVolume	TeleportVolume's copyFrom method: runs CopyCollider and, with no parent, hands itself to InitContactPairFlags with its world
+func_0012F8C8	StartTeleportVolume	TeleportVolume's start method: finds destinationPoint by destinationId, whose position is where it puts what touches it (TELEPORT_TO_POINT_OBJECT), or takes the position of its single PointObject child into destinationPos as that place (TELEPORT_TO_POSITION)
+func_0012F9B8	UpdateTeleportVolume	TeleportVolume's update method: zeroes the velocity and spin of pendingTarget, the object that touched it, and sets its position to destinationPos or destinationPoint's (setVelocity, setSpin, setPosition), then moves it to placedTarget
+func_0012FA88	TestTeleportVolumeIgnoresContact	TeleportVolume's ignoresContact method: true when the other collider's id is in objectIds or its class is in classIds, inverted when ignoresListed is 0
+func_0012FB68	HandleTeleportVolumeContact	TeleportVolume's handleContact method, called on a contact: fires SCRIPT_EVENT_ACTIVATED and SCRIPT_EVENT_PAIR_CONTACT, and unless placedTarget is still within twice its outerRadius of the place (destinationPos or destinationPoint's), stores the body at the contact's other end as pendingTarget
+func_0012FCB0	AddTeleportVolumeObjectId	appends an object id to the volume's objectIds, against which TestTeleportVolumeIgnoresContact matches what touches it
+func_0012FCD0	AddTeleportVolumeClassId	appends a value to the classIds list

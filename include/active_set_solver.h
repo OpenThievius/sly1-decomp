@@ -7,6 +7,7 @@
 #define ACTIVE_SET_SOLVER_H
 
 #include "base_object.h"
+#include "placed_object.h"
 
 struct BodyContact;
 struct ImpulseRow;      // collider.h

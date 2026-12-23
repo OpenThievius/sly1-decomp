@@ -20,5 +20,3 @@ func_001B2358	BuildTextureProjectorPacket	writes the projector's VIF packet into
 func_001B2640	QueueTextureProjectorPacket	when the image is loaded in the camera's area, builds the packet if it is empty and writes a DMA reference to it into g_vifPacketWriter
 func_001B26F8	DoesTextureProjectorReachSphere	tests the projector's bounding sphere against a point and radius when its image is loaded in the camera's area; the part drawer DrawModelPart and CollectTextureProjectorsInReach call it
 func_001B2790	CollectTextureProjectorsInReach	walks World::projectors and stores up to max of those DoesTextureProjectorReachSphere accepts, with their count
-func_001B2840	LoadPathCurveObject	PathCurveObject's load method: creates a path curve from a stream byte, lets the curve read its data through its read method, then reads the property records
-func_001B28A8	ReparentPathCurveObject	builds the old parent's and the new parent's matrices, passes both to the curve's transformPoints method, then calls ReparentObject

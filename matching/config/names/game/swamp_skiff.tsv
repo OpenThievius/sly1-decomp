@@ -1,8 +1,4 @@
 symbol	name	evidence
-func_001963D8	InitObjectGroup	ObjectGroup's init method: runs the base set-up InitPlacedObject and adds itself to its world's objectGroups
-func_00196410	LoadObjectGroup	ObjectGroup's load method: reads the member count from the level stream, clones or creates each member object, records it in an ObjectGroupMember of the members list, then reads per-member settings and hands each member the group's parent as parent
-func_00196810	CopyObjectGroup	ObjectGroup's copyFrom method: runs the common copy keeping groupLink, then rebuilds the members list with new ObjectGroupMember cells that point at the copy's own matching members
-func_00196900	StartObjectGroup	ObjectGroup's start method: runs the base StartPlacedObject and then its own removeFromParent method
 func_00196938	InitSwampSkiff	SwampSkiff's init method: runs InitControllable, sets its defaults (lastGroundTime -10, groundNormal the unit Z vector, a 120-second timeLimit, pushStrength and topSpeed from g_swampSkiffFloorPushStrength and g_swampSkiffFloorTopSpeed), sets up its lists usedSpawnPoints and freeSpawnPoints and stores itself in g_swampSkiff
 func_001969C0	LoadSwampSkiff	SwampSkiff's load method: runs LoadCollider and resolves its object links g_swampSkiffLoadLinks
 func_001969F8	StartSwampSkiff	SwampSkiff's start method: resolves g_swampSkiffStartLinks, creates its state walkers flamethrowerWalker and stageWalker and its pose source flamethrowerAim, and gathers the level's piranhas (CLASS_PIRANHA_AGENT) into piranhas and the spawn points (CLASS_SPAWN_POINT, its piranhas' spawn nodes) into freeSpawnPoints

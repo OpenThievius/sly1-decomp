@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct Camera;
+struct DeferredRequest;
 struct FadedTransform;
 struct ShadowCaster;
 struct TextureProjector;
@@ -14,5 +15,10 @@ struct TextureProjector;
 void InitShadowCaster(ShadowCaster* self);
 void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector);
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform);
+void DrawPlacedObjectParts(DeferredRequest* self);
+
+#include <shapes.h>
+
+extern Mat4A g_unitSquareToClipMatrix;
 
 #endif

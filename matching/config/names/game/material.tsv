@@ -20,34 +20,3 @@ func_001B4688	FindMaterial	scans the g_materialCount records of g_materials for 
 func_001B46E0	SetCursorFrame	clamps the frame to [0, the material's frameCount - 1], stores it in the cursor and links the cursor into g_pendingCursors when it changed
 func_001B4750	SetCursorCoords	stores a coordinate pair in the cursor if it changed and links the cursor into the list to flush
 func_001B47C0	FlushCursors	walks g_pendingCursors, points each of the cursor's links at the packet of its frame or at its coordinates and makes the link's copy (MakePacketCopy), then empties the list
-func_001B4878	StepAnimators	for each of the g_materialAnimatorCount animators in g_materialAnimators calls its step method with dt when ClaimAnimatorStep returns nonzero
-func_001B4920	GetAnimatorSize	maps the type 1 to 8 to the byte size of its variant, used as the allocation size by ReadAnimator
-func_001B4980	GetAnimatorMethods	maps the type 1 to 8 to the address of its method table, stored by ReadAnimator
-func_001B4A10	ReadAnimator	reads a type from the stream, allocates GetAnimatorSize(type) bytes, stores the methods of GetAnimatorMethods(type) and the type, and calls the load method with a 0x1C-byte AnimatorParams block
-func_001B4AA0	LoadMaterialAnimator	copies the params' materialKey into the animator and sets MATERIAL_CURSOR_FRAMES (and MATERIAL_CURSOR_PER_INSTANCE if the params' perInstance is set) in its cursor's flags; every type's load method starts with it
-func_001B4AD0	BindAnimatorMaterial	stores FindMaterial(materialKey) in cursor.material when it is still null; the bind method of four tables and called by the other binders
-func_001B4B08	ClaimAnimatorStep	returns 1 and stores g_gameClock.time into lastStepTime when lastStepTime differs, else 0; StepAnimators calls it before the step method
-func_001B4B38	GetAnimatorZeroProgress	returns 0.0f; the getProgress method in the tables of types 3, 4, 8 and 5
-func_001B4B48	FindAnimatorCursor	returns the animator's cursor when the material's key equals its materialKey, else 0; the findCursor method of seven tables
-func_001B4B68	LoadFrameRunAnimator	the load method in g_frameRunAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
-func_001B4BC8	BindFrameRunAnimator	the bind method in g_frameRunAnimatorMethods: binds the material, then, if there is one, calls ChooseFrameRun, which draws a duration and a wait and sets rate = frameCount / duration
-func_001B4C30	StepFrameRunAnimator	the step method in g_frameRunAnimatorMethods: waits out waitLeft, then advances framePosition by rate*dt, wraps it at frameCount and sets the cursor's frame
-func_001B4D18	GetFrameRunProgress	the getProgress method in g_frameRunAnimatorMethods: returns the fraction of the run plus drawnWait that framePosition has covered
-func_001B4D48	LoadFramePingPongAnimator	the load method in g_framePingPongAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
-func_001B4DA8	BindFramePingPongAnimator	the bind method in g_framePingPongAnimatorMethods: binds the material, then has ChoosePingPongRun set rate = 2 * frameCount / duration
-func_001B4E18	StepFramePingPongAnimator	the step method in g_framePingPongAnimatorMethods: advances framePosition, negates rate at frameCount and draws the next run at zero, so the frame goes forward then back
-func_001B4F18	GetFramePingPongProgress	the getProgress method in g_framePingPongAnimatorMethods: returns the fraction of the 2*frameCount cycle plus drawnWait that framePosition has covered
-func_001B4F80	LoadRandomJumpAnimator	the load method in g_randomJumpAnimatorMethods: LoadMaterialAnimator then copies the wait range from the params (jumpWaitMin and jumpWaitMax into waitMin and waitMax)
-func_001B4FC0	StepRandomJumpAnimator	the step method in g_randomJumpAnimatorMethods: after the wait, moves the frame by a random 1 to frameCount-1 modulo frameCount and draws a new waitLeft
-func_001B5060	LoadAngleFrameAnimator	the load method in g_angleFrameAnimatorMethods: stores phase and sectorAngle = 2 pi / sectorCount from the params
-func_001B5108	BindAngleFrameAnimator	the bind method in g_angleFrameAnimatorMethods: binds the material, then sets frameAngle = sectorAngle / frameCount
-func_001B5160	FollowObjectAngle	the followObject method in g_angleFrameAnimatorMethods: for a request drawn by DrawModelPart takes the angle of g_camera's forward vector (or of the part's own axis when its cameraFacing is set), subtracts it from phase, wraps it by sectorAngle and sets the cursor's frame to angle / frameAngle
-func_001B5200	LoadScrollAnimator	the load method in g_scrollAnimatorMethods: reads velocityU, velocityV, wrapU and wrapV from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags
-func_001B5278	StepScrollAnimator	the step method in g_scrollAnimatorMethods: adds velocity*scale*dt to the cursor's u and v, wraps them by wrapU and wrapV and sets them
-func_001B5308	GetScrollProgress	the getProgress method in g_scrollAnimatorMethods: returns half the u coordinate over wrapU plus half the v coordinate over wrapV (0.5 for an axis with no velocity), a value in [0, 1]
-func_001B5388	SetScrollScale	sets scaleU and scaleV of the scroll animator
-func_001B5398	LoadCircleAnimator	the load method in g_circleAnimatorMethods: reads angularSpeed, radius and the center from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags
-func_001B5400	StepCircleAnimator	the step method in g_circleAnimatorMethods: sets the coordinates to center + radius*(cos, sin) of g_gameClock.time*angularSpeed
-func_001B5488	GetCircleProgress	the getProgress method in g_circleAnimatorMethods: returns the angle g_gameClock.time*angularSpeed wrapped to 2 pi, over 2 pi
-func_001B54D0	LoadEyeAnimator	the load method in g_eyeAnimatorMethods: reads the texture coordinates of the origin and their limits from the params and sets MATERIAL_CURSOR_COORDS in the cursor's flags; AimEyeAnimator moves them to where the line from the eye's center to its gaze target crosses the strip. On the disc its materials are the two eyes of a caption speaker's head
-func_001B5568	GetEyeStripOutputs	the getOutputs method in g_eyeAnimatorMethods: gives the addresses of the animator's count, points and coords, where the model's builder keeps the strip AimEyeAnimator intersects

@@ -7,7 +7,6 @@
 #include "placed_object.h"
 #include "list_walk.h"
 #include "class_id.h"
-#include "functions/placed_object.h"
 #include "functions/global_tables.h"
 
 // Brings an object to rest: no velocity and no spin.

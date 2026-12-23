@@ -13,38 +13,10 @@ void RunMainLoop(s32 argumentCount, s32* arguments);
 #ifdef __cplusplus
 }
 
-struct BaseObject;
-struct Light;
-struct Mat3;
-struct PlacedObject;
-struct TargetAimPoseSource;
-struct Vec4;
-struct World;
-
-s32 CompareLightsForGrouping(void* a, void* b);
-void UploadLightVolumes(World* world);
-s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights, s32* staticCount, s32* outCount, Light** out);
-void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner);
-void AssignAimTarget(TargetAimPoseSource* self, BaseObject* object, const Vec4* point);
-PlacedObject* ResolveAimTarget(TargetAimPoseSource* self);
-void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt);
-void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset);
 void LoadIopModules();
 void LoadVu0Microprograms(void);
 void LoadVu1Microprograms();
 void RunStartupInitializers(void);
-
-#include <quadratic_curve.h>
-#include <value_range.h>
-
-extern s32 g_lightingChangeFrame;
-extern s32 g_hasDynamicLights;
-extern Light* g_sortedLights[256];
-extern s32 g_lightGroupCount;
-extern PaddedQuadratic g_defaultAimYawCurve;
-extern ValueRange g_defaultAimYawLimits;
-extern PaddedQuadratic g_defaultAimPitchCurve;
-extern ValueRange g_defaultAimPitchLimits;
 extern const char* g_iopModuleNames[];
 extern s32 g_mainArgumentCount;
 extern s32* g_mainArguments;

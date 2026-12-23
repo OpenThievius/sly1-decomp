@@ -1,0 +1,17 @@
+symbol	name	evidence
+func_0015F678	QueueObjectForRegroup	sets PLACED_FLAG_REGROUP_QUEUED in the object's flags and appends it to the world's regroupObjects unless the bit is already set
+func_0015F6C0	MergeObjectClusters	makes self the clusterOwner of every member of the other object's cluster and splices that list onto the end of self's; RegisterActivationGroup uses it (through MergeActivationGroup) to merge the clusters of an activation group's members
+func_0015F710	DissolveObjectCluster	takes each root out of the owner's list, makes it a cluster of its own and queues it with QueueObjectForRegroup
+func_0015F7D8	MergeActivationGroup	for the group's objects that IsObjectAttached accepts, merges the cluster of each one's clusterOwner into that of the first accepted object's with MergeObjectClusters
+func_0015F8B0	RegisterActivationGroup	for a group of 2 or more, records it in each member's activationGroups (max PLACED_OBJECT_GROUP_CAPACITY, counted by activationGroupCount) then merges the members' clusters
+func_0015F930	RemoveFromPointerArray	finds value scanning the array from its last entry, shifts the tail down with MoveMemory and decrements the count
+func_0015F9A0	UnregisterActivationGroup	removes the group from each member's group table (RemoveFromPointerArray) and dissolves the first member's cluster that still exists
+func_0015FA58	RegroupQueuedObjects	clears bit 39 on each queued object and, for those that head their own cluster, re-merges every group they belong to, then empties the queue
+func_0015FB28	SetObjectTreeFrozen	calls the class's setFrozen method on the object, if it has one, then recurses into each of its children whose class flag CLASS_FLAG_PLACED_OBJECT is set
+func_0015FBA0	GetPlacedObjectFrozen	returns bit 38 of the flags, the bit SetPlacedObjectFrozen sets and clears, and stores it in *out
+func_0015FBB8	SetPlacedObjectFrozen	PlacedObject's setFrozen method: on, saves velocity and spin to frozenVelocity and frozenSpin, zeroes them through setVelocity and setSpin and sets PLACED_FLAG_FROZEN in the flags; off, clears the bit and restores them
+func_0015FCD8	SetColliderFrozen	Collider's setFrozen method: on, saves the anchor modes to savedLinearAnchorMode and savedAngularAnchorMode, locks the anchors (ANCHOR_LOCKED), zeroes acceleration and spinAcceleration, gives back the touching list and calls the base SetPlacedObjectFrozen(1); off, calls it with 0 and restores the modes
+func_0015FD78	UpdateGroupsNearCamera	original assembly: for each cluster owner among the world's rootPlacedObjects (clusterOwner pointing to itself) marks the whole cluster (PLACED_FLAG_IN_ACTIVE_LISTS in flags) active when a member is within its radius (outerFadeDistance plus boundRadius) of the camera or its group mode bits force it, freezing or unfreezing the members' trees (SetObjectTreeFrozen) and adding them to or removing them from the world's activeRoots and updatedObjects
+func_0015FF58	UpdateWorldObjectLists	runs RegroupQueuedObjects, then UpdateGroupsNearCamera on the world; UpdateWorldGameTime calls it
+func_0015FF88	StartActivationGroup	ActivationGroup's start method: looks each of the idCount ids up under its parent (FindDescendantById(world, id, parent)) and appends the non-null hits to members, then passes them to RegisterActivationGroup, which merges the members' clusters into one group that UpdateGroupsNearCamera starts or freezes together
+func_00160050	AddActivationGroupId	stores a member id at ids[idCount] of an activation group (class 0x87) and increments idCount, for StartActivationGroup

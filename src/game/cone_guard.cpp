@@ -9,9 +9,10 @@
 #include "functions/signal_repeater.h"
 #include "functions/heap.h"
 #include "functions/patrol_stop.h"
-#include "functions/world.h"
-#include "functions/placed_object.h"
-#include "functions/effect_spawner.h"
+#include "functions/world_builtins.h"
+#include "functions/object_finder.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
 
 #include "gathered_objects.h"
 #include "patrol_stop.h"

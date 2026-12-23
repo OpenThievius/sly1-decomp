@@ -1,60 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// The solver of two-bone chains, which bends an arm or a leg so that its end reaches a point, and the few
-// methods of the hook spot and of two classes that only draw.
+// The solver of two-bone chains, which bends an arm or a leg so that its end reaches a point.
 #include "common.h"
 #include "object_motion.h"
 #include "mul_rotation.h"
-#include "attack_kind.h"
-#include "aim_spot.h"
-#include "draw_forwarding_object.h"
 #include "vu0.h"
 #include "placed_object.h"
 #include "pose_source.h"
 #include "fpu.h"
-#include "draw_forwarding_collider.h"
-#include "functions/aim_spot.h"
-#include "functions/collider.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/arccosine.h"
 #include "functions/global_tables.h"
-#include "functions/oscillator.h"
 #include "functions/two_bone_chain.h"
 #include "math_constants.h"
 #include "libm.h"
-#include "sound_effect_id.h"
 #include "normalize.h"
-
-// Sets up a hook, which only the cane's hook can grab, from any height.
-void InitHookSpot(HookSpot* self)
-{
-    InitAimSpot(self);
-    self->attackMask = ATTACK_KIND_HOOK;
-    self->grabSound = SOUND_EFFECT_GRAB;
-    self->releaseSound = SOUND_EFFECT_RELEASE;
-    self->maxHeightAbove = F32_MAX;
-}
 
 // Unused.
 extern const f32 g_unusedChainLimitLow = -F32_MAX;
 extern const f32 g_unusedChainLimitHigh = -F32_MAX;
-
-void LoadHookSpot(TransformObject* self, BufferedStream* stream)
-{
-    ReadTransformObject(self, stream);
-}
-
-void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform)
-{
-    DrawCollider(self, camera, transform);
-}
-
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTransform* transform)
-{
-    DrawPlacedObject(self, camera, transform);
-}
 
 // Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
 // the shoulder and the lower one at the elbow so that the chain's end is at chainTarget. The elbow bends as

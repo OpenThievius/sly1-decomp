@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The triggered effects, which spawn effects, particles and a sound at a place when a message tells them to
-// (effect_spawner.cpp).
+// (triggered_effect.cpp).
 #ifndef TRIGGERED_EFFECT_H
 #define TRIGGERED_EFFECT_H
 

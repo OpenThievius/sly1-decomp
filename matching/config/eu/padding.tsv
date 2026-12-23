@@ -3,11 +3,14 @@ address	size	align	before
 0024BA14	12	16	src/game/script_machine.cpp .rodata
 0024BB04	12	16	src/game/script_value.cpp .rodata
 0024BC44	4	8	src/game/iop_commands.cpp .rodata
-0024C0EC	4	16	src/game/pose_source.cpp .rodata
+0024C0EC	4	16	src/game/object_loading.cpp .rodata
+0024C1E8	8	16	src/game/anim_curve.cpp .rodata
+0024C204	12	16	src/game/pose_source.cpp .rodata
 0024C264	12	16	src/game/placed_object.cpp .rodata
 0024C514	12	16	src/game/binocucom.cpp .rodata
 0024C593	1	4	src/game/particle_system.cpp .rodata
 0024C5AC	4	8	src/game/ring_buffer.cpp .rodata
+0024C5F4	12	16	src/game/switch.cpp .rodata
 0024C644	4	8	src/game/disc_access.cpp .rodata
 0024C669	3	4	src/game/signal_repeater.cpp .rodata
 0024C6C4	12	16	src/game/camera_controller.cpp .rodata
@@ -16,9 +19,11 @@ address	size	align	before
 0024C848	8	16	src/game/step_sequence.cpp .rodata
 0024C928	8	16	src/game/active_set_solver.cpp .rodata
 0024C944	12	16	src/game/effect_spawner.cpp .rodata
+0024C978	8	16	src/game/triggered_effect.cpp .rodata
+0024C994	12	16	src/game/object_finder.cpp .rodata
 0024C9B4	12	16	src/game/bee.cpp .rodata
 0024CA4C	4	8	src/game/font.cpp .rodata
-0024CC21	3	4	src/game/two_bone_chain.cpp .rodata
+0024CC21	3	4	src/game/hook_spot.cpp .rodata
 0024CC9C	4	16	src/game/player.cpp .rodata
 0024D3D4	12	16	src/game/player_leap.cpp .rodata
 0024D438	8	16	src/game/player_command_queue.cpp .rodata
@@ -36,7 +41,8 @@ address	size	align	before
 0024E098	8	16	src/game/screen_element.cpp .rodata
 0024E37B	5	16	src/game/security_device.cpp .rodata
 0024E52C	4	16	src/game/material.cpp .rodata
-0024E624	4	8	src/game/state_walker.cpp .rodata
+0024E5DC	4	16	src/game/material_animator.cpp .rodata
+0024E634	4	8	src/game/shift_jis.cpp .rodata
 0024E664	4	8	src/game/sound_system.cpp .rodata
 0024E778	8	16	src/game/object_properties.cpp .rodata
 0024E918	8	16	src/game/hacking_avatar.cpp .rodata
@@ -89,7 +95,7 @@ address	size	align	before
 00262FC4	4	8	src/game/dart.cpp .data
 00263004	4	8	src/game/step_sequence.cpp .data
 0026303C	4	8	src/game/assist_controller.cpp .data
-00263228	8	16	src/game/active_set_solver.cpp .data
+00263228	8	16	src/game/shadow_caster.cpp .data
 002636D4	4	8	src/game/game_progress.cpp .data
 00263714	4	8	src/game/placed_object_model.cpp .data
 00263A14	4	8	src/game/sneak_targets.cpp .data
@@ -107,6 +113,7 @@ address	size	align	before
 0026AC0C	4	8	src/game/movie_player.cpp .data
 0026AE24	12	16	src/game/controllable.cpp .data
 0026BD38	8	16	src/game/collectible.cpp .data
+0026CCDC	4	8	src/game/pad_pattern.cpp .data
 0027DC04	4	8	src/game/security_device.cpp .data
 0027DC44	4	8	src/game/material.cpp .data
 0027E0E4	4	8	src/game/trail_ribbon.cpp .data
@@ -118,8 +125,9 @@ address	size	align	before
 0027E88C	4	16	src/game/player_contact.cpp .data
 0027E91C	4	16	src/game/vehicle.cpp .data
 0027EC4C	4	16	src/game/vehicle_effects.cpp .data
-0027ED4C	4	16	src/game/world.cpp .data
-0027EED8	8	16	src/game/hover_blaster.cpp .data
+0027ED4C	4	16	src/game/vehicle_update.cpp .data
+0027EED8	8	16	src/game/chain_link.cpp .data
+0027F0C9	7	8	src/game/threads.cpp .data
 0027F294	4	8	src/game/turret.cpp .data
 0027F2BC	4	8	src/game/portrait_window.cpp .data
 0027F3A8	8	16	src/game/math_helpers.cpp .data

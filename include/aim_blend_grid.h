@@ -17,7 +17,7 @@ struct Vec4;
 struct Mat3;
 
 // Samples where an animation puts each of the n objects from o up to top (not included) at time t: their
-// positions, rotations, velocities and spins, each output optional (placed_object.cpp).
+// positions, rotations, velocities and spins, each output optional (animation.cpp).
 // The velocities and spins are multiplied by scale.
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin);

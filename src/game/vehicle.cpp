@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The vehicle: its set-up, its physics on four sprung wheels, and the driving of one that follows a path by
-// itself, which keeps a pace, picks a line past the others and steers. The rest is in world.cpp and
-// vehicle_effects.cpp.
+// itself, which keeps a pace, picks a line past the others and steers. The rest is in vehicle_update.cpp
+// and vehicle_effects.cpp.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -28,10 +28,11 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
+#include "functions/vehicle_update.h"
 #include "point_object.h"
 #include "functions/sound_system.h"
 #include "functions/arctangent_of_ratio.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/screen_element_set.h"

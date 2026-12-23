@@ -1,0 +1,8 @@
+symbol	name	evidence
+func_001B5D80	BuildFreeList	stores the stride in size, then chains count slots at that stride from base (each slot's next points to the following one) and ends the chain with 0; the two pool initializers call it
+func_001B5DD0	InitSlotPool	rounds the slot size up to 8, allocates size times count bytes with AllocateFrontMemory into base and chains them with BuildFreeList
+func_001B5E30	InitAlignedSlotPool	allocates size times count plus 0x30 bytes, aligns the base up to 0x40 and chains the slots with BuildFreeList
+func_001B5EA0	PopFreeSlot	takes the slot at the pool's head, moves head to its next and returns the slot (0 when empty)
+func_001B5EC0	TakePoolSlot	PopFreeSlot on a pool: the node allocators of contact rows, collider attachments, call records and touched-part links (PushContactRow, TakeColliderAttachment, TakeCallRecord, TakeTouchedPartLink) and CopyPlacedObject call it
+func_001B5EE0	PopZeroedFreeSlot	PopFreeSlot, then clears the slot with FillMemory over the pool's slot size; CreateStateWalker takes its walker this way
+func_001B5F28	PushFreeSlot	puts a non-null slot back at the head of the pool's free list by storing the old head in its next; DestroyStateWalker returns the walker to the world's pool with it

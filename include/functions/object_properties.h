@@ -7,16 +7,10 @@
 #include "common.h"
 
 struct BaseObject;
-struct BufferedStream;
 struct PropertyDescriptor;
 struct ScriptListBuilder;
-struct ScriptScope;
 struct ScriptValue;
-struct World;
 
-void LoadScriptEntryTable(World* self, BufferedStream* stream);
-ScriptScope* GetScriptEntryScope(s32 index, World* self);
-ScriptValue EvalScriptEntry(s32 index, World* world);
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 id);
 ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc);
 s32 AppendValueToScriptList(ScriptListBuilder* self, void* value);
@@ -29,14 +23,5 @@ ScriptValue UpdateObjectProperty(BaseObject* object, s32 id, ScriptValue* value)
 ScriptValue AddCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value);
 ScriptValue SetCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* value);
 ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const s32* kinds, ...);
-void StartToSprChain(s32 size, ...);
-void StartFromSprChain(void* firstDst, ...);
-
-#include <spr_transfer.h>
-
-extern SprTransfer g_sprTransfers[];
-extern s32 g_sprTransferIndex;
-extern DmaTag g_sprChainTagsA[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)));
-extern DmaTag g_sprChainTagsB[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)));
 
 #endif

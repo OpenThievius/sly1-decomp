@@ -6,13 +6,7 @@
 
 #include "common.h"
 
-struct BaseObject;
-struct BinocucomLabel;
-struct BufferedStream;
 struct Climbable;
-struct PlacedObject;
-struct PointObject;
-struct Vec4;
 
 void InitClimbableList();
 void ClearClimbableList(void);
@@ -21,12 +15,6 @@ void RegisterClimbable(Climbable* self);
 void UnregisterClimbable(Climbable* self);
 void StartClimbable(Climbable* self);
 void CopyClimbable(Climbable* self, Climbable* src);
-void LoadPointObject(PointObject* self, BufferedStream* stream);
-void ConvertPositionToWorld(BaseObject* self, Vec4* out);
-void ReparentPointObject(PointObject* self, BaseObject* parent);
-void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other);
-void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream);
-void ResetBinocucomLabel(BinocucomLabel* self);
 
 #include <base_object.h>
 

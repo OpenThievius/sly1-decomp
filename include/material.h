@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The materials of a level and their animators (src/game/material.cpp). A material says how a surface
-// is drawn: its kind and flags pick the GS set-up, and its texture sets hold the images and palettes of
-// its frames. LoadGraphics reads them into g_materials; model strips, projected textures, particle
-// systems, vertex batches and the title logo each draw with one.
+// The materials of a level (src/game/material.cpp) and their animators
+// (src/game/material_animator.cpp). A material says how a surface is drawn: its kind and flags pick the
+// GS set-up, and its texture sets hold the images and palettes of its frames. LoadGraphics reads them
+// into g_materials; model strips, projected textures, particle systems, vertex batches and the title
+// logo each draw with one.
 //
 // A material animator moves a cursor over a material: either the frame shown or an offset of the
 // texture coordinates. An animator is read with a material or with a model part (ReadAnimator).
@@ -275,7 +276,7 @@ struct CircleAnimator : MaterialAnimator {
 // A point of the triangle strip of an eye's surface, and its texture coordinates.
 struct StripPoint {
     f32 x, y, z;
-    u32 flags;              // STRIP_POINT_FLAG_NO_TRIANGLE (state_walker.cpp): no triangle ends at this point
+    u32 flags;              // STRIP_POINT_FLAG_NO_TRIANGLE (material_animator.cpp): no triangle ends at this point
 };
 struct StripCoord {
     f32 u, v;

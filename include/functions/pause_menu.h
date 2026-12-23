@@ -7,21 +7,14 @@
 #include "common.h"
 
 struct GameProgress;
-struct LoadProgress;
 struct PadRecord;
 struct PauseMenu;
-struct Rgba;
 struct StateWalker;
 
 #ifdef VERSION_EU
 #include <memory_card.h>
 #endif
 
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor, const Rgba* stalledColor, const Rgba* longStalledColor);
-void BeginLoadProgress(LoadProgress* self);
-void UpdateLoadProgress(LoadProgress* self, s32 remaining);
-void EndLoadProgress(LoadProgress* self);
-void DrawLoadProgressBar(LoadProgress* self);
 #ifdef VERSION_EU
 u16* GetMenuChoiceLabel(s32 page, s32 choice);
 #else

@@ -1,0 +1,6 @@
+symbol	name	evidence
+func_00193210	InitLoadProgress	zeroes the five counters of a LoadProgress (active, stalls, remaining, total, scale) and stores the bar's color in barColor and the three colors of the rest (by stall count) in restColor, stalledColor and longStalledColor
+func_00193270	BeginLoadProgress	zeroes the five counters of a load progress record; the startup loading calls it after InitLoadProgress, before running the initializers
+func_00193288	UpdateLoadProgress	takes the count of what remains: the first one becomes total (and scale, twice it), one equal to the last counts a stall; redraws the bar with DrawLoadProgressBar while active, which no function sets
+func_00193300	EndLoadProgress	zeroes the five counters of a load progress record again; the startup loading calls it after the last UpdateLoadProgress
+func_00193318	DrawLoadProgressBar	scales the total to the bar's width and draws two sprites, the part done in barColor and the rest in restColor, stalledColor or longStalledColor by the stall count (0, 1, more)

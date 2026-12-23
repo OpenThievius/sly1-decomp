@@ -1,0 +1,4 @@
+symbol	name	evidence
+func_00159AD0	StepObjectFade	moves an object fade's level by its rate times dt; at 0 it takes the object out of the tree (removeFromParent), and at 0 or 1, or once the object is not attached, it removes the fade with RemoveObjectFade
+func_00159BB0	AddObjectFade	takes a node from World::objectFadePool for the object and appends it to the world's step-clock or game-clock list by the object's frameStepClock; the level it holds multiplies the object's opacity (DrawPlacedObjectTree)
+func_00159C28	RemoveObjectFade	takes an object's fade out of the world's list its owner's frameStepClock chooses, clears the owner's objectFade and returns the node to the world's objectFadePool

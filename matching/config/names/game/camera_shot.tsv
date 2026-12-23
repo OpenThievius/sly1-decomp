@@ -1,0 +1,5 @@
+symbol	name	evidence
+func_001F4E18	InitCameraShot	CameraShot's init method: runs InitPlacedObject and sets lookTargetId (the object to look at) to OBJECT_ID_NONE
+func_001F4E48	StartCameraShot	CameraShot's start method: finds the object with the id lookTargetId in the world and keeps it as what the camera looks at, in lookObject (CLASS_FLAG_PLACED_OBJECT, a placed object) or lookPoint (CLASS_POINT_OBJECT)
+func_001F4ED0	StartCameraShotView	once (cameraPushed) pushes the camera's shotController with the camera shot as its argument under CAMERA_PRIORITY_SHOT with PushCameraController, so UpdateShotCameraController places the camera at the shot; scripts, animation events (ANIM_EVENT_PUSH_CAMERA_CONTROLLER) and RestoreHideoutCamera call it
+func_001F4F20	StopCameraShotView	when cameraPushed is set removes the controller StartCameraShotView pushed (CAMERA_PRIORITY_SHOT, the camera's shotController, the shot as argument) with RemoveCameraControllers and clears cameraPushed

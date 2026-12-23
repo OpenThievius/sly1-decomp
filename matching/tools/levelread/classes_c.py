@@ -80,7 +80,7 @@ def _find_descendant(root, obj_id):
 
 @loader("LoadObjectGroup")
 def load_object_group(s, obj, ctx):
-    """LoadObjectGroup (src/game/swamp_skiff.cpp)."""
+    """LoadObjectGroup (src/game/object_group.cpp)."""
     read_transform(s, obj)
     member_count = s.u8()
     members = []
@@ -162,7 +162,7 @@ def load_key_lock(s, obj, ctx):
 
 @loader("LoadFlashlightBeam")
 def load_flashlight_beam(s, obj, ctx):
-    """LoadFlashlightBeam (src/game/effect_spawner.cpp)."""
+    """LoadFlashlightBeam (src/game/flashlight_beam.cpp)."""
     common.load_placed_object(s, obj, ctx)
     common.read_mesh_tables(s)
 
@@ -190,7 +190,7 @@ def load_entry_table(s, obj, ctx):
 
 @loader("LoadPathCurveObject")
 def load_path_curve_object(s, obj, ctx):
-    """LoadPathCurveObject (src/game/texture_projector.cpp)."""
+    """LoadPathCurveObject (src/game/path_curve_object.cpp)."""
     kind = s.u8()
     obj.fields["curveKind"] = kind
     obj.fields["curvePoints"] = read_path_curve(s, kind)
@@ -199,14 +199,14 @@ def load_path_curve_object(s, obj, ctx):
 
 @loader("ReadTransformObject")
 def read_transform_object(s, obj, ctx):
-    """ReadTransformObject (src/game/oscillator.cpp)."""
+    """ReadTransformObject (src/game/transform_object.cpp)."""
     read_transform(s, obj)
     props.read_property_records(s, obj, ctx)
 
 
 @loader("LoadArrivalPoint")
 def load_arrival_point(s, obj, ctx):
-    """LoadArrivalPoint (src/game/oscillator.cpp)."""
+    """LoadArrivalPoint (src/game/arrival_point.cpp)."""
     read_transform(s, obj)
     props.read_property_records(s, obj, ctx)
     count = s.s16()
@@ -218,13 +218,13 @@ def load_arrival_point(s, obj, ctx):
 
 @loader("LoadHookSpot")
 def load_hook_spot(s, obj, ctx):
-    """LoadHookSpot (src/game/two_bone_chain.cpp)."""
+    """LoadHookSpot (src/game/hook_spot.cpp)."""
     read_transform_object(s, obj, ctx)
 
 
 @loader("LoadTriggeredEffectGroup")
 def load_group_members(s, obj, ctx):
-    """LoadTriggeredEffectGroup (src/game/effect_spawner.cpp); which members join the group reads nothing."""
+    """LoadTriggeredEffectGroup (src/game/triggered_effect.cpp); which members join the group reads nothing."""
     read_transform_object(s, obj, ctx)
     total = s.s16()
     for _ in range(total):
@@ -233,7 +233,7 @@ def load_group_members(s, obj, ctx):
 
 @loader("LoadEffectSource")
 def load_record_member(s, obj, ctx):
-    """LoadEffectSource (src/game/effect_spawner.cpp). InitSpawnSettings zeroes the fresh record, so
+    """LoadEffectSource (src/game/triggered_effect.cpp). InitSpawnSettings zeroes the fresh record, so
     its shape kind is 0 unless a property record of ReadTransformObject sets it."""
     read_transform_object(s, obj, ctx)
     curve = s.s8()
@@ -278,7 +278,7 @@ def read_object_transform_and_tables(s, obj, ctx):
 
 @loader("LoadLevelExit")
 def load_level_exit(s, obj, ctx):
-    """LoadLevelExit (src/game/oscillator.cpp)."""
+    """LoadLevelExit (src/game/level_exit.cpp)."""
     obj.fields["destinationKey"] = s.key_record()
     obj.fields["flaggedFadeText"] = s.key_record()
     read_transform(s, obj)
@@ -291,14 +291,14 @@ def load_level_exit(s, obj, ctx):
 
 @loader("LoadPointObject")
 def load_point_object(s, obj, ctx):
-    """LoadPointObject (src/game/climbable.cpp)."""
+    """LoadPointObject (src/game/point_object.cpp)."""
     obj.fields["pos"] = _pos(s.vec3())
     props.read_property_records(s, obj, ctx)
 
 
 @loader("LoadBinocucomLabel")
 def load_binocucom_label(s, obj, ctx):
-    """LoadBinocucomLabel (climbable.cpp): ReadStreamString; PAL ReadStreamWideString."""
+    """LoadBinocucomLabel (point_object.cpp): ReadStreamString; PAL ReadStreamWideString."""
     load_point_object(s, obj, ctx)
     obj.fields["text"] = s.wide_string() if ctx.version == "eu" else s.string().decode("latin-1")
 

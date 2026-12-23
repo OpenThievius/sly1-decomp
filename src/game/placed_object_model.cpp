@@ -20,7 +20,8 @@
 #include "word_copy.h"
 #include "object_finder.h"
 #include "functions/camera.h"
-#include "functions/game_progress.h"
+#include "functions/gif_writer.h"
+#include "functions/placed_object_model.h"
 #include "functions/two_bone_chain.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
@@ -31,6 +32,7 @@
 #include "vif_unpack.h"
 #include "functions/heap.h"
 #include "functions/material.h"
+#include "functions/material_animator.h"
 #include "functions/buffered_stream.h"
 #include "placed_model_parts.h"
 #include "model_part_request.h"
@@ -38,11 +40,10 @@
 #include "math_constants.h"
 #include "gs_registers.h"
 #include "vertex_batch.h"
-#include "functions/main_loop.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
+#include "functions/light_groups.h"
 #include "functions/game_clock.h"
 #include "functions/memory_set.h"
-#include "functions/placed_object_model.h"
 #include "functions/render_frame.h"
 #include "functions/world.h"
 #include "vu_programs.h"
@@ -89,6 +90,19 @@ s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 #define OUTLINE_VU_VERTICES_ADDR 0x2B
 #define OUTLINE_LINE_QWORDS 4
 #define MODEL_ALPHA_HALF 0x40
+
+// Lists the animators of a model's parts.
+void CollectModelAnimators(PlacedObjectModel* model)
+{
+    model->animators = (MaterialAnimator**)AllocateFrontMemory(model->animatorCount * sizeof(MaterialAnimator*));
+    s32 found = 0;
+    for (s32 i = 0; i < model->partCount; i++) {
+        MaterialAnimator* animator = model->parts[i].animator;
+        if (animator) {
+            model->animators[found++] = animator;
+        }
+    }
+}
 
 // Reads an object's model from the level stream and builds its packets. A part starts with
 // ModelPartReadFlag bits, which say what else is there; a part may be a copy of an earlier one at

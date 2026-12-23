@@ -1,0 +1,12 @@
+symbol	name	evidence
+func_0012FCF0	ConstructStreamReader	the compiler's constructor of StreamReader: aligns its buffer argument to 64 into buffer, sets fileHandle to -1, clears every other field and returns this (PlayMovie)
+func_0012FD30	DestructStreamReader	the compiler's destructor of StreamReader: closes the reader with CloseStreamReader and, with bit 0 of its in-charge flag, frees it with FreeObjectMemory (__builtin_delete); PlayMovie calls it with 2 at its end
+func_0012FD78	OpenSectorStreamRange	passes a pair's two words (first sector, byte count) to OpenSectorStream
+func_0012FDA0	OpenSectorStream	sets sourceKind to STREAM_SOURCE_DISC, stores the start sector in sector and the byte count in remaining and total, points readyStart at buffer, then calls StartChunkRead to start the first read
+func_0012FDE8	CloseStreamReader	releases the file handle (CloseFile) of kind 0, or finishes the pending sector read of kind 1, and sets the kind to -1
+func_0012FE70	StartChunkRead	if no read is pending and bytes remain, picks the buffer half not holding the ready data and starts a read of at most 0x4000 bytes into it
+func_0012FF10	IsReadPending	returns whether pendingLength is nonzero
+func_0012FF20	PollChunkRead	when the ready data is used up and a read is pending, asks the file (ControlFile) or disc (SyncDiscNCommand, GetDiscError) whether it finished and clears the pending length and destination on completion
+func_0012FFE8	CommitChunk	after PollChunkRead reports a finished read, subtracts its length from the remaining bytes and moves the pending length and destination to the ready length and start
+func_00130070	PumpStreamReader	by the source kind calls StartChunkRead and CommitChunk (kind 0) or CommitChunk and StartChunkRead (kind 1) on the reader
+func_001300D8	ConsumeStreamBytes	adds its count to usedLength

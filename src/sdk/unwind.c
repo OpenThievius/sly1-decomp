@@ -94,7 +94,7 @@ static s32 g_frameTableLock = 0;
 static inline s32 LockFrameTables(s32* lock) { return 0; }
 static inline s32 UnlockFrameTables(s32* lock) { return 0; }
 
-#include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "functions/abort.h"
 #include "functions/heap.h"
 #include "functions/memory_set.h"

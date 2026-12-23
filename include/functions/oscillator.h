@@ -6,28 +6,12 @@
 
 #include "common.h"
 
-struct ArrivalPoint;
-struct BaseObject;
-struct BufferedStream;
-struct Camera;
-struct CameraShot;
-struct Collider;
-struct ContactHazard;
-struct FadedTransform;
-struct HazardReturnPoints;
-struct HazardZone;
-struct HitRequest;
-struct LevelExit;
-struct Mat3;
 struct ModelPart;
 struct NoiseBlend;
 struct Oscillator;
 struct OscillatorEntry;
 struct PlacedObject;
-struct Player;
-struct TransformObject;
 struct Vec4;
-struct World;
 
 void InitOscillator(Oscillator* self);
 void AttachPartToOscillator(Oscillator* self, PlacedObject* object, ModelPart* part);
@@ -49,49 +33,5 @@ void GetOscillatorWavelength(Oscillator* self, f32* out);
 void AppendNoiseOctave(NoiseBlend* blend, f32 weight, f32 frequency, f32 offset, f32 damping);
 void AddWobbleTurnOctave(Oscillator* self, f32 weight, f32 frequency, f32 offset, f32 damping);
 void AddWobbleTiltOctave(Oscillator* self, f32 weight, f32 frequency, f32 offset, f32 damping);
-void InitTransformObject(TransformObject* self);
-void ReadTransformObject(TransformObject* self, BufferedStream* stream);
-void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent);
-void ReframeTransformObject(TransformObject* self, PlacedObject* frame);
-void ConvertPointIntoObjectFrame(TransformObject* self, const Vec4* point, Vec4* out);
-void GetObjectWorldPosition(BaseObject* self, Vec4* out);
-void GetObjectWorldRotation(BaseObject* self, Mat3* out);
-ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId);
-void LoadArrivalPoint(ArrivalPoint* self, BufferedStream* stream);
-void CopyArrivalPoint(ArrivalPoint* self, ArrivalPoint* source);
-void StartArrivalPoint(ArrivalPoint* self);
-void PlacePlayerAtArrivalPoint(ArrivalPoint* self);
-s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 key, s32 state);
-void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset);
-void PlacePlayerAtArrivalId(World* world, s32 id, s32 scopeId);
-LevelExit* FindDefaultLevelExit(void);
-void BeginLevelExit(s32 skipAnimations, s32 fadeStyle);
-void LoadLevelExit(LevelExit* self, BufferedStream* stream);
-void StartLevelExit(LevelExit* self);
-void SetLevelExitState(LevelExit* self, s32 state);
-void TakeLevelExit(LevelExit* self);
-void StartLevelExitFade(LevelExit* self);
-void UpdateLevelExit(LevelExit* self, f32 dt);
-void InitCameraShot(CameraShot* self);
-void StartCameraShot(CameraShot* self);
-void StartCameraShotView(CameraShot* self);
-void StopCameraShotView(CameraShot* self);
-void InitContactHazard(ContactHazard* self);
-void StartContactHazard(ContactHazard* self);
-void UpdateContactHazard(ContactHazard* self, f32 dt);
-void CopyContactHazard(ContactHazard* self, ContactHazard* source);
-void ApplyContactHazardTransform(ContactHazard* self, Camera* camera, FadedTransform* transform);
-int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer);
-HazardReturnPoints* GetHazardReturnPoints(ContactHazard* self);
-void ClearHazardReturnPoints(ContactHazard* self);
-void InitHazardZone(HazardZone* self);
-void UpdateHazardZone(HazardZone* self, f32 dt);
-void InitHazardReturnPoints(HazardReturnPoints* self, Collider* owner);
-void FillHazardReturnPoints(HazardReturnPoints* self);
-void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player);
-void PrepareHazardHit(HazardReturnPoints* self, void* source, HitRequest* out);
-void AddHazardReturnPointId(HazardReturnPoints* self, s32 id);
-void AddHazardReturnPoint(HazardReturnPoints* self, BaseObject* object);
-void RemoveHazardReturnPoint(HazardReturnPoints* self, BaseObject* object);
 
 #endif

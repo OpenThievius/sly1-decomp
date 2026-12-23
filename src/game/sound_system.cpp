@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The sound system: the level music's bank and the stream voices, the sound levels, the playing
 // sounds with their listener, attenuation and Doppler shift, the volume channels, the world's
-// ambient sounds and the music's parameters. Then the caption speakers (CaptionSpeaker) and the
-// spire points (SpirePoint).
+// ambient sounds and the music's parameters.
 //
 // The game's side of the sound works as follows. The IOP's sound server, reached through
 // iop_commands.cpp, does the mixing.
@@ -40,13 +39,9 @@
 #include "disc_file_key.h"
 #include "disc_file_range.h"
 #include "base_object.h"
-#include "point_object.h"
-#include "caption_speaker.h"
 #include "game_progress.h"
-#include "shapes.h"
 #include "vu0.h"
 #include "sound_level.h"
-#include "object_finder.h"
 #include "list_walk.h"
 #include "playing_sound.h"
 #include "point2.h"
@@ -55,14 +50,13 @@
 #include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/placed_object.h"
-#include "functions/state_walker.h"
+#include "functions/slot_pool.h"
 #include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/object_list.h"
 #include "functions/camera.h"
 #include "functions/cdvd.h"
 #include "functions/cosine.h"
-#include "functions/effect_spawner.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
@@ -1426,75 +1420,4 @@ void PlaySneakNote(void)
         StartSoundEffect(SOUND_EFFECT_SNEAK_NOTE, NULL, NULL, NULL, 0.0f, 0.0f, 0.5f,
                          semitones * (1.0f / 12.0f), 0.0f, NULL, NULL);
     }
-}
-
-// CaptionSpeaker's init method: a white caption, the defaults of its portrait window and close-up, and
-// no state graph yet.
-void InitCaptionSpeaker(CaptionSpeaker* self)
-{
-    InitPlacedObject(self);
-    self->color.word = COLOR_UNTINTED;
-    self->portraitFieldOfView = 0.5f;
-    self->portraitDistance = 400.0f;
-    self->portraitPlace.x = 0.5f;
-    self->portraitPlace.y = 0.5f;
-    self->closeUpScreenX = 0.3f;
-    self->closeUpScreenY = 0.5f;
-    Vu0::Q(self->portraitLightOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
-    Vu0::Q(self->closeUpLightOffset) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
-    self->stateGraphId = OBJECT_ID_NONE;
-}
-
-// CaptionSpeaker's start method: starts its state graph and takes it out of the drawn world.
-void StartCaptionSpeaker(CaptionSpeaker* self)
-{
-    StartPlacedObject(self);
-    SetCaptionSpeakerStateGraph(self, self->stateGraphId);
-    self->desc->removeFromParent(self);
-}
-
-// Sets the state graph the speaker walks, by the id of one of its descendants, and starts walking
-// it; an id that names none leaves it without.
-void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id)
-{
-    if (self->stateWalker) {
-        DestroyStateWalker(self->stateWalker);
-        self->stateWalker = NULL;
-    }
-    BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
-                                             id, self);
-    self->unusedStateGraph = target;
-    if (target) {
-        self->stateWalker = CreateStateWalker((StateGraph*)target, self, -1, 1);
-    }
-    self->stateGraphId = id;
-}
-
-// SpirePoint's init method: no height limit.
-void InitSpirePoint(SpirePoint* self)
-{
-    InitObject(self);
-    self->maxHeightAbove = F32_MAX;
-}
-
-// Registers a spire point and adds it to the world's list of them.
-void RegisterSpirePoint(SpirePoint* self)
-{
-    RegisterObject(self);
-    AppendToList(&self->world->spirePoints, self);
-}
-
-// Undoes RegisterSpirePoint.
-void UnregisterSpirePoint(SpirePoint* self)
-{
-    UnregisterObject(self);
-    RemoveFromList(&self->world->spirePoints, self);
-}
-
-// SpirePoint's copy method: copies the object's data but keeps its own list link.
-void CopySpirePoint(SpirePoint* self, SpirePoint* src)
-{
-    PointObjectLink saved = self->link;
-    CopyObjectData(self, src);
-    self->link = saved;
 }

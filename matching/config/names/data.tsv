@@ -467,7 +467,7 @@ D_00248748	g_levelBonuses	the 33 LevelBonus records FindLevelBonus searches by t
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildCharacterHeadingMatrix) and copied into direction fields
-D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeFollowSteering when a pose source is absent), and the camera fallbacks in pose_source.cpp
+D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (ReleasePoseSource passes it to SetPlacedObjectVelocity and SetPlacedObjectSpin, GetRestPosition and InitStoredPoseSource in pose_source.cpp, ComputeFollowSteering when a pose source is absent), and what the camera's springs ease to in camera.cpp
 D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (center -/+ radius, pickup.cpp; camera.cpp's corner shift)
 D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds starts the minimum corner of the parts' bounds from it
 D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
@@ -536,8 +536,8 @@ D_0024A648	g_levelNameBentleyComesThrough	the name of one of the 46 levels in g_
 D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_levelDefinitions
 D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelDefinitions
 D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelDefinitions
-D_0024A6F8	g_gifPacketMethods	GifWriter's vtable (include/packet_writer.h), which its constructor InitGifPacket stores; entry 1 is CloseGifTag; game_progress.cpp's compiler-written _vt$9GifWriter
-D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first of two words after InitHookSpot's F32_MAX (0x24A7DC) in two_bone_chain.cpp's .rodata; no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
+D_0024A6F8	g_gifPacketMethods	GifWriter's vtable (include/packet_writer.h), which its constructor InitGifPacket stores; entry 1 is CloseGifTag; gif_writer.cpp's compiler-written _vt$9GifWriter
+D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first word of two_bone_chain.cpp's .rodata, after InitHookSpot's F32_MAX (0x24A7DC, hook_spot.cpp); no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
 D_0024A7E4	g_unusedChainLimitHigh	-F32_MAX after D_0024A7E0, the last word of two_bone_chain.cpp's .rodata before the linker's padding; no code or data of US or PAL refers to it (no reader)
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
 D_0024B260	g_unitWVector	the quadword (0, 0, 0, 1): ClearMatrixTranslation stores it as the matrix's last row q30 (the homogeneous origin)
@@ -552,7 +552,7 @@ D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA cha
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
 D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with
 D_0024C9D0	g_defaultChestHuntTuning	the ChestHuntTuning (chest, crab and bonus counts, delays and speeds, each a range and a curve) InitChestHuntManager copies into both of its tunings
-D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the last datum of state_walker.cpp's .rodata after the cursor ramp {1, 0.1, 0.1}; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
+D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the whole .rodata of shift_jis.cpp, after the cursor ramp {1, 0.1, 0.1} of the eye animator; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
 D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024DCB0	g_levelCreditsAStealthyApproach	the credits text of the LevelBonus for level 0x0100 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
@@ -828,7 +828,7 @@ D_00261F14	g_vif0Channel	handle InitDmaChannels gets from GetDmaChannel(DMA_CHAN
 D_00261F18	g_vif1Channel	handle from GetDmaChannel(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (RenderFrame::vifPacket)
 D_00261F1C	g_gifChannel	handle from GetDmaChannel(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (RenderFrame::gsPacket)
 D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR), stored once by InitDmaChannels
-D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
+D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); spr_transfer.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawPlacedObjectParts multiplies by to map 0..1 coordinates to -1..1
 D_00261F80	g_defaultSpawnOutput	the SpawnOutput InitSpawnSettings copies whole into each new spawn settings (its output)
 D_00262050	g_liquidSplashSounds	ids (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange for StartSoundEffect; the rest of the struct is more spawn data
@@ -1352,7 +1352,7 @@ D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCa
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_chestCountCaption	caption SetChestHuntState sets in CHEST_HUNT_STATE_PLAYING: target=&self->chestsOpened, limit=&self->chestTotal, shown by ShowChestHuntCount when the menus are clear
 D_0026D348	g_minigameCountCaption	the count caption of the minigames: HandleChickenHuntManagerNotification points it at the chickens whacked and HandleSwampSkiffNotification at the torches lit, each with its goal
-D_0026D5C8	g_raceLapCaption	screen element 9: HandleVehicleActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
+D_0026D5C8	g_raceLapCaption	screen element 9: HandleVehicleActivation points it at the race vehicle's lap out of its lap count; shown and hidden by vehicle_update.cpp
 D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandleVehicleActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
 D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target, given its own label by the split); HandleVehicleActivation stores &Vehicle::nitros in it
 D_0026DAC8	g_racePlaceCaption	screen element 11: HandleVehicleActivation points it at the race vehicle's place out of the number of racers
@@ -1992,7 +1992,7 @@ D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads t
 D_0027C000	g_cycleCounterWraps	how many times the CPU's 32-bit count register has wrapped: ReadCycleCounter adds one when a reading is below g_lastCycleCount and returns it as the upper word of the 64-bit count
 D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's number
 D_0027C00C	g_chickenHuntManager	the level's ChickenHuntManager, set by InitChickenHuntManager and read by the chickens and bomb roosters (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
-D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
+D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp)
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes); g_currentEpisode and g_currentLevel start at its first record
 D_0027DC20	g_packetCopies	the PacketCopy entries: AddMaterialPassCopy (texture_upload.cpp) takes entry g_packetCopyCount, RemakePacketCopies makes each copy again and CopyModelPart reads them to add those of a copied model
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)

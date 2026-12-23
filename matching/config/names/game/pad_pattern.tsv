@@ -1,0 +1,11 @@
+symbol	name	evidence
+func_001A7B20	ClaimPadPatternPlayer	gives a vibration player to a pad's port and slot (UpdatePadConnection's call): from unclaimed it goes idle, else it stops what it plays first
+func_001A7B88	UpdatePadPatternPlayer	per frame: while playing counts the step down and sends the next step's two motor bytes (SetPadActuatorBytes), wrapping at count, until the total time is used; then holds the motors off until the delay ends
+func_001A7CE8	StartPadPatternFromTable	starts the pattern entry index of the 0x104-byte-entry table g_padPatterns with StartPadPattern
+func_001A7D18	StartPadPattern	when the object is idle and the entry has a nonzero count, and pad patterns are enabled (IsVibrationEnabled), stores the entry and its first delay and enters state 2 with SetPadPatternState
+func_001A7D98	SetPadPatternState	state change: playing sends the first step's motor bytes; releasing and stopping send zeros (StopPadPatternOutput) and hold for 4 frame steps; stores the state
+func_001A7E40	StopPadPatternOutput	sends two zero bytes for the pad's port and slot to SetPadActuatorBytes: both motors off
+func_001A7E70	InitVibrationSetting	sets g_vibrationSetting to follow the saved option when nothing has set it yet; the title screen (SetElementStackState) calls it
+func_001A7E90	ApplyVibrationSetting	writes a choice in g_vibrationSetting into the option bit GAME_FLAG_VIBRATION_OFF of a loaded or new game
+func_001A7EE8	IsVibrationEnabled	the pause menu's vibration label and StartPadPattern ask it: the choice in g_vibrationSetting, else the inverse of the saved option bit GAME_FLAG_VIBRATION_OFF
+func_001A7F50	ToggleVibration	the pause menu's vibration entry: flips the option bit and keeps the result as the choice in g_vibrationSetting

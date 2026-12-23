@@ -213,7 +213,7 @@ struct World : BaseObject {
     PlacedObject** regroupObjects; // the objects RegroupQueuedObjects will sort into groups again
     Vec4 gravity;           // each collider's at set-up, and some effects' acceleration
 
-    // The level's script (object_properties.cpp).
+    // The level's script (script_entries.cpp).
     s32 scriptEntryCount;
     WorldScriptEntry* scriptEntries;
     s32 scheduledCallsKey;  // the key of the scope's list of delayed calls, one past the level's names

@@ -14,7 +14,7 @@
 #include "functions/heap.h"
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
-#include "functions/game_progress.h"
+#include "functions/gif_writer.h"
 #include "functions/material.h"
 #include "functions/font.h"
 #include "functions/memory_set.h"
@@ -28,7 +28,7 @@
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_text_lines.h"
-#include "functions/text_format.h"
+#include "functions/string_helpers.h"
 #include "functions/world.h"
 #endif
 

@@ -119,7 +119,7 @@ vf1 keeping that value; no program writes vf1.
 
 ### The group program (`g_meshMicroprogram`)
 
-The same programs serve batches (game_progress.cpp) and model parts (placed_object_model.cpp); a
+The same programs serve batches (vertex_batch.cpp) and model parts (placed_object_model.cpp); a
 draw runs them in this order: a prologue, the optional passes, a tail, and a finishing program
 started with MSCALF so that it waits for the GIF. "What it does" comes from the layout the EE's
 builders give each program and from what the program reads, writes and kicks; [inference] marks

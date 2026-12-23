@@ -8,7 +8,6 @@
 
 struct BodyContact;
 struct Collider;
-struct LeapTargetPoint;
 struct MeshEdge;
 union MeshFeature;
 struct PadRecord;
@@ -30,12 +29,7 @@ s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* ta
 void ComputePlayerJumpVelocity(Player* self, Vec4* velocity);
 void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity);
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity);
-void InitLeapTargetPointList(void);
-void ClearLeapTargetPointList(void);
-void RegisterLeapTargetPoint(LeapTargetPoint* self);
-void UnregisterLeapTargetPoint(LeapTargetPoint* self);
 
-#include <base_object.h>
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <value_range.h>
@@ -74,6 +68,5 @@ extern QuadraticCurve g_leapLaunchRiseCurve;
 extern f32 g_leapLaunchRiseRange[];
 extern QuadraticCurve g_doubleJumpRiseCurve;
 extern ValueRange g_doubleJumpRiseRange;
-extern ObjectList g_leapTargetPointList;
 
 #endif

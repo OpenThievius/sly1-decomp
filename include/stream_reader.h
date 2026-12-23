@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A stream read in chunks into a double buffer: while the reader's owner uses one half, the next chunk is
-// read into the other (placed_object.cpp). PlayMovie reads its movies through one.
+// read into the other. PlayMovie reads its movies through one.
 #ifndef STREAM_READER_H
 #define STREAM_READER_H
 

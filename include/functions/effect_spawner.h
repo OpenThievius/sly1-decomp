@@ -6,30 +6,15 @@
 
 #include "common.h"
 
-struct AnimatorParams;
 struct BaseObject;
 struct BufferedStream;
-struct Camera;
-struct CrossfadeAnimator;
-struct DeferredRequest;
-struct EffectBurst;
 struct EffectSource;
 struct EffectSpawner;
 struct EffectSystem;
-struct FadedTransform;
-struct FlashlightBeam;
 struct LiquidVolume;
-struct Mat3;
 struct Mat4A;
-struct Material;
-struct MaterialCursor;
-struct ObjectFade;
-struct ObjectList;
-struct ObjectMessage;
 struct ParticleRange;
 struct PlacedObject;
-struct ScreenFlash;
-struct SoundParams;
 struct SpawnEffectParams;
 struct SpawnMesh;
 struct SpawnMotion;
@@ -39,11 +24,8 @@ struct SpawnRing;
 struct SpawnSettings;
 struct SpawnShape;
 struct SpawnSystems;
-struct TriggeredEffect;
-struct TriggeredEffectGroup;
 struct Vec4;
 struct VelocityStep;
-struct World;
 
 void InitSpawnSettings(SpawnSettings* self);
 void InitEffectSpawner(EffectSpawner* self);
@@ -94,62 +76,9 @@ void AddSpawnSegment(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f3
 void ResolveSpawnSettingsLinks(SpawnSettings* settings, BaseObject* owner);
 void FillVelocityStep(VelocityStep* step, SpawnSettings* settings);
 void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out);
-void StartTriggeredEffect(TriggeredEffect* self);
-void ComputeTriggeredEffectFrame(TriggeredEffect* self, Vec4* pos, Mat3* rot);
-void TriggerEffect(TriggeredEffect* self);
-void TriggerEffectWithMessage(TriggeredEffect* self, s32 flags, PlacedObject* owner, Vec4* direction, Vec4* point, f32 scale, f32 radius);
-void ReceiveTriggeredEffectMessage();
-void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream);
-void CopyTriggeredEffectGroup(TriggeredEffectGroup* self, TriggeredEffectGroup* src);
-void ResolveTriggeredEffectGroupLinks(TriggeredEffectGroup* self);
-void ReceiveTriggeredEffectGroupMessage(TriggeredEffectGroup* self, ObjectMessage* message);
-void InitEffectSource(EffectSource* self);
-void LoadEffectSource(EffectSource* self, BufferedStream* stream);
-void CopyEffectSource(EffectSource* self, EffectSource* src);
-void ResolveEffectSourceLinks(EffectSource* self);
-void ReceiveEffectSourceMessage(void);
-void AddEffectSourceSegment(EffectSource* self, s32 fromId, s32 toId, f32 radiusStart, f32 densityStart, f32 radiusEnd, f32 densityEnd);
-SpawnSettings* GetEffectSourceSettings(EffectSource* self, s32 forWrite);
-void InitEffectBurst(EffectBurst* self);
-void ResolveEffectBurstLinks(EffectBurst* self);
-void HandleEffectBurstNotification(EffectBurst* self, s32 kind, BaseObject* other);
-void ReceiveEffectBurstMessage(EffectBurst* self, ObjectMessage* message);
-SoundParams* EnsureEffectBurstSound(EffectBurst* self);
-void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message);
-void FindOrGroupTriggeredEffects(TriggeredEffect** out, PlacedObject* owner);
-void DispatchDelayedEffectBursts(World* self);
-void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src);
-void BindCrossfadeAnimator(CrossfadeAnimator* self);
-void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
-void StepCrossfadeAnimator(CrossfadeAnimator* self, f32 dt);
-void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio);
-MaterialCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const Material* material);
-void StepObjectFade(ObjectFade* self, f32 dt);
-ObjectFade* AddObjectFade(PlacedObject* object);
-void RemoveObjectFade(ObjectFade* self);
-void DrawScreenFill(DeferredRequest* request);
-void UpdateScreenFlash(ScreenFlash* self);
-void StartScreenFlash(ScreenFlash* self);
-ObjectList* GetObjectHashList(World* world, s32 id);
-void CollectObjectInSearchScope(PlacedObject* self, s32 scope, s32 takeUnattached, s32 fromGroup, PlacedObject* root, s32 max, s32* count, PlacedObject** found, s32* nearestLevel);
-s32 GatherObjectsWithId(World* host, s32 flags, s32 id, BaseObject* root, s32 max, void* found);
-BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, BaseObject* root);
-BaseObject* FindNearestObjectById(World* self, s32 id, BaseObject* root);
-BaseObject* FindDescendantById(World* self, s32 id, BaseObject* root);
-s32 IsClassOfKind(s32 index, s32 classId);
-s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, BaseObject* rootObject, s32 max, void* foundObjects);
-PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 classId, BaseObject* root);
-PlacedObject* FindCommonAncestor(PlacedObject* object, PlacedObject* other);
-void InitFlashlightBeam(FlashlightBeam* self);
-void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream);
-void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt);
-void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, FadedTransform* transform);
-s32 IsPointInFlashlightBeam(FlashlightBeam* self, const Vec4* point);
 
 #include <effect_spawner.h>
-#include <value_range.h>
 
 extern SpawnOutput g_defaultSpawnOutput;
-extern ValueRange g_burstSpeedScaleRange;
 
 #endif

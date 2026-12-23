@@ -20,11 +20,11 @@
 #include "functions/global_tables.h"
 #include "functions/memory_card.h"
 #include "functions/panda_king_boss.h"
-#include "functions/placed_object.h"
+#include "functions/animation.h"
 #include "functions/player.h"
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
-#include "functions/world.h"
+#include "functions/world_builtins.h"
 
 void StartPandaKingBoss(PandaKingBoss* self)
 {

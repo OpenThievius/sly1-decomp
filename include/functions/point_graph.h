@@ -34,9 +34,6 @@ void SnapPointToPointGraphObject(PointGraphObject* self, Vec4* p, Vec4* out);
 s32 CollectPointGraphObjectSpans(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step);
 void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out);
-void SetScreenOwner(s32 owner);
-void ClearScreenOwner(s32 owner);
 extern f32 g_turnAngleSearchOrder[];
-extern s32 g_screenOwner;
 
 #endif

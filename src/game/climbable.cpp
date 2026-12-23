@@ -1,18 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The climbables (Climbable), the ropes, pipes and poles Sly climbs once his cane has hold of them; then
-// the point objects (PointObject) and the labels the Binocucom shows (BinocucomLabel).
+// The climbables (Climbable), the ropes, pipes and poles Sly climbs once his cane has hold of them.
 #include "common.h"
-#include "transform_object.h"
 #include "path_curve_object.h"
-#include "point_object.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
-#include "functions/buffered_stream.h"
-#include "functions/placed_object.h"
 #include "functions/object_list.h"
-#include "functions/pose_source.h"
 #include "functions/climbable.h"
-#include "functions/effect_spawner.h"
+#include "functions/object_finder.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
 #include "sound_effect_id.h"
@@ -66,45 +60,4 @@ void CopyClimbable(Climbable* self, Climbable* src)
     PathCurveObjectLink link = self->link;
     CopyObjectData(self, src);
     self->link = link;
-}
-
-void LoadPointObject(PointObject* self, BufferedStream* stream)
-{
-    ReadStreamVector3(stream, &self->pos);
-    ReadPropertyRecords(self, stream);
-}
-
-// Converts the position an object keeps in its parent's frame to the world's.
-void ConvertPositionToWorld(BaseObject* self, Vec4* out)
-{
-    TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
-}
-
-// Moves the point under another parent without moving it in the world.
-void ReparentPointObject(PointObject* self, BaseObject* parent)
-{
-    TransformPointBetweenFrames(self->parent, (PlacedObject*)parent, &self->pos, &self->pos);
-    ReparentObject(self, parent);
-}
-
-// Converts the point's position from another object's frame to the world's.
-void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other)
-{
-    TransformPointBetweenFrames(other, NULL, &self->pos, &self->pos);
-}
-
-void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
-{
-    LoadPointObject(self, stream);
-#ifdef VERSION_EU
-    ReadStreamWideString(stream, &self->text);
-#else
-    ReadStreamString(stream, &self->text);
-#endif
-}
-
-void ResetBinocucomLabel(BinocucomLabel* self)
-{
-    self->labelAlpha = 0.5f;
-    self->labelScale = 0.5f;
 }
