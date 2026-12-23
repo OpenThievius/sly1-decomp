@@ -159,13 +159,13 @@ struct TrackPoseSource : PoseSource {
 // One axis of an aim (TargetAimPoseSource::yaw and pitch): a quadratic of the angle toward the target
 // and the range its result is clamped to.
 struct AimAxis {
-    Vec4 curve;             // the quadratic's coefficients, constant first (x + t * (y + t * z))
+    PaddedQuadratic curve;
     union {
         ValueRange limits;
         s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardLinks)
     };
 
-    f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }
+    f32 Apply(f32 t) { return limits.Limit(curve.Eval(t)); }
 };
 
 // g_targetAimPoseSourceMethods: turns the owner toward a target (GetAimRotation).

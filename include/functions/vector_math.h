@@ -7,11 +7,10 @@
 #include "common.h"
 
 struct Collider;
-struct Vec3;
 struct Vec4;
 
 void ComputePolarOffset(Vec4* out, f32 heading, f32 distance, f32 z);
-void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 length);
+void ComputeDirectionFromAngles(Vec4* out, f32 heading, f32 elevation, f32 length);
 f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* across);
 void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* fallback);
 void ComputeUnitPerpendicular(const Vec4* v, Vec4* out);
@@ -19,7 +18,7 @@ f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis);
 void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Vec4* d, f32* outParams, f32* dist, Vec4* normal);
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* outParams, f32* dist, Vec4* dir);
 void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation);
-void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out);
+void ConvertEulerRatesToSpin(const Vec4* angles, const Vec4* rates, Vec4* out);
 s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Collider* body);
 s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Collider* body);
 void ComputePoolLaunchVelocity(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Collider* body);

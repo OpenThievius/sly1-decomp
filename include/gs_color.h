@@ -7,6 +7,24 @@
 #include "shapes.h"
 #include "rounded_lerp.h"
 
+// Blends each channel from a to b by t, rounded.
+inline void LerpColor(Rgba* out, const Rgba& a, const Rgba& b, f32 t)
+{
+    Rgba r;
+    r.r = RoundedLerp(a.r, b.r, t);
+    r.g = RoundedLerp(a.g, b.g, t);
+    r.b = RoundedLerp(a.b, b.b, t);
+    r.a = RoundedLerp(a.a, b.a, t);
+    *out = r;
+}
+
+// Fades a color by a blend: scales its alpha.
+inline void FadeColorAlpha(Rgba* color, f32 blend)
+{
+    u8* alpha = &color->a;
+    *alpha = (u8)((f32)*alpha * blend);
+}
+
 struct GsColor : Rgba
 {
     GsColor() {}
@@ -30,12 +48,5 @@ struct GsColor : Rgba
         return blended;
     }
 };
-
-// Fades a color: scales its alpha by blend.
-inline void FadeColorAlpha(Rgba* color, f32 blend)
-{
-    u8* alpha = &color->a;
-    *alpha = (u8)((f32)*alpha * blend);
-}
 
 #endif

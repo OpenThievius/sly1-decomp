@@ -85,12 +85,9 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                 continue;
             }
             ModelPart* part = &parts[j];
-            u128 ones = Vu0::Ones();
             u128 toPart = Vu0::Sub(Vu0::Q(part->pos), Vu0::Q(cam->position));
             f32 radius = part->radius;
-            u32 outside = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), toPart, ones,
-                                          Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE;
-            if (outside) {
+            if (!IsSphereInFrustum(cam, toPart, radius)) {
                 continue;
             }
             if (!ComputeCameraDistanceFade(cam, toPart, &request.transform.outerFade, radius, part->outerFadeDistance)) {

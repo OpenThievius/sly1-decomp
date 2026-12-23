@@ -35,9 +35,9 @@ void DrawPlayerElectricRollRing(DeferredRequest* request);
 
 #include <placed_object.h>
 #include <point2.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
 #include <ring_params.h>
-#include <shapes.h>
 #include <value_range.h>
 
 extern RingAnchor g_playerRingAnchors[];

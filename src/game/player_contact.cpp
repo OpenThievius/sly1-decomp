@@ -87,8 +87,8 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
             fade = 0.0f;
         }
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
-        f32 fadeWeight = ClampBetween(g_charmPulseFadeCurve.Eval(fade), g_unitRange.lo, g_unitRange.hi);
-        f32 waveWeight = ClampBetween(g_charmPulseWaveCurve.Eval(wave), g_unitRange.lo, g_unitRange.hi);
+        f32 fadeWeight = g_unitRange.Limit(g_charmPulseFadeCurve.Eval(fade));
+        f32 waveWeight = g_unitRange.Limit(g_charmPulseWaveCurve.Eval(wave));
         f32 pulse = fadeWeight * waveWeight;
         BlendOutlineColor(&outline, pulseColor, pulse);
     } else {

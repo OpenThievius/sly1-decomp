@@ -171,7 +171,7 @@ void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[faceCorners[1]]), Vu0::Q(gridPoints[faceCorners[0]]));
         Vu0::Q(side2) = Vu0::Sub(Vu0::Q(gridPoints[faceCorners[2]]), Vu0::Q(gridPoints[faceCorners[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
-        Vu0::Q(normal) = Vu0::DivX(Vu0::Q(normal), Vu0::Length(Vu0::Q(normal)));
+        Vu0::Q(normal) = Vu0::Normalize(Vu0::Q(normal));
         f32 pointDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(normal)));
         f32 faceDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[faceCorners[0]]), Vu0::Q(normal)));
         f32 cornerDist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(gridPoints[cell->corner[i]]), Vu0::Q(normal)));
@@ -368,7 +368,7 @@ void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCel
     f32 outside = 1.0f;
     for (s32 i = 0; i < 10; i++) {
         f32 t = (inside + outside) * 0.5f;
-        Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(self->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*target), Vu0::Scalar(t));
+        Vu0::Q(point) = Vu0::PointBetween(self->originPoint, *target, t);
         AimGridCell* cell = FindAimGridCellAtPoint(self, NULL, &point);
         if (cell) {
             found = cell;

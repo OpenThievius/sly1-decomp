@@ -19,7 +19,6 @@ struct TrailPoint {
     Vec4 innerEdge;
 };
 
-// Each alpha curve shares its storage with a whole vector, which it is set as.
 struct TrailRing {
     PlacedObject* target;   // the object that leaves the trail (the cane)
     Material* material;     // what the ribbon is drawn with; no trail without one
@@ -29,14 +28,8 @@ struct TrailRing {
     f32 edgeSpread;         // when above 0, pushes the edges apart along the camera's up
     s32 edgeCount;          // 2, or 1 for a ribbon made of edgeSpread alone
     Vec4 edgeOffsets[2];    // the outer and inner edge in the target's frame (just past the cane's tip, and its origin)
-    union {
-        QuadraticCurve speedAlpha;  // a new point's alpha over the trail's speed
-        Vec4 speedAlphaCurve;
-    };
-    union {
-        QuadraticCurve ageAlpha;    // a point's fade over its age
-        Vec4 ageAlphaCurve;
-    };
+    PaddedQuadratic speedAlphaCurve; // a new point's alpha over the trail's speed
+    PaddedQuadratic ageAlphaCurve;   // a point's fade over its age
     TrailPoint points[TRAIL_RING_SIZE];
     Vec4 lastPos;           // the target's position at the last AddTrailPoint
     Mat3 lastRot;           // and its rotation

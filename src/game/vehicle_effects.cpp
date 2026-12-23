@@ -69,7 +69,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
 {
     if (self->nitroEffect) {
         f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
-        self->nitroEffect->rateScale = g_unitRange.Clamp(g_nitroEffectFadeCurve.Eval(boostFraction));
+        self->nitroEffect->rateScale = g_unitRange.Limit(g_nitroEffectFadeCurve.Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
         if (effect->rateScale == 0.0f) {
             effect->desc->removeFromParent(effect);
@@ -268,18 +268,18 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->wheelLoad));
     mix = (1.0f - mix) * forwardFraction + mix * g_engineSoundBoost * self->soundSpeed;
     SetSoundPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
-    SetSoundVolume(self->engineIdleSound, g_engineIdleVolumeRange.Clamp(g_engineIdleVolumeCurve.Eval(mix)));
+    SetSoundVolume(self->engineIdleSound, g_engineIdleVolumeRange.Limit(g_engineIdleVolumeCurve.Eval(mix)));
     SetSoundPitch(self->engineRevSound, g_engineRevPitchCurve.Eval(mix) + self->engineRevPitchOffset);
-    SetSoundVolume(self->engineRevSound, g_engineRevVolumeRange.Clamp(g_engineRevVolumeCurve.Eval(mix)));
+    SetSoundVolume(self->engineRevSound, g_engineRevVolumeRange.Limit(g_engineRevVolumeCurve.Eval(mix)));
     Vec4 localVelocity;
     Vec4 drift;
     TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
     Vu0::Q(drift) = Vu0::MulAddX(Vu0::Vec::Of(localVelocity), Vu0::Vec::Of(g_unitXVector),
                                  Vu0::Vec::Scalar(-self->targetSpeed)).q;
     drift.x *= g_tireSlideForwardFactor;
-    f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_tireSlideFullSpeed;
+    f32 driftFraction = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(drift))) / g_tireSlideFullSpeed;
     f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);
-    slide *= g_tireSlideGainRange.Clamp(g_tireSlideGainCurve.Eval(self->wheelLoad));
+    slide *= g_tireSlideGainRange.Limit(g_tireSlideGainCurve.Eval(self->wheelLoad));
     SetSoundPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
-    SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Clamp(g_tireSlideVolumeCurve.Eval(slide)));
+    SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Limit(g_tireSlideVolumeCurve.Eval(slide)));
 }

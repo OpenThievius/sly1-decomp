@@ -194,21 +194,7 @@ static inline f32 RangeFraction(const f32* r, f32 v)
 // The point a fraction t of the way from r[0] to r[1].
 static inline f32 RangeLerp(const f32* r, f32 t)
 {
-    return (1.0f - t) * r[0] + t * r[1];
-}
-
-// v at unit length.
-static inline Vu0::Vec Normalized(Vu0::Vec v)
-{
-    return Vu0::DivX(v, Vu0::Length(v));
-}
-
-// A scale, for the X helpers of Vu0.
-static inline Vu0::Vec MakeScale(f32 f)
-{
-    Vec4 t;
-    Vu0::Set(t, Vu0::FromFloat(f));
-    return Vu0::Vec::Of(t);
+    return Lerp(t, r[0], r[1]);
 }
 
 // Per-frame update of the target camera: zooms, then turns the view, each as its mode says.
@@ -247,7 +233,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vec4 toMid;
             Vec4 inView;
             f32 size = (self->framedRadius > 0.0f) ? self->framedRadius : kept->boundRadius;
-            f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(g_camera->position), Vu0::Vec::Of(kept->worldPos))));
+            f32 dist = Vu0::Distance(g_camera->position, kept->worldPos);
             // The field of view that shows the object at the wanted size, and the least one that also holds
             // where it will be in 0.1 seconds
             f32 fov = 2.0f * Arctangent(size / (self->frameFraction * dist));
@@ -444,7 +430,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         PlacedObject* obj = g_binocucomScreen.subject;
         if (obj) {
             Vec4 toObject;
-            Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
+            Vu0::Q(toObject) = Vu0::Normalize(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
             self->yaw = ArctangentOfRatio(toObject.y, toObject.x);
             Vu0::Q(eye) = Vu0::Add(
                 Vu0::Vec::Of(target),
@@ -484,14 +470,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         Vec4 dir;
         if (self->anchorObject) {
             ConvertPositionToWorld(self->anchorObject, &target);
-            Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
+            Vu0::Q(dir) = Vu0::Normalize(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
             Vu0::Vec fwd = Vu0::Vec::Of(obj->worldRot.r[0]);
             Vu0::Vec k = Vu0::Vec::Scalar(screenX);
-            Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
+            Vu0::Q(dir) = Vu0::Normalize(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
         CaptionSpeaker* speaker = portrait->speaker;
-        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), MakeScale(reach * 2.0f))),
+        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach * 2.0f))),
                                   Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
@@ -501,7 +487,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         f32 yawAngle = heading + PI + screenX * viewZoom * cam->aspectRatio * 0.5f;
         f32 pitchAngle = -tilt - screenY * viewZoom * 0.5f;
         Vec4 off;
-        ComputeDirectionFromAngles((Vec3*)&off, heading, tilt, length);
+        ComputeDirectionFromAngles(&off, heading, tilt, length);
         Vu0::Q(cam->position) = Vu0::Add(Vu0::Vec::Of(pos), Vu0::Vec::Of(off)).q;
         Mat3 yawMatrix;
         Mat3 pitchMatrix;

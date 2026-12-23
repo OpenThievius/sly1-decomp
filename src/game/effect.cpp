@@ -46,7 +46,6 @@
 #include "functions/switch.h"
 #include "functions/player.h"
 
-#include "clamped_quadratic.h"
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "scaled_quadword.h"
@@ -58,9 +57,11 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 #include "libm.h"
+#include "normalize.h"
+#include "vector_tests.h"
 
 // An effect's alpha until its kind sets its own.
-Vec4 g_defaultEffectAlphaCurve = { 1.0f, 1.666667f, -2.666667f, 0.0f };
+PaddedQuadratic g_defaultEffectAlphaCurve = { { 1.0f, 1.666667f, -2.666667f } };
 
 // An effect that touches a liquid volume: how long it takes up the liquid's flow and lasts, how far it takes it
 // up at once, and the size of the ripple it leaves.
@@ -73,15 +74,15 @@ f32 g_effectMinReboundSpeed = 200.0f;
 f32 g_effectWeakReboundLife = 0.25f;
 
 // The kinds' alpha and size curves, quadratics of the fraction of life gone, and the way smoke rises.
-Vec4 g_scaledEffectSizeCurve = { 0.5f, 2.0f, -2.0f, 0.0f };
-Vec4 g_trailSegmentAlphaCurve = { 0.5f, -0.5f, 0.0f, 0.0f };
-Vec4 g_trailSegmentSizeCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
-Vec4 g_blastEffectSizeCurve = { 0.0f, 2.0f, -1.0f, 0.0f };
-Vec4 g_blastEffectAlphaCurve = { 4.0f, -4.0f, 0.0f, 0.0f };
-Vec4 g_smokeEffectAlphaCurve = { 0.7f, 0.0f, -0.7f, 0.0f };
+PaddedQuadratic g_scaledEffectSizeCurve = { { 0.5f, 2.0f, -2.0f } };
+PaddedQuadratic g_trailSegmentAlphaCurve = { { 0.5f, -0.5f, 0.0f } };
+PaddedQuadratic g_trailSegmentSizeCurve = { { 1.0f, -1.0f, 0.0f } };
+PaddedQuadratic g_blastEffectSizeCurve = { { 0.0f, 2.0f, -1.0f } };
+PaddedQuadratic g_blastEffectAlphaCurve = { { 4.0f, -4.0f, 0.0f } };
+PaddedQuadratic g_smokeEffectAlphaCurve = { { 0.7f, 0.0f, -0.7f } };
 Vec4 g_smokeEffectAcceleration = { 0.0f, 0.0f, 50.0f, 0.0f };
-Vec4 g_wideTrailAlphaCurve = { 0.75f, -0.75f, -0.0f, 0.0f };
-Vec4 g_wideTrailSizeCurve = { 1.0f, 2.0f, -3.0f, 0.0f };
+PaddedQuadratic g_wideTrailAlphaCurve = { { 0.75f, -0.75f, -0.0f } };
+PaddedQuadratic g_wideTrailSizeCurve = { { 1.0f, 2.0f, -3.0f } };
 
 f32 g_collectFlightLife = 0.5f;
 
@@ -98,8 +99,8 @@ PaddedQuadratic g_dashAlphaDistanceCurve = { { 1.65f, -0.0002f, 0.0f } };
 ValueRange g_dashAlphaDistanceRange = { 0.65f, 1.0f };
 PaddedQuadratic g_dashCountCurve = { { 0.0f, 6.0f, 0.0f } };
 ValueRange g_dashCountRange = { 5.0f, 16.0f };
-Vec4 g_dashedOutlineFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
-Vec4 g_dashedOutlineFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_dashedOutlineFadeInAlphaCurve = { { 0.0f, 1.0f, 0.0f } };
+PaddedQuadratic g_dashedOutlineFadeOutAlphaCurve = { { 1.0f, -1.0f, 0.0f } };
 
 // What a splatter flies through: the bees it comes from, the player, crabs and treasure chests.
 s32 g_splatterIgnoredClasses[] = { CLASS_BEE, CLASS_CONTROLLABLE, CLASS_CRAB, CLASS_TREASURE_CHEST };
@@ -114,8 +115,8 @@ ValueRange g_debrisLifeScaleRange = { 0.75f, 1.25f };
 PaddedQuadratic g_debrisSpinSpeedCurve = { { 0.0f, 0.001f, 0.0f } };
 
 // A glint: its alpha, size and roll by its age, its size and alpha by its distance.
-Vec4 g_glintAlphaCurve = { 0.0f, 4.0f, -4.0f, 0.0f };
-Vec4 g_glintSizeCurve = { 0.25f, 3.0f, -3.0f, 0.0f };
+PaddedQuadratic g_glintAlphaCurve = { { 0.0f, 4.0f, -4.0f } };
+PaddedQuadratic g_glintSizeCurve = { { 0.25f, 3.0f, -3.0f } };
 PaddedQuadratic g_glintRollCurve = { { 0.0f, 1.0f, 0.0f } };
 PaddedQuadratic g_glintDistanceSizeCurve = { { 0.0f, 0.75f, 0.0f } };
 ValueRange g_glintDistanceSizeRange = { 1.0f, 5.0f };
@@ -203,7 +204,7 @@ void MoveEffectSystem(EffectSystem* self, f32 dt)
     Vec4 center;
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
     desc->setPosition(self, &center);
-    f32 radius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
+    f32 radius = Vu0::Distance(center, self->boundsMax);
     self->outerRadius = radius;
     self->sphereRadius = radius;
     self->boundRadius = radius;
@@ -392,13 +393,13 @@ void InitEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
     self->start = g_gameClock.time;
     self->life = 1.0f;
     self->target = target;
-    self->sizeCurve.x = scale;
+    self->sizeCurve.c[0] = scale;
     self->alphaCurve = g_defaultEffectAlphaCurve;
     self->prevPos = self->pos = *pos;
     Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
     EffectSystem* system = self->system;
-    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(system->worldPos))));
+    f32 dist = Vu0::Distance(self->pos, system->worldPos);
     if (system->extentRadius < dist) {
         system->outerRadius = dist;
         system->sphereRadius = dist;
@@ -485,7 +486,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
         friction = 0.8f;
     }
     f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-    radius *= ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
+    radius *= self->sizeCurve.Eval(lifeFraction);
     if (other->desc->flags & CLASS_FLAG_LIQUID_VOLUME) {
         // Carried by the liquid: drawn toward its flow at the contact.
         Vec4 flow;
@@ -645,14 +646,11 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     }
     // Alpha and size at this point of its life; skip it when outside the view or faded out.
     f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-    f32 alpha;
-    ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
-    f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
+    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 size = self->sizeCurve.Eval(lifeFraction);
     f32 radius = object->boundRadius * size;
     u128 fromCamera = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(cam->position));
-    u128 ones = Vu0::Ones();
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones,
-                         Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
+    if (!IsSphereInFrustum(cam, fromCamera, radius)) {
         return 1;
     }
     f32 fade;
@@ -749,7 +747,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
         if (ripple) {
             ripple->vt->init(ripple, &crossings[0].point[0], 40.0f, NULL);
             ripple->life = 0.75f;
-            ripple->sizeCurve.y = 30.0f;
+            ripple->sizeCurve.c[1] = 30.0f;
             if (self->target->model.oscillatedParts) {
                 ripple->oscillator = self->target->model.oscillatedParts->oscillator;
             }
@@ -762,7 +760,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
 void InitBubbleEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitDropletEffect(self, pos, scale, target);
-    self->sizeCurve.x = 0.33f;
+    self->sizeCurve.c[0] = 0.33f;
     Vec4 riseFactor;
     Vu0::Q(riseFactor) = Vu0::FromFloat(-0.2f);
     Vu0::Q(self->acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Q(riseFactor));
@@ -777,20 +775,14 @@ void MoveBubbleEffect(Effect* self, f32 dt)
     f32 roll = RandomFloatInRange(0.0f, 1.0f);
     // A bubble that stands still does not drift.
     s32 drift = 0;
-    s32 still = 0;
-    if (fabsf(Vu0::ToFpuFloat(Vu0::Q(self->velocity))) < 0.0001f
-        && fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
-        && fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
-        still = 1;
-    }
-    if (!still && roll < 0.3f) {
+    if (!IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f) && roll < 0.3f) {
         drift = 1;
     }
     if (drift) {
         Vec4 heading;
         Vec4 side[2];
         heading = self->velocity;
-        Vu0::Q(heading) = Vu0::DivX(Vu0::Q(heading), Vu0::Length(Vu0::Q(heading)));
+        Vu0::Q(heading) = Vu0::Normalize(Vu0::Q(heading));
         BuildPerpendicularPair(&heading, side, &g_unitXVector, &g_unitZVector);
         // roll / 0.3 runs from 0 to 1 over the frames that drift.
         f32 speed = RandomFloatInRange(100.0f, (1.0f - roll * 3.3333333f) * 300.0f + 100.0f);
@@ -816,8 +808,8 @@ void InitRippleEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     f32 maxSize = 200.0f;
     f32 capped = MinF(maxSize, size);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_RIPPLE_EFFECT];
-    self->sizeCurve.x = capped;
-    self->sizeCurve.y = capped * 0.6f;
+    self->sizeCurve.c[0] = capped;
+    self->sizeCurve.c[1] = capped * 0.6f;
 }
 
 // An effect that grows for 3 s.
@@ -826,7 +818,7 @@ void InitGrowingEffect(Effect* self, const Vec4* pos, f32 scale, Collider* targe
     InitEffect(self, pos, scale, target);
     self->life = 3.0f;
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_GROWING_EFFECT];
-    self->sizeCurve.y = 0.6f;
+    self->sizeCurve.c[1] = 0.6f;
     self->object = object;
 }
 
@@ -836,7 +828,7 @@ void InitShrinkingFallEffect(Effect* self, const Vec4* pos, f32 scale, Collider*
     InitEffect(self, pos, scale, target);
     self->life = 2.0f;
     self->acceleration = g_currentWorld->gravity;
-    self->sizeCurve.z = -1.0f;
+    self->sizeCurve.c[2] = -1.0f;
 }
 
 // An effect that hangs for a moment and then drops, 0.5 s in all.
@@ -871,8 +863,7 @@ void DrawDroppingEffect(Effect* self, Camera* camera)
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
     if (Vu0::ToFloat(Vu0::Dot(step, step)) > 10.0f * 10.0f) {
         f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-        f32 alpha;
-        ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
+        f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
         DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT], camera, &self->prevPos,
                               &self->pos, 0.1f, alpha);
     }
@@ -908,9 +899,8 @@ void DrawSparkEffect(Effect* self, Camera* camera)
     Vec4 tail;
     Vu0::Q(tail) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(-tailTime));
     f32 lifeFraction = age / self->life;
-    f32 alpha;
-    ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
-    f32 width = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
+    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 width = self->sizeCurve.Eval(lifeFraction);
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
     } else {
@@ -1021,11 +1011,11 @@ void SplitTrailSegment(Effect* self)
         if (self->anchor == TRAIL_ANCHOR_EFFECT) {
             anchor = self->anchorEffect;
             f32 fraction = (self->start - anchor->start) / anchor->life;
-            f32 width = self->sizeCurve.x / ClampedQuadratic::Eval(&anchor->sizeCurve, fraction);
+            f32 width = self->sizeCurve.c[0] / anchor->sizeCurve.Eval(fraction);
             fraction = (g_gameClock.time - anchor->start) / anchor->life;
-            width *= ClampedQuadratic::Eval(&anchor->sizeCurve, fraction);
-            next->sizeCurve.x = width;
-            next->sizeCurve.y = -width;
+            width *= anchor->sizeCurve.Eval(fraction);
+            next->sizeCurve.c[0] = width;
+            next->sizeCurve.c[1] = -width;
         } else {
             next->sizeCurve = self->sizeCurve;
             anchor = (Effect*)self->anchorObject;
@@ -1088,21 +1078,16 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     f32 radius = object->boundRadius;
     s32 visible = 0;
     u128 fromCamera = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(cam->position));
-    u128 ones = Vu0::Ones();
-    Vec4 radiusQuad;
-    Vu0::Q(radiusQuad) = Vu0::FromFloat(radius);
     f32 fade;
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones,
-                         Vu0::Q(radiusQuad)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+    if (IsSphereInFrustum(cam, fromCamera, radius)) {
         visible = ComputeCameraDistanceFade(cam, fromCamera, &fade, radius, object->outerFadeDistance) != 0;
     }
     if (visible == 0) {
         return;
     }
     f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-    f32 alpha;
-    ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
-    f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
+    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 size = self->sizeCurve.Eval(lifeFraction);
     if (alpha > 0.0001f && size > 0.0001f) {
         Vec4* farEnd;
         switch (self->anchor) {
@@ -1156,7 +1141,7 @@ void UpdateBlastEffect(Effect* self, f32 dt)
     UpdateEffect(self, dt);
     f32 sinceSpawn = g_gameClock.time - self->start - 0.15f;
     if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
-        f32 size = -self->sizeCurve.z;
+        f32 size = -self->sizeCurve.c[2];
         Effect* smoke = CreateEffect(EFFECT_KIND_SMOKE, NULL);
         if (smoke) {
             smoke->vt->init(smoke, &self->pos, size, NULL);
@@ -1171,7 +1156,7 @@ void InitSmokeEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SMOKE_PUFF];
     self->life = 3.0f;
     self->alphaCurve = g_smokeEffectAlphaCurve;
-    self->sizeCurve.y = self->sizeCurve.x * 0.25f;
+    self->sizeCurve.c[1] = self->sizeCurve.c[0] * 0.25f;
     self->acceleration = g_smokeEffectAcceleration;
     self->drag = -1.0f;
 }
@@ -1281,8 +1266,8 @@ void MoveFlashEmitterEffect(Effect* self, f32 dt)
     Quadratic16 rateCurve = { 20.0f, 20.0f, 0.0f };
     f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 u = ClampBetween(lifeFraction, 0.0f, 1.0f);
-    Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.x + u * (pointCurve.y + u * pointCurve.z), 0.0f, 0.0f);
-    Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.x + u * (rateCurve.y + u * rateCurve.z), 0.0f);
+    Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.Eval(u), 0.0f, 0.0f);
+    Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.Eval(u), 0.0f);
     // A spring toward the point (stiffness 25) damped toward the rate (10).
     Vu0::Q(toPoint) = Vu0::Sub(Vu0::Q(targetPoint), Vu0::Q(self->pos));
     Vu0::Q(toRate) = Vu0::Sub(Vu0::Q(targetRate), Vu0::Q(self->velocity));
@@ -1441,15 +1426,12 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
         f32 heading = ArctangentOfRatio(v.y, v.x) + PI;
         p->heading = heading;
         f32 depth = MaxF(cam->nearDistance, p->screen.z);
-        f32 alpha;
-        ClampedQuadratic::Get(alpha, &self->alphaCurve, t);
-        f32 alphaByDepth;
-        ClampedQuadratic::Clamp(alphaByDepth, g_dashAlphaDistanceCurve.Eval(depth), &g_dashAlphaDistanceRange);
+        f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(t));
+        f32 alphaByDepth = g_dashAlphaDistanceRange.Limit(g_dashAlphaDistanceCurve.Eval(depth));
         draw.outerFade = MaxF(alpha * alphaByDepth, draw.outerFade);
-        f32 dashScale = ClampedQuadratic::Eval(&self->sizeCurve, t);
-        f32 scaleByDepth;
-        ClampedQuadratic::Clamp(scaleByDepth, g_dashScaleDistanceCurve.Eval(depth), &g_dashScaleDistanceRange);
-        f32 length = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(v), Vu0::Q(v))));
+        f32 dashScale = self->sizeCurve.Eval(t);
+        f32 scaleByDepth = g_dashScaleDistanceRange.Limit(g_dashScaleDistanceCurve.Eval(depth));
+        f32 length = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(v)));
         scaleMin = MinF(dashScale * scaleByDepth, scaleMin);
         p->length = length;
         total += length;
@@ -1470,8 +1452,7 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
     // How many dashes the outline holds (fixed the first time); start from the point reached.
     s32 cur;
     if (self->dashCount < 0) {
-        f32 dashes;
-        ClampedQuadratic::Clamp(dashes, g_dashCountCurve.Eval(total), &g_dashCountRange);
+        f32 dashes = g_dashCountRange.Limit(g_dashCountCurve.Eval(total));
         self->dashCount = (s32)dashes;
         cur = count;
     } else {
@@ -1700,12 +1681,12 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             TransformPointBetweenFrames(NULL, other, point, &local);
             // A random size around the hitting effect's current one, fading out over 5 seconds.
             f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-            f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
+            f32 size = self->sizeCurve.Eval(lifeFraction);
             size *= RandomFloatInRange(0.8f, 1.4f);
             mark->vt->init(mark, &local, size, NULL);
             mark->object = markObject;
             mark->life = 5.0f;
-            mark->sizeCurve.z = -size;
+            mark->sizeCurve.c[2] = -size;
             mark->host = other;
             // Lie flat on the surface, at a random roll.
             basis.r[2] = *normal;
@@ -1790,25 +1771,12 @@ static inline void TurnEffectAboutSideAxis(Effect* effect, const Mat3& rot, Mat3
     MulRotationInto(&effect->rotation, *turn, rot);
 }
 
-// Makes v unit length, or the fallback when it is close to zero. Returns the length it had.
-static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
-{
-    Vu0::Vec t = Vu0::Vec::Of(*v);
-    Vu0::Vec l = Vu0::Length(t);
-    if (Vu0::ToFloat(l) < 0.0001f) {
-        *v = fallback;
-    } else {
-        Vu0::Q(*v) = Vu0::DivX(t, l).q;
-    }
-    return Vu0::ToFpuFloat(l);
-}
-
 // Moves a tumbling piece, a flat one that flutters as it flies: it flips at a rate set by its speed
 // along its facing, which it settles at g_tumbleForwardSpeed, while only its sideways speed is dragged.
 void MoveTumblingEffect(Effect* self, f32 dt)
 {
     f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation.r[0])));
-    f32 spinRate = EvaluateClampedQuadratic(g_tumbleSpinCurve.c, &g_tumbleSpinRange.lo, value);
+    f32 spinRate = g_tumbleSpinRange.Limit(g_tumbleSpinCurve.Eval(value));
     Mat3 turn;
     TurnEffectAboutSideAxis(self, self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;
@@ -1816,7 +1784,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     Vec4 along;
     Vec4 across;
     SplitVectorAlongAxis(&self->velocity, &self->rotation.r[0], &along, &across);
-    value = NormalizeInPlace(&along, g_unitXVector);
+    value = NormalizeVector(along, g_unitXVector);
     Vu0::Q(self->velocity) =
         Vu0::MulXSum(Vu0::Vec::Of(along),
                      Vu0::Vec::Scalar(g_tumbleForwardSpeed + (g_tumbleForwardDrag * dt + 1.0f) * (value - g_tumbleForwardSpeed)),
@@ -1859,8 +1827,8 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     // The size curve's highest value over the life: at either end, or at its vertex.
     // Bug: the vertex counts even when it lies outside the life. When it is the curve's highest point, a ray that
     // something stops is then too short.
-    f32* sizeCurve = &settings->output.effects.sizeCurve.x;
-    f32 scale = self->sizeCurve.x;
+    f32* sizeCurve = &settings->output.effects.sizeCurve.c[0];
+    f32 scale = self->sizeCurve.c[0];
     f32 peak = sizeCurve[0];
     f32 a = peak;
     f32 b = sizeCurve[1];
@@ -1910,7 +1878,7 @@ void DrawShardEffect(Effect* self, Camera* camera)
         Vec4 dir;
         u128 velocity = Vu0::Q(self->velocity);
         Vu0::Q(dir) = velocity;
-        Vu0::Q(dir) = Vu0::DivX(velocity, Vu0::Length(velocity));
+        Vu0::Q(dir) = Vu0::Normalize(velocity);
         Vec4 tip;
         Vu0::Q(tip) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(100.0f));
         DrawBeamBetweenPoints((PlacedObject*)beam, camera, &tip, &self->pos, 10.0f, 1.0f);
@@ -1962,8 +1930,7 @@ void ApplyDebrisEffectSettings(Effect* self, SpawnSettings* settings)
     self->radius = settings->radius;
     self->bounce = settings->bounce;
     self->friction = settings->friction;
-    f32 spinShare;
-    ClampedQuadratic::Clamp(spinShare, g_debrisSpinSpeedCurve.Eval(speed), &g_unitRange);
+    f32 spinShare = g_unitRange.Limit(g_debrisSpinSpeedCurve.Eval(speed));
     f32 maxSpin = spinShare * 10.0f;
     f32* spin = (f32*)&self->spin;
     for (s32 axis = 0; axis < 3; axis++) {
@@ -2016,10 +1983,8 @@ void DrawGlintEffect(Effect* self, Camera* cam)
         TransformPointBetweenFrames(self->host, NULL, &self->pos, &pos);
         // Gone once its bounding sphere is outside one of the view's side planes.
         u128 radius = Vu0::LoadScalar(model->boundRadius);
-        u128 ones = Vu0::Ones();
         u128 fromEye = Vu0::Sub(Vu0::Q(pos), Vu0::Q(cam->position));
-        if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones,
-                             radius) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
+        if (!IsSphereInFrustum(cam, fromEye, radius)) {
             RemoveEffect(self);
             return;
         }
@@ -2029,14 +1994,11 @@ void DrawGlintEffect(Effect* self, Camera* cam)
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
         f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
         f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
-        f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
-        f32 sizeByDistance;
-        ClampedQuadratic::Clamp(sizeByDistance, g_glintDistanceSizeCurve.Eval(distance), &g_glintDistanceSizeRange);
+        f32 size = self->sizeCurve.Eval(lifeFraction);
+        f32 sizeByDistance = g_glintDistanceSizeRange.Limit(g_glintDistanceSizeCurve.Eval(distance));
         Vu0::Q(scale) = Vu0::Splat(size * sizeByDistance);
-        f32 alpha;
-        ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
-        f32 alphaByDistance;
-        ClampedQuadratic::Clamp(alphaByDistance, g_glintDistanceAlphaCurve.Eval(distance), &g_glintDistanceAlphaRange);
+        f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+        f32 alphaByDistance = g_glintDistanceAlphaRange.Limit(g_glintDistanceAlphaCurve.Eval(distance));
         draw.outerFade = alpha * alphaByDistance;
         draw.innerFade = 1.0f;
         BuildAxisAngleMatrix(&g_unitXVector, g_glintRollCurve.Eval(lifeFraction), &roll);
@@ -2052,9 +2014,9 @@ void InitKeyFlightEffect(Effect* self, const Vec4* pos, f32 size, Collider* targ
 {
     InitEffect(self, pos, size, target);
     self->alphaCurve = g_constantOneCurve;
-    self->sizeCurve.x = size;
-    self->sizeCurve.y = 1.0f - size;
-    self->sizeCurve.z = 0.0f;
+    self->sizeCurve.c[0] = size;
+    self->sizeCurve.c[1] = 1.0f - size;
+    self->sizeCurve.c[2] = 0.0f;
 }
 
 // Starts the flight: takes the source's place and removes the source from the world, sets off with the

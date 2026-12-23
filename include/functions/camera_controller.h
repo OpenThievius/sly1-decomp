@@ -39,8 +39,8 @@ void DeactivateShotCameraController(ShotCameraController* self, void* arg);
 void UpdateShotCameraController(ShotCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern f32 g_targetCameraStartPitch;
 extern f32 g_targetCameraScreenOffsetY;

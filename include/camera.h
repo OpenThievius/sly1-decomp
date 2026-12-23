@@ -11,6 +11,7 @@
 #include "collider_pose.h"
 #include "ramp_profile.h"
 #include "vertex_batch.h"     // FogTermBytes
+#include "vu0.h"
 
 struct Collider;   // collider.h
 
@@ -148,5 +149,29 @@ struct Camera : BaseObject {
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];
+
+// Vu0::PlaneSigns of a sphere that reaches the inner side of all four planes.
+#define CAMERA_ALL_PLANES_INSIDE 0xF0
+
+// Whether any part of a sphere lies inside the view's four side planes. offset is its center from the camera's
+// position; radius is a scale (Vu0::Scalar).
+inline bool IsSphereInFrustum(const Camera* camera, u128 offset, u128 radius)
+{
+    return Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), offset,
+                           Vu0::Ones(), radius) == CAMERA_ALL_PLANES_INSIDE;
+}
+
+// The same for a radius in a float.
+inline bool IsSphereInFrustum(const Camera* camera, u128 offset, f32 radius)
+{
+    return IsSphereInFrustum(camera, offset, Vu0::Scalar(radius));
+}
+
+// The same for Vecs.
+inline bool IsSphereInFrustum(const Camera* camera, Vu0::Vec offset, Vu0::Vec radius)
+{
+    return Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q,
+                           Vu0::Vec::Of(camera->planes[2]).q, offset.q, Vu0::Ones(), radius.q) == CAMERA_ALL_PLANES_INSIDE;
+}
 
 #endif

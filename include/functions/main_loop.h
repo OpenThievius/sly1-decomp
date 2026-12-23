@@ -34,16 +34,16 @@ void LoadVu0Microprograms(void);
 void LoadVu1Microprograms();
 void RunStartupInitializers(void);
 
-#include <placed_object.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern s32 g_lightingChangeFrame;
 extern s32 g_hasDynamicLights;
 extern Light* g_sortedLights[256];
 extern s32 g_lightGroupCount;
-extern Vec4 g_defaultAimYawCurve;
+extern PaddedQuadratic g_defaultAimYawCurve;
 extern ValueRange g_defaultAimYawLimits;
-extern Vec4 g_defaultAimPitchCurve;
+extern PaddedQuadratic g_defaultAimPitchCurve;
 extern ValueRange g_defaultAimPitchLimits;
 extern const char* g_iopModuleNames[];
 extern s32 g_mainArgumentCount;

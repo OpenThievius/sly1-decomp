@@ -98,7 +98,7 @@ s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);
 
 #include <object_link.h>
-#include <shapes.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern ObjectLink g_agentLoadLinks[];

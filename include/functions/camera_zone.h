@@ -55,8 +55,8 @@ void ReloadLevel(s32 mode);
 
 #include <camera_zone.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <value_range.h>
 #include <world_load_request.h>
 

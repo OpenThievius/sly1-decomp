@@ -382,7 +382,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ProjectPointToCamera(g_camera, &reticlePos, &g_aimReticle.aim);
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;
-            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->rocketLaunchers[i]->worldPos)).q;
+            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Q(reticlePos), Vu0::Q(self->rocketLaunchers[i]->worldPos));
             BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &launcherAims[i]);
             TransformRotationBetweenFrames(NULL, self->rocketLaunchers[i]->parent, &launcherAims[i], &launcherAims[i]);
         }
@@ -396,12 +396,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
         } else {
-            const f32& now = g_gameClock.time;
-            f32 progress = (now - self->modeStartTime) / self->modeAnimPlayer->anim->length;
-            f32 rampScale = g_jetpackHitSteerCurve.Eval(progress);
+            f32 progress = (g_gameClock.time - self->modeStartTime) / self->modeAnimPlayer->anim->length;
             goalX = (lowX + highX) * 0.5f;
             goalY = highY;
-            rampScale = ClampBetween(rampScale, g_unitRange.lo, g_unitRange.hi);
+            f32 rampScale = g_unitRange.Limit(g_jetpackHitSteerCurve.Eval(progress));
             steerRamp.maxSpeed *= rampScale;
             steerRamp.endSpeed *= rampScale;
         }
@@ -428,8 +426,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCurve.Eval(pad->stickY), &pitch);
         Vu0::V(toward) = Vu0::Sub(Vu0::Vec::Of(self->aimFrame->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
-        f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
-        f32 angle = g_jetpackTiltLimits.Clamp(g_jetpackTiltCurve.Eval(speed));
+        f32 speed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(self->velocity)));
+        f32 angle = g_jetpackTiltLimits.Limit(g_jetpackTiltCurve.Eval(speed));
         Vu0::Vec side;
         side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
         Vu0::V(axis) = side;
@@ -510,7 +508,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transfo
         }
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fade = g_unitRange.Limit(g_jetpackHurtTintFadeCurve.Eval(fadeTime));
-        f32 pulse = g_unitRange.Clamp(g_jetpackHurtTintPulseCurve.Eval(wave));
+        f32 pulse = g_unitRange.Limit(g_jetpackHurtTintPulseCurve.Eval(wave));
         f32 mix = fade * pulse;
         BlendOutlineColor(&tint, hurtColor, mix);
     } else {

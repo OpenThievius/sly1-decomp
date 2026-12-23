@@ -105,7 +105,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
                 curve->vt->sampleAtLength(curve, probeAt - g_climbProbeDistance, &behind, NULL);
             }
         }
-        Vu0::Vec probeDir = NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
+        Vu0::Vec probeDir = Vu0::NormalizeOr(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
         Vu0::Q(dir) = probeDir.q;
         if (probe == 0) {
             Vu0::V(firstDir) = probeDir;
@@ -310,7 +310,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     // A speed between the two clips'; positive runs against the curve.
     if (amount > 0.01f) {
-        velocity = (1.0f - amount) * self->climbClips[0].speed + amount * self->climbClips[1].speed;
+        velocity = Lerp(amount, self->climbClips[0].speed, self->climbClips[1].speed);
         if (subState == PLAYER_SUBSTATE_CLIMB_BACKWARD) {
             velocity = -velocity;
         }

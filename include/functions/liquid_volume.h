@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-struct Character;
+struct Collider;
 struct ColliderAttachment;
 struct HitRequest;
 struct LiquidVolume;
@@ -21,7 +21,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt);
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt);
 void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg);
 void RegisterLiquidVolumeGroup(LiquidVolume* self);
-f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoint, Vec4* outNormal);
+f32 MeasureLiquidImmersion(LiquidVolume* self, Collider* collider, Vec4* outPoint, Vec4* outNormal);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit);
 void* GetLiquidVolumeReturnPoints(LiquidVolume* self);

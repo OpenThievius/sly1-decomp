@@ -112,9 +112,9 @@ Light* g_sortedLights[256] = { NULL };
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
 
-Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_defaultAimYawCurve = { { 0.0f, 1.0f, 0.0f } };
 ValueRange g_defaultAimYawLimits = { -F32_MAX, F32_MAX };
-Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_defaultAimPitchCurve = { { 0.0f, 1.0f, 0.0f } };
 ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
 
 const char* g_iopModuleNames[IOP_MODULE_COUNT] = {

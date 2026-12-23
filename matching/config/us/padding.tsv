@@ -114,6 +114,7 @@ address	size	align	before
 00274EFC	4	8	src/game/player_climb.cpp .data
 00274F9C	4	8	src/game/player_blend.cpp .data
 0027513C	4	16	src/game/player_contact.cpp .data
+002751CC	4	16	src/game/vehicle.cpp .data
 002754FC	4	16	src/game/vehicle_effects.cpp .data
 002755FC	4	16	src/game/world.cpp .data
 0027572C	4	16	src/game/hover_blaster.cpp .data

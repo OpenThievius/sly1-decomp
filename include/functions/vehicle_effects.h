@@ -14,8 +14,8 @@ void RecordLostRace(Vehicle* self);
 void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount);
 void UpdateVehicleSound(Vehicle* self, f32 dt);
 
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <value_range.h>
 
 extern ValueRange g_wheelParticleRiseRange;

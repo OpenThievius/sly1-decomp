@@ -199,7 +199,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
                 Vec4 perchPos;
                 ConvertPositionToWorld(newest->perch, &perchPos);
                 u128 toPerch = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
-                f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toPerch, toPerch)));
+                f32 distance = Vu0::ToFloat(Vu0::LengthXY(toPerch));
                 if (distance < CARMELITA_SAME_PERCH_DISTANCE) {
                     mode = CARMELITA_MODE_IDLE;
                     if (newest->attackPattern) {
@@ -302,9 +302,8 @@ void FireCarmelitaShot(Carmelita* self)
     if (IsObjectOfKind(shot, CLASS_STRAIGHT_SHOT)) {
         Vec4 dir;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
-        u128 len = NormalizeVectorOr(dir, g_unitXVector);
+        f32 distance = NormalizeVector(dir, g_unitXVector);
         f32 endRatio = pattern->endSpeedRatio;
-        f32 distance = Vu0::ToFloat(len);
         f32 changeFraction = pattern->speedChangeFraction;
         if (endRatio == 1.0f) {
             f32 speed = distance / pattern->flightTime;
@@ -334,8 +333,8 @@ void FireCarmelitaShot(Carmelita* self)
             return;
         }
         u128 toLaunch = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
-        f32 groundDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(toLaunch, toLaunch)));
-        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
+        f32 groundDistance = Vu0::ToFpuFloat(Vu0::LengthXY(toLaunch));
+        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(velocity)));
         f32 timeScale = groundDistance / groundSpeed / pattern->flightTime;
         Vu0::Q(shot->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(timeScale * timeScale));
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(timeScale));
@@ -370,8 +369,8 @@ void LeapCarmelitaToPerch(Carmelita* self)
     SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
-    f32 groundDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toPerch), Vu0::Q(toPerch))));
-    f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
+    f32 groundDistance = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(toPerch)));
+    f32 groundSpeed = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(velocity)));
     f32 arrival = g_gameClock.time + groundDistance / groundSpeed;
     self->arrivalTime = arrival;
     self->leapStartTime = arrival - self->leapLeadTime;

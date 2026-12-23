@@ -75,7 +75,7 @@ fallback straight into the result (`lqc2 $vf2`), with `bc1tl` and the store in i
   does not run and the arms stay: rewriting this function's outer switch as an if chain alone
   gives retail's arms.
 - **What keeps the arms with a jump table.** The normalization written over Vu0::Vec values,
-  `Vec NormalizeOrElse(Vec v, Vec fallback)` (normalize.h), its result a Vec local `r` set by
+  `Vec Vu0::NormalizeOr(Vec v, Vec fallback)` (vu0.h), its result a Vec local `r` set by
   `r.q = DivX(v.q, len)` (or Vec internals over u128 arguments): the copies of the vector
   values put a copy first in the divide's arm, so the hoist does not apply, and they are gone
   before allocation. The all-Vec form (Vec Length, Vec DivX) keeps the arms too but adds a

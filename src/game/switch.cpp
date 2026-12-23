@@ -658,12 +658,6 @@ struct TreeWalkEntry {
     MeshFace* face;         // the face crossed at start
 };
 
-// Returns the point a fraction t along the segment from segStart to segEnd.
-static inline u128 PointAlongSegment(Vec4* segStart, Vec4* segEnd, f32 t)
-{
-    return Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(t)).q;
-}
-
 // Intersects a segment with a face tree: writes to spans (at most max) each run of the segment
 // that lies inside the solid, with the points, the fractions of the segment and the faces where it
 // enters and leaves. With groups (one per node) a run is also split where the solid node's group
@@ -691,7 +685,7 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
             if (cur.solid) {
                 if (span && cur.face == span->exitFace &&
                     (!groups || span->group == groups[cur.solid - root])) {
-                    Vu0::Q(span->point[1]) = PointAlongSegment(segStart, segEnd, top->start);
+                    Vu0::Q(span->point[1]) = Vu0::PointBetween(*segStart, *segEnd, top->start);
                     span->exitFace = top->face;
                     const Vec4* exitNormal = &top->face->normal;
                     if (!exitNormal) {
@@ -705,8 +699,8 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     }
                     span = freeSpan++;
                     FillMemory(span, 0, sizeof(ColliderSpan));
-                    Vu0::Q(span->point[0]) = PointAlongSegment(segStart, segEnd, cur.start);
-                    Vu0::Q(span->point[1]) = PointAlongSegment(segStart, segEnd, top->start);
+                    Vu0::Q(span->point[0]) = Vu0::PointBetween(*segStart, *segEnd, cur.start);
+                    Vu0::Q(span->point[1]) = Vu0::PointBetween(*segStart, *segEnd, top->start);
                     span->entryFace = cur.face;
                     span->exitFace = top->face;
                     if (cur.face) {
@@ -1234,7 +1228,7 @@ void StartSwitch(Switch* self)
         }
         u128 span = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]), Vu0::Q(self->slidePoints[0]));
         Vu0::Q(self->firstLimitNormal) = span;
-        Vu0::Q(self->firstLimitNormal) = Vu0::DivX(span, Vu0::Length(span));
+        Vu0::Q(self->firstLimitNormal) = Vu0::Normalize(span);
         Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         break;
     }
@@ -1369,7 +1363,7 @@ s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
         return 0;
     }
     for (s32 i = self->slidePointCount - 1; i >= 0; i--) {
-        f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos))));
+        f32 dist = Vu0::Distance(self->slidePoints[i], self->pos);
         bool closer = dist < best;
         if (closer) {
             best = dist;

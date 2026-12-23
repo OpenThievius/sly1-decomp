@@ -51,8 +51,8 @@ void StartBinocucomScreen(BinocucomScreen* self);
 void EndBinocucomScreen(BinocucomScreen* self);
 
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern s32 g_binocucomStickHintOffset;
 extern PaddedQuadratic g_binocucomTopEdgeParabola;

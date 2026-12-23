@@ -5,6 +5,7 @@
 #define SHAPES_H
 
 #include "common.h"
+#include "quadratic_curve.h"
 
 // Four raw words, 16-aligned: a quadword of a packet, or of a record that is copied by the quadword.
 struct __attribute__((aligned(16))) Quad16 {
@@ -23,19 +24,8 @@ struct __attribute__((aligned(16))) Quadratic16 {
         };
         f32 c[4];
     };
-};
 
-// A quadratic, c[0] + t * (c[1] + t * c[2]), in a quadword of its own.
-struct __attribute__((aligned(16))) PaddedQuadratic {
-    f32 c[3];
-    f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * c[2]); }
-
-    void Set(f32 constant, f32 linear, f32 square)
-    {
-        c[0] = constant;
-        c[1] = linear;
-        c[2] = square;
-    }
+    f32 Eval(f32 t) const { return x + t * (y + t * z); }
 };
 
 // Four raw words at 4-byte alignment: the shape of Quad16 where the data is not 16-aligned.

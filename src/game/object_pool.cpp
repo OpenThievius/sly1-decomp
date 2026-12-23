@@ -456,8 +456,8 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
     GetObjectPoolLaunchTransform(&self->launch, &launchPos, &launchRot, self->launchFrame);
     ComputeObjectPoolTargetPoint(&self->target, &launchPos, &aimPoint, self->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
-    u128 distance = NormalizeVectorOr(dir, g_unitXVector);
-    f32 reach = self->target.reachRange.Clamp(self->target.reachCurve.Eval(Vu0::ToFpuFloat(distance)));
+    f32 distance = NormalizeVector(dir, g_unitXVector);
+    f32 reach = self->target.reachRange.Limit(self->target.reachCurve.Eval(distance));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
 
     // A shot does not hit whoever launched it.
@@ -511,7 +511,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     GetObjectPoolHeadingPitch(heading, &pitch, self->launchFrame);
                 } else {
-                    pitch = ArctangentOfRatio(delta.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta)))));
+                    pitch = ArctangentOfRatio(delta.z, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(delta))));
                 }
                 f32 speed;
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
@@ -679,7 +679,7 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec
     case OBJECT_POOL_AIM_MODE_LEAD:
     case OBJECT_POOL_AIM_MODE_HOMING: {
         TransformPointBetweenFrames(targetFrame, NULL, localPoint, &targetPos);
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(*launchPoint))));
+        f32 distance = Vu0::Distance(targetPos, *launchPoint);
         f32 lead = self->leadTime.Limit(self->leadCurve.Eval(distance));
         ComputeObjectFrameAhead(targetFrame, NULL, lead, &targetPos, &targetRot, NULL, NULL);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(*localPoint)), Vu0::Q(targetPos));
@@ -716,7 +716,7 @@ void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* 
         GetObjectWorldRotation(self->frameObject, &rot);
         TransformRotationBetweenFrames(NULL, frame, &rot, &rot);
         u128 forward = Vu0::Q(rot.r[0]);
-        *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(forward, forward))));
+        *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::LengthXY(forward)));
     } else {
         *out = self->pitch;
     }

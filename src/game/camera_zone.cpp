@@ -68,6 +68,7 @@
 #include "libm.h"
 #include "scalar_math.h"
 #include "object_finder.h"
+#include "normalize.h"
 
 // The seconds a zone's return drift waits: after the player last turned the camera, and after a start, a snap
 // or the target's own stamp.
@@ -131,8 +132,7 @@ struct PlacementCurves {
 void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose* targetPose, Vec4* out, CameraZone* zone)
 {
     f32 lookAheadBlend = settings->lookAheadBlend;
-    Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(targetPose->pose.position), Vu0::Scalar(1.0f - lookAheadBlend),
-                                Vu0::Q(targetPose->lookAheadPosition), Vu0::Scalar(lookAheadBlend));
+    Vu0::Q(*out) = Vu0::PointBetween(targetPose->pose.position, targetPose->lookAheadPosition, lookAheadBlend);
     if (zone) {
         Vec4 railPlace;
         PlacementCurves scales;
@@ -317,7 +317,7 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, 
         ComputePolarOffset(&radial, self->railPosition / self->railRadius, self->railRadius, 0.0f);
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->railCenter), Vu0::Q(radial));
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial));
-        Vu0::Q(*dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
+        Vu0::Q(*dir) = Vu0::Normalize(tangent);
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
         Vu0::Q(*out) = Vu0::RotateTransposed(railFrame, Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(railPoint)));
     } else {
@@ -370,7 +370,7 @@ void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32
         ComputePolarOffset(&railPoint, wrapped / self->railRadius, self->railRadius, 0.0f);
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(railPoint));
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->railCenter));
-        Vu0::Q(dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
+        Vu0::Q(dir) = Vu0::Normalize(tangent);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &railFrame);
         Vu0::Q(rotated) = Vu0::Rotate(railFrame, Vu0::Q(railOffset));
     } else {
@@ -480,24 +480,11 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
     }
 }
 
-// Makes v unit length, or the fallback when it is too short. Returns the length it had.
-static inline Vu0::Vec NormalizeWithLength(Vec4* v, const u128& fallback)
-{
-    Vu0::Vec original = Vu0::Vec::Of(*v);
-    Vu0::Vec length = Vu0::Length(original);
-    if (Vu0::ToFloat(length) < 0.0001f) {
-        Vu0::Set(*v, fallback);
-    } else {
-        Vu0::Set(*v, Vu0::DivX(original, length).q);
-    }
-    return length;
-}
-
 // How fast the camera drifts along with a lead: in proportion to the lead's length on the ground, up to 1.
 static inline f32 ComputeDriftSpeed(const Vec4* lead, f32 scale)
 {
     f32 fullSpeed = 1.0f;
-    return MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(*lead), Vu0::Q(*lead)))) * scale);
+    return MinF(fullSpeed, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(*lead))) * scale);
 }
 
 // Whether the camera has just swung onto one of the rail's two angles: it crossed it since the last update, or
@@ -610,9 +597,8 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         Vec4 toObject;
         Vu0::Q(toObject) = Vu0::Sub(Vu0::Q(zone->lookAtObject->worldPos), Vu0::Q(targetPose->pose.position));
         toObject.z = 0.0f;
-        Vu0::Vec length = NormalizeWithLength(&toObject, Vu0::Q(g_zeroVector));
-        f32 distance = Vu0::ToFpuFloat(length);
-        f32 leadLength = zone->leadRange.Clamp(zone->leadCurve.Eval(distance));
+        f32 distance = NormalizeVector(toObject, g_zeroVector);
+        f32 leadLength = zone->leadRange.Limit(zone->leadCurve.Eval(distance));
         Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
     } else {
         lead = targetPose->pose.dir;
@@ -659,7 +645,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         Vec4 toLookPoint;
         Vu0::Q(toLookPoint) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(cam->position));
         toLookPoint.z = 0.0f;
-        f32 lookDistance = Vu0::ToFloat(NormalizeWithLength(&toLookPoint, Vu0::Q(g_unitXVector)));
+        f32 lookDistance = NormalizeVector(toLookPoint, g_unitXVector);
         s32 turnAxis =
             (zone && zone->turnAxisOverride != CAMERA_TURN_AXIS_FROM_POSE) ? zone->turnAxisOverride : targetPose->pose.turnAxis;
         Vec4 axis;
@@ -673,7 +659,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         }
         f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(lead), Vu0::Q(axis))) / lookDistance,
                                     g_followCameraTurnLimit) * self->turnScale;
-        turn *= g_followCameraTurnBoostRange.Clamp(g_followCameraTurnBoostCurve.Eval(stick.y));
+        turn *= g_followCameraTurnBoostRange.Limit(g_followCameraTurnBoostCurve.Eval(stick.y));
         turn *= g_unitRange.Limit(g_followCameraTurnResumeCurve.Eval(g_gameClock.time - self->lastTurnTime));
         f32 freeAngle = WrapAngle(angle + turn * dt);
         if (!(allowedModes & FOLLOW_CAMERA_MODE_RAIL)) {
@@ -990,8 +976,7 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
             f32 score = (1.25f - spanHi) * (fabsf(angle) + 27.0f * RADIANS_PER_DEGREE);
             if (score < bestScore) {
                 bestScore = score;
-                Vu0::Q(bestFree) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(candidate),
-                                                Vu0::Scalar(spanHi));
+                Vu0::Q(bestFree) = Vu0::PointBetween(freePoint, candidate, spanHi);
             }
             angle = (angle <= 0.0f) ? -angle + PI / 11.0f : -angle;
             if (bestScore < (fabsf(angle) + 27.0f * RADIANS_PER_DEGREE) * 0.25f) {
@@ -1000,14 +985,14 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
         } while (angle < PI);
         best = bestFree;
     } else {
-        Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(*wanted), Vu0::Scalar(spanHi));
+        Vu0::Q(best) = Vu0::PointBetween(freePoint, *wanted, spanHi);
     }
     // Clear of the geometry; where that push is itself blocked, stop halfway into the free part
     ComputeConstrainedPushOut(cam, count, list, GetHitDepth, cam->nearClearance, cam->nearClearance, &best, &best, out);
     FindFirstFreeSpan(count, list, &best, out, 0.0f, &spanLo, &spanHi);
     if (spanHi != 1.0f) {
         f32 blend = (spanLo + spanHi) * 0.5f;
-        Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(best), Vu0::Scalar(1.0f - blend), Vu0::Q(*out), Vu0::Scalar(blend));
+        Vu0::Q(*out) = Vu0::PointBetween(best, *out, blend);
     }
     PopBackMemoryMark();
 }

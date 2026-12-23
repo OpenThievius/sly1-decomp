@@ -22,8 +22,8 @@ void SteerVehicle(Vehicle* self);
 
 #include <controllable.h>
 #include <object_link.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <value_range.h>
 
 extern f32 g_pathLookAhead;

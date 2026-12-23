@@ -55,8 +55,8 @@ void StartTikiTorch(TikiTorch* self);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern f32 g_swampSkiffAfloatTopSpeed;
 extern f32 g_swampSkiffAfloatPushStrength;

@@ -114,8 +114,8 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority);
 void ConstructScreenTextStylesAtStartup(void);
 
 #include <font_frame.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern PaddedQuadratic g_slideEaseOutCoefficients;
 extern f32 g_bossGaugeBarX;

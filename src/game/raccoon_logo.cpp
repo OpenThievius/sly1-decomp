@@ -9,6 +9,7 @@
 #include "scalar_math.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
+#include "gs_color.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
@@ -177,9 +178,9 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &player->worldPos, &screenPos);
         screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
-        matrix.m[3][0] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
+        matrix.m[3][0] = Lerp(progress, SCREEN_CENTER_X, screenX);
         screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
-        matrix.m[3][1] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
+        matrix.m[3][1] = Lerp(progress, SCREEN_CENTER_Y, screenY);
     } else {
         matrix.m[3][0] = SCREEN_CENTER_X;
         matrix.m[3][1] = SCREEN_CENTER_Y;
@@ -247,7 +248,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         f32 remaining = 1.0f - progress;
         if (remaining <= 0.1f) {
             LogoColor fade = base;
-            fade.a = (s32)((f32)fade.a * (1.0f - remaining * 10.0f));
+            FadeColorAlpha(&fade, 1.0f - remaining * 10.0f);
             BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
                         GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
             AddGifRgbaEntry(&g_gsPacketWriter, fade.word);

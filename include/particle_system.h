@@ -40,9 +40,9 @@ enum ParticleSpriteKind {
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // a shared spawner's particles are drawn at each of its instances
     u8 spawnerPadding[12];
-    Vec3 sizeCurve;
+    QuadraticCurve sizeCurve;
     u8 sizeCurvePadding[4];
-    Vec3 opacityCurve;
+    QuadraticCurve opacityCurve;
     union {
         PaddedQuadratic frameCurve; // added to a particle's first texture frame
         struct {
@@ -50,7 +50,7 @@ struct ParticleSystem : PlacedObject {
             f32 frameRate;  // frames a second
         };
     };
-    Vec3 colorWeightCurve;  // the weight of a particle's color against its pair's, with pairedColors
+    QuadraticCurve colorWeightCurve; // the weight of a particle's color against its pair's, with pairedColors
     u8 colorWeightCurvePadding[4];
     s32 motionMode;         // ParticleMotionMode
     VelocityStep velocityStep; // for PARTICLE_MOTION_MOVING

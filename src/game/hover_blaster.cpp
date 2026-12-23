@@ -52,6 +52,7 @@
 #include "scalar_math.h"
 #include "libm.h"
 #include "mul_rotation.h"
+#include "normalize.h"
 
 // How far the right stick must be pushed to turn it.
 #define HOVER_BLASTER_AIM_STICK_THRESHOLD 0.7f
@@ -62,7 +63,7 @@
 #define HOVER_BLASTER_RECOVER_DURATION 2.0f
 
 Vec4 g_chainLinkDefaultTipOffset = { 100.0f, 0.0f, 0.0f, 0.0f };
-Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
+PaddedQuadratic g_hoverBlasterHeadingWeightCurve = { { 1.0f, 0.0f, 0.0f } };
 ObjectLink g_hoverBlasterLinks[] = {
     { 0, HOVER_BLASTER_SHAPE_ID, offsetof(HoverBlaster, targetShape) },
     { 0, HOVER_BLASTER_GRAPH_ID, offsetof(HoverBlaster, walkerGraph) },
@@ -256,7 +257,9 @@ void SimulateChain(ChainLink* self)
             step = &self->steps[i];
             prev = &self->steps[i - 1];
             Vu0::Set(axis, Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos)));
-            Vu0::Set(axis, Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector)));
+            Vec unit;
+            unit.q = Vu0::NormalizeOr(Vec::Of(axis).q, Vec::Of(g_unitXVector).q);
+            Vu0::Set(axis, unit);
             Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::LoadScalar(step->length)));
             Vec4 along;
             Vec4 rest;
@@ -468,7 +471,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
     // The heading velocity is how the ground passes under it: the way back from the left stick.
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
-    f32 stickSpeed = g_hoverBlasterStickSpeedRange.Clamp(g_hoverBlasterStickSpeedCurve.Eval(pad->stickMagnitude));
+    f32 stickSpeed = g_hoverBlasterStickSpeedRange.Limit(g_hoverBlasterStickSpeedCurve.Eval(pad->stickMagnitude));
     ComputePolarOffset(&offset, stickHeading + PI, stickSpeed, 0.0f);
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
@@ -493,11 +496,11 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
     f32 speedSway;
     if (speed > 0.0f) {
-        speedSway = g_hoverBlasterSpeedSway * g_unitRange.Clamp(g_hoverBlasterSpeedSwayCurve.Eval(speed)) / speed;
+        speedSway = g_hoverBlasterSpeedSway * g_unitRange.Limit(g_hoverBlasterSpeedSwayCurve.Eval(speed)) / speed;
     } else {
         speedSway = 0.0f;
     }
-    f32 stickSway = g_hoverBlasterStickSway * g_unitRange.Clamp(g_hoverBlasterStickSwayCurve.Eval(pad->stickMagnitude));
+    f32 stickSway = g_hoverBlasterStickSway * g_unitRange.Limit(g_hoverBlasterStickSwayCurve.Eval(pad->stickMagnitude));
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vec4 sway;
     Vu0::Q(sway) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedSway), Vu0::Q(axis), Vu0::Scalar(stickSway));
@@ -602,15 +605,9 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
         Vec4 dir;
         Vec4 push;
         Vec4 spin;
-        const Vec4* fallback = &g_unitXVector;
         dir = self->velocity;
         dir.z = 0.0f;
-        u128 length = Vu0::Length(Vu0::Q(dir));
-        if (Vu0::ToFloat(length) < 0.0001f) {
-            dir = *fallback;
-        } else {
-            Vu0::Set(dir, Vu0::DivX(Vu0::Q(dir), length));
-        }
+        NormalizeVector(dir, g_unitXVector);
         if (HasLuckyCharm()) {
             Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalarRef(g_hoverBlasterPushSpeedWithCharm)));
         } else {

@@ -25,6 +25,7 @@
 #include "math_constants.h"
 #include "libm.h"
 #include "sound_effect_id.h"
+#include "normalize.h"
 
 // Sets up a hook, which only the cane's hook can grab, from any height.
 void InitHookSpot(HookSpot* self)
@@ -53,17 +54,6 @@ void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTran
 void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
-}
-
-// Makes vec unit length, or fallback if it has no length.
-static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(vec));
-    if (Vu0::ToFpuFloat(len) < 0.0001f) {
-        vec = fallback;
-    } else {
-        Vu0::Q(vec) = Vu0::DivX(Vu0::Vec::Of(vec), Vu0::Vec::Of(len)).q;
-    }
 }
 
 // Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
@@ -145,7 +135,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     BuildRotationBetweenVectors(&reachVec, &toTarget, &swing);
     Mat3 twist;
     Vec4 dir = toTarget;
-    Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;
+    Vu0::Q(dir) = Vu0::Normalize(Vec::Of(toTarget)).q;
     BuildAxisAngleMatrix(&dir, self->linkRecord->chainTwist, &twist);
     Mat3 twistSwing;
     twistSwing = MulRotation(twist, swing);

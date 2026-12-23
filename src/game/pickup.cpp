@@ -100,8 +100,8 @@ f32 g_pickupCollectRadius = 300.0f;         // farther from the reach object, no
 f32 g_pickupGlintInterval = 1.0f;
 Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
 Vec4 g_charmPushOffVelocity = { -250.0f, 0.0f, 600.0f, 0.0f };
-f32 g_pickupOrbitScaleCurve[] = { 1.0f, -0.3f, 0.0f };
-f32 g_pickupArriveScaleCurve[] = { 0.7f, -0.4f, 0.0f };
+QuadraticCurve g_pickupOrbitScaleCurve = { { 1.0f, -0.3f, 0.0f } };
+QuadraticCurve g_pickupArriveScaleCurve = { { 0.7f, -0.4f, 0.0f } };
 Vec4 g_charmOrbitStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[] = { -0.6f, 0.85f, 300.0f }; // on the coin counter
 Vec4 g_awardedCharmOrbitVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
@@ -111,7 +111,7 @@ CollectFlightParams g_coinCollectEffectParams = {
     { -1.0f, 2.0f, 0.0f, 0.0f },
     { 1.0f, 3.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 1.0f, 0.0f },
-    { 1.0f, -0.8f, 0.0f, 0.0f },
+    { { 1.0f, -0.8f, 0.0f } },
     (void (*)(void*))CollectCoin
 };
 f32 g_scatterStagger = 0.05f;
@@ -123,7 +123,7 @@ CollectFlightParams g_extraLifeCollectEffectParams = {
     { -1.0f, 2.0f, 0.0f, 0.0f },
     { 1.0f, 3.0f, 0.0f, 0.0f },
     { 0.0f, 0.0f, 1.0f, 0.0f },
-    { 1.0f, -0.8f, 0.0f, 0.0f },
+    { { 1.0f, -0.8f, 0.0f } },
     (void (*)(void*))CollectExtraLife
 };
 Vec4 g_nitroProbeOffset = { 0.0f, 0.0f, 200.0f, 0.0f };
@@ -619,12 +619,12 @@ void UpdatePickup(Pickup* self, f32 dt)
 
 // Sets the scale a charm is drawn at: a quadratic Curve of the fraction of *Duration it has spent in
 // its state.
-template <f32* Duration, f32* Curve>
+template <f32* Duration, QuadraticCurve* Curve>
 static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 {
     f32 progress = (g_gameClock.time - self->stateSince) / *Duration;
     f32 x = ClampBetween(progress, 0.0f, 1.0f);
-    Vu0::Q(*scale) = Vu0::Splat(Curve[0] + x * (Curve[1] + x * Curve[2]));
+    Vu0::Q(*scale) = Vu0::Splat(Curve->Eval(x));
 }
 
 // Draws a pickup: a lucky charm shrinks as it starts to orbit Sly and again as it arrives.
@@ -640,9 +640,9 @@ void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transfor
         Vec4 scale;
         Mat4A scaleMatrix;
         if (self->state == PICKUP_STATE_ORBITING) {
-            SetScaleFromCurve<&g_pickupOrbitScaleTime, g_pickupOrbitScaleCurve>(&scale, self);
+            SetScaleFromCurve<&g_pickupOrbitScaleTime, &g_pickupOrbitScaleCurve>(&scale, self);
         } else {
-            SetScaleFromCurve<&g_pickupArriveTime, g_pickupArriveScaleCurve>(&scale, self);
+            SetScaleFromCurve<&g_pickupArriveTime, &g_pickupArriveScaleCurve>(&scale, self);
         }
         BuildScaledTransformMatrix(&g_zeroVector, &g_identityMatrix, &scale, &scaleMatrix);
         BuildPlacedObjectTransform(self, transform, &scaled);

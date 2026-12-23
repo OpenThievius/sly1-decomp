@@ -20,11 +20,14 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt);
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* notice);
 void InitHitRequest(HitRequest* self, s32 kind, PlacedObject* source);
+
+#include <quadratic_curve.h>
+
 extern f32 g_explosiveHatSpinRate;
 extern f32 g_explosiveHatPushSpeed;
 extern f32 g_explosiveHatUprightGain[];
 extern f32 g_explosiveHatSpinGain[];
 extern f32 g_explosiveHatPushGain[];
-extern f32 g_explosiveHatGainCurve[];
+extern QuadraticCurve g_explosiveHatGainCurve;
 
 #endif

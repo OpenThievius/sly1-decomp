@@ -360,8 +360,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos),
-                                                      Vu0::Q(g_player->worldPos)))) > DECOY_RELEASE_DISTANCE) {
+    if (g_player && Vu0::Distance(self->worldPos, g_player->worldPos) > DECOY_RELEASE_DISTANCE) {
         TakeDecoyHit(self, g_player, 1);
     } else if (!self->parent) {
         BodyContact* contact = self->contacts;

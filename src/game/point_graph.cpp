@@ -127,12 +127,6 @@ struct SegmentWalkEntry {
     f32 t;
 };
 
-// The point at t along the segment from a to b.
-static inline u128 SegmentPointAt(const Vec4& a, const Vec4& b, f32 t)
-{
-    return Vu0::MulXSum(Vu0::Q(a), Vu0::Scalar(1.0f - t), Vu0::Q(b), Vu0::Scalar(t));
-}
-
 // Finds the parts of the segment from a to b that lie on the graph's triangles, joined where they touch. Writes
 // up to max of them to spans and returns their count.
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans)
@@ -154,7 +148,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         while (!cur.node) {
             if (cur.inside) {
                 if (last && cur.t == last->time[1]) {
-                    Vu0::Q(last->point[1]) = SegmentPointAt(*a, *b, top->t);
+                    Vu0::Q(last->point[1]) = Vu0::PointBetween(*a, *b, top->t);
                     last->time[1] = top->t;
                 } else {
                     if (span - spans >= max) {
@@ -162,8 +156,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                     }
                     last = span++;
                     last->spanKind = SPAN_KIND_GRAPH_AREA;
-                    Vu0::Q(last->point[0]) = SegmentPointAt(*a, *b, cur.t);
-                    Vu0::Q(last->point[1]) = SegmentPointAt(*a, *b, top->t);
+                    Vu0::Q(last->point[0]) = Vu0::PointBetween(*a, *b, cur.t);
+                    Vu0::Q(last->point[1]) = Vu0::PointBetween(*a, *b, top->t);
                     last->time[0] = cur.t;
                     last->time[1] = top->t;
                 }
@@ -302,7 +296,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     start.parent = NULL;
     start.depth = 1;
     u128 toGoal = Vu0::Sub(Vu0::Q(from->pos), Vu0::Q(goal->pos));
-    start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
+    start.score = Vu0::ToFloat(Vu0::LengthXY(toGoal));
     if (from != goal) {
         do {
             GraphPoint* here = cur->point;
@@ -322,7 +316,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 // Bug: the distance left is measured from the point being expanded, not from other.
                 u128 hereToGoal = Vu0::Sub(Vu0::Q(here->pos), Vu0::Q(goal->pos));
                 node->parent = cur;
-                node->score = cost + Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(hereToGoal, hereToGoal)));
+                node->score = cost + Vu0::ToFloat(Vu0::LengthXY(hereToGoal));
                 node->depth = cur->depth + 1;
                 SearchNode** prevNext = &open;
                 SearchNode* after = open;
@@ -438,7 +432,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
         GraphPoint* corner = startTri->corner[i];
         link->b = corner;
         u128 offset = Vu0::Sub(Vu0::Q(startPoint->pos), Vu0::Q(corner->pos));
-        Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        Vu0::StoreX(link->length, Vu0::LengthXY(offset));
         startNode.links[i] = link;
     }
     goalNode.pos = goalOnGraph;
@@ -451,7 +445,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
         link->a = corner;
         link->b = &goalNode;
         u128 offset = Vu0::Sub(Vu0::Q(corner->pos), Vu0::Q(goalNode.pos));
-        Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        Vu0::StoreX(link->length, Vu0::LengthXY(offset));
         corner->links[corner->linkCount++] = link;
     }
     SearchPointGraph(graph, &startNode, &goalNode, PATH_SEARCH_MAX, &count, path);
@@ -576,7 +570,7 @@ void MeasurePointGraphLinks(PointGraph* graph)
     for (s32 i = 0; i < graph->linkCount; i++) {
         GraphLink* link = &graph->links[i];
         u128 d = Vu0::Sub(Vu0::Q(link->a->pos), Vu0::Q(link->b->pos));
-        Vu0::StoreX(link->length, Vu0::Sqrt(Vu0::DotXY(d, d)));
+        Vu0::StoreX(link->length, Vu0::LengthXY(d));
     }
 }
 

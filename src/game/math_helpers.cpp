@@ -21,8 +21,8 @@
 #include "float_bits.h"
 
 // The quadratic curves that are 0 and 1 all along.
-Vec4 g_zeroCurve = { 0 };
-Vec4 g_constantOneCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
+PaddedQuadratic g_zeroCurve = { { 0 } };
+PaddedQuadratic g_constantOneCurve = { { 1.0f, 0.0f, 0.0f } };
 ValueRange g_unitRange = { 0.0f, 1.0f };
 ValueRange g_signedUnitRange = { -1.0f, 1.0f };
 
@@ -277,11 +277,11 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
 }
 
 // The quadratic curve whose value at t is curve's at scale t + shift.
-void RemapQuadraticParameter(Vec3* curve, f32 scale, f32 shift, Vec3* out)
+void RemapQuadraticParameter(const QuadraticCurve* curve, f32 scale, f32 shift, QuadraticCurve* out)
 {
-    out->z = curve->z * scale * scale;
-    out->y = 2.0f * curve->z * scale * shift + curve->y * scale;
-    out->x = curve->z * shift * shift + curve->y * shift + curve->x;
+    out->c[2] = curve->c[2] * scale * scale;
+    out->c[1] = 2.0f * curve->c[2] * scale * shift + curve->c[1] * scale;
+    out->c[0] = curve->c[2] * shift * shift + curve->c[1] * shift + curve->c[0];
 }
 
 // The sine and cosine of an angle, by a polynomial fitted over a half turn.

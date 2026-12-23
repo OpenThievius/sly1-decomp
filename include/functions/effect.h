@@ -119,24 +119,24 @@ void ApplyTrailEmitterEffectSettings(Effect* self, SpawnSettings* settings);
 void UpdateTrailEmitterEffect(Effect* self, f32 dt);
 
 #include <placed_object.h>
-#include <shapes.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
-extern Vec4 g_defaultEffectAlphaCurve;
+extern PaddedQuadratic g_defaultEffectAlphaCurve;
 extern f32 g_liquidHitDuration;
 extern f32 g_liquidHitBlend;
 extern f32 g_liquidHitRippleScale;
 extern f32 g_effectMinReboundSpeed;
 extern f32 g_effectWeakReboundLife;
-extern Vec4 g_scaledEffectSizeCurve;
-extern Vec4 g_trailSegmentAlphaCurve;
-extern Vec4 g_trailSegmentSizeCurve;
-extern Vec4 g_blastEffectSizeCurve;
-extern Vec4 g_blastEffectAlphaCurve;
-extern Vec4 g_smokeEffectAlphaCurve;
+extern PaddedQuadratic g_scaledEffectSizeCurve;
+extern PaddedQuadratic g_trailSegmentAlphaCurve;
+extern PaddedQuadratic g_trailSegmentSizeCurve;
+extern PaddedQuadratic g_blastEffectSizeCurve;
+extern PaddedQuadratic g_blastEffectAlphaCurve;
+extern PaddedQuadratic g_smokeEffectAlphaCurve;
 extern Vec4 g_smokeEffectAcceleration;
-extern Vec4 g_wideTrailAlphaCurve;
-extern Vec4 g_wideTrailSizeCurve;
+extern PaddedQuadratic g_wideTrailAlphaCurve;
+extern PaddedQuadratic g_wideTrailSizeCurve;
 extern f32 g_collectFlightLife;
 extern PaddedQuadratic g_dashedOutlineFadeInSpeedCurve;
 extern PaddedQuadratic g_dashedOutlineSpeedCurve;
@@ -148,8 +148,8 @@ extern PaddedQuadratic g_dashAlphaDistanceCurve;
 extern ValueRange g_dashAlphaDistanceRange;
 extern PaddedQuadratic g_dashCountCurve;
 extern ValueRange g_dashCountRange;
-extern Vec4 g_dashedOutlineFadeInAlphaCurve;
-extern Vec4 g_dashedOutlineFadeOutAlphaCurve;
+extern PaddedQuadratic g_dashedOutlineFadeInAlphaCurve;
+extern PaddedQuadratic g_dashedOutlineFadeOutAlphaCurve;
 extern s32 g_splatterIgnoredClasses[];
 extern PaddedQuadratic g_tumbleSpinCurve;
 extern ValueRange g_tumbleSpinRange;
@@ -157,8 +157,8 @@ extern f32 g_tumbleForwardDrag;
 extern f32 g_tumbleForwardSpeed;
 extern ValueRange g_debrisLifeScaleRange;
 extern PaddedQuadratic g_debrisSpinSpeedCurve;
-extern Vec4 g_glintAlphaCurve;
-extern Vec4 g_glintSizeCurve;
+extern PaddedQuadratic g_glintAlphaCurve;
+extern PaddedQuadratic g_glintSizeCurve;
 extern PaddedQuadratic g_glintRollCurve;
 extern PaddedQuadratic g_glintDistanceSizeCurve;
 extern ValueRange g_glintDistanceSizeRange;

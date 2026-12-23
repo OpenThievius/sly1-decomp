@@ -14,6 +14,18 @@ inline f32 Lesser(f32 a, f32 b) { return b <? a; }
 inline f32 Greater(f32 a, f32 b) { return b >? a; }
 
 // v clamped between lo and hi.
+inline s32 ClampInt(s32 v, s32 lo, s32 hi)
+{
+    if (v < lo) {
+        return lo;
+    }
+    if (hi < v) {
+        return hi;
+    }
+    return v;
+}
+
+// The same for floats.
 inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
     if (v < lo)
@@ -27,18 +39,6 @@ inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 inline f32 Lerp(f32 t, f32 a, f32 b)
 {
     return (1.0f - t) * a + t * b;
-}
-
-// The quadratic poly[0] + poly[1] z + poly[2] z^2.
-inline f32 EvaluateQuadratic(const f32* poly, f32 z)
-{
-    return poly[0] + z * (poly[1] + z * poly[2]);
-}
-
-// The quadratic poly at z, clamped to range[0] to range[1].
-inline f32 EvaluateClampedQuadratic(const f32* poly, const f32* range, f32 z)
-{
-    return ClampBetween(EvaluateQuadratic(poly, z), range[0], range[1]);
 }
 
 #endif

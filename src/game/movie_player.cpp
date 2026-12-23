@@ -74,6 +74,7 @@
 #include "disc_sync.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "vector_tests.h"
 
 // What the display thread is doing (MoviePlayer::threadStep).
 enum MovieThreadStep {
@@ -181,14 +182,6 @@ static inline bool ReaderEmpty(StreamReader* reader)
     return reader->readyLength == reader->usedLength;
 }
 
-// Returns whether every component of a vector is within 0.0001 of zero, too short to face along.
-static inline s32 IsNearlyZeroVector(const Vec4& v)
-{
-    return fabsf(Vu0::ToFpuFloat(Vu0::Q(v))) < 0.0001f
-        && fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
-        && fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
-}
-
 ObjectLink g_explosiveShotLinks[] = { { OBJECT_LINK_OPTIONAL, EXPLOSIVE_SHOT_CLIP, offsetof(ExplosiveShot, animation) } };
 f32 g_homingShotLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector; in PAL the titles' text ids.
@@ -284,7 +277,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
     if (self->animation) {
         CreateAnimationPlayerForObject(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
-    if (self->facesVelocity != 0 && !IsNearlyZeroVector(self->velocity)) {
+    if (self->facesVelocity != 0 && !IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f)) {
         Mat3 facing;
         BuildBasisFromX(&self->velocity, &facing);
         self->descriptor()->setRotation(self, &facing);
@@ -443,7 +436,7 @@ void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
         ComputeObjectFrameAhead(self->anchorObject, NULL, MinF(g_homingShotLookahead, remain), &pos, &rot,
                                  NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
-        if (IsNearlyZeroVector(self->goalVelocity)) {
+        if (IsVectorNegligible(Vu0::Q(self->goalVelocity), 0.0001f)) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain),
                                        Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         } else {
@@ -460,7 +453,7 @@ void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
     // Face the velocity, banked by the sideways part of the acceleration against gravity.
-    if (self->facesVelocity != 0 && !IsNearlyZeroVector(self->velocity)) {
+    if (self->facesVelocity != 0 && !IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f)) {
         Vec4 dir;
         Vec4 upHint;
         Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));

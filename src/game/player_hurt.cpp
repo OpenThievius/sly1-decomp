@@ -364,8 +364,7 @@ void ContinueAfterPlayerKnockback(Player* self)
         }
     }
     if (self->state == PLAYER_STATE_HURT) {
-        f32 volume = ClampBetween(g_knockbackLandingVolumeCurve.Eval(self->velocity.z),
-                                  g_knockbackLandingVolumeRange.lo, g_knockbackLandingVolumeRange.hi);
+        f32 volume = g_knockbackLandingVolumeRange.Limit(g_knockbackLandingVolumeCurve.Eval(self->velocity.z));
         StartSoundEffect(SOUND_EFFECT_LAND, NULL, NULL, NULL, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, NULL, NULL);
     }
 }
@@ -662,7 +661,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
                 SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
                 SetVertexColor(&batch, (const Rgba*)&color);
-                SetVertexPosition(&batch, (Vec3*)&point);
+                SetVertexPosition(&batch, &point);
                 AddVertex(&batch, 0);
             }
         }

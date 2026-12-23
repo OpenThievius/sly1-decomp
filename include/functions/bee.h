@@ -33,6 +33,7 @@ s32 IsBeeUnsupported(Bee* self);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
 #include <value_range.h>
 
@@ -50,7 +51,7 @@ extern ObjectLink g_beeStartLinks[2];
 extern RampProfile g_beeTurnRamp;
 extern SpringGains g_beeFallVelocityGains;
 extern f32 g_beeFallSpinGains[];
-extern f32 g_beeFadeOutCurve[];
-extern f32 g_beeFadeInCurve[];
+extern PaddedQuadratic g_beeFadeOutCurve;
+extern PaddedQuadratic g_beeFadeInCurve;
 
 #endif

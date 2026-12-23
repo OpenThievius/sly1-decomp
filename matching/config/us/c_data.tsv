@@ -236,7 +236,7 @@ D_00274F38	00274F38	100	.data	src/game/power_up.cpp
 D_00274FA0	00274FA0	32	.data	src/game/player_blend.cpp
 D_00274FC0	00274FC0	380	.data	src/game/player_hurt.cpp
 D_00275140	00275140	72	.data	src/game/player_contact.cpp
-D_00275188	00275188	72	.data	src/game/explosive_hat.cpp
+D_00275188	00275188	68	.data	src/game/explosive_hat.cpp
 D_002751D0	002751D0	812	.data	src/game/vehicle.cpp
 D_00275500	00275500	252	.data	src/game/vehicle_effects.cpp
 D_00275600	00275600	300	.data	src/game/world.cpp

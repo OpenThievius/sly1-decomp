@@ -181,7 +181,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         }
         Vec4 delta;
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(feet), Vu0::Q(self->worldPos));
-        f32 horizontalDistance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
+        f32 horizontalDistance = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(delta)));
         s32 near;
         if (self->sneakMusicZone) {
             near = IsPointInsideObjectShape(self->sneakMusicZone, &feet);

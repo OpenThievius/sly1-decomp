@@ -1249,11 +1249,9 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
         f32 fade;
         Vec4* position = transform ? (Vec4*)transform->matrix.m[3] : &self->worldPos;
         u128 toObject = Vu0::Sub(Vu0::Q(*position), Vu0::Q(camera->position));
-        u128 ones = Vu0::Ones();
         Vu0::Q(radius) = Vu0::FromFloat(self->boundRadius);
         u128 toDrawn = toObject;
-        if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toDrawn, ones,
-                             Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
+        if (!IsSphereInFrustum(camera, toDrawn, Vu0::Q(radius))) {
             return;
         }
         if (!ComputeCameraDistanceFade(camera, toDrawn, &fade, self->boundRadius, self->outerFadeDistance)) {
@@ -1399,13 +1397,9 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
         // Culled by the camera planes; culling per part also fades by distance, the whole part and then
         // its outlines
         if (self->fadeCullMode == PLACED_FADE_CULL_PER_PART) {
-            Vec4 radiusVec;
             f32 fade;
             f32 radius = part->radius;
-            u128 ones = Vu0::Ones();
-            Vu0::Q(radiusVec) = Vu0::FromFloat(radius);
-            if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toPart, ones,
-                                 Vu0::Q(radiusVec)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
+            if (!IsSphereInFrustum(camera, toPart, radius)) {
                 continue;
             }
             if (!ComputeCameraDistanceFade(camera, toPart, &fade, radius, part->outerFadeDistance)) {
@@ -1422,10 +1416,8 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
         } else {
             if (!src) {
                 Vec4 radiusVec;
-                u128 ones = Vu0::Ones();
                 Vu0::Q(radiusVec) = Vu0::LoadX(part->radius);
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toPart,
-                                     ones, Vu0::Q(radiusVec)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
+                if (!IsSphereInFrustum(camera, toPart, Vu0::Q(radiusVec))) {
                     continue;
                 }
             }
@@ -1526,11 +1518,11 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* camera, Vec4* from, Vec4*
     Vu0::Q(basis.r[2]) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(camera->position));
     Vu0::Q(basis.r[1]) = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
-    u128 len = NormalizeVectorOr(basis.r[1], g_zeroVector);
+    f32 len = NormalizeVector(basis.r[1], g_zeroVector);
     // The beam's model is 100 units long; the third axis completes the basis
-    if (Vu0::ToFpuFloat(len) > 0.01f) {
+    if (len > 0.01f) {
         Vu0::Q(basis.r[0]) = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
-        Vu0::Q(basis.r[0]) = Vu0::DivX(Vu0::Q(basis.r[0]), Vu0::Length(Vu0::Q(basis.r[0])));
+        Vu0::Q(basis.r[0]) = Vu0::Normalize(Vu0::Q(basis.r[0]));
         Vu0::Q(basis.r[1]) = Vu0::MulX(Vu0::Q(basis.r[1]), Vu0::Scalar(width));
         Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(0.01f));
         BuildMatrixFromRotationAndTranslation(from, &basis, &out.matrix);
@@ -2299,7 +2291,7 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     switch (self->followState) {
     case FOLLOW_MOVING:
         if (distance > 0.0001f) {
-            f32 pullSpeed = ClampBetween(curve->Eval(distance), limits->lo, limits->hi);
+            f32 pullSpeed = limits->Limit(curve->Eval(distance));
             Vu0::Q(pull) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(pullSpeed / distance));
         } else {
             Vu0::Q(pull) = Vu0::Zero();
@@ -3142,14 +3134,14 @@ void GetAimRange(PlacedObject* self, f32* out)
 }
 
 // Sets the aim pose source's yaw curve (creating the pose source if needed).
-void SetAimYawCurve(PlacedObject* self, Vec4* curve)
+void SetAimYawCurve(PlacedObject* self, PaddedQuadratic* curve)
 {
     EnsureTargetAimSource(self);
     self->targetAimSource->yaw.curve = *curve;
 }
 
 // The aim pose source's yaw curve, or a zero one when the object has none.
-void GetAimYawCurve(PlacedObject* self, Vec4* out)
+void GetAimYawCurve(PlacedObject* self, PaddedQuadratic* out)
 {
     *out = *(self->targetAimSource ? &self->targetAimSource->yaw.curve : &g_zeroCurve);
 }
@@ -3168,14 +3160,14 @@ void GetAimYawLimits(PlacedObject* self, ValueRange* out)
 }
 
 // Sets the aim pose source's pitch curve (creating the pose source if needed).
-void SetAimPitchCurve(PlacedObject* self, Vec4* curve)
+void SetAimPitchCurve(PlacedObject* self, PaddedQuadratic* curve)
 {
     EnsureTargetAimSource(self);
     self->targetAimSource->pitch.curve = *curve;
 }
 
 // The aim pose source's pitch curve, or a zero one when the object has none.
-void GetAimPitchCurve(PlacedObject* self, Vec4* out)
+void GetAimPitchCurve(PlacedObject* self, PaddedQuadratic* out)
 {
     *out = *(self->targetAimSource ? &self->targetAimSource->pitch.curve : &g_zeroCurve);
 }

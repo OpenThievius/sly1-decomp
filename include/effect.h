@@ -86,7 +86,7 @@ struct CollectFlightParams {
     Vec4 minStartVelocity;          // it starts with a random velocity between these two
     Vec4 maxStartVelocity;
     Vec4 spinAxis;
-    Vec4 sizeCurve;
+    PaddedQuadratic sizeCurve;
     void (*onArrive)(void* source); // hands the player what was collected
     u8 reserved[12];
 };
@@ -103,8 +103,8 @@ struct Effect {
     BaseObject* object;             // what it shows
     Collider* target;               // the body it ends in (a droplet's liquid), or leaves (a bubble's)
     u8 reserved0[8];
-    Vec4 sizeCurve;                 // quadratics of the fraction of its life gone
-    Vec4 alphaCurve;
+    PaddedQuadratic sizeCurve;      // quadratics of the fraction of its life gone
+    PaddedQuadratic alphaCurve;
     Mat3 rotation;
     Vec4 pos;
     Vec4 prevPos;                   // last frame's; a fixed trail segment's far end

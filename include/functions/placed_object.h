@@ -198,12 +198,12 @@ void SetRestPoseSourceKey(PlacedObject* self, s32 key);
 void SetAimRotationMode(PlacedObject* self, s32 mode);
 void SetAimRange(PlacedObject* self, f32 range);
 void GetAimRange(PlacedObject* self, f32* out);
-void SetAimYawCurve(PlacedObject* self, Vec4* curve);
-void GetAimYawCurve(PlacedObject* self, Vec4* out);
+void SetAimYawCurve(PlacedObject* self, PaddedQuadratic* curve);
+void GetAimYawCurve(PlacedObject* self, PaddedQuadratic* out);
 void SetAimYawLimits(PlacedObject* self, ValueRange* limits);
 void GetAimYawLimits(PlacedObject* self, ValueRange* out);
-void SetAimPitchCurve(PlacedObject* self, Vec4* curve);
-void GetAimPitchCurve(PlacedObject* self, Vec4* out);
+void SetAimPitchCurve(PlacedObject* self, PaddedQuadratic* curve);
+void GetAimPitchCurve(PlacedObject* self, PaddedQuadratic* out);
 void SetAimPitchLimits(PlacedObject* self, ValueRange* limits);
 void GetAimPitchLimits(PlacedObject* self, ValueRange* out);
 void SetAimNearKey(PlacedObject* self, s32 key);
@@ -344,8 +344,8 @@ void EnsureCustomPropertyList(BaseObject* self);
 void GetObjectClassId(BaseObject* self, s32* out);
 
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <texture_projector.h>
 #include <value_range.h>
 

@@ -1619,10 +1619,9 @@ ScriptValue GetScriptDistance(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].vector), Vu0::Q(g_zeroVector)))));
+        SetScriptValueFloat(&result, Vu0::Distance(*args[0].vector, g_zeroVector));
     } else {
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].vector),
-                                                                       Vu0::Q(*args[1].list->value.vector)))));
+        SetScriptValueFloat(&result, Vu0::Distance(*args[0].vector, *args[1].list->value.vector));
     }
     return result;
 }

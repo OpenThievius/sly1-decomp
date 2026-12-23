@@ -105,7 +105,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
         offLeash = 1;
     } else {
         u128 fromHome = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->initialPos));
-        f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromHome, fromHome)));
+        f32 distance = Vu0::ToFloat(Vu0::LengthXY(fromHome));
         offLeash = self->leashDistance < distance;
     }
     if (offLeash != 0) {
@@ -117,7 +117,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     }
     if (!self->sightZone || !IsPointInsideObjectShape(self->sightZone, &target->worldPos)) {
         u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
-        f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
+        f32 distance = Vu0::ToFloat(Vu0::LengthXY(toTarget));
         if (!(distance < self->farRange)) {
             return 0;
         }

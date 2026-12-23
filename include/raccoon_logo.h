@@ -5,7 +5,7 @@
 #define RACCOON_LOGO_H
 
 #include "base_object.h"
-#include "rounded_lerp.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "u128.h"
 
@@ -26,12 +26,7 @@ struct LogoColor : Rgba {
     // Sets this color to a mix of two: from at amount 0, to at amount 1.
     void Blend(const LogoColor& from, const LogoColor& to, f32 amount)
     {
-        LogoColor result;
-        result.r = RoundedLerp(from.r, to.r, amount);
-        result.g = RoundedLerp(from.g, to.g, amount);
-        result.b = RoundedLerp(from.b, to.b, amount);
-        result.a = RoundedLerp(from.a, to.a, amount);
-        *this = result;
+        LerpColor(this, from, to, amount);
     }
 };
 

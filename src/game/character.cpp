@@ -57,7 +57,7 @@ ObjectLink g_characterLinks[] = {
     { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RIGHT_ANKLE_ID, offsetof(Character, rightAnkle) }
 };
 f32 g_characterBuoyancyFactor = 0.5f;
-Vec4 g_characterHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_characterHeadingWeightCurve = { { 1.0f, -1.0f, 0.0f } };
 RampProfileHead g_characterRestRamp = { 3000.0f, 0.0f, 2.0f };
 RampProfileHead g_characterSinkRamp = { 3000.0f, 0.0f, 0.25f };
 f32 g_previousStickLevel = 0.0f;
@@ -142,14 +142,7 @@ void BuildFootProbe(Character*, PlacedObject* foot, PlacedObject*, PlacedObject*
         // The direction from the hip to where the ankle is to go
         TransformPointBetweenFrames(ankle, NULL, &record->chainTarget, &target);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(ankle->linkRecord->upperSegment->worldPos));
-        u128 len = Vu0::Length(Vu0::Q(dir));
-        const Vec4* fallback = &g_unitXVector;
-        if (Vu0::ToFloat(len) < 0.0001f) {
-            dir = *fallback;
-        } else {
-            Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
-        }
-        f32 dist = Vu0::ToFpuFloat(len) - FOOT_PROBE_HIP_GAP;
+        f32 dist = NormalizeVector(dir, g_unitXVector) - FOOT_PROBE_HIP_GAP;
         out->length = dist;
         if (dist < 0.0001f) {
             return;
@@ -481,7 +474,7 @@ void RecomputeCharacterFrame(Character* self)
     RecomputeColliderFrame(self);
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 offset = fabsf(WrapAngle(self->heading - facing));
-    self->headingWeight = g_unitRange.Limit(EvaluateQuadratic(&self->headingWeightCurve.x, offset));
+    self->headingWeight = g_unitRange.Limit(self->headingWeightCurve.Eval(offset));
 }
 
 // Removes from v its part along the unit vector n.
@@ -619,7 +612,7 @@ void CollectCharacterContacts(Character* self)
                         Vu0::Vec signVec = Vu0::Vec::Scalar(sign);
                         Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
                         sideNormal.z = 0.0f;
-                        Vu0::Q(sideNormal) = NormalizeOrElse(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
+                        Vu0::Q(sideNormal) = Vu0::NormalizeOr(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
                         Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point),
                                                       Vu0::Vec::Of(contact->end[1 - side].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));

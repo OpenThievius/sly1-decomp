@@ -73,7 +73,6 @@
 #include "velocity_step.h"
 #include "libm.h"
 #include "scalar_math.h"
-#include "normalize.h"
 #include "scaled_quadword.h"
 #include "sound_effect_id.h"
 
@@ -542,8 +541,7 @@ static inline bool IsBeyondCameraRange(PlacedObject* obj)
 {
     Camera* cam = g_camera;
     f32 range = obj->outerFadeDistance * cam->zoomedDistanceScale;
-    return range * range < Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position)),
-                                                 Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position))));
+    return range * range < Vu0::DistanceSquared(obj->worldPos, cam->position);
 }
 
 // Whether an object is within its fade distance of the camera.
@@ -551,8 +549,7 @@ static inline bool IsInCameraRange(PlacedObject* obj)
 {
     Camera* cam = g_camera;
     f32 range = obj->outerFadeDistance * cam->zoomedDistanceScale;
-    u128 offset = Vu0::Sub(Vu0::Q(obj->worldPos), Vu0::Q(cam->position));
-    return range * range > Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
+    return range * range > Vu0::DistanceSquared(obj->worldPos, cam->position);
 }
 
 // Limits n spawns to the ones the spawner has left and takes them off.
@@ -824,7 +821,7 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
     if (liquid->splashes == 0) {
         return;
     }
-    f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*flowVelocity), Vu0::Q(((PlacedObject*)self)->velocity))));
+    f32 speed = Vu0::Distance(*flowVelocity, ((PlacedObject*)self)->velocity);
     // A splash by chance: about dt / 3 a frame, once every 3 seconds.
     s32 splashNow = RandomFloatInRange(0.0f, 3.0f) < dt;
     Controllable* controllable = NULL;
@@ -921,9 +918,9 @@ static inline f32 RandomInRange(const f32& lo, const f32& hi)
 // Points a frame's third row along a segment, from its first object to its second, and returns the frame.
 static inline Mat3* AimFrameAlongSegment(SpawnSegment* seg, Mat3* frame)
 {
-    Vu0::Set(frame->r[2], NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(seg->objects[1]->worldPos),
-                                                   Vu0::Vec::Of(seg->objects[0]->worldPos)),
-                                          Vu0::Vec::Of(g_unitXVector)).q);
+    Vu0::Set(frame->r[2], Vu0::NormalizeOr(Vu0::Sub(Vu0::Vec::Of(seg->objects[1]->worldPos),
+                                                    Vu0::Vec::Of(seg->objects[0]->worldPos)),
+                                           Vu0::Vec::Of(g_unitXVector)).q);
     return frame;
 }
 
@@ -1000,7 +997,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
             roots[0] = along / seg->densityStart;
         }
         f32 fraction = roots[0] / seg->distance;
-        ComputePolarOffset(&offset, RandomInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
+        ComputePolarOffset(&offset, RandomInRange(-PI, PI), Lerp(fraction, seg->radiusStart, seg->radiusEnd),
                            roots[0]);
         TransformPointBetweenFrames(NULL, shape->target, OffsetFromSegment(seg, frame, offset, &at), pos);
         switch (shape->directionMode) {
@@ -1008,7 +1005,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
             TransformDirectionBetweenFrames(NULL, shape->target, direction, axis);
             return;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
-            Vu0::Set(side, NormalizeOrElse(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
+            Vu0::Set(side, Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
                                             Vu0::Vec::Of(g_unitXVector)).q);
             TransformDirectionBetweenFrames(NULL, shape->target, &side, axis);
             return;
@@ -1074,7 +1071,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
 void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis)
 {
     ChoosePointAndDirection(shape, index, count, pos, axis);
-    Vu0::Vec unit = NormalizeOrElse(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
+    Vu0::Vec unit = Vu0::NormalizeOr(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
     Vu0::Set(*axis, unit.q);
     Vu0::Set(*pos, Vu0::Add(Vu0::Vec::Of(*pos), Vu0::MulX(unit, Vu0::Vec::Scalar(RandomInRange(shape->jitter)))).q);
 }
@@ -1136,7 +1133,7 @@ void ComputeSpawnRingVelocity(SpawnRing* ring, ParticleRange* speed, Vec4* axis,
     }
     across = WrapAngle(across + HALF_PI);
     around = WrapAngle(around);
-    ComputeDirectionFromAngles((Vec3*)&localVelocity, around, across, RandomFloatInRange(speed->lo, speed->hi));
+    ComputeDirectionFromAngles(&localVelocity, around, across, RandomFloatInRange(speed->lo, speed->hi));
     Mat3 basis;
     basis.r[2] = *axis;
     localVelocity.z *= flatten;
@@ -1200,8 +1197,8 @@ void SpawnEffects(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec
             methods->init(effect, at, scale, output->effects.collider);
             f32 sizeLinear = output->effects.sizeCurve.y;
             if (sizeLinear != 0.0f || output->effects.sizeCurve.z != 0.0f) {
-                effect->sizeCurve.y = sizeLinear;
-                effect->sizeCurve.z = output->effects.sizeCurve.z;
+                effect->sizeCurve.c[1] = sizeLinear;
+                effect->sizeCurve.c[2] = output->effects.sizeCurve.z;
             }
             Vu0::Q(effect->velocity) = Vu0::Q(velocities[i]);
             effect->start = starts[i];
@@ -1220,7 +1217,7 @@ void SpawnEffects(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec
                     // Bug: the effect stays, without the settings of its kind.
                     break;
                 }
-                trail->vt->init(trail, &effect->pos, effect->sizeCurve.x * 0.5f, NULL);
+                trail->vt->init(trail, &effect->pos, effect->sizeCurve.c[0] * 0.5f, NULL);
                 SetTrailSegmentAnchor(trail, TRAIL_ANCHOR_EFFECT, effect);
             }
             if (effect->vt->applySpawnSettings) {
@@ -1550,8 +1547,7 @@ void ResolveSpawnSettingsLinks(SpawnSettings* settings, BaseObject* owner)
                     (PlacedObject*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                                        segment->ids[j], owner);
             }
-            f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(segment->objects[0]->worldPos),
-                                                             Vu0::Q(segment->objects[1]->worldPos))));
+            f32 distance = Vu0::Distance(segment->objects[0]->worldPos, segment->objects[1]->worldPos);
             segment->distance = distance;
             segment->weight = (segment->densityStart + segment->densityEnd) * (distance * 0.5f);
             total += segment->weight;
@@ -1931,7 +1927,7 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
         settings.motion.speed.lo *= ratio;
         settings.motion.speed.hi *= ratio;
         scale = MaxF(0.5f, scale);
-        Vec3* size = &settings.output.particles.sizeCurve;
+        QuadraticCurve* size = &settings.output.particles.sizeCurve;
         StoreScaledQuadword(size, scale, size);
     }
     if (settings.output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
@@ -2289,7 +2285,7 @@ void UpdateScreenFlash(ScreenFlash* self)
     }
     f32 blend = elapsed / span;
     for (s32 i = 0; i < 4; i++) {
-        blended.channel[i] = (s32)((1.0f - blend) * from.channel[i] + blend * to.channel[i]);
+        blended.channel[i] = (s32)Lerp(blend, from.channel[i], to.channel[i]);
     }
     DeferredRequest request;
     request.depth = -1.0f;

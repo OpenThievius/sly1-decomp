@@ -465,7 +465,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(normal), Vu0::Scalar(1.0f / SWAMP_SKIFF_GROUND_PROBE_COUNT));
         PopBackMemoryMark();
     }
-    Vu0::Q(self->groundNormal) = Vu0::DivX(Vu0::Q(sum), Vu0::Length(Vu0::Q(sum)));
+    Vu0::Q(self->groundNormal) = Vu0::Normalize(Vu0::Q(sum));
     ResetRootRestFrames(self);
 }
 
@@ -705,7 +705,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     Vec4 point;
     Vec4 normal;
     SpringGains gains;
-    f32 depth = MeasureLiquidImmersion(liquid, (Character*)self, &point, &normal);
+    f32 depth = MeasureLiquidImmersion(liquid, self, &point, &normal);
     if (liquid->model.oscillatedParts) {
         Vec4 offsets[3];    // two offsets along the surface, then the normal
         offsets[2] = normal;
@@ -878,7 +878,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 onEntry)
         step.z = 0.0f;
         Vu0::Q(fleeDistance) = Vu0::FromFloat(800.0f);
         u128 away = Vu0::Q(step);
-        Vu0::Q(step) = Vu0::MulX(Vu0::DivX(away, Vu0::Length(away)), Vu0::Q(fleeDistance));
+        Vu0::Q(step) = Vu0::MulX(Vu0::Normalize(away), Vu0::Q(fleeDistance));
         FitStepToPointGraph(self->pathGraph, 1.0f, &self->worldPos, &step);
         Vu0::Q(goal) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(step));
         SetAgentGoalPoint(self, &goal);
@@ -892,7 +892,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 onEntry)
         do {
             PickRandomPointOnPointGraph(self->pathGraph, &step);
             u128 offset = Vu0::Sub(Vu0::Q(step), Vu0::Q(self->worldPos));
-            farEnough = g_piranhaWanderMinDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+            farEnough = g_piranhaWanderMinDistance < Vu0::ToFloat(Vu0::LengthXY(offset));
         } while (farEnough == 0);
         SetAgentGoalPoint(self, &step);
         break;
@@ -932,14 +932,14 @@ void EnterPiranhaState(Piranha* self, s32 oldState, Animation* clip)
 // A fleeing piranha swims faster the nearer the skiff is, and slower the higher the level's assist level.
 void UpdatePiranhaState(Piranha* self)
 {
-    f32 curve[3];
+    QuadraticCurve curve;
     f32 range[2];
     UpdateAgentState(self);
     if (self->state != AGENT_STATE_CHASE) {
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        curve[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedCurve.c[i]
+        curve.c[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedCurve.c[i]
             + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedCurve.c[i];
     }
     for (s32 i = 0; i < 2; i++) {
@@ -949,8 +949,8 @@ void UpdatePiranhaState(Piranha* self)
     u128 pos = Vu0::Q(self->worldPos);
     Controllable* skiff = GetActiveControllable();
     u128 offset = Vu0::Sub(pos, Vu0::Q(skiff->worldPos));
-    f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
-    SetAnimationPlayerSpeed(self->statePlayer, EvaluateClampedQuadratic(curve, range, distance));
+    f32 distance = Vu0::ToFloat(Vu0::LengthXY(offset));
+    SetAnimationPlayerSpeed(self->statePlayer, ClampBetween(curve.Eval(distance), range[0], range[1]));
 }
 
 void HandlePiranhaNotification(Piranha* self, s32 kind, ObjectNotice* notice)
@@ -1005,7 +1005,7 @@ s32 CanPiranhaSeeTarget(Piranha* self)
         return 0;
     }
     u128 offset = Vu0::Sub(Vu0::Q(skiff->worldPos), Vu0::Q(self->worldPos));
-    f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+    f32 distance = Vu0::ToFloat(Vu0::LengthXY(offset));
     if (self->skiffNear != 0) {
         if (g_piranhaLoseSightDistance < distance) {
             self->skiffNear = 0;

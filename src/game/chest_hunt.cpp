@@ -66,7 +66,6 @@
 #include "functions/global_tables.h"
 #include "functions/pad.h"
 #include "functions/screen_element_set.h"
-#include "clamped_quadratic.h"
 #include "math_constants.h"
 #include "pad_pattern.h"
 #include "pickup.h"
@@ -77,6 +76,7 @@
 #include "level_data_ids.h"
 #include "state_walker.h"
 #include "unaligned_word.h"
+#include "normalize.h"
 
 // The submarine's states (Submarine::state).
 enum SubmarineState {
@@ -271,17 +271,6 @@ void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
     self->gun->descriptor()->setRotation(self->gun, &rot);
 }
 
-// Vu0::NormalizeOr that also stores the length of v.
-static inline u128 NormalizeOrWithLength(u128 v, u128 fallback, f32& length)
-{
-    u128 len = Vu0::Length(v);
-    length = Vu0::ToFloat(len);
-    if (length < 0.0001f) {
-        return fallback;
-    }
-    return Vu0::DivX(v, len);
-}
-
 // Updates the submarine. While an animation drives it, it takes the animation's position and
 // velocity; on the exit animation it does not jump there but closes the distance along a ramp.
 void UpdateSubmarine(Submarine* self, f32 dt)
@@ -301,7 +290,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             Vu0::Q(toTarget) = offset;
             Vu0::Q(dir) = offset;
             f32 distance;
-            Vu0::Set(dir, NormalizeOrWithLength(offset, Vu0::Q(g_unitXVector), distance));
+            Vu0::Set(dir, NormalizeOrWithLength(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector), distance));
             // The target's speed away adds to the ramp's; the rest of its velocity is kept as is.
             f32 speedAway = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
@@ -703,10 +692,7 @@ void StartChestHuntManager(ChestHuntManager* self)
         self->desc->removeFromParent(self);
         return;
     }
-    Vec4* curve = &self->assistCurve;
-    f32 assist = g_currentLevel->assistLevel;
-    f32 value = curve->x + assist * (curve->y + assist * curve->z);
-    f32 assistWeight = g_unitRange.Limit(value);
+    f32 assistWeight = g_unitRange.Limit(self->assistCurve.Eval(g_currentLevel->assistLevel));
     BlendTunings(&self->tuning, self->tunings, assistWeight);
     UpdateChestHuntTuning(self, 0.0f);
     SetChestHuntState(self, CHEST_HUNT_STATE_WAIT_SUBMARINE);
@@ -890,8 +876,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
 // Whether a spot is on the ground within the two radii of an object.
 static inline s32 IsSpotNear(const Vec4& spot, const PlacedObject* object, const f32& radiusA, const f32& radiusB)
 {
-    u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(object->worldPos));
-    return Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < radiusA + radiusB;
+    return Vu0::DistanceXY(spot, object->worldPos) < radiusA + radiusB;
 }
 
 // Drops the next chest in at a random spot of the arena clear of the submarine, the crabs and the
@@ -1007,34 +992,28 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
 // When a limit that was reached rises, the next chest or crab is scheduled.
 void UpdateChestHuntTuning(ChestHuntManager* self, f32 progress)
 {
-    f32 chestDelayMix;
-    ClampedQuadratic::Clamp(chestDelayMix, self->tuning.chestDelay.curve.Eval(progress), &g_unitRange);
+    f32 chestDelayMix = g_unitRange.Limit(self->tuning.chestDelay.curve.Eval(progress));
     self->chestDelay.lo = Lerp(chestDelayMix, self->tuning.chestDelay.from.lo, self->tuning.chestDelay.to.lo);
     self->chestDelay.hi = Lerp(chestDelayMix, self->tuning.chestDelay.from.hi, self->tuning.chestDelay.to.hi);
 
-    f32 crabDelayMix;
-    ClampedQuadratic::Clamp(crabDelayMix, self->tuning.crabDelay.curve.Eval(progress), &g_unitRange);
+    f32 crabDelayMix = g_unitRange.Limit(self->tuning.crabDelay.curve.Eval(progress));
     self->crabDelay.lo = Lerp(crabDelayMix, self->tuning.crabDelay.from.lo, self->tuning.crabDelay.to.lo);
     self->crabDelay.hi = Lerp(crabDelayMix, self->tuning.crabDelay.from.hi, self->tuning.crabDelay.to.hi);
 
-    f32 crabSpeedMix;
-    ClampedQuadratic::Clamp(crabSpeedMix, self->tuning.crabSpeed.curve.Eval(progress), &g_unitRange);
+    f32 crabSpeedMix = g_unitRange.Limit(self->tuning.crabSpeed.curve.Eval(progress));
     self->crabSpeed = Lerp(crabSpeedMix, self->tuning.crabSpeed.from, self->tuning.crabSpeed.to);
 
-    f32 crabTurnMix;
-    ClampedQuadratic::Clamp(crabTurnMix, self->tuning.crabTurn.curve.Eval(progress), &g_unitRange);
+    f32 crabTurnMix = g_unitRange.Limit(self->tuning.crabTurn.curve.Eval(progress));
     self->crabTurn = Lerp(crabTurnMix, self->tuning.crabTurn.from, self->tuning.crabTurn.to);
 
-    f32 chestLimitMix;
-    ClampedQuadratic::Clamp(chestLimitMix, self->tuning.chestLimit.curve.Eval(progress), &g_unitRange);
+    f32 chestLimitMix = g_unitRange.Limit(self->tuning.chestLimit.curve.Eval(progress));
     s32 limit = (s32)Lerp(chestLimitMix, self->tuning.chestLimit.from, self->tuning.chestLimit.to);
     if (self->chestLimit < limit && self->chestsOut == self->chestLimit) {
         self->nextChestTime = g_gameClock.time + self->chestDelay.Random();
     }
     self->chestLimit = limit;
 
-    f32 crabLimitMix;
-    ClampedQuadratic::Clamp(crabLimitMix, self->tuning.crabLimit.curve.Eval(progress), &g_unitRange);
+    f32 crabLimitMix = g_unitRange.Limit(self->tuning.crabLimit.curve.Eval(progress));
     limit = (s32)Lerp(crabLimitMix, self->tuning.crabLimit.from, self->tuning.crabLimit.to);
     if (self->crabLimit < limit && self->crabsOut == self->crabLimit) {
         self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
@@ -1167,13 +1146,6 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* crab)
     self->crabsOut--;
 }
 
-// Returns the distance between two points on the ground, whatever their heights.
-static inline f32 GroundDistance(u128 a, u128 b)
-{
-    u128 d = Vu0::Sub(a, b);
-    return Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
-}
-
 // Sends a crab after the nearest waiting chest. Returns 0 when none waits.
 s32 PairCrabWithNearestChest(ChestHuntManager* self, Crab* crab)
 {
@@ -1184,7 +1156,7 @@ s32 PairCrabWithNearestChest(ChestHuntManager* self, Crab* crab)
     f32 nearestDistance = F32_MAX;
     TreasureChest* nearest;
     for (TreasureChest* chest = (TreasureChest*)self->waitingChests.head; chest; chest = chest->chestLink.next) {
-        f32 distance = GroundDistance(Vu0::Q(chest->worldPos), Vu0::Q(crab->worldPos));
+        f32 distance = Vu0::DistanceXY(chest->worldPos, crab->worldPos);
         if (distance < nearestDistance) {
             nearestDistance = distance;
             nearest = chest;
@@ -1235,7 +1207,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, TreasureChest* chest)
     Crab* nearest = NULL;
     for (Crab* crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
         if (!crab->chest && crab->state == CRAB_WANDERING) {
-            f32 distance = GroundDistance(Vu0::Q(chest->worldPos), Vu0::Q(crab->worldPos));
+            f32 distance = Vu0::DistanceXY(chest->worldPos, crab->worldPos);
             if (distance < nearestDistance) {
                 nearestDistance = distance;
                 nearest = crab;
@@ -1263,7 +1235,7 @@ s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* crab)
     f32 nearestDistance = F32_MAX;
     SpawnPoint* nearest = NULL;
     for (SpawnPoint* tube = (SpawnPoint*)self->freeTubes.head; tube; tube = tube->link.next) {
-        f32 distance = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(crab->worldPos));
+        f32 distance = Vu0::DistanceXY(tube->worldPos, crab->worldPos);
         if (distance < nearestDistance) {
             nearestDistance = distance;
             nearest = tube;
@@ -1335,7 +1307,7 @@ void UpdateCrab(Crab* self, f32 dt)
         SteerCrabTowardPoint(self, &exitPos, 0);
         break;
     case CRAB_WANDERING:
-        if (self->nextRoamTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->roamPoint)) < 50.0f) {
+        if (self->nextRoamTime < g_gameClock.time || Vu0::DistanceXY(self->worldPos, self->roamPoint) < 50.0f) {
             ChooseCrabRoamPoint(self->chestHunt, self);
             self->nextRoamTime = g_gameClock.time + self->roamWait.Random();
         }
@@ -1362,12 +1334,6 @@ void UpdateCrab(Crab* self, f32 dt)
     }
 }
 
-// Returns v made unit length; v must not be zero.
-static inline u128 Normalized(Vec4 v)
-{
-    return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
-}
-
 // Steers the crab toward a goal on the ground, going around the obstacle in the middle of the arena
 // (at 1.5 times its radius). It turns in place until it faces the goal, then drives at it, backwards
 // if asked.
@@ -1388,7 +1354,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
             Vec4 dir;
             Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(span.point[0]), Vu0::Scalar(0.5f), Vu0::Q(span.point[1]), Vu0::Scalar(0.5f));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
-            Vu0::Q(dir) = Normalized(dir);
+            NormalizeVector(dir);
             // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
             Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->chestHunt->innerRadius * 1.5f));
         }
@@ -1429,7 +1395,7 @@ s32 ChooseCrabState(Crab* self)
             break;
         }
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        if (GroundDistance(Vu0::Q(exitPos), Vu0::Q(self->worldPos)) < 10.0f) {
+        if (Vu0::DistanceXY(exitPos, self->worldPos) < 10.0f) {
             next = CRAB_WANDERING;
             if (PairCrabWithNearestChest(self->chestHunt, self) != 0) {
                 next = CRAB_CHASING;
@@ -1459,12 +1425,12 @@ s32 ChooseCrabState(Crab* self)
     }
     case CRAB_RETURNING:
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(exitPos)) < 10.0f) {
+        if (Vu0::DistanceXY(self->worldPos, exitPos) < 10.0f) {
             next = CRAB_DOCKING;
         }
         break;
     case CRAB_DOCKING:
-        if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->tube->worldPos)) < 10.0f) {
+        if (Vu0::DistanceXY(self->worldPos, self->tube->worldPos) < 10.0f) {
             next = CRAB_IN_TUBE;
         }
         break;
@@ -1856,18 +1822,6 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
     SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 
-// Sets dir to d made unit length, or to the fallback when d is shorter than 0.0001.
-static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
-{
-    Vu0::Q(dir) = d;
-    u128 len = Vu0::Length(d);
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        dir = fallback;
-    } else {
-        Vu0::Q(dir) = Vu0::DivX(d, len);
-    }
-}
-
 // The released key flies to the submarine, facing where it goes.
 void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
 {
@@ -1881,7 +1835,8 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
     }
     if (state == KEY_HOLDER_FLYING) {
         ChestHuntManager* chestHunt = self->chestHunt;
-        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(chestHunt->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(chestHunt->submarine->worldPos), Vu0::Q(self->key->worldPos));
+        NormalizeVector(dir, g_unitXVector);
         f32 currentSpeed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp.ramp, NULL);

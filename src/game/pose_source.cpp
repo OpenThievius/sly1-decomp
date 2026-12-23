@@ -18,6 +18,9 @@
 #include "animation.h"
 #include "pose_source.h"
 #include "anim_curve.h"
+#include "normalize.h"
+#include "vector_tests.h"
+#include "scalar_math.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/buffered_stream.h"
@@ -573,7 +576,7 @@ void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32
     }
     if (outValue) {
         f32 fraction = segmentTime / segmentLength;
-        *outValue = (1.0f - fraction) * start->value + fraction * start[1].value;
+        *outValue = Lerp(fraction, start->value, start[1].value);
     }
     if (outRate) {
         *outRate = speed * (start[1].value - start->value) / segmentLength;
@@ -747,7 +750,7 @@ void ReadAxisPositionCurve(AxisPositionCurve* self, BufferedStream* stream)
     if (count != 0) {
         self->vt->evaluate(self, NULL, times[0], 1.0f, 0, &firstPosition, NULL);
         self->vt->evaluate(self, NULL, times[count - 1], 1.0f, 0, &lastPosition, NULL);
-        self->closed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(firstPosition), Vu0::Q(lastPosition)))) < CURVE_CLOSED_DISTANCE;
+        self->closed = Vu0::Distance(firstPosition, lastPosition) < CURVE_CLOSED_DISTANCE;
     } else {
         self->closed = 1;
     }
@@ -794,7 +797,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32
         BuildEulerRotationMatrix(&angles, outRotation);
     }
     if (outSpin) {
-        ConvertEulerRatesToSpin((Vec3*)&angles, (Vec3*)&rates, (Vec3*)outSpin);
+        ConvertEulerRatesToSpin(&angles, &rates, outSpin);
     }
     if (owner) {
         owner->descriptor()->applyFrameOffsetToPose(owner, outRotation, outSpin);
@@ -847,7 +850,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s
         BuildEulerRotationMatrix(&angles, outRotation);
     }
     if (outSpin) {
-        ConvertEulerRatesToSpin((Vec3*)&angles, (Vec3*)&rates, (Vec3*)outSpin);
+        ConvertEulerRatesToSpin(&angles, &rates, outSpin);
     }
     if (owner) {
         owner->descriptor()->applyFrameOffsetToPose(owner, outRotation, outSpin);
@@ -1087,7 +1090,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
         BuildEulerRotationMatrix(&angleSum, outRotation);
     }
     if (outSpin) {
-        ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
+        ConvertEulerRatesToSpin(&angleSum, &rateSum, outSpin);
     }
     if (owner) {
         owner->descriptor()->applyFrameOffsetToPose(owner, outRotation, outSpin);
@@ -1553,16 +1556,8 @@ void ApplyPoseSourcePosition(PoseSource* self)
         f32 speed;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(sourcePos), Vu0::Q(owner->pos));
         dir = offset;
-        Vu0::Vec fallback = Vu0::Vec::Of(g_unitXVector);
-        Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(offset));
-        f32 dist = Vu0::ToFloat(len.q);
-        Vu0::Vec direction;
-        if (dist < POSE_EPSILON) {
-            direction = fallback;
-        } else {
-            direction = Vu0::DivX(Vu0::Vec::Of(offset), len);
-        }
-        Vu0::Q(dir) = direction.q;
+        f32 dist;
+        Vu0::Set(dir, NormalizeOrWithLength(Vu0::V(dir), Vu0::V(g_unitXVector), dist));
         // The owner's ramp is relative to the source, which may be moving itself.
         f32 alongSpeed = SplitVectorAlongAxis(&sourceVelocity, &dir, NULL, &sideVelocity);
         profile.ramp.maxSpeed = owner->positionRamp->ramp.maxSpeed + alongSpeed;
@@ -1648,13 +1643,6 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         }
     }
     *out = acceleration;
-}
-
-static inline s32 IsPoseSpinNegligible(const Vec4& spin)
-{
-    return fabsf(Vu0::ToFpuFloat(Vu0::Q(spin))) < POSE_EPSILON
-        && fabsf(Vu0::ToFloatY(Vu0::Q(spin))) < POSE_EPSILON
-        && fabsf(Vu0::ToFloatZ(Vu0::Q(spin))) < POSE_EPSILON;
 }
 
 // Turns the owner toward the rotation the source gives, by a frame's step, as rotationMode says, and with it
@@ -1765,7 +1753,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
     case POSE_SOURCE_MODE_TIMED_BLEND: {
         f32 left = self->endTime - now;
         if (left <= dt) {
-            if (IsPoseSpinNegligible(sourceSpin)) {
+            if (IsVectorNegligible(Vu0::Q(sourceSpin), POSE_EPSILON)) {
                 owner->rot = sourceRot;
                 owner->spin = g_zeroVector;
             } else {

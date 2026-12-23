@@ -160,7 +160,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
         if (curve->vt->findNearestPoint) {
             curve->vt->findNearestPoint(curve, &localPos, NULL, &nearest, NULL, NULL, &curveLength);
         }
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(nearest))));
+        f32 distance = Vu0::Distance(localPos, nearest);
         if (distance < best || candidateCurve == target) {
             sneakCurveLength = curveLength;
             best = MinF(best, distance);
@@ -194,7 +194,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
         if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (!target || spot == target)
             && IsObjectOfKind(spot, CLASS_HOOK_SPOT)) {
             GetObjectWorldPosition(spot, &localPos);
-            f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
+            f32 distance = Vu0::Distance(localPos, self->worldPos) - g_caneReach;
             if (distance < MinF(best, 0.0f) || spot == target) {
                 best = MinF(best, distance);
                 hookSpot = (HookSpot*)spot;
@@ -210,7 +210,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
             curve->vt->findNearestPoint(curve, &localPos, NULL, &nearest, NULL, NULL, &grabLength);
         }
         TransformPointBetweenFrames(candidateClimbable->parent, NULL, &nearest, &nearest);
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(nearest), Vu0::Q(self->worldPos)))) - g_caneReach;
+        f32 distance = Vu0::Distance(nearest, self->worldPos) - g_caneReach;
         if (distance < MinF(best, 0.0f) || candidateClimbable == target) {
             best = MinF(best, distance);
             climbableLength = grabLength;
@@ -348,9 +348,9 @@ void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4
     if (outCost) {
         // The change of velocity along the ground that the arc asks of him.
         EvaluateHermiteVectorSegment(arrival, 0.0f, 1.0f, self->probeVertex, launchVel, &reach, &vel, NULL, NULL, &startAccel);
-        f32 startPush = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(startAccel), Vu0::Q(startAccel))));
+        f32 startPush = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(startAccel)));
         EvaluateHermiteVectorSegment(arrival, arrival, 1.0f, self->probeVertex, launchVel, &reach, &vel, NULL, NULL, &endAccel);
-        f32 endPush = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(endAccel), Vu0::Q(endAccel))));
+        f32 endPush = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(endAccel)));
         *outCost = MinF((startPush + endPush) * (arrival * 0.5f), LEAP_COST_CAP);
     }
     if (outPoint) {
@@ -545,7 +545,7 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void
     for (;;) {
         EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &point, NULL, NULL);
         if (t != 0.0f && FindFirstColliderOnSegment(0, &prevPoint, &point, count, colliders, &hit)) {
-            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(*end)))) > OBSTRUCTION_END_SLACK) {
+            if (Vu0::Distance(hit.point[0], *end) > OBSTRUCTION_END_SLACK) {
                 break;
             }
         }
@@ -558,7 +558,7 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void
     // The way on from its end to the hook or climbable must be clear too.
     if (afterPoint && FindFirstColliderOnSegment(0, &prevPoint, afterPoint, count, colliders, &hit)) {
         if (hit.time[1] != 1.0f) {
-            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(*afterPoint)))) > OBSTRUCTION_AFTER_SLACK) {
+            if (Vu0::Distance(hit.point[0], *afterPoint) > OBSTRUCTION_AFTER_SLACK) {
                 t = duration - 1.0f;
             }
         }
@@ -575,12 +575,6 @@ f32 BiasLeapTargetCost(Player* self, BaseObject* target, f32 cost, f32 bias)
         total += g_repeatTargetPenalty;
     }
     return total;
-}
-
-static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
-{
-    Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b));
-    return Vu0::ToFpuFloat(Vu0::Dot(d, d));
 }
 
 static inline f32 Distance(const Vec4& a, const Vec4& b)
@@ -718,7 +712,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
             if (((HookSpot*)candidate)->maxHeightAbove < self->pos.z - targetPos.z) {
                 continue;
             }
-            s32 tooFar = g_grabTargetMaxDistance * g_grabTargetMaxDistance < DistanceSquared(targetPos, self->worldPos);
+            s32 tooFar = g_grabTargetMaxDistance * g_grabTargetMaxDistance < Vu0::DistanceSquared(targetPos, self->worldPos);
             if (tooFar) {
                 continue;
             }
@@ -1141,7 +1135,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         // The way to walk: the stick along the rail's direction, or along its steering guide's when it
         // has one.
         railDir.z = 0.0f;
-        *(Vu0::Vec*)&railDir = NormalizeOrElse(Vu0::Vec::Of(railDir), Vu0::Vec::Of(g_unitXVector));
+        *(Vu0::Vec*)&railDir = Vu0::NormalizeOr(Vu0::Vec::Of(railDir), Vu0::Vec::Of(g_unitXVector));
         f32 angle = ArctangentOfRatio(railDir.y, railDir.x);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         if (!rail->steerGuide) {
@@ -1158,7 +1152,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             TransformDirectionBetweenFrames(guideFrame, NULL, &guideDir, &steerDir);
         }
         steerDir.z = 0.0f;
-        *(Vu0::Vec*)&steerDir = NormalizeOrElse(Vu0::Vec::Of(steerDir), Vu0::Vec::Of(g_unitXVector));
+        *(Vu0::Vec*)&steerDir = Vu0::NormalizeOr(Vu0::Vec::Of(steerDir), Vu0::Vec::Of(g_unitXVector));
         f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
         // A way once picked holds until the stick lets go; a fresh push picks the way it leans.
         switch (self->pathStickSide) {

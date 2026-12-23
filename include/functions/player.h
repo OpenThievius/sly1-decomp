@@ -88,8 +88,8 @@ void QueuePlayerPickup(Player* self, Pickup* pickup);
 #include <controllable.h>
 #include <object_link.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern Player* g_player;
 extern f32 g_airSteerSpeed;
@@ -113,8 +113,8 @@ extern FootstepCues g_reversedSneakFootstepCues;
 extern Vec4 g_ledgeHandOffsetInitial;
 extern f32 g_playerGravityScale;
 extern f32 g_playerMass;
-extern Vec4 g_caneTrailSpeedAlphaCurve;
-extern Vec4 g_caneTrailAgeAlphaCurve;
+extern PaddedQuadratic g_caneTrailSpeedAlphaCurve;
+extern PaddedQuadratic g_caneTrailAgeAlphaCurve;
 extern RampProfile g_playerTiltRampProfile;
 extern RampProfile g_steeringRampProfileSlow;
 extern RampProfile g_steeringRampProfileFast;

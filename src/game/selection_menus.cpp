@@ -32,6 +32,7 @@
 #include "state_walker.h"
 #include "step_sequence.h"
 #include "object_finder.h"
+#include "gs_color.h"
 #include "functions/effect_spawner.h"
 #include "functions/element_stack.h"
 #include "functions/font.h"

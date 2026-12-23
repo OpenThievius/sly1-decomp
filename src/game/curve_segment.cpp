@@ -3,6 +3,7 @@
 // points and length of a Hermite segment, and the shortest duration that keeps one within an acceleration.
 #include "common.h"
 #include "vu0.h"
+#include "quadratic_curve.h"
 #include "mul_rotation.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
@@ -10,6 +11,7 @@
 #include "functions/global_tables.h"
 #include "math_constants.h"
 #include "varargs.h"
+#include "normalize.h"
 
 // The points MeasureHermiteSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
@@ -154,18 +156,6 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
     }
 }
 
-// Makes axis unit length in place, or fallback when it is shorter than 0.0001; returns its length.
-static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
-{
-    u128 length = Vu0::Length(Vu0::Q(axis));
-    if (Vu0::ToFpuFloat(length) < 0.0001f) {
-        axis = fallback;
-    } else {
-        Vu0::Q(axis) = Vu0::DivX(Vu0::Q(axis), length);
-    }
-    return Vu0::ToFpuFloat(length);
-}
-
 // Blends from rotation `from` to rotation `to`, with the angular velocities fromSpin and toSpin at the ends,
 // time into a blend of the given duration: the rotation, and its angular velocity scaled by rateScale, each
 // when given; no angular acceleration is worked out. Each end is turned about its own spin axis by its
@@ -186,11 +176,11 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         f32 uuv = uu * v;
         f32 uvv = uv * v;
         axis = *fromSpin;
-        f32 spinRate = NormalizeAxis(axis, g_unitZVector);
+        f32 spinRate = NormalizeVector(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
         fromTurned = MulRotation(turn, *from);
         axis = *toSpin;
-        spinRate = NormalizeAxis(axis, g_unitZVector);
+        spinRate = NormalizeVector(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
         toTurned = MulRotation(turn, *to);
         ComputeTurnBetweenRotations(&fromTurned, &toTurned, &turn);

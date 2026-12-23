@@ -1,46 +1,44 @@
 // SPDX-License-Identifier: CC0-1.0
-// Vectors made unit length, or a fallback in place of one shorter than 0.0001.
+// Making vectors unit length and getting the length they had, with a fallback in place of one shorter than 0.0001.
+// Vu0::Normalize and Vu0::NormalizeOr (vu0.h) return the direction alone.
 #ifndef NORMALIZE_H
 #define NORMALIZE_H
 
 #include "common.h"
 #include "vu0.h"
+#include "placed_object.h"
 
-// v made unit length, or fallback.
-inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec r;
-    if (Vu0::ToFpuFloat(len) < 0.0001f) {
-        r = fallback;
-    } else {
-        r.q = Vu0::DivX(v.q, len);
-    }
-    return r;
-}
-
-// Makes v unit length in place, or fallback; returns its length.
+// Makes v unit length in place, or fallback; returns the length it had.
 inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 {
-    u128 len = Vu0::Length(Vu0::Q(v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
+    Vu0::Vec original = Vu0::Vec::Of(v);
+    Vu0::Vec len = Vu0::Length(original);
+    if (Vu0::ToFpuFloat(len) < 0.0001f) {
         v = fallback;
     } else {
-        Vu0::Set(v, Vu0::DivX(Vu0::Q(v), len));
+        Vu0::Set(v, Vu0::DivX(original, len));
     }
     return Vu0::ToFpuFloat(len);
 }
 
-// The same with the length in the x of a vector.
-inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
+// Makes v unit length in place; returns the length it had, which must not be 0.
+inline f32 NormalizeVector(Vec4& v)
 {
-    u128 len = Vu0::Length(Vu0::Q(v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        v = fallback;
-    } else {
-        Vu0::Q(v) = Vu0::DivX(Vu0::Q(v), len);
+    Vec4 original = v;
+    Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(original));
+    Vu0::V(v) = Vu0::DivX(Vu0::Vec::Of(original), len);
+    return Vu0::ToFpuFloat(len);
+}
+
+// v at unit length, or fallback; stores the length of v.
+inline Vu0::Vec NormalizeOrWithLength(Vu0::Vec v, Vu0::Vec fallback, f32& length)
+{
+    Vu0::Vec len = Vu0::Length(v);
+    length = Vu0::ToFloat(len);
+    if (length < 0.0001f) {
+        return fallback;
     }
-    return len;
+    return Vu0::DivX(v, len);
 }
 
 #endif

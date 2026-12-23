@@ -50,8 +50,8 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event);
 void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
 #include <object_link.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <value_range.h>
 
 extern f32 g_clockwerkRestBlendWeight;

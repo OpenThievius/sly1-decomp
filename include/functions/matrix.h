@@ -9,7 +9,6 @@
 
 struct Mat3;
 struct Mat4A;
-struct Matrix3x4;
 struct Vec4;
 
 void ClearMatrixTranslation(Mat4A* self);
@@ -39,8 +38,8 @@ void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);
 void BuildBasisFromX(Vec4* x, Mat3* out);
 void RotateMatrixUpright(Mat3* self, Mat3* outTurn, Mat3* out);
 s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse);
-s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out);
-s32 InvertMatrix4x4(void* matrix, void* inverse);
+s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse);
+s32 InvertMatrix4x4(Mat4A* matrix, Mat4A* inverse);
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out);
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out);

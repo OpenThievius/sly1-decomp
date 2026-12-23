@@ -306,7 +306,7 @@ void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 
         u128 velocity = Vu0::Q(contact->end[end].velocity);
         u128 growthSpeed = Vu0::Scalar((g_hackingAvatarHitRadius - self->baseRadius) / hitPlayer->anim->length);
         u128 outward = Vu0::Sub(Vu0::Q(contact->end[end].point), Vu0::Q(self->worldPos));
-        Vu0::Q(contact->end[end].velocity) = Vu0::MulAddX(velocity, Vu0::DivX(outward, Vu0::Length(outward)), growthSpeed);
+        Vu0::Q(contact->end[end].velocity) = Vu0::MulAddX(velocity, Vu0::Normalize(outward), growthSpeed);
     }
 }
 
@@ -480,7 +480,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
                 PlacedObject* other = self->items[j];
                 if (IsObjectAttached(other)) {
                     u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
-                    nearest = MinF(Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))), nearest);
+                    nearest = MinF(Vu0::ToFloat(Vu0::LengthXY(offset)), nearest);
                 }
             }
             if (bestDistance < nearest) {

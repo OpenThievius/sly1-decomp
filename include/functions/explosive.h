@@ -32,7 +32,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other);
 void DetonateExplosive(Explosive* self);
 SoundParams* GetExplosiveBlastSound(Explosive* self);
 
-#include <shapes.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern ValueRange g_explosiveMassRange;

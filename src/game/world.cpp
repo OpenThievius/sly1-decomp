@@ -472,7 +472,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
             f32 radius = WheelRadius(self, frontPair);
             u128 back = Vu0::Sub(Vu0::Q(from), Vu0::Q(to));
             Vu0::Q(radiusSplat) = Vu0::FromFloat(radius);
-            *fromQuad = Vu0::MulAddX(start, Vu0::DivX(back, Vu0::Sqrt(Vu0::Dot(back, back))), Vu0::Q(radiusSplat));
+            *fromQuad = Vu0::MulAddX(start, Vu0::Normalize(back), Vu0::Q(radiusSplat));
             if (CollectColliderSpansInCut(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
                 // Keep the wheel's lowest contact of this frame, with the ground's motion there.
                 if (wheel->contactStamp != self->contactStamp + 1
@@ -654,7 +654,7 @@ void LocateVehicleOnPath(Vehicle* self)
                                            &self->pathTime, NULL);
         }
         u128 crossed = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-        Vu0::Q(side) = Vu0::DivX(crossed, Vu0::Length(crossed));
+        Vu0::Q(side) = Vu0::Normalize(crossed);
         self->pathDistance = self->path->curve->vt->lengthAtTime(self->path->curve, self->pathTime);
         Vu0::StoreX(self->sideOffset, Vu0::Dot(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(nearest)), Vu0::Q(side)));
     }
@@ -836,7 +836,7 @@ void ResetVehicle(Vehicle* self)
     f32 hardWeight = 1.0f - easyWeight;
     StoreWeightedSum(&self->racePace.curve, hardWeight, &self->hardPace.curve, easyWeight, &self->easyPace.curve);
     self->racePace.range.Blend(hardWeight, self->hardPace.range, easyWeight, self->easyPace.range);
-    f32 pace = self->racePace.range.Bound(self->racePace.curve.c[0]);
+    f32 pace = self->racePace.range.Limit(self->racePace.curve.c[0]);
     self->paceTarget = pace;
     self->pace = pace;
 }

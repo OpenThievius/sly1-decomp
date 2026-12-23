@@ -303,12 +303,12 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
     case BEE_STATE_STRUCK: {
-        params.outerFade *= g_unitRange.Limit(EvaluateQuadratic(g_beeFadeOutCurve, GetBeeStateFraction(self)));
+        params.outerFade *= g_unitRange.Limit(g_beeFadeOutCurve.Eval(GetBeeStateFraction(self)));
         self->struckObject->descriptor()->drawTree(self->struckObject, camera, &params);
         break;
     }
     case BEE_STATE_APPEAR: {
-        params.outerFade *= g_unitRange.Limit(EvaluateQuadratic(g_beeFadeInCurve, GetBeeStateFraction(self)));
+        params.outerFade *= g_unitRange.Limit(g_beeFadeInCurve.Eval(GetBeeStateFraction(self)));
         self->flyFrames[self->frame]->descriptor()->drawTree(self->flyFrames[self->frame], camera, &params);
         break;
     }
@@ -386,7 +386,7 @@ void SetBeeState(Bee* self, s32 state)
         }
         if (state == BEE_STATE_LAND) {
             u128 toTarget = Vu0::Sub(Vu0::Q(self->targetPos), Vu0::Q(self->pos));
-            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(BEE_LANDING_SPEED));
+            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::Normalize(toTarget), Vu0::Scalar(BEE_LANDING_SPEED));
         } else {
             f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = self->targetSpeedRange.Random();
@@ -512,7 +512,7 @@ s32 ChooseBeeStateAfterLanding(Bee* self)
         }
     }
     s32 next;
-    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->targetPos)))) < self->searchRadius) {
+    if (Vu0::Distance(self->worldPos, self->targetPos) < self->searchRadius) {
         next = BEE_STATE_PERCH;
     } else if (touching) {
         next = BEE_STATE_FLY;
@@ -524,12 +524,6 @@ s32 ChooseBeeStateAfterLanding(Bee* self)
     return next;
 }
 
-// The squared length of vec.
-static inline f32 LengthSquared(u128 vec)
-{
-    return Vu0::ToFpuFloat(Vu0::Dot(vec, vec));
-}
-
 // Whether Sly (or what he controls) will soon be within the bee's scare distance.
 s32 IsBeeScared(Bee* self)
 {
@@ -538,7 +532,7 @@ s32 IsBeeScared(Bee* self)
     if (active) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));
-        s32 near = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->scareDistance * self->scareDistance;
+        s32 near = Vu0::DistanceSquared(point, self->worldPos) < self->scareDistance * self->scareDistance;
         if (near) {
             return 1;
         }
@@ -595,5 +589,5 @@ ObjectLink g_beeStartLinks[2] = {
 RampProfile g_beeTurnRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
 SpringGains g_beeFallVelocityGains = { { 0.0f, 0.25f, 0.00025f, 0.0f } };
 f32 g_beeFallSpinGains[] = { 0.0f, 0.25f, 0.025f, 0.0f };
-f32 g_beeFadeOutCurve[] = { 1.0f, 1.5f, -2.5f, 0.0f };
-f32 g_beeFadeInCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
+PaddedQuadratic g_beeFadeOutCurve = { { 1.0f, 1.5f, -2.5f } };
+PaddedQuadratic g_beeFadeInCurve = { { 0.0f, 2.0f, 0.0f } };

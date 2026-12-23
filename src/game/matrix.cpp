@@ -24,6 +24,7 @@
 #include "math_constants.h"
 #include "mul_rotation.h"
 #include "libm.h"
+#include "normalize.h"
 
 // The elements of a Mat3 by row and column.
 struct __attribute__((aligned(16))) Matrix3x4 {
@@ -367,11 +368,11 @@ void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out)
 // Makes a rotation's rows unit length and perpendicular again; the first keeps its direction.
 void OrthonormalizeMatrix(Mat3* m)
 {
-    Vu0::Q(m->r[0]) = Vu0::DivX(Vu0::Q(m->r[0]), Vu0::Length(Vu0::Q(m->r[0])));
+    Vu0::Q(m->r[0]) = Vu0::Normalize(Vu0::Q(m->r[0]));
     Vu0::Q(m->r[2]) = Vu0::Cross(Vu0::Q(m->r[0]), Vu0::Q(m->r[1]));
-    Vu0::Q(m->r[2]) = Vu0::DivX(Vu0::Q(m->r[2]), Vu0::Length(Vu0::Q(m->r[2])));
+    Vu0::Q(m->r[2]) = Vu0::Normalize(Vu0::Q(m->r[2]));
     Vu0::Q(m->r[1]) = Vu0::Cross(Vu0::Q(m->r[2]), Vu0::Q(m->r[0]));
-    Vu0::Q(m->r[1]) = Vu0::DivX(Vu0::Q(m->r[1]), Vu0::Length(Vu0::Q(m->r[1])));
+    Vu0::Q(m->r[1]) = Vu0::Normalize(Vu0::Q(m->r[1]));
 }
 
 // The turn, in the parent's axes, that takes the rotation `from` to the rotation `to`: from^T to.
@@ -514,15 +515,16 @@ done:
 }
 
 // InvertSquareMatrix for a 3x3 matrix.
-s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
+s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse)
 {
     s32 ok = 0;
-    Matrix3x4 m = *in;
+    Matrix3x4 m = *(const Matrix3x4*)matrix;
+    Matrix3x4* out = (Matrix3x4*)inverse;
     s32 i;
     s32 j;
     s32 k;
     f32 value;
-    *(Mat3*)out = g_identityMatrix;
+    *inverse = g_identityMatrix;
     // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
     // right of the diagonal
     for (i = 0; i < 3; i++) {
@@ -581,9 +583,9 @@ done:
 }
 
 // InvertSquareMatrix for a 4x4 matrix.
-s32 InvertMatrix4x4(void* matrix, void* inverse)
+s32 InvertMatrix4x4(Mat4A* matrix, Mat4A* inverse)
 {
-    return InvertSquareMatrix(4, (f32*)matrix, (f32*)inverse);
+    return InvertSquareMatrix(4, matrix->m[0], inverse->m[0]);
 }
 
 // Builds the frame whose x row is the direction x and whose y row is as near the hint as that allows.
@@ -712,17 +714,11 @@ void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
         return;
     }
     u128 cross = Vu0::Cross(Vu0::Q(*from), Vu0::Q(*to));
-    u128 crossLength = Vu0::Length(cross);
-    const Vec4* fallback = &g_unitXVector;
     Vu0::Q(axis) = cross;
-    if (Vu0::ToFloat(crossLength) < 0.0001f) {
-        axis = *fallback;
-    } else {
-        Vu0::Q(axis) = Vu0::DivX(cross, crossLength);
-    }
+    f32 crossLength = NormalizeVector(axis, g_unitXVector);
     // Rodrigues' formula, as in BuildAxisAngleMatrix
     f32 lengths = lengthFrom * lengthTo;
-    f32 sine = Vu0::ToFpuFloat(crossLength) / lengths;
+    f32 sine = crossLength / lengths;
     f32 cosine = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*from), Vu0::Q(*to))) / lengths;
     f32 (*rot)[4] = (f32 (*)[4])out;
     f32 t = 1.0f - cosine;

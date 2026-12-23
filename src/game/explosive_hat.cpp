@@ -24,7 +24,7 @@ f32 g_explosiveHatUprightGain[] = { 0.0f, 45.0f, 0.0f, 0.0f };
 f32 g_explosiveHatSpinGain[] = { 0.0f, 2.5f, 0.0f, 0.0f };
 f32 g_explosiveHatPushGain[] = { 0.0f, 7.5f, 0.0f, 0.0f };
 // The share of those gains it has, by the time since it was dropped.
-f32 g_explosiveHatGainCurve[] = { 0.0f, 4.0f, 0.0f, 0.0f };
+QuadraticCurve g_explosiveHatGainCurve = { { 0.0f, 4.0f, 0.0f } };
 
 // Sly drops the hat he wears, and the explosive one takes its place.
 void DropPlayerExplosiveHat(Player* self)
@@ -69,10 +69,10 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     Mat3 upright;
     Vec4 push;
     Vec4 spin;
-    Vec4 uprightGains;
+    PaddedQuadratic uprightGains;
     SpringGains gains;
     StepCollider(self, dt);
-    f32 gainShare = g_unitRange.Limit(EvaluateQuadratic(g_explosiveHatGainCurve, g_gameClock.time - self->startTime));
+    f32 gainShare = g_unitRange.Limit(g_explosiveHatGainCurve.Eval(g_gameClock.time - self->startTime));
     RotateMatrixUpright(&self->rot, NULL, &upright);
     StoreScaledQuadword(&uprightGains, gainShare, g_explosiveHatUprightGain);
     StoreScaledQuadword(&gains, gainShare, g_explosiveHatSpinGain);
@@ -82,7 +82,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
         spin = g_zeroVector;
         uprightGains = g_zeroCurve;
     }
-    SteerColliderTowardRotation(self, &upright, &uprightGains.x, &spin, gains.gains, dt);
+    SteerColliderTowardRotation(self, &upright, uprightGains.c, &spin, gains.gains, dt);
     if (self->spinning != 0) {
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::LoadScalar(g_explosiveHatPushSpeed));
     } else {

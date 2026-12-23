@@ -165,18 +165,6 @@ f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;
 s32 g_soundLevelBelowZero = 0;
 
-// Returns v clamped between lo and hi.
-static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
 // Stops the level music and unloads its bank.
 void UnloadLevelMusic(void)
 {
@@ -701,7 +689,7 @@ void ComputeSoundVolumeAndPan(f32 distance, const Vec4* pos, f32* volume, f32* p
             f32 fadeBand = farRange - nearRange;
             f32 insideFar = farRange - distance;
             Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(camera->position));
-            Vu0::Q(toSound) = Vu0::DivX(Vu0::Q(toSound), Vu0::Length(Vu0::Q(toSound)));
+            Vu0::Q(toSound) = Vu0::Normalize(Vu0::Q(toSound));
             f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(camera->left)));
             f32 fade = insideFar / fadeBand;
             *pan = -across * 0.7f * (1.0f - fade);
@@ -735,7 +723,7 @@ f32 MeasureCameraWeightedDistance(const Vec4* listener, const Vec4* position)
 // Returns the plain distance from the listener to a position.
 f32 MeasureListenerDistance(const Vec4* listener, const Vec4* position)
 {
-    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*listener), Vu0::Q(*position))));
+    return Vu0::Distance(*listener, *position);
 }
 
 // Returns where sounds are heard from: the active controllable while the camera is free, otherwise the
@@ -774,7 +762,7 @@ void UpdatePlayingSoundDoppler(PlayingSound* self)
         // The closing speed in miles an hour (a unit is a centimeter, 160,000 to the mile).
         f32 scale = self->dopplerScale * 3600.0f;
         Vu0::Q(toListener) = Vu0::Sub(Vu0::Q(listener->worldPos), Vu0::Q(source->worldPos));
-        u128 unit = Vu0::DivX(Vu0::Q(toListener), Vu0::Length(Vu0::Q(toListener)));
+        u128 unit = Vu0::Normalize(Vu0::Q(toListener));
         f32 closingSpeed = Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel)));
         self->pitchOffset = ConvertSpeedToPitchOffset((s32)(closingSpeed * scale * 6.25e-6f));
     } else {

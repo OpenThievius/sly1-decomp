@@ -154,8 +154,7 @@ s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* r
     GatherCollidersInBox(self->world, (Collider*)self, &start, &end, NULL, NULL, &count, &colliders);
     Collider* found = FindFirstColliderOnSegment(0, &start, &end, count, colliders, &hit);
     *ratio = found
-        ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.point[0]), Vu0::Q(start))))
-            / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end))))
+        ? Vu0::Distance(hit.point[0], start) / Vu0::Distance(start, end)
         : 1.0f;
     PopBackMemoryMark();
     return found != NULL;

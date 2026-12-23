@@ -599,24 +599,18 @@ void BuildViewProjectionMatrix(const Vec4* position, const Mat3* rotation, const
     *out = MultiplyMatrices(*projection, view);
 }
 
-// v at unit length.
-static inline u128 Unit(u128 v)
-{
-    return Vu0::DivX(v, Vu0::Length(v));
-}
-
 // Computes the normals of the four side planes of a view along axes->r[0], from the tangents of half its
 // fields of view.
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight)
 {
     Vu0::Q(out[0]) = Vu0::Cross(Vu0::Q(axes->r[2]),
-                                Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(halfWidth))));
-    Vu0::Q(out[1]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(-halfWidth))),
+                                Vu0::Normalize(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(halfWidth))));
+    Vu0::Q(out[1]) = Vu0::Cross(Vu0::Normalize(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(-halfWidth))),
                                 Vu0::Q(axes->r[2]));
-    Vu0::Q(out[2]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(halfHeight))),
+    Vu0::Q(out[2]) = Vu0::Cross(Vu0::Normalize(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(halfHeight))),
                                 Vu0::Q(axes->r[1]));
     Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(axes->r[1]),
-                                Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(-halfHeight))));
+                                Vu0::Normalize(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(-halfHeight))));
 }
 
 // Rebuilds the matrices and side planes of the view after the camera moved or turned. A shaking camera only
@@ -832,7 +826,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         newYaw = curYaw + self->yawRate * dt;
         newTilt = curTilt + self->tiltRate * dt;
     }
-    ComputeDirectionFromAngles((Vec3*)&offset, newHeading, newPitch, newDist);
+    ComputeDirectionFromAngles(&offset, newHeading, newPitch, newDist);
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(*focus), Vu0::Q(offset));
     BuildYawPitchMatrix(newYaw, newTilt, &m);
     self->position = pos;
@@ -903,7 +897,8 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
 
 // Removes the controllers that match all of the arguments that flags (CameraControllerMatch) select. When the
 // first one goes, the next takes over.
-void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, Collider* target, void* argument)
+void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, Collider* target,
+                             void* argument)
 {
     void* topArgument = NULL;
     CameraController* topController = NULL;
@@ -976,7 +971,7 @@ void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angl
     }
     if (dist) {
         u128 v = Vu0::Q(d);
-        Vu0::StoreX(*dist, Vu0::Sqrt(Vu0::DotXY(v, v)));
+        Vu0::StoreX(*dist, Vu0::LengthXY(v));
     }
     if (height) {
         *height = d.z;
@@ -998,7 +993,7 @@ void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* headin
     }
     if (pitch) {
         u128 v = Vu0::Q(d);
-        *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(v, v)))));
+        *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::LengthXY(v))));
     }
     if (dist) {
         Vu0::StoreX(*dist, Vu0::Length(Vu0::Q(d)));
@@ -1042,7 +1037,7 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
     dir.z = screenY * self->projectionScaleY;
     Vu0::Q(rayPoint) = Vu0::MulAddX(Vu0::Q(self->position), Vu0::Rotate(self->rotationMatrix, Vu0::Q(dir)), Vu0::Scalar(100.0f));
     MeasurePointToLine(point, &self->position, &rayPoint, &along, &dist);
-    Vu0::Q(rayPoint) = Vu0::MulXSum(Vu0::Q(self->position), Vu0::Scalar(1.0f - along), Vu0::Q(rayPoint), Vu0::Scalar(along));
+    Vu0::Q(rayPoint) = Vu0::PointBetween(self->position, rayPoint, along);
     Vu0::Q(self->aimOffset) = Vu0::Sub(Vu0::Q(rayPoint), Vu0::Q(*point));
 }
 
@@ -1126,7 +1121,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
         f32 sampleCount = g_freePointRingSamples[i];
         f32 pitch = (f32)(i - 4) * (PI / 8.0f);
         for (s32 j = 0; (f32)j < sampleCount; j++) {
-            ComputeDirectionFromAngles((Vec3*)&dir, (f32)j * PI / sampleCount, pitch, radius);
+            ComputeDirectionFromAngles(&dir, (f32)j * PI / sampleCount, pitch, radius);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(dir));
             if (FindFirstFreeSpan(count, colliders, origin, &candidate, 2.0f * step, &gapStart, &gapEnd) != 0) {
                 if (gapStart > 0.0f) {
@@ -1134,8 +1129,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
                 }
                 if (gapStart < nearest) {
                     nearest = gapStart;
-                    Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(*origin), Vu0::Scalar(1.0f - nearest), Vu0::Q(candidate),
-                                                Vu0::Scalar(nearest));
+                    Vu0::Q(best) = Vu0::PointBetween(*origin, candidate, nearest);
                 }
             }
         }
@@ -1268,14 +1262,10 @@ void StartCameraShake(Camera* self)
 // Whether any part of a sphere may be in view, and within a draw distance.
 s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistance)
 {
-    Vec4 radiusVector;
     f32 fade;
     s32 inView = 0;
     u128 offset = Vu0::Sub(Vu0::Q(*center), Vu0::Q(self->position));
-    u128 ones = Vu0::Ones();
-    Vu0::Q(radiusVector) = Vu0::FromFloat(radius);
-    if ((Vu0::PlaneSigns(Vu0::Q(self->planes[0]), Vu0::Q(self->planes[1]), Vu0::Q(self->planes[2]), offset, ones,
-                         Vu0::Q(radiusVector)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+    if (IsSphereInFrustum(self, offset, radius)) {
         inView = ComputeCameraDistanceFade(self, offset, &fade, radius, drawDistance) != 0;
     }
     return inView;

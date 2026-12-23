@@ -387,7 +387,7 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
         Vec4 pos;
         GetNodeAnchorAndHeading(self, node, &pos, NULL);
         Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(player->worldPos), Vu0::Vec::Of(pos));
-        done = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(gap, gap))) < g_commandGoalReachDistance;
+        done = Vu0::ToFloat(Vu0::LengthXY(gap)) < g_commandGoalReachDistance;
         break;
     }
     // Along the climb curve: the player is near the goal.

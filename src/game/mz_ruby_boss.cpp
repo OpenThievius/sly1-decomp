@@ -128,7 +128,7 @@ void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
     InitControllable(self);
     f32 blend = g_unitRange.Limit(g_mzRubyTimingWindowCurve.Eval(g_currentLevel->assistLevel));
-    self->timingWindowBeats = (1.0f - blend) * g_mzRubyTimingWindowRange[0] + blend * g_mzRubyTimingWindowRange[1];
+    self->timingWindowBeats = Lerp(blend, g_mzRubyTimingWindowRange[0], g_mzRubyTimingWindowRange[1]);
 }
 
 void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream)
@@ -680,7 +680,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
             ComputeObjectFrameAhead(target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));
-            f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(pool->target.point)))) / flightTime;
+            f32 speed = Vu0::Distance(launchPos, pool->target.point) / flightTime;
             note->initialSpeed = speed;
             note->glideSpeed = speed;
             launch->lifetime = flightTime * 1.25f;

@@ -57,14 +57,14 @@ void SetCharacterTurnRampScale(Character* self, f32 scale);
 void SetCharacterGravityScale(Character* self, f32 scale);
 
 #include <object_link.h>
-#include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
 
 extern s32 g_lastFootstepSoundId;
 extern f32 g_contactSideSigns[];
 extern ObjectLink g_characterLinks[];
 extern f32 g_characterBuoyancyFactor;
-extern Vec4 g_characterHeadingWeightCurve;
+extern PaddedQuadratic g_characterHeadingWeightCurve;
 extern RampProfileHead g_characterRestRamp;
 extern RampProfileHead g_characterSinkRamp;
 extern f32 g_previousStickLevel;

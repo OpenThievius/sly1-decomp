@@ -117,11 +117,6 @@ struct VertexTerms {
     f32 f[4];
 };
 
-// A Mat4A as rows.
-struct Mat4R {
-    Vec4 r[4];
-};
-
 #define STRIP_VERTEX_CAPACITY 256
 
 // The point on an axis halfway between the ends of a part's weight ramp.
@@ -166,10 +161,10 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                 pivotInPart = Vu0::Q(g_zeroVector);
                 break;
             }
-            Mat4R fromPart;
+            Mat4A fromPart;
             InvertMatrix4x4(&toPart, &fromPart);
-            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]),
-                                             Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
+            pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.m[0]), Vu0::Q(fromPart.m[1]), Vu0::Q(fromPart.m[2]),
+                                             Vu0::Q(fromPart.m[3]), pivotInPart, 1.0f);
             if (part->matrix) {
                 toPart = MultiplyMatrices(link->frame, *part->matrix);
             }
@@ -219,7 +214,7 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                     distance = inPart.z;
                     break;
                 }
-                *weight = rampClamp.Clamp(ramp.Eval(distance));
+                *weight = rampClamp.Limit(ramp.Eval(distance));
             }
             Mat4A toWorld;
             BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, &toWorld);
@@ -996,7 +991,6 @@ void StartLevelExitFade(LevelExit* self)
 void UpdateLevelExit(LevelExit* self, f32 dt)
 {
     Vec4 local;
-    Vec4 radius;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
     case LEVEL_EXIT_STATE_LEAVING:
@@ -1035,7 +1029,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     s32 inside = IsPointInsideFaceTree(self->faceTree, &local);
     s32 near = 0;
     if (inside == 0 && self->announcesDestination != 0 && fabsf(local.z) < EXIT_NEAR_HEIGHT) {
-        if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= EXIT_NEAR_DISTANCE) {
+        if (Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(local))) <= EXIT_NEAR_DISTANCE) {
             near = 1;
         }
     }
@@ -1048,10 +1042,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
             if (g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
                 Camera* camera = g_camera;
                 u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
-                u128 ones = Vu0::Ones();
-                Vu0::Q(radius) = Vu0::FromFloat(EXIT_VIEW_RADIUS);
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]),
-                                     fromCamera, ones, Vu0::Q(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+                if (IsSphereInFrustum(camera, fromCamera, EXIT_VIEW_RADIUS)) {
                     SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
                 }
             }

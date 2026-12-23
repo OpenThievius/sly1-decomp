@@ -32,8 +32,8 @@ void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point);
 void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
 
 #include <object_link.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 #include <value_range.h>
 
 extern ObjectLink g_hackingAvatarLinks[];

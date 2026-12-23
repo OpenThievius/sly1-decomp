@@ -4,24 +4,13 @@
 #define VALUE_RANGE_H
 
 #include "common.h"
+#include "quadratic_curve.h"
 
 struct ValueRange {
     f32 lo;
     f32 hi;
 
-    // Clamp, Limit and Bound: v held within the range.
-    f32 Clamp(f32 v)
-    {
-        f32 l = lo;
-        f32 h = hi;
-        if (v < l) {
-            v = l;
-        } else if (h < v) {
-            v = h;
-        }
-        return v;
-    }
-
+    // v held within the range.
     f32 Limit(f32 v) const
     {
         f32 l = lo;
@@ -37,13 +26,15 @@ struct ValueRange {
         return r;
     }
 
-    f32 Bound(f32 v)
+    // The same, worked out in v itself.
+    f32 Clamp(f32 v)
     {
-        if (v < lo) {
-            return lo;
-        }
-        if (hi < v) {
-            return hi;
+        f32 l = lo;
+        f32 h = hi;
+        if (v < l) {
+            v = l;
+        } else if (h < v) {
+            v = h;
         }
         return v;
     }

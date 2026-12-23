@@ -9,10 +9,10 @@
 #include <u128.h>
 
 struct Mat3;
+struct QuadraticCurve;
 struct RampProfile;
 struct RampProfileHead;
 struct ValueRange;
-struct Vec3;
 struct Vec4;
 
 f32 WrapAngle(f32 angle);
@@ -28,7 +28,7 @@ f32 RandomFloatInRange(f32 lo, f32 hi);
 f32 RandomGaussian(f32 mean, f32 deviation, f32 limit);
 s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-void RemapQuadraticParameter(Vec3* curve, f32 scale, f32 shift, Vec3* out);
+void RemapQuadraticParameter(const QuadraticCurve* curve, f32 scale, f32 shift, QuadraticCurve* out);
 void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine);
 double TruncateDouble(double x);
 f32 TruncateFloat(f32 x);
@@ -41,11 +41,11 @@ s32 CompareFloats(f32* a, f32* b);
 void DebugCheckVector(Vec4* v);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
-#include <placed_object.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
-extern Vec4 g_zeroCurve;
-extern Vec4 g_constantOneCurve;
+extern PaddedQuadratic g_zeroCurve;
+extern PaddedQuadratic g_constantOneCurve;
 extern ValueRange g_unitRange;
 extern ValueRange g_signedUnitRange;
 

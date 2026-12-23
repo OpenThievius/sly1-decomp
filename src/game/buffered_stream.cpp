@@ -555,7 +555,7 @@ void ReadCollisionMesh(BufferedStream* self, CollisionMesh* mesh)
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(mesh->verts[corner[1]]), Vu0::Q(mesh->verts[corner[0]]));
         Vu0::Q(side2) = Vu0::Sub(Vu0::Q(mesh->verts[corner[2]]), Vu0::Q(mesh->verts[corner[0]]));
         u128 normal = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
-        u128 unit = Vu0::DivX(normal, Vu0::Length(normal));
+        u128 unit = Vu0::Normalize(normal);
         Vu0::Q(thisFace->normal) = unit;
         thisFace->ref = corner[0];
         Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(mesh->verts[thisFace->ref])));

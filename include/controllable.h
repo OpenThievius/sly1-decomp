@@ -398,7 +398,7 @@ struct Character : Controllable {
     Vec4* lowestVertex;     // the lowest of the others, in the world
     Collider* targetShape;  // the shape its mesh moves toward; without one it neither stands nor takes contacts at the probe
     RampProfileHead turnRamp;
-    Vec4 headingWeightCurve; // headingWeight as a quadratic of the angle left to turn
+    PaddedQuadratic headingWeightCurve; // headingWeight as a quadratic of the angle left to turn
     f32 gravityScale;       // on the world's gravity (SetCharacterGravityScale). An agent starts with 1.5 stored
                             // but not applied, so it falls as the world does unless its level sets one
     RampProfileHead sinkRamp; // how fast the ground may let the probe vertex sink to its resting depth

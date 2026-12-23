@@ -52,7 +52,7 @@ f32 g_swingSidewaysDragPushing = -2.5f;
 f32 g_swingSidewaysDrag = -1.0f;
 f32 g_swingPushDuration = 0.25f;
 f32 g_swingPushAcceleration[] = { 5.0f, 0.0f, 0.0f };
-f32 g_swingPushByPeakHeightCurve[] = { 0.5f, -0.01f, 0.0f };
+QuadraticCurve g_swingPushByPeakHeightCurve = { { 0.5f, -0.01f, 0.0f } };
 RampProfile g_swingLengthRamp = { 1000.0f, 0.0f, 0.25f, 5000.0f };
 f32 g_swingLengthMin = 75.0f;
 f32 g_swingLengthMax = 230.0f;
@@ -237,7 +237,7 @@ void ComputePlayerSwingAcceleration(Player* self)
             f32 fallAccel = -self->gravity.z;
             // How high above the hook the swing would rise from here: the push fades near the top.
             f32 peakHeight = (fallAccel * offset.z + acrossSpeed * (acrossSpeed * 0.5f)) / fallAccel;
-            push *= g_unitRange.Limit(EvaluateQuadratic(g_swingPushByPeakHeightCurve, peakHeight));
+            push *= g_unitRange.Limit(g_swingPushByPeakHeightCurve.Eval(peakHeight));
             Vu0::Q(turnRate) = Vu0::MulAddX(Vu0::Q(turnRate), Vu0::Q(anchorRot.r[1]), Vu0::Scalar(push));
         }
     }
@@ -464,7 +464,7 @@ void ForgetReleasedGrabTargets(Player* self)
     HookSpot* hook = self->releasedHook;
     if (hook) {
         TransformPointBetweenFrames(hook->parent, NULL, &hook->pos, &hookPos);
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->caneTip->worldPos), Vu0::Q(hookPos)))) > RELEASED_GRAB_DISTANCE) {
+        if (Vu0::Distance(self->caneTip->worldPos, hookPos) > RELEASED_GRAB_DISTANCE) {
             self->releasedHook = NULL;
             self->stateBits = 0;
         }

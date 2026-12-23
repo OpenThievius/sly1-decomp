@@ -115,10 +115,10 @@ ValueRange g_diveLandingHeightBand = { -150.0f, 150.0f };
 f32 g_jumpAttackLandDelay = 0.35f;
 f32 g_diveLandingDelay = 0.35f;
 f32 g_leapMaxVelocityChange = 10000.0f;
-f32 g_leapLaunchRiseCurve[] = { 682.0f, 0.5f, 0.0f };
+QuadraticCurve g_leapLaunchRiseCurve = { { 682.0f, 0.5f, 0.0f } };
 f32 g_leapLaunchRiseRange[] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
-f32 g_doubleJumpRiseCurve[] = { 682.0f, 1.0f, 0.0f };
-f32 g_doubleJumpRiseRange[] = { -F32_MAX, 682.0f };
+QuadraticCurve g_doubleJumpRiseCurve = { { 682.0f, 1.0f, 0.0f } };
+ValueRange g_doubleJumpRiseRange = { -F32_MAX, 682.0f };
 ObjectList g_leapTargetPointList = {NULL};
 
 #define AIR_MIN_STICK_LEVEL 0.0001f  // a stick level above it steers
@@ -179,15 +179,7 @@ void StepPlayerInAir(Player* self)
         Vec4 worldForce;
         work = self->velocity;
         work.z = 0.0f;
-        const u128& fallback = Vu0::Q(g_unitXVector);
-        Vu0::Vec horizontal = Vu0::Vec::Of(work);
-        Vu0::Vec lengthVec = Vu0::Length(horizontal);
-        if (Vu0::ToFloat(lengthVec) < 0.0001f) {
-            Vu0::Set(work, fallback);
-        } else {
-            Vu0::Set(work, Vu0::DivX(horizontal, lengthVec).q);
-        }
-        f32 len = Vu0::ToFloat(lengthVec);
+        f32 len = NormalizeVector(work, g_unitXVector);
         BuildBasisFromX(&work, &basis);
         Vu0::Q(wanted) = Vu0::RotateTransposed(basis, Vu0::Q(self->steerDirection));
         f32 alongGain;
@@ -227,13 +219,6 @@ static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& l
     player->landingPoseSource->velocity.z = player->velocity.z + flightTime * player->gravity.z;
 }
 
-// The square of the distance between two points on the ground plane.
-static inline f32 GroundDistanceSquared(const Vec4& from, const Vec4& to)
-{
-    Vu0::Vec diff = Vu0::Sub(Vu0::Vec::Of(from), Vu0::Vec::Of(to));
-    return Vu0::ToFloat(Vu0::DotXY(diff.q, diff.q));
-}
-
 // The player's control in the air: the stick's steering, and the leaps he makes by himself.
 void ControlPlayerInAir(Player* self, PadRecord* pad)
 {
@@ -260,7 +245,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vec4 side;
             dir = self->velocity;
             dir.z = 0.0f;
-            f32 speed = Vu0::ToFloat(NormalizeVectorOr(dir, g_unitXVector));
+            f32 speed = NormalizeVector(dir, g_unitXVector);
             f32 along = SplitVectorAlongAxis(&aim, &dir, NULL, &side);
             if (along < speed && speed * -0.25f < along) {
                 Vu0::Q(aim) = Vu0::MulAddX(Vu0::Q(side), Vu0::Q(dir), Vu0::Scalar(speed));
@@ -291,7 +276,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         f32 time;
         f32 cost;
         for (Barrel* barrel = (Barrel*)g_barrelList.head; barrel; barrel = (Barrel*)barrel->listLink.next) {
-            if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(barrel->worldPos, self->worldPos)) {
+            if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < Vu0::DistanceXYSquared(barrel->worldPos, self->worldPos)) {
                 continue;
             }
             if (barrel->worldPos.z + barrel->maxHeightAbove < self->worldPos.z) {
@@ -333,7 +318,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             f32 segmentParam;
             f32 distance;
             ConvertPositionToWorld(point, &pos);
-            if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(pos, self->worldPos)) {
+            if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < Vu0::DistanceXYSquared(pos, self->worldPos)) {
                 continue;
             }
             ScorePlayerLanding(self, &self->velocity, point->parent, &pos, NULL, &time, &cost, &aim, &landVel);
@@ -696,8 +681,7 @@ void SendDiveLandingEvents(Player* self)
         }
         GetObjectWorldPosition(spot, &pos);
         far =
-            range < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint)),
-                                                      Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint)))))
+            range < Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))
             - spot->radius;
         if (far) {
             continue;
@@ -711,7 +695,7 @@ void SendDiveLandingEvents(Player* self)
         {
             Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
             ev.pos = pos;
-            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)),
+            Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
                                             Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass * g_diveLandingStrengthPerMass;
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;
@@ -726,8 +710,7 @@ void SendDiveLandingEvents(Player* self)
         }
         if (collider->colliderFlags & COLLIDER_FLAG_SPHERE) {
             s32 outside =
-                g_diveLandingRadius < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(collider->worldPos),
-                                                                        Vu0::Q(self->groundContactPoint))))
+                g_diveLandingRadius < Vu0::Distance(collider->worldPos, self->groundContactPoint)
                 || collider->worldPos.z + collider->sphereRadius < band.lo
                     || band.hi < collider->worldPos.z - collider->sphereRadius;
             if (outside) {
@@ -757,7 +740,7 @@ void SendDiveLandingEvents(Player* self)
             ev.pos = collider->worldPos;
         }
         Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
-        Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)),
+        Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
                                         Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
         ev.strength = self->mass;
         ev.strength *= g_diveLandingStrengthPerMass;
@@ -882,7 +865,7 @@ void UpdatePlayerInAir(Player* self)
             ComputePlaceOnSneakCurve(self->sneakCurve, NULL, &self->heading, self->sneakCurvePos);
             break;
         default:
-            if (g_airFaceVelocitySpeed < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))))) {
+            if (g_airFaceVelocitySpeed < Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(self->velocity)))) {
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
             }
             break;
@@ -1184,7 +1167,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
 void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvaluateClampedQuadratic(g_leapLaunchRiseCurve, g_leapLaunchRiseRange, velocity->z);
+    f32 boosted = ClampBetween(g_leapLaunchRiseCurve.Eval(velocity->z), g_leapLaunchRiseRange[0], g_leapLaunchRiseRange[1]);
     velocity->z = boosted;
     velocity->z = MaxF(boosted, self->velocity.z);
 }
@@ -1194,7 +1177,7 @@ void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvaluateClampedQuadratic(g_doubleJumpRiseCurve, g_doubleJumpRiseRange, velocity->z);
+    f32 boosted = g_doubleJumpRiseRange.Limit(g_doubleJumpRiseCurve.Eval(velocity->z));
     velocity->z = boosted;
     velocity->z = MaxF(boosted, self->velocity.z);
 }

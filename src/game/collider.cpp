@@ -60,6 +60,7 @@
 #include "scalar_math.h"
 #include "libm.h"
 #include "scope_marker.h"
+#include "vector_tests.h"
 
 // An anchor the level data picks by number (ENUM_ANCHOR_PRESET).
 struct AnchorPreset {
@@ -90,14 +91,6 @@ AnchorPreset g_anchorPresets[] = {
     { &g_unitYVector, ANCHOR_OFF_AXIS },
     { &g_unitXVector, ANCHOR_OFF_AXIS },
 };
-
-// Whether each of v's x, y and z is closer to 0 than epsilon.
-static inline s32 IsVectorNegligible(u128 v, f32 epsilon)
-{
-    return fabsf(Vu0::ToFpuFloat(v)) < epsilon
-        && fabsf(Vu0::ToFloatY(v)) < epsilon
-        && fabsf(Vu0::ToFloatZ(v)) < epsilon;
-}
 
 // The collider class's init method. A child starts with locked anchors, so that it moves only with its
 // parent; a collider whose script handles the touch events has its touching list kept.
@@ -381,8 +374,7 @@ void UpdateColliderBounds(Collider* self)
         if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && !part->tree.nodes) {
             continue;
         }
-        f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(part->worldPos),
-                                                      Vu0::Vec::Of(self->boundsCenter))).q) + part->sphereRadius;
+        f32 reach = Vu0::Distance(part->worldPos, self->boundsCenter) + part->sphereRadius;
         if (radius < reach) {
             radius = reach;
             radiusSquared = reach * reach;
@@ -717,7 +709,7 @@ void ScaleColliderInertia(Collider* self, f32 scale)
     Vu0::Q(scaled.r[2]) = Vu0::MulX(Vu0::Q(self->inertia.r[2]), Vu0::Q(factor));
     CopyBytes(&result, &scaled, sizeof(Mat3));
     self->inertia = result;
-    if (!InvertMatrix3x3((Matrix3x4*)&self->inertia, (Matrix3x4*)&self->invInertia)) {
+    if (!InvertMatrix3x3(&self->inertia, &self->invInertia)) {
         FillMemory(&self->invInertia, 0, sizeof(Mat3));
     }
 }
@@ -791,7 +783,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     notice.before = self->worldPos;
     // When the collider the player controls jumps more than 10 units, the camera snaps to its new place.
     if (self->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos)))) > 10.0f) {
+        if (Vu0::Distance(self->pos, *pos) > 10.0f) {
             Camera* cam = g_camera;
             cam->currentTarget = NULL;
             SnapCamera(cam, NULL);
@@ -1216,7 +1208,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
     Vec4 point;
     Vec4 normal;
     f32 gains[3];
-    f32 immersion = MeasureLiquidImmersion(liquid, (Character*)self, &point, &normal);
+    f32 immersion = MeasureLiquidImmersion(liquid, self, &point, &normal);
     if (immersion < 0.0001f) {
         return;
     }
@@ -1827,7 +1819,7 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
         Vu0::Q(edge1) = Vu0::Sub(Vu0::Q(verts[tri[i].i[1]]), Vu0::Q(verts[tri[i].i[0]]));
         Vu0::Q(edge2) = Vu0::Sub(Vu0::Q(verts[tri[i].i[2]]), Vu0::Q(verts[tri[i].i[0]]));
         Vu0::Q(face->normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
-        Vu0::Q(face->normal) = Vu0::DivX(Vu0::Q(face->normal), Vu0::Sqrt(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(face->normal))));
+        Vu0::Q(face->normal) = Vu0::Normalize(Vu0::Q(face->normal));
         Vu0::StoreX(face->dist, Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(verts[face->ref])));
     }
 }
@@ -1964,7 +1956,7 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
 s32 IsPointInsideCollider(Collider* self, Vec4* point)
 {
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
-        s32 inside = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*point), Vu0::Q(self->worldPos)))) < self->sphereRadius;
+        s32 inside = Vu0::Distance(*point, self->worldPos) < self->sphereRadius;
         if (inside) {
             return 1;
         }

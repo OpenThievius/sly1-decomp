@@ -75,7 +75,7 @@ struct ChestHuntManager : PlacedObject {
     s32 chestsDelivered;    // the chests the crabs got into a tube: one fails the hunt
     s32 chestsOpened;
     u8 reserved[8];
-    Vec4 assistCurve;       // the weight of the tuning at full assist, a quadratic of the level's assist level (x, y, z)
+    PaddedQuadratic assistCurve; // the weight of the tuning at full assist by the level's assist level
     ChestHuntTuning tunings[2]; // the tuning at no assist and at full assist
     ChestHuntTuning tuning; // the two blended for the level's assist level
     s32 editedTuning;       // which of tunings the level's tuning properties set (GetChestHuntTuning)

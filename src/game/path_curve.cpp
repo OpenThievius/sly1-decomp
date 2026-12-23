@@ -2,6 +2,8 @@
 // Path curves (path_curve.h): the polyline and spline kinds with their methods, and the key table and
 // polyline helpers under them.
 #include "common.h"
+#include "quadratic_curve.h"
+#include "normalize.h"
 #include "functions/math_helpers.h"
 #include "vu0.h"
 #include "path_curve.h"
@@ -111,24 +113,13 @@ void InterpolatePolyline(f32 key, s32 count, Vec4* points, f32* keys, s32 wrap, 
     s32 segment = FindPathCurveSegment(key, count, keys, wrap, &offset, &span);
     f32 fraction = offset / span;
     if (outPos) {
-        Vu0::Q(*outPos) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction),
-                                       Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
+        Vu0::Q(*outPos) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
     }
     if (outDir) {
         Vu0::Vec delta = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
         Vu0::Q(*outDir) = delta.q;
         Vu0::Q(*outDir) = Vu0::NormalizeOr(delta, Vu0::Vec::Of(g_unitXVector)).q;
     }
-}
-
-// Makes v unit length in place; returns its length.
-static inline f32 NormalizeInPlace(Vec4& v)
-{
-    Vec4 original = v;
-    Vu0::Vec lengthVec = Vu0::Length(Vu0::Vec::Of(original));
-    f32 length = Vu0::ToFpuFloat(lengthVec);
-    Vu0::Q(v) = Vu0::DivX(Vu0::Vec::Of(original).q, lengthVec.q);
-    return length;
 }
 
 // The point of a polyline nearest pos: its segment, the fraction along it, the point and the unit
@@ -148,7 +139,7 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
             ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
             ConstrainVectorByAnchor(anchor, &segment, &segment, NULL);
         }
-        f32 length = NormalizeInPlace(segment);
+        f32 length = NormalizeVector(segment);
         // How far along the segment pos projects, kept within its ends.
         f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(segment), Vu0::Q(toPos)));
         f32 clamped = along;
@@ -173,8 +164,7 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
         *outFraction = bestFraction;
     }
     if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[best]), Vu0::Scalar(1.0f - bestFraction),
-                                         Vu0::Q(points[best + 1]), Vu0::Scalar(bestFraction));
+        Vu0::Q(*outPoint) = Vu0::PointBetween(points[best], points[best + 1], bestFraction);
     }
     if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best]));
@@ -201,7 +191,7 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
             ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
             ConstrainVectorByAnchor(anchor, &edge, &edge, NULL);
         }
-        f32 length = NormalizeInPlace(edge);
+        f32 length = NormalizeVector(edge);
         // How far along the segment pos projects.
         f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(edge), Vu0::Q(toPos)));
         if (along < 0.0f) {
@@ -247,8 +237,7 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
         *outFraction = fraction;
     }
     if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction),
-                                         Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
+        Vu0::Q(*outPoint) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
     }
     if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));

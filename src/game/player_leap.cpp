@@ -184,7 +184,7 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
                                          &start, &launchVelocity, &endPos, &endVelocity, &cur, NULL, NULL);
             s32 spanCount = CollectSpansOfColliders(&prev, &cur, count, list, ARRAY_COUNT(spans), spans);
             for (s32 k = 0; k < spanCount; k++) {
-                blockedLength += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].point[0]), Vu0::Q(spans[k].point[1]))));
+                blockedLength += Vu0::Distance(spans[k].point[0], spans[k].point[1]);
             }
             prev = cur;
         }
@@ -260,7 +260,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
             at = hit.point;
         }
         f32 dist = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vec::Of(guard->worldPos), Vec::Of(at))).q) - guard->outerRadius;
-        score = MaxF(g_landingCrowdCostRange.Clamp(g_landingCrowdCostCurve.Eval(dist)), score);
+        score = MaxF(g_landingCrowdCostRange.Limit(g_landingCrowdCostCurve.Eval(dist)), score);
     }
     f32 time;
     ChooseTargetArcTime(self, &hit, count, list, &time);
@@ -489,7 +489,7 @@ void RecordPlayerSafePlace(Player* self)
     for (i = 1; i < self->safePlaceCount; i++) {
         SafePlace* place = &self->safePlaces[i];
         s32 isSamePlace = obj == place->obj
-            && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(place->point)))) < SAFE_PLACE_RADIUS
+            && Vu0::Distance(pos, place->point) < SAFE_PLACE_RADIUS
                        && fabsf(curveDistance - place->curveDistance) < SAFE_PLACE_RADIUS;
         if (isSamePlace) {
             if (i != 1) {

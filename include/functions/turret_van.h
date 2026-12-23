@@ -35,8 +35,8 @@ void SetTurretVanMode(TurretVan* self, s32 mode);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern ObjectLink g_turretVanLinks[];
 extern f32 g_turretVanRecoverPressWindow;

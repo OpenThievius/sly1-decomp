@@ -22,7 +22,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
 void RecordPlayerSafePlace(Player* self);
 
 #include <placed_object.h>
-#include <shapes.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern Vec4 g_targetArcEndOffset;

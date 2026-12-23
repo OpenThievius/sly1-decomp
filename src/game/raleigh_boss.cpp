@@ -137,7 +137,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
         }
         if (self->phase != RALEIGH_PHASE_3) {
             u128 fromStart = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
-            if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromStart, fromStart))) < RALEIGH_START_RADIUS) {
+            if (Vu0::ToFloat(Vu0::LengthXY(fromStart)) < RALEIGH_START_RADIUS) {
                 self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
             } else {
                 self->bouncesLeft = RALEIGH_BOUNCES;

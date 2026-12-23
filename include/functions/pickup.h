@@ -76,6 +76,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt);
 #include <effect.h>
 #include <object_link.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
 #include <value_range.h>
 
@@ -93,8 +94,8 @@ extern f32 g_pickupCollectRadius;
 extern f32 g_pickupGlintInterval;
 extern Vec4 g_pickupFacingDirection;
 extern Vec4 g_charmPushOffVelocity;
-extern f32 g_pickupOrbitScaleCurve[];
-extern f32 g_pickupArriveScaleCurve[];
+extern QuadraticCurve g_pickupOrbitScaleCurve;
+extern QuadraticCurve g_pickupArriveScaleCurve;
 extern Vec4 g_charmOrbitStartVelocity;
 extern f32 g_awardedCharmScreenPoint[];
 extern Vec4 g_awardedCharmOrbitVelocity;

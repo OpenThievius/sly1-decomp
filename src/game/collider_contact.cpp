@@ -501,16 +501,6 @@ static inline f32 DotFpuFloat(Vu0::Vec a, Vu0::Vec b)
     return Vu0::ToFpuFloat(Vu0::Dot(a, b));
 }
 
-// The point a fraction t of the way from a to b.
-static inline Vu0::Vec PointBetween(const Vec4& a, const Vec4& b, f32 t)
-{
-    Vu0::Vec startWeight = Vu0::Vec::Scalar(1.0f - t);
-    Vu0::Vec start = Vu0::Vec::Of(a);
-    Vu0::Vec endWeight = Vu0::Vec::Scalar(t);
-    Vu0::Vec end = Vu0::Vec::Of(b);
-    return Vu0::MulXSum(start, startWeight, end, endWeight);
-}
-
 // The most vertices of a mesh that may lie inside the other at once.
 #define MAX_INSIDE_VERTICES 64
 // The most edges the way between two faces of a mesh may cross.
@@ -670,8 +660,8 @@ void AddMeshMeshContacts(Collider* self, Collider* other, s32 nodeCount, FaceTre
                 edgeEnds[2] = &vb[h->edge->v[0]];
                 edgeEnds[3] = &vb[h->edge->v[1]];
                 FindClosestLineParams(edgeEnds[0], edgeEnds[1], edgeEnds[2], edgeEnds[3], params, &depth, &normal);
-                Vu0::V(pts[0]) = PointBetween(*edgeEnds[0], *edgeEnds[1], params[0]);
-                Vu0::V(pts[1]) = PointBetween(*edgeEnds[2], *edgeEnds[3], params[1]);
+                Vu0::V(pts[0]) = Vu0::PointBetweenAsVec(*edgeEnds[0], *edgeEnds[1], params[0]);
+                Vu0::V(pts[1]) = Vu0::PointBetweenAsVec(*edgeEnds[2], *edgeEnds[3], params[1]);
                 CreatePooledContact(self, other, pts, &normal, -depth, CONTACT_KIND_EDGE_EDGE, hit->edge, h->edge, list);
             }
         } else {
@@ -688,13 +678,6 @@ struct VertexHit {
     Vec4 normal;
     f32 depth;
 };
-
-// The squared distance between two points.
-static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
-{
-    Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b));
-    return Vu0::ToFloat(Vu0::Dot(d, d));
-}
 
 // Collects up to cap hits of a sphere on a mesh, each on the largest feature it touches: a face it touches
 // inside its edges, an edge between two faces it reaches but touches neither of so, or a vertex none
@@ -732,7 +715,7 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
         s32 index = face - mesh->faces;
         f32* radii = mesh->faceRadii;
         f32 reach = radius + radii[index];
-        f32 distSq = DistanceSquared(*center, mesh->faceCenters[index]);
+        f32 distSq = Vu0::DistanceSquared(*center, mesh->faceCenters[index]);
         if (reach * reach <= distSq) {
             continue;
         }

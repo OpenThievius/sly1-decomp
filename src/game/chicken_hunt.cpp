@@ -201,7 +201,8 @@ s32 CanChickenSeeTarget(Chicken* self)
         return self->targetNear;
     }
     if (distance < g_chickenNearRadius) {
-        Vu0::Vec heading = Vu0::NormalizeOr(Vu0::Vec::Of(target->velocity), Vu0::Vec::Of(g_unitXVector));
+        Vu0::Vec heading;
+        heading.q = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
         u128 toward = Vu0::NormalizeOr(toChicken, Vu0::Q(g_unitXVector));
         if (Vu0::ToFloat(Vu0::Dot(heading.q, toward)) > CHICKEN_SEE_FACING_COS) {
             self->targetNear = 1;
@@ -384,11 +385,11 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     self->roosterDelay.lo = Lerp(weight, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
     self->roosterDelay.hi = Lerp(weight, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
 
-    self->roosterClipSpeed = Lerp(ClampBetween(tuning->roosterSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+    self->roosterClipSpeed = Lerp(g_unitRange.Limit(tuning->roosterSpeed.curve.Eval(progress)),
                                  tuning->roosterSpeed.from, tuning->roosterSpeed.to);
-    self->chickenClipSpeed = Lerp(ClampBetween(tuning->chickenSpeed.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+    self->chickenClipSpeed = Lerp(g_unitRange.Limit(tuning->chickenSpeed.curve.Eval(progress)),
                                  tuning->chickenSpeed.from, tuning->chickenSpeed.to);
-    self->maxChickens = (s32)Lerp(ClampBetween(tuning->maxChickens.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi),
+    self->maxChickens = (s32)Lerp(g_unitRange.Limit(tuning->maxChickens.curve.Eval(progress)),
                                   tuning->maxChickens.from, tuning->maxChickens.to);
 
     if (tuning->roosterTrigger < progress && self->roostersStarted == 0) {
@@ -505,9 +506,9 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                         continue;
                     }
                 }
-                f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(pos))));
+                f32 distance = Vu0::Distance(player->worldPos, pos);
                 if (released == 1) {
-                    distance += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(firstSpawnPos), Vu0::Q(pos))));
+                    distance += Vu0::Distance(firstSpawnPos, pos);
                 }
                 if (bestDistance < distance) {
                     bestDistance = distance;

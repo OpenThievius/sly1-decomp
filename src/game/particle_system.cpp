@@ -51,6 +51,7 @@
 #include "vu_programs.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "vector_tests.h"
 
 // The view settings at PARTICLE_VU_VIEW.
 struct ParticleViewParams {
@@ -300,7 +301,8 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
             self->frameCurve = output->particles.frameCurve;
         }
     }
-    RemapQuadraticParameter((Vec3*)&settings->motion.opacityCurve, 1.0f / settings->motion.life, 0.0f, &self->opacityCurve);
+    RemapQuadraticParameter((QuadraticCurve*)&settings->motion.opacityCurve, 1.0f / settings->motion.life, 0.0f,
+                            &self->opacityCurve);
     RemapQuadraticParameter(&settings->output.particles.sizeCurve, 1.0f / settings->motion.life, 0.0f, &self->sizeCurve);
     RemapQuadraticParameter(&settings->output.particles.colorWeightCurve, 1.0f / settings->motion.life, 0.0f,
                             &self->colorWeightCurve);
@@ -308,13 +310,8 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     self->motionMode = motionMode;
     s32 still = 0;
     if (motionMode == PARTICLE_MOTION_MOVING) {
-        s32 unaccelerated = 0;
-        if (fabsf(Vu0::ToFpuFloat(Vu0::Q(settings->motion.acceleration))) < 0.0001f
-            && fabsf(Vu0::ToFloatY(Vu0::Q(settings->motion.acceleration))) < 0.0001f
-            && fabsf(Vu0::ToFloatZ(Vu0::Q(settings->motion.acceleration))) < 0.0001f) {
-            unaccelerated = 1;
-        }
-        if (unaccelerated && settings->motion.drag == 0.0f && settings->motion.swirlRate == 0.0f) {
+        if (IsVectorNegligible(Vu0::Q(settings->motion.acceleration), 0.0001f) && settings->motion.drag == 0.0f
+            && settings->motion.swirlRate == 0.0f) {
             still = 1;
         }
     }
@@ -580,9 +577,7 @@ void DrawParticleSystem(DeferredRequest* request)
                 Camera* camera = g_camera;
                 u128 toCenter = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->pos)), Vu0::Vec::Of(pos)),
                                          Vu0::Vec::Of(camera->position)).q;
-                u128 ones = Vu0::Ones();
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]),
-                                     toCenter, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
+                if (IsSphereInFrustum(camera, toCenter, radius)) {
                     if (ComputeCameraDistanceFade(camera, toCenter, &placement->fade, radius, instance->outerFadeDistance) != 0) {
                         BuildMatrixFromRotationAndTranslation(&pos, &rot, &placement->matrix);
                         placement++;

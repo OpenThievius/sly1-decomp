@@ -385,13 +385,6 @@ static inline void PlayMuggshotFootfall()
                      1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
-// The distance between two points along the ground, their heights aside.
-static inline f32 HorizontalDistance(Vec4& a, Vec4& b)
-{
-    typedef Vu0::Vec Vec;
-    return Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(a), Vec::Of(b)).q, Vu0::Sub(Vec::Of(a), Vec::Of(b)).q)));
-}
-
 // Chasing, blends his walk into his run by Sly's distance and shakes the ground at each step.
 // Attacking, turns him to where Sly will be when his shot gets there.
 void UpdateMuggshotBossState(MuggshotBoss* self)
@@ -409,7 +402,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         PlacedObject* target = self->descriptor()->selectTarget(self);
         f32 pace;
         if (target) {
-            f32 dist = HorizontalDistance(self->worldPos, target->worldPos);
+            f32 dist = Vu0::DistanceXY(self->worldPos, target->worldPos);
             f32 fullPace = g_unitRange.Limit(g_muggshotBossPaceCurve.Eval(dist));
             f32 assistedPace = g_unitRange.Limit(g_muggshotBossAssistedPaceCurve.Eval(dist));
             f32 assist;
@@ -420,7 +413,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         }
         f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
         f32 turn = fabsf(WrapAngle(facing - self->heading));
-        f32 turnScale = g_unitRange.Clamp(g_muggshotBossTurnBlendCurve.Eval(turn));
+        f32 turnScale = g_unitRange.Limit(g_muggshotBossTurnBlendCurve.Eval(turn));
         SetGaitBlendFromStick(self->heading, pace * turnScale, self, self->gaitClips, self->gaitBlend);
         // A foot is down in its curve's first key range.
         PositionCurve* curve = FindAnimationTrackForObject(self->gaitBlend, self->leftFoot)->pos;
@@ -450,10 +443,10 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 assist;
         GetMuggshotBossAssistFactor(self, &assist);
         f32 rest = 1.0f - assist;
-        f32 leadLimit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
+        f32 leadLimit = Lerp(rest, g_muggshotBossLeadTimeLimits[0], g_muggshotBossLeadTimeLimits[1]);
         PlacedObject* target = self->descriptor()->selectTarget(self);
         if (target) {
-            f32 leadTime = g_unitRange.Clamp(leadCurve.Eval(HorizontalDistance(target->worldPos, self->worldPos)));
+            f32 leadTime = g_unitRange.Limit(leadCurve.Eval(Vu0::DistanceXY(target->worldPos, self->worldPos)));
             ComputeObjectFrameAhead(target, NULL, MinF(leadTime, leadLimit), &self->aimPoint, NULL, NULL, NULL);
             Vu0::Q(toAim) = Vu0::Sub(Vec::Of(self->aimPoint), Vec::Of(self->worldPos)).q;
             SetAgentFacingAngles(self, ArctangentOfRatio(toAim.y, toAim.x), 0.0f);

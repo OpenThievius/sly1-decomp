@@ -31,6 +31,7 @@
 #include "gs_registers.h"
 #include "player_state.h"
 #include "char_class.h"
+#include "gs_color.h"
 #include "functions/draw_requests.h"
 #include "functions/memory_card.h"
 #include "memory_card.h"
@@ -169,17 +170,6 @@ struct PopCurve {
 static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
 {
     return x < lo ? lo : (hi < x ? hi : x);
-}
-
-// Blends each channel from a to b by t, rounded.
-static inline void LerpColor(Rgba* out, Rgba* a, Rgba* b, f32 t)
-{
-    Rgba r;
-    r.r = RoundedLerp(a->r, b->r, t);
-    r.g = RoundedLerp(a->g, b->g, t);
-    r.b = RoundedLerp(a->b, b->b, t);
-    r.a = RoundedLerp(a->a, b->a, t);
-    *out = r;
 }
 
 // Sets an element's defaults: the default font at scale 1, no tint and no text. The other elements'
@@ -1242,7 +1232,7 @@ void DrawBossGauge(BossGauge* self)
         white.g = 0xC0;
         white.b = 0xC0;
         white.a = 0xFF;
-        LerpColor(&barColor, &red, &white, flash);
+        LerpColor(&barColor, red, white, flash);
         WriteColoredSpritePacket(barColor.r, barColor.g, barColor.b, barColor.a, layout.x, layout.y,
                                  layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     }

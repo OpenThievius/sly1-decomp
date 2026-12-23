@@ -164,17 +164,6 @@ enum PauseMenuChoice {
 #define SCREEN_ADJUST_MAX_Y 90.0f
 #endif
 
-// Blends each channel from a to b by t, rounded.
-static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
-{
-    Rgba r;
-    r.r = RoundedLerp(a.r, b.r, t);
-    r.g = RoundedLerp(a.g, b.g, t);
-    r.b = RoundedLerp(a.b, b.b, t);
-    r.a = RoundedLerp(a.a, b.a, t);
-    *out = r;
-}
-
 // The loading bar: from pixel 10, six screen lines tall.
 #define LOAD_BAR_LEFT_PIXEL 10
 #define LOAD_BAR_LEFT 10.0f
@@ -1511,7 +1500,9 @@ void DrawPauseMenu(PauseMenu* self)
             FrameStyle* frame = self->frame;
             GsColor waitGray(PAUSE_MENU_WAIT_GRAY, PAUSE_MENU_WAIT_GRAY, PAUSE_MENU_WAIT_GRAY, alpha);
             Rgba pulsed;
-            LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
+            Rgba from = frame->color;
+            Rgba to = waitGray;
+            LerpColor(&pulsed, from, to, pulse * pulse);
             frame->color = pulsed;
         }
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);

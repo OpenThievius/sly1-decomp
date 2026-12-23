@@ -41,11 +41,11 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state);
 
 #include <object_link.h>
 #include <placed_object.h>
-#include <shapes.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern Vec4 g_chainLinkDefaultTipOffset;
-extern Vec4 g_hoverBlasterHeadingWeightCurve;
+extern PaddedQuadratic g_hoverBlasterHeadingWeightCurve;
 extern ObjectLink g_hoverBlasterLinks[];
 extern PaddedQuadratic g_hoverBlasterHitRecoveryCurve;
 extern f32 g_hoverBlasterPositionSpringScale;

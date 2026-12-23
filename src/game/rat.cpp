@@ -42,7 +42,7 @@ ObjectLink g_ratLoadLinks[] = { { 0, RAT_IDLE_MODEL_ID, offsetof(Rat, idleObject
 ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, RAT_AIM_SPOT_ID, offsetof(Rat, aimSpot) } };
 RampProfile g_ratTurnRamp = { { 12.0f, 0.0f, 0.12f }, 0.0f };
 // The rat's speed by its distance from the rat hole, within RAT_HOLE_APPROACH_DISTANCE of it.
-f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_ratApproachCurve = { { 500.0f, 1.0f, 0.0f } };
 
 // The attacks its aim spot answers to: all that Sly makes up close.
 #define RAT_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
@@ -155,12 +155,6 @@ void StepRat(Rat* self, f32 dt)
     }
 }
 
-// Returns the squared distance between two points.
-static inline f32 GetRatDistanceSquared(Vec4& a, Vec4& b)
-{
-    return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
-}
-
 // Moves the rat between its states and sets its speed: Sly coming near sends it and its neighbors
 // fleeing to a rat hole.
 void UpdateRat(Rat* self, f32 dt)
@@ -186,13 +180,13 @@ void UpdateRat(Rat* self, f32 dt)
         break;
     }
     if (threat && (state == RAT_STATE_IDLE || state == RAT_STATE_WANDER)
-        && GetRatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+        && Vu0::DistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk(&frame, &self->world->rats);
         Rat* other;
         while ((other = NextInList<Rat>(&frame))) {
             if (self != other) {
-                s32 near = GetRatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
+                s32 near = Vu0::DistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
                     SetRatState(other, RAT_STATE_FLEE);
                 }
@@ -227,9 +221,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_IDLE;
                 break;
             }
-            if (Vu0::ToFloat(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos)),
-                                        Vu0::Sub(Vu0::Q(self->wanderPoint), Vu0::Q(self->worldPos))))
-                < RAT_ARRIVAL_RADIUS * RAT_ARRIVAL_RADIUS) {
+            if (Vu0::DistanceXYSquared(self->wanderPoint, self->worldPos) < RAT_ARRIVAL_RADIUS * RAT_ARRIVAL_RADIUS) {
                 state = RAT_STATE_IDLE;
             }
             break;
@@ -262,14 +254,14 @@ void UpdateRat(Rat* self, f32 dt)
         // Comes out after its time, once Sly is far enough away.
         case RAT_STATE_HIDDEN:
             if (self->stateEnd < g_gameClock.time && threat
-                && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < GetRatDistanceSquared(self->worldPos, threat->worldPos)) {
+                && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < Vu0::DistanceSquared(self->worldPos, threat->worldPos)) {
                 // Waits longer while Sly still scares one of the rats outside.
                 // Bug: tests this rat's own distance for each, which was just found safe.
                 ListFrame frame;
                 s32 anyScared = 0;
                 BeginListWalk(&frame, &self->world->rats);
                 while (NextInList<Rat>(&frame)) {
-                    if (GetRatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+                    if (Vu0::DistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
                     }
@@ -299,15 +291,15 @@ void UpdateRat(Rat* self, f32 dt)
             Vec4 holePoint;
             GetRatHolePoint(self, &holePoint);
             u128 toHole = Vu0::Sub(Vu0::Q(holePoint), Vu0::Q(self->worldPos));
-            f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toHole, toHole)));
+            f32 dist = Vu0::ToFloat(Vu0::LengthXY(toHole));
             if (dist < RAT_HOLE_APPROACH_DISTANCE) {
-                speed = MinF(self->fleeSpeed, EvaluateQuadratic(g_ratApproachCurve, dist));
+                speed = MinF(self->fleeSpeed, g_ratApproachCurve.Eval(dist));
             }
             Vu0::Q(self->heading) = toHole;
         }
         // Full speed facing the goal, none facing away or sideways.
         toGoal = self->heading;
-        Vu0::Q(toGoal) = Vu0::DivX(Vu0::Q(toGoal), Vu0::Length(Vu0::Q(toGoal)));
+        Vu0::Q(toGoal) = Vu0::Normalize(Vu0::Q(toGoal));
         f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldRot.r[0]), Vu0::Q(toGoal)));
         facing = ClampBetween(facing, 0.0f, 1.0f);
         self->currentSpeed = facing * speed;
@@ -436,7 +428,7 @@ void ChooseRatHole(Rat* self)
         if (!far) {
             // How far Sly is from the way to the hole, and where along it he is nearest.
             MeasurePointToSegment(&GetActiveControllable()->worldPos, &self->worldPos, &point, &along, &dist);
-            f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
+            f32 length = Vu0::Distance(point, self->worldPos);
             if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && length < bestLength)) {
                 bestAlong = along;
                 bestDist = dist;

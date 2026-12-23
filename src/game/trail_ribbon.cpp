@@ -12,6 +12,7 @@
 #include "draw_requests.h"
 #include "scalar_math.h"
 #include "mul_rotation.h"
+#include "gs_color.h"
 #include "functions/draw_requests.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -102,7 +103,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     }
     // One invisible point is enough to end a stretch of ribbon.
     if (breakTrail == 0) {
-        alpha = g_unitRange.Clamp(self->speedAlpha.Eval(speed));
+        alpha = g_unitRange.Limit(self->speedAlphaCurve.Eval(speed));
     } else {
         alpha = 0.0f;
     }
@@ -194,7 +195,7 @@ void DrawTrailRibbon(DeferredRequest* self)
         f32 invisible = 0.0f;
         TrailPoint* point = (TrailPoint*)((u8*)ring->points + index * stride);
         f32 age = g_gameClock.time - point->time;
-        f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
+        f32 ageFade = g_unitRange.Limit(ring->ageAlphaCurve.Eval(age));
         f32 alpha = self->transform.outerFade * point->alpha * ageFade;
         if (invisible < alpha) {
             f32 alphaMax = 255.0f;
@@ -210,13 +211,13 @@ void DrawTrailRibbon(DeferredRequest* self)
         index++;
         vertexColor = color;
         SetVertexColor(&batch, &vertexColor);
-        SetVertexPosition(&batch, (Vec3*)&point->outerEdge);
+        SetVertexPosition(&batch, &point->outerEdge);
         AddVertex(&batch, 0);
-        color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
+        FadeColorAlpha(&color, ring->edgeAlphaScale);
         SetVertexTexCoord(&batch, g_trailInnerTexCoord);
         vertexColor = color;
         SetVertexColor(&batch, &vertexColor);
-        SetVertexPosition(&batch, (Vec3*)&point->innerEdge);
+        SetVertexPosition(&batch, &point->innerEdge);
         AddVertex(&batch, 0);
         if (index >= TRAIL_RING_SIZE) {
             index = 0;

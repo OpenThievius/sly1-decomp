@@ -203,7 +203,7 @@ s32 CollectSweptSphereSpans(Vec4* center, Vec4* from, Vec4* to, s32 max, Collide
     f32 nearestTime;
     f32 distance;
     MeasurePointToSegment(center, from, to, &nearestTime, &distance);
-    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(1.0f - nearestTime), Vu0::Q(*to), Vu0::Scalar(nearestTime));
+    Vu0::Q(nearest) = Vu0::PointBetween(*from, *to, nearestTime);
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*center), Vu0::Q(nearest));
     ClampVectorLength(&offset, &offset, sweepRadius);
     Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
@@ -301,13 +301,13 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     if (out->param[1] - out->param[0] > 0.0001f) {
         f32 f = out->param[0] / (out->param[0] - out->param[1]);
         if (f > 0.0f && f < 1.0f) {
-            out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
-            out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
+            out->param[0] = Lerp(f, out->param[0], out->param[1]);
+            out->time[0] = Lerp(f, out->time[0], out->time[1]);
         }
         f = (out->param[0] - 1.0f) / (out->param[0] - out->param[1]);
         if (f > 0.0f && f < 1.0f) {
-            out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
-            out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
+            out->param[1] = Lerp(f, out->param[0], out->param[1]);
+            out->time[1] = Lerp(f, out->time[0], out->time[1]);
         }
     }
     // Then to the edge c-d (time 0 to 1).
@@ -323,13 +323,13 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     if (out->time[1] - out->time[0] > 0.0001f) {
         f32 f = out->time[0] / (out->time[0] - out->time[1]);
         if (f > 0.0f && f < 1.0f) {
-            out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
-            out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
+            out->time[0] = Lerp(f, out->time[0], out->time[1]);
+            out->param[0] = Lerp(f, out->param[0], out->param[1]);
         }
         f = (out->time[0] - 1.0f) / (out->time[0] - out->time[1]);
         if (f > 0.0f && f < 1.0f) {
-            out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
-            out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
+            out->time[1] = Lerp(f, out->time[0], out->time[1]);
+            out->param[1] = Lerp(f, out->param[0], out->param[1]);
         }
     }
     // The points and their normals: along the axis at the capsule's ends, else square to it.
@@ -338,8 +338,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Q(axis), Vu0::Q(g_unitXVector)));
     for (s32 i = 0; i < 2; i++) {
         f32 endTime = out->time[i];
-        Vu0::Q(out->point[i]) = Vu0::MulXSum(Vu0::Vec::Of(*c), Vu0::Vec::Scalar(1.0f - endTime), Vu0::Vec::Of(*d),
-                                             Vu0::Vec::Scalar(endTime)).q;
+        Vu0::Q(out->point[i]) = Vu0::PointBetweenAsVec(*c, *d, endTime).q;
         if (out->param[0] == 0.0f) {
             Vu0::Q(out->normal[i]) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
         } else if (out->param[0] == 1.0f) {
@@ -432,7 +431,7 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
     PushBackMemoryMark();
     // Cut the tree at a sphere that holds the whole sweep.
     Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
-    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
+    f32 len = Vu0::Distance(*from, *to);
     FaceTreeNode* reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     FaceTreeNode* reached = reachedEnd;
     s32 side = ClassifySphereInFaceTree(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);

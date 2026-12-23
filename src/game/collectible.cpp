@@ -78,7 +78,7 @@ CollectFlightParams g_clueBottleEffectParams = {
     { -1.0f, 2.0f, 0.0f, 0.0f },
     { 1.0f, 3.0f, 0.0f, 0.0f },
     { 1.0f, 0.0f, 0.0f, 0.0f },
-    { 1.0f, -1.2f, 0.25f, 0.0f },
+    { { 1.0f, -1.2f, 0.25f } },
     (void (*)(void*))RecordClueBottleFound
 };
 

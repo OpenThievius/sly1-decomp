@@ -247,7 +247,7 @@ void PostLoadLaser(Laser* self)
                     self->maxBeamPoints = widest;
                     for (s32 i = 0; i < curve->count; i++) {
                         TransformPointBetweenFrames(self, NULL, &curve->points[i], &point);
-                        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(point))));
+                        f32 distance = Vu0::Distance(self->worldPos, point);
                         if (self->boundRadius < distance) {
                             self->boundRadius = distance;
                         }
@@ -554,12 +554,8 @@ void TraceLaserBeams(Laser* self, s32* state)
             f32 radius = segmentLength * 0.5f;
             if (self->watchesPlayerOnly != 0) {
                 Camera* camera = g_camera;
-                u128 ones = Vu0::Ones();
                 u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
-                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]),
-                                              Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius))
-                    ^ CAMERA_ALL_PLANES_INSIDE;
-                searchAround = outside == 0;
+                searchAround = IsSphereInFrustum(camera, fromCamera, radius);
                 if (searchAround && g_player && self->testsPlayerAlone == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT
                         || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || !IsInvisibilityUsable()) {
@@ -929,8 +925,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
                         reached = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
                     }
                     Vec4 tail;
-                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached),
-                                                Vu0::Q(g_player->worldPos), Vu0::Scalar(reached));
+                    Vu0::Q(tail) = Vu0::PointBetween(self->worldPos, g_player->worldPos, reached);
                     DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &g_player->worldPos,
                                           SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }

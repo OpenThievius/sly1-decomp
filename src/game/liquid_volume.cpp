@@ -140,7 +140,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
             continue;
         }
-        if (MeasureLiquidImmersion(self, (Character*)c, NULL, NULL) == 0.0f) {
+        if (MeasureLiquidImmersion(self, c, NULL, NULL) == 0.0f) {
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
@@ -284,7 +284,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
 // its highest one (from Sly's feet, or the ground he stands on, to his). *outPoint receives the point
 // where the line leaves the liquid, before the waves move it, and *outNormal the surface's normal there. Both
 // are optional.
-f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoint, Vec4* outNormal)
+f32 MeasureLiquidImmersion(LiquidVolume* self, Collider* collider, Vec4* outPoint, Vec4* outNormal)
 {
     Vec4 from;
     Vec4 to;
@@ -299,8 +299,8 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoi
     }
     if (collider == g_player) {
         from.z += -PLAYER_FOOT_DEPTH;
-        if (collider->groundContact != 0) {
-            from.z = MaxF(collider->groundContactPoint.z, from.z);
+        if (g_player->groundContact != 0) {
+            from.z = MaxF(g_player->groundContactPoint.z, from.z);
         }
     } else {
         from.z += collider->boundsMin.z - collider->worldPos.z;

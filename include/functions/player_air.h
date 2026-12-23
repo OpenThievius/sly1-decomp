@@ -37,6 +37,7 @@ void UnregisterLeapTargetPoint(LeapTargetPoint* self);
 
 #include <base_object.h>
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <value_range.h>
 
 extern f32 g_jumpSubStateDuration;
@@ -69,10 +70,10 @@ extern ValueRange g_diveLandingHeightBand;
 extern f32 g_jumpAttackLandDelay;
 extern f32 g_diveLandingDelay;
 extern f32 g_leapMaxVelocityChange;
-extern f32 g_leapLaunchRiseCurve[];
+extern QuadraticCurve g_leapLaunchRiseCurve;
 extern f32 g_leapLaunchRiseRange[];
-extern f32 g_doubleJumpRiseCurve[];
-extern f32 g_doubleJumpRiseRange[];
+extern QuadraticCurve g_doubleJumpRiseCurve;
+extern ValueRange g_doubleJumpRiseRange;
 extern ObjectList g_leapTargetPointList;
 
 #endif

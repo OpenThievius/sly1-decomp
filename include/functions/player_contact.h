@@ -20,8 +20,8 @@ void UpdatePlayerWaterContact(Player* self);
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface);
 void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt);
 
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern PaddedQuadratic g_charmPulseFadeCurve;
 extern PaddedQuadratic g_charmPulseWaveCurve;

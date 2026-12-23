@@ -23,6 +23,7 @@
 #include "font_frame.h"
 #include "text_reader.h"
 #include "functions/game_clock.h"
+#include "gs_color.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"

@@ -6,6 +6,7 @@
 #include "fpu.h"
 #include "collider.h"
 #include "world.h"
+#include "normalize.h"
 #include "functions/math_helpers.h"
 #include "functions/arccosine.h"
 #include "functions/arctangent_of_ratio.h"
@@ -35,7 +36,7 @@ void ComputePolarOffset(Vec4* out, f32 heading, f32 distance, f32 z)
 }
 
 // The vector of a length with a heading and an elevation above the xy plane (ConvertVectorToAngles goes back).
-void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 length)
+void ComputeDirectionFromAngles(Vec4* out, f32 heading, f32 elevation, f32 length)
 {
     struct {
         SinCos heading;
@@ -76,8 +77,8 @@ void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* 
         side = Vu0::Cross(Vu0::Q(*fallback), direction);
     }
     u128 up = Vu0::Cross(direction, side);
-    Vu0::Q(out[0]) = Vu0::DivX(side, Vu0::Length(side));
-    Vu0::Q(out[1]) = Vu0::DivX(up, Vu0::Length(up));
+    Vu0::Q(out[0]) = Vu0::Normalize(side);
+    Vu0::Q(out[1]) = Vu0::Normalize(up);
 }
 
 // A unit vector perpendicular to v, whichever way it points.
@@ -111,7 +112,7 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
         w.y = -x;
     }
     u128 cross = Vu0::Cross(Vu0::Q(*v), Vu0::Q(w));
-    Vu0::Q(*out) = Vu0::DivX(cross, Vu0::Length(cross));
+    Vu0::Q(*out) = Vu0::Normalize(cross);
 }
 
 // The angle between a and b, 0 to pi, and the unit axis (optional) about which a positive turn by it takes
@@ -218,7 +219,7 @@ void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation)
 // The spin of a rotation given by Euler angles (BuildEulerRotationMatrix) that change at rates: rates.x
 // about the x axis as the turns about y and z carry it, rates.y about the y axis as the one about z
 // does, and rates.z about z.
-void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out)
+void ConvertEulerRatesToSpin(const Vec4* angles, const Vec4* rates, Vec4* out)
 {
     struct {
         SinCos aboutY;
@@ -265,7 +266,7 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
     speed = flatSpeed / Cosine(elevation);
     *out = toTarget;
     out->z = distance * Tangent(elevation);
-    Vu0::Q(*out) = Vu0::MulX(Vu0::DivX(Vu0::Q(*out), Vu0::Length(Vu0::Q(*out))), Vu0::Scalar(speed));
+    Vu0::Q(*out) = Vu0::MulX(Vu0::Normalize(Vu0::Q(*out)), Vu0::Scalar(speed));
     return 1;
 }
 
@@ -298,16 +299,11 @@ s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Co
     toTarget.z = 0.0f;
     f32 rise = MaxF(height, minRise);
     f32 accelRise = accel * rise;
-    u128 flatLength = Vu0::Length(Vu0::Q(toTarget));
     f32 riseSq = rise * rise;
     f32 quarterAccel = accel * 0.25f;
-    f32 distance = Vu0::ToFpuFloat(flatLength);
+    f32 distance = NormalizeVector(toTarget);
     f32 quadB = accelRise + speedSq;
     f32 distanceSq = distance * distance;
-    {
-        Vec4 flat = toTarget;
-        Vu0::Q(toTarget) = Vu0::DivX(Vu0::Q(flat), flatLength);
-    }
     f32 quadA = accel * quarterAccel;
     f32 discriminant = (-quadB) * (-quadB) - quadA * ((distanceSq + riseSq) * 4.0f);
     if (discriminant < 0.0f) {

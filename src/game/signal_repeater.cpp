@@ -280,7 +280,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
             return;
         }
         u128 offset = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
-        if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
+        if (Vu0::ToFloat(Vu0::LengthXY(offset)) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
             return;
         }
         Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);

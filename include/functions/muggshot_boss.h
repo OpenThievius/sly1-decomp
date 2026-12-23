@@ -39,8 +39,8 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* 
 void GetMuggshotBossAssistFactor(MuggshotBoss* self, f32* factorOut);
 
 #include <object_link.h>
+#include <quadratic_curve.h>
 #include <ring_params.h>
-#include <shapes.h>
 
 extern ObjectLink g_muggshotBossLoadLinks[];
 extern ObjectLink g_muggshotBossStartLinks[];

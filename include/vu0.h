@@ -19,9 +19,6 @@
 
 typedef int s128 __attribute__((mode(TI)));
 
-// PlaneSigns of a sphere that reaches the inner side of all four planes.
-#define CAMERA_ALL_PLANES_INSIDE 0xF0
-
 struct Vu0 {
     // A 16-byte object as one value.
     template <class T> static u128& Q(T& v) { return *(u128*)&v; }
@@ -265,6 +262,18 @@ struct Vu0 {
     static u128 Length(u128 v)
     {
         return Sqrt(Dot(v, v));
+    }
+
+    // The length of xy, in x.
+    static u128 LengthXY(u128 v)
+    {
+        return Sqrt(DotXY(v, v));
+    }
+
+    // v at length 1. v must have a length.
+    static u128 Normalize(u128 v)
+    {
+        return DivX(v, Length(v));
     }
 
     // v at length 1, or fallback for a v of almost no length.
@@ -573,6 +582,13 @@ struct Vu0 {
         return r;
     }
 
+    static Vec LengthXY(Vec a)
+    {
+        Vec r;
+        r.q = LengthXY(a.q);
+        return r;
+    }
+
     static Vec Sqrt(Vec a)
     {
         Vec r;
@@ -608,10 +624,20 @@ struct Vu0 {
         return r;
     }
 
+    static Vec Normalize(Vec v)
+    {
+        return DivX(v, Length(v));
+    }
+
     static Vec NormalizeOr(Vec v, Vec fallback)
     {
         Vec r;
-        r.q = NormalizeOr(v.q, fallback.q);
+        u128 len = Length(v.q);
+        if (ToFpuFloat(len) < 0.0001f) {
+            r = fallback;
+        } else {
+            r.q = DivX(v.q, len);
+        }
         return r;
     }
 
@@ -702,6 +728,42 @@ struct Vu0 {
     template <class T> static f32 Distance(const T& a, const T& b)
     {
         return ToFloat(Length(Sub(Vec::Of(a), Vec::Of(b))));
+    }
+
+    // The distance between two points in the xy plane, the ground.
+    template <class T> static f32 DistanceXY(const T& a, const T& b)
+    {
+        return ToFpuFloat(LengthXY(Sub(Vec::Of(a), Vec::Of(b))));
+    }
+
+    // The square of the distance between two points.
+    template <class T> static f32 DistanceSquared(const T& a, const T& b)
+    {
+        Vec d = Sub(Vec::Of(a), Vec::Of(b));
+        return ToFpuFloat(Dot(d, d));
+    }
+
+    // The square of the distance between two points in the xy plane.
+    template <class T> static f32 DistanceXYSquared(const T& a, const T& b)
+    {
+        Vec d = Sub(Vec::Of(a), Vec::Of(b));
+        return ToFpuFloat(DotXY(d, d));
+    }
+
+    // The point a fraction t of the way from a to b.
+    template <class T> static u128 PointBetween(const T& a, const T& b, f32 t)
+    {
+        return MulXSum(Q(a), Scalar(1.0f - t), Q(b), Scalar(t));
+    }
+
+    // The same as a Vec.
+    template <class T> static Vec PointBetweenAsVec(const T& a, const T& b, f32 t)
+    {
+        Vec startWeight = Vec::Scalar(1.0f - t);
+        Vec start = Vec::Of(a);
+        Vec endWeight = Vec::Scalar(t);
+        Vec end = Vec::Of(b);
+        return MulXSum(start, startWeight, end, endWeight);
     }
 
     // Running VU0's own programs (src/vu/vu0.vsm), which read and write fixed registers. A program runs on by itself

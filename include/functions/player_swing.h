@@ -32,6 +32,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
 void UpdateHookArmPose(Player* self);
 void GetPlayerRotationAt(Player* self, f32 time, Mat3* rot, Vec4* angularVel);
 
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
 
 extern f32 g_swingDrag;
@@ -39,7 +40,7 @@ extern f32 g_swingSidewaysDragPushing;
 extern f32 g_swingSidewaysDrag;
 extern f32 g_swingPushDuration;
 extern f32 g_swingPushAcceleration[];
-extern f32 g_swingPushByPeakHeightCurve[];
+extern QuadraticCurve g_swingPushByPeakHeightCurve;
 extern RampProfile g_swingLengthRamp;
 extern f32 g_swingLengthMin;
 extern f32 g_swingLengthMax;

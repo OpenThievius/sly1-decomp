@@ -325,10 +325,10 @@ void StepAgent(Agent* self, f32 dt)
         Mat3 backward;
         Mat3 scaledRot;
         f32 turnAngle = fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
-        f32 speedScale = g_unitRange.Limit(EvaluateQuadratic(g_agentFlightTurnCurve.c, turnAngle));
+        f32 speedScale = g_unitRange.Limit(g_agentFlightTurnCurve.Eval(turnAngle));
         if (self->state == AGENT_STATE_CHASE) {
-            f32 goalDistance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos))));
-            speedScale *= g_unitRange.Limit(EvaluateQuadratic(self->chaseSpeedCurve.c, goalDistance));
+            f32 goalDistance = Vu0::Distance(self->snappedGoal, self->worldPos);
+            speedScale *= g_unitRange.Limit(self->chaseSpeedCurve.Eval(goalDistance));
         }
         // headingVelocity points backward
         u128 scale = Vu0::Scalar(-speedScale);
@@ -362,7 +362,7 @@ void StepAgent(Agent* self, f32 dt)
         } else {
             clipProgress = 1.0f;
         }
-        f32 strength = g_unitRange.Limit(EvaluateQuadratic(g_agentHurtSteerCurve.c, clipProgress));
+        f32 strength = g_unitRange.Limit(g_agentHurtSteerCurve.Eval(clipProgress));
         StoreScaledQuadword(&turnGains, strength, &g_agentHurtTurnGains);
         StoreScaledQuadword(&spinGains, strength, &g_agentHurtSpinGains);
         SteerColliderTowardRotation(self, &self->headingMatrix, &turnGains.x, &g_zeroVector, &spinGains.x, dt);
@@ -746,7 +746,7 @@ void SetAgentGoalPoint(Agent* self, Vec4* point)
     }
     if (self->pathValid != 0) {
         u128 offset = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(snapped));
-        s32 movedAway = g_agentGoalReplanDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        s32 movedAway = g_agentGoalReplanDistance < Vu0::ToFloat(Vu0::LengthXY(offset));
         if (movedAway) {
             self->pathValid = 0;
         }
@@ -783,7 +783,7 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
 // Whether two points are within reach of each other in the ground plane (x and y).
 static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
 {
-    return Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(a, b), Vu0::Sub(a, b)))) < reach;
+    return Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(a, b))) < reach;
 }
 
 // Plans the path to the goal, every g_agentPathRebuildInterval or at once if there is none: the length of a
@@ -803,7 +803,7 @@ void BuildAgentPath(Agent* self)
         Vu0::Q(self->pathPoints[0]) = start;
         f32 leapLength = fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
-        f32 goalDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
+        f32 goalDistance = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Sub(goal, start)));
         Vec4 leapEnd;
         if (leapLength < goalDistance) {
             f32 fraction = leapLength / goalDistance;
@@ -875,7 +875,7 @@ void FaceAgentAlongPath(Agent* self)
         }
         s32 i = self->pathIndex;
         u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->pathPoints[i]));
-        s32 outOfReach = g_agentPathPointReachDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
+        s32 outOfReach = g_agentPathPointReachDistance < Vu0::ToFloat(Vu0::LengthXY(offset));
         if (outOfReach) {
             break;
         }
@@ -889,7 +889,7 @@ void FaceAgentAlongPath(Agent* self)
         Vu0::Set(dir, Vu0::Sub(Vu0::Q(self->pathPoints[count - 1]), Vu0::Q(self->pathPoints[count - 2])));
     }
     f32 yaw;
-    if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir)))) > 1.0f) {
+    if (Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(dir))) > 1.0f) {
         yaw = ArctangentOfRatio(dir.y, dir.x);
     } else {
         yaw = self->heading;
@@ -899,7 +899,7 @@ void FaceAgentAlongPath(Agent* self)
         pitch = 0.0f;
     } else {
         u128 toGoal = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos));
-        f32 goalDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
+        f32 goalDistance = Vu0::ToFpuFloat(Vu0::LengthXY(toGoal));
         f32 height = self->snappedGoal.z - self->worldPos.z;
         switch (self->state) {
         case AGENT_STATE_GO_TO_SEARCH:
@@ -914,9 +914,8 @@ void FaceAgentAlongPath(Agent* self)
             break;
         }
         f32 distanceFactor =
-            g_agentPitchDistanceLimits.Limit(EvaluateQuadratic(g_agentPitchDistanceCoefficients.c,
-                                                               goalDistance));
-        f32 heightFactor = g_agentPitchHeightLimits.Limit(EvaluateQuadratic(g_agentPitchHeightCoefficients.c, fabsf(height)));
+            g_agentPitchDistanceLimits.Limit(g_agentPitchDistanceCoefficients.Eval(goalDistance));
+        f32 heightFactor = g_agentPitchHeightLimits.Limit(g_agentPitchHeightCoefficients.Eval(fabsf(height)));
         pitch = distanceFactor * heightFactor * g_agentPitchScale;
         if (height < 0.0f) {
             pitch = -pitch;
@@ -1346,8 +1345,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         msg.point.z = ev->pos.z;
         if (ev->source && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             Vu0::Q(msg.direction) =
-                Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)),
-                          Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
+                Vu0::Normalize(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)));
         } else {
             Vu0::Set(msg.direction, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
         }
@@ -1425,7 +1423,7 @@ void LeapAgentToPathPoint(Agent* self)
     target = self->pathPoints[index];
     Vec4 toTarget;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-    f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 dist = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(toTarget)));
     f32 fraction = ClampToRange(&self->leapFractionRange, dist / fabsf(self->leapSpan));
     f32 time = fraction * self->leapDuration;
     // The launch velocity that lands there under gravity: distance / time - gravity * time / 2
@@ -1433,7 +1431,7 @@ void LeapAgentToPathPoint(Agent* self)
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(toTarget), Vu0::Scalar(1.0f / time), Vu0::Q(self->gravity), Vu0::Scalar(time * -0.5f));
     self->descriptor()->setVelocity(self, &vel);
     self->leapLandTime = g_gameClock.time + time;
-    f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 speed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(toTarget)));
     self->leapEndPoint = target;
     u128 endVelocity = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));
     Vu0::Q(self->leapEndVelocity) = endVelocity;
@@ -1662,7 +1660,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
             break;
         }
         Collider* found[32];
-        f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(receiver->worldPos))));
+        f32 dist = Vu0::Distance(self->worldPos, receiver->worldPos);
         s32 count = 0;
         s32 nearer = 0;
         s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(found), found);
@@ -1675,7 +1673,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
                 continue;
             }
             count++;
-            nearer += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(mate->worldPos), Vu0::Q(receiver->worldPos)))) < dist;
+            nearer += Vu0::Distance(mate->worldPos, receiver->worldPos) < dist;
         }
         if (nearer == 0) {
             self->tauntTime = g_gameClock.time + self->tauntDelayRange.lo;
@@ -1708,13 +1706,13 @@ s32 CanAgentAttackTarget(Agent* self)
             return 0;
         }
     }
-    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos))));
+    f32 dist = Vu0::Distance(self->worldPos, target->worldPos);
     if (!IsInsideRange(&self->attackRange, dist)) {
         return 0;
     }
     f32 bearing = fabsf(ComputeAgentTargetBearing(self));
     f32 bearingScale = g_agentAttackBearingCurve.Eval(dist);
-    bearingScale = ClampBetween(bearingScale, g_unitRange.lo, g_unitRange.hi);
+    bearingScale = g_unitRange.Limit(bearingScale);
     if (self->attackAngleLimit < bearingScale * bearing) {
         return 0;
     }

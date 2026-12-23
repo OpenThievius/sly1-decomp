@@ -428,8 +428,7 @@ void UpdateVehiclePace(Vehicle* self)
         if (!(g_gameClock.time < self->paceChangeTime)) {
             s32 markersPassed = RACE_MARKERS_PER_LAP * (self->lap - 1) + self->currentMarker->index;
             f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
-            self->paceTarget = ClampBetween(self->racePace.curve.Eval(progress), self->racePace.range.lo,
-                                            self->racePace.range.hi);
+            self->paceTarget = self->racePace.range.Limit(self->racePace.curve.Eval(progress));
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + g_paceChangeInterval.Random();
         }
@@ -522,7 +521,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
         curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
     }
     u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-    Vu0::Q(sideDir) = Vu0::DivX(side, Vu0::Length(side));
+    Vu0::Q(sideDir) = Vu0::Normalize(side);
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.lo));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.hi));
     FindPathCurvePointNearestSegment(self->racingLine->curve, &rightEnd, &leftEnd, &linePoint, NULL,
@@ -565,7 +564,7 @@ void AimVehicleAlongPath(Vehicle* self)
         u128 base = Vu0::Q(pathPoint);
         u128 sideRaw = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
         u128 offset = Vu0::LoadX(self->sideTarget);
-        Vu0::Q(side) = Vu0::DivX(sideRaw, Vu0::Length(sideRaw));
+        Vu0::Q(side) = Vu0::Normalize(sideRaw);
         Vu0::Set(probeTangent, offset);
         u128 aimPoint = Vu0::MulAddX(base, Vu0::Q(side), offset);
         Vu0::Q(toAim) = Vu0::Sub(aimPoint, Vu0::Q(self->pos));

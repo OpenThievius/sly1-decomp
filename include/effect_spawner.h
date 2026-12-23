@@ -198,10 +198,10 @@ struct SpawnParticleParams {
     s32 motionMode;         // ParticleMotionMode; a curved particle ends where endSource spawns
     s32 materialKey;        // the key of their material
     u8 materialKeyPadding[8];
-    Vec3 sizeCurve;
+    QuadraticCurve sizeCurve;
     u8 sizeCurvePadding[4];
     PaddedQuadratic frameCurve; // the texture frame over its age in seconds, when neither frame rate below is set
-    Vec3 colorWeightCurve;  // the weight of a particle's color against its pair's, with pairedColors
+    QuadraticCurve colorWeightCurve; // the weight of a particle's color against its pair's, with pairedColors
     u8 colorWeightCurvePadding[4];
     s32 framesOverLife;     // set, the texture frames run through once over the life
     f32 frameCycleTime;     // or, when not 0, once in this time

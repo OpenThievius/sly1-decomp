@@ -80,8 +80,8 @@ void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 #include <boss_stage.h>
 #include <mz_ruby_timeline.h>
 #include <object_link.h>
+#include <quadratic_curve.h>
 #include <ring_params.h>
-#include <shapes.h>
 
 extern MzRubyTimelineEntry g_mzRubyDroppedTimelineEntry;
 extern f32 g_mzRubyTimingWindowRange[];

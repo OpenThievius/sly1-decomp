@@ -26,6 +26,7 @@
 #include "screen_fade.h"
 #include "level_definition.h"
 #include "vertex_batch.h"
+#include "scalar_math.h"
 #include "shapes.h"
 #include "word_copy.h"
 #include "camera.h"
@@ -108,14 +109,6 @@ struct LitUnpackHeader {
 #ifdef VERSION_EU
 extern "C" u32 GetSystemLanguage(void);
 #endif
-
-// Returns v clamped between lo and hi.
-static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
-{
-    if (v < lo) return lo;
-    if (v > hi) return hi;
-    return v;
-}
 
 GameProgress g_saveDataBlock;
 
@@ -1584,7 +1577,7 @@ void FlushVertexBatch(VertexBatch* batch)
 }
 
 // Sets the position, the color and the texture coordinates of the vertices that follow.
-void SetVertexPosition(VertexBatch* batch, Vec3* position)
+void SetVertexPosition(VertexBatch* batch, const Vec4* position)
 {
     batch->current.pos.x = position->x;
     batch->current.pos.y = position->y;

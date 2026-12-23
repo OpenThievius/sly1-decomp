@@ -87,7 +87,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         }
         s32 done = 0;
         if (key == ROBO_FALCON_KEY_NEAR_END && target &&
-            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_roboFalconHitRange) {
+            Vu0::Distance(self->worldPos, target->worldPos) < g_roboFalconHitRange) {
             done = 1;
         } else if (self->travelTime >= self->travelDuration) {
             done = 1;
@@ -171,7 +171,7 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
                 curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
             }
         }
-        f32 bend = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
+        f32 bend = Vu0::Distance(before, after);
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / bend);
         ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);
         speeds[i] = MinF(rampSpeed, speeds[i]);

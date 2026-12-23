@@ -93,8 +93,8 @@ void StartCameraShake(Camera* self);
 s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistance);
 
 #include <placed_object.h>
+#include <quadratic_curve.h>
 #include <ramp_profile.h>
-#include <shapes.h>
 
 extern Vec4 g_cameraResetPosition;
 extern Vec4 g_cameraResetTarget;

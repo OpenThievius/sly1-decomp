@@ -43,6 +43,8 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "unaligned_word.h"
+#include "vector_tests.h"
+#include "scalar_math.h"
 
 // The most controllables the list holds.
 #define CONTROLLABLE_CAPACITY 16
@@ -55,24 +57,6 @@
 
 // Sly's object id in every level.
 #define PLAYER_OBJECT_ID 5
-
-static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
-// Whether x, y and z are all zero, give or take 0.0001.
-static inline s32 IsZeroVector(const u128& v)
-{
-    return fabsf(Vu0::ToFpuFloat(v)) < 0.0001f && fabsf(Vu0::ToFloatY(v)) < 0.0001f
-        && fabsf(Vu0::ToFloatZ(v)) < 0.0001f;
-}
 
 RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
@@ -498,7 +482,7 @@ void EmitControllableKeyTrail(Controllable* self)
         if (target) {
             // One segment, from the last point sent; a new trail starts where the key is
             count = 1;
-            if (IsZeroVector(Vu0::Q(self->collector.keyTrailPoint))) {
+            if (IsVectorNegligible(Vu0::Q(self->collector.keyTrailPoint), 0.0001f)) {
                 from[0] = target->worldPos;
             } else {
                 Vu0::Q(from[0]) = Vu0::Q(self->collector.keyTrailPoint);

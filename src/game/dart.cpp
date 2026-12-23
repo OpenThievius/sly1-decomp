@@ -542,7 +542,7 @@ void FireHeldDart(DartShooter* self)
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(aimPoint), Vu0::Q(lead));
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(dart->worldPos));
     dart->flightTime = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toAim))) / dart->flightSpeed;
-    Vu0::Q(toAim) = Vu0::DivX(Vu0::Q(toAim), Vu0::Length(Vu0::Q(toAim)));
+    Vu0::Q(toAim) = Vu0::Normalize(Vu0::Q(toAim));
     Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::LoadScalar(dart->flightSpeed));
     dart->descriptor()->setVelocity(dart, &velocity);
     SetDartState(dart, DART_STATE_FLYING);

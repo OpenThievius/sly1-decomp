@@ -369,8 +369,8 @@ FootstepCues g_reversedSneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
 Vec4 g_ledgeHandOffsetInitial = { 37.0f, 0.0f, 25.0f, 0.0f };
 f32 g_playerGravityScale = 1.3f;
 f32 g_playerMass = 238689.0f;
-Vec4 g_caneTrailSpeedAlphaCurve = { -1.5f, 0.001f, 0.0f, 0.0f };
-Vec4 g_caneTrailAgeAlphaCurve = { 1.0f, -4.0f, 0.0f, 0.0f };
+PaddedQuadratic g_caneTrailSpeedAlphaCurve = { { -1.5f, 0.001f, 0.0f } };
+PaddedQuadratic g_caneTrailAgeAlphaCurve = { { 1.0f, -4.0f, 0.0f } };
 RampProfile g_playerTiltRampProfile = { 10.0f, 0.0f, 0.5f, 50.0f };
 RampProfile g_steeringRampProfileSlow = { 40.0f, 0.0f, 0.25f, 200.0f };
 RampProfile g_steeringRampProfileFast = { 15.0f, 0.0f, 0.25f, 100.0f };
@@ -652,7 +652,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     f32 tiltSpeed;
     f32 headingSpeed;
     if (self->state == PLAYER_STATE_RUN) {
-        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
+        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(self->velocity)));
         f32 blend = g_unitRange.Limit(g_steeringBlendBySpeedCurve.Eval(groundSpeed));
         profile.ramp.maxSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.maxSpeed, g_steeringRampProfileFast.ramp.maxSpeed);
         profile.ramp.endSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.endSpeed, g_steeringRampProfileFast.ramp.endSpeed);
@@ -1030,9 +1030,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     keyEffect->vt->init(keyEffect, &self->collector.trailSources[0]->worldPos, g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
                     PlacedObject* target = padlock->keyTarget;
-                    f32 distance =
-                        Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(target->worldPos),
-                                                          Vu0::Q(self->collector.trailSources[0]->worldPos))));
+                    f32 distance = Vu0::Distance(target->worldPos, self->collector.trailSources[0]->worldPos);
                     keyEffect->object = target;
                     distance = MaxF(KEY_EFFECT_MIN_DISTANCE, distance);
                     keyEffect->life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_OUT_SPEED));
@@ -1101,9 +1099,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     f32 minDistance = KEY_EFFECT_MIN_DISTANCE;
                     keyEffect->vt->init(keyEffect, &padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
-                    f32 distance =
-                        Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(padlock->keyTarget->worldPos),
-                                                          Vu0::Q(self->collector.trailSources[0]->worldPos))));
+                    f32 distance = Vu0::Distance(padlock->keyTarget->worldPos, self->collector.trailSources[0]->worldPos);
                     keyEffect->object = self->collector.trailSources[0];
                     distance = MaxF(minDistance, distance);
                     f32 life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_BACK_SPEED));
@@ -1292,7 +1288,7 @@ void PosePlayerBody(Player* self)
                 contactPoint = &pos;
                 if (self->rail->slides) {
                     // How the rail turns his velocity in the time ahead.
-                    Vu0::Q(vel) = Vu0::DivX(Vu0::Q(vel), Vu0::Length(Vu0::Q(vel)));
+                    Vu0::Q(vel) = Vu0::Normalize(Vu0::Q(vel));
                     f32 speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(vel)));
                     Vu0::Q(work) = Vu0::FromFloat(speed);
                     Vu0::Q(along) = Vu0::MulX(Vu0::Q(vel), Vu0::Q(work));
@@ -1305,11 +1301,11 @@ void PosePlayerBody(Player* self)
                     }
                     SampleCurveDirection(curve, frame, ahead, &vel);
                     Vu0::Set(work, Vu0::FromFloat(speed));
-                    Vu0::Q(side) = Vu0::MulX(Vu0::DivX(Vu0::Q(vel), Vu0::Length(Vu0::Q(vel))), *(const u128*)&work);
+                    Vu0::Q(side) = Vu0::MulX(Vu0::Normalize(Vu0::Q(vel)), *(const u128*)&work);
                     Vu0::Q(turnDelta) = Vu0::Sub(Vu0::Q(side), Vu0::Q(along));
                     if (self->railLeanBlend) {
                         u128 normal = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(vel));
-                        Vu0::Q(work) = Vu0::DivX(normal, Vu0::Length(normal));
+                        Vu0::Q(work) = Vu0::Normalize(normal);
                         f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, NULL,
                                                                      &turnDelta) / g_bodySwayRange, -1.0f,
                                                 1.0f);
@@ -1347,7 +1343,7 @@ sway:
     TransformStateAhead(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)),
                              Vu0::LoadScalar(g_motionLookaheadTime));
-    f32 acceleration = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
+    f32 acceleration = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(work)));
     if (acceleration > 0.0001f) {
         f32 sway = g_unitRange.Limit(g_bodySwayCurve.Eval(MinF(1.0f, acceleration / g_bodySwayRange)));
         Vu0::Q(work) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(work));
@@ -2750,8 +2746,7 @@ void UpdatePlayer(Player* self, f32 dt)
         if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
             if (g_uprightThreshold < self->rot.r[2].z) {
                 s32 slow =
-                    Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->spin),
-                                                      Vu0::Q(self->spin)))) < g_rollEndSpinThreshold;
+                    Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(self->spin))) < g_rollEndSpinThreshold;
                 if (slow) {
                     SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 }
@@ -2960,19 +2955,6 @@ static inline void StopPlayerAnimation(Player* self)
         DestroyStateWalker(self->stateWalker);
         self->stateWalker = NULL;
     }
-}
-
-// Makes v unit length, or sets it to fallback when it is shorter than 0.0001. Returns its old length.
-static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
-{
-    Vu0::Vec value = Vu0::Vec::Of(v);
-    Vu0::Vec len = Vu0::Length(value);
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        v = fallback;
-    } else {
-        Vu0::Set(v, Vu0::DivX(value, len).q);
-    }
-    return len;
 }
 
 // Sets whether landingPoseSource carries Sly through a leap to a target
@@ -3417,8 +3399,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &pathPoint, &pathPoint);
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &refPoint, &refPoint);
                 Vec4 dir;
-                Vu0::Set(dir, NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)),
-                                              Vu0::Vec::Of(g_unitZVector)).q);
+                Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)),
+                                               Vu0::Vec::Of(g_unitZVector)).q);
                 self->climbReversed = dir.z < -g_climbSteepSlope;
                 break;
             }
@@ -3502,7 +3484,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 }
                 TransformDirectionBetweenFrames(rail->parent, NULL, &tangent, &dir);
                 dir.z = 0.0f;
-                Vu0::V(dir) = NormalizeOrElse(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                Vu0::V(dir) = Vu0::NormalizeOr(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 self->railReversed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }
@@ -4061,7 +4043,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                     subState = PLAYER_SUBSTATE_DEATH_COLLAPSE;
                 } else {
                     // The faster he flies, the more he turns his back to where he is going.
-                    f32 speed = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
+                    f32 speed = Vu0::ToFpuFloat(Vu0::LengthXY(vel));
                     f32 share = g_unitRange.Limit(g_knockedTurnCurve.Eval(speed));
                     self->heading = WrapAngle(
                         self->heading
@@ -4122,7 +4104,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             u128 vel = Vu0::Q(self->velocity);
             f32 minSpeed = g_rollMinStartSpeed;
             Vu0::Q(velocity) = vel;
-            s32 slow = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
+            s32 slow = Vu0::ToFpuFloat(Vu0::LengthXY(vel)) < g_rollHeadingStartSpeed[0];
             if (slow) {
                 ComputePolarOffset(&velocity, self->heading, minSpeed, 0.0f);
             } else {
@@ -4134,8 +4116,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             self->descriptor()->setVelocity(self, &velocity);
             velocity.z = 0.0f;
             // He rolls without slipping.
-            Vu0::Vec speed = NormalizeVecInPlace(velocity, g_zeroVector);
-            f32 spinRate = Vu0::ToFpuFloat(speed) / self->sphereRadius;
+            f32 speed = NormalizeVector(velocity, g_zeroVector);
+            f32 spinRate = speed / self->sphereRadius;
             Vec4 spin;
             Vu0::Q(spin) = Vu0::FromFloats(-spinRate * velocity.y, spinRate * velocity.x, 0.0f);
             self->descriptor()->setSpin(self, &spin);
