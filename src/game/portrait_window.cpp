@@ -115,17 +115,14 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
         bulge = -1.0f;
     }
     f32 step = 1.0f / PORTRAIT_SCAN_LINE_COUNT;
-    s32 i = 0;
-    u32 black = SCAN_LINE_BLACK;
-    s32 leftKind = SCREEN_ELEMENT_LEFT_PORTRAIT;
-    for (; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
+    for (s32 i = 0; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
         PortraitScanLine* line = &self->lines[i];
         f32 y = 2.0f * ((f32)i * step) - 1.0f;
         line->topY = y;
         line->topX = bulge * Fpu::Sqrt(1.0f - y * y);
-        line->unusedColor.word = line->color.word = (i & 1) ? black : SCAN_LINE_GRAY;
+        line->unusedColor.word = line->color.word = (i & 1) ? SCAN_LINE_BLACK : SCAN_LINE_GRAY;
         line->brightness = line->restBrightness = 0.0f;
-        if (self->index == leftKind) {
+        if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
             line->ramp.maxSpeed = RandomFloatInRange(0.6f, 0.8f);
             line->ramp.endSpeed = RandomFloatInRange(0.4f, 0.6f);
             line->ramp.rampTime = RandomFloatInRange(0.05f, 0.2f);

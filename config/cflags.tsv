@@ -10,7 +10,11 @@ default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/particle_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/vehicle_effects.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/trail_ribbon.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/world_contacts.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/script_builtins.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/portrait_window.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/sdk/divide.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/divide_unsigned.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/remainder.c	-O2 -G0	2.9-ee-991111-01

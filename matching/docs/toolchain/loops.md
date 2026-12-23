@@ -1256,7 +1256,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00127B20 | placed_object.cpp | 9-21 |
 | func_0012CD78 | animation.cpp | 9-25 |
 | func_00130C58* | placed_object.cpp | none; 6 lines off at 29-31 (49 at 26-28, 179 at 15-25) |
-| func_00138C00 | world_contacts.cpp | 8-29 |
+| func_00138C00 | world_contacts.cpp | 8-29 (with its constants in locals; plain, 24-31: row at vf30) |
 | func_0013AD80* | particle_system.cpp | 23-30 (matched there, row at vf30) |
 | func_0013BF68 | explosive.cpp | **15**-17 |
 | func_00140258 | switch.cpp | 8-17 |

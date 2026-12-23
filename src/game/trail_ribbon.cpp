@@ -179,7 +179,6 @@ void DrawTrailRibbon(DeferredRequest* self)
 {
     TrailRing* ring = self->trail;
     s32 firstVisible = -1;
-    u32 stride = sizeof(TrailPoint);
     VertexBatch batch;
     Rgba color;
     Rgba vertexColor;
@@ -191,14 +190,12 @@ void DrawTrailRibbon(DeferredRequest* self)
     SelectVertexBatchLights(&batch, &g_zeroVector, ring->target->boundRadius);
     u32 index = ring->oldest;
     while (index != ring->next) {
-        f32 invisible = 0.0f;
-        TrailPoint* point = (TrailPoint*)((u8*)ring->points + index * stride);
+        TrailPoint* point = &ring->points[index];
         f32 age = g_gameClock.time - point->time;
         f32 ageFade = g_unitRange.Limit(ring->ageAlphaCurve.Eval(age));
         f32 alpha = self->transform.outerFade * point->alpha * ageFade;
-        if (invisible < alpha) {
-            f32 alphaMax = 255.0f;
-            alpha *= alphaMax;
+        if (alpha > 0.0f) {
+            alpha *= 255.0f;
             if (firstVisible < 0) {
                 firstVisible = index;
             }

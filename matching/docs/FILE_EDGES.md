@@ -112,7 +112,9 @@ It is cut by role, and every cut inside it is a choice:
   src/game/particle_system.cpp.** buffered_stream.cpp starts at binocucom.cpp's proved end. The
   cut to the world's contact pairs could lie from 0x138550 to 0x1385A0 (neither side reads data
   of its own). The contact pairs (0x1385A0 to 0x138FF0) and the blend animations (0x138FF0 to
-  0x139B70) have no data of their own: their edges follow the change of role. No function before
+  0x139B70) have no data of their own: their edges follow the change of role. The contact pairs
+  build at -mvu0-use-vf0-vf30, which nothing in the two files beside them contradicts
+  (matching/docs/toolchain/README.md, "Flags and options"). No function before
   0x139C38 reads .rodata or .data, so the cut to the particle systems could lie from 0x139B38 to
   0x139C38. particle_system.cpp ends at explosive.cpp's proved start.
 - **src/game/camera_zone.cpp, src/game/volume_tree.cpp, src/game/world_load.cpp,

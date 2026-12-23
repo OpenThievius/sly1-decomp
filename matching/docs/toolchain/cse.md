@@ -105,6 +105,9 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
   stride in a named local. The middle loop counts down with `for (k = count * 2; --k > 0; p++)`:
   its `sll a1,v0,1; addiu a1,a1,-1` sets the counter itself, where `k = count * 2 - 1` puts the
   doubled count in a temporary that local-alloc ties to the loaded count.
+- **Superseded (2026-12-23).** The file is built with `-mvu0-use-vf0-vf30`, and at that threshold loop.c
+  hoists the stride of the plain `self->sweepAxes[axis].entries`: no named size is needed
+  ([README.md](README.md), "Flags and options").
 
 ### A copy into a longer-lived variable becomes the canonical register (func_001C57C8)
 

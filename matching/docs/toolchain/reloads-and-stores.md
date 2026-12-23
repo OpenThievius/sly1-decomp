@@ -238,7 +238,7 @@ ChickenHuntManager's agent placement (src/game/chicken_hunt.cpp), read from `-dL
   it. loop.c would not hoist it: life 1 (expand_binop forces the constant right before the
   mult) in an outer loop of 158 insns (144 in pass 2), so 80 < insns. A named stride
   (`s32 slotSize = sizeof(ChickenHuntSpawn);` before the loop, `(u8*)self->slots + best * slotSize`,
-  as DrawTrailRibbon keeps `u32 size = sizeof(TrailPoint)`) is a pseudo live over the loop with
+  as DrawTrailRibbon did under vf15) is a pseudo live over the loop with
   no free saved register; reload rematerializes its REG_EQUIV 20 before the multiply, and the
   product, a local pseudo in v0, is live after the insn, so the reload spills v1. From then on
   the rotation is retail's everywhere after the prologue.

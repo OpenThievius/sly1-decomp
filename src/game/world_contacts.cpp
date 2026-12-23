@@ -7,6 +7,7 @@
 #include "world.h"
 #include "placed_object.h"
 #include "collider.h"
+#include "scope_marker.h"
 #include "functions/collider_contact.h"
 #include "functions/slot_pool.h"
 #include "functions/world_contacts.h"
@@ -151,11 +152,10 @@ void SortSweepAxes(World* self)
     if (self->bodyCount == 0 || self->sweepAxesSorted != 0) {
         return;
     }
-    s32 axisSize = sizeof(SweepAxis);
     s32 axis = 0;
     u8 overlapBit = CONTACT_PAIR_OVERLAP_AXIS0;
     for (; axis < SWEEP_AXIS_COUNT; axis++) {
-        SweepEntry* entries = (SweepEntry*)((u8*)self->sweepAxes + axis * axisSize);
+        SweepEntry* entries = self->sweepAxes[axis].entries;
         SweepEntry* entry = entries;
         f32 highest = *entry->bound;
         entry++;
@@ -200,12 +200,6 @@ void InvalidateContactState(World* unused, Collider* collider, u32 bits)
     }
 }
 
-// A contact of the pass, as a list of one for ComputeContactVelocities.
-struct ContactCursor {
-    BodyContact* unused;
-    BodyContact* it;
-};
-
 // The world's contact pass, before the bodies are moved (sweep 0) and after (sweep 1, which also
 // sweeps the bodies along their motion). For each awake body that has changed, and each pair it has
 // contact rows for, finds the pair's contacts again when either body has moved, else only works out
@@ -214,6 +208,7 @@ struct ContactCursor {
 void UpdateWorldContacts(World* self, s32 sweep)
 {
     Collider* pair[2];
+    ScopeMarker scope;
     SortSweepAxes(self);
     Collider* body;
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
@@ -223,19 +218,16 @@ void UpdateWorldContacts(World* self, s32 sweep)
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
         for (ContactRow* row = pair[0]->contacts->head; row; row = row->next) {
-            s32 settled = CONTACT_STATE_SETTLED;
-            u64 inActiveLists = PLACED_FLAG_IN_ACTIVE_LISTS;
-            u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE;
-            u64 touched = COLLIDER_FLAG_CONTACTS_TOUCHED;
             pair[1] = row->other;
             // Of two bodies that have both changed, the one at the lower address handles the pair.
-            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->flags & inActiveLists)) {
+            if (pair[1] < pair[0] && pair[1]->stateBits != CONTACT_STATE_SETTLED
+                && (pair[1]->flags & PLACED_FLAG_IN_ACTIVE_LISTS)) {
                 continue;
             }
-            if (pair[1]->colliderFlags & untouchable) {
+            if (pair[1]->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
-            pair[1]->colliderFlags |= touched;
+            pair[1]->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
             if (!(pair[0]->stateBits & CONTACT_STATE_CONTACTS_CURRENT)
                 || !(pair[1]->stateBits & CONTACT_STATE_CONTACTS_CURRENT)) {
                 // Replace the pair's contacts, in both rows.
@@ -249,9 +241,8 @@ void UpdateWorldContacts(World* self, s32 sweep)
                     WakeUnlockedTree(pair[1]);
                 }
             } else {
-                ContactCursor cursor;
-                for (cursor.it = row->head; cursor.it; cursor.it = cursor.it->next) {
-                    ComputeContactVelocities(self, 1, &cursor.it);
+                for (BodyContact* contact = row->head; contact; contact = contact->next) {
+                    ComputeContactVelocities(self, 1, &contact);
                 }
             }
         }

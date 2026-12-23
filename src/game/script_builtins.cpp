@@ -2499,7 +2499,6 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
         SetScriptValueTag(&cell->value, SCRIPT_TAG_EMPTY_LIST);
         ScriptCell* last = NULL;
         for (s32 i = 0; i < depth; i++) {
-            s32 rotationOffset = i * sizeof(Mat3);
             cell = NewScriptCell();
             switch (bit) {
             case SCRIPT_SAMPLE_POSITIONS:
@@ -2507,7 +2506,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
                 break;
             case SCRIPT_SAMPLE_ROTATIONS: {
                 Mat4A* rotation = AcquireMatrixPayload();
-                CopyRotationMatrix(rotation, (const Mat4A*)((u8*)rotations + rotationOffset));
+                CopyRotationMatrix(rotation, (const Mat4A*)&rotations[i]);
                 SetScriptValueMatrix(&cell->value, rotation);
                 break;
             }

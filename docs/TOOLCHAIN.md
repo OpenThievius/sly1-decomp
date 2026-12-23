@@ -22,7 +22,7 @@ A C file (`.c`) goes through the release's `cc1`, a C++ file through its `cc1plu
 | Flags | Files |
 |---|---|
 | `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15` | the game's code (the `default` row) |
-| `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30` | four game files: particle_system.cpp, vehicle_effects.cpp, curve_segment.cpp, font.cpp |
+| `-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30` | eight game files: particle_system.cpp, vehicle_effects.cpp, curve_segment.cpp, font.cpp, world_contacts.cpp, script_builtins.cpp, trail_ribbon.cpp, portrait_window.cpp |
 | `-O2 -G0 -fno-exceptions` or `-O2 -G0` | the libraries, by file |
 | `-O2 -G0 -fexceptions` | src/sdk/throw.c |
 
@@ -36,7 +36,7 @@ A C file (`.c`) goes through the release's `cc1`, a C++ file through its `cc1plu
   values itself (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`). Without it the class has no registers, and the
   helpers of include/vu0.h do not compile. The range also sets the threshold at which the
   compiler hoists a loop invariant out of a loop that contains a call (64 + N for
-  `-mvu0-use-vf0-vfN`), which is why four files use `-mvu0-use-vf0-vf30`: retail's code in them
+  `-mvu0-use-vf0-vfN`), which is why eight files use `-mvu0-use-vf0-vf30`: retail's code in them
   needs the higher threshold.
 
 ## The pipeline
