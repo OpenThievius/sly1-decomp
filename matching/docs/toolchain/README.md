@@ -14,6 +14,7 @@ has, the section is in one of these files: search this folder for its title.
 - [GCSE](gcse.md)
 - [sched1](sched1.md)
 - [Conditional moves (jump.c)](conditional-moves.md)
+- [Jumps: what compiles like a goto](gotos.md)
 - [Alias classes in the schedule](alias-classes.md)
 - [Stack slots](stack-slots.md)
 - [Shapes of large functions](large-functions.md)

@@ -135,26 +135,24 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                     } else {
                                         cvTo = __attr_type_info::NONE;
                                     }
-                                    if (QUALIFIERS_DROPPED(cvFrom, cvTo)) {
-                                        goto done;
+                                    if (!QUALIFIERS_DROPPED(cvFrom, cvTo)
+                                        && (allConst || !QUALIFIERS_ADDED(cvFrom, cvTo))) {
+                                        if (*subTo == *subFrom) {
+                                            found = object;
+                                            break;
+                                        }
+                                        pointerTo = dynamic_cast<const __pointer_type_info*>(subTo);
+                                        pointerFrom = dynamic_cast<const __pointer_type_info*>(subFrom);
+                                        if (pointerTo && pointerFrom) {
+                                            if (!(cvTo & __attr_type_info::CONST)) {
+                                                allConst = 0;
+                                            }
+                                            subTo = &pointerTo->type;
+                                            subFrom = &pointerFrom->type;
+                                            continue;
+                                        }
                                     }
-                                    if (!allConst && QUALIFIERS_ADDED(cvFrom, cvTo)) {
-                                        goto done;
-                                    }
-                                    if (*subTo == *subFrom) {
-                                        found = object;
-                                        break;
-                                    }
-                                    pointerTo = dynamic_cast<const __pointer_type_info*>(subTo);
-                                    pointerFrom = dynamic_cast<const __pointer_type_info*>(subFrom);
-                                    if (!pointerTo || !pointerFrom) {
-                                        goto done;
-                                    }
-                                    if (!(cvTo & __attr_type_info::CONST)) {
-                                        allConst = 0;
-                                    }
-                                    subTo = &pointerTo->type;
-                                    subFrom = &pointerFrom->type;
+                                    break;
                                 }
                             }
                         }
@@ -163,7 +161,6 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
             }
         }
     }
-done:
     return found;
 }
 

@@ -280,31 +280,35 @@ s32 CompareLandingDistance(TargetHit* a, TargetHit* b)
     return da < db ? -1 : 1;
 }
 
-// Gives the best of some objects to land on and how long to leap for, preferring the nearest of the good ones,
-// or if they are all bad one of Sly's safe places. With none of either he drops straight down.
-void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
+// The curve of a path that is only known as an object.
+static inline PathCurve* CurveOfPath(BaseObject* path)
 {
-    Character* guards[32];
-    TargetHit hit;
+    return ((PathCurveObject*)path)->curve;
+}
+
+// Gives how far along a path the point nearest to Sly is, if its curve can tell.
+static inline void FindDistanceAlongPath(Player* self, BaseObject* path, f32* distance)
+{
     Vec4 playerInFrame;
-    f32 arcTime;
-    f32 score;
+    Vec4* point = &playerInFrame;
+    TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, point);
+    PathCurve* curve = CurveOfPath(path);
+    if (curve->vt->findNearestPoint) {
+        curve->vt->findNearestPoint(curve, point, NULL, NULL, NULL, NULL, distance);
+    }
+}
+
+// Lists the objects that are in the level as places to land on, the nearest to Sly first. Returns how many.
+static inline s32 ListTargetCandidates(Player* self, s32 itemCount, BaseObject** items, TargetHit* candidates)
+{
     s32 candidateCount = 0;
-    s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL,
-                                          ARRAY_COUNT(guards), (PlacedObject**)guards);
-    PushBackMemoryMark();
-    TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
         BaseObject* node = items[i];
         if (IsObjectAttached(node)) {
             TargetHit* candidate = &candidates[candidateCount++];
             candidate->obj = node;
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
-                TransformPointBetweenFrames(NULL, node->parent, &self->worldPos, &playerInFrame);
-                PathCurve* curve = ((PathCurveObject*)node)->curve;
-                if (curve->vt->findNearestPoint) {
-                    curve->vt->findNearestPoint(curve, &playerInFrame, NULL, NULL, NULL, NULL, &candidate->curveDistance);
-                }
+                FindDistanceAlongPath(self, node, &candidate->curveDistance);
             } else {
                 candidate->curveDistance = 0;
             }
@@ -312,6 +316,21 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
         }
     }
     SortElements(candidates, candidateCount, sizeof(TargetHit), (ElementCompareFn)CompareLandingDistance);
+    return candidateCount;
+}
+
+// The search of ChooseBestTargetCandidate. It marks the back memory and allocates from it; the caller frees it.
+static inline void SearchTargetCandidates(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
+{
+    Character* guards[32];
+    TargetHit hit;
+    f32 arcTime;
+    f32 score;
+    s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL,
+                                          ARRAY_COUNT(guards), (PlacedObject**)guards);
+    PushBackMemoryMark();
+    TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
+    s32 candidateCount = ListTargetCandidates(self, itemCount, items, candidates);
     f32 best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
         score = ScoreTargetCandidate(self, &candidates[i], guardCount, guards, &hit, &arcTime);
@@ -320,12 +339,12 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             *out = hit;
             *outTime = arcTime;
             if (best == 0.0f) {
-                goto done;
+                return;
             }
         }
     }
     if (best <= LANDING_COST_ACCEPTABLE) {
-        goto done;
+        return;
     }
     for (s32 i = 0; i < self->safePlaceCount; i++) {
         SafePlace* place = &self->safePlaces[i];
@@ -337,7 +356,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
                 *out = hit;
                 *outTime = arcTime;
                 if (best == 0.0f) {
-                    goto done;
+                    return;
                 }
             }
         }
@@ -349,7 +368,13 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
         out->point.z -= 75.0f;
         *outTime = 0.75f;
     }
-done:
+}
+
+// Gives the best of some objects to land on and how long to leap for, preferring the nearest of the good ones,
+// or if they are all bad one of Sly's safe places. With none of either he drops straight down.
+void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
+{
+    SearchTargetCandidates(self, itemCount, items, out, outTime);
     PopBackMemoryMark();
 }
 
@@ -416,7 +441,14 @@ void RecordPlayerSafePlace(Player* self)
         case PLAYER_CONTEXT_MODE_VAULT:
             return;
         default:
-            goto ground;
+            // On the ground, as in the states below.
+            if (self->groundContact == 0
+                || (self->groundContactPart
+                    && (self->groundContactPart->colliderFlags & COLLIDER_FLAG_UNSAFE_PLACE) != 0)) {
+                return;
+            }
+            pos = self->groundContactPoint;
+            break;
         }
         break;
     case PLAYER_STATE_AIR:
@@ -434,7 +466,6 @@ void RecordPlayerSafePlace(Player* self)
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-    ground:
         if (self->groundContact == 0
             || (self->groundContactPart
                 && (self->groundContactPart->colliderFlags & COLLIDER_FLAG_UNSAFE_PLACE) != 0)) {

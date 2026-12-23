@@ -2062,98 +2062,109 @@ inline void InitAgentContactEvent(ObjectEvent* ev, Agent* self, Collider* part)
 // For how many seconds from the start of an attack on an agent the player is safe from it.
 #define AGENT_PLAYER_ATTACK_GRACE 0.25f
 
-// Hits what the attack parts touched this frame, once: the parts then leave the world. The player wins an
-// exchange of blows: an attack of his on the agent keeps him safe for AGENT_PLAYER_ATTACK_GRACE.
+// Stores and returns the velocity, at the touching point, of the part on one end of a contact.
+static inline Vec4* PartVelocityAtContact(BodyContact* contact, s32 end, Vec4* velocity)
+{
+    ComputeObjectMotionInFrame(contact->end[end].part, NULL, &contact->end[1 - end].point, velocity, NULL, NULL, NULL);
+    return velocity;
+}
+
+// The player wins an exchange of blows: an attack of his on the agent keeps him safe for
+// AGENT_PLAYER_ATTACK_GRACE.
+static inline void HitAttackContacts(Agent* self, PlacedObject* target)
+{
+    if (self->contactsDisabled != 0 || !self->attackContacts) {
+        return;
+    }
+    BodyContact* head = self->attackContacts;
+    Player* player = g_player;
+    if ((target == player || target == self->decoyTarget) && self->ignoresAttackGrace == 0) {
+        AimSpot* aimed = player->aimTarget;
+        if (aimed) {
+            PlacedObject* aimedPart = aimed->parent;
+            if (aimedPart && aimedPart->root == self) {
+                switch (player->caneMode) {
+                case PLAYER_CANE_MODE_FOREHAND:
+                case PLAYER_CANE_MODE_BACKHAND:
+                case PLAYER_CANE_MODE_FOREHAND_STANDING:
+                case PLAYER_CANE_MODE_BACKHAND_STANDING:
+                    if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                        return;
+                    }
+                }
+                if (g_player->state == PLAYER_STATE_DIVE
+                    && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                    return;
+                }
+                switch (g_player->subState) {
+                case PLAYER_SUBSTATE_JUMP_ATTACK:
+                case PLAYER_SUBSTATE_DIVE_COLLECTION:
+                    if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    for (BodyContact* contact = head; contact; contact = contact->next) {
+        s32 mySide = (contact->end[0].body != self);
+        s32 i;
+        AgentAttackPart* attackPart;
+        for (i = 0; i < self->attackPartCount; i++) {
+            attackPart = &self->attackParts[i];
+            if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part)) {
+                break;
+            }
+        }
+        if (i < self->attackPartCount) {
+            Collider* part = contact->end[1 - mySide].part;
+            HitRequest request;
+            Vec4 vel;
+            if (IsObjectOfKind(part, CLASS_CONTROLLABLE)) {
+                InitHitRequest(&request, attackPart->hitKind, self);
+                // The target is thrown the way the part moves, and up; a flying agent's knockdown
+                // drops it on the spot
+                switch (request.kind) {
+                case HIT_KIND_KNOCKDOWN:
+                    if (self->flies != 0) {
+                        request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
+                        self->launchVelocity = g_zeroVector;
+                        break;
+                    }
+                    // fallthrough
+                case HIT_KIND_KNOCKBACK:
+                    Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(*PartVelocityAtContact(contact, mySide, &vel)),
+                                            Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
+                    ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
+                    vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
+                    request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
+                    self->launchVelocity = vel;
+                    break;
+                }
+                ((Controllable*)part)->descriptor()->applyHit((Controllable*)part, &request);
+            } else {
+                ObjectEvent ev;
+                InitAgentContactEvent(&ev, self, part);
+                PartVelocityAtContact(contact, mySide, &ev.velocity);
+                ev.attackMask = ATTACK_KIND_CANE;
+                DeliverObjectEvent(&ev, 0, NULL);
+            }
+            for (i = 0; i < self->attackPartCount; i++) {
+                self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
+            }
+            break;
+        }
+    }
+}
+
+// Hits what the attack parts touched this frame, once: the parts then leave the world.
 void DeliverAgentAttackHits(Agent* self)
 {
     PlacedObject* target = self->descriptor()->selectTarget(self);
     if (!target) {
         return;
     }
-    if (self->contactsDisabled == 0 && self->attackContacts) {
-        BodyContact* head = self->attackContacts;
-        Player* player = g_player;
-        if ((target == player || target == self->decoyTarget) && self->ignoresAttackGrace == 0) {
-            AimSpot* aimed = player->aimTarget;
-            if (aimed) {
-                PlacedObject* aimedPart = aimed->parent;
-                if (aimedPart && aimedPart->root == self) {
-                    switch (player->caneMode) {
-                    case PLAYER_CANE_MODE_FOREHAND:
-                    case PLAYER_CANE_MODE_BACKHAND:
-                    case PLAYER_CANE_MODE_FOREHAND_STANDING:
-                    case PLAYER_CANE_MODE_BACKHAND_STANDING:
-                        if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                            goto freeContacts;
-                        }
-                    }
-                    if (g_player->state == PLAYER_STATE_DIVE
-                        && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                        goto freeContacts;
-                    }
-                    switch (g_player->subState) {
-                    case PLAYER_SUBSTATE_JUMP_ATTACK:
-                    case PLAYER_SUBSTATE_DIVE_COLLECTION:
-                        if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                            goto freeContacts;
-                        }
-                    }
-                }
-            }
-        }
-        for (BodyContact* contact = head; contact; contact = contact->next) {
-            s32 mySide = (contact->end[0].body != self);
-            s32 i;
-            AgentAttackPart* attackPart;
-            for (i = 0; i < self->attackPartCount; i++) {
-                attackPart = &self->attackParts[i];
-                if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part)) {
-                    break;
-                }
-            }
-            if (i < self->attackPartCount) {
-                ContactEnd* other = &contact->end[1 - mySide];
-                Collider* part = other->part;
-                HitRequest request;
-                Vec4 vel;
-                if (IsObjectOfKind(part, CLASS_CONTROLLABLE)) {
-                    InitHitRequest(&request, attackPart->hitKind, self);
-                    // The target is thrown the way the part moves, and up; a flying agent's knockdown
-                    // drops it on the spot
-                    switch (request.kind) {
-                    case HIT_KIND_KNOCKDOWN:
-                        if (self->flies != 0) {
-                            request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
-                            self->launchVelocity = g_zeroVector;
-                            break;
-                        }
-                        // fallthrough
-                    case HIT_KIND_KNOCKBACK:
-                        ComputeObjectMotionInFrame(contact->end[mySide].part, NULL,
-                                                   &contact->end[1 - mySide].point, &vel, NULL, NULL, NULL);
-                        Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
-                        ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
-                        vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
-                        request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
-                        self->launchVelocity = vel;
-                        break;
-                    }
-                    ((Controllable*)part)->descriptor()->applyHit((Controllable*)part, &request);
-                } else {
-                    ObjectEvent ev;
-                    InitAgentContactEvent(&ev, self, part);
-                    ComputeObjectMotionInFrame(contact->end[mySide].part, NULL, &other->point, &ev.velocity, NULL, NULL, NULL);
-                    ev.attackMask = ATTACK_KIND_CANE;
-                    DeliverObjectEvent(&ev, 0, NULL);
-                }
-                for (i = 0; i < self->attackPartCount; i++) {
-                    self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
-                }
-                break;
-            }
-        }
-    }
-freeContacts:
+    HitAttackContacts(self, target);
     FreePooledContactChain(self->world, self->attackContacts);
     self->attackContacts = NULL;
 }

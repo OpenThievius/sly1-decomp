@@ -131,18 +131,21 @@ s32 NormalizeDiscPath(char* path)
     return count;
 }
 
+// Keeps the type of the disc in the drive, stored only when it changed. Gives the type kept.
+static inline s32 SetDiscType(s32 type)
+{
+    if (g_discType == type) {
+        return g_discType;
+    }
+    g_discType = type;
+    return g_discType;
+}
+
 // Asks the drive which type of disc it holds, keeps it in g_discType and gives whether it is a PS2
 // DVD, as the game's disc is.
 s32 RefreshDiscType(void)
 {
-    s32 type = GetDiscType();
-    if (g_discType != type) {
-store:
-        g_discType = type;
-        if (g_discType != type) {
-            goto store;
-        }
-    }
+    SetDiscType(GetDiscType());
     return g_discType == DISC_TYPE_PS2_DVD;
 }
 

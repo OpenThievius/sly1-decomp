@@ -134,6 +134,55 @@ void StartBreakable(Breakable* self)
     AppendQueuedCall(self->world, (QueuedCallFn)TakeBreakableContents, self, 0, 0);
 }
 
+// Takes one child of a breakable out of the world and records it in its contents, unless it is one
+// that stays where it is.
+static inline void TakeBreakableChild(Breakable* self, Breakable* child)
+{
+    s32 i;
+    BreakableContent* content;
+    if (self->breakPending) {
+        if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) {
+            return;
+        }
+        s32 found;
+        GetClueBottleFound((ClueBottle*)child, &found);
+        if (found) {
+            return;
+        }
+    }
+    if (IsObjectOfKind(child, CLASS_AIM_SPOT) || IsObjectOfKind(child, CLASS_EFFECT_BURST)
+        || IsObjectOfKind(child, CLASS_OBJECT_GROUP)) {
+        return;
+    }
+    if (IsObjectOfKind(child, CLASS_DEBRIS)) {
+        ((Debris*)child)->holder = self;
+    }
+    for (i = 0; i < self->contentCount; i++) {
+        content = &self->contents[i];
+        if (MatchesObjectId(child, content->id)) {
+            content->object = child;
+            switch (content->kind) {
+            case BREAKABLE_CONTENT_IGNORED:
+            case BREAKABLE_CONTENT_FLUNG:
+            case BREAKABLE_CONTENT_AT_REST:
+                return;     // it stays in the world
+            case BREAKABLE_CONTENT_HIDDEN_AT_REST:
+            case BREAKABLE_CONTENT_HIDDEN_FLUNG:
+            default:
+                break;
+            }
+            break;
+        }
+    }
+    if (i >= self->contentCount) {
+        content = &self->contents[self->contentCount];
+        self->contentCount++;
+        content->kind = BREAKABLE_CONTENT_HIDDEN_FLUNG;
+        content->object = child;
+    }
+    child->desc->removeFromParent(child);
+}
+
 // Queued by StartBreakable: takes what the breakable holds out of the world until it breaks. Each
 // child goes to the entry that names its id, or to a new BREAKABLE_CONTENT_HIDDEN_FLUNG one; aim
 // spots, effect spawners and object groups stay where they are. One already broken before a reload
@@ -141,56 +190,12 @@ void StartBreakable(Breakable* self)
 void TakeBreakableContents(Breakable* self)
 {
     ListFrame frame;
-    s32 found;
-    Breakable* child;
-    s32 i;
-    BreakableContent* content;
     if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
         self->breakPending = 1;
     }
     BeginListWalk(&frame, &self->children);
-    for (child = NextInList<Breakable>(&frame); child; child = NextInList<Breakable>(&frame)) {
-        if (self->breakPending) {
-            if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) {
-                continue;
-            }
-            GetClueBottleFound((ClueBottle*)child, &found);
-            if (found) {
-                continue;
-            }
-        }
-        if (IsObjectOfKind(child, CLASS_AIM_SPOT) || IsObjectOfKind(child, CLASS_EFFECT_BURST)
-            || IsObjectOfKind(child, CLASS_OBJECT_GROUP)) {
-            continue;
-        }
-        if (IsObjectOfKind(child, CLASS_DEBRIS)) {
-            ((Debris*)child)->holder = self;
-        }
-        for (i = 0; i < self->contentCount; i++) {
-            content = &self->contents[i];
-            if (MatchesObjectId(child, content->id)) {
-                content->object = child;
-                switch (content->kind) {
-                case BREAKABLE_CONTENT_IGNORED:
-                case BREAKABLE_CONTENT_FLUNG:
-                case BREAKABLE_CONTENT_AT_REST:
-                    goto nextChild;     // it stays in the world
-                case BREAKABLE_CONTENT_HIDDEN_AT_REST:
-                case BREAKABLE_CONTENT_HIDDEN_FLUNG:
-                default:
-                    break;
-                }
-                break;
-            }
-        }
-        if (i >= self->contentCount) {
-            content = &self->contents[self->contentCount];
-            self->contentCount++;
-            content->kind = BREAKABLE_CONTENT_HIDDEN_FLUNG;
-            content->object = child;
-        }
-        child->desc->removeFromParent(child);
-    nextChild:;
+    for (Breakable* child = NextInList<Breakable>(&frame); child; child = NextInList<Breakable>(&frame)) {
+        TakeBreakableChild(self, child);
     }
     EndListWalk(&frame);
 }

@@ -684,13 +684,24 @@ void SendDiveLandingEvents(Player* self)
         f32 range = g_diveLandingRadius;
         s32 far;
         // A spot of a gathered collider is left to it. Coins are reached from farther off.
-        for (PlacedObject* ancestor = spot->parent; ancestor; ancestor = ancestor->parent) {
-            if ((ancestor->desc->flags & CLASS_FLAG_COLLIDER)
-                && (((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED)) {
-                goto next;
-            }
-            if (IsObjectOfKind(ancestor, CLASS_COIN_PICKUP)) {
-                range = g_diveLandingCoinRadius;
+        PlacedObject* ancestor = spot->parent;
+        if (ancestor) {
+            u64 isGathered;
+            do {
+                if (ancestor->desc->flags & CLASS_FLAG_COLLIDER) {
+                    isGathered = ((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED;
+                    if (isGathered) {
+                        break;
+                    }
+                }
+                if (IsObjectOfKind(ancestor, CLASS_COIN_PICKUP)) {
+                    range = g_diveLandingCoinRadius;
+                }
+                isGathered = 0;
+                ancestor = ancestor->parent;
+            } while (ancestor);
+            if (isGathered) {
+                continue;
             }
         }
         GetObjectWorldPosition(spot, &pos);
@@ -716,7 +727,6 @@ void SendDiveLandingEvents(Player* self)
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
         DeliverObjectEvent(&ev, 0, NULL);
-    next:;
     }
     for (i = 0; i < count; i++) {
         Collider* collider = list[i];

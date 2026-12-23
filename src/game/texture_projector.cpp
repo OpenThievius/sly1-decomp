@@ -255,11 +255,10 @@ s32 IsTextureProjectorSurface(void* context, Collider* collider)
 
 // Finds the surfaces the projector falls on: for each collider its axis enters, adds it to this frame's
 // projectors of the strips drawn at the face hit. The first strip that has no room left ends the search.
-void UpdateTextureProjector(TextureProjector* self, f32 dt)
+static inline void AddProjectorToStrips(TextureProjector* self)
 {
     s32 colliderCount;
     Collider** colliders;
-    PushBackMemoryMark();
     GatherCollidersInSphere(g_currentWorld, NULL, self->boundsRadius, &self->boundsCenter, IsTextureProjectorSurface, NULL,
                             &colliderCount, &colliders);
     Vec4 nearPoint;
@@ -287,7 +286,7 @@ void UpdateTextureProjector(TextureProjector* self, f32 dt)
                         strip->projectorCount = 0;
                     }
                     if ((u32)strip->projectorCount >= STRIP_PROJECTOR_CAPACITY) {
-                        goto done;
+                        return;
                     }
                     strip->projectors[strip->projectorCount] = self;
                     strip->projectorCount++;
@@ -295,7 +294,13 @@ void UpdateTextureProjector(TextureProjector* self, f32 dt)
             }
         }
     }
-done:
+}
+
+// Lists the projector on the strips its image falls on this frame.
+void UpdateTextureProjector(TextureProjector* self, f32 dt)
+{
+    PushBackMemoryMark();
+    AddProjectorToStrips(self);
     PopBackMemoryMark();
 }
 

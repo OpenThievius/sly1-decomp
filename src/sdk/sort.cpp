@@ -72,78 +72,74 @@ void SortElements(void* base, u32 n, u32 size, ElementCompareFn compare)
     char *leftEqualEnd, *left, *right, *rightEqualStart, *lower, *middle, *upper;
     s32 step, delta, kind, swapped;
 
-again:
     kind = ((u32)base % sizeof(s64)) || size % sizeof(s64) ? SORT_SWAP_BYTES
         : size == sizeof(s64) ? SORT_SWAP_ONE_WORD : SORT_SWAP_WORDS;
     swapped = 0;
     if (n < SORT_INSERTION_LIMIT) {
         INSERTION_SORT();
-        return;
-    }
-    // The pivot, moved to the front: the median of the first, middle and last elements, or of three such
-    // medians.
-    middle = (char*)base + (n / 2) * size;
-    if (n > SORT_INSERTION_LIMIT) {
-        lower = (char*)base;
-        upper = (char*)base + (n - 1) * size;
-        if (n > SORT_NINTHER_LIMIT) {
-            step = (n / 8) * size;
-            lower = MedianOfThree(lower, lower + step, lower + 2 * step, compare);
-            middle = MedianOfThree(middle - step, middle, middle + step, compare);
-            upper = MedianOfThree(upper - 2 * step, upper - step, upper, compare);
-        }
-        middle = MedianOfThree(lower, middle, upper, compare);
-    }
-    SWAP_ELEMENTS((char*)base, middle);
-    leftEqualEnd = left = (char*)base + size;
-    right = rightEqualStart = (char*)base + (n - 1) * size;
-    for (;;) {
-        while (left <= right && (delta = compare(left, base)) <= 0) {
-            if (delta == 0) {
-                swapped = 1;
-                SWAP_ELEMENTS(leftEqualEnd, left);
-                leftEqualEnd += size;
+    } else {
+        // The pivot, moved to the front: the median of the first, middle and last elements, or of three such
+        // medians.
+        middle = (char*)base + (n / 2) * size;
+        if (n > SORT_INSERTION_LIMIT) {
+            lower = (char*)base;
+            upper = (char*)base + (n - 1) * size;
+            if (n > SORT_NINTHER_LIMIT) {
+                step = (n / 8) * size;
+                lower = MedianOfThree(lower, lower + step, lower + 2 * step, compare);
+                middle = MedianOfThree(middle - step, middle, middle + step, compare);
+                upper = MedianOfThree(upper - 2 * step, upper - step, upper, compare);
             }
+            middle = MedianOfThree(lower, middle, upper, compare);
+        }
+        SWAP_ELEMENTS((char*)base, middle);
+        leftEqualEnd = left = (char*)base + size;
+        right = rightEqualStart = (char*)base + (n - 1) * size;
+        for (;;) {
+            while (left <= right && (delta = compare(left, base)) <= 0) {
+                if (delta == 0) {
+                    swapped = 1;
+                    SWAP_ELEMENTS(leftEqualEnd, left);
+                    leftEqualEnd += size;
+                }
+                left += size;
+            }
+            while (left <= right && (delta = compare(right, base)) >= 0) {
+                if (delta == 0) {
+                    swapped = 1;
+                    SWAP_ELEMENTS(right, rightEqualStart);
+                    rightEqualStart -= size;
+                }
+                right -= size;
+            }
+            if (left > right) {
+                break;
+            }
+            SWAP_ELEMENTS(left, right);
+            swapped = 1;
             left += size;
-        }
-        while (left <= right && (delta = compare(right, base)) >= 0) {
-            if (delta == 0) {
-                swapped = 1;
-                SWAP_ELEMENTS(right, rightEqualStart);
-                rightEqualStart -= size;
-            }
             right -= size;
         }
-        if (left > right) {
-            break;
+        if (swapped == 0) {
+            // Nothing moved, so the elements are nearly in order.
+            INSERTION_SORT();
+        } else {
+            // Move the equal elements to the middle, then sort the smaller ones and the larger ones.
+            upper = (char*)base + n * size;
+            delta = leftEqualEnd - (char*)base < left - leftEqualEnd ? leftEqualEnd - (char*)base : left - leftEqualEnd;
+            BLOCK_SWAP((char*)base, left - delta, delta);
+            if (rightEqualStart - right < upper - rightEqualStart - (s32)size) {
+                delta = rightEqualStart - right;
+            } else {
+                delta = upper - rightEqualStart - (s32)size;
+            }
+            BLOCK_SWAP(left, upper - delta, delta);
+            if ((u32)(delta = left - leftEqualEnd) > size) {
+                SortElements(base, delta / size, size, compare);
+            }
+            if ((u32)(delta = rightEqualStart - right) > size) {
+                SortElements(upper - delta, delta / size, size, compare);
+            }
         }
-        SWAP_ELEMENTS(left, right);
-        swapped = 1;
-        left += size;
-        right -= size;
-    }
-    if (swapped == 0) {
-        // Nothing moved, so the elements are nearly in order.
-        INSERTION_SORT();
-        return;
-    }
-    // Move the equal elements to the middle, then sort the smaller ones, and the larger ones by going
-    // round again.
-    upper = (char*)base + n * size;
-    delta = leftEqualEnd - (char*)base < left - leftEqualEnd ? leftEqualEnd - (char*)base : left - leftEqualEnd;
-    BLOCK_SWAP((char*)base, left - delta, delta);
-    if (rightEqualStart - right < upper - rightEqualStart - (s32)size) {
-        delta = rightEqualStart - right;
-    } else {
-        delta = upper - rightEqualStart - (s32)size;
-    }
-    BLOCK_SWAP(left, upper - delta, delta);
-    if ((u32)(delta = left - leftEqualEnd) > size) {
-        SortElements(base, delta / size, size, compare);
-    }
-    if ((u32)(delta = rightEqualStart - right) > size) {
-        base = upper - delta;
-        n = delta / size;
-        goto again;
     }
 }

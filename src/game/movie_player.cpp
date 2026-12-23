@@ -1013,20 +1013,23 @@ s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
     }
     size -= MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     data += MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
-    if (self->state == MOVIE_AUDIO_READING_HEADER) {
+    switch (self->state) {
+    case MOVIE_AUDIO_READING_HEADER:
         taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
         data += taken;
         if (self->headerRing.space > 0) {
-            goto accepted;
+            break;
         }
         self->state = MOVIE_AUDIO_FILLING;
+        // fall through
+    default:
+        if (self->dataRing.space < size) {
+            return 0;
+        }
+        FillRingBufferFromMemory(&self->dataRing, size, data);
+        break;
     }
-    if (self->dataRing.space < size) {
-        return 0;
-    }
-    FillRingBufferFromMemory(&self->dataRing, size, data);
-accepted:
     return 1;
 }
 #endif

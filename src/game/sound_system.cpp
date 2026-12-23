@@ -1188,24 +1188,23 @@ void UpdateSoundSystem(void)
             continue;
         }
         // A voice the IOP reported finished: a repeating sound waits for its next time, a
-        // one-off tells its object and ends unless it is kept; every fourth frame the voice is
-        // polled.
+        // one-off (no interval) tells its object and ends unless it is kept; every fourth frame
+        // the voice is polled.
         if (sound->silent == 0) {
             if (sound->finished != 0) {
-                if (sound->interval.lo >= 0.0f) {
-                    sound->voice = 0;
-                } else {
+                if (!(sound->interval.lo >= 0.0f)) {
                     if (sound->object) {
                         sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
                     }
                     if (sound->keepWhenFar == 0) {
-                        goto endSound;
+                        EndPlayingSound(sound, 0);
+                        continue;
                     }
                     StopSoundVoice(sound->voice);
-                    sound->voice = 0;
                 }
-                sound->finished = 0;
                 sound->silent = 1;
+                sound->finished = 0;
+                sound->voice = 0;
                 continue;
             }
             sound->pollTick = (sound->pollTick + 1) % SOUND_POLL_FRAMES;
@@ -1254,7 +1253,6 @@ void UpdateSoundSystem(void)
                 sound->silent = 1;
                 continue;
             }
-        endSound:
             EndPlayingSound(sound, 0);
             continue;
         }

@@ -907,24 +907,45 @@ static inline f32 RandomInRange(const ParticleRange& r)
     return RandomFloatInRange(r.lo, r.hi);
 }
 
-// Where spawn number index of count starts and its direction, in the target's frame. The spawns are
-// spread evenly along a curve or along segments, and are at random places of a box or a mesh.
-void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis)
+// A random value from lo to hi.
+static inline f32 RandomInRange(const f32& lo, const f32& hi)
+{
+    return RandomFloatInRange(lo, hi);
+}
+
+// Points a frame's third row along a segment, from its first object to its second, and returns the frame.
+static inline Mat3* AimFrameAlongSegment(SpawnSegment* seg, Mat3* frame)
+{
+    Vu0::Set(frame->r[2], NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(seg->objects[1]->worldPos),
+                                                   Vu0::Vec::Of(seg->objects[0]->worldPos)),
+                                          Vu0::Vec::Of(g_unitXVector)).q);
+    return frame;
+}
+
+// Stores and returns the world position of an offset from a segment's start, given in the segment's frame.
+static inline Vec4* OffsetFromSegment(SpawnSegment* seg, const Mat3& frame, const Vec4& offset, Vec4* point)
+{
+    Vu0::Set(*point, Vu0::Add(Vu0::Vec::Of(seg->objects[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
+    return point;
+}
+
+// Where spawn number index of count starts and its direction, of any length.
+static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis)
 {
     switch (shape->kind) {
     case SPAWN_SHAPE_POINT:
         *pos = shape->point;
         break;
     case SPAWN_SHAPE_BOX:
-        pos->x = RandomFloatInRange(shape->box[0].x, shape->box[1].x);
-        pos->y = RandomFloatInRange(shape->box[0].y, shape->box[1].y);
-        pos->z = RandomFloatInRange(shape->box[0].z, shape->box[1].z);
+        pos->x = RandomInRange(shape->box[0].x, shape->box[1].x);
+        pos->y = RandomInRange(shape->box[0].y, shape->box[1].y);
+        pos->z = RandomInRange(shape->box[0].z, shape->box[1].z);
         break;
     case SPAWN_SHAPE_CURVE: {
         PathCurve* curve = shape->curve;
         f32 step = curve->lengths[curve->count - 1] / (f32)count;
         f32 lo = (f32)index * step;
-        f32 t = RandomFloatInRange(lo, lo + step);
+        f32 t = RandomInRange(lo, lo + step);
         switch (shape->directionMode) {
         default:
             if (curve->vt->sampleAtLength) {
@@ -935,21 +956,21 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, t, pos, axis);
             }
-            goto normalize;
+            return;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vec4 tangent;
             if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, t, pos, &tangent);
             }
             Vu0::Set(*axis, Vu0::Cross(Vu0::Vec::Of(tangent), Vu0::Vec::Of(shape->direction)).q);
-            goto normalize;
+            return;
         }
         }
         break;
     }
     case SPAWN_SHAPE_SEGMENTS: {
         f32 step = shape->segmentWeight / (f32)count;
-        f32 along = RandomFloatInRange((f32)index * step, (f32)(index + 1) * step);
+        f32 along = RandomInRange((f32)index * step, (f32)(index + 1) * step);
         Vec4 offset;
         Mat3 frame;
         Vec4 at;
@@ -962,10 +983,8 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
                 break;
             }
         }
-        Vu0::Set(frame.r[2], NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(seg->objects[1]->worldPos),
-                                                      Vu0::Vec::Of(seg->objects[0]->worldPos)),
-                                              Vu0::Vec::Of(g_unitXVector)).q);
-        BuildPerpendicularPair(&frame.r[2], &frame.r[0], &g_unitXVector, &g_unitZVector);
+        Vec4* direction = &AimFrameAlongSegment(seg, &frame)->r[2];
+        BuildPerpendicularPair(direction, &frame.r[0], &g_unitXVector, &g_unitZVector);
         // How far along the segment its share of the spawns, whose density changes linearly from densityStart to
         // densityEnd, reaches what is left.
         along += seg->weight;
@@ -976,26 +995,25 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             roots[0] = along / seg->densityStart;
         }
         f32 fraction = roots[0] / seg->distance;
-        ComputePolarOffset(&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
+        ComputePolarOffset(&offset, RandomInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
                            roots[0]);
-        Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->objects[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
-        TransformPointBetweenFrames(NULL, shape->target, &at, pos);
+        TransformPointBetweenFrames(NULL, shape->target, OffsetFromSegment(seg, frame, offset, &at), pos);
         switch (shape->directionMode) {
         case SPAWN_DIRECTION_ALONG_SHAPE:
-            TransformDirectionBetweenFrames(NULL, shape->target, &frame.r[2], axis);
-            goto normalize;
+            TransformDirectionBetweenFrames(NULL, shape->target, direction, axis);
+            return;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vu0::Set(side, NormalizeOrElse(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
                                             Vu0::Vec::Of(g_unitXVector)).q);
             TransformDirectionBetweenFrames(NULL, shape->target, &side, axis);
-            goto normalize;
+            return;
         }
         }
         break;
     }
     case SPAWN_SHAPE_MESH: {
         SpawnMesh* mesh = &shape->mesh;
-        f32 areaLeft = RandomFloatInRange(0.0f, 1.0f) * mesh->totalArea;
+        f32 areaLeft = RandomInRange(0.0f, 1.0f) * mesh->totalArea;
         SpawnTriangle* tri;
         for (s32 i = 0; i < mesh->triangleCount; i++) {
             tri = &mesh->triangles[i];
@@ -1008,8 +1026,8 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         corner[0] = mesh->vertices[tri->corner[0]];
         corner[1] = mesh->vertices[tri->corner[1]];
         corner[2] = mesh->vertices[tri->corner[2]];
-        f32 w0 = RandomFloatInRange(0.0f, 1.0f);
-        f32 w1 = RandomFloatInRange(0.0f, 1.0f - w0);
+        f32 w0 = RandomInRange(0.0f, 1.0f);
+        f32 w1 = RandomInRange(0.0f, 1.0f - w0);
         f32 w2 = 1.0f - w0 - w1;
         Vu0::Set(*pos, Vu0::MulXSum3(Vu0::Vec::Of(corner[0]), Vu0::Vec::Scalar(w0), Vu0::Vec::Of(corner[1]),
                                      Vu0::Vec::Scalar(w1), Vu0::Vec::Of(corner[2]), Vu0::Vec::Scalar(w2)).q);
@@ -1020,7 +1038,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             Vu0::Set(normal[2], Vu0::Vec::Of(mesh->normals[tri->corner[2]]).q);
             Vu0::Set(*axis, Vu0::MulXSum3(Vu0::Vec::Of(normal[0]), Vu0::Vec::Scalar(w0), Vu0::Vec::Of(normal[1]),
                                           Vu0::Vec::Scalar(w1), Vu0::Vec::Of(normal[2]), Vu0::Vec::Scalar(w2)).q);
-            goto normalize;
+            return;
         }
         break;
     }
@@ -1044,7 +1062,13 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         *axis = g_unitXVector;
         break;
     }
-normalize:
+}
+
+// Where spawn number index of count starts and its direction, in the target's frame. The spawns are
+// spread evenly along a curve or along segments, and are at random places of a box or a mesh.
+void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis)
+{
+    ChoosePointAndDirection(shape, index, count, pos, axis);
     Vu0::Vec unit = NormalizeOrElse(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
     Vu0::Set(*axis, unit.q);
     Vu0::Set(*pos, Vu0::Add(Vu0::Vec::Of(*pos), Vu0::MulX(unit, Vu0::Vec::Scalar(RandomInRange(shape->jitter)))).q);
@@ -2281,6 +2305,19 @@ ObjectList* GetHashedSlot(World* world, s32 id)
     return &world->hashLists[(id * 611957) & (ARRAY_COUNT(world->hashLists) - 1)];
 }
 
+// Adds an object to those found, except an unattached one when takeUnattached is 0. count goes on past cap, but only cap
+// objects are stored.
+static inline void AddFoundObject(PlacedObject* self, s32 takeUnattached, s32 cap, s32* count, PlacedObject** found)
+{
+    if (takeUnattached == 0 && !IsObjectAttached(self)) {
+        return;
+    }
+    if (*count < cap) {
+        found[*count] = self;
+    }
+    (*count)++;
+}
+
 // Adds an object to those found if it is in the scope a search asks for. While a search runs, root's
 // ancestors are numbered in PlacedObject::mark (1 for root itself), so the first mark met going up from
 // the object is that of their nearest common ancestor. fromGroup is set for an object found through its
@@ -2302,23 +2339,20 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
         if (self->alias && fromGroup == 0) {
             return;
         }
-        up = self->parent;
-        if (!up) {
-            return;
-        }
-        do {
-            u64 mark = up->mark;
-            if (mark != 0) {
-                if (mark == 1) {
-                    goto add;
+        for (up = self->parent; up; up = up->parent) {
+            switch (up->mark) {
+            case 0:
+                if (up->alias) {
+                    return;
                 }
+                break;
+            case 1:
+                AddFoundObject(self, takeUnattached, cap, count, found);
+                return;
+            default:
                 return;
             }
-            if (up->alias) {
-                return;
-            }
-            up = up->parent;
-        } while (up);
+        }
         return;
     case OBJECT_SEARCH_ANCESTORS:
         if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
@@ -2346,7 +2380,8 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
                         *count = 0;
                         *found = NULL;
                     }
-                    goto add;
+                    AddFoundObject(self, takeUnattached, cap, count, found);
+                    return;
                 }
             }
             if (up == stop) {
@@ -2380,14 +2415,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     default:
         return;
     }
-add:
-    if (takeUnattached == 0 && !IsObjectAttached(self)) {
-        return;
-    }
-    if (*count < cap) {
-        found[*count] = self;
-    }
-    (*count)++;
+    AddFoundObject(self, takeUnattached, cap, count, found);
 }
 
 // Collects the objects of an id, a group giving its members, that are in a scope around root

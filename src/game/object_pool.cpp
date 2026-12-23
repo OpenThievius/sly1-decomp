@@ -360,7 +360,6 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
 void AdvanceObjectPoolEntry(ObjectPool* self)
 {
     s32 tried;
-    s32 i;
     if (self->entryCount == 0) {
         return;
     }
@@ -368,15 +367,19 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
     for (tried = 1; tried < self->entryCount; tried++) {
         ObjectPoolEntry* entry = &self->entries[entryIndex];
         if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) != 0) {
-            for (i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, entry->objects[i])) {
-                    goto found;
+            s32 i = 0;
+            if (i < entry->count) {
+                s32 isFree;
+                do {
+                    isFree = IsObjectPoolItemFree(self, entry->objects[i]);
+                } while (!isFree && ++i < entry->count);
+                if (isFree) {
+                    break;
                 }
             }
         }
         entryIndex = (entryIndex + 1) % self->entryCount;
     }
-found:
     if (tried < self->entryCount) {
         self->entryIndex = entryIndex;
     }

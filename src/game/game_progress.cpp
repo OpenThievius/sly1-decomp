@@ -400,28 +400,30 @@ void UpdateGroupsNearCamera(World* world)
         }
         PlacedObject* member = (PlacedObject*)root->cluster.head;
         PlacedObject* first = member;
-        s32 active;
-        for (; member; member = (PlacedObject*)member->clusterLink.next) {
-            Camera* camera = g_camera;
-            s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
-            if (mode == PLACED_GROUP_MODE_FORCE_ON) {
-                goto decided;
-            }
-            if (mode == PLACED_GROUP_MODE_FORCE_OFF) {
-                member = NULL;
-                goto decided;
-            }
-            if ((member->visibilityMask & camera->areaMask) == camera->areaMask) {
-                f32 reach = member->outerFadeDistance + member->boundRadius;
-                u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(camera->position));
-                f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
-                if (!(reach * reach < distanceSquared)) {
+        // The first member that decides ends the search; member is left NULL when the cluster is to be inactive
+        if (member) {
+            do {
+                Camera* camera = g_camera;
+                s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+                if (mode == PLACED_GROUP_MODE_FORCE_ON) {
                     break;
                 }
-            }
+                if (mode == PLACED_GROUP_MODE_FORCE_OFF) {
+                    member = NULL;
+                    break;
+                }
+                if ((member->visibilityMask & camera->areaMask) == camera->areaMask) {
+                    f32 reach = member->outerFadeDistance + member->boundRadius;
+                    u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(camera->position));
+                    f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
+                    if (!(reach * reach < distanceSquared)) {
+                        break;
+                    }
+                }
+                member = (PlacedObject*)member->clusterLink.next;
+            } while (member);
         }
-    decided:
-        active = member != NULL;
+        s32 active = member != NULL;
         member = first;
         if (!member) {
             continue;

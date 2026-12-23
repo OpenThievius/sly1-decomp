@@ -1808,7 +1808,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_FORMATTING);
             return;
         }
-        goto closeCardDialog;
+        // fall through
     case PAUSE_MENU_PAGE_NO_SAVE_FILE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
             StartBackgroundJob(&g_backgroundJob, CreateMemoryCardSaveFiles, &g_memoryCard);
@@ -1825,7 +1825,6 @@ void ActivatePauseMenuSelection(PauseMenu* self)
 #endif
     case PAUSE_MENU_PAGE_CARD_REMOVED:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
-    closeCardDialog:
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_DISMISSED);
         // The save, new and load pages need the card: back to the options.

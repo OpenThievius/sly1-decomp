@@ -237,6 +237,46 @@ void UpdateEffectSystem(EffectSystem* self, f32 dt)
     EndListWalk(&walk);
 }
 
+// Where an effect's path this frame crosses a collider.
+struct EffectHits {
+    ColliderSpan spans[4];
+
+    ColliderSpan& operator[](s32 i) { return spans[i]; }
+};
+
+// Sweeps each effect of the walk that has started through a part; the first hit it accepts ends its tests.
+static inline void SweepEffectsThroughPart(EffectSystem* self, Collider* part, ListFrame* walk)
+{
+    // Only the part of the tree near the system is tested; the query leaves its root last.
+    FaceTreeNode* nearNodes;
+    if (part->tree.count > 0) {
+        nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
+        if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) {
+            return;
+        }
+        nearNodes--;
+    } else {
+        nearNodes = NULL;
+    }
+    for (Effect* effect = NextInList<Effect>(walk); effect; effect = NextInList<Effect>(walk)) {
+        if (effect->start >= g_gameClock.time) {
+            continue;
+        }
+        EffectHits hits;
+        s32 hitCount = CollectColliderSpansInCut(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits.spans),
+                                                 &hits[0]);
+        for (s32 i = 0; i < hitCount; i++) {
+            ColliderSpan* hit = &hits[i];
+            if (hit->time[0] == 0.0f) {
+                continue;
+            }
+            if (effect->vt->handleContact(effect, part, &hit->point[0], &hit->normal[0]) != 0) {
+                break;
+            }
+        }
+    }
+}
+
 // Collides an exclusive system's effects with what it is in contact with: each started effect is swept
 // from its previous point to its current one through every part, and its contact method gets each hit
 // until it accepts one.
@@ -261,39 +301,8 @@ void CollideEffects(EffectSystem* self)
                 EndListWalk(&effectWalk);
                 continue;
             }
-            // Only the part of the tree near the system is tested; the query leaves its root last.
             PushBackMemoryMark();
-            FaceTreeNode* nearNodes;
-            if (part->tree.count > 0) {
-                nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
-                if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) {
-                    goto done;
-                }
-                nearNodes--;
-            } else {
-                nearNodes = NULL;
-            }
-            // Sweep each started effect through the part; the first hit it accepts ends its tests.
-            Effect* effect;
-            for (effect = NextInList<Effect>(&effectWalk); effect; effect = NextInList<Effect>(&effectWalk)) {
-                if (effect->start >= g_gameClock.time) {
-                    continue;
-                }
-                ColliderSpan hits[4];
-                s32 hitCount = CollectColliderSpansInCut(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits),
-                                                         hits);
-                s32 i;
-                for (i = 0; i < hitCount; i++) {
-                    ColliderSpan* hit = &hits[i];
-                    if (hit->time[0] == 0.0f) {
-                        continue;
-                    }
-                    if (effect->vt->handleContact(effect, part, &hit->point[0], &hit->normal[0]) != 0) {
-                        break;
-                    }
-                }
-            }
-        done:
+            SweepEffectsThroughPart(self, part, &effectWalk);
             PopBackMemoryMark();
             EndListWalk(&effectWalk);
         }

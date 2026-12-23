@@ -129,14 +129,50 @@ void InitVehicle(Vehicle* self)
     ResetVehicle(self);
 }
 
+// Starts the sounds of the engine and of sliding, in the levels whose sound bank has them.
+static inline void StartVehicleSounds(Vehicle* self)
+{
+    s32 revSound;
+    s32 idleSound;
+    s32 slideSound;
+    // A rival's engine sounds different from the player's
+    switch (g_currentWorld->soundBank) {
+    case 3:
+        revSound = self->enabled ? SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_RIVAL;
+        idleSound = SOUND_EFFECT_BANK3_VEHICLE_ENGINE_IDLE;
+        slideSound = SOUND_EFFECT_BANK3_VEHICLE_SLIDE;
+        break;
+    case 5:
+        revSound = self->enabled ? SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_RIVAL;
+        idleSound = SOUND_EFFECT_BANK5_VEHICLE_ENGINE_IDLE;
+        slideSound = SOUND_EFFECT_BANK5_VEHICLE_SLIDE;
+        break;
+    case 6:
+        revSound = self->enabled ? SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_RIVAL;
+        idleSound = SOUND_EFFECT_BANK6_VEHICLE_ENGINE_IDLE;
+        slideSound = SOUND_EFFECT_BANK6_VEHICLE_SLIDE;
+        break;
+    default:
+        return;
+    }
+    const f32& farRange = 6000.0f;
+    const f32& nearRange = 1000.0f;
+    const f32& volume = 1.0f;
+    const f32& pitch = 0.0f;
+    const f32& dopplerScale = 0.5f;
+    StartSoundEffect(revSound, &self->engineRevSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+    StartSoundEffect(idleSound, &self->engineIdleSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+    StartSoundEffect(slideSound, &self->slideSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+    f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
+    self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset =
+        self->unusedPitchOffset = pitchOffset;
+}
+
 // Finds its parts and its driver, starts its engine and tires sounding and, for the tally contest, listens
 // for what is hit and starts both counts from 0.
 void StartVehicle(Vehicle* self)
 {
     BaseObject* tallyColliders[16];
-    s32 revSound;
-    s32 idleSound;
-    s32 slideSound;
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), g_vehicleLinks);
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
@@ -145,35 +181,7 @@ void StartVehicle(Vehicle* self)
         self->walker = walker;
         SetStateWalkerTarget(walker, self->kind == VEHICLE_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
     }
-    // A rival's engine sounds different from the player's
-    switch (g_currentWorld->soundBank) {
-    case 3:
-        revSound = self->enabled ? SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK3_VEHICLE_ENGINE_REV_RIVAL;
-        idleSound = SOUND_EFFECT_BANK3_VEHICLE_ENGINE_IDLE;
-        slideSound = SOUND_EFFECT_BANK3_VEHICLE_SLIDE;
-        goto startSounds;
-    case 5:
-        revSound = self->enabled ? SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK5_VEHICLE_ENGINE_REV_RIVAL;
-        idleSound = SOUND_EFFECT_BANK5_VEHICLE_ENGINE_IDLE;
-        slideSound = SOUND_EFFECT_BANK5_VEHICLE_SLIDE;
-        goto startSounds;
-    case 6:
-        revSound = self->enabled ? SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_PLAYER : SOUND_EFFECT_BANK6_VEHICLE_ENGINE_REV_RIVAL;
-        idleSound = SOUND_EFFECT_BANK6_VEHICLE_ENGINE_IDLE;
-        slideSound = SOUND_EFFECT_BANK6_VEHICLE_SLIDE;
-    startSounds:
-        StartSoundEffect(revSound, &self->engineRevSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
-        StartSoundEffect(idleSound, &self->engineIdleSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
-        StartSoundEffect(slideSound, &self->slideSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
-        {
-            f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
-            self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset =
-                self->unusedPitchOffset = pitchOffset;
-        }
-        break;
-    default:
-        break;
-    }
+    StartVehicleSounds(self);
     Agent* partner = (Agent*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                                  OBJECT_ID_PARTNER, self);
     if (partner) {

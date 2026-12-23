@@ -242,6 +242,18 @@ f32 MeasureHermiteSegmentLength(const Vec4* p0, const Vec4* m0, const Vec4* p1, 
 #define MAX_TIMED_SEGMENTS 5
 #define FORBIDDEN_WINDOWS_PER_SEGMENT 4
 
+// The duration given, or fallback if it lies inside one of the forbidden windows. boundCount counts the
+// windows' starts and ends.
+static inline f32 AllowedDurationOr(const f32* windows, s32 boundCount, f32 duration, f32 fallback)
+{
+    for (s32 i = 0; i < boundCount; i += 2) {
+        if (windows[i] + 1e-4f < duration && duration < windows[i + 1] - 1e-4f) {
+            return fallback;
+        }
+    }
+    return duration;
+}
+
 // The shortest duration that keeps the acceleration at both ends of every Hermite segment given within
 // its limit. The variable arguments are a (segment, limit) pair per segment, the segment as four floats
 // (start value, start slope, end value, end slope), and last the f32* the duration goes to.
@@ -295,13 +307,7 @@ void FindShortestHermiteDuration(s32 segmentCount, ...)
         if (shortest < candidate) {
             continue;
         }
-        for (s32 window = 0; window < count; window += 2) {
-            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f) {
-                goto next;
-            }
-        }
-        shortest = candidate;
-    next:;
+        shortest = AllowedDurationOr(windows, count, candidate, shortest);
     }
     *VA_ARG_WORD(args, f32*) = shortest;
 }

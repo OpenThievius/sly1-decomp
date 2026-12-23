@@ -615,6 +615,13 @@ pre_insert_copy_insn, pre_delete) and lcm.c with `-ds -dG -dt -dl -dg` dumps (20
   through the copy says the store's block was entered by a back edge that cse folded. Whether
   it was a `while` or a hand-made edge shows in the label after it: 8-aligned (or a `nop`
   before it) with the loop's value in the first register for a `while`, neither for a `goto`.
+- **The label from plain code (2026-12-22).** The label at the head of the store needs no back
+  edge. A setter that returns the value it leaves, on both paths, has it: `if (g == type) { return
+  g; } g = type; return g;`, inline, its result unused by RefreshDiscType. The equal path's read of
+  the word survives the first jump pass, so the branch to the store is still a jump over it when
+  cse1 runs, and flow deletes the read after. EXACT on US and PAL, and the form in src/ now. A
+  setter that returns nothing, or that returns the value once at its end, is the plain `if` again
+  (60 bytes).
 
 ### Eight spilled frame addresses: the table size from their slot order (func_001CC490)
 

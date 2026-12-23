@@ -370,7 +370,9 @@ Retail's code has only the `m != 0` test rolled (`bnezl s0` at the bottom, the m
 loop's head, the constants in a2 and a3 in the inner preheader): its exits did not jump to the
 loop's end label. A `goto done;` to a label after the loop (the same place) gives exactly that,
 and so would any exit that is not the loop's own `break` (an inline function's `return` also
-avoids the roll, but its own pseudos for the pointer and the result do not match here). Spot it:
+avoids the roll, but its own pseudos for the pointer and the result do not match here). A `break`
+does too when the loop ends in its test: the function is `if (m) { do { ... } while (m); }` now
+(gotos.md). Spot it:
 "ignored due to multiple entry points" in the .loop dump, or retail's inner loop with its
 early exits at the head and only the continuation test at the bottom.
 

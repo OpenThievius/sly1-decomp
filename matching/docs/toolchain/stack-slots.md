@@ -390,6 +390,16 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   locals have no initializers), gives retail's 208 bytes and every offset. The 16 untouched
   bytes of the ground push are the second difference vector, declared at the top with the
   first, which the ground push reuses for its own difference (C-style scratch locals).
+- **An `if`/`else` has the same slots if the tail asks for another mode.** A free slot is reused
+  only for its own machine mode, and only BLKmode slots are combined
+  (assign_stack_temp_for_type, combine_temp_slots). An inline's frame is always BLKmode, so
+  Vu0::Scalar's takes the freed profiles' slot. The same store and reload written in the function
+  itself, `u128 backSlot = *(u128*)&(s128)back;`, is a TImode temporary: none is free, so it gets a
+  new slot at 64, and the headingWeight's, in a statement of its own, uses it again. With both
+  weights written so and the profiles in the `else` arm the function matches in us and eu
+  (2026-12-22). The source keeps the `goto`, since the casts say nothing to a reader. A `const
+  u128&`, a Vu0::Vec or an s128 local read through Vu0::Q gets its slot from purge_addressof
+  instead, after the out-parameters.
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
   (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].point);` at the

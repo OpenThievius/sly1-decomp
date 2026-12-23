@@ -532,18 +532,117 @@ static inline void ClearDeferredRequest(DeferredRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
+// Where the talking head is drawn, and what that is worked out from. A cutscene caption uses only `place`.
+struct SpeakerPose {
+    Vec4 screen;                // its place in the window, in projection coordinates, and its depth
+    Vec4 world;                 // the same point in the world
+    Vec4 aim;                   // the point it looks at
+    Vec4 dir;                   // from `world` to `aim`
+    Mat3 basis;                 // the rotation that turns it that way
+    FadedTransform place;       // the transform it is drawn with
+};
+
+// Finds the point in the world that shows at the speaker's place in the window.
+static inline void PlaceSpeakerInWindow(PortraitWindow* self, SpeakerPose* pose)
+{
+    CaptionSpeaker* speaker = self->shownSpeaker;
+    f32 screenX = ((1.0f - speaker->portraitPlace.x) * self->x + speaker->portraitPlace.x * (self->x + self->w))
+                    * SCREEN_TO_PROJECTION_X - 1.0f;
+    f32 screenY = 1.0f - ((1.0f - speaker->portraitPlace.y) * self->y + speaker->portraitPlace.y * (self->y + self->h))
+                           * SCREEN_TO_PROJECTION_Y;
+    Vu0::Q(pose->screen) = Vu0::FromFloats(screenX, screenY, speaker->portraitDistance);
+    UnprojectCameraPoint(g_camera, &pose->screen.x, &pose->world);
+}
+
+// Stands the speaker at its point in the world, turned to one beside and above the camera.
+static inline void FaceBesideCamera(SpeakerPose* pose, f32 side, f32 height)
+{
+    Camera* camera = g_camera;
+    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->up), Vu0::Scalar(height)));
+    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Q(pose->aim), Vu0::MulX(Vu0::Q(camera->left), Vu0::Scalar(side)));
+    Vu0::Q(pose->dir) = Vu0::Sub(Vu0::Q(pose->aim), Vu0::Q(pose->world));
+    BuildBasisFromXAndZHint(&pose->dir, &camera->up, &pose->basis);
+    BuildMatrixFromRotationAndTranslation(&pose->world, &pose->basis, &pose->place.matrix);
+}
+
+// Draws the speaker, which is hidden but for this draw.
+static inline void DrawSpeakerPose(PortraitWindow* self, SpeakerPose* pose)
+{
+    self->shownSpeaker->flags &= ~PLACED_FLAG_HIDDEN;
+    pose->place.outerFade = pose->place.innerFade = 1.0f;
+    self->shownSpeaker->descriptor()->applyTransform(self->shownSpeaker, g_camera, &pose->place);
+    self->shownSpeaker->flags |= PLACED_FLAG_HIDDEN;
+}
+
+// Lights and draws the talking head: through the window or, in a cutscene caption, in place of the speaker's
+// body, if it has one.
+static inline void DrawPortraitSpeaker(PortraitWindow* self)
+{
+    SpeakerPose pose;
+    PlaceSpeakerInWindow(self, &pose);
+    // The point it looks at, beside and above the camera; the stick's square keeps small moves fine
+    f32 side = 150.0f;
+    f32 height = 20.0f;
+    switch (g_binocucomScreen.state) {
+    case BINOCUCOM_STATE_CONVERSATION:
+        if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
+            side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
+            height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
+        } else {
+            side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
+            height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
+        }
+        // fall through
+    case BINOCUCOM_STATE_FRAMED_CAPTION: {
+        if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
+            side = -side;
+        }
+        FaceBesideCamera(&pose, side, height);
+        Vec4 lightPosition;
+        Vu0::Q(lightPosition) = Vu0::Add(Vu0::Q(pose.aim),
+                                         Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->shownSpeaker->portraitLightOffset)));
+        self->light->descriptor()->setPosition(self->light, &lightPosition);
+        break;
+    }
+    case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
+        PlacedObject* body = self->speakerBody;
+        Mat4A* matrix = &pose.place.matrix;
+        if (!body) {
+            return;
+        }
+        BuildMatrixFromRotationAndTranslation(&body->worldPos, &body->worldRot, matrix);
+        Vec4 lightPosition;
+        Vec4* light = &lightPosition;
+        TransformPointBetweenFrames(self->speakerBody, NULL, &self->shownSpeaker->closeUpLightOffset, light);
+        self->light->descriptor()->setPosition(self->light, light);
+        break;
+    }
+    }
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        DeferredRequest request;
+        ClearDeferredRequest(&request);
+        request.group = DRAW_GROUP_PORTRAIT;
+        request.callback = BeginPortraitMask;
+        request.portrait = self;
+        QueueDeferredRequest(&request);
+    }
+    DrawSpeakerPose(self, &pose);
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
+        DeferredRequest request;
+        ClearDeferredRequest(&request);
+        request.group = DRAW_GROUP_PORTRAIT;
+        request.callback = EndPortraitMask;
+        request.portrait = self;
+        QueueDeferredRequest(&request);
+    }
+}
+
 // Queues the talking head's draw. In a window it stands behind the glass at its own zoom, looking past the
 // camera to the other speaker's side, between the two packets of the mask that keeps it inside the window; in
 // a conversation the player's sticks turn both heads (the left stick the left one). In a cutscene caption it
 // takes the place of the speaker's body in the level, and only while it is the one talking.
 void QueuePortraitDraw(PortraitWindow* self)
 {
-    Vec4 screen;
-    Vec4 world;
-    Vec4 aim;
-    Vec4 dir;
-    Mat3 basis;
-    FadedTransform place;
     s32 first;
     s32 last;
     f32 savedFieldOfView;
@@ -565,76 +664,7 @@ void QueuePortraitDraw(PortraitWindow* self)
         savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
         SnapCameraFieldOfView(g_camera, self->shownSpeaker->portraitFieldOfView);
     }
-    CaptionSpeaker* speaker = self->shownSpeaker;
-    f32 screenX = ((1.0f - speaker->portraitPlace.x) * self->x + speaker->portraitPlace.x * (self->x + self->w))
-                    * SCREEN_TO_PROJECTION_X - 1.0f;
-    f32 screenY = 1.0f - ((1.0f - speaker->portraitPlace.y) * self->y + speaker->portraitPlace.y * (self->y + self->h))
-                           * SCREEN_TO_PROJECTION_Y;
-    Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->portraitDistance);
-    UnprojectCameraPoint(g_camera, &screen.x, &world);
-    // The point it looks at, beside and above the camera; the stick's square keeps small moves fine
-    f32 side = 150.0f;
-    f32 height = 20.0f;
-    switch (g_binocucomScreen.state) {
-    case BINOCUCOM_STATE_CONVERSATION:
-        if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
-            side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
-            height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
-        } else {
-            side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
-            height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
-        }
-        // fall through
-    case BINOCUCOM_STATE_FRAMED_CAPTION: {
-        if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
-            side = -side;
-        }
-        Camera* camera = g_camera;
-        Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->up), Vu0::Scalar(height)));
-        Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->left), Vu0::Scalar(side)));
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
-        BuildBasisFromXAndZHint(&dir, &camera->up, &basis);
-        BuildMatrixFromRotationAndTranslation(&world, &basis, &place.matrix);
-        Vec4 lightPosition;
-        Vu0::Q(lightPosition) = Vu0::Add(Vu0::Q(aim),
-                                         Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->shownSpeaker->portraitLightOffset)));
-        self->light->descriptor()->setPosition(self->light, &lightPosition);
-        break;
-    }
-    case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
-        PlacedObject* body = self->speakerBody;
-        Vec4 lightPosition;
-        if (!body) {
-            goto done;
-        }
-        BuildMatrixFromRotationAndTranslation(&body->worldPos, &body->worldRot, &place.matrix);
-        TransformPointBetweenFrames(self->speakerBody, NULL, &self->shownSpeaker->closeUpLightOffset, &lightPosition);
-        self->light->descriptor()->setPosition(self->light, &lightPosition);
-        break;
-    }
-    }
-    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        DeferredRequest request;
-        ClearDeferredRequest(&request);
-        request.group = DRAW_GROUP_PORTRAIT;
-        request.callback = BeginPortraitMask;
-        request.portrait = self;
-        QueueDeferredRequest(&request);
-    }
-    // The speaker is hidden but for this draw
-    self->shownSpeaker->flags &= ~PLACED_FLAG_HIDDEN;
-    place.outerFade = place.innerFade = 1.0f;
-    self->shownSpeaker->descriptor()->applyTransform(self->shownSpeaker, g_camera, &place);
-    self->shownSpeaker->flags |= PLACED_FLAG_HIDDEN;
-    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        DeferredRequest request;
-        ClearDeferredRequest(&request);
-        request.group = DRAW_GROUP_PORTRAIT;
-        request.callback = EndPortraitMask;
-        request.portrait = self;
-        QueueDeferredRequest(&request);
-    }
-done:
+    DrawPortraitSpeaker(self);
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraFieldOfView(g_camera, savedFieldOfView);
         g_camera->fieldOfViewGoal = savedFieldOfViewGoal;

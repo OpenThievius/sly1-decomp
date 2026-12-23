@@ -401,10 +401,18 @@ void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* 
     // A group of one span whose vertex no enclosed edge shares joins the crossing list
     for (j = 0; j < groupCount; j++) {
         if (!groups[j]->next) {
-            for (hit = enclosed; hit; hit = hit->next) {
-                MeshEdge* edge = hit->edge;
-                if (edge->v[0] == vertices[j] || edge->v[1] == vertices[j]) {
-                    goto nextGroup;
+            hit = enclosed;
+            if (hit) {
+                s32 isShared;
+                do {
+                    MeshEdge* edge = hit->edge;
+                    isShared = edge->v[0] == vertices[j];
+                    if (!isShared) {
+                        isShared = edge->v[1] == vertices[j];
+                    }
+                } while (!isShared && (hit = hit->next));
+                if (isShared) {
+                    continue;
                 }
             }
             groups[j]->next = *crossing;
@@ -415,7 +423,6 @@ void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* 
             j--;
             groupCount--;
         }
-    nextGroup:;
     }
     *outCount = groupCount;
 }
@@ -508,6 +515,50 @@ static inline Vu0::Vec PointBetween(const Vec4& a, const Vec4& b, f32 t)
 #define MAX_INSIDE_VERTICES 64
 // The most edges the way between two faces of a mesh may cross.
 #define MAX_FACE_PATH 32
+
+// Adds a vertex-face contact at the end on self's side of an edge of self that passes through other (hit),
+// unless an edge of other crosses one of the edge's faces or the vertex has that contact already. spans holds
+// self's edge spans, then other's.
+static inline void AddCrossingEdgeEndContact(Collider* self, Collider* other, const ColliderSpan* hit,
+                                             const ColliderSpan (&spans)[2][MAX_MESH_EDGE_SPANS],
+                                             const s32& otherSpanCount, BodyContact** list)
+{
+    MeshEdge* edge = hit->edge;
+    for (s32 k = 0; k < otherSpanCount; k++) {
+        const ColliderSpan* h = &spans[1][k];
+        MeshFace* ownFaces = self->meshCopy.faces;
+        if (h->entryFace == &ownFaces[edge->face[0]] || h->entryFace == &ownFaces[edge->face[1]]
+            || h->exitFace == &ownFaces[edge->face[0]] || h->exitFace == &ownFaces[edge->face[1]]) {
+            return;
+        }
+    }
+    Vu0::Vec pos = Vu0::Vec::Of(self->worldPos);
+    Vu0::Vec firstOffset = Vu0::Sub(pos, Vu0::Vec::Of(hit->point[0]));
+    Vu0::Vec secondOffset = Vu0::Sub(pos, Vu0::Vec::Of(hit->point[1]));
+    f32 firstDist = DotFloat(firstOffset, Vu0::Vec::Of(hit->normal[0]));
+    f32 secondDist = DotFloat(secondOffset, Vu0::Vec::Of(hit->normal[1]));
+    MeshFace* face;
+    s32 end = hit->insideEnd;
+    if (secondDist < firstDist) {
+        face = hit->entryFace;
+        end = 1 - end;
+    } else {
+        face = hit->exitFace;
+    }
+    Vec4* p = &self->meshCopy.verts[edge->v[end]];
+    BodyContact* c;
+    for (c = *list; c; c = c->next) {
+        if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0.vertex == p && c->featureEnd1.face == face) {
+            break;
+        }
+    }
+    if (c) {
+        return;
+    }
+    CreatePooledContact(self, other, p, &face->normal,
+                        DotFpuFloat(Vu0::Vec::Of(*p), Vu0::Vec::Of(face->normal)) - face->dist,
+                        CONTACT_KIND_VERTEX_FACE, p, face, list);
+}
 
 // Adds the contacts of two meshes (faceList is the cut of other's face tree near self, tree its root):
 // for each vertex inside the other mesh a vertex-face contact, with edge-face ones for its edges
@@ -624,45 +675,9 @@ void AddMeshMeshContacts(Collider* self, Collider* other, s32 faceCount, FaceTre
                 CreatePooledContact(self, other, pts, &normal, -depth, CONTACT_KIND_EDGE_EDGE, hit->edge, h->edge, list);
             }
         } else {
-            // No way: a vertex-face contact at the end on self's side, unless an edge of other crosses
-            // one of the edge's faces or the vertex has that contact already
-            MeshEdge* edge = hit->edge;
-            for (s32 k = 0; k < counts[1]; k++) {
-                ColliderSpan* h = &hits[1][k];
-                MeshFace* ownFaces = self->meshCopy.faces;
-                if (h->entryFace == &ownFaces[edge->face[0]] || h->entryFace == &ownFaces[edge->face[1]]
-                    || h->exitFace == &ownFaces[edge->face[0]] || h->exitFace == &ownFaces[edge->face[1]]) {
-                    goto nextHit;
-                }
-            }
-            Vu0::Vec pos = Vu0::Vec::Of(self->worldPos);
-            Vu0::Vec firstOffset = Vu0::Sub(pos, Vu0::Vec::Of(hit->point[0]));
-            Vu0::Vec secondOffset = Vu0::Sub(pos, Vu0::Vec::Of(hit->point[1]));
-            f32 firstDist = DotFloat(firstOffset, Vu0::Vec::Of(hit->normal[0]));
-            f32 secondDist = DotFloat(secondOffset, Vu0::Vec::Of(hit->normal[1]));
-            MeshFace* face;
-            s32 end = hit->insideEnd;
-            if (secondDist < firstDist) {
-                face = hit->entryFace;
-                end = 1 - end;
-            } else {
-                face = hit->exitFace;
-            }
-            Vec4* p = &self->meshCopy.verts[edge->v[end]];
-            BodyContact* c;
-            for (c = *list; c; c = c->next) {
-                if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0.vertex == p && c->featureEnd1.face == face) {
-                    break;
-                }
-            }
-            if (c) {
-                continue;
-            }
-            CreatePooledContact(self, other, p, &face->normal,
-                                DotFpuFloat(Vu0::Vec::Of(*p), Vu0::Vec::Of(face->normal)) - face->dist,
-                                CONTACT_KIND_VERTEX_FACE, p, face, list);
+            // No way between them
+            AddCrossingEdgeEndContact(self, other, hit, hits, counts[1], list);
         }
-    nextHit:;
     }
 }
 
@@ -826,10 +841,14 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
                 continue;
             }
             if (vertexIndex >= 0) {
-                s32 j;
-                for (j = vertexHitCount - 1; j >= 0; j--) {
-                    if (vertexHits[j].vertex == vertexIndex) {
-                        goto nextEdge;
+                s32 j = vertexHitCount - 1;
+                if (j >= 0) {
+                    s32 isKept;
+                    do {
+                        isKept = vertexHits[j].vertex == vertexIndex;
+                    } while (!isKept && --j >= 0);
+                    if (isKept) {
+                        continue;
                     }
                 }
             }
@@ -859,7 +878,6 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
                     }
                 }
             }
-        nextEdge:;
         }
     }
     lastEdge = hitCount;
@@ -867,12 +885,19 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
     for (s32 j = vertexHitCount - 1; j >= 0; j--) {
         VertexHit* kept = &vertexHits[j];
         s32 vertexIndex = kept->vertex;
-        s32 edgeHit;
-        for (edgeHit = firstEdge; edgeHit < lastEdge; edgeHit++) {
-            hit = &out[edgeHit];
-            MeshEdge* edge = hit->feature.edge;
-            if (edge->v[0] == vertexIndex || edge->v[1] == vertexIndex) {
-                goto nextVertex;
+        s32 edgeHit = firstEdge;
+        if (edgeHit < lastEdge) {
+            s32 endsHere;
+            do {
+                hit = &out[edgeHit];
+                MeshEdge* edge = hit->feature.edge;
+                endsHere = edge->v[0] == vertexIndex;
+                if (!endsHere) {
+                    endsHere = edge->v[1] == vertexIndex;
+                }
+            } while (!endsHere && ++edgeHit < lastEdge);
+            if (endsHere) {
+                continue;
             }
         }
         if (hitCount < cap) {
@@ -886,7 +911,6 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
                 break;
             }
         }
-    nextVertex:;
     }
 clearMarks:
     for (i = count; --i >= 0;) {
