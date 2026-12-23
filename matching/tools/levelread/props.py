@@ -144,6 +144,7 @@ def _expand(text, macros, active=()):
 
 
 _ENUMS = None
+_INTEGER = re.compile(r"^-?(0[xX][0-9a-fA-F]+|\d+)$")
 
 
 def _with_includes(path, seen):
@@ -159,12 +160,15 @@ def _with_includes(path, seen):
 
 
 def enums():
-    """{name: value} of every enumerator the descriptors' source can see. One whose value takes more
-    than integers and other enumerators (a macro, an offsetof) is left out, with those counted from it."""
+    """{name: value} of every enumerator, and every macro that is an integer, the descriptors' source can
+    see. An enumerator whose value takes more than those (an offsetof) is left out, with those counted from it."""
     global _ENUMS
     if _ENUMS is None:
         names = {}
         for text in _with_includes(_HOST_FUNCTIONS, set()):
+            for name, (params, value) in _macros(text).items():
+                if params is None and _INTEGER.match(value):
+                    names[name] = int(value, 0)
             for body in _ENUM.findall(text):
                 last = -1
                 for item in body.split(","):
