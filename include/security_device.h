@@ -3,8 +3,8 @@
 // sensors, which an alarm (alarm.h) takes as its devices.
 //
 // A device first runs in idle mode, where touching it is harmless but trips it, and so sets its alarm
-// sounding. The alarm then switches all its devices to alarm mode: each goes out, comes on again with
-// its alarm look, and now burns or shocks Sly. When the alarm goes idle, the devices that wait for it
+// sounding. The alarm then switches all its devices to alarm mode: each that is on goes out, comes on again
+// with its alarm look, and now burns or shocks Sly. When the alarm goes idle, the devices that wait for it
 // go back to idle mode; when its boxes are broken, every device is shut down.
 #ifndef SECURITY_DEVICE_H
 #define SECURITY_DEVICE_H
@@ -62,7 +62,7 @@ struct SecurityDeviceDescriptor {
     COLLIDER_DESCRIPTOR_SLOTS
     SecurityDeviceStateChoiceFn chooseNextState; // looks for what trips the device
     SecurityDeviceModeFn setAlarmMode;  // sets the mode and arms the device
-    SecurityDeviceFn shutDown;          // the alarm was disabled
+    SecurityDeviceFn shutDown;          // the alarm was disabled, or a script asks for it
     SecurityDeviceFn switchToAlarm;     // the alarm began to sound
     SecurityDeviceAlarmFn setAlarm;
     SecurityDeviceModeFn enterState;

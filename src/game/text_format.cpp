@@ -68,7 +68,7 @@ struct FormatSpec {
     s32 upper;              // the letter was in upper case
 };
 
-// Writes a character count times, or until the sink is full.
+// Writes a character count times, or until the sink has run past its capacity.
 static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
 {
     while (count-- > 0) {
@@ -469,7 +469,7 @@ GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
 #define DOUBLE_EXPONENT_MASK 0x7FF0000000000000UL
 #define DOUBLE_MANTISSA_MASK 0x000FFFFFFFFFFFFFUL
 
-// Writes the digits of a positive number to buf in the form the conversion asks for (e, f or g), rounded
+// Writes the digits of a number, not negative, to buf in the form the conversion asks for (e, f or g), rounded
 // to the precision, and returns their count. The g form uses an exponent below 1e-4 or past the
 // precision, and drops trailing zeros. The capacity is not checked.
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
@@ -742,8 +742,9 @@ s32 FormatToString(char* dst, const char* fmt, ...)
     return FormatToStringVa(dst, fmt, ap);
 }
 
-// Formats into a string that holds cap bytes, and returns its length, or -1 when it did not fit and was cut
-// off.
+// Formats into a string that holds cap bytes, and returns its length, or -1 when cap bytes or more were written.
+// Bug: a text that does not fit can lose a part and still return a length below cap, or be written on past the end
+// (AppendToOutputBuffer).
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
 {
     OutputBuffer storage((u8*)dst, cap);

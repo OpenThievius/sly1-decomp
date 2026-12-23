@@ -34,7 +34,8 @@ struct SneakPoint : PointObject {
     s32 sneakUsesCameraZone; // whether one does: cameraZone or, without it, his own zone orbiting the point
     s32 revealsPlayer;      // agents see him there from either side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // how far above it he may be to land on it
-    s32 isUnsafePlace;      // not recorded among the places he has stood (RecordPlayerSafePlace)
+    s32 isUnsafePlace;      // not recorded among the places he has stood (RecordPlayerSafePlace), when he sneaks on
+                            // it in PLAYER_CONTEXT_MODE_SNEAK
 };
 
 // CLASS_LEAP_TARGET_POINT: a point Sly leaps to when he passes near it in the air
@@ -57,7 +58,7 @@ struct SpirePoint : PointObject {
 // CLASS_BINOCUCOM_LABEL: a text the Binocucom shows at a point, with Bentley's Computer Hacking reward
 // (DrawBinocucomLabels). The label nearest the focus is larger and more opaque.
 struct BinocucomLabel : PointObject {
-    GameChar* text;         // the label's text; underscores are drawn as spaces
+    GameChar* text;         // the label's text; in US underscores are drawn as spaces
     f32 labelAlpha;         // ramped toward the alpha it should have; unused, as that one is drawn
     f32 labelScale;         // the text's scale, ramped toward the one it should have
 };

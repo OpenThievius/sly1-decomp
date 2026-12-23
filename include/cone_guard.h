@@ -10,7 +10,7 @@ struct ZoneShape;       // transform_object.h
 // A guard without a flashlight (also the ghosts, the fire slugs and Sir Raleigh): it sees all around up
 // close and in a narrowing cone further out, through anything in the way, but only a target on its
 // leash: inside leashZone, or within leashDistance and leashHeight of where the guard started. Once it
-// has seen the target it keeps seeing it until the target leaves the leash. It never searches.
+// has seen the target it keeps seeing it until the target leaves the leash or goes down.
 struct ConeGuard : Agent {
     f32 leashDistance;
     f32 leashHeight;

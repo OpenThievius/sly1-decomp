@@ -70,7 +70,7 @@ enum PadReportByte {
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
 
-// How long after the last button change the button codes are judged, in seconds.
+// How long after the last change of the buttons, but for letting them all go, the button codes are judged, in seconds.
 #define BUTTON_CODE_JUDGE_DELAY 1.0f
 
 // ShowPasswordMessage: what it takes to see the password, the byte it is scrambled with, and how long
@@ -374,7 +374,7 @@ void UpdatePadConnection(PadRecord* self)
 }
 
 // Moves the pad's connection to a mode and step, if either changes. Going back to identifying the
-// controller forgets its type; setting up its motors claims the vibration player; becoming ready
+// controller forgets its type; once its motors are set up it claims the vibration player; becoming ready
 // forgets the buttons and sticks.
 void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
 {
@@ -402,8 +402,8 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
     self->connectionChangeTime = g_gameClock.elapsed;
 }
 
-// Reads an analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a response
-// from 0 to 1. The response is how far it reaches toward the widest reach seen so far along four
+// Reads an analog stick (raw bytes 0 to 255, 128 centered, y down) into a response from 0 to 1 and a
+// vector of that length its way, y up. The response is how far it reaches toward the widest reach seen so far along four
 // directions: 0 up to 35% of that reach, 1 from 85% on. A stick reads as centered until it has left
 // the center band or moved.
 void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32* outMagnitude,
@@ -704,7 +704,7 @@ void ResetButtonCodes(void)
 }
 
 // When the main pad's buttons change to others, moves on each button code whose next button is the only one
-// held; the others start over. They are judged once no button has changed for a while (RunCompletedButtonCode).
+// held; the others start over, but for those already complete. RunCompletedButtonCode judges them a while later.
 void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
 {
     u16 previous = previousButtons;

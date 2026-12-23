@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vaults: the three dials of the combination lock, Bentley's lines while there are clue bottles left
-// to find, and the reward a vault gives: the Police File, an episode's blueprints or a page of the
+// The vaults: the three dials of the combination lock, Bentley's lines about the lock and the clue
+// bottles, and the reward a vault gives: the Police File, an episode's blueprints or a page of the
 // Thievius Raccoonus.
 #include "common.h"
 #include "player.h"

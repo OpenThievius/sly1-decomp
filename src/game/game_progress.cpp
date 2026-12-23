@@ -637,8 +637,8 @@ s32 GetMaxLuckyCharms(void)
     return SLY_MAX_LUCKY_CHARMS;
 }
 
-// Takes a life when Sly dies, and restarts play: a hub reloads where he arrived in it, even on the last
-// life; elsewhere the level restarts at the last signal repeater reached, or at its start; and when no
+// Takes a life when Sly dies or Murray is defeated, and restarts play: a hub reloads where Sly arrived in it, even on
+// the last life; elsewhere the level restarts at the last signal repeater reached, or at its start; and when no
 // life is left the pause menu asks whether to try again. Each death raises the level's assist level.
 void LoseLife(void)
 {

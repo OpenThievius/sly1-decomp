@@ -639,7 +639,7 @@ static inline void WriteTexCoordOffsets(VifWriter* writer, MaterialCursor* curso
 }
 
 // Writes the frames of an oscillated strip, each with room for the terms of its vertices (at offset) and the programs
-// that take it. The oscillator fills in the frames' addresses and the terms as it runs.
+// that take it. The oscillator fills in the frames' addresses as the part is attached to it, and later the terms.
 static inline void WriteOscillatorFrames(VifWriter* writer, ModelPart* part, ModelStrip* strip, s32 vertexCount, s32 offset,
                                          s32 lit)
 {
@@ -819,7 +819,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
             WriteVifMscal(writer, g_positionMorphProgram);
         }
     }
-    // The oscillator's frames, whose addresses are filled in every frame.
+    // The oscillator's frames, whose addresses are filled in later (AttachPartToOscillator).
     if (strip->oscillation) {
         WriteOscillatorFrames(writer, part, strip, vertexCount, offset, 0);
         strip->unpack->weights = offset;
@@ -1154,7 +1154,7 @@ void BindModelBones(PlacedObjectModel* self, PlacedObject* object)
 }
 
 // Copies a model for a copy of its object. What changes with the object is the copy's own; the parts
-// stay shared unless one has an animator that changes its packets or is oscillated.
+// stay shared unless one is oscillated or has an animator that keeps a cursor for each copy.
 void CopyPlacedObjectModel(PlacedObjectModel* self, PlacedObject* owner, PlacedObjectModel* src)
 {
     s32 i;
@@ -1256,6 +1256,7 @@ static inline void AddOwnPacketCopies(ModelStrip* strip, s32 copiesBefore, u8* b
 }
 
 // Gives a strip its own copy of one of its packets.
+// Bug: copies the strip's oscillation again for each packet, and only the last copy is used.
 static inline void CopyStripPacket(ModelStrip* strip, s32 packet, s32 oscillated, s32 copiesBefore)
 {
     u8* old = strip->packets[packet];
@@ -1269,8 +1270,8 @@ static inline void CopyStripPacket(ModelStrip* strip, s32 packet, s32 oscillated
     }
 }
 
-// Gives a copied part its own cache and, when its packets change (it is animated or oscillated), its own
-// strips, animator and packets.
+// Gives a copied part its own cache and, when it is oscillated or its animator keeps a cursor for each copy, its
+// own strips, animator and packets.
 void CopyModelPart(PlacedObjectModel* owner, ModelPart* part, ModelPartState* state)
 {
     state->strips = (StripDrawCache*)CopyToFrontMemory(part->stripCount * sizeof(StripDrawCache), state->strips);
@@ -1315,7 +1316,7 @@ void UpdateModelAnimators(PlacedObjectModel* self, PlacedObject* object, f32 dt)
     }
 }
 
-// The updateLinkConstraint method: bends the two-bone chain of an object whose link has one.
+// The updateLinkConstraint method: poses the two-bone chain an object is a bone of, when that is due again.
 void UpdateLinkConstraint(PlacedObject* self)
 {
     LinkRecord* link = self->linkRecord;
@@ -1324,8 +1325,8 @@ void UpdateLinkConstraint(PlacedObject* self)
     }
 }
 
-// The updateBoneMatrices method: works out each bone's matrix from the pose the model was bound in to
-// where its object is now, in the frame the model is drawn in (transform, or null for the object's own).
+// The updateBoneMatrices method: works out each bone's matrix from the pose the model was bound in to where its object
+// is now, in the model's space. A bone with a draw matrix of its own is measured against transform (null: the object's).
 void UpdateModelBoneMatrices(PlacedObject* self, FadedTransform* transform)
 {
     Mat4A toObject;

@@ -72,7 +72,8 @@ enum Episode {
     EPISODE_LAST = EPISODE_COLD_HEART_OF_HATE,
 };
 
-// The levels every episode but the prologue has: its first, and the hub that leads to the others.
+// The first level of each episode but the prologue, and the hub that leads to the others, which the last episode
+// does not have.
 #define LEVEL_INDEX_INTRO 0
 #define LEVEL_INDEX_HUB 1
 // The hideout's index in the prologue.

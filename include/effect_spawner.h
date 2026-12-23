@@ -126,7 +126,7 @@ enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
     SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
     SPAWN_MESSAGE_POINT = 0x04,     // a single point
-    SPAWN_MESSAGE_SCALE = 0x08,     // scales the count, speed and size of particles
+    SPAWN_MESSAGE_SCALE = 0x08,     // scales the speed and size of particles, fewer of them the farther it is from 1
     SPAWN_MESSAGE_EFFECT_SCALE = 0x10, // the scale of each effect
     SPAWN_MESSAGE_LINKED_OBJECT = 0x20, // SpawnEffectParams::collider
     SPAWN_MESSAGE_FRAME = 0x40,     // a moving frame the points are placed in
@@ -166,8 +166,8 @@ struct SpawnShape {
 
 typedef char check_SpawnShape[sizeof(SpawnShape) == 0x90 ? 1 : -1];
 
-// How spawns move and how long they live. They set off spread in rings around their direction, or evenly over
-// a sphere with a wide enough span.
+// How spawns move and how long they live. They set off spread in rings around their direction, or to all sides
+// with a wide enough span.
 struct SpawnMotion {
     ParticleRange speed;
     f32 flatten;            // scales the velocity along the direction
@@ -196,7 +196,7 @@ struct SpawnParticleParams {
     QuadraticCurve sizeCurve;
     u8 sizeCurvePadding[4];
     PaddedQuadratic frameCurve; // the texture frame over its age in seconds, when neither frame rate below is set
-    QuadraticCurve colorWeightCurve; // the weight of a particle's color against its pair's, with pairedColors
+    QuadraticCurve colorWeightCurve; // the weight of the second color of a particle's pair, with pairedColors
     u8 colorWeightCurvePadding[4];
     s32 framesOverLife;     // set, the texture frames run through once over the life
     f32 frameCycleTime;     // or, when not 0, once in this time
@@ -208,7 +208,7 @@ struct SpawnParticleParams {
     EffectSource* endSource; // where curved particles end
     s32 spriteKind;         // ParticleSpriteKind
     f32 stretchScale;       // scales the length of a stretched particle
-    s32 fixedTurnDirection; // clear, a spinning sprite that moves up the screen turns the other way
+    s32 fixedTurnDirection; // clear, a spinning sprite that moves to the left of the screen turns the other way
     ParticleRange turnRateRange; // a spinning sprite's, in radians a second
     s32 randomAngle;        // set, each spinning sprite starts at a random angle
 };
@@ -267,9 +267,11 @@ struct EffectSpawner : PlacedObject {
             f32 rateMin;
             f32 rateMax;
         };
-        ParticleRange rateRange; // what rate is drawn from: spawns a second, or a burst's count (SPAWNER_BURST)
+        ParticleRange rateRange; // what rate is drawn from: spawns a second, a burst's count (SPAWNER_BURST) or
+                            // spawns a frame (SPAWNER_BURST_RATE)
     };
-    s32 scaleByVolume;      // set, the box's volume scales the rate or, without a targetCount, the area of its yz side
+    s32 scaleByVolume;      // set, the box's volume scales targetCount or, when that is 0, the area of the box's yz side
+                            // scales the rate
     f32 chance;             // the chance that a burst is followed by a hold
     ParticleRange holdTime; // how long such a hold lasts
     f32 targetCount;        // the live particles or effects to keep up (SPAWNER_KEEP_COUNT), 0 for none
@@ -278,14 +280,15 @@ struct EffectSpawner : PlacedObject {
     s32 colliderId;         // SpawnEffectParams::collider
     s32 hitMarkId;          // SpawnEffectParams::hitMarkObject
     s32 triggered;          // set, it bursts only once each time it is resumed
-    s32 pathCurveId;        // a path curve object whose curve the shape takes, in its parent's frame
+    s32 pathCurveId;        // a path curve object whose curve the shape takes, its parent becoming the shape's target
     s32 sharedId;           // the id of a shared spawner, -1 for none
     ObjectList instances;   // a shared spawner's
     EffectSpawner* instanceLink[2]; // in the shared spawner's instances: next, previous
     f32 rate;               // drawn from rateRange: spawns a second, or a burst's count (SPAWNER_BURST)
     f32 rateInterval;       // how often a new rate is drawn, in seconds
     f32 nextRateTime;       // when it next is
-    f32 rateScale;          // scales the rate: 1.0, by the shape's volume, or by its owner (a vehicle's nitro)
+    f32 rateScale;          // scales the rate or targetCount: 1.0, from the box (scaleByVolume), or set by its owner (a
+                            // vehicle's nitro)
     f32 wrapMargin;         // half the side of the box around the target its particles are wrapped into, 0 for none
     f32 spawnRemainder;     // the fraction of a spawn carried to the next frame
     f32 heldUntil;          // the game time it spawns nothing until; -1 for no hold, TIME_NEVER once stopped

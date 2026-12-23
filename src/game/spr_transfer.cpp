@@ -30,7 +30,7 @@ DmaTag g_sprChainTagsB[SPR_TRANSFER_BLOCK_CAPACITY] __attribute__((aligned(64)))
 
 // Sends the blocks given as (size, address) pairs, ended by a zero size, from main memory into the
 // scratchpad half that is not current, one after another, each 16-byte aligned after a quadword for
-// its tag. A zero address keeps the block's place and sends nothing.
+// its tag. A zero address keeps the block's place and ends what is sent.
 void StartToSprChain(s32 size, ...)
 {
     SprTransfer* transfer = &g_sprTransfers[1 - g_sprTransferIndex];
@@ -67,8 +67,8 @@ void StartToSprChain(s32 size, ...)
     StartDmaChain(channel, (void*)((u32)transfer->tags & EE_PHYSICAL_MASK));
 }
 
-// Sends the last blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad
-// back to the main memory addresses given, one per block and ended by null. A block's tag goes in the
+// Sends the blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad back
+// to the main memory addresses given, one for each block and ended by null. A block's tag goes in the
 // quadword before it. The other transfer is free from here on.
 void StartFromSprChain(void* firstDst, ...)
 {

@@ -43,7 +43,7 @@ s32 g_lastFootstepSoundId;
 #define CHARACTER_MIN_GRAVITY_SCALE 0.1f
 #define FOOTSTEP_SOUND_COUNT (SOUND_EFFECT_FOOTSTEP_LAST - SOUND_EFFECT_FOOTSTEP_FIRST + 1)
 
-// The sign that turns a contact's normal away from each of its two ends.
+// The sign that turns a contact's normal toward each of its two ends, the way that end is pushed.
 f32 g_contactSideSigns[] = { 1.0f, -1.0f };
 ObjectLink g_characterLinks[] = {
     { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RIGHT_HAND_ID, offsetof(Character, rightHand) },
@@ -160,7 +160,7 @@ void KeepNearestFootProbeHit(Character*, Collider* collider, FaceTreeNode* node,
         return;
     }
     s32 count = CollectColliderSpansInCut(collider, node, &probe->hipEnd, &probe->footEnd, ARRAY_COUNT(spans), spans);
-    // Skip a surface the hip is already inside
+    // Skip a surface the probe's end by the hip is already inside
     s32 first = 0;
     if (count > 0 && spans[0].time[0] == 0.0f) {
         first = 1;
@@ -183,7 +183,7 @@ void PlaceFootAtProbeHit(Character*, PlacedObject* pivot, PlacedObject* foot, Fo
     }
     Vec4 dir;
     Vec4 pos;
-    // The foot moves up with the probe's foot end, less one unit so that it stays in the ground
+    // The foot moves up with the probe's foot end, less one unit so that this end stays in the ground
     Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), Vu0::LoadScalar(probe->length));
     Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.point[0]), Vu0::Q(probe->footEnd))),
                            Vu0::Q(dir));
@@ -205,8 +205,8 @@ void DrawCharacter(Character* self, Camera* camera, FadedTransform* transform)
     DrawCollider(self, camera, transform);
 }
 
-// Reads the heading the stick asks for, relative to the camera. A stick on its way back to the center
-// is ignored: its direction means nothing any more.
+// Reads the heading the stick asks for, relative to the camera. A stick at rest, or fallen back by a quarter
+// of its range or more since the last read, asks for the present heading.
 void ReadCharacterStickHeading(Character* self, PadRecord* pad)
 {
     g_previousStickLevel = MaxF(g_previousStickLevel - 0.25f, 0.0f);
@@ -342,7 +342,7 @@ void SetCharacterRotation(Character* self, const Mat3* rot)
 }
 
 // Copies the meshes, then finds the mesh's lowest vertex and makes its last vertex, a spare, the probe:
-// probeDepth below the lowest, it feels for the ground ahead of the body.
+// probeDepth below the lowest, it feels for the ground under the body.
 void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 extraVerts)
 {
     Mat4A world;
@@ -479,7 +479,7 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
         goto apply;
     }
     slope = Vu0::ToFloat(Vu0::Dot(Vu0::Q(contact->normal), Vu0::Q(self->worldRot.r[2]))) * g_contactSideSigns[side];
-    // A probe deep in the ground is first moved out of it, but no higher than the body
+    // A probe deep in the ground is first raised to one unit deep, but at most to 10 below the body's origin
     if (contact->depth < -MAX_CONTACT_PENETRATION) {
         u128 endPoint = Vu0::Q(contact->end[side].point);
         f32 reach = (contact->depth + 1.0f) / slope;
@@ -626,8 +626,8 @@ void CollideCharacterWithObject(Character* self, Collider* obj, s32 nodeCount, F
     AddCharacterProbeContact(self, obj, tree, contacts);
 }
 
-// Adds a contact where the line from the character's center to its probe vertex passes the surface of
-// obj.
+// Adds a contact at the probe vertex, as deep as it lies under the surface of obj, when the line to it from
+// the character's center enters obj.
 void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
     if (self->targetShape) {

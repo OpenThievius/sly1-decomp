@@ -78,7 +78,7 @@ void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* ro
     InvertRigidTransform(pos, rot, &batch->rigidInverse);
 }
 
-// Chooses the static lights that reach a sphere for the vertices that follow, or none when the batch's
+// Chooses the static lights that reach a sphere for the batch's vertices, or none when the batch's
 // material is not lit.
 void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
 {
@@ -94,7 +94,7 @@ void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
     }
 }
 
-// Empties the batch.
+// Empties the batch: no vertices and no material.
 void ResetVertexBatch(VertexBatch* batch)
 {
     batch->material = NULL;
@@ -214,7 +214,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
         points++;
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
-    // The normals go four vertices at a time, as the rows of a matrix with x, y and z columns.
+    // The normals go four vertices at a time, as a matrix whose first three rows are their x, y and z.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset,
                      NULL, &normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
@@ -274,7 +274,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     WriteVifMscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
 }
 
-// The quadwords of the batch before its lights, which VU1 reads as they are.
+// The quadwords of the batch before its counts of lights, which VU1 reads as they are.
 #define VERTEX_BATCH_HEADER_QUADS 11
 
 // Sends the batch to VU1 by its material's kind, and empties it. A batch of fewer than three vertices
@@ -330,8 +330,8 @@ void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord)
 #define VERTEX_BATCH_MAX_LIT 80
 #define VERTEX_BATCH_MAX_UNLIT VERTEX_BATCH_VERTEX_CAPACITY
 
-// Adds the current vertex to the batch; nonzero noDraw starts a new strip with it. A full batch is
-// sent, and its last two vertices start the next one, so that the strip goes on.
+// Adds the current vertex to the batch; with noDraw no triangle ends at it, as at the first two of a new strip. A full
+// batch is sent, and its last two vertices start the next one, so that the strip goes on.
 void AddVertex(VertexBatch* batch, s32 noDraw)
 {
     batch->current.noDraw = noDraw;

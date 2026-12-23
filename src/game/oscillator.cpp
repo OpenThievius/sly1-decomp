@@ -394,7 +394,7 @@ void EvaluateOscillator(Oscillator* self)
     self->lastTime = g_gameClock.time;
 }
 
-// Adds a wave, along x until told otherwise, and makes it the current entry.
+// Adds a wave, along x until told otherwise. It becomes the current entry if the last one was.
 void AddOscillatorWave(Oscillator* self)
 {
     OscillatorEntry* entry = &self->entries[self->entryCount++];
@@ -412,7 +412,7 @@ void AddOscillatorWave(Oscillator* self)
     }
 }
 
-// Adds a wobble about y, tilted about z, until told otherwise, and makes it the current entry.
+// Adds a wobble about y, tilted about z, until told otherwise. It becomes the current entry if the last one was.
 // Bug: the entry's frame is never set, so every wobble uses frame 0, even when another entry has it.
 void AddOscillatorWobble(Oscillator* self)
 {

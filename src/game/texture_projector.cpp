@@ -101,7 +101,8 @@ void InvalidateTextureProjectorPacket(TextureProjector* self)
 // Recomputes the sphere around the slab, centered on its axis. A straight slab gets the sphere through
 // the middle of both ends, which leaves its corners outside. A widening or narrowing one gets the
 // sphere through both rims, centered where the perpendicular bisector of the side meets the axis.
-// Bug: the side's slope leaves out nearHalfWidth, so the near rim sticks out of the sphere a little.
+// Bug: the side's slope leaves out nearHalfWidth, so the center is off, and on a slab that widens the near rim lies
+// outside the sphere.
 void UpdateTextureProjectorBounds(TextureProjector* self)
 {
     f32 centerDistance;
@@ -336,8 +337,8 @@ void BuildTextureProjectorPacket(TextureProjector* self)
         uniforms->farZ = F32_MAX;
         uniforms->clipZ = self->nearDistance - g_projectorClipMargin;
     } else {
-        // The apex lies behind the origin when the slab widens and ahead of it when it narrows,
-        // which turns the depths negative and swaps them
+        // The apex lies before the near end when the slab widens and past the far end when it narrows,
+        // which turns the depths negative
         f32 apexDistance = (self->farHalfWidth * self->nearDistance - self->nearHalfWidth * self->farDistance)
                          / (self->farHalfWidth - self->nearHalfWidth);
         f32 nearDepth = self->nearDistance - apexDistance;

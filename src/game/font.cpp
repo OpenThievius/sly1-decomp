@@ -194,8 +194,8 @@ f32 MeasureFontStringHeight(Font* self, char* text, f32 width)
     return GetFontLineHeight(self) * (f32)WrapFontString(self, text, width);
 }
 
-// Wraps a string in place, writing a newline over the last space or tab that fits in the limit. Returns the
-// number of lines. A limit of 0 only counts them.
+// Wraps a string in place, writing a newline over the last space or tab up to the character that passes the limit.
+// Returns the number of lines. A limit of 0 only counts them.
 // Bug: in a word wider than the limit the newline takes the place of the character that passes it.
 s32 WrapFontString(Font* self, char* text, f32 limit)
 {
@@ -1033,6 +1033,8 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
         charWidth = width - charWidth;
         f32 fitting = charWidth;
         s32 back = -1;
+        // Bug: the first line starts at 0 while the characters count from 1, so there the search back also reads the
+        // character before the text.
         while (pos + back >= line->start) {
             s32 previous = PeekTextReaderChar(self, back - 1);
             if (previous == '\n') {

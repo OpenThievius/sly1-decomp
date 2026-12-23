@@ -375,8 +375,8 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
 }
 
 // Keeps the safe places Sly stood on last, the current one first: a point on the ground, or a place on what he
-// swings, climbs, slides or balances on. Nothing is kept while he is in the air or hurt, or on what the level
-// marks as unsafe.
+// swings, climbs, slides, balances or sneaks on. Nothing is kept while he is in the air, hurt, on a ledge, at the
+// vault or moved by a script, or on what the level marks as unsafe.
 void RecordPlayerSafePlace(Player* self)
 {
     Vec4 pos = g_zeroVector;
@@ -474,8 +474,8 @@ void RecordPlayerSafePlace(Player* self)
         break;
     }
     }
-    // The place he was at becomes the second. If the new one is in the list already it is taken from there, so
-    // that going back and forth does not fill the list
+    // If he is back at one of the places before the current one, that entry moves up to second, so that going back
+    // and forth does not fill the list; otherwise the place he was at becomes the second
     s32 i;
     for (i = 1; i < self->safePlaceCount; i++) {
         SafePlace* place = &self->safePlaces[i];

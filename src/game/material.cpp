@@ -321,7 +321,7 @@ void LoadGraphics(BufferedStream* stream)
             AllocatePassFrames(material, pass, 7);
             break;
         case MATERIAL_KIND_DEST_ALPHA_MASK:
-            // It shows no image, so it has one frame.
+            // It shows no image: there is room for one frame only.
             pass->frameQuadwords = 4;
             pass->frames = (Quad16*)AllocateZeroedFrontMemory(4 * sizeof(Quad16));
             break;
@@ -391,12 +391,12 @@ static inline void StartNextFramePacket(GifWriter* packet, MaterialPass* pass, s
 // texture, fog or context flags.
 #define FRAME_STRIP (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND)
 #define FRAME_FAN (GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND)
-// The register lists of a textured vertex, and of a position after two unused words.
+// The register lists of a textured vertex, and of a position after two unused entries.
 #define TEXTURED_VERTEX GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2)
 #define POSITION_VERTEX GIF_REGS3(GIF_REG_NOP, GIF_REG_NOP, GIF_REG_XYZF2)
 // ALPHA's (Cs - Cs) * As + Cs: the source alone, not blended.
 #define GS_ALPHA_SOURCE_ONLY GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_SOURCE, GS_BLEND_SOURCE, GS_BLEND_SOURCE)
-// ALPHA's (0 - 0) * FIX + Cd: the destination's color kept (only alpha and depth are drawn).
+// ALPHA's (0 - 0) * FIX + Cd: the destination's color kept (only the alpha is drawn).
 #define GS_ALPHA_KEEP_DEST GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST)
 
 // The alpha and depth test of a blended surface of the kinds that share the unlit case: MATERIAL_KIND_UNLIT tests
@@ -565,8 +565,8 @@ void BuildMaterialPackets(s32 mask)
                 packet.Close(1);
                 break;
             }
-            // The image, fogged; then the image with its other two palettes added over it, unfogged. The
-            // last pass can take another material's images.
+            // The image, fogged; then the image with its other two palettes added over it, which the fog fades to
+            // black. The last pass can take another material's images.
             case MATERIAL_KIND_LIT: {
                 GifWriter packet;
                 StartFramePacket(&packet, pass, frame);

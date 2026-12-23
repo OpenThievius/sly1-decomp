@@ -62,7 +62,7 @@
 // A searchlight's scale across at its thinnest, and the width of its beam.
 #define SEARCHLIGHT_THINNEST 0.1f
 #define SEARCHLIGHT_ZAP_WIDTH 10.0f
-// The key of the searchlight's aim during the zap, above that of what else moves it.
+// The key of the searchlight's aim during the zap; it is 0 otherwise.
 #define SEARCHLIGHT_ZAP_AIM_KEY 4
 
 ObjectLink g_laserLinks[] = {
@@ -1076,7 +1076,7 @@ void EnterSearchlightState(Searchlight* self, s32 state)
     }
 }
 
-// Starts a step of the zap. The light is aimed at Sly from the start of the zap until it grows back.
+// Starts a step of the zap. The light is aimed at Sly from the start of the zap until it starts to grow back.
 void EnterSearchlightZapStep(Searchlight* self, s32 step)
 {
     if (self->zapStep == step) {
@@ -1204,8 +1204,8 @@ inline void InitTouchEvent(ObjectEvent* const ev, FloorSensor* sensor, Collider*
     ev->velocity = *velocity;
 }
 
-// Trips the sensor on a touch of this part by what it accepts. In alarm mode the touch shocks Sly, and hits
-// anything else.
+// Trips the sensor on a touch of this part by what it accepts. In alarm mode the touch shocks Sly, and sends
+// anything else an event of no attack kind, which guards ignore.
 void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 {
     HitRequest shock;

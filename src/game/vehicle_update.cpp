@@ -67,8 +67,8 @@ f32 g_vehicleGripMinSpeed = 800.0f;
 // Eases a wheel that has left the ground back to its rest position.
 RampProfile g_wheelReturnRamp = { 2000.0f, 0.0f, 0.15f, 0.0f };
 
-// Pushes each body the vehicle touches, once, and gives the contacts back to the world. A pushed
-// vehicle notes the time, a pushed guard is hurt.
+// Pushes each body the vehicle's bumper touches, once for the first VEHICLE_PUSHED_CAPACITY, and gives the
+// contacts back to the world. A pushed vehicle notes the time, a pushed guard is hurt.
 void PushVehicleContacts(Vehicle* self)
 {
     Vec4 push;
@@ -327,7 +327,7 @@ static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(a), Vu0::Q(axis))) < Vu0::ToFloat(Vu0::Dot(Vu0::Q(b), Vu0::Q(axis)));
 }
 
-// Keeps a wheel's contact with the ground, the highest of the frame, and the ground's motion there.
+// Keeps a wheel's contact with the ground, the highest of the contact pass, and the ground's motion there.
 static inline void KeepWheelContact(Vehicle* self, VehicleWheel* wheel, Collider* other, const ColliderSpan& hit)
 {
     if (wheel->contactStamp != self->contactStamp + 1
@@ -355,11 +355,11 @@ static inline void DriveOverObject(Vehicle* self, Collider* other)
     }
 }
 
-// Collides the vehicle with another collider. On ground, each wheel sweeps a segment down its
-// suspension, from its start point to its rest position at the bottom of the wheel, and keeps its
-// highest hit of the frame. Anything else meets the vehicle's contact mesh.
-void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, FaceTreeNode* faceList,
-                                   FaceTreeNode* cursor)
+// Collides the vehicle with another collider. On ground (what is fixed, or breaks when struck), each wheel
+// sweeps a segment down its suspension, from its start point to its rest position at the bottom of the wheel,
+// and keeps its highest hit of the contact pass. Anything else meets the bumper.
+void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 nodeCount, FaceTreeNode* nodes,
+                                   FaceTreeNode* cut)
 {
     if (other->treeLocked
         || (other->desc->flags & CLASS_FLAG_STRIKE_BREAKABLE) != 0) {
@@ -383,19 +383,19 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
             u128 back = Vu0::Sub(Vu0::Q(from), Vu0::Q(to));
             Vu0::Q(radiusSplat) = Vu0::FromFloat(radius);
             *fromQuad = Vu0::MulAddX(start, Vu0::Normalize(back), Vu0::Q(radiusSplat));
-            if (CollectColliderSpansInCut(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
+            if (CollectColliderSpansInCut(other, cut, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
                 KeepWheelContact(self, wheel, other, hit);
                 DriveOverObject(self, other);
             }
         }
-    // Anything else meets the vehicle's contact mesh: a sphere against it, or mesh against mesh.
+    // Anything else meets the bumper: a sphere against its mesh, or mesh against mesh.
     } else if (self->bumper && IsObjectAttached(self->bumper)) {
         if (other->isSphere) {
             Collider* mesh = self->bumper;
             AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count,
                             mesh->tree.nodes, NULL, &self->ramContacts);
-        } else if (faceList) {
-            AddMeshMeshContacts(self->bumper, other, faceCount, faceList, cursor, &self->ramContacts);
+        } else if (nodes) {
+            AddMeshMeshContacts(self->bumper, other, nodeCount, nodes, cut, &self->ramContacts);
         }
     }
 }
@@ -632,15 +632,15 @@ void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
     PathMarker* marker = &self->markers[self->markerCount++];
     marker->item = item;
     marker->kind = PATH_MARKER_KIND_LAP;
-    // Link it into the ring after the first marker.
+    // Link it into the ring as the last marker, passed just before the first.
     if (!self->firstMarker) {
         self->currentMarker = marker;
         self->firstMarker = marker;
-        marker->next = marker;
+        marker->previous = marker;
     } else {
-        marker->next = self->firstMarker->next;
-        self->firstMarker->next = marker;
-        marker->index = marker->next->index + 1;
+        marker->previous = self->firstMarker->previous;
+        self->firstMarker->previous = marker;
+        marker->index = marker->previous->index + 1;
     }
     // Its distance along the path.
     if (self->path) {
@@ -650,7 +650,7 @@ void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
 
 // Adds a zone to the vehicle's markers: ground with its own grip, top speed and wheel particles.
 void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter,
-                          BaseObject* skidEmitter)
+                          BaseObject* trailEmitter)
 {
     if (item && (u32)self->markerCount < VEHICLE_MARKER_CAPACITY) {
         PathMarker* marker = &self->markers[self->markerCount++];
@@ -659,7 +659,7 @@ void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed
         marker->grip = grip;
         marker->maxSpeed = maxSpeed;
         marker->spinEmitter = spinEmitter;
-        marker->skidEmitter = skidEmitter;
+        marker->trailEmitter = trailEmitter;
     }
 }
 
@@ -699,7 +699,8 @@ static inline void BlendQuadratics(PaddedQuadratic& out, f32 firstWeight, const 
                                                   MakeWeight(secondWeight), LoadQuadratic(second)));
 }
 
-// Puts the vehicle back at the start of the race, with its pace for the level's assist level.
+// Sets the vehicle's laps, nitros and pace back for the start of a race, the pace by the level's assist level. It does
+// not move the vehicle.
 void ResetVehicle(Vehicle* self)
 {
     self->lap = 1;

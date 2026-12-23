@@ -88,13 +88,13 @@ ObjectLink g_vehicleLinks[] = {
     { OBJECT_LINK_OPTIONAL, VEHICLE_BUMPER_ID, offsetof(Vehicle, bumper) },
     { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, VEHICLE_NITRO_EFFECT_ID, offsetof(Vehicle, nitroEffect) },
     { OBJECT_LINK_SEARCH_UNATTACHED, VEHICLE_SPIN_EMITTER_ID, offsetof(Vehicle, spinEmitter) },
-    { OBJECT_LINK_SEARCH_UNATTACHED, VEHICLE_SKID_EMITTER_ID, offsetof(Vehicle, skidEmitter) }
+    { OBJECT_LINK_SEARCH_UNATTACHED, VEHICLE_TRAIL_EMITTER_ID, offsetof(Vehicle, trailEmitter) }
 };
 f32 g_uprightSteerDelay = 1.0f;
 f32 g_pushRecoveryTime = 2.0f;
 PaddedQuadratic g_uprightGains = { { 0.0f, 30.0f, 3.0f } };
-PaddedQuadratic g_wheelSlipCurve = { { 0.0f, 0.01f, 0.0f } };
-ValueRange g_wheelSlipRange = { 0.0f, 45.0f };
+PaddedQuadratic g_wheelTrailCurve = { { 0.0f, 0.01f, 0.0f } };
+ValueRange g_wheelTrailRange = { 0.0f, 45.0f };
 f32 g_suspensionDampingGain = 15.0f;
 f32 g_suspensionSpringGain = 90.0f;
 PaddedQuadratic g_suspensionDampingCurve = { { 0.0f, 0.25f, 0.75f } };
@@ -318,12 +318,12 @@ void StepVehicle(Vehicle* self, f32 dt)
         TransformPointBetweenFrames(self, NULL, &wheelRest, &wheelRest);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(wheelTop), Vu0::Q(wheelRest));
         f32 strutLength = NormalizeInto(dir, dir);
-        // A wheel that slides over the ground throws up particles
+        // A wheel on the ground throws up particles, the more the faster the body moves over it, rolling or sliding
         ComputeObjectMotionInFrame(self, NULL, &wheel->contactPoint, &motion, NULL, NULL, NULL);
         u128 axis = Vu0::Q(wheel->contactNormal);
         u128 side = Vu0::Sub(Vu0::Q(motion), Vu0::MulX(axis, Vu0::Dot(Vu0::Q(motion), axis)));
-        f32 slip = Vu0::ToFpuFloat(Vu0::Length(side));
-        wheel->skidParticlesOwed += g_wheelSlipRange.Clamp(g_wheelSlipCurve.Eval(slip)) * dt;
+        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Length(side));
+        wheel->trailParticlesOwed += g_wheelTrailRange.Clamp(g_wheelTrailCurve.Eval(groundSpeed)) * dt;
         // How far the strut is pressed in, 0 to 1
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)),
                                                    Vu0::Q(dir))) / strutLength;
@@ -416,7 +416,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     }
     Vu0::Q(worldAccel) = Vu0::Rotate(self->rot, Vu0::Q(localAccel));
     AddColliderForce(self, &worldAccel);
-    // The wheels throw up particles, the more the harder it accelerates
+    // The wheels throw up particles, the more the further its velocity is from the one it wants
     for (i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         wheel = &self->wheels[i];
         if (wheel->contactStamp == self->contactStamp) {
@@ -505,6 +505,7 @@ s32 IsVehicleAhead(Vehicle* self, Vehicle* other)
 
 // Returns the side offset nearest the wanted one that is clear of the spans, as far toward it as the vehicle gets
 // without crossing one. Returns the wanted one when the nearest clear one is off the track.
+// Bug: a vehicle beyond the high end of a span does cross it when the offset nearest the wanted one is its low end.
 static inline f32 FindClearSideOffset(Vehicle* self, f32 wanted, s32 spanCount, ValueRange* spans)
 {
     f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);

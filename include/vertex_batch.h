@@ -15,7 +15,7 @@ struct BatchVertex {
     Vec3 normal;            // of a lit batch only, and nothing sets it
     Rgba color;             // times the material's color
     Point2 texCoord;
-    s32 noDraw;             // nonzero: the vertex draws nothing, starting a strip
+    s32 noDraw;             // nonzero: no triangle ends at it, as at the first two of a new strip
 
     BatchVertex() {}
 };

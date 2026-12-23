@@ -222,7 +222,7 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
     f32 x;
     f32 y;
     f32 radiusSquared;
-    // A random point strictly inside the unit circle (not its center).
+    // A random point in the unit circle, but not its center.
     do {
         x = RandomFloatInRange(-1.0f, 1.0f);
         y = RandomFloatInRange(-1.0f, 1.0f);

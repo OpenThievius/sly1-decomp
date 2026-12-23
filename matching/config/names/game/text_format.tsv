@@ -16,5 +16,5 @@ func_001E1EB0	PrintFormattedVa	formats through an output buffer with no memory t
 func_001E1F10	PrintFormatted	the variadic entry of PrintFormattedVa: builds the argument pointer from its own frame
 func_001E1F58	FormatToStringVa	formats into dst through an output buffer, NUL-terminates it and returns the length
 func_001E1FD0	FormatToString	the variadic entry of FormatToStringVa
-func_001E2018	FormatToStringBoundedVa	formats into dst limited to cap bytes; returns -1 and terminates at cap - 1 when it did not fit
+func_001E2018	FormatToStringBoundedVa	formats into dst limited to cap bytes; returns -1 and terminates at cap - 1 when the count reaches cap
 func_001E20B8	FormatToStringBounded	the variadic entry of FormatToStringBoundedVa

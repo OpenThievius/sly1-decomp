@@ -511,7 +511,8 @@ static inline void TakeFromRemaining(EffectSpawner* self, s32& n)
     }
 }
 
-// Counts the live particles or effects of the spawner.
+// Counts the live particles of the spawner, or the effects in its effect system: all there are when that is the
+// world's shared one.
 static inline s32 CountLiveSpawns(EffectSpawner* self)
 {
     s32 count;
@@ -523,7 +524,9 @@ static inline s32 CountLiveSpawns(EffectSpawner* self)
     return count;
 }
 
-// Spawns count things in the systems the spawner keeps, at the spawner itself if it has no target.
+// Spawns count things in the systems the spawner keeps, at the spawner itself if no target is named.
+// Bug: the curve of a path curve object is then placed at the spawner too, though its points are in the frame of the
+// object's parent.
 static inline void SpawnFromEffectSpawner(EffectSpawner* self, s32 count)
 {
     ClearedSpawnSystems systems;
@@ -538,9 +541,9 @@ static inline void SpawnFromEffectSpawner(EffectSpawner* self, s32 count)
     self->settings->shape.target = prev;
 }
 
-// The effect spawner's update method: spawns by its mode what is due this frame. A spawner spawns only
-// while it, or for a shared one an instance, is within range of the camera; one with a shared id leaves
-// it to the shared spawner.
+// The effect spawner's update method: spawns by its mode what is due this frame. A spawner with a parent
+// spawns only while it is within range of the camera, and a shared one while an instance is; one with a
+// shared id leaves it to the shared spawner.
 void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
 {
     ListFrame frame;
@@ -1125,7 +1128,7 @@ void ChooseSpawnVelocityAndLifetime(SpawnMotion* self, SpawnRing* ring, SpawnSha
     }
 }
 
-// Sets up an effect system made for a spawn, and keeps it for the next one.
+// Sets up the effect system a spawn acquired, and keeps it for the next one.
 static inline void AdoptEffectSystem(EffectSystem* system, SpawnSettings* settings, SpawnSystems* systems)
 {
     if (systems && systems->effectSystem) {
@@ -1144,8 +1147,8 @@ static inline void ApplySettingsToEffect(Effect* effect, SpawnSettings* settings
     FillVelocityStep(&effect->velocityStep, settings);
 }
 
-// Makes count effects at the points given, each with its trail, in the effect system kept in systems or
-// a new one.
+// Makes count effects at the points given, each with its trail, in the effect system kept in systems, or else in
+// the world's shared one, or one of their own if the settings ask for it (exclusiveSystem).
 void SpawnEffects(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec4* positions, Vec4* velocities, f32* starts,
                   f32* ends)
 {
@@ -1381,7 +1384,8 @@ void GenerateSpawnEndPoints(s32 count, SpawnSettings* settings, SpawnPoints* fir
     source->settings->shape.target = savedTarget;
 }
 
-// Spawns count effects or particles from the settings, in the systems given (a new one when null).
+// Spawns count effects or particles from the settings, in the systems given (when null, in a new particle system or
+// the effect system AcquireEffectSystem gives).
 void SpawnFromSettings(s32 count, SpawnSettings* settings, SpawnSystems* systems)
 {
     SpawnPoints points;

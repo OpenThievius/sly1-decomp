@@ -52,9 +52,9 @@ enum TargetCameraMode {
     TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of whoever talks in an in-engine cutscene
 };
 
-// Looks from behind an anchor point: the head of the active controllable, or another object's place. It
-// is the camera of the Binocucom, the turrets, conversations and in-engine cutscenes; whoever pushes it also
-// pushes the mode it runs in.
+// Looks from behind an anchor point: a point above the active controllable, or another object's place. It
+// is the camera of the Binocucom, the turrets, conversations and in-engine cutscenes. It runs in the mode
+// pushed last, a free look when nothing pushed one.
 #define TARGET_CAMERA_MODE_CAPACITY 4
 struct TargetCameraController : CameraController {
     f32 yaw;                // the view's direction

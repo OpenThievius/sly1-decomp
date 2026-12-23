@@ -48,7 +48,7 @@
 #include "level_data_ids.h"
 #include "unaligned_word.h"
 
-// How long a sequence waits for its turn, or a replay is offered.
+// How long a sequence waits while it may not start, or a replay is offered.
 #define SEQUENCE_WAIT_TIMEOUT 5.0f
 // How loud the effects and the music are under a cutscene that dims them.
 #define SEQUENCE_DIMMED_VOLUME 0.6f
@@ -107,7 +107,7 @@ void ReadSequenceSteps(StepSequence* self, BufferedStream* stream, s32* outCount
 }
 
 // Finds the flag that remembers whether the sequence has been played. The level's saved progress keeps it for the
-// sequences that matter beyond the visit; the others keep it themselves.
+// ids it has a place for (GetSequencePlayedSlot); the other sequences keep it themselves.
 void StartStepSequence(StepSequence* self)
 {
     StartPlacedObject(self);
@@ -418,7 +418,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             } else {
                 duration = step->duration;
             }
-            // Typed to end with the line.
+            // Typed to end a little before the line.
 #ifdef VERSION_EU
             if (duration > 0.0f) {
                 g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
@@ -644,8 +644,8 @@ void RunStepSequence(StepSequence* self)
     SkipRemainingSteps(self);
 }
 
-// Shows the sequence's text, which starts it: through Sly, who raises the Binocucom for a conversation,
-// or at once when no one is there.
+// Shows the sequence's text, which starts it: through the object the player controls (Sly raises the Binocucom for a
+// conversation), or at once when there is none.
 void ShowStepSequenceText(StepSequence* sequence, Controllable* host)
 {
     if (host) {

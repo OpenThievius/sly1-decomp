@@ -103,7 +103,8 @@ ValueRange g_dashCountRange = { 5.0f, 16.0f };
 PaddedQuadratic g_dashedOutlineFadeInAlphaCurve = { { 0.0f, 1.0f, 0.0f } };
 PaddedQuadratic g_dashedOutlineFadeOutAlphaCurve = { { 1.0f, -1.0f, 0.0f } };
 
-// What a splatter flies through: the bees it comes from, what the player can control, crabs and treasure chests.
+// What a splatter flies through: bees, the controllables (Sly, the machines and every agent), crabs and treasure
+// chests.
 s32 g_splatterIgnoredClasses[] = { CLASS_BEE, CLASS_CONTROLLABLE, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
 // A tumbling piece: its spin rate by its speed along its facing, and the speed it settles at.
@@ -143,7 +144,8 @@ EffectSystem* AcquireEffectSystem(World* world, s32 exclusive)
     return system;
 }
 
-// Initializer of the effect system: a collider that effects pass through and that is never faded.
+// Initializer of the effect system: a collider that nothing touches and that does not fall, always awake, and drawn
+// or not as a whole by the default draw distance.
 void InitEffectSystem(EffectSystem* self)
 {
     InitCollider(self);
@@ -271,9 +273,9 @@ static inline void SweepEffectsThroughPart(EffectSystem* self, Collider* part, L
     }
 }
 
-// Collides an exclusive system's effects with what it is in contact with: each started effect is swept
-// from its previous point to its current one through every part, and its contact method is offered each hit
-// until it accepts one.
+// Collides an exclusive system's effects with the bodies near it, those its contact table lists: each started
+// effect is swept from its previous point to its current one through every part, and its contact method is
+// offered the hits on that part until it accepts one.
 void CollideEffects(EffectSystem* self)
 {
     if (self->exclusive != 1) {
@@ -601,7 +603,7 @@ void UpdateEffect(Effect* self, f32 dt)
 }
 
 // Draws an effect as its object at a place, with the alpha and size its curves give, faded by its
-// distance; an object with a drop shadow gets it too. Returns 0 when the effect is over or too far away.
+// distance; an object with a drop shadow gets it too. Returns 0 when the effect has no life or is too far away.
 s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
 {
     PlacedObject* object = (PlacedObject*)self->object;
@@ -644,8 +646,8 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     return 1;
 }
 
-// The draw method of most kinds: draws the effect at its place, which its oscillator, if any, moves. The
-// effect is removed once it is over or too far away.
+// The draw method of most kinds: draws the effect at its place, which its oscillator, if any, moves. An
+// effect with no life or too far away is removed.
 void DrawEffect(Effect* self, Camera* camera)
 {
     Vec4 shakenPos;
@@ -857,7 +859,7 @@ void DrawSparkEffect(Effect* self, Camera* camera)
     }
 }
 
-// An effect that grows from half its size and shrinks away over 0.5 s.
+// An effect that swells from half its size to all of it and back, and fades out, in 0.5 s.
 void InitScaledEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
@@ -886,6 +888,8 @@ void ReleaseTrailSegment(Effect* self)
 // Changes what a trail segment's far end follows. The segment starts where its new anchor is and is told
 // when that ends; a segment left fixed stops, its far end where its old anchor was (or, for an object
 // anchor, at the point given as the target).
+// Bug: TRAIL_ANCHOR_NEXT_SEGMENT does not store the next segment, so the far end keeps to the effect that was the
+// anchor (after an object, anchorEffect is null).
 void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
 {
     if (self->anchor == anchor) {
@@ -941,8 +945,8 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
     }
 }
 
-// Lays the next piece of a trail: a new segment here takes over the anchor, and this one's far end
-// follows it. With no effect free the segment is left fixed.
+// Lays the next piece of a trail: a new segment here takes over the anchor, and this one is anchored to it
+// (but see SetTrailSegmentAnchor). With no effect free the segment is left fixed.
 void SplitTrailSegment(Effect* self)
 {
     Effect* next = CreateEffect(EFFECT_KIND_TRAIL_SEGMENT, NULL);
@@ -1190,7 +1194,8 @@ void UpdateCollectFlightEffect(Effect* self, f32 dt)
     }
 }
 
-// A flash emitter, which goes around its host for 2 s and flashes as it passes the camera's view.
+// A flash emitter, which goes around its host until its last flash. Its distance and turn rate change over the
+// first 2 s.
 void InitFlashEmitterEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -1219,8 +1224,8 @@ void MoveFlashEmitterEffect(Effect* self, f32 dt)
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(motion), Vu0::Scalar(dt));
 }
 
-// Turns the emitter around its host. Each time it turns out of the camera's view direction it makes a
-// flash; after the last one it ends.
+// Turns the emitter around its host. Each time it comes round from the far side of the host to the camera's it makes
+// a flash, but not in the first 0.5 s; after the last one it ends.
 void UpdateFlashEmitterEffect(Effect* self, f32 dt)
 {
     Mat3 turn;
@@ -1590,6 +1595,8 @@ void DrawSplatterEffect(Effect* self, Camera* camera)
 // Leaves a mark showing markObject where an effect hit something, held in the frame of what it hit: flat
 // on the surface, at a random roll and size, shrinking away over 5 s. On a steep surface it slides
 // slowly down. Stores the mark, or null, in *out when out is not null.
+// Bug: the mark's rotation and velocity are set in the world's frame but used in the object's, so on a turned
+// object it lies and slides askew. HandleTumblingEffectContact puts the rotation right for its own mark.
 void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* other, Vec4* point, Vec4* normal, Effect** out)
 {
     Effect* mark = NULL;
@@ -1600,7 +1607,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             Mat3 basis;
             Vec4 angles;
             TransformPointBetweenFrames(NULL, other, point, &local);
-            // A random size around the hitting effect's current one, fading out over 5 seconds.
+            // A random size around the hitting effect's current one, shrinking away over 5 seconds.
             f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
             f32 size = self->sizeCurve.Eval(lifeFraction) * RandomFloatInRange(0.8f, 1.4f);
             mark->vt->init(mark, &local, size, NULL);

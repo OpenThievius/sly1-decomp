@@ -257,7 +257,8 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 }
 
 // Points the beam at what the guard looks at in its state or, without such an object, at the target of an
-// alerted guard and straight ahead otherwise. The beam is larger while the squad is on the lookout.
+// alerted guard that is free to turn, and straight ahead otherwise. The beam is larger while the squad is
+// on the lookout.
 void AimFlashlightBeam(FlashlightGuard* self)
 {
     if (!self->beam) {

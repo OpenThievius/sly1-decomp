@@ -300,8 +300,8 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, 
     }
 }
 
-// Solves the contacts, then again and again with a friction item added for the one that slides fastest,
-// until none slides.
+// Solves the contacts, then again and again with a friction item added for the one that slides fastest of the one-sided
+// contacts that press, have friction and no such item yet, until none of these slides.
 void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts,
                               s32* partCounts, Collider*** parts, f32 dt)
 {

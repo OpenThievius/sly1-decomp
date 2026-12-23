@@ -522,7 +522,7 @@ void PlayStartAnimation(PlacedObject* self)
 }
 
 // Resolves an object's table of links: finds the object of each id and, as its flags say, stores it
-// in self, starts it and makes self its listener.
+// in self, starts it and takes it out of the tree, and makes self its listener.
 void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
 {
     World* world = self->world;
@@ -700,7 +700,8 @@ void BeginPlacedObjectMove(PlacedObject* self, f32 dt)
 
 // Moves the object over a frame. The position and rotation come from its pose sources, or are
 // integrated from its velocity, acceleration and spin; then each placed child moves. parentMoved: a
-// parent has moved, and will recompute this object's frame.
+// parent has moved, and will recompute this object's frame. The integration takes the game clock's dt, not the
+// argument.
 void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
 {
     PoseSource* positionSource = self->positionSource;
@@ -1334,8 +1335,8 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* src)
 }
 
 // Copies a placed object without its children. The copy keeps its own place in the tree and in the
-// world's lists, and gets its own link record, pose sources, projector, sound, outline pulse and
-// springs.
+// world's lists, and gets its own link record, rest and aim pose sources, projector, sound, outline pulse and
+// springs. Ramps other than the defaults stay shared with src.
 void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
 {
     // What belongs to the copy itself: its place in the lists, its cluster, root and pose sources
@@ -2041,8 +2042,8 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
     LoadChildObjects(self->world, self, stream);
 }
 
-// Reads the object's link record, when it has one: a flag word, then the parts the flags select.
-// Objects are kept by id until ResolveLinkRecordObjects.
+// Reads the object's link record, when it has one: a flag word, then the parts the flags select. The object
+// followed is found at once, among its ancestors; the others are kept by id until ResolveLinkRecordObjects.
 void LoadLinkRecord(PlacedObject* self, BufferedStream* stream)
 {
     s32 flags = ReadStreamU32(stream);
@@ -2890,13 +2891,13 @@ void GetAimTargetId(PlacedObject* self, s32* out)
     *out = self->targetAimSource ? self->targetAimSource->targetId : -1;
 }
 
-// Aims the object at the center of the target.
+// Aims the object at the center of the target, or with none at what the player controls.
 void SetAimTarget(PlacedObject* self, BaseObject* target)
 {
     AssignAimTarget(self->targetAimSource, target, &g_zeroVector);
 }
 
-// The object aimed at, looked up by the aim's target id when it is not known yet.
+// The object aimed at: the target set, or else what the player controls.
 void GetAimTarget(PlacedObject* self, BaseObject** out)
 {
     *out = ResolveAimTarget(self->targetAimSource);

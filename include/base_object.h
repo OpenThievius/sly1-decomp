@@ -150,7 +150,7 @@ enum ScriptEvent {
     SCRIPT_EVENT_STEP = 0x10,           // a step sequence's script-event step (its first argument word, as an int)
     SCRIPT_EVENT_WALKER_CREATED = 0x11, // to a state graph: a walker was created on it
     SCRIPT_EVENT_WALKER_DESTROYED = 0x12, // to a state graph: one of its walkers went away
-    SCRIPT_EVENT_HIT = 0x13,            // a hit landed (the HitRequest), as on a barrel the player is in
+    SCRIPT_EVENT_HIT = 0x13,            // to a barrel: a hit landed on the player in it (the HitRequest)
     SCRIPT_EVENT_HIT_COUNT = 0x14,      // a breakable was struck (its hit count)
     SCRIPT_EVENT_SEQUENCE_ENDED = 0x15, // a step sequence stopped running
     SCRIPT_EVENT_RESTORED = 0x16,       // as ACTIVATED or done, for a state restored from the flag table
@@ -174,7 +174,7 @@ enum ObjectNotification {
     OBJECT_NOTIFY_ANIMATION_ENDED = 5,  // an animation player reached the end in hold mode (arg: the player)
     OBJECT_NOTIFY_ANIMATION_STOPPED = 6, // an animation player was stopped (StopAnimationPlayer)
     OBJECT_NOTIFY_ANIMATION_LOOPED = 7, // an animation player wrapped around in loop mode
-    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (arg: the sound)
+    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a looping sound on it (arg: the sound)
     OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
     OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // a collider got into a liquid volume (an ObjectNotice: the volume and the collider)
     OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the collider got out of it (an ObjectNotice, as for CONTACT_BEGAN)
@@ -185,7 +185,7 @@ enum ObjectNotification {
     OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (arg: the effect)
     OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (an ObjectNotice: the player and the value)
     OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (an ObjectNotice: the player, the time and the marker's code)
-    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (arg: the walker)
+    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge, or found none to start (arg: the walker)
     OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip's ANIM_EVENT_OBJECT_CALLBACK (an ObjectNotice: player, object, time)
     OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (an ObjectNotice: the stop, its old and new state)
     OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)

@@ -104,7 +104,7 @@ void CreateInitialStateWalker(StateGraph* self)
 }
 
 // Creates a walker on a state graph for an object, in the state with key startKey
-// (STATE_WALKER_KEY_NONE for none), and starts its first edge.
+// (STATE_WALKER_KEY_NONE for the graph's first, not told to the script), and starts its first edge.
 StateWalker* CreateStateWalker(StateGraph* self, BaseObject* object, s32 startKey, s32 playFlags)
 {
     StateWalker* walker = (StateWalker*)PopZeroedFreeSlot(&self->world->stateWalkerPool);

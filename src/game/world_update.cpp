@@ -83,7 +83,7 @@ void StepMemoryChecksum(void)
 
 // The part of the world's update that runs on game time and stops with it: the controlled object's
 // input, the groups that wake or sleep by their distance to the camera, the awake object trees,
-// the animation players and the fades, then the delayed messages, the sounds and the queued calls.
+// the animation players and the fades, then the delayed effect bursts, the sounds and the queued calls.
 void UpdateWorldGameTime(World* self, f32 dt)
 {
     StepMemoryChecksum();

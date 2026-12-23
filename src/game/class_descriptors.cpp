@@ -2,8 +2,8 @@
 // Data only: the class descriptors, and the method tables of what is not an object of a class (camera
 // controllers, path curves, screen elements, pose sources, animation curves, material animators, effects).
 //
-// A descriptor gives the parent, the id, the flags and the size of the class, then its methods, two or four to a
-// line: OBJECT_DESCRIPTOR_SLOTS (base_object.h), PLACED_OBJECT_DESCRIPTOR_SLOTS (placed_object.h),
+// A descriptor gives the parent, the id, the flags and the size of the class, then its methods in slot order:
+// OBJECT_DESCRIPTOR_SLOTS (base_object.h), PLACED_OBJECT_DESCRIPTOR_SLOTS (placed_object.h),
 // COLLIDER_DESCRIPTOR_SLOTS (collider.h) and its family's own. A class that does not override a slot
 // repeats its parent's method there.
 #include "common.h"

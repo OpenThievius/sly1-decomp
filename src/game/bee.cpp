@@ -163,7 +163,7 @@ void StartBee(Bee* self)
     self->searchRadius = 2.0f * self->sphereRadius;
 }
 
-// Drives the bee each step: along its Hermite arc in flight, to a stop as it falls struck.
+// Drives the bee each step: along its Hermite arc in flight, or down in a damped fall once struck.
 void StepBee(Bee* self, f32 dt)
 {
     switch (self->state) {

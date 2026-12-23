@@ -47,7 +47,7 @@ enum PortraitPhase {
 };
 
 // A speaker's portrait beside the caption box: a D-shaped television window whose flat side stands
-// against the screen's edge, with flickering scan lines behind the speaker's talking head and a rim that
+// against the screen's edge, with flickering scan lines over the speaker's talking head and a rim that
 // is bright while the speaker talks. g_leftPortrait and g_rightPortrait are mirror images. A step sequence
 // gives each its speaker; the window closes on the one it shows and opens on the next.
 //

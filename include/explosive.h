@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosives (Explosive, explosive.cpp), the shots that blow where they hit (ExplosiveShot,
+// The explosives (Explosive, explosive.cpp), the shots that blow up where they hit (ExplosiveShot,
 // SteeredShot, explosive_shot.cpp) and the explosive hat of Sly's Mine move (ExplosiveHat,
 // explosive_hat.cpp).
 #ifndef EXPLOSIVE_H
@@ -31,7 +31,7 @@ enum ExplosiveContactMode {
     EXPLOSIVE_CONTACT_PLAYER = 2,
 };
 
-// How an explosive is turned when it blows (Explosive::poseMode).
+// How an explosive is turned when it blows up (Explosive::poseMode).
 enum ExplosivePoseMode {
     EXPLOSIVE_POSE_FACE_HIT = 0,        // its z axis along the hit
     EXPLOSIVE_POSE_ALONG_VELOCITY = 1,  // its x axis along its velocity
@@ -42,10 +42,10 @@ enum ExplosivePoseMode {
 
 struct Explosive : Collider {
     s32 contactMode;        // ExplosiveContactMode
-    f32 blastTime;          // when it blows; TIME_NEVER until it is set off
+    f32 blastTime;          // when it blows; TIME_NEVER until something sets it off or gives it a lifetime
     f32 settleSpeed;        // slower than this, it blows
     f32 blastRadius;
-    f32 playerBlastRadius;  // how near Sly must be
+    f32 playerBlastRadius;  // the same for what the player controls
     s32 contactBlast;       // the blast reaches only what touches it, not all within the radius
     f32 pushStrength;       // the speed the blast gives a light object next to it
     ValueRange massRange;   // the mass that counts for the push is kept within it
@@ -95,7 +95,7 @@ struct ExplosiveShotDescriptor {
 
 // A shot that an object pool launches.
 struct ExplosiveShot : Explosive {
-    f32 initialSpeed;       // the speed Carmelita and Mz. Ruby launch it at
+    f32 initialSpeed;       // the speed a straight or homing shot leaves its object pool at, unless the pool sets one
     PlacedObject* anchorObject; // the target, or none for a point in the world
     Vec4 anchorOffset;      // the point aimed at, in the target's frame
     Animation* animation;   // played from the launch on
@@ -118,7 +118,8 @@ struct SteeredShot : ExplosiveShot {
         f32 glideSpeed;     // a straight shot: the speed it settles at
         f32 flightTime;     // a homing shot: the seconds to its target, or 0 to go by maxAcceleration
     };
-    f32 maxAcceleration;    // the most acceleration it steers with
+    f32 maxAcceleration;    // a straight shot: the most acceleration it steers with; a homing shot without a
+                            // flightTime: the most speed it is to arrive with (LaunchHomingShot)
     f32 bankScale;          // how much a homing shot leans into its curve
     f32 arrivalTime;        // when a homing shot reaches its target; it coasts from then on
     Vec4 goalVelocity;      // the velocity a straight shot keeps, or a homing shot arrives with

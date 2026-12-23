@@ -12,7 +12,8 @@ struct BaseObject;
 struct PlacedObject;
 
 // The flags of the finders: a scope in the low byte, and options. A member of an object group bounds the
-// scopes: its subtree is searched only from inside, or when the member was found by its group's id.
+// scopes of descendants, children and nearest: from outside its group neither it nor what is under it is
+// found, but for the member itself by the group's id.
 enum ObjectSearchFlags {
     OBJECT_SEARCH_DESCENDANTS = 0x01,   // the asker's descendants
     OBJECT_SEARCH_CHILDREN = 0x02,      // the asker's direct children

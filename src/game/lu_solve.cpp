@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Linear systems by LU factors, for the active-set solver (active_set_solver.cpp).
+// Linear systems by LU factors, for the active-set solver (active_set_solver.cpp) and the swing on a hook (player_swing.cpp).
 #include "common.h"
 #include "libm.h"
 

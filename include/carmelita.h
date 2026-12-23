@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Inspector Carmelita Fox (Carmelita), as she chases Sly in Two to Tango and Duel by the Dragon. The
+// Inspector Carmelita Fox (Carmelita), as she chases Sly in Two to Tango or Duel by the Dragon, for example. The
 // perch zones Sly passes through (CarmelitaPerchZone, trigger_volume.h) each give her a perch to leap
 // to and an attack pattern (carmelita_attack_pattern.h) to fire her shock pistol with.
 #ifndef CARMELITA_H
@@ -25,7 +25,7 @@ enum CarmelitaMode {
     CARMELITA_MODE_LEAP = 1,    // leaps to it
     CARMELITA_MODE_ATTACK = 2,  // takes aim between shots
     CARMELITA_MODE_FIRE = 3,    // fires one
-    CARMELITA_MODE_IDLE = 4     // on a perch without an attack pattern, or while Sly is hurt
+    CARMELITA_MODE_IDLE = 4     // for a zone without an attack pattern, while Sly is in none, or while he is hurt
 };
 
 struct Carmelita : Collider {

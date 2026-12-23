@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The materials of a level (src/game/material.cpp) and their animators
-// (src/game/material_animator.cpp). A material says how a surface is drawn: its kind and flags pick the
+// The materials of a level (src/game/material.cpp) and their animators (src/game/material_animator.cpp,
+// crossfade_animator.cpp). A material says how a surface is drawn: its kind and flags pick the
 // GS set-up, and its texture sets hold the images and palettes of its frames. LoadGraphics reads them
 // into g_materials; model strips, projected textures, particle systems, vertex batches and the title
 // logo each draw with one.
@@ -316,7 +316,7 @@ enum CrossfadeMode {
 
 // Moves two materials' frames together between a share of the way through (ratio) and the end.
 struct CrossfadeAnimator : MaterialAnimator {
-    f32 passTime;           // the seconds over all the frames and back
+    f32 passTime;           // the seconds from the ratio's share of the frames to the last frame and back
     f32 waitMin;
     f32 waitMax;
     f32 noWaitChance;       // the chance, 0 to 1, that a wait is skipped

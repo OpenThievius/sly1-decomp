@@ -734,10 +734,10 @@ D_00261360	g_explosiveKnockbackSpeed	600.0: ApplyExplosiveKnockback multiplies t
 D_00261364	g_explosiveKnockbackLift	800.0: ApplyExplosiveKnockback adds this much along z to the knockback velocity
 D_00261370	g_explosiveApproachCurve	quadratic curve (1, -1, 0) DetonateExplosive evaluates at the other collider's speed away from the blast (its velocity along the blast-to-object direction) over pushStrength, limited to g_unitRange, as a factor of the push: an object already moving away is pushed less
 D_00261380	g_explosiveDistanceCurve	quadratic curve (2, -1.5, 0) DetonateExplosive evaluates at the gap between the two radii (sphereRadius plus outerRadius) over blastRadius, limited to g_unitRange, as a factor of the push
-D_00261390	g_faceTreeBelowBounds	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_faceTreeEmptyBelow ClassifySphereInFaceTree gives a cut's empty back side
-D_002613B0	g_faceTreeAboveBounds	the same face with a plane distance of +1e8, the face of the stand-in node g_faceTreeEmptyAbove ClassifySphereInFaceTree gives a cut's empty front side
-D_002613D0	g_faceTreeEmptyBelow	the stand-in node ClassifySphereInFaceTree sets a cut node's back link to when its back side is outside the solid
-D_002613E0	g_faceTreeEmptyAbove	the stand-in node ClassifySphereInFaceTree sets a cut node's front link to when its front side is inside the solid
+D_00261390	g_faceTreeOutsideFace	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_faceTreeOutsideNode ClassifySphereInFaceTree gives a cut whose back side is wholly outside the solid
+D_002613B0	g_faceTreeInsideFace	the same face with a plane distance of +1e8, the face of the stand-in node g_faceTreeInsideNode ClassifySphereInFaceTree gives a cut whose front side is wholly inside the solid
+D_002613D0	g_faceTreeOutsideNode	the stand-in node ClassifySphereInFaceTree sets a cut node's back link to when its back side is outside the solid
+D_002613E0	g_faceTreeInsideNode	the stand-in node ClassifySphereInFaceTree sets a cut node's front link to when its front side is inside the solid
 D_002613EC	g_discSectorCheckState	state of StepDiscSectorCheck: ResetDiscSectorCheck stores 3, the steps move it to 1 and 2, movie_player tests it for 3
 D_002613F0	g_discType	-1 at start; RefreshDiscType stores GetDiscType's result in it when it changes and tests it against DISC_TYPE_PS2_DVD, as SetMediaModeForGameDisc does; the value 0x14 is a PS2 DVD in the public CD/DVD command documentation
 D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin StartLowLevelDiscReadUntilAccepted
@@ -919,7 +919,7 @@ D_002629C8	g_currentCarmelita	set by SetCurrentCarmelita, cleared by ClearCurren
 D_002629D0	g_carmelitaLoadLinks	five-entry link table Carmelita's load method (LoadCarmelita) resolves (ResolveObjectLinks)
 D_00262A10	g_carmelitaStartLinks	the link table StartCarmelita resolves
 D_00262A28	g_carmelitaShotLifetimeScale	(1.25, 1.5): FireCarmelitaShot gives a shot the first times its flight time to live
-D_00262A30	g_stickDirectionAxes	four 2D directions (1,0) (0,1) (.7,.7) (.7,-.7) the pad code dots with the stick to find the nearest of its directions
+D_00262A30	g_stickDirectionAxes	four 2D directions (1,0) (0,1) (.7,.7) (.7,-.7) ReadAnalogStick dots with the stick, to measure its reach along each against the widest seen
 D_00262A50	g_padButtonMasks	button mask for each of 12 indices that GetPadButtonPressure tests against the pad's key word
 D_00262A68	g_reloadButtonSequence	the button sequence of g_reloadButtonCode: the shared prefix, then Select
 D_00262A80	g_reloadButtonCode	the button code ending in Select (players' "plain reload"): ReloadLevel(0)
@@ -947,7 +947,7 @@ D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode 
 D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (0x68 bytes after g_padConnectionMode, the label at connectionMode); DrawPauseMenu fades the paused page's menu by it (1 - it)
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
-D_00262E00	g_buttonCodeTimer	the time a button code is judged at: set one second ahead when a code completes (RunCompletedButtonCode), and AdvanceButtonCodes waits on it
+D_00262E00	g_buttonCodeTimer	the time the button codes are judged at: AdvanceButtonCodes sets it one second ahead on each change of the buttons to others, and RunCompletedButtonCode waits on it
 D_00262E10	g_player	singleton Player's load method (LoadPlayer) stores itself in; SelectPowerUp and others read it
 D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where a jump or a launch starts (SetPlayerState); StepPlayerInAir turns the stick into a horizontal push of stickLevel * airSteerSpeed
 D_00262E18	g_highJumpAirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_HIGH
@@ -963,7 +963,7 @@ D_00262E3C	g_rollMinDuration	0.25: ControlPlayer ends PLAYER_STATE_ROLL (PLAYER_
 D_00262E40	g_playerCharacterLinks	the 151-entry ObjectLink table LoadPlayer gives ResolveObjectLinks: his clips, collision shapes, emitters
 D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table StartPlayer gives ResolveObjectLinks: his parts, cane, hats, attack volumes
 D_002636A0	g_runFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_RUN], the cues of the run and of moving in a barrel, on a rail or invisible: the two step points of the clip's phase and their volumes (PlayFootstepSound)
-D_002636B0	g_strafeFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_STRAFE], the cues of the strafe and of the invisible sneak (PlayFootstepSound)
+D_002636B0	g_strafeFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_STRAFE], the cues of the strafe (PlayFootstepSound; its case for a sneak while invisible is never reached)
 D_002636C0	g_climbFootstepCues	(0, 0.25, 0.45, 0.45): InitPlayer copies it into footstepCues[2], between the strafe's and the sneak's; no code reads that entry [inference]
 D_002636D0	g_sneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_SNEAK] (PlayFootstepSound in PLAYER_CONTEXT_MODE_SNEAK)
 D_002636E0	g_reversedSneakFootstepCues	(0, 0.5, 0.5, 0.5): InitPlayer copies it into footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED] (PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
@@ -1001,7 +1001,7 @@ D_00263830	g_railSlideAttackBodyAngles	(0, -0.6, 0.5): its Euler angles in that 
 D_00263840	g_railWalkAttackBodyPivot	(0, 0, -100): the point PosePlayerBody turns g_railWalkAttackBodyOffset about (about the y axis): pivot + rotate(offset - pivot)
 D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of leftFootOffset over rightFootOffset, g_railWalkFootSpan)
 D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerBody tilts his body by the feet's height difference over it
-D_00263858	g_railLeanRamp	the ramp ApproachValueLimitingAcceleration eases railLean with, the lean into a sliding rail's turn (PosePlayerBody)
+D_00263858	g_railLeanRamp	the ramp ApproachValueLimitingAcceleration eases railLean with, how hard a sliding rail turns him, positive to his left (PosePlayerBody)
 D_00263870	g_bodySwayFootCurve	(0, 0.5, 0): PosePlayerBody evaluates it at the pos.z of leftFootOffset and rightFootOffset and keeps bodyOffset's z at or below the results
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectSphereSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
@@ -1084,12 +1084,12 @@ D_00263E40	g_commandFallLeapDelay	0.2: seconds in PLAYER_SUBSTATE_FALL before th
 D_00263E44	g_commandDoubleJumpLeapDelay	0.5: seconds in PLAYER_SUBSTATE_DOUBLE_JUMP before the command queue lets the player pick a target
 D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to PLAYER_SUBSTATE_JUMP_RISE once the time in it exceeds it (to PLAYER_SUBSTATE_FALL sooner when falling)
 D_00263E54	g_airFaceVelocitySpeed	300: UpdatePlayerInAir with no cane mode (sub-states other than 0, 7, 8, 12, 13) turns the heading to the velocity when the horizontal speed is over it
-D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity steerDirection is ahead of the current speed
-D_00263E5C	g_airBrakeGain	3.5: StepPlayerInAir, sub-states other than JUMP: the gain of that force when steerDirection is behind the current speed
-D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the sideways force toward steerDirection
-D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when steerDirection is ahead of the current speed
-D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when steerDirection is behind
-D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward steerDirection
+D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity airSteerVelocity is ahead of the current speed
+D_00263E5C	g_airBrakeGain	3.5: StepPlayerInAir, sub-states other than JUMP: the gain of that force when airSteerVelocity is behind the current speed
+D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the sideways force toward airSteerVelocity
+D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when airSteerVelocity is ahead of the current speed
+D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when airSteerVelocity is behind
+D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward airSteerVelocity
 D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, airMomentumReleased is set
 D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets airMomentumReleased
 D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when velocity.z is under it * sqrt(gravityScale)
@@ -1098,7 +1098,7 @@ D_00263E80	g_holdJumpRiseSpeed	700: ComputePlayerJumpVelocity's upward speed, ti
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
 D_00263E88	g_highJumpRiseSpeed	900: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_HIGH
 D_00263E8C	g_ledgeJumpRiseSpeed	800: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_LEDGE (off a ledge hang)
-D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
+D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward airSteerVelocity plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
 D_00263EB0	g_doubleJumpLeapDelay	0.4: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameClock.time - subStateStartTime passes it
 D_00263EC0	g_ledgeProbeSegments	22 points (11 pairs) IsLedgeUsable transforms by the probe matrix two at a time (player_air.cpp 467)
@@ -1133,7 +1133,7 @@ D_00264180	g_turretVanThrowPoint	(-300, 0, 200): ThrowPlayerFromTurretVan takes 
 D_00264190	g_turretVanThrowApexHeight	150: ThrowPlayerFromTurretVan gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
 D_00264198	g_turretVanAimRateRamp	RampProfileHead that SteerTurretVanReticle passes to ApproachValueWithRamp for aimRate.x and aimRate.y
 D_002641A4	g_turretVanAimRateScale	1.5: aimRate.x and aimRate.y times dt times it are added to aim.x and subtracted from aim.y
-D_002641A8	g_turretVanAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
+D_002641A8	g_turretVanAimDistanceRamp	RampProfile with which SteerTurretVanReticle eases aim.z toward the depth of the chosen aim spot (2000 without one), at least 1000
 D_002641B8	g_aimReticleAlphaRamp	RampProfile that moves alphaScale toward its target
 D_002641C4	g_aimReticleSpinRate	3.0: g_gameClock.time times it is the angle of the matrix that turns the reticle's corners
 D_002641C8	g_aimReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
@@ -1388,7 +1388,7 @@ D_002701C4	g_pauseMenuOpen	a label at g_pauseMenuElement's open; the sprint best
 D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations. Identified as the game's Binocucom [inference]: a raised view with a zoom gauge, retail's "Move" and "Zoom" stick labels and markers on the level's clue bottles once the episode's blueprints are found (UpdateBinocucomMarkers)
 D_00270448	g_binocucomScreenMode	a label at g_binocucomScreen's mode; UpdatePortraitWindow reads it
 D_00270454	g_binocucomScreenOpen	a label at g_binocucomScreen's open; OpenVault tests it
-D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open; the portrait windows size themselves 640 by 360 in BINOCUCOM_STATE_CUTSCENE_CAPTION (SetPortraitWindowMode, WritePortraitWindowShape, ShowPortraitSpeaker), AreMenusAndFadeClear refuses BINOCUCOM_STATE_CONVERSATION, BINOCUCOM_STATE_LOOK and BINOCUCOM_STATE_CUTSCENE_CAPTION, IsPortraitWindowDrawAllowed BINOCUCOM_STATE_CONVERSATION and BINOCUCOM_STATE_CUTSCENE_CAPTION, UpdateScreenFlash pauses in BINOCUCOM_STATE_CONVERSATION and BINOCUCOM_STATE_LOOK, coin pickups keep their lifetime in BINOCUCOM_STATE_LOOK, and the boss gauge is covered in state 3 while a portrait window shows a speaker
+D_00270458	g_binocucomScreenState	a label at g_binocucomScreen's state (a BinocucomState), as g_binocucomScreenMode and g_binocucomScreenOpen are labels at its mode and open; the portrait windows size themselves 640 by 360 in BINOCUCOM_STATE_CUTSCENE_CAPTION (SetPortraitWindowMode, WritePortraitWindowShape, ShowPortraitSpeaker), AreMenusAndFadeClear refuses BINOCUCOM_STATE_CONVERSATION, BINOCUCOM_STATE_LOOK and BINOCUCOM_STATE_CUTSCENE_CAPTION, IsPortraitWindowDrawAllowed BINOCUCOM_STATE_LOOK and BINOCUCOM_STATE_CUTSCENE_CAPTION, UpdateScreenFlash pauses in BINOCUCOM_STATE_CONVERSATION and BINOCUCOM_STATE_LOOK, coin and extra life pickups keep their lifetime in BINOCUCOM_STATE_CONVERSATION, and the boss gauge is covered in state 3 while a portrait window shows a speaker
 D_002704F4	g_binocucomSubject	a label at g_binocucomScreen's subject (which SetBinocucomSubject sets from a step's subjectId): the object the target camera looks at in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT: yaw and eye from the direction to its worldPos) and the object its close-up mode (TARGET_CAMERA_MODE_CLOSE_UP) frames, before the portrait window's special object; read only by UpdateTargetCameraController
 D_002704F8	g_binocucomTargetZoom	a label at g_binocucomScreen's targetZoom (which SetBinocucomTargetZoomPercent sets from a step's zoom): the zoom fraction the target camera eases toward in its look-at mode (TARGET_CAMERA_MODE_LOOK_AT, ApproachValueWithRamp on zoomFraction); read only by UpdateTargetCameraController
 D_00270518	g_binocucomReticlePalette	a label at g_binocucomScreen's reticlePalette (PAL 0x276444 = 0x275E98 + 0x5AC), which AimTurret sets to 0, 1 or 2 by what the turret sight aims at and SetBinocucomScreenOpen resets to 0: UpdateTargetCameraController does not ease the zoom out while it is RETICLE_PALETTE_YELLOW (the sight on a guard or a linked object)
@@ -1477,7 +1477,7 @@ D_00274738	g_previousSoundLevel	PushSoundLevel and ReleaseSoundLevelGradually ke
 D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)
 D_00274740	g_loadedSoundBank	index of the bank EnsureSoundBankLoaded has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
-D_00274748	g_soundUpdateDisabled	word IsSoundUpdateDisabled returns; InitSoundSystem sets it
+D_00274748	g_soundUpdateDisabled	word IsSoundUpdateDisabled returns; never written but its initial 0
 D_0027474C	g_nextPlayingSoundSerial	counter InitPlayingSound post-increments to give each playing sound a unique id; the record is a PlayingSound
 D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSoundSystem scheduled; another one waits until it is more than 1 s old
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
@@ -1522,11 +1522,11 @@ D_00274B74	g_characterContactFriction	ComputeCharacterContactMaterial sets frict
 D_00274B78	g_characterUnusedFactor	the float 2.0 in character.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
 D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
 D_00274B80	g_characterTurnRampDefaults	SetCharacterTurnRampScale resets the character's turnRamp, all three values, from these three words
-D_00274B90	g_attackPoseDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
+D_00274B90	g_attackPoseDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the end time (endTime) by which the pose sources that ramp reach the clip of a cane attack (modes 4 to 7)
 D_00274B94	g_forehandDuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
 D_00274B98	g_backhandDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
 D_00274BA0	g_caneModeStanceCounterpart	each cane attack's counterpart in the other stance (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1): SetPlayerCaneMode continues the animation when the new mode is the old one's counterpart; the float after it, 0.15, is read by nothing
-D_00274BD4	g_characterAimBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's hit distance when the root of its parent has flag 8
+D_00274BD4	g_characterAimBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's distance when the root of its parent is a controllable (CLASS_FLAG_CONTROLLABLE), which so counts as 250 nearer
 D_00274BD8	g_aimBlendOverride	-1.0: AimPlayerCaneAttackAhead uses it as the blend weight t instead of the computed one when it is not negative
 D_00274BE0	g_caneAttackAimOffset	(175, 0, 0): the point in the player's frame AimPlayerCaneAttackAhead looks for an aim spot of ATTACK_KIND_CANE from (FindNearestAimSpotAhead), ahead of Sly where the cane strikes
 D_00274BF0	g_diveAimOffset	(250, 0, 125): the point in the player's frame AimPlayerDiveAhead looks for an ATTACK_KIND_DIVE aim spot from (FindNearestAimSpotAhead)
@@ -1669,12 +1669,12 @@ D_00275230	g_nitroAccelRange	range (0, 9000) limit of g_nitroAccelCurve in StepV
 D_00275240	g_nitroEffectFadeCurve	quadratic curve (1, -1, 0) of the boost's progress: EmitVehicleWheelParticles fades the nitro effect object (Vehicle::nitroEffect) with it
 D_00275250	g_vehicleDefaultPaces	the VehicleBasePaces InitVehicle copies into basePaces, both of them: curve (1, 0, 0), range (1, 1)
 D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
-D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), ...) into the Vehicle's fields (part, strutTop and suspensionBone for each of the four wheels, then single fields, among them frontAxle, rearAxle, walkerGraph, bumper, nitroEffect, spinEmitter and skidEmitter)
+D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), ...) into the Vehicle's fields (part, strutTop and suspensionBone for each of the four wheels, then single fields, among them frontAxle, rearAxle, walkerGraph, bumper, nitroEffect, spinEmitter and trailEmitter)
 D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since uprightTime exceeds it
 D_00275394	g_pushRecoveryTime	2.0: StepVehicle waits that long since pushedTime (the last ram by another vehicle) before steering upright, and divides the time since pushedTime by it for g_airSpinDampingCurve
 D_002753A0	g_uprightGains	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
-D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the wheel's skidParticlesOwed times dt
-D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepVehicle
+D_002753B0	g_wheelTrailCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the speed along the ground of the body at the wheel's contact point, clamped by g_wheelTrailRange, and adds to the wheel's trailParticlesOwed times dt
+D_002753C0	g_wheelTrailRange	range (0, 45) clamp of g_wheelTrailCurve in StepVehicle
 D_002753C8	g_suspensionDampingGain	15.0 multiplies the relative-velocity term of the wheel push in StepVehicle
 D_002753CC	g_suspensionSpringGain	90.0 multiplies the displacement term of the wheel push in StepVehicle
 D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel's compression fraction t that weights the velocity term of the push in StepVehicle
@@ -1789,10 +1789,10 @@ D_00275978	g_followCameraPushDisabled	defined 0; while it is nonzero UpdateFollo
 D_00275980	g_cameraZoneSettingsDefaults	the default FollowCameraSettings (0x90 bytes): InitCameraZone copies it into a zone's cameraSettings, GetCameraZoneSettings gives it without a zone, and its placementRanges (the float maximum both ways) is the range PlaceFollowCameraOnRail gets for a rail without one
 D_00275A10	g_cameraZoneLeadCurveDefault	the quadratic (0, 0.5, 0) InitCameraZone copies into leadCurve: the follow camera's lead toward the zone's lookAtObject is it of the flat distance (0.5 of it)
 D_00275A20	g_cameraZoneLeadRangeDefault	the range (0, FLT_MAX) InitCameraZone copies into leadRange, the clamp of that lead's length
-D_00275A28	g_followCameraTurnLimit	2.5 rad/s: the most the follow camera swings with the target's motion (UpdateFollowCameraController)
+D_00275A28	g_followCameraTurnLimit	2.5 rad/s: the most the follow camera swings with the target's motion, before turnScale and the boost (UpdateFollowCameraController)
 D_00275A2C	g_followCameraStickTurnSpeed	2.5 rad/s: UpdateFollowCameraController turns the camera by the right stick's x*|x| times it
 D_00275A30	g_followCameraStickTurnAcceleration	15 rad/s^2: the most angleVelocity may change toward the stick's turn speed
-D_00275A40	g_followCameraTurnBoostCurve	quadratic (1, -2, -2) of the left stick direction's y: the free swing is up to twice as fast while it points at the camera
+D_00275A40	g_followCameraTurnBoostCurve	quadratic (1, -2, -2) of the left stick direction's y: the free swing is faster while y is between -1 and 0, most (1.5 times) at -0.5
 D_00275A50	g_followCameraTurnBoostRange	ValueRange (1, 2), the clamp of g_followCameraTurnBoostCurve
 D_00275A58	g_followCameraDriftRamp	RampProfile (0.5, 0, 0.5) whose speeds, times the drift's, ramp the follow camera's angle toward the rail's
 D_00275A70	g_followCameraTurnResumeCurve	quadratic (0, 1, 0) of the seconds since lastTurnTime, limited to 0..1: the free swing's share after the player turned the camera
@@ -1984,7 +1984,7 @@ D_0027B304	g_matrixPayloadRefCounts	the second of the five pools' count pointers
 D_0027B308	g_quadraticPayloadRefCounts	the third of the five pools' count pointers: the reference counts of the quadratic pool's slots, allocated by InitPayloadPools
 D_0027B30C	g_pairPayloadRefCounts	the fourth of the five pools' count pointers: the reference counts of the pair pool's slots, allocated by InitPayloadPools
 D_0027B310	g_triplePayloadRefCounts	the triple pool's reference count bytes (InitPayloadPools allocates one per slot); AddRefTriplePayload and ReleaseTriplePayload index it by (address - pool origin) / 12
-D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item to the next one; list_iter.h declares it as the ListFrame chain head.
+D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration frames and moves each frame that points at a removed item back to the one before; list_iter.h declares it as the ListFrame chain head.
 D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendSignalFor clears it before the call and copies it into the state record after
 D_0027B380	g_programArguments	the program's argument block: SetUpMainThread passes its address to KernelSetUpMainThread (system call 0x3C), which makes the main thread, then RunProgram passes its count as RunMainLoop's argument count and the address of its words as the arguments
 D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (id 0x123456); SendIopCommandAndWait and FlushIopCommandBuffer call over it

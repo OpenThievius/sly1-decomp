@@ -194,7 +194,7 @@ WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT] = {
     g_fireInTheSkyWarpCursors, g_coldHeartOfHateWarpCursors
 };
 #ifndef VERSION_EU
-// The frame of the button hints, which PAL's map does not show.
+// The frame of the button hints, which are never drawn (DrawWarpMenu); PAL has none.
 BuiltFrameStyle g_warpMenuStyle(FRAME_BOX_SHADED, 2, 1, 0.3f);
 #endif
 f32 g_warpKeyIconScale = 0.3f;
@@ -618,7 +618,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
     // Entering the new mode.
     switch (next) {
     // OPENING: for a fade's warp, hold the map at the end the warp's animation starts from; from the
-    // menu, show the whole map with the marker on the cursor's entry.
+    // menu, hold it at the start of the hub's animation, with the marker on the cursor's entry.
     case WARP_PAGE_OPENING: {
         if (self->openKind == WARP_OPEN_FROM_FADE) {
             s32 awayFromHub = self->cursor != WARP_ENTRY_HUB;
@@ -800,7 +800,7 @@ void MoveWarpMarkerToEntry(WarpPage* self, s32 entry)
     self->selected = entry;
 }
 
-// Sets up the warp menu for a level: the button hints (which PAL does not show) and no page yet.
+// Sets up the warp menu for a level: the button hints (not in PAL, and never drawn) and no page yet.
 void InitWarpMenu(WarpMenu* self)
 {
     SetupScreenElementText(self);

@@ -8,7 +8,7 @@ func_00124050	AttachPlacedObject	PlacedObject's attach method: runs registerInWo
 func_001240F8	RegisterPlacedObject	PlacedObject's registerInWorld method: as a root, appends itself to the world's rootPlacedObjects, activeRoots and updatedObjects or to its stepClockRoots, sets root, positions it from positionSource and rotationSource and calls recomputeFrame
 func_00124338	DetachPlacedObject	PlacedObject's detach method: runs unregisterFromWorld, each child's detach, then sendNotification with OBJECT_NOTIFY_DETACHED
 func_001243E0	UnregisterPlacedObject	PlacedObject's unregisterFromWorld method: the reverse of RegisterPlacedObject: removes itself from the world's lists, clears root, dissolves the cluster of clusterOwner and removes its projector from World::projectors
-func_00124540	SavePlacedObjectInitialFrame	copies pos and rot to initialPos and initialRot, calls removeFrameOffsetFromPose on initialRot and stores its Euler angles in initialAngles; PostLoadPlacedObject calls it once
+func_00124540	SavePlacedObjectInitialFrame	copies pos and rot to initialPos and initialRot, calls removeFrameOffsetFromPose on initialRot and stores its Euler angles in initialAngles; PostLoadPlacedObject and ReparentPlacedObject call it
 func_001245A8	ReparentPlacedObject	PlacedObject's reparent method: the override of ReparentObject; ReparentCollider converts the frames around the call it makes
 func_00124868	ReframePlacedObject	PlacedObject's reframe method: converts the position, rotation, velocity and spin from the given object's frame (TransformPointBetweenFrames, TransformRotationBetweenFrames, TransformDirectionBetweenFrames, ComputeObjectMotionInFrame), sets them through setPosition, setRotation, setVelocity and setSpin and saves the pose in initialPos and initialRot; ReframeCollider calls it
 func_001249A8	PostLoadPlacedObject	PlacedObject's postLoad method: resolves the ids of the link record (ResolveLinkRecordObjects) and the target of targetAimSource, and runs postLoad of each child
@@ -36,7 +36,7 @@ func_00126AC8	UpdateOutlinePulse	blends the two HSV colors of the object's outli
 func_00126BC0	SetObjectTreePortraitWindow	sets kind DRAW_GROUP_PORTRAIT and portraitWindow (the portrait window whose speaker the object is, portrait_window.cpp) in each model part of the object and of the placed objects below it
 func_00126C58	EnsureObjectFade	gives the object an objectFade with AddObjectFade when it has none, its level 1.0 or 0.0 by IsObjectAttached
 func_00126CB8	FadeInPlacedObject	original assembly: gives the object its objectFade through EnsureObjectFade, adds the object to its parent's list (addToParent) and sets the fade's rate to 1 over the given time, or to what is left to full level at time 0; RunAnimationEvent and PlaceHackingAvatarItem call it
-func_00126D60	FadeOutPlacedObject	original assembly: the counterpart of FadeInPlacedObject: sets the rate of objectFade to -1 over the given time (or empties the level at once at time 0); SetDebrisState, SetDartState, EnterAgentState and SelectPowerUp call it
+func_00126D60	FadeOutPlacedObject	original assembly: the counterpart of FadeInPlacedObject: sets the rate of objectFade to -1 over the given time (or at time 0 to what empties the level in a second); SetDebrisState, SetDartState, EnterAgentState and SelectPowerUp call it
 func_00126DE8	BuildCameraFacingMatrix	rotates the matrix about pos so its x axis turns onto the camera's backward direction, then its z axis onto the camera's up (shortest-arc rotations); called for model parts that face the camera
 func_00126F78	ClonePlacedObject	PlacedObject's cloneFrom method: copies from the source object with copyFrom, then makes a copy of each of the source's children for itself with CreateObjectCopy
 func_00127048	CopyPlacedObject	PlacedObject's copyFrom method: keeps its own links and lists, calls the root copy CopyObjectData, copies the model with CopyPlacedObjectModel and duplicates the 0xC0-byte linkRecord
@@ -148,7 +148,7 @@ func_0012A7F8	GetAimFarKey	reads farKey of the aim pose source, 0 when there is 
 func_0012A810	SetAimTargetId	makes the aim pose source and stores its argument in targetId, the object id PostLoadPlacedObject resolves with FindNearestObjectById (-1 when unset)
 func_0012A848	GetAimTargetId	stores the aim pose source's targetId (the id SetAimTargetId sets) through the pointer, -1 when there is no pose source
 func_0012A860	SetAimTarget	gives the aim pose source its target object and a zero point through AssignAimTarget
-func_0012A888	GetAimTarget	stores ResolveAimTarget of the aim pose source (its target, or the default object when none) through the pointer
+func_0012A888	GetAimTarget	stores ResolveAimTarget of the aim pose source (its target, or what the player controls when none) through the pointer
 func_0012A8B8	ClearAimHold	stores 0 in the hold flag of the aim pose source (the flag that makes GetAimRotation hand back the owner's own matrix)
 func_0012A8C8	SetAimHold	stores 1 in the hold flag of the aim pose source (the flag that makes GetAimRotation hand back the owner's own matrix)
 func_0012A8D8	SetVelocityAim	makes velocityAimSource from the table g_velocityAimPoseSourceMethods on first use, stores its rotationMode, tiltScale and sampleTime, calls chooseActivePoseSources

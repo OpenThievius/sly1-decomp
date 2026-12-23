@@ -18,7 +18,7 @@ struct Animation;
 
 // An edge of the graph: walked forwards, and backwards too when STATE_EDGE_FLAG_TWO_WAY is set.
 struct StateEdge {
-    Animation* anim;        // plays along it; null for a jump taken at once. Its id picks the object the
+    Animation* anim;        // plays along it; null for a jump taken at once. Its subjectId names the object the
                             // first walker drives (CreateInitialStateWalker)
     s32 from;               // the state index its animation starts at
     s32 to;                 // the state index its animation ends at

@@ -46,7 +46,8 @@ struct LightGroup {
     s16 firstSlot;          // its first quadword in VU0 memory
 };
 
-// The last frame in which a light that is not dynamic changed. What was lit before it is lit again.
+// The last frame in which a light that is not dynamic, or the world's ambient light, changed. What was lit before it
+// is lit again.
 s32 g_lightingChangeFrame = 0;
 s32 g_hasDynamicLights = 0;
 Light* g_sortedLights[256] = { NULL };
@@ -170,8 +171,9 @@ void UploadLightVolumes(World* world)
 
 // Finds the lights that reach a sphere, up to maxLights of them, among the groups that have no flag
 // beyond allowedFlags. The outputs receive the lights, how many they are, and how many of
-// those are not dynamic. Returns the brightest tone any of them has. VU0 tests one group while the
-// lights of the previous one are taken, so the loop runs once more after the last group.
+// those are not dynamic. Returns the brightest tone any of them has, at least the middle one where the world has
+// ambient light in it. VU0 tests one group while the lights of the previous one are taken, so the loop runs once
+// more after the last group.
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights,
                            s32* staticCount, s32* outCount, Light** out)
 {

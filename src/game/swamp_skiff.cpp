@@ -437,7 +437,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         }
         self->targetTorch = NULL;
     }
-    // While the flames are out, turn them to a torch ahead.
+    // While the flamethrower fires, turn it and the skiff to a torch ahead.
     if (IsObjectAttached(self->flameSpawner)) {
         if (!self->targetTorch) {
             self->targetTorch = FindUnlitTorchAhead(self);
@@ -537,8 +537,8 @@ void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* contact)
 }
 
 // Floats the skiff on the water: pushes it up by how deep it lies, draws its velocity toward the
-// water's flow, more so along the surface's normal, damps its spin and throws up its wake. All grow with
-// the depth, but the damping of its spin across the normal, which does not depend on it.
+// water's flow, more so along the surface's normal, and damps its spin. All grow with the depth, but the damping of
+// its spin across the normal. Partly in the water, it also throws up a wake by its speed against the flow.
 // Bug: without drag flowVelocity is never set, and the wake's strength is computed from it.
 void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt)
 {
@@ -655,8 +655,8 @@ void StartPiranha(Piranha* self)
     StartAgent(self);
 }
 
-// Steps a piranha: in the water, once its leap is over, it swims toward its heading velocity, the
-// faster the less it has to turn; until then it moves as an agent does.
+// Steps a piranha: in the water, once its leap is over, it swims the way it faces at its clip's speed, speeding up
+// the faster the less it has to turn; until then it moves as an agent does.
 void StepPiranha(Piranha* self, f32 dt)
 {
     if (self->liquid && self->leapLandTime <= g_gameClock.time) {
@@ -807,7 +807,8 @@ void HandlePiranhaNotification(Piranha* self, s32 kind, ObjectNotice* notice)
 }
 
 // A piranha inside the skiff's zone is run over: it takes the hit of a cane, and the skiff gains a shot of fuel.
-// Bug: the event's velocity is never set, and HandleAgentObjectEvent turns the piranha by it.
+// Bug: the event's velocity and position are never set. HandleAgentObjectEvent turns the piranha by the one and
+// takes the height of its hit effect from the other.
 void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveControllable();

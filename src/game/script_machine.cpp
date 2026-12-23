@@ -54,7 +54,7 @@ ScriptValue EvalScriptDefine(ScriptCell* expr, ScriptScope* scope)
     return result;
 }
 
-// (assert condition (quote message)): reports the message when the condition is false.
+// (assert condition (quote message)): reports the message when the condition is false, or a 0 of any kind.
 ScriptValue EvalScriptAssert(ScriptCell* expr, ScriptScope* scope)
 {
     ScriptValue result;

@@ -11,7 +11,7 @@ struct Material; // material.h
 
 // The aim reticle (g_aimReticle): the spinning sprite the turret van and Sly's jetpack aim with.
 struct AimReticle : ScreenElement {
-    Vec4 aimRate;               // the speed of aim's x and y, eased to the stick (SteerTurretVanReticle)
+    Vec4 aimRate;               // the stick's x and y, eased; aim moves g_turretVanAimRateScale times as fast
     Vec4 aim;                   // the point aimed at: x and y on the screen, -1 to 1, and its depth
     AimSpot* target;            // the spot under the reticle, or null (SteerTurretVanReticle)
     Material* icon;             // the sprite (RETICLE_ICON)

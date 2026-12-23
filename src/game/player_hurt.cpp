@@ -224,8 +224,8 @@ static inline void KnockPlayerBack(Player* self)
 
 // Sly is hit. Unless he is immune to it, or in a barrel that takes it for him, he goes into
 // PLAYER_STATE_HURT by the kind of hit, with what follows set to end in a recovery or a death.
-// Returns whether the hit costs a Lucky Charm or a life. Any does but a fall in water or a pit
-// with the page that saves him from it, or while he is hurt or protected.
+// Returns whether this hit, or the one he is still hurt by, costs a Lucky Charm or a life. Any does but a fall in
+// water or a pit with the page that saves him from it, or while he is protected.
 s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
 {
     if (self->descriptor()->isImmuneToHit(self, hit->kind)) {
@@ -395,8 +395,10 @@ void RestorePlayerMotionAfterHold(Player* self)
     }
 }
 
-// Whether a hit of this kind cannot touch Sly now. Water and pits do unless he is already in one,
-// or hangs on or leaps to something; any other hit does not while he is hurt or protected.
+// Whether a hit of this kind cannot touch Sly now. Water and pits do unless he is already in one or tossed out of
+// it, hangs on or leaps to something, or makes a Circle move other than turning invisible or reaching; any other
+// hit does not while he is hurt or protected. A script that drives him or holds the pad keeps off every hit, but
+// for water and pits while he is hurt or makes one of those two moves.
 s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 {
     if (kind == HIT_KIND_WATER || kind == HIT_KIND_PIT) {
@@ -457,7 +459,7 @@ void FinishPlayerDeath(Player* self)
     LoseLife();
 }
 
-// A point of a ring in camera space, and its angle about the ring's center.
+// A point of a ring as ProjectPointToCamera gives it, and its angle about the ring's center.
 struct __attribute__((aligned(16))) RingEntry {
     Vec4 pos;
     f32 angle;
@@ -483,7 +485,7 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 
 // Draws a ring around a set of parts as the camera sees them: the convex hull of the outline around
 // each part, filled in every g_ringFillAngleStep radians, with a strip of each texture between two of
-// the three rows, which stand off the hull by their own quadratics. request is not used.
+// the three rows, whose radii are quadratics of the hull's. request is not used.
 void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
                            RingParams* params, DeferredRequest* request)
 {
@@ -496,7 +498,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     s32 i;
     s32 next;
     RingEntry* entry;
-    // The outline around each anchor, in camera space at the middle's depth.
+    // The outline around each anchor, on the screen, at the middle's depth.
     ProjectPointToCamera(g_camera, middle, &center);
     for (s32 j = 0; j < anchorCount; j++) {
         RingAnchor* anchor = &anchors[j];

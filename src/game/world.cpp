@@ -330,8 +330,8 @@ void ReadBackMusicParamBuiltin(void* unused, s32 index, s32 value)
     ReadBackMusicParam(index, value);
 }
 
-// Whether a zone may not bring an object in because the world holds too many bodies already; an
-// object whose id the zone names comes in all the same.
+// Whether a breakable may not let an object out because the world holds too many bodies already; one
+// with the id it always releases (matchesId) comes out all the same.
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId)
 {
     return (obj->desc->flags & CLASS_FLAG_COLLIDER) && self->bodyCount >= WORLD_BODY_LIMIT && matchesId == 0;

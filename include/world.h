@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // World: the level being played, which every one of its objects points to (BaseObject::world). It
-// holds the tree's root and the lists the frame's work goes through, the pools the level's records
+// holds the trees' roots and the lists the frame's work goes through, the pools the level's records
 // come from, and the level's own settings.
 #ifndef WORLD_H
 #define WORLD_H
@@ -130,7 +130,7 @@ struct World : BaseObject {
     ObjectList rootObjects; // the objects without a parent
     ObjectList rootPlacedObjects; // the placed objects without a parent
     ObjectList activeRoots; // those of them that are awake (their group is active) and run on game time
-    ObjectList updatedObjects; // the awake colliders: the contact passes, updateBody and the post-update
+    ObjectList updatedObjects; // the awake colliders: the contact passes, updateBody and notifyContactHandlers
     ObjectList stepClockRoots; // the root placed objects that run on the frame step clock, while paused too
                             // (PlacedObject::frameStepClock)
     ObjectList hashLists[WORLD_HASH_LIST_COUNT]; // the objects by the hash of their id (GetObjectHashList)
@@ -235,7 +235,7 @@ struct World : BaseObject {
     PlacedObject* hudOwner; // the boss, minigame manager or vehicle whose screen elements are shown (UpdateWorldHud)
     IopChannelSetting channel2[IOP_CHANNEL2_STACK_MAX]; // the stack of IOP channel 2 settings
     s32 channel2Count;
-    f32 brightness;         // multiplies the color of everything but the model parts at full brightness
+    f32 brightness;         // multiplies the color of the model parts, but for those with MODEL_PART_FULL_BRIGHT
     f32 brightnessTarget;   // eased to (UpdateWorldBrightness)
     s32 coinsEnabled;       // guards and breakables drop coins and the coin counter shows
     s32 beatBossLoaded;     // the level has Mz. Ruby, whose fight keeps the beat of the music

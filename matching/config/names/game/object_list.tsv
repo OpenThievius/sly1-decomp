@@ -6,7 +6,7 @@ func_00152460	GetListLinks	returns the address of an item's link pair: the item 
 func_00152470	AppendToList	links the item after the list's tail through the pair at item + offset, and makes it the tail
 func_001524D8	PrependToList	links the item in front of the list's head, and makes it the head
 func_00152540	InsertBeforeInList	inserts value before the given item (appending when it is 0, prepending when it is the head)
-func_00152600	RemoveFromList	unlinks the item from its list, repairs the head and tail and moves every live iteration frame (chain g_activeListFrames) that points at it on to the next item
+func_00152600	RemoveFromList	unlinks the item from its list, repairs the head and tail and moves every live iteration frame (chain g_activeListFrames) that points at it back to the item before
 func_001526D0	IsInList	true when the item's next link is set or it is the list's tail
 func_00152720	IsListEmpty	returns whether the list's head is 0
 func_00152730	SpliceListToEnd	moves every item of src onto the end of dst through their link pairs and clears src

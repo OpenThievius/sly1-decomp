@@ -31,7 +31,7 @@ enum ScreenFadeStyle {
     SCREEN_FADE_STYLE_QUICK = 0,        // black, 0.5 s out and 0.25 s in
     SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, wiping through the raccoon logo when there is one
     SCREEN_FADE_STYLE_MAP = 2,          // the map stays on the screen
-    SCREEN_FADE_STYLE_CUT = 3           // no fade out
+    SCREEN_FADE_STYLE_CUT = 3           // straight to the load; after it a quick fade to black and in again
 };
 
 enum FadeRequestKind {

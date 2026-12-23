@@ -120,8 +120,8 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
 }
 
-// Puts the stops of the members' patrols in groups: the stops of all members with the same groupId in one,
-// and each stop without a groupId in one of its own.
+// Puts the stops of the members' patrols in groups: a stop and those of the later members with the same groupId
+// in one, and each stop without a groupId in one of its own.
 void GroupGuardSquadPatrolStops(GuardSquad* self)
 {
     s32 i;
@@ -189,7 +189,7 @@ void UpdateGuardSquad(GuardSquad* self)
 }
 
 // Chooses the squad's next state from the one it is in and whether a member sees the target. A squad of
-// flashlight guards whistles when it is alerted.
+// flashlight guards whistles when it is alerted out of its calm.
 s32 ChooseGuardSquadState(GuardSquad* self)
 {
     s32 state = self->state;

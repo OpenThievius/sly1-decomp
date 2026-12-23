@@ -329,7 +329,7 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 
 // The Euler angles of a rotation (BuildEulerRotationMatrix goes back). Close to a quarter turn about y only
 // the sum or the difference of the other two is known: x is then 0.
-// Bug: at a quarter turn down, z is half a turn off.
+// Bug: when x points straight up (y at minus a quarter turn), z is half a turn off.
 void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out)
 {
     f32 nearQuarterTurn = 1.5706964f; // 1e-4 less than pi/2
@@ -659,8 +659,8 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, M
     *out = MultiplyMatrices(frame, step);
 }
 
-// BuildShortestArcRotation without its trigonometry; a half turn is about x, and there is no turn when either
-// vector has no length.
+// BuildShortestArcRotation without its trigonometry; a half turn is always about x, whichever way the vectors point,
+// and there is no turn when either has no length.
 void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
 {
     Vec4 axis;

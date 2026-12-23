@@ -116,7 +116,7 @@ s32 ClassifyPlaneSide(f32 height)
 }
 
 // A part of the segment CollectSegmentSpansInPlaneTree walks with: the node it still has to go down (null
-// once it has ended), whether it ended on a triangle (the node over it, or null) and where it starts.
+// once it has ended), whether it ended on the graph (the node over that place, or null) and where it starts.
 struct SegmentWalkEntry {
     PlaneNode* node;
     PlaneNode* inside;
@@ -130,7 +130,7 @@ struct SegmentWalkEntry {
         t = startT;
     }
 
-    // Goes down to the node's below side.
+    // Goes down to the node's below side, which is on the graph when it is no node.
     void EnterBelow()
     {
         inside = node;
@@ -383,9 +383,9 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 // The most points a search's path holds.
 #define PATH_SEARCH_MAX 128
 
-// Finds a path over the graph from start to goal and writes up to maxOut points of it to out; returns their
-// count. An end off the graph is snapped to it. The search runs over the points and links, with each end
-// joined to the corners of its triangle.
+// Finds a path over the graph from start to goal and writes up to maxOut points of it to out (both ends whatever
+// maxOut is when they share a triangle); returns their count. An end off the graph is snapped to it. The search
+// runs over the points and links, with each end joined to the corners of its triangle.
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out)
 {
     // Place each end in a triangle, snapping it onto the graph first when it is off it.

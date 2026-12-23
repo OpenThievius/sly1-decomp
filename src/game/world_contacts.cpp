@@ -14,7 +14,8 @@
 #include "functions/memory_move.h"
 
 // Sets and clears ContactPairFlag bits of a pair of bodies. A pair that becomes active gets its
-// contact rows; one that no longer is loses them and their contacts, and both bodies wake.
+// contact rows; one that no longer is loses them and their contacts, and, if it had any, those of the two
+// bodies that are not fixed wake.
 void SetContactPairFlags(World* self, BodyContactTable* a, BodyContactTable* b, u8 set, u8 clear)
 {
     ContactRow* rowA;

@@ -82,8 +82,8 @@
 
 ObjectLink g_pickupLinks[] = {
     { 0, PICKUP_GRAPH_ID, offsetof(Pickup, stateGraph) },
-    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_AWAY_ID, offsetof(Pickup, glintAnchorAway) },
-    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_TOWARD_ID, offsetof(Pickup, glintAnchorToward) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_FACING_CAMERA_ID, offsetof(Pickup, glintAnchorFacingCamera) },
+    { OBJECT_LINK_OPTIONAL, PICKUP_GLINT_FACING_AWAY_ID, offsetof(Pickup, glintAnchorFacingAway) },
     { OBJECT_LINK_OPTIONAL, PICKUP_COLLECTED_EFFECT_ID, offsetof(Pickup, collectedEffect) },
     { OBJECT_LINK_OPTIONAL, PICKUP_COUNT_EFFECT_ID, offsetof(Pickup, countEffect) },
 };
@@ -169,8 +169,8 @@ void CopyPickup(Pickup* self, PlacedObject* other)
     self->collectedFlagIndex = flagIndex;
 }
 
-// Starts a pickup in its initial state, or gone when it was collected before the last checkpoint. In
-// A Deadly Dance it always comes back.
+// Starts a pickup in its initial state, or gone when its flag is set: an extra life collected before the last
+// checkpoint. In A Deadly Dance the flag is not looked at.
 void StartPickup(Pickup* self)
 {
     StartPlacedObject(self);
@@ -198,9 +198,9 @@ static inline s32 AreVectorsNearlyEqual(u128 a, u128 b)
         && IsNearlyEqual(Vu0::ToFloatZ(a), Vu0::ToFloatZ(b));
 }
 
-// Moves a pickup for its state over dt seconds, then its children with it. An animation of its walker
-// moves and turns it on top of that, facing the camera. With parentMoved its world frame is left to the parent,
-// which is being moved too.
+// Moves a pickup for its state over dt seconds, then its children with it. An animation of its walker then
+// shifts it, and gives its rotation, in a level frame that faces the camera. With parentMoved its world frame is
+// left to the parent, which is being moved too.
 void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
 {
     switch (self->state) {
@@ -244,8 +244,8 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         self->rot = MulRotation(roll, facing);
         break;
     }
-    // Move and turn into the place of the charm Sly wears, aiming at where it will be when the
-    // arrival time is up.
+    // Move and turn into the place of what Sly wears for one charm, aiming at where it will be when
+    // the arrival time is up.
     case PICKUP_STATE_ARRIVING: {
         Vec4 targetPos;
         Vec4 axis;
@@ -319,8 +319,8 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
     MoveChildrenOfObject(self, dt, parentMoved);
 }
 
-// Whether a pickup bounces off a collider: not off characters, debris, explosives, bees, clue bottles
-// or what queries leave out.
+// Whether a pickup bounces off a collider: not off characters and other controllables, debris, explosives, bees,
+// clue bottles or what queries leave out.
 s32 IsPickupBounceSurface(void* pickup, Collider* surface)
 {
     if (surface->partUntouchable) {
@@ -469,7 +469,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         if (RandomFloatInRange(0.0f, 1.0f) < self->glintChance
             && g_pickupGlintInterval < g_gameClock.time - self->lastGlintTime) {
             PointObject* at = Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->forward))) < 0.0f
-                ? self->glintAnchorAway : self->glintAnchorToward;
+                ? self->glintAnchorFacingCamera : self->glintAnchorFacingAway;
             if (at) {
                 Effect* effect = CreateEffect(EFFECT_KIND_GLINT, NULL);
                 if (effect) {
@@ -529,7 +529,7 @@ void UpdatePickup(Pickup* self, f32 dt)
             self->descriptor()->setState(self, PICKUP_STATE_ARRIVING);
         }
         break;
-    // Counted once it has arrived, or pushed off to fall if Sly has no room for it by then.
+    // Counted once it has arrived, or pushed off to fall if Sly is hurt or has no room for it by then.
     case PICKUP_STATE_ARRIVING: {
         PickupCollector* collector = GetActivePickupCollector();
         if (collector->pickupReachActive == 0 || g_saveData->luckyCharms >= GetMaxLuckyCharms()) {
@@ -732,8 +732,8 @@ void FinishCoinVanish(CoinPickup* self)
     self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
-// The notification handler of a pickup that can vanish: when its vanish animation starts it plays the
-// world's effect for it and queues Finish, which ends the vanish.
+// The notification handler of a pickup that can vanish: when its walker reaches the vanishing state, the
+// animation toward it over, it plays the world's effect for it and queues Finish, which ends the vanish.
 template <class PickupClass, void (*Finish)(PickupClass*)>
 static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind, void* arg)
 {
@@ -907,7 +907,7 @@ void InitTreasureKey(TreasureKey* self)
 }
 
 // The treasure key's setState method: a collected key counts for the level and the episode, has the
-// player celebrate, sets the assist level back to 0 and saves the game. In US the key does not count for
+// player celebrate, sets the assist level back to 0 and autosaves the game. In US the key does not count for
 // the episode once the running code has failed its checksum.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
@@ -1006,8 +1006,8 @@ struct PickupCandidate {
     Pickup* pickup;
 };
 
-// Finds up to max pickups of a class in the drop pool: those gone first, then the farthest from the
-// player, so that one near him is taken last. Returns how many it found.
+// Finds up to max pickups of a class in the drop pool: those gone first, then the farthest from what the player
+// controls (or from the camera), so that one near it is taken last. Returns how many it found.
 s32 GatherFreePickups(World* self, s32 classId, s32 max, Pickup** out)
 {
     if (max == 0) {
@@ -1175,8 +1175,8 @@ void InitNitroPickup(NitroPickup* self)
     self->collectible = 0;
 }
 
-// Updates a nitro: a race vehicle whose mesh touches it takes it, and knocks it on along its way. The
-// player's vehicle counts it.
+// Updates a nitro: a race vehicle whose mesh comes near a point above it takes it, and gives it a share of its
+// velocity as it goes. The player's vehicle counts it.
 void UpdateNitroPickup(NitroPickup* self, f32 dt)
 {
     typedef Vu0::Vec Vec;

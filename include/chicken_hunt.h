@@ -85,8 +85,8 @@ struct AgentListLink {
 };
 
 // What the chicken and the bomb rooster of Down Home Cooking share: the world's
-// list of them, by which a fleeing chicken keeps clear of the others and an exploding rooster sets
-// off those it touches (chicken_hunt.cpp).
+// list of them, by which a fleeing chicken keeps clear of the others and a rooster sets off the
+// roosters it touches (chicken_hunt.cpp).
 struct ChickenHuntAgent : Agent {
     AgentListLink listLink; // the link in World::chickenHuntAgents
     u8 reserved[8];
@@ -97,7 +97,7 @@ struct Chicken : ChickenHuntAgent {
     s32 targetNear;         // it has noticed Sly (CanChickenSeeTarget)
     s32 countValue;         // what it adds to the hunt's count, 1 at set-up
     ChickenHuntSpawn* spawn; // the spawn it is coming out of
-    s32 number;             // its place among the chickens, which spreads their thinking over the frames
+    s32 number;             // picks the frames it chooses its way in (InitChicken)
 };
 
 // A bomb rooster of Down Home Cooking: it runs at Sly and blows up on touching him.

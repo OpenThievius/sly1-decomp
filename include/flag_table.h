@@ -19,7 +19,7 @@ struct FlagTable {
     s32 nextIndex;          // the last index given to an object
     FlagBits live;
     s32 changed;            // a flag changed since the last snapshot
-    Vec4 point;             // where the last checkpoint was activated; FLAG_TABLE_NO_POINT for none
+    Vec4 point;             // the place of the trigger shape Sly last saved in; FLAG_TABLE_NO_POINT for none
     FlagBits saved;         // the snapshot
     s32 checkpointArrivalPointId; // the arrival point of the last checkpoint, and the object it is looked up in
     s32 checkpointArrivalScopeId;

@@ -44,7 +44,7 @@
 
 // FlagTable::point where there is none.
 #define FLAG_TABLE_NO_POINT F32_MAX
-// How far Sly must have moved from where he last saved before an active repeater saves again.
+// How far Sly must be from the trigger shape he last saved in before an active repeater saves again.
 #define SIGNAL_REPEATER_REACTIVATE_DISTANCE 1000.0f
 // The rumble of a hit on it.
 #define SIGNAL_REPEATER_HIT_PAD_PATTERN 2
@@ -269,8 +269,8 @@ void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src)
 }
 
 // Activates the repeater when Sly walks into one of its trigger shapes. An active one saves again only once
-// another flag has changed and Sly has moved far enough from where he last saved. There are no checkpoints in a
-// Master Thief Sprint.
+// another flag has changed and Sly has been far enough from the trigger shape he last saved in. There are no
+// checkpoints in a Master Thief Sprint.
 void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -326,7 +326,8 @@ void ActivateSignalRepeater(SignalRepeater* self)
                                                                    : SIGNAL_REPEATER_KEY_ACTIVATED;
     }
     SetFlagTableBit(&g_flagTable, self->flagIndex);
-    // The arrival point is looked up in the outermost group that holds the repeater.
+    // An arrival point under the repeater is looked up in the outermost group that holds both, or without one
+    // in the repeater itself.
     s32 arrivalScopeId = OBJECT_ID_NONE;
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node; node = node->parent) {

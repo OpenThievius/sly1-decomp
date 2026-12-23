@@ -24,7 +24,8 @@ struct StepSequence;        // step_sequence.h
 // wears and the treasure keys it takes. The pickups ask the active controllable's
 // (GetActivePickupCollector); the vault and Mz. Ruby's dodge collider copy the player's.
 struct PickupCollector {
-    s32 pickupReachActive;      // pickups and clue bottles come to it; cleared while it is hurt
+    s32 pickupReachActive;      // it collects pickups and clue bottles; cleared while it is hurt, and while the
+                                // hover blaster is parked or the van's turret is off
     PlacedObject* charmAnchor;  // where the charms hang: an awarded one orbits it, a lost one drops from it
     PlacedObject* charmDisplays[CHARM_DISPLAY_COUNT]; // what it wears for each charm count; UpdateControllable shows one
     f32 pickupReachRadius;      // how near pickupReachObject a pickup must come to be collected
@@ -105,7 +106,7 @@ struct Controllable : Collider {
     s32 enabled;            // whether it may be made the active one (SetControllableEnabled)
     s32 holdFocus;          // the camera stays on focusPoint
     Vec4 focusPoint;        // the point the camera last looked at
-    f32 splashTime;         // the clock of its last splash or dust (SpawnLiquidSplashes)
+    f32 splashTime;         // the clock of the last ripple it made in a liquid (SpawnLiquidSplashes)
     PlayingSound* splashSound; // the sound of the liquid it is in
     PickupCollector collector;
     s32 keySceneMode;       // a KeySceneMode

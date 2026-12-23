@@ -43,12 +43,12 @@ void InitContactlessCollider(ContactlessCollider* self)
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
-// The parts streamed through the scratchpad at a time, as many as fit half of it with their states.
+// The parts streamed through the scratchpad at a time, which with their states nearly fill half of it.
 #define PART_BLOCK_COUNT 52
 
 // The model part collider's queue-model-parts method: queues a draw for each part the camera sees. A level's
 // scenery has many parts, so they are streamed through the scratchpad, a block being culled while the
-// next one comes in. The scenery never moves: the transform is not used.
+// next one comes in. The parts' positions are taken as the world's; the transform is not used.
 void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     ModelPartRequest request;

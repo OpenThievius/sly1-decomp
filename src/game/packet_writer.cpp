@@ -204,8 +204,8 @@ void AddDmaEndTag(PacketWriter* self)
     AppendDmaTag(self, DMA_TAG_END);
 }
 
-// Closes the open DMA tag: pads what follows it to a quadword with zeros and fills in its size. A GIF
-// writer (closesOwnPacket) closes its GIF tag, which leaves the data aligned.
+// Closes the open DMA tag and fills in its size. First a VIF writer (padsOnClose) pads the data to a quadword
+// with zeros, and a GIF writer (closesOwnPacket) closes its GIF tag, which leaves the data aligned.
 void CloseDmaTag(PacketWriter* self)
 {
     if (self->padsOnClose) {

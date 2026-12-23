@@ -160,7 +160,7 @@ struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
 // A robo-falcon, one of those that swarm the van in A Hazardous Path and Sly in A Temporary Truce. The
-// level's script sends it along a path in a set time, at the end of which it dives at Sly and hits him,
+// level's script sends it along a path in a set time, near the end of which it dives at Sly and hits him,
 // unless he has shot it down.
 struct RoboFalcon : StrikeBreakable {
     PathCurveObject* path;

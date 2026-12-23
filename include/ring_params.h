@@ -30,7 +30,7 @@ struct RingColor {
     RingColor(u32 rgba) { *(u32*)this = rgba; }
 };
 
-// A row's radius, a quadratic of the distance to the anchor.
+// A row's radius, a quadratic of the outline's distance from the ring's center.
 struct __attribute__((aligned(16))) RingRadius {
     union {
         f32 x;
@@ -47,7 +47,7 @@ struct __attribute__((aligned(16))) RingRadius {
 struct RingRow {
     RingRadius shape;
     f32 v;                  // the texture's v
-    f32 lift;               // how far it is raised along z
+    f32 lift;               // how much farther from the camera it is, along the view
     RingColor color;
 };
 

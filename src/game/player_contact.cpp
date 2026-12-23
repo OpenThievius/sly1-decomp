@@ -133,8 +133,8 @@ void RecoverPlayerFromHit(Player* self)
 #define FLOATING_CHEST_DROP 10.0f
 
 // Sly in a liquid volume that drowns him (LiquidVolume::drownsPlayer): once he falls or wades in up to his chest it
-// hits him with HIT_KIND_WATER, and the emitters on his hands, feet and cane splash as they cross
-// its surface.
+// hits him with HIT_KIND_WATER. While he is in it that far, his splash emitters splash as they cross its
+// surface.
 void UpdatePlayerWaterContact(Player* self)
 {
     s32 inWater;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The collectibles: things Sly picks up by reaching them. A Collectible flies off and is
-// collected when the player's reach touches it. A PersistentCollectible also stays collected, by a bit of
+// The collectibles: things Sly picks up by reaching them. A Collectible is collected, and leaves the
+// world, when the player's reach touches it. A PersistentCollectible also stays collected, by a bit of
 // the flag table. The levels place only the third class, the ClueBottle, which the saved game remembers.
 #ifndef COLLECTIBLE_H
 #define COLLECTIBLE_H

@@ -25,7 +25,7 @@ void ApplySwingToHookBody(Player* self);
 void ControlPlayerOnHook(Player* self, PadRecord* pad);
 void ForgetReleasedGrabTargets(Player* self);
 void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold);
-void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset);
+void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* point);
 void GetHookHeading(Player* self, f32* heading);
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot);
 void UpdateHookArmPose(Player* self);

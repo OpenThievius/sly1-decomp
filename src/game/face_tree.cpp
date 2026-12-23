@@ -10,12 +10,13 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 
-// The stand-in nodes ClassifySphereInFaceTree puts on an empty side of a cut: their faces have no normal, so
-// that every point lies far in front of the one and far behind the other.
-MeshFace g_faceTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
-MeshFace g_faceTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
-FaceTreeNode g_faceTreeEmptyBelow = { &g_faceTreeBelowBounds, NULL, NULL };
-FaceTreeNode g_faceTreeEmptyAbove = { &g_faceTreeAboveBounds, NULL, NULL };
+// The stand-in nodes ClassifySphereInFaceTree puts behind a cut face when that side is wholly outside the solid, and in
+// front of one when that side is wholly in it: their faces have no normal, so that every point lies far in front of the
+// first and far behind the second.
+MeshFace g_faceTreeOutsideFace = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
+MeshFace g_faceTreeInsideFace = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
+FaceTreeNode g_faceTreeOutsideNode = { &g_faceTreeOutsideFace, NULL, NULL };
+FaceTreeNode g_faceTreeInsideNode = { &g_faceTreeInsideFace, NULL, NULL };
 
 // An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
@@ -127,8 +128,8 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
-// Returns the side of a face tree a sphere is on (FaceTreeSide). A node the sphere cuts, with sides that
-// answer differently, is copied to *output with its children replaced by the cut parts of the two sides,
+// Returns the side of a face tree a sphere is on (FaceTreeSide). A node the sphere cuts, unless both its sides
+// are outside or both inside, is copied to *output with its children replaced by the cut parts of the two sides,
 // so that the nodes written form the part of the tree the sphere touches and the last one is its root.
 s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceTreeNode** output)
 {
@@ -170,7 +171,7 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
                 (*output)->back = NULL;
                 break;
             case FACE_TREE_OUTSIDE:
-                (*output)->back = &g_faceTreeEmptyBelow;
+                (*output)->back = &g_faceTreeOutsideNode;
                 break;
             case FACE_TREE_CUT:
                 (*output)->back = belowCut;
@@ -178,7 +179,7 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
             }
             switch (aboveAnswer) {
             case FACE_TREE_INSIDE:
-                (*output)->front = &g_faceTreeEmptyAbove;
+                (*output)->front = &g_faceTreeInsideNode;
                 break;
             case FACE_TREE_OUTSIDE:
                 (*output)->front = NULL;

@@ -25,7 +25,7 @@ struct TrailRing {
     s32 oldest;             // the oldest point
     s32 next;               // the next free one; the trail is empty when they are equal
     f32 edgeAlphaScale;     // the inner edge's alpha, as a share of the outer's
-    f32 edgeSpread;         // when above 0, pushes the edges apart along the camera's up
+    f32 edgeSpread;         // when above 0, pushes the edges apart along the camera's up; always 0
     s32 edgeCount;          // 2, or 1 for a ribbon made of edgeSpread alone
     Vec4 edgeOffsets[2];    // the outer and inner edge in the target's frame (just past the cane's tip, and its origin)
     PaddedQuadratic speedAlphaCurve; // a new point's alpha over the trail's speed

@@ -325,9 +325,9 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
 #define RAIL_FOOT_LIFT 5.0f             // the foot lift the rail's foot probes measure with
 #define RAIL_END_MOVE_SPEED 2.0f        // the speed along a rail at which he counts as moving toward or away from an end
 
-// Scores a leap that starts with launchVel and lands on targetPos, in the frame of an object that moves:
-// how hard he must be steered to get there. targetStep is the velocity he then walks with. Stores the leap's
-// time and cost, and where and how fast he lands, in the outputs that are not null.
+// Scores a leap that starts with launchVel and lands on targetPos, a place in the world that moves with frame: how hard he
+// must be steered to get there. targetStep is the velocity he then walks with. Stores the leap's time and cost, and where
+// and how fast he lands, in the outputs that are not null; when he cannot get that high, only the time and the cost.
 void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4* targetPos, Vec4* targetStep,
                         f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel)
 {
@@ -337,9 +337,9 @@ void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4
     Vec4 endAccel;
     Vec4 lead;
     f32 arrival;
-    // Out of reach: the nearer he gets to the height, the less it costs.
     ComputeObjectMotionInFrame(frame, NULL, targetPos, &vel, NULL, NULL, NULL);
     if (!SolveArrivalTimeAtHeight(self, self->probeVertex, launchVel, targetPos, &vel, &arrival)) {
+        // Out of reach: the nearer he gets to the height, the less it costs.
         f32 rise = launchVel->z - vel.z;
         f32 gravity = self->gravity.z;
         f32 riseTime = MaxF(-rise / gravity, 0.0f);
@@ -548,6 +548,7 @@ f32 ScoreClimbableAt(void* context, f32 length)
 }
 
 // Whether anything is in the way of a leap from start to end, and from there to afterPoint unless it is null.
+// Bug: looks only at the bodies that reach the box around these points, so one that only the top of the arc meets is missed.
 s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void* filterContext, Vec4* start,
                      Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint)
 {
@@ -651,6 +652,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
     f32 bestLeapTime = 0.0f;
     // Each loop below goes over one kind and keeps a candidate that costs less than the best so far, or target
     // whatever it costs.
+    // Bug: a target too high to land on (ScorePlayerLanding) is taken too, with a landing that was not set for it.
     // Spires.
     ComputeLeapLaunchVelocity(self, &launchVel);
     for (SpirePoint* candidate = (SpirePoint*)self->world->spirePoints.head; candidate;
@@ -914,7 +916,8 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         return self->subState;
     }
 #else
-    // After a failed code checksum, the leap fails at random once the game has run 30 to 120 s.
+    // After a failed code checksum, the leap never fails in the first 30 s after a level loads, then more and more often,
+    // and always from 120 s on.
     if (g_codeChecksumFailed != 0 && g_gameClock.time > RandomFloatInRange(30.0f, 120.0f)) {
         return self->subState;
     }
@@ -954,8 +957,8 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         subState = self->subState;
         break;
     }
-    // Bug: with nothing to leap to, this ends the leap he is already making (into a barrel, or to a leap
-    // target point) at once.
+    // Bug: with nothing to leap to, this still ends the leap he is already making: one into a barrel puts him there in a
+    // single frame, and one to a leap target point turns into a fall unless he is almost there.
     self->landingPoseSource->endTime = g_gameClock.time + bestLeapTime;
     self->landingPoseSource->pos = bestLandPoint;
     self->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
@@ -974,8 +977,8 @@ static inline f32 GetSneakSpeed(Player* self)
     return Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
 }
 
-// Picks the phase of a forward sneak that moves, by the way it goes. approach is the part of the move toward the
-// target.
+// Picks the phase of a sneak with his back to the wall while it moves, by the way it goes. approach is the part of the
+// move toward the target.
 static inline void SetMovingSneakPhase(Player* self, const Vec4& approach)
 {
     if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
@@ -989,8 +992,8 @@ static inline void SetMovingSneakPhase(Player* self, const Vec4& approach)
     }
 }
 
-// Stops a forward sneak's phase, and returns the sub-state to stand in: at an open end of the curve that the
-// stick still pushes toward, the one of the side that end is on.
+// Stops a sneak's phase, if his back is to the wall, and returns the sub-state to stand in: at an open end of the curve
+// that the stick still pushes toward, the one of the side that end is on.
 static inline s32 StopSneaking(Player* self, f32 sideSpeed)
 {
     s32 subState = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1048,7 +1051,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         Vec4 sideDir;
         Vec4 stickDir;
         Vec4 sideStep;
-        // The place on the target nearest the player and the heading that faces it, then ease onto
+        // The place on the target nearest the player and the heading he takes there, then ease onto
         // that place at the sneak clip's speed.
         if (self->sneakCurve) {
             FindNearestPlaceOnSneakCurve(self->sneakCurve, &self->sneakCurvePos, &place, &heading);
@@ -1278,7 +1281,7 @@ void UpdatePlayerContextAnimation(Player* self)
             blend = self->sneakReversedBlend;
             cues = &self->footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED];
             break;
-        case PLAYER_CONTEXT_MODE_INVISIBLE:
+        case PLAYER_CONTEXT_MODE_INVISIBLE:     // never: invisible, he moves in PLAYER_SUBSTATE_CONTEXT_MOVE
             clips = self->strafeClips;
             blend = self->strafeBlend;
             cues = &self->footstepCues[FOOTSTEP_GAIT_STRAFE];
@@ -1428,7 +1431,7 @@ void ResetPlayerCameraZone(Player* self)
     zone->usesCylindricalFrame = 0;
     zone->updatesInAir = 0;
     zone->returnDriftEnabled = 0;
-    zone->frameAngleStepLimit = 0;
+    zone->frameAngleLagLimit = 0;
     zone->railPosition = 0.0f;
     SetCameraZoneForcedState(zone, CAMERA_ZONE_STATE_OFF);
 }

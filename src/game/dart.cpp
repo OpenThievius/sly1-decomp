@@ -264,7 +264,7 @@ void InitDartShooter(DartShooter* self)
     self->templateDartId = OBJECT_ID_NONE;
 }
 
-// When the shooter comes back to rest its launcher returns to its place or, if the shooter is broken, its
+// When the shooter starts back to rest its launcher returns to its place or, if the shooter is broken, its
 // walker is destroyed.
 void HandleDartShooterNotification(DartShooter* self, s32 kind, void* arg)
 {

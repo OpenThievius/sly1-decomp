@@ -253,7 +253,7 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
     }
 }
 
-// Draws the van, flashing red after a hit; the flash fades out once Sly has recovered.
+// Draws the van, its outlines pulsing red after a hit; once Sly has recovered the pulse fades for two seconds.
 void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;

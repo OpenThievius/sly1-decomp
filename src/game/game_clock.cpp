@@ -17,8 +17,9 @@
 #define GAME_CLOCK_MAX_STEP 0.033333335f
 #endif
 
-// The game time's two scales. The first eases to 0 and back for a pause, and the player's commands set
-// it; the second is the faster or slower motion of the power-ups and the hacking avatar's hits.
+// The game time's two scales. The first eases to 0 and back for a pause, and a step of the player's command queue can
+// set it (PLAYER_COMMAND_CLOCK_SCALE); the second is set by the power-ups Fast and Slow, and slows the game while a hit
+// swells the hacking avatar.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
 

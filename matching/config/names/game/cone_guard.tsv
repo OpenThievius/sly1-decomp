@@ -1,5 +1,5 @@
 symbol	name	evidence
 func_00167D68	InitConeGuard	ConeGuard's init method: runs InitAgent and sets nearRange and farRange (1000, 1500), farAngle and nearAngle (pi/4, pi), leashDistance and leashHeight (2000 and 300), attackAngleLimit (pi/3), and leashZoneId and sightZoneId to OBJECT_ID_NONE
-func_00167E08	StartConeGuard	ConeGuard's start method: runs StartAgent, finds the objects of leashZoneId and sightZoneId (FindNearestObjectById) and gives each patrol stop its patrolClip names a PatrolStopGroup of its own (CreatePatrolStopGroup, AddPatrolStopToGroup)
+func_00167E08	StartConeGuard	ConeGuard's start method: runs StartAgent, finds the objects of leashZoneId and sightZoneId (FindNearestObjectById) and gives each patrol stop its patrolClip names that has no group a PatrolStopGroup of its own, without an owner (CreatePatrolStopGroup, AddPatrolStopToGroup)
 func_00167EF0	DrawConeGuard	ConeGuard's draw method: runs DrawAgent
 func_00167F10	CanConeGuardSeeTarget	the cone guard's sight: all around within nearRange, in a cone out to farRange, inside its leash; ConeGuard's canSeeTarget method, the one CanMuggshotBossSeeTarget and CanBombRoosterSeeTarget also implement: tests IsPadSelectFlagHeld for the world, the agent's state (AGENT_STATE_HURT, AGENT_STATE_DEFEATED) and its leashDistance, leashHeight, leashZone, sightZone and disabled

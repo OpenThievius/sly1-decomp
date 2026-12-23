@@ -74,7 +74,7 @@
 // The world's voice key of the line played once for an episode already entered (GetWorldVoiceKey).
 #define HIDEOUT_CHOICE_LINE_VOICE_KEY 5
 #endif
-#define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
+#define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds from which a missing pad counts as Start
 #define HIDEOUT_ARRIVE_TIMEOUT 0.3f             // seconds a confirmed choice waits for the camera to arrive
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \

@@ -414,7 +414,7 @@ ObjectList g_releasedProjectors = {};
 void* g_lastDmaRefStart = NULL;
 s32 g_codeChecksumFailed = 0;
 #ifdef VERSION_EU
-s32 g_bootSwapWarningClosed = 0; // unused
+s32 g_bootSwapWarningClosed = 0; // set but never read
 #endif
 u32 g_renderFrameIndex = 0;
 s32 g_nextBuildFrameIndex = 0;

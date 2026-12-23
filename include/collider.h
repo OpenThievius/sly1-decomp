@@ -28,9 +28,9 @@ struct FaceTreePlane;
 struct LiquidVolume;    // liquid_volume.h
 struct ColliderPose;    // collider_pose.h
 
-// The passes of a contact solve (SolveColliderGroups). UpdateWorld runs SOLVE_HALF_STEP before the
-// objects' updates, moving the bodies with it, and SOLVE_DEPTH | SOLVE_VELOCITY after them. The item
-// flags tell a clamp-contact-limit method what it is given.
+// The passes of a contact solve (SolveColliderGroups). After the objects' updates UpdateWorld runs
+// SOLVE_HALF_STEP, moving the bodies with it, and then SOLVE_DEPTH | SOLVE_VELOCITY on the contacts they
+// have there. The item flags tell a clamp-contact-limit method what it is given.
 enum ContactSolveFlag {
     SOLVE_HALF_STEP = 0x1,      // the velocities at the middle of the step
     SOLVE_VELOCITY = 0x2,       // the velocities at its end, with bounce
@@ -175,7 +175,7 @@ enum NearestSpanFlag {
 // BodyContact::kind: what touches what, or a constraint made as a contact.
 enum ContactKind {
     CONTACT_KIND_VERTEX_FACE = 1,   // a mesh vertex against a mesh face
-    CONTACT_KIND_EDGE_FACE = 2,     // a mesh edge's end against a mesh face
+    CONTACT_KIND_EDGE_FACE = 2,     // a mesh edge, where it leaves the other mesh, against a face of that mesh
     CONTACT_KIND_EDGE_EDGE = 3,     // two crossing mesh edges at their closest points
     CONTACT_KIND_SPHERE_VERTEX = 4, // a sphere (end 0) on a mesh vertex
     CONTACT_KIND_SPHERE_EDGE = 5,   // a sphere (end 0) on a mesh edge
@@ -183,9 +183,9 @@ enum ContactKind {
     CONTACT_KIND_SPHERE_SPHERE = 7, // two spheres (end 1 on its surface)
     CONTACT_KIND_SWEPT_MESH = 8,    // a fast part's motion through a mesh face
     CONTACT_KIND_SWEPT_SPHERE = 9,  // a fast part's motion into a sphere (end 1 on its surface)
-    CONTACT_KIND_ONE_SIDED = 10,    // a constraint pushing one way only (links, walls, a character's side)
+    CONTACT_KIND_ONE_SIDED = 10,    // a constraint pushing one way only (a switch's limits, a rail under Sly's feet)
     CONTACT_KIND_TWO_SIDED = 11,    // a constraint holding both ways: its solver item is an equality, in the active
-                                    // list at once; a depth pass skips it unless its depth exceeds 0.1 either way
+                                    // list at once; a depth of more than 0.1 either way calls for a depth pass
     CONTACT_KIND_BOUNDED = 12,      // a knock (KnockCollider) that pushes no more than limit, its far
                                     // end moving at the event's velocity
 };
@@ -427,7 +427,7 @@ struct Collider : PlacedObject {
     u64 inLiquidBefore : 1;     // floated in the liquid being updated last frame
     u64 inLiquidAfter : 1;      // floats in it this frame
     u64 contactsTouched : 1;    // its contacts changed in the contact pass under way
-    u64 diveGathered : 1;       // already told of the dive landing under way
+    u64 diveGathered : 1;       // in reach of the dive landing under way (SendDiveLandingEvents)
     u64 tracksTouching : 1;     // its script handles the touch events (UpdateTouchingParts)
     TouchedPartLink* touching;  // the parts touching it, kept when its script asks (tracksTouching)
     u8 reserved[12];

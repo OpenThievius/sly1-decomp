@@ -32,7 +32,7 @@
 #include "scalar_math.h"
 #include "state_walker.h"
 
-// The least speed at which a spinning wheel throws up particles.
+// A spinning wheel throws up particles only while the vehicle wants to go faster than this.
 #define WHEEL_PARTICLE_MIN_SPEED 500.0f
 // The sound bank of the levels where they fly low.
 #define WHEEL_PARTICLE_LOW_SOUND_BANK 3
@@ -64,7 +64,7 @@ ValueRange g_tireSlideGainRange = { 0.0f, 1.0f };
 f32 g_tireSlideForwardFactor = 0.75f;
 
 // Fades the nitro's effect out with the boost, and spawns the particles the wheels owe: those of a spinning wheel
-// are thrown back from its rim, and those of a sliding one come up where it touches the ground.
+// are thrown back from its rim, and those of its trail come up where it touches the ground.
 void EmitVehicleWheelParticles(Vehicle* self)
 {
     if (self->nitroEffect) {
@@ -131,7 +131,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
             }
             wheel->spinParticlesOwed -= (f32)(s32)wheel->spinParticlesOwed;
         }
-        if (wheel->skidParticlesOwed >= 1.0f) {
+        if (wheel->trailParticlesOwed >= 1.0f) {
             Vec4 direction;
             ObjectMessage emission;
             spawn.Clear();
@@ -139,14 +139,14 @@ void EmitVehicleWheelParticles(Vehicle* self)
             TransformDirectionBetweenFrames(NULL, self, &wheel->contactNormal, &direction);
             BuildBasisFromX(&direction, &spawn.rot);
             emission.flags = SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT;
-            emission.count = (s32)wheel->skidParticlesOwed;
+            emission.count = (s32)wheel->trailParticlesOwed;
             emission.frame = &spawn;
-            BaseObject* emitter = (self->activeZone) ? self->activeZone->skidEmitter : self->skidEmitter;
+            BaseObject* emitter = (self->activeZone) ? self->activeZone->trailEmitter : self->trailEmitter;
             // Bug: for an emitter without a parent the frame is not brought to the world, as it is for a spinning wheel.
             if (emitter) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
-            wheel->skidParticlesOwed -= (f32)emission.count;
+            wheel->trailParticlesOwed -= (f32)emission.count;
         }
     }
 }
@@ -160,8 +160,8 @@ void UseNitro(Vehicle* self)
     }
 }
 
-// Counts a race the player lost: records the place he was in, and raises the assist level by how far he got. The
-// assist level stays as it is when the place is a good one that he had never reached before.
+// Counts a race the player lost or restarted: records the place he was in, and raises the assist level by how far he
+// got. The assist level stays as it is when the place is a good one that he had never reached before.
 void RecordLostRace(Vehicle* self)
 {
     s32 markersPassed = (self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index;
@@ -201,7 +201,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
         marker->inside = inside;
         switch (marker->kind) {
         case PATH_MARKER_KIND_LAP:
-            if (inside != 0 && marker->next == self->currentMarker) {
+            if (inside != 0 && marker->previous == self->currentMarker) {
                 self->currentMarker = marker;
                 if (marker == self->firstMarker) {
                     self->lap++;
@@ -246,7 +246,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 }
 
 // Sets the sound of the engine by how fast the vehicle drives, and that of the tires by how much they slide. With
-// weight on the wheels the engine follows the vehicle's own speed; the less they carry, the more it follows the
+// weight on the wheels the engine mostly follows the vehicle's own speed; the less they carry, the more it follows the
 // speed the vehicle wants.
 void UpdateVehicleSound(Vehicle* self, f32 dt)
 {

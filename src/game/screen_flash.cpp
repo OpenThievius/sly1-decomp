@@ -40,7 +40,7 @@ void DrawScreenFill(DeferredRequest* request)
 }
 
 // Steps a screen flash: from its start color to its hold color, held, then on to its end color, where it
-// ends. It stands still outside play and while the Binocucom is up.
+// ends. It is not drawn outside play or while the Binocucom is up, though its time runs on with the game's.
 void UpdateScreenFlash(ScreenFlash* self)
 {
     if (g_elementStack.state != ELEMENT_STACK_PLAY) {

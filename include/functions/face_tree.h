@@ -20,9 +20,9 @@ void CloneFaceTree(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, Mesh
 #include <collider.h>
 #include <mesh_collision.h>
 
-extern MeshFace g_faceTreeBelowBounds;
-extern MeshFace g_faceTreeAboveBounds;
-extern FaceTreeNode g_faceTreeEmptyBelow;
-extern FaceTreeNode g_faceTreeEmptyAbove;
+extern MeshFace g_faceTreeOutsideFace;
+extern MeshFace g_faceTreeInsideFace;
+extern FaceTreeNode g_faceTreeOutsideNode;
+extern FaceTreeNode g_faceTreeInsideNode;
 
 #endif

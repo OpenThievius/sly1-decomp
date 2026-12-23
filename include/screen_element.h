@@ -170,7 +170,7 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 struct ScreenElement {
     const ScreenElementMethods* vt;
     Font* font;                 // the font the text is drawn with
-    GameChar text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; an empty one hides the element
+    GameChar text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text, empty for none
 #ifdef VERSION_EU
     PalTextLines lines;         // the text's line breaks
 #endif
@@ -183,7 +183,7 @@ struct ScreenElement {
     f32 y;
     f32 shownX;                 // where it rests when shown
     f32 shownY;
-    f32 hiddenX;                // where it is when hidden, off the screen
+    f32 hiddenX;                // where it is when hidden: past its slide edge, or its shown place without one
     f32 hiddenY;
     f32 w;                      // size
     f32 h;
@@ -195,7 +195,7 @@ struct ScreenElement {
     s32 mode;                   // a ScreenElementMode
     f32 modeSince;              // the clock when the mode began
     f32* clock;                 // the clock it reads (g_gameClock.elapsed by default)
-    s32 open;                   // 1 while a menu is open; the menus alone use it
+    s32 open;                   // 1 while it is the top of the element stack; the menus and the Binocucom use it
 };
 
 // A counter of the HUD: the lives, clue bottles, keys, coins, a minigame's score ... (`index` says
@@ -236,10 +236,10 @@ typedef void (*TimerElementFn)(TimerElement* self, s32 event);
 // left. It counts up or down and shows minutes and seconds, or seconds and tenths below ten.
 struct TimerElement : ScreenElement {
     s32 state;                  // a TimerState (SetTimerState)
-    f32 stateSince;             // the clock when the state began
+    f32 stateSince;             // the game time when the state began
     f32 time;                   // seconds on the timer
     f32 rate;                   // seconds per second, negative to count down
-    s32 lastSecond;             // the whole second last ticked, -1 at the start
+    s32 lastSecond;             // the whole second last seen, -1 at the start
     s32 lastTenth;              // the tenth of a second last seen, -1 at the start
     f32 warnAt;                 // the time to warn at, or TIMER_NO_WARNING
     Rgba warnColor;             // the color of the time once warned
@@ -284,7 +284,7 @@ struct SlidingCaption : ScreenElement {
 };
 
 // The caption of a place, at the bottom right (g_locationCaption): the level just entered, the level
-// an entrance or an entry of the map leads to, or the episode chosen in the hideout, with the icons
+// an entrance or an entry of the map leads to, or what is chosen in the hideout, with the icons
 // of its goals. A new text waits, copied, until the caption has slid out.
 struct LocationCaption : ScreenElement {
     s32 pending;                // a new text waits
@@ -292,7 +292,7 @@ struct LocationCaption : ScreenElement {
     s32 announcing;             // 1 while it names the level just entered, on the letterbox's bar
 };
 
-// Bentley's icon with a pulsing L1 button beside it, at the bottom left: his last briefing can be
+// Bentley's icon with a pulsing L1 button over it, at the bottom left: his last briefing can be
 // heard again (g_replayPromptElement).
 struct ReplayPromptElement : ScreenElement {
     StepSequence* owner;        // the briefing it offers (SEQUENCE_STATE_REPLAY_OFFERED), or null
@@ -316,7 +316,7 @@ struct TitlePromptElement : ScreenElement {
 // The font the boxes around the captions and the menus are cut from.
 #define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
 
-// The height of each of the letterbox's bars, which the elements at the screen's edges move by to clear them.
+// The height of each of the letterbox's bars, which the captions and the saving icon at the bottom of the screen move by.
 #ifdef VERSION_EU
 #define LETTERBOX_HEIGHT 54.305084f
 #else
@@ -335,7 +335,8 @@ struct BeatGlyphElement : ScreenElement {
 // The saving icon (g_savingIconElement): Sly's mask blinking at the bottom left, with the completion
 // percent after it, while the game saves by itself.
 struct SavingIconElement : ScreenElement {
-    s32 withLetterbox;          // 1 while it drops with the letterbox's bar, whose first 2 s it is shown with
+    s32 withLetterbox;          // 1 while shown together with the letterbox, under 2 s old: should the bars leave then,
+                                // it drops and hides with them
 };
 
 #ifdef VERSION_EU

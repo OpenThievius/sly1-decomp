@@ -47,7 +47,7 @@ RampProfile g_ratTurnRamp = { { 12.0f, 0.0f, 0.12f }, 0.0f };
 // The rat's speed by its distance from the rat hole, within RAT_HOLE_APPROACH_DISTANCE of it.
 PaddedQuadratic g_ratApproachCurve = { { 500.0f, 1.0f, 0.0f } };
 
-// The attacks its aim spot answers to: all that Sly makes up close.
+// The attacks its aim spot answers to: Sly's own, but for Dive Collection's landing.
 #define RAT_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
 
 // How near Sly scares an idle or wandering rat, and how far he must be before a hidden one comes out.

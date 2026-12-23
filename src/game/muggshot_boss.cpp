@@ -296,7 +296,7 @@ void EnterMuggshotBossState(MuggshotBoss* self, s32 previousState, Animation* cl
     }
 }
 
-// Before the fights he idles at home rather than give chase.
+// Until Sly comes he goes straight from AGENT_STATE_RETURN to idling when his squad is calm.
 s32 ChooseMuggshotBossState(MuggshotBoss* self)
 {
     if (self->state == AGENT_STATE_RETURN) {
@@ -310,7 +310,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
 }
 
 // Ends a fight, which the level's script does once Sly has turned enough mirrors on him: he burns,
-// loses a segment of his gauge and retreats, or is beaten after the last.
+// loses a segment of his gauge, which is one cell, and retreats, or is beaten after the last.
 void AdvanceMuggshotBossPhase(MuggshotBoss* self)
 {
     DecrementBossGauge(&g_bossGauge);
@@ -345,7 +345,7 @@ void ShowMuggshotBossGauge(MuggshotBoss* self)
 }
 
 // Retreating, he heads for the place the script has set; with none he stays put before the fights and
-// comes for Sly after.
+// comes for Sly from the first one on.
 void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 onEntry)
 {
     switch (self->state) {
@@ -383,7 +383,7 @@ static inline void PlayMuggshotFootfall()
 }
 
 // Chasing, blends his walk into his run by Sly's distance and shakes the ground at each step.
-// Attacking, turns him to where Sly will be when his shot gets there.
+// Attacking, turns him to where Sly will be when his shot gets there, or as far ahead as he may lead.
 void UpdateMuggshotBossState(MuggshotBoss* self)
 {
     UpdateAgentState(self);
@@ -469,7 +469,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* 
             s32 stage;
             GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
-            // On his own floor he fires level.
+            // In these two fights his shots go level with him, a little above his center, whatever Sly's height is.
             case MUGGSHOT_STAGE_KEY_FIGHT_1:
             case MUGGSHOT_STAGE_KEY_FIGHT_2:
                 pool->target.point = self->aimPoint;

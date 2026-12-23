@@ -15,7 +15,7 @@
 #include "functions/placed_object.h"
 #include "functions/hook_spot.h"
 
-// Sets up a hook, which only the cane's hook can grab, from any height.
+// Sets up a hook, which only the cane's hook can grab, from any height above it.
 void InitHookSpot(HookSpot* self)
 {
     InitAimSpot(self);

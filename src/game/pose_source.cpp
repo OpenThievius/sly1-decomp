@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The pose sources (pose_source.h): how one is created and copied, how the pose is put on its owner, and most kinds:
 // the owner's rest pose, a stored one, a linked one, an offset to the next source, an aim along the velocity and an
-// animation's track. The sum of layers is in layer_sum_pose_source.cpp.
+// animation's track. The sum of layers is in layer_sum_pose_source.cpp, the aim at a target in target_aim_pose_source.cpp.
 #include "common.h"
 #include "vu0.h"
 #include "mul_rotation.h"
@@ -31,7 +31,7 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 
-// Below this a distance or an angle counts as zero.
+// Below this a distance, an angle or a speed counts as zero.
 #define POSE_EPSILON 1e-4f
 
 RampProfile g_morphRampProfile = { 3.0f, 1.0f, 0.1f, 0.0f };

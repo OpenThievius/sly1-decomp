@@ -11,7 +11,7 @@
 
 struct BufferedStream;
 
-// A point on the screen, y down.
+// A point of the logo, in its own units or on the screen, y down.
 union LogoPoint {
     struct { f32 x; f32 y; f32 z; f32 w; };
     u128 v;

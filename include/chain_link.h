@@ -14,7 +14,7 @@ struct ChainStep {
     Vec4 vel;
     Vec4 restOffset;        // the next link's position in this link's frame (tipOffset for the last): the link
                             // is turned to point along its segment
-    f32 length;             // of the segment from the link above
+    f32 length;             // of the segment from the link above; the tip's is the last link's
     PlacedObject* node;     // the link
 };
 
@@ -31,7 +31,7 @@ struct ChainLink : PlacedObject {
     Vec4 gravity;
     s32 headSwings;         // set, the first segment swings too, from the head's rest direction in its parent;
                             // clear, it follows the head
-    Vec4 tipOffset;         // where the last link's segment ends, in its frame; 100 along x at set-up
+    Vec4 tipOffset;         // the way the last link's segment points, in its frame; 100 along x at set-up
     s32 frameStamp;         // the frame count of the last update
 };
 

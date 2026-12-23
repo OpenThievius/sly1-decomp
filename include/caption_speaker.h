@@ -18,11 +18,12 @@ struct CaptionSpeaker : PlacedObject {
     f32 portraitDistance;   // the depth the portrait is drawn at, 400 at set-up; in a close-up the camera
                             // stands at 4/9 of it
     Point2 portraitPlace;   // where the speaker stands in the window's box, 0 to 1 across and down; (0.5, 0.5)
-                            // at set-up. The hacking avatar moves it by the stick
-    Vec4 portraitLightOffset; // the window's light in the camera's frame; (0, 0, 50) at set-up
+                            // at set-up
+    Vec4 portraitLightOffset; // the window's light, along the camera's axes from the point beside the camera that the
+                            // speaker looks at; (0, 0, 50) at set-up
     Vec4 closeUpLightOffset; // the window's light in a cutscene, in the frame of the speaker's body in the
                             // level; (100, 80, 50) at set-up
-    Vec4 closeUpOffset;     // added to the point the close-up camera looks at
+    Vec4 closeUpOffset;     // added to the place the close-up camera stands at
     f32 closeUpScreenX;     // where the speaker sits across the close-up's screen, 0 left to 1 right; 0.3 at set-up
     f32 closeUpScreenY;     // and up it; 0.5 at set-up
     f32 closeUpRoll;        // the close-up camera's roll about its forward axis

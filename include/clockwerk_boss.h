@@ -94,7 +94,7 @@ struct Jetpack : Controllable {
     s32 mode;               // JetpackMode
     f32 modeStartTime;
     AnimationPlayer* modeAnimPlayer; // plays the mode's clip
-    f32 heading;            // the way it faces when Sly does not fly it
+    f32 heading;            // the way it faces in the unused modes
     Mat3 targetRot;         // the rotation it turns toward
     ObjectPool* rocketPool; // the homing rockets it fires
     StateGraph* stateGraph;
@@ -112,9 +112,9 @@ struct Jetpack : Controllable {
     Animation* unusedModeAnim; // that of JETPACK_MODE_UNUSED
     Animation* charmHitAnim; // that of JETPACK_MODE_CHARM_HIT
     Animation* fallAnim;    // that of JETPACK_MODE_FALL
-    s32 pulseActive;        // set while it flashes red after a hit; it takes no other hit meanwhile
+    s32 pulseActive;        // set while its outlines pulse red after a hit; it takes no other hit meanwhile
     f32 pulseStartTime;     // when the flash began
-    f32 pulseFadeStart;     // when the hit's clip ended, from which the flash fades
+    f32 pulseFadeStart;     // when the hit ended, from which the flash fades; TIME_NEVER during it
     f32 recoverPressTime;   // when Cross was last pressed during a hit
     s32 pressArmed;         // set while a press of Cross ends the hit early
     PlacedObject* playerFrameObject; // Sly's body on the jetpack, from which he falls

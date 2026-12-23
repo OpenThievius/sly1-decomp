@@ -324,9 +324,9 @@ ObjectLink g_playerCharacterLinks[] = {
     { OBJECT_LINK_OPTIONAL, PLAYER_PERCH_LANDING_EFFECT_ID, offsetof(Player, perchLandingEffect) },
     { OBJECT_LINK_OPTIONAL, PLAYER_INVISIBILITY_EFFECT_ID, offsetof(Player, invisibilityObject) },
     { OBJECT_LINK_SEARCH_UNATTACHED, LOST_CHARM_ID, offsetof(Player, charmLossObject) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_RAIL_LEAN_RIGHT_CLIP, offsetof(Player, railLeanClips[RAIL_LEAN_RIGHT].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_RAIL_LEAN_TURN_LEFT_CLIP, offsetof(Player, railLeanClips[RAIL_LEAN_TURN_LEFT].clip) },
     { OBJECT_LINK_OPTIONAL, PLAYER_RAIL_LEAN_CENTER_CLIP, offsetof(Player, railLeanClips[RAIL_LEAN_CENTER].clip) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_RAIL_LEAN_LEFT_CLIP, offsetof(Player, railLeanClips[RAIL_LEAN_LEFT].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_RAIL_LEAN_TURN_RIGHT_CLIP, offsetof(Player, railLeanClips[RAIL_LEAN_TURN_RIGHT].clip) },
     { OBJECT_LINK_OPTIONAL, PLAYER_DECOY_CLIP, offsetof(Player, decoyAnim) },
     { OBJECT_LINK_OPTIONAL, PLAYER_STUN_CLIP, offsetof(Player, stunAnim) },
     { OBJECT_LINK_OPTIONAL, PLAYER_MINE_DROP_CLIP, offsetof(Player, mineDropAnim) },
@@ -793,12 +793,12 @@ void ComputePlayerContactMaterial(Player* self, BodyContact* contact, s32 side)
         contact->friction = 0.0f;
         contact->bounce = 0.0f;
     }
-    // His weight is scaled with his gravity; his grip on the ground is not to be.
+    // Divided by the gravity scale, so that a stronger gravity does not give him more grip.
     contact->friction /= self->gravityScale;
 }
 
-// Bounds the friction of a hurt Sly's contacts by his weight, so that he slides; otherwise a
-// contact is limited like any collider's.
+// Bounds the friction of a hurt Sly's contacts by his weight, so that he slides. In any other state
+// it adds no limit, as for a plain collider.
 void ClampPlayerContactLimit(Player* self, s32 flags, ActiveSetItem* item)
 {
     if (self->state == PLAYER_STATE_HURT) {
@@ -1261,8 +1261,8 @@ static inline void BuildRailAttackPose(Player* self)
     BuildEulerRotationMatrix(angles, &self->bodyPoseSource->rot);
 }
 
-// Leans Sly into the turn of the rail he slides along, by the part of turnDelta to the rail's side, and takes
-// that part out of turnDelta.
+// Weighs the clips of Sly's slide along a rail by its turn, the part of turnDelta to the rail's left, and takes that
+// part out of turnDelta.
 static inline void LeanIntoRailTurn(Player* self, const Vec4& railDir, Vec4* turnDelta)
 {
     Vec4 railSide;
@@ -1273,11 +1273,11 @@ static inline void LeanIntoRailTurn(Player* self, const Vec4& railDir, Vec4* tur
     }
     self->railLean = ApproachValueLimitingAcceleration(self->railLean, self->railLeanRate, turn * (2.0f - fabsf(turn)),
                                                        g_gameClock.dt, &g_railLeanRamp, &self->railLeanRate);
-    f32 right = MaxF(self->railLean, 0.0f);
-    f32 left = MaxF(-self->railLean, 0.0f);
-    self->railLeanClips[RAIL_LEAN_RIGHT].weight = right;
-    self->railLeanClips[RAIL_LEAN_LEFT].weight = left;
-    self->railLeanClips[RAIL_LEAN_CENTER].weight = 1.0f - right - left;
+    f32 left = MaxF(self->railLean, 0.0f);
+    f32 right = MaxF(-self->railLean, 0.0f);
+    self->railLeanClips[RAIL_LEAN_TURN_LEFT].weight = left;
+    self->railLeanClips[RAIL_LEAN_TURN_RIGHT].weight = right;
+    self->railLeanClips[RAIL_LEAN_CENTER].weight = 1.0f - left - right;
     SetBlendItemWeights(self->railLeanBlend, sizeof(BlendItemSlot), RAIL_LEAN_CLIP_COUNT, self->railLeanClips);
 }
 
@@ -1362,6 +1362,8 @@ void PosePlayerBody(Player* self)
                 contactPoint = &pos;
                 if (self->rail->slides) {
                     // How the rail turns his velocity in the time ahead.
+                    // Bug: railDir is still in the frame of the rail's parent here, but in the world's below, so on a
+                    // parent that is turned he leans and sways as if the rail bent.
                     Vu0::Q(railDir) = Vu0::Normalize(Vu0::Q(railDir));
                     f32 speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(railDir)));
                     Vu0::Q(velocityNow) = Vu0::MulX(Vu0::Q(railDir), Vu0::Scalar(speed));
@@ -1788,7 +1790,7 @@ void SavePlayerPreviousPosition(Player* self)
     self->caneReachPointCount = 0;
 }
 
-// Moves Sly by his velocity. While his cane reaches out, his bounds take in what its tip swept.
+// Moves Sly by his velocity. While his cane reaches out, keeps caneReachPoints, which his bounds take in.
 void MovePlayer(Player* self)
 {
     self->caneReachPoints[1] = self->caneTip->worldPos;
@@ -1804,7 +1806,8 @@ void MovePlayer(Player* self)
     }
 }
 
-// Sly's bounds: his collider's, and a sphere round each point his cane's tip swept.
+// Sly's bounds: his collider's, and a sphere round each of caneReachPoints: his own position, and his cane's tip before
+// and after the move.
 void UpdatePlayerBounds(Player* self)
 {
     UpdateColliderBounds(self);
@@ -1902,7 +1905,8 @@ s32 GetPlayerContactAnchorMode(Player* self)
     return ANCHOR_LOCKED;
 }
 
-// How far above what Sly stands on, hangs from or climbs along the camera looks.
+// How far above cameraGroundHeight the camera looks. While he climbs it looks at the point he climbs at, and the ground
+// height is set this far below that.
 #define PLAYER_FOCUS_HEIGHT 125.0f
 
 // Keeps the camera from swinging round with Sly's motion in some states; in a sneak along a wall it swings with the
@@ -2204,7 +2208,8 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // How long after he last touched the ground Sly may still jump, and how long before he touches it a
 // press of Cross counts, in seconds.
 #define JUMP_GRACE_TIME 0.1f
-// How far below his lowest point Sly still stands on a floor, and while he sneaks about invisible.
+// How far below his ground probe, itself probeDepth below his lowest point, Sly still stands on a floor, and while he is
+// invisible.
 #define PLAYER_FLOOR_REACH 60.0f
 #define PLAYER_FLOOR_REACH_INVISIBLE 200.0f
 
@@ -2266,7 +2271,8 @@ static inline void SkipEntranceOnStart(PlayerCommandQueue* queue)
     }
 }
 
-// Whether there is a floor within PLAYER_FLOOR_REACH below Sly, or PLAYER_FLOOR_REACH_INVISIBLE while he is invisible.
+// Whether there is a floor within PLAYER_FLOOR_REACH below Sly's ground probe, or PLAYER_FLOOR_REACH_INVISIBLE while he
+// is invisible.
 static inline s32 HasFloorInReach(Player* self)
 {
     Vec4 probe;
@@ -2776,7 +2782,8 @@ static inline void UpdatePlayerOnLedge(Player* self, f32 dt)
     self->heading = ArctangentOfRatio(-self->ledgeFacing.y, -self->ledgeFacing.x);
 }
 
-// Ends a roll once Sly is upright and hardly spins, and has him roll on when he lands.
+// Once a roll is to end, lets Sly drop out of it when he is nearly upright and tumbles slowly enough. Has him roll on when
+// he lands.
 static inline void UpdatePlayerRolling(Player* self)
 {
     if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
@@ -2791,7 +2798,8 @@ static inline void UpdatePlayerRolling(Player* self)
     }
 }
 
-// Has Sly swing on the hook he reaches for when his cane's tip passes close enough.
+// Has Sly swing on the hook he reaches for when it is close enough to the line from him to his cane's tip, or to the way
+// the tip moved.
 static inline void CatchHook(Player* self)
 {
     Vec4 hookPos;
@@ -3137,7 +3145,8 @@ static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
     zone->desc->reparent(zone, target->parent);
 }
 
-// Forces on the camera zone of what Sly sneaks along, or his own, moving along it, when that names none.
+// Forces on the camera zone of what Sly sneaks along, or his own, moving along it, when that names none. Does nothing for
+// a target that is to use no zone.
 static inline void ForceSneakCameraZone(Player* self)
 {
     if (self->forcedCameraZone) {
@@ -3235,7 +3244,7 @@ static inline void TriggerLandingEffect(Player* self, s32 nextState)
     }
 }
 
-// Ends a jump or a fall, as Sly lands or takes hold of something.
+// Ends a jump or a fall, as Sly lands, takes hold of something or is hurt.
 static inline void LeaveAir(Player* self, s32 nextState)
 {
     self->penalizedTarget = NULL;
@@ -3335,7 +3344,7 @@ static inline void LeaveContextMode(Player* self, s32 nextState)
         }
         break;
     case PLAYER_CONTEXT_MODE_VAULT: {
-        // He steps away from it to the side.
+        // He turns to a radian left of the vault's own heading.
         PlacedObject* vault = self->vault;
         self->heading = WrapAngle(ArctangentOfRatio(vault->worldRot.r[0].y, vault->worldRot.r[0].x) + 1.0f);
         self->vault = NULL;
@@ -3762,7 +3771,7 @@ static inline void StartStateClip(Player* self, Animation* anim, s32 flags, f32 
 }
 
 // Puts Sly in a state and a sub-state: undoes what the old ones set up, sets up the new ones and
-// starts their animation, a clip from its beginning or an entry of his state graph.
+// starts their animation, a clip or an entry of his state graph.
 void SetPlayerState(Player* self, s32 state, s32 subState)
 {
     Animation* stateAnim = NULL;
@@ -4116,11 +4125,11 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             self->airMomentumReleased = 1;
             self->jumpStickPhase = JUMP_STICK_RELEASED;
             self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
-            self->steerDirection = self->velocity;
+            self->airSteerVelocity = self->velocity;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
             stateAnim = self->jumpAnimDefault;
-            self->steerDirection.z = 0.0f;
+            self->airSteerVelocity.z = 0.0f;
             break;
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             self->canDoubleJump = 1;
@@ -4208,7 +4217,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 animSpeed = 1.75f;
                 stateAnim = self->sneakReversedBlend;
                 break;
-            case PLAYER_CONTEXT_MODE_INVISIBLE:
+            case PLAYER_CONTEXT_MODE_INVISIBLE:     // never: invisible, he moves in PLAYER_SUBSTATE_CONTEXT_MOVE
                 stateAnim = self->strafeBlend;
                 break;
             }

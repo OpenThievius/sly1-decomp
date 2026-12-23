@@ -62,8 +62,8 @@ void CreatePlayerClimbBlend(Player* self)
     self->climbHandPoint.y = self->climbFootPoint.y = 0.0f;
 }
 
-// Finds the player's frame on a climbable at a length: z along the curve and y off its side axis, turned about
-// when he climbs against it. The side axis is carried along from the curve's start by the shortest turn
+// Finds the player's frame on a climbable at a length: z along the curve and x along its front axis, y and z turned
+// about when he climbs against it. The front axis is carried along from the curve's start by the shortest turn
 // between the two directions; a direction that is nearly opposite to the start's leaves that turn
 // undefined, so the nearest place where it is not is used instead.
 void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 length)
@@ -109,14 +109,14 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
     }
     Mat3 arc;
     BuildShortestArcRotation(&startDir, &dir, &arc);
-    // The side axis, turned with the curve from its start.
-    Vec4 side;
-    Vu0::Q(side) = Vu0::Rotate(arc, Vu0::Q(climbable->sideAxis));
+    // The front axis, turned with the curve from its start.
+    Vec4 front;
+    Vu0::Q(front) = Vu0::Rotate(arc, Vu0::Q(climbable->frontAxis));
     TransformDirectionBetweenFrames(climbable->parent, NULL, &firstDir, &firstDir);
-    TransformDirectionBetweenFrames(climbable->parent, NULL, &side, &side);
+    TransformDirectionBetweenFrames(climbable->parent, NULL, &front, &front);
     Mat3 frame;
     Vu0::Set(frame.r[2], Vu0::NormalizeOr(Vu0::Q(firstDir), Vu0::Q(g_unitZVector)));
-    Vu0::Set(frame.r[1], Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(frame.r[2]), Vu0::Q(side)), Vu0::Q(g_unitYVector)));
+    Vu0::Set(frame.r[1], Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(frame.r[2]), Vu0::Q(front)), Vu0::Q(g_unitYVector)));
     Vu0::Set(frame.r[0], Vu0::Cross(Vu0::Q(frame.r[1]), Vu0::Q(frame.r[2])));
     if (self->climbReversed != 0) {
         Vu0::V(frame.r[1]) = Vu0::MulX(Vu0::Vec::Of(frame.r[1]), Vu0::Vec::Scalar(-1.0f));
@@ -149,8 +149,8 @@ void StepPlayerClimbing(Player* self)
     Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle / g_gameClock.dt));
 }
 
-// Moves the player along his climbable each frame, as the stick or a script asks (ClimbDrive), and turns him round
-// where he has to be.
+// Moves the player along his climbable each frame, as the stick or a script asks (ClimbDrive). Under the stick he turns
+// head up on a steep stretch, and on a flatter one turns round once he has moved backward for a while.
 void ControlPlayerClimbing(Player* self, PadRecord* pad)
 {
     Climbable* climbable = self->climbable;

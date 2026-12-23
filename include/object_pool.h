@@ -74,8 +74,8 @@ typedef char check_ObjectPoolShare[sizeof(ObjectPoolShare) == 0x20 ? 1 : -1];
 // An entry of a pool: an object of the level and its copies.
 struct ObjectPoolEntry {
     s32 id;                 // the object's id
-    s32 count;              // the objects in use, total or fewer
-    PlacedObject** objects; // the object and its copies
+    s32 count;              // how many can be chosen now, from the first on: total or fewer
+    PlacedObject** objects; // the object and its copies, less those that left the entry when they were chosen
     s32 total;              // all the objects there are
     u32 keepsObjects : 1;   // a chosen object stays in the entry, to be launched again
     u32 enabled : 1;        // objects can be chosen from the entry

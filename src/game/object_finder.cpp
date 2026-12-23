@@ -138,7 +138,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 scope, s32 takeUnattache
 
 // Collects the objects of an id, or the members of a group of that id, that are in a scope around root
 // (ObjectSearchFlags). Returns how many there are, at most max unless the true count is asked for.
-// Without a root the whole world is searched.
+// Without a root the scopes of descendants and nearest are the whole world, and that of ancestors is empty.
 s32 GatherObjectsWithId(World* host, s32 flags, s32 id, BaseObject* root, s32 max, void* found)
 {
     ScopeMarker marker;

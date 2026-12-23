@@ -83,8 +83,8 @@ void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt)
 
 // Finds the rotation that aims the owner at where the target will be dt seconds from now, each angle through its
 // curve and limits. A held aim keeps the owner's rotation; a target out of range turns it back to
-// its initial one. It only turns the owner: the offset is zero.
-void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
+// its initial one. The spin it gives is always zero.
+void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* spin)
 {
     Vec4 pos;
     Vec4 toTarget;
@@ -92,7 +92,7 @@ void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
     f32 yaw;
     f32 pitch;
     PlacedObject* owner = self->owner;
-    *offset = g_zeroVector;
+    *spin = g_zeroVector;
     if (self->hold != 0) {
         *rot = owner->rot;
         return;

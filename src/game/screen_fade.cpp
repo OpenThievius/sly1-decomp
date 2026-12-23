@@ -124,9 +124,9 @@ static inline void FlagSameLevelRequest(FadeRequest* request)
     }
 }
 
-// Starts a fade in a style to the request's level, unless one is running. It ends the conversation
-// on screen, if any; a cutscene keeps running. Without a world there is nothing to fade out: the
-// load starts at once.
+// Starts a fade in a style to the request's level, unless one is running. The framed caption on screen ends at
+// once and a conversation as the screen fades out (UpdateStepSequence), but a cutscene keeps running. Without a
+// world there is nothing to fade out: the load starts at once.
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
@@ -178,7 +178,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->opacity = 0.0f;
         break;
 
-    // Hand the request to the world loader; the screen stays black.
+    // Hand the request to the world loader; the fade stays at its fullest.
     case SCREEN_FADE_MODE_LOADING:
     loading:
         if (self->active.kind != FADE_REQUEST_KIND_NONE) {

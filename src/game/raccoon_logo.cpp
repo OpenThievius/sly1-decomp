@@ -92,8 +92,8 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
     }
 }
 
-// Draws the logo at a place on the screen: the mask in blue and the rest in gray, without the screen
-// around it.
+// Draws the logo at a place on the screen: the mask and the nose in blue, the eyes and the muzzle in gray,
+// without the screen around it.
 void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
     Mat4A matrix;

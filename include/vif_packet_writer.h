@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Inline writing of a DMA chain for VIF1, for what is drawn many times a frame: DMA tags, VIF codes and data go
-// straight to a VIF writer's cursor. Its own DMA tag must be closed (CloseDmaTag): unlike the functions of
-// packet_writer.cpp and vif_writer.cpp, these neither close it nor open it again, and keep no other state of the writer.
+// straight to a VIF writer's cursor. Its own DMA tag must be closed (CloseDmaTag): unlike AddDmaRefTag, AddDmaCallTag and
+// what is written with them, these neither close it nor open it again, and keep no other state of the writer.
 #ifndef VIF_PACKET_WRITER_H
 #define VIF_PACKET_WRITER_H
 

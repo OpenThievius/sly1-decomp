@@ -158,9 +158,9 @@ enum LevelDataId {
     PLAYER_RAIL_UP_FAST_CLIP = 0x0C1,
     PLAYER_RAIL_DOWN_SLOW_CLIP = 0x0C2,
     PLAYER_RAIL_DOWN_FAST_CLIP = 0x0C3,
-    PLAYER_RAIL_LEAN_RIGHT_CLIP = 0x11B,
+    PLAYER_RAIL_LEAN_TURN_LEFT_CLIP = 0x11B,
     PLAYER_RAIL_LEAN_CENTER_CLIP = 0x11C,
-    PLAYER_RAIL_LEAN_LEFT_CLIP = 0x11D,
+    PLAYER_RAIL_LEAN_TURN_RIGHT_CLIP = 0x11D,
 
     // Sly reaching for a hook or a climbable.
     PLAYER_REACH_IDLE_CLIP = 0x0C4,
@@ -459,10 +459,10 @@ enum LevelDataId {
     BEE_TRAIL_SPAWNER_ID = 0x259,
     BEE_TRAIL_POINT_ID = 0x25A,
 
-    // Where a pickup glints, as its face points along the view and at the camera, and its effects: for each unit
+    // Where a pickup glints, as its face points at the camera and away from it, and its effects: for each unit
     // counted while it is pulled, and as it is collected.
-    PICKUP_GLINT_AWAY_ID = 0x25B,
-    PICKUP_GLINT_TOWARD_ID = 0x25C,
+    PICKUP_GLINT_FACING_CAMERA_ID = 0x25B,
+    PICKUP_GLINT_FACING_AWAY_ID = 0x25C,
     PICKUP_COUNT_EFFECT_ID = 0x25D,
     PICKUP_COLLECTED_EFFECT_ID = 0x25E,
 
@@ -806,7 +806,7 @@ enum LevelDataId {
     VEHICLE_SHADOW_ID = 0x422,
     VEHICLE_NITRO_EFFECT_ID = 0x423,
     VEHICLE_SPIN_EMITTER_ID = 0x424,
-    VEHICLE_SKID_EMITTER_ID = 0x425,
+    VEHICLE_TRAIL_EMITTER_ID = 0x425,
     VEHICLE_FRONT_AXLE_ID = 0x428,
     VEHICLE_REAR_AXLE_ID = 0x429,
     VEHICLE_GRAPH_ID = 0x42A,

@@ -26,7 +26,7 @@ void ClearClimbableList(void)
 void InitClimbable(Climbable* self)
 {
     InitObject(self);
-    self->sideAxis = g_unitXVector;
+    self->frontAxis = g_unitXVector;
     self->releaseSound = SOUND_EFFECT_RELEASE;
     self->grabSound = SOUND_EFFECT_GRAB;
     self->climbFlip = CLIMB_FLIP_BY_SLOPE;

@@ -46,7 +46,8 @@ struct CaneModeCounterparts {
 
 #define CANE_REACH_DURATION 0.1f
 #define SQUARE_PRESS_WINDOW 0.35f   // how long ago a Square press still starts an attack
-#define AIM_SPOT_MAX_DISTANCE 300.0f    // from where the attack strikes
+// From where the attack strikes; a spot on a controllable counts as 250 nearer (g_characterAimBias).
+#define AIM_SPOT_MAX_DISTANCE 300.0f
 // A cane attack's aim: the turn limit (half a turn standing, about a quarter moving), how far ahead
 // it looks, and the height band (from -50 over 110 units) that blends a low swing into a high one.
 #define CANE_AIM_TURN_LIMIT_MOVING 1.6f
@@ -77,15 +78,15 @@ s32 g_forceForehand = 0;
 s32 g_forceBackhand = 0;
 
 // Changes what the player's cane does: lets go of what it held, and starts the new mode's clip and sound.
-// An attack picks its side and stance, turns to the nearest thing to hit, and carries on the clip when only
-// the stance changes.
+// An attack picks its side and stance and aims at the nearest thing to hit, turning to it when he stands. When only
+// the stance changes, the new stance's clip goes on from the time the old one was at.
 void SetPlayerCaneMode(Player* self, s32 mode)
 {
     s32 old = self->caneMode;
     if (old == mode) {
         return;
     }
-    // A change of stance in the middle of an attack keeps the hitbox and the clip.
+    // A change of stance in the middle of an attack keeps the hitbox and the clip's time.
     s32 stanceChanged = mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE
         && mode == g_caneModeStanceCounterpart.mode[old];
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
@@ -376,8 +377,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
 }
 
 // Finds the aim spot of an attack kind nearest to where the attack will strike: offset in the player's
-// frame, leadTime from now, as he and the spot move. Only spots within maxAngle of his heading count, and a
-// character's is preferred. outDir takes the way to it from where he will be.
+// frame, leadTime from now, as he and the spot move. Only spots within maxAngle of his heading count, and one of a
+// character or another controllable is preferred. outDir takes the way to it from where he will be.
 void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot** outSpot, Vec4* outDir,
                              f32 leadTime, f32 maxAngle)
 {

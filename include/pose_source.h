@@ -75,7 +75,7 @@ enum PoseSourceMode {
 };
 
 // The key of the offset source a part of the player, a hover blaster or a turret van is moved by
-// (AddOffsetPoseSource): it comes before the part's animation, and offsets it.
+// (AddOffsetPoseSource): it offsets what the part's animations of a lower key give.
 #define POSE_SOURCE_KEY_PART_OFFSET 5
 
 // The links in the owner's list.
@@ -132,8 +132,8 @@ struct VelocityAimPoseSource : PoseSource {
     f32 sampleTime;         // the seconds ahead the acceleration is measured over, 0.25 at set-up
 };
 
-// g_layerSumPoseSourceMethods: gives the sum of the offsets from the rest pose the sources after it give
-// (SumLayerPositions, SumLayerRotations).
+// g_layerSumPoseSourceMethods: gives the rest pose with the offsets from it that the sources after it give
+// added up (SumLayerPositions, SumLayerRotations).
 struct LayerSumPoseSource : PoseSource {
     s32 count;              // how many of the sources that give a pose it adds; the player sets 2
 };
@@ -168,7 +168,7 @@ struct TargetAimPoseSource : PoseSource {
     s32 targetId;           // the target's id until it is found, -1 for none
     BaseObject* target;
     Vec4 point;             // the point aimed at, in the target's frame
-    f32 aimRange;           // the distance that picks nearKey or farKey (SwitchAimByTargetDistance), 800.0 at set-up
+    f32 aimRange;           // how far away a target is aimed at; also picks nearKey or farKey, 800.0 at set-up
     s32 nearKey;            // the key taken while the target is within aimRange, 1 at set-up
     s32 farKey;             // the key taken while it is beyond, -1 at set-up
     s32 hold;               // while set, the owner keeps the rotation it has
@@ -193,7 +193,7 @@ enum LinkRecordFlag {
 
 // LinkRecord::chainFlags.
 enum LinkChainFlag {
-    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // the segments get spins from the target's motion too
+    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // the segments' spins follow the target's motion, else they are 0; never set
     LINK_CHAIN_LIMIT_REACH = 0x2,     // a target out of reach is pulled in to the chain's full length
 };
 
@@ -244,8 +244,9 @@ struct LinkRecord {
 // The flags an animation player is created with (CreateAnimationPlayer).
 enum AnimationPlayerFlag {
     ANIMATION_PLAYER_FOLLOW_CURVES = 0x1, // the objects ramp to the animation's pose, whatever their own modes
-    ANIMATION_PLAYER_SEEK_EVENTS = 0x2,   // the timed events up to the start time are run too (RunSeekAnimationEvents)
-    ANIMATION_PLAYER_FORCE_POSES = 0x4,   // the objects are put in the first pose at once
+    ANIMATION_PLAYER_SEEK_EVENTS = 0x2,   // of the earlier events, those that set a lasting state, the markers and the
+                                          // starts of animations run too, up to a stop event (RunSeekAnimationEvents)
+    ANIMATION_PLAYER_FORCE_POSES = 0x4,   // all the objects are put in the first pose at once, not only the snapping ones
 };
 
 // The most roots an animation player drives (AnimationPlayer::rootStore), one per object tree.
@@ -259,7 +260,7 @@ struct AnimationPlayer {
     u8 reservedHead[4];
     Animation* anim;
     BaseObject* object;     // the object it is played on, told of its events first (NotifyAnimationPlayerCallbacks)
-    f32 delay;              // the time left before it starts to run
+    f32 delay;              // the time it still waits before it runs on
     f32 time;               // seconds into the animation, kept within it by its end mode (ApplyAnimationLoopMode)
     f32 speed;
     f32 speedScale;         // multiplies each speed it is given (SetAnimationPlayerSpeed)
@@ -278,7 +279,7 @@ struct AnimationPlayer {
     AnimationPlayer* animNext; // in Animation::players
     AnimationPlayer* animPrev;
     ObjectList followers;   // its track sources, linked at TrackPoseSource::playerLink
-    PlayingSound* sound;    // the sound its last sound event started
+    PlayingSound* sound;    // the looping sound a sound event started, or null
     ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterActivationGroup)
     PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // where roots keeps its objects
     ObjectCallback* callbacks; // told of its events (NotifyAnimationPlayerCallbacks)

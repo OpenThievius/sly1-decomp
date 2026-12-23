@@ -647,8 +647,8 @@ void StopMovieAudio(MovieAudioStream* self)
 }
 
 // Takes one packet of movie audio, first the header, then the data. Returns 0 when there is no room for it
-// yet, otherwise 1. PAL takes only the packets of one track and, when the header is in, opens the IOP's
-// ring for its format.
+// yet or the audio is closed, otherwise 1. PAL takes only the packets of one track and, when the header is in,
+// opens the IOP's ring for its format.
 #ifdef VERSION_EU
 s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
 {
@@ -829,7 +829,7 @@ s32 IgnoreMovieDecoderError(MpegHandle*, MpegMessage*, void*)
 
 // Builds the packet that copies a decoded picture of width by height pixels from main memory
 // (picture, one 16x16 macroblock after another, column by column) into the GS memory of the
-// movie's texture, a macroblock per image transfer, then waits for the uploads to finish.
+// movie's texture, a macroblock per image transfer, and has the GS report when they are done.
 void BuildMovieUploadPacket(void* packetMemory, u8* picture, s32 width, s32 height)
 {
     s32 columns = width / MOVIE_MACROBLOCK_SIZE;
@@ -854,7 +854,7 @@ void BuildMovieUploadPacket(void* packetMemory, u8* picture, s32 width, s32 heig
             picture += MOVIE_BLOCK_BYTES;
         }
     }
-    // Finish with a texture flush.
+    // Finish with a texture flush, then a FINISH.
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&packet, GS_FINISH, 0);

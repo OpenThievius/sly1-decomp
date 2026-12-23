@@ -47,8 +47,10 @@ void InitConeGuard(ConeGuard* self)
     self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
 }
 
-// Finds its zones and puts each stop of its patrol in a group of its own, so that it never waits for other
-// guards there.
+// Finds its zones and gives each stop of its patrol that has no group one of its own, which ends a stop without an
+// animation when its time is up (UpdatePatrolStopGroup).
+// Bug: such a group has no squad, so it never starts a guard that waits at a stop with a groupId: the guard stays there
+// until something else, such as an alert or a hit, takes it away.
 void StartConeGuard(ConeGuard* self)
 {
     GatheredPatrolStops gathered;
@@ -79,8 +81,8 @@ void DrawConeGuard(ConeGuard* self, Camera* camera, FadedTransform* transform)
     DrawAgent(self, camera, transform);
 }
 
-// Whether the guard sees its target. It never sees one beyond its leash. Until it has seen the target,
-// that has to be in the sight zone or the cone, and not hidden; from then on it keeps seeing it.
+// Whether the guard sees its target. It never sees one beyond its leash or going down. Until it has seen the
+// target, that has to be in the sight zone or the cone, and not hidden; from then on it keeps seeing it.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) || self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {

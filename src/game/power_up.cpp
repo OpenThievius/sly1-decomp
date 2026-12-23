@@ -88,8 +88,8 @@ ObjectLink g_decoyLinks[] = {
 // The decoy goes away when Sly is farther from it than this.
 #define DECOY_RELEASE_DISTANCE 2000.0f
 
-// Ends the power-up in use, selects another and shows its label. While Sly is not in control only the label
-// shows; he gets the power-up once he is back in control (HandlePlayerActivation).
+// Ends the power-up in use, selects another and shows its label unless it was the last one selected. While Sly is
+// not in control he gets the power-up only once he is back in control (HandlePlayerActivation).
 void SelectPowerUp(s32 powerUp)
 {
     switch (g_selectedPowerUp) {
@@ -333,7 +333,8 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
     self->desc->removeFromParent(self);
 }
 
-// Takes the decoy away when Sly leaves it behind. Bumping into a decoy that is set out counts as hitting it.
+// Takes the decoy away when Sly leaves it behind. While it is set out, Sly standing on it, or its touching a liquid or a
+// part that strikes (ExtractContactsByPartMode), counts as a hit.
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);

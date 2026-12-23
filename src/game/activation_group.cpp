@@ -25,7 +25,7 @@
 #include "functions/memory_move.h"
 #include "unaligned_word.h"
 
-// Queues an object to have its cluster built again this frame (RegroupQueuedObjects), once.
+// Queues an object, once, to have its cluster built again when RegroupQueuedObjects next runs.
 void QueueObjectForRegroup(World* world, PlacedObject* obj)
 {
     if (!(obj->flags & PLACED_FLAG_REGROUP_QUEUED)) {
@@ -216,9 +216,9 @@ void SetColliderFrozen(Collider* self, s32 frozen)
 }
 
 // Chooses each frame which clusters of root objects are active. An active cluster moves and is updated
-// (World::activeRoots and updatedObjects), an inactive one is frozen. A cluster is active as soon as one
-// member is forced on or can be seen by the camera within its fade distance, and inactive as soon as one
-// is forced off.
+// (World::activeRoots and updatedObjects), an inactive one is frozen. The first member to decide settles it:
+// one that is forced on, or that the camera's areas see within its fade distance, makes the cluster active, and
+// one that is forced off inactive. Without any the cluster is inactive.
 void UpdateGroupsNearCamera(World* world)
 {
     for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root;

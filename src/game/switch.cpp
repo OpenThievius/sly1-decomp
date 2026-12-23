@@ -153,8 +153,8 @@ void SetTriggerWalkerTarget(Trigger* self, s32 isOn, s32 id, s32 graphId, s32 st
     SetWalkerTarget(self->walkerTargets, TRIGGER_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, graphId, state);
 }
 
-// Changes a trigger's mode: going from off to on turns it on, and going from any mode to off turns
-// it off.
+// Changes a trigger's mode: going from off to on turns it on, and going from any mode but unset to off
+// turns it off.
 void SetTriggerMode(Trigger* self, s32 mode)
 {
     s32 old = self->mode;
@@ -451,7 +451,7 @@ void StartSwitch(Switch* self)
         Vu0::Q(firstTip) = Vu0::MulAddX(Vu0::Q(pivot), Vu0::Q(*firstDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
         Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(pivot), Vu0::Q(*lastDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
 
-        // Turn the limit that faces toward the other one around.
+        // Turn around the limit normal that faces away from the other limit, so that both face the range between them.
         Vu0::Q(between) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->limitNormals[1]), Vu0::Q(between))) > 0.0f) {
             Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[1]), Vu0::Scalar(-1.0f));
@@ -611,7 +611,7 @@ void StepSwitch(Switch* self, f32 dt)
 
 // Stops a slider or lever at its two ends: past a limit plane by more than SWITCH_WALL_SLACK, it is
 // given a contact with no bounce along that limit's normal. A slider is measured by its position
-// against planes through its end points, a lever by its test point against planes through its hinge.
+// against planes through its first two points, a lever by its test point against planes through its hinge.
 // Replaces the contacts made the last time.
 void RebuildSwitchLimitContacts(Switch* self)
 {
@@ -741,6 +741,7 @@ static inline void ChooseSwitchMode(Switch* self)
     }
     default: {
         // A slider or lever switches when it reaches the other end.
+        // Bug: without points or rotations the distance is never set, so one a script turned on may turn off again.
         s32 index;
         s32 close;
         s32 mode = self->trigger.mode;
@@ -825,7 +826,7 @@ void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream)
     }
 }
 
-// Starts a trigger volume, off, and finds the objects it watches; it watches Sly when it lists none.
+// Starts a trigger volume, off, and finds the objects it watches; it watches what the player controls when it lists none.
 void StartTriggerVolume(TriggerVolume* self)
 {
     StartPlacedObject(self);

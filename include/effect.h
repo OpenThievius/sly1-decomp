@@ -44,7 +44,7 @@ enum EffectKind {
     EFFECT_KIND_SMOKE = 12,             // a puff of smoke
     EFFECT_KIND_WIDE_TRAIL_SEGMENT = 13,
     EFFECT_KIND_SHORT_DROPLET = 14,
-    EFFECT_KIND_FLASH_EMITTER = 15,     // goes around an object and flashes toward the camera
+    EFFECT_KIND_FLASH_EMITTER = 15,     // goes around an object and flashes as it comes round to the camera's side
     EFFECT_KIND_COLLECT_FLIGHT = 16,    // flies a collected coin, extra life or clue bottle to its place on the screen
     EFFECT_KIND_LONG_SPARK = 17,
     EFFECT_KIND_DASHED_OUTLINE = 18,    // the dashes around what the Binocucom can mark
@@ -64,7 +64,7 @@ enum TrailAnchor {
     TRAIL_ANCHOR_FIXED = 0,             // nothing: it is a point of its own (prevPos)
     TRAIL_ANCHOR_EFFECT = 1,            // an effect (anchorEffect)
     TRAIL_ANCHOR_OBJECT = 2,            // a placed object (anchorObject)
-    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment laid after it (anchorEffect)
+    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment laid after it, which anchorEffect is not set to
 };
 
 // The methods of an effect kind.
@@ -75,7 +75,7 @@ struct EffectMethods {
     void (*move)(Effect* self, f32 dt);
     void (*update)(Effect* self, f32 dt);
     void (*draw)(Effect* self, Camera* camera);
-    void (*checkTarget)(Effect* self, s32 inside);                          // told every frame whether it is inside its target
+    void (*checkTarget)(Effect* self, s32 inside);                          // told whether it is in its target, in a shared system
     s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // returns whether it accepts the contact
 };
 
@@ -127,7 +127,7 @@ struct Effect {
                 s32 outlinePhase;   // a dashed outline's DashedOutlinePhase
                 s32 anchor;         // a trail segment's TrailAnchor
                 s32 bounces;        // a shard: clear, it ends where it hits
-                PlacedObject* host; // a flash emitter, a hit mark, a glint: the object whose frame it is in
+                PlacedObject* host; // a flash emitter: the object it goes around; a hit mark, a glint: the one it is on
                 BaseObject* hitMarkObject; // a splatter: what the stain it leaves shows
                 TriggeredEffect* trailEffect; // a trail emitter: the effect it triggers
             };

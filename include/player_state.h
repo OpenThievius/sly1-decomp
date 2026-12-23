@@ -38,7 +38,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_DOUBLE_JUMP = 3,
     PLAYER_SUBSTATE_LEAP_INTO_BARREL = 4,
     PLAYER_SUBSTATE_BARREL_EXIT = 5,
-    PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown on a ballistic path (LaunchPlayerOnArc)
+    PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown into the air (LaunchPlayerOnArc, RecoverPlayerFromHit)
     PLAYER_SUBSTATE_JUMP_ATTACK = 7,
     PLAYER_SUBSTATE_DIVE_COLLECTION = 8,    // the Dive in the air
     PLAYER_SUBSTATE_LEAP_TO_TARGET = 9,     // to Player::leapTarget
@@ -82,7 +82,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_PIT_SURVIVE = 41,
     PLAYER_SUBSTATE_KNOCKED_DOWN = 42,
     PLAYER_SUBSTATE_KNOCKED_BACK = 43,
-    PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // out of water or a pit, back to a safe place
+    PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // out of a hazard or from where he is stuck, back to a safe place
     PLAYER_SUBSTATE_DEATH_KNOCKED = 45,     // knocked off his feet by the hit
     PLAYER_SUBSTATE_DEATH_COLLAPSE = 46,    // dropping where he stands
     PLAYER_SUBSTATE_DEATH_DROWN = 47,

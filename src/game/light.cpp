@@ -157,7 +157,7 @@ void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, 
     FitLineThroughPoints(sample0, level0 * LEVEL_255_TO_UNIT, sample1, level1 * LEVEL_255_TO_UNIT, intercept, slope);
 }
 
-// Has what a static light reaches collect its lights again.
+// Has every part's cached lighting collected again when the light is static.
 void NoteStaticLightChange(Light* self)
 {
     if (self->dynamic == 0) {
@@ -374,6 +374,8 @@ void SetLightUpVector(Light* self, Vec4* up)
 }
 
 // Works the spot's tangents and falloffs out from its two angles.
+// Bug: the round spot's falloff goes by the square of the distance from the axis, so fullAt takes the ratio's square
+// root in place of its square, and the light is at full strength well past the inner angle.
 void UpdateLightConeTangents(Light* self)
 {
     f32 outer = ClampBetween(self->outerAngle, 0.0f, LIGHT_SPOT_MAX_ANGLE);

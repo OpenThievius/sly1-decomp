@@ -145,7 +145,8 @@ void UpdateMurrayGoal(Murray* self, s32 onEntry)
 #define MURRAY_SHOT_HURT_TURN 4.0f
 #define MURRAY_SHOT_DEFEAT_TURN 4.7f
 
-// Turns him: the way his place faces, to the camera as he shows the key, and away from a stray shot.
+// Turns him: to what startles him, the way his place faces or, idle without one, to whom the player controls, to the
+// camera as he shows the key, and to a set angle from straight away from the turret when its shot has hit him.
 void UpdateMurrayState(Murray* self)
 {
     switch (self->state) {
@@ -235,8 +236,8 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
     return 1;
 }
 
-// Whether any of his threats is still in the world and still dangerous. An agent is not once it is defeated or
-// taunts, though a flashlight guard is even while it taunts. With no threat left he leaves his cover.
+// Whether he has a cover spot and any of his threats is still in the world and dangerous. An agent is not once it is
+// defeated or taunts, though a flashlight guard is even while it taunts. With no threat left he leaves his cover.
 s32 CanMurraySeeThreat(Murray* self)
 {
     if (self->coverSpot) {

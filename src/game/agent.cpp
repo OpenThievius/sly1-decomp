@@ -1458,8 +1458,8 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
             SetAgentPatrolClip(self, NULL);
         }
         break;
-    // The patrol has reached a stop. If the stop is one of a group, the guard waits there until the others
-    // of its squad have reached theirs (UpdatePatrolStopGroup)
+    // The patrol has reached a stop. If the stop is one of a group, the guard waits there until every stop of the
+    // group has its guard (UpdatePatrolStopGroup), unless its squad is already waiting for another group
     case OBJECT_NOTIFY_ANIMATION_OBJECT: {
         if (notice->player != self->patrolPlayer) {
             break;
@@ -1897,8 +1897,8 @@ void SetAgentDecoyTarget(Agent* self, BaseObject* decoy)
     self->decoyTarget = decoy;
 }
 
-// An agent on its feet is held by the ground alone and slides along everything else; one that is down drags
-// on all it touches.
+// An agent on its feet is held by the ground alone and slides along everything else; one that is down drags on all it
+// touches, though on level ground only in the half-step solve (ClampAgentContactLimit).
 void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 side)
 {
     if (self->contactsDisabled != 0) {
@@ -1913,7 +1913,7 @@ void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 side)
     }
 }
 
-// Sets the limit on the friction of level ground to 0 while the agent is down.
+// While the agent is down, sets the limit on the friction of level ground to 0 in the velocity solve.
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 {
     ClampCharacterContactLimit(self, flags, item);
@@ -1928,7 +1928,7 @@ void SetAgentAttackAngleDegrees(Agent* self, f32 degrees)
     self->attackAngleLimit = degrees * RADIANS_PER_DEGREE;
 }
 
-// Adds an alarm that the agent's squad sounds while it is alerted.
+// Adds an alarm that the agent's squad sounds when it is alerted, and silences once it is calm again.
 void AddAgentAlarm(Agent* self, Alarm* alarm)
 {
     AddGuardSquadAlarm(self->squad, alarm);
@@ -2131,8 +2131,8 @@ s32 CanAgentSeeTarget(Agent* self)
     return 0;
 }
 
-// Whether the agent's target is the player and he is hidden: invisible, in a barrel, or sneaking along a
-// wall with his back to the agent.
+// Whether the agent's target is the player and he is hidden: invisible, at rest in a barrel, or sneaking along
+// a wall that is on the agent's side of him and does not reveal him.
 s32 IsPlayerHiddenFromAgent(Agent* self)
 {
     Player* player = (Player*)self->descriptor()->selectTarget(self);

@@ -48,7 +48,7 @@ struct EventDrive {
     f32 farDistance;
 };
 
-// ANIM_EVENT_PLAY_SOUND: sounds to play one of, never the same twice running.
+// ANIM_EVENT_PLAY_SOUND: sounds to play one of, never the same twice running unless it is the only one.
 #define SOUND_CHOICE_ID_CAPACITY 6
 struct SoundChoice {
     s16 count;
@@ -121,10 +121,11 @@ enum AnimEventKind {
     ANIM_EVENT_APPLY_TRACK_ROTATION = 36,
     ANIM_EVENT_VIBRATION = 37,              // shakes the controller
     ANIM_EVENT_NOTIFY_OBJECT = 38,          // OBJECT_NOTIFY_ANIMATION_MESSAGE; secondArg: its value
-    ANIM_EVENT_MARKER = 39,                 // firstArg: its key; OBJECT_NOTIFY_ANIMATION_MARKER to the player's listeners
+    ANIM_EVENT_MARKER = 39,                 // firstArg: its key; OBJECT_NOTIFY_ANIMATION_MARKER to the player's object
+                                            // and listeners
     ANIM_EVENT_SCRIPT_EVENT = 40,           // SCRIPT_EVENT_ANIMATION_SCRIPT
-    ANIM_EVENT_OBJECT_CALLBACK = 41,        // OBJECT_NOTIFY_ANIMATION_OBJECT to the player's listeners
-    ANIM_EVENT_WAIT_FOR_VOICE = 42,         // holds the player here until the voice line is over
+    ANIM_EVENT_OBJECT_CALLBACK = 41,        // OBJECT_NOTIFY_ANIMATION_OBJECT to the player's object and listeners
+    ANIM_EVENT_WAIT_FOR_VOICE = 42,         // holds the player here until the voice line asked for has started
     ANIM_EVENT_STOP_VOICE = 43,
     ANIM_EVENT_START_VOICE = 44,            // firstArg: a DiscFileKey
     ANIM_EVENT_SELECT_MORPH_PRESET = 45,    // secondArg: the preset's key
@@ -146,7 +147,7 @@ enum AnimEventKind {
 
 struct AnimEvent {
     union {
-        f32 f;                      // seconds; not used by the start and end events
+        f32 f;                      // seconds; always 0 for the start and end events
         s32 i;
     } time;
     s32 kind;                       // AnimEventKind

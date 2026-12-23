@@ -92,7 +92,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     WriteVifUnpack(&vifWriter, VIF_UNPACK_V4_32, 1, &gifTag, VU1_CLIP_GIF_TAG);
     DetachPacketBufferCopy(&vifWriter, &self->beginPacketQwc, NULL, &self->beginPacket, PACKET_MEMORY_MODEL);
     PopBackMemoryMark();
-    // Soften the shadow: draw the texture over itself, shifted by half and whole texels.
+    // Soften the shadow: draw the texture over itself, half a texel off each time.
     PushBackMemoryMark();
     ClearPacketBuffer(&gifWriter);
     ClearPacketBuffer(&vifWriter);

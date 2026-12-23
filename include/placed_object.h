@@ -216,8 +216,9 @@ struct PlacedObject : BaseObject {
     s32 activationGroupCount;
     ObjectSet* activationGroups[PLACED_OBJECT_GROUP_CAPACITY]; // the groups it is in (RegisterActivationGroup)
     f32 outerFadeDistance;  // the draw distance of an object that culls as a whole (scaled by the camera's
-                            // zoomedDistanceScale, plus boundRadius): it fades out over the last 400 units; its
-                            // activation group runs while the camera is within it
+                            // zoomedDistanceScale, plus boundRadius): it fades out over the last 400 units, scaled
+                            // too; its activation group runs while the camera is within it (not scaled), in an area the
+                            // object can be seen from
     f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
     u8 reserved1[4];
@@ -235,7 +236,7 @@ struct PlacedObject : BaseObject {
     Vec4 spin;              // along the axis it turns about, in radians a second
     Vec4 acceleration;      // of this frame's forces (MovePlacedObject)
     Vec4 spinAcceleration;
-    Vec4 initialPos;        // pos after loading or reparenting; the owner's pose sources start from it
+    Vec4 initialPos;        // pos after loading, reparenting or reframing; the owner's pose sources start from it
                             // (InitStoredPoseSource, InitLinkedPoseSource)
     Mat3 initialRot;        // rot then, without the link record's fixed rotations
     Vec4 initialAngles;     // its Euler angles
@@ -245,7 +246,7 @@ struct PlacedObject : BaseObject {
     PoseSource* scaleSource;
     PoseSource** morphSources; // the source of each morph channel's weight, or null (ChooseActivePoseSources);
                             // QueuePlacedObjectModelParts applies them
-    PoseSource* restPoseSource; // gives the pose it was loaded with (EnsureRestPoseSource)
+    PoseSource* restPoseSource; // gives its initial pose, initialPos and initialRot (EnsureRestPoseSource)
     TargetAimPoseSource* targetAimSource; // turns it toward a target (EnsureTargetAimSource)
     VelocityAimPoseSource* velocityAimSource; // turns it along its velocity (SetVelocityAim)
     u8 reserved2[4];
@@ -264,7 +265,7 @@ struct PlacedObject : BaseObject {
     f32 shadowDepthScale;   // depth; no shadow at radius 0 (QueueObjectShadow)
     s32 frameStepClock;     // it runs on the frame-step clock, not the game's
     ObjectFade* objectFade; // null until it fades in or out
-    f32 eventTimer;         // while it runs, most script events are dropped (SuppressScriptEvent)
+    f32 eventTimer;         // while it runs, its script's update events are dropped (SuppressScriptEvent)
     AnimationStart* animationStart; // the animation it starts with; null for none
     f32 extentRadius;       // the distance from the object's center to its bounds' corner (MoveEffectSystem,
                             // MoveParticleSystem); a breakable's blast reaches the larger of it and
@@ -337,7 +338,7 @@ enum PlacedFlagBit {
     PLACED_FLAG_ROOT_TAKEN_BIT = 46,      // a root CreateAnimationPlayer has listed already
 };
 
-// How an object's activation group decides it is active (UpdateGroupsNearCamera).
+// How an object decides whether its activation group is active; the first to decide counts (UpdateGroupsNearCamera).
 enum PlacedGroupMode {
     PLACED_GROUP_MODE_NEAR_CAMERA = 0,    // while the camera is near
     PLACED_GROUP_MODE_FORCE_ON = 1,       // keeps its group active

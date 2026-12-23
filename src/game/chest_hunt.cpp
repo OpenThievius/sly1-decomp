@@ -1221,7 +1221,7 @@ void StartTreasureChest(TreasureChest* self)
     self->desc->removeFromParent(self);
 }
 
-// The chest trails bubbles while it sinks, the more the faster.
+// The chest trails bubbles while it sinks, at the share of their rate that bubbleRateCurve gives for its speed.
 void UpdateTreasureChest(TreasureChest* self, f32 dt)
 {
     UpdateCollider(self, dt);

@@ -24,8 +24,8 @@ struct IopCallback {
     u64 arg;
 };
 
-// The buffers below go to or from the IOP by SIF DMA, which moves whole 64-byte cache lines, so
-// each takes whole lines of its own.
+// The buffers below go to or from the IOP by DMA, past the data cache, which works in whole 64-byte
+// lines, so each takes whole lines of its own.
 //
 // The reply to a single command: the result between two markers the IOP sets to all ones.
 struct IopCommandReply {
@@ -302,8 +302,9 @@ void InitIopCommandChannels(void)
 }
 #endif
 
-// Calls back for the replies that have arrived: the single command's, or that of each command in the buffer the IOP
-// was given, the one not being filled.
+// Calls back for each command of the buffer sent last, the one not being filled. The single command's branch is
+// never taken.
+// Bug: the reply to a command sent at once also comes here, and runs that buffer's callbacks a second time.
 static inline void RunIopReplyCallbacks(void)
 {
     if (g_iopReplyCallbackPending != 0) {
@@ -597,7 +598,7 @@ void StopSoundVoice(s32 voice)
     QueueIopCommand(IOP_CMD_STOP_VOICE, sizeof(voice), &voice, NULL, 0);
 }
 
-// Pauses a voice; the menus and panels call it when they open, ResumeIopVoice when they close.
+// Pauses a voice until ResumeIopVoice: the level music, the stream voice or the Binocucom's zoom loop.
 void PauseIopVoice(s32 voice)
 {
     QueueIopCommand(IOP_CMD_PAUSE_VOICE, sizeof(voice), &voice, NULL, 0);
@@ -722,8 +723,8 @@ static inline void CallIopCommand(s32 id, s32 size, void* data)
                       IOP_COMMAND_REPLY_BYTES, NULL, NULL);
 }
 
-// Sends one command (id with size bytes of data) to the IOP and waits for the reply, polling the
-// other traffic meanwhile, then flushes a waiting command buffer. Returns the reply's result.
+// Waits for the traffic in flight, polling it, then sends one command (id with size bytes of data) to the IOP and waits
+// for its reply, then flushes a waiting command buffer. Returns the reply's result.
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
     for (s32 i = 0; i < size; i++) {
@@ -1016,7 +1017,7 @@ void QueueIopStartupCommand51(s32 word0, s32 word1)
 }
 
 // Opens the ring buffer in the IOP's memory that a movie's audio plays from and returns its address there,
-// negative on failure. The game sends it the ring's data blockSize bytes at a time. `size` is the ring's; for PAL's
+// negative on failure. The game sends it the ring's data in whole blocks of blockSize bytes. `size` is the ring's; for PAL's
 // audio in channel blocks it is one block's, and channelBytes the size of one channel's slots (0 otherwise).
 #ifdef VERSION_EU
 s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 word3, s32 word4, s32 word5)

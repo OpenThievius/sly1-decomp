@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Rails (path_curve_object.h): the pipes, wires and vines Sly walks and slides along.
+// Rails (path_curve_object.h), which Sly walks along or, when they are slick, slides down.
 #include "path_curve_object.h"
 #include "base_object.h"
 #include "world.h"

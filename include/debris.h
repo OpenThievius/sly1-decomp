@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Debris: the pieces a breakable flings out when it breaks open (BreakOpen) or an
-// explosive scatters when it blows (DetonateExplosive). A piece flies and tumbles once released, then
+// explosive scatters when it blows up (DetonateExplosive). A piece flies and tumbles once released, then
 // fades out when it has been at rest for two frames or its time is up.
 #ifndef DEBRIS_H
 #define DEBRIS_H

@@ -279,7 +279,7 @@ void DisableObjectPoolEntry(ObjectPool* self, s32 id)
     }
 }
 
-// Sets how many of an entry's objects are in use.
+// Sets how many of an entry's objects can be chosen, at most its total.
 void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
@@ -288,7 +288,8 @@ void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count)
     }
 }
 
-// Whether an object is one of the pool's in use.
+// Whether an object is among those that can be chosen from the pool's entries now. One that left its entry when it was
+// chosen is not.
 s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
 {
     for (s32 i = 0; i < self->entryCount; i++) {

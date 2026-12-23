@@ -44,7 +44,7 @@
 #include "math_constants.h"
 #include "libm.h"
 
-#define NODE_LOOK_HEIGHT 125.0f         // the player looks at this height above a node's anchor
+#define NODE_LOOK_HEIGHT 125.0f         // the camera looks at this height above a node's anchor
 
 f32 g_commandHookGoalDrop = -200.0f;            // a jump to a hook aims this far from its anchor, to be caught with the cane
 f32 g_commandGoalReachDistance = 25.0f;         // how near the node a walk ends
@@ -111,8 +111,8 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
     }
 }
 
-// Makes the player look at a node, or stop looking when target is null: his focus then eases back from
-// where it was (poseOffset).
+// Holds the camera's look on a node, or lets it go back to the player when target is null: it then eases
+// back from where it was (poseOffset).
 void SetCommandQueueLookTarget(PlayerCommandQueue* self, BaseObject* target)
 {
     Player* player = self->player;
@@ -154,8 +154,8 @@ void SetCommandQueueCameraZone(PlayerCommandQueue* self, CameraZone* next)
     }
 }
 
-// Moves the queue on to its next command and starts it. The commands that take time become the
-// pending command, which DrivePlayerFromCommandQueue carries out.
+// Moves the queue on to its next command and starts it. A walk, a climb, a jump, or a wait at a node becomes
+// the pending command, which DrivePlayerFromCommandQueue carries out.
 void StartNextPlayerCommand(PlayerCommandQueue* self)
 {
     if (++self->commandIndex >= self->commandCount) {
@@ -231,7 +231,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         }
         break;
     }
-    // Wait, facing the node.
+    // Wait, facing the way the node does.
     case PLAYER_COMMAND_WAIT:
         if (node) {
             self->pendingCommand = command;
@@ -457,10 +457,10 @@ void AdvancePlayerCommandQueue(PlayerCommandQueue* self)
     }
 }
 
-// Each frame while the player is bound to the queue, fakes the pad input that carries out the
+// Each frame while the player is bound to the queue and not hurt, fakes the pad input that carries out the
 // pending command: the stick toward the node (or along a rail or a climb curve toward the goal),
-// Circle held while he is in a context move, and for a jump the leap to the node once he has been
-// in the air long enough.
+// Circle held while he is in a context move (on a walk, only in a sneak), and for a jump the leap to the
+// node once he has been in the air long enough.
 void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
 {
     PlayerCommand* command = self->pendingCommand;
@@ -476,7 +476,7 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     BaseObject* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                            command->id, self->lastFoundObject);
     switch (command->kind) {
-    // Waiting: face the node, stand still.
+    // Waiting: face the way the node does, stand still.
     case PLAYER_COMMAND_WAIT:
         if (node) {
             f32 heading;
@@ -706,7 +706,7 @@ PlayerCommand* AddPlaceCommand(PlayerCommandQueue* self, s32 id)
     return AddPlayerCommand(self, PLAYER_COMMAND_PLACE, id, 1);
 }
 
-// Makes the player look at the node with the id.
+// Holds the camera's look on the node with the id.
 PlayerCommand* AddLookAtNodeCommand(PlayerCommandQueue* self, s32 id)
 {
     return AddPlayerCommand(self, PLAYER_COMMAND_LOOK_AT_NODE, id, 1);
@@ -725,7 +725,7 @@ PlayerCommand* AddForceCameraZoneCommand(PlayerCommandQueue* self, s32 id)
     return AddPlayerCommand(self, PLAYER_COMMAND_FORCE_CAMERA_ZONE, id, 1);
 }
 
-// Waits the given time, facing the node with the id.
+// Waits the given time, facing the way the node with the id does.
 void AddWaitCommand(PlayerCommandQueue* self, s32 id, f32 seconds)
 {
     PlayerCommand* command = AddPlayerCommand(self, PLAYER_COMMAND_WAIT, id, 0);

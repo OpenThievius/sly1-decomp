@@ -155,8 +155,9 @@ static inline void PutOnSphere(ContactEnd* end, Collider* part, BodyContact* con
     Vu0::Q(end->point) = Vu0::MulAddX(center, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
 }
 
-// Moves each contact's end points with their parts: an end on a part's sphere sits on the sphere's
-// surface against the normal, any other keeps its place in the part's frame.
+// Moves each contact's end points with their parts. End 0 of a sphere on a mesh, and end 1 of a sphere-sphere or a
+// swept-sphere contact, are put on the sphere's surface against the normal; any other end, end 0 of two spheres too,
+// keeps its place in the part's frame.
 // Bug: the normal points out of the sphere at end 1, so that end is put on the sphere's far side.
 void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
 {
@@ -508,9 +509,9 @@ static inline f32 DotFpuFloat(Vu0::Vec a, Vu0::Vec b)
 // The most edges the way between two faces of a mesh may cross.
 #define MAX_FACE_PATH 32
 
-// Adds a vertex-face contact at the end on self's side of an edge of self that passes through other (hit),
-// unless an edge of other crosses one of the edge's faces or the vertex has that contact already. spans holds
-// self's edge spans, then other's.
+// Adds a vertex-face contact for an edge of self that passes through other (hit): the face that self's center is further
+// in front of gets the end on the other side of other. Adds none when an edge of other crosses one of the edge's faces or
+// the vertex has that contact already. spans holds self's edge spans, then other's.
 static inline void AddCrossingEdgeEndContact(Collider* self, Collider* other, const ColliderSpan* hit,
                                              const ColliderSpan (&spans)[2][MAX_MESH_EDGE_SPANS],
                                              s32 otherSpanCount, BodyContact** list)
@@ -782,8 +783,8 @@ static inline void SetVertexHit(VertexHit* hit, s32 vertex, const Vec4& point, c
 
 // Collects up to cap hits of a sphere on a mesh, each on the largest feature it touches: a face it touches
 // inside its edges, an edge between two faces it reaches but touches neither of so, or a vertex none
-// of those edges ends at. Without cut, list is the root of the mesh's whole tree and count the most nodes its
-// cut can need; with it, list is already the count nodes of the cut near the sphere and cut its root.
+// of those edges ends at. Without cut, list is the root of the mesh's tree or of a cut of it, and count at least the
+// nodes a cut of that can need; with it, list is already the count nodes of the cut near the sphere and cut its root.
 s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cut,
                           CollisionMesh* mesh, s32 cap, MeshHitEntry* out)
 {
@@ -1079,7 +1080,7 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
 }
 
 // Collider's contact method (collideParts): adds the contacts of each part of this body with a part of
-// another. With sweep, a part that moved far since the last frame is swept first. nodes holds the
+// another. With sweep, a part that moved more than a unit since the last frame is swept first. nodes holds the
 // nodeCount nodes of other's face tree near this body, cut the root of that cut.
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCount, FaceTreeNode* nodes,
                           FaceTreeNode* cut, BodyContact** contacts)

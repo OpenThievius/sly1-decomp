@@ -35,7 +35,7 @@ struct HookSpot : AimSpot {
     s32 grabSound;
     s32 releaseSound;
     f32 tipOvershoot;       // how far from the hook the cane holds on, which shortens the swing by as much
-    f32 maxHeightAbove;     // how far above him it can be for him to reach it
+    f32 maxHeightAbove;     // how far above it he may be to leap to it; no limit at set-up
     s32 isUnsafePlace;      // never one of the player's safe places (RecordPlayerSafePlace)
     u8 reserved[4];
 };

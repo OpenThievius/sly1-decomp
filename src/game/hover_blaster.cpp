@@ -83,7 +83,7 @@ PaddedQuadratic g_hoverBlasterSpeedSwayCurve = { { 0.0f, 0.00125f, 0.0f } };
 PaddedQuadratic g_hoverBlasterStickSwayCurve = { { 0.0f, 2.0f, -1.0f } };
 f32 g_hoverBlasterSpeedSway = 15.0f;
 f32 g_hoverBlasterStickSway = 10.0f;
-// How red it is drawn, by the time since the hit's clip ended and by a wave that starts at the hit.
+// How red its outlines are, by the time since the hit's clip ended and by a wave that starts at the hit.
 PaddedQuadratic g_hoverBlasterHitFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 PaddedQuadratic g_hoverBlasterHitPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hoverBlasterRiderImpulseScale = 0.5f;
@@ -236,8 +236,8 @@ static inline f32 GetHoverBlasterSpeedSway(f32 speed)
 }
 
 // Flies the blaster: the right stick turns it and fires, the left stick moves it, whichever way it
-// faces, and leans it and its rider that way. Pushing the right stick late in a hit's clip cuts the
-// clip short; Cross gets Sly off in the hubs.
+// faces, and leans it that way and its rider back against the lean. Pushing the right stick late in a
+// hit's clip cuts the clip short; Cross gets Sly off in the hubs.
 void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
 {
     if (HasSelfDrivenPoseSource(self)) {
@@ -276,11 +276,11 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[1]));
     Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[2]));
     Vu0::Q(self->headingMatrix.r[0]) = forward;
-    // Neither value is used: both are set again below.
+    // The first values of lean and riderRot are not used: both are set again below.
     Mat3 lean = self->headingMatrix;
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(passingVelocity));
     Mat3 riderRot = lean;
-    // Bug: the rider leans by the blaster's amount, not by its own.
+    // Bug: the rider leans by the blaster's amount, not by its own. The two curves are the same, so it does not show.
     f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
     const Mat3& frame = self->riderTorso->parent->worldRot;
@@ -308,7 +308,7 @@ void HandleHoverBlasterActivation(HoverBlaster* self, s32 active)
     }
 }
 
-// Draws the blaster and its children, flashing red while it recovers from a hit.
+// Draws the blaster and its children, its outlines pulsing red while it recovers from a hit.
 void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
@@ -387,7 +387,7 @@ static inline void KnockPlayerOffHoverBlaster(HoverBlaster* self)
 }
 
 // A knockback pushes the blaster on the way it moves and sways its rider. A lucky charm then takes the
-// hit; without one Sly is thrown off.
+// hit; without one Sly is thrown off, unless he is not in the level.
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
 {
     if (self->descriptor()->isImmuneToHit(self, request->kind)) {

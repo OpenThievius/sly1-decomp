@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosives (Explosive): the mines and barrels that blow when hit or touched, and what the shots of
+// The explosives (Explosive), objects that blow up when they are hit or touched, and what the shots of
 // explosive_shot.cpp and the explosive hat share with them.
 #include "common.h"
 #include "game_clock.h"
@@ -127,7 +127,7 @@ void StartExplosive(Explosive* self)
     }
 }
 
-// An explosive that any contact sets off also blows when it falls into a liquid.
+// An explosive that any contact sets off also blows up when it falls into a liquid.
 void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* notice)
 {
     HandlePlacedObjectNotification(self, kind, notice);
@@ -141,7 +141,7 @@ static inline s32 HasExplosiveSettled(Explosive* self)
     return Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed;
 }
 
-// It blows when its time has come or once it has all but stopped.
+// It blows up when its time has come or once it has all but stopped.
 void UpdateExplosive(Explosive* self, f32 dt)
 {
     if (self->blastTime <= g_gameClock.time || HasExplosiveSettled(self)) {

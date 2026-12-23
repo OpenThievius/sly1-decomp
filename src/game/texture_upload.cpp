@@ -22,7 +22,7 @@
 // the cursor moves.
 PacketCopy g_packetCopies[PACKET_COPY_CAPACITY];
 
-// Images start on a four-page boundary after the palettes, and a 32-bit one on a page (8 KB).
+// PlaceMaskedImages starts the images on a four-page boundary after the palettes, and a 32-bit one on a page (8 KB).
 #define GS_PAGE_BLOCKS 0x20
 #define TEXTURE_IMAGES_ALIGN 128
 // The quadwords of a packet of masked images: for a GIF packet 8 a record, for a VIF packet 10 (its transfer set-up

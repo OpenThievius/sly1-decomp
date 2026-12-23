@@ -49,8 +49,8 @@ struct SplashEmitter {
 // One place the player has stood (RecordPlayerSafePlace). It begins as a TargetHit does, so that he can be
 // tossed back to it (ChooseBestTargetCandidate).
 struct SafePlace {
-    BaseObject* obj;        // what he swung, slid, balanced or sneaked on; none on the ground
-    f32 curveDistance;      // how far along it, for an object that has a curve
+    BaseObject* obj;        // what he swung on, climbed, slid or balanced on or sneaked along; none on the ground
+    f32 curveDistance;      // how far along its curve, or round a sneak point
     f32 time;               // the clock when he stood there; unused
     Vec4 point;             // the place on the ground
 };
@@ -60,7 +60,7 @@ struct ClimbClip {
     f32 weight;
     Animation* anim;
     u8 reserved[4];
-    f32 speed;              // how fast the clip climbs
+    f32 speed;              // the right foot's upward speed as the clip starts: the climb is as fast the other way
 };
 
 // One clip of a strafe blend (CreateStrafeBlend): the strafing walk and the two wall sneaks. Each
@@ -130,7 +130,7 @@ enum JumpStickPhase {
     JUMP_STICK_WAITING = 0,     // not yet pushed full
     JUMP_STICK_HELD_FULL = 1,   // pushed full
     JUMP_STICK_RELEASED = 2,    // let go after a full push
-    JUMP_STICK_NONE = 3,        // not looked at
+    JUMP_STICK_NONE = 3,        // a ledge jump with the stick at rest: the first push takes over
 };
 
 // Player::sneakPhase: how Sly moves in PLAYER_CONTEXT_MODE_SNEAK (SetPlayerSneakPhase), by which the
@@ -143,11 +143,11 @@ enum SneakPhase {
     SNEAK_PHASE_STILL = 3,
 };
 
-// The clips of a slide along a rail, by the side he leans to (Player::railLeanClips).
+// The clips of a slide along a rail, by the way the rail turns as he slides (Player::railLeanClips).
 enum RailLeanClip {
-    RAIL_LEAN_RIGHT = 0,
+    RAIL_LEAN_TURN_LEFT = 0,
     RAIL_LEAN_CENTER = 1,
-    RAIL_LEAN_LEFT = 2,
+    RAIL_LEAN_TURN_RIGHT = 2,
     RAIL_LEAN_CLIP_COUNT = 3
 };
 
@@ -166,7 +166,7 @@ enum PlayerHat { PLAYER_HAT_WORN, PLAYER_HAT_BURNED, PLAYER_HAT_HELD, PLAYER_HAT
 // Player::footstepCues.
 enum FootstepGait {
     FOOTSTEP_GAIT_RUN = 0,      // running, and moving in a barrel, on a rail or invisible
-    FOOTSTEP_GAIT_STRAFE = 1,   // strafing, and the invisible sneak
+    FOOTSTEP_GAIT_STRAFE = 1,   // strafing
     FOOTSTEP_GAIT_CLIMB = 2,    // unused: the climbing clips play their own sounds
     FOOTSTEP_GAIT_SNEAK = 3,
     FOOTSTEP_GAIT_SNEAK_REVERSED = 4,
@@ -184,7 +184,7 @@ enum FootstepGait {
 struct Player : Character {
     GaitClip runClips[GAIT_CLIP_COUNT]; // the tiptoe walk and the run
     BlendAnimation* runBlend;
-    StrafeClip strafeClips[STRAFE_CLIP_COUNT]; // PLAYER_STATE_STRAFE's, and the invisible sneak's
+    StrafeClip strafeClips[STRAFE_CLIP_COUNT]; // PLAYER_STATE_STRAFE's
     BlendAnimation* strafeBlend;
     s32 strafeSide;         // the StrafeSide whose clips take the weights (UpdateStrafeBlendWeights)
     StrafeClip sneakClips[STRAFE_CLIP_COUNT]; // PLAYER_CONTEXT_MODE_SNEAK's
@@ -221,7 +221,7 @@ struct Player : Character {
     Animation* climbTurnAnim;
     BlendItemSlot railLeanClips[RAIL_LEAN_CLIP_COUNT]; // by RailLeanClip: his slide along a rail
     BlendAnimation* railLeanBlend;
-    f32 railLean;           // how far he leans into the rail's turn, -1 to 1
+    f32 railLean;           // how hard the rail turns him, eased: from 1 to the left to -1 to the right
     f32 railLeanRate;
     Animation* subStateAnims[PLAYER_SUBSTATE_COUNT]; // by PlayerSubState: the hurt states' and the key scene's
                             //  clips
@@ -233,8 +233,8 @@ struct Player : Character {
     Collider* stateShapes[PLAYER_STATE_COUNT];           // by PlayerState
     Collider* contextModeShapes[PLAYER_CONTEXT_MODE_COUNT]; // by PlayerContextMode
     u8 reservedShapes[36];
-    Collider* subStateShapes[PLAYER_SUBSTATE_COUNT];     // by PlayerSubState: the hurt states', and that of a sneak
-                            //  target's turn into place
+    Collider* subStateShapes[PLAYER_SUBSTATE_COUNT];     // by PlayerSubState: the hurt states', and that of taking his
+                            //  place at a sneak target or the vault
     BaseObject* headBone;   // the mine is dropped from here when he wears no hat
     BaseObject* hatParts[PLAYER_HAT_COUNT]; // by PlayerHat
     ExplosiveHat* mine;     // the Mine power-up's explosive hat
@@ -244,7 +244,8 @@ struct Player : Character {
     AimBlendGrid* aimGrid;  // the aim grid PoseAimGridAtSpot and PoseAimGridAtClimbable blend
     f32 squarePressTime;    // when Square was last pressed; -1 once an attack starts
     s32 caneReachPointCount; // 0 while the cane does not reach out
-    Vec4 caneReachPoints[3]; // the way of the cane's tip this frame, which his bounds take in (MovePlayer)
+    Vec4 caneReachPoints[3]; // his own position, and his cane's tip before and after the move, which his bounds take in
+                            //  (MovePlayer)
     AimSpot* aimTarget;     // the aim spot aimed at (a hook too)
     HookSpot* swingHook;    // the hook he reaches for or swings on
     Climbable* climbable;   // the climbable he reaches for or climbs
@@ -253,7 +254,7 @@ struct Player : Character {
                             //  (ForgetReleasedGrabTargets)
     Climbable* releasedClimbable; // the same for a climbable, though nothing stops him from taking it again
     f32 releasedClimbablePos; // the point of it nearest his cane
-    s32 climbReversed;      // he climbs against its direction
+    s32 climbReversed;      // he faces against its direction
     s32 state;              // a PlayerState
     f32 stateStartTime;
     s32 subState;           // a PlayerSubState
@@ -282,10 +283,10 @@ struct Player : Character {
     f32 stickReleaseTime;   // when it was let go; unused
     u8 reserved2[4];
     f32 jumpPressTime;      // when Cross was pressed without a jump; the press still jumps within 0.1 s
-    Vec4 steerDirection;    // where he steers in the air
+    Vec4 airSteerVelocity;  // the velocity along the ground he steers for in the air
     f32 swingPushTime;      // when the stick last pushed his swing
-    s32 swingSpentPush;     // the push he has held too long to go on with, until the stick is let go; -1
-                            //  for none
+    s32 swingSpentPush;     // the push he has held too long to go on with, until the stick is let go or pushes the other
+                            //  way; -1 for none
     s32 swingReversed;      // he faces against the hook's direction
     ColliderAttachment* hookAttachment; // ties him to what the hook hangs from, when springs hold that and his
                             //  weight pulls on it
@@ -321,10 +322,10 @@ struct Player : Character {
     Vec4 climbPoseOffset;   // how far he was from the climbable as he grabbed it, eased to zero
     f32 climbPos;           // how far along the climbable he is
     f32 climbSpeed;         // how fast he climbs along it
-    f32 climbSpeedEased;    // eased, and signed by the way he faces: he turns round once it is far enough
-                            //  against him
+    f32 climbSpeedEased;    // eased, as a share of the fast clip's: he turns round once it is far enough against the way
+                            //  he faces
     s32 pathStickSide;      // a PathStickSide
-    f32 caneReachRadius;    // how far from each of caneReachPoints the cane catches things
+    f32 caneReachRadius;    // how far from the lines through caneReachPoints the cane catches things
     f32 caneModeEndTime;    // when the cane's reach or strike ends (a pulled pickup arrives by then)
     TriggeredEffect* unusedEffect; // the triggered effects under him (FindOrGroupTriggeredEffects); unused
     f32 spinTargetRate;     // the cane's spin, in radians a second: the rate asked for, 0 to stop
@@ -345,7 +346,7 @@ struct Player : Character {
     s32 ledgeKind;          // the BodyContact kind of the ledge contact, which says what ledgeFeature holds
     MeshFeature ledgeFeature; // the ledge's vertex, edge or face
     PlacedObject* bodyRoot; // the bone above his spine, hips and tail
-    PoseSource* bodySumPoseSource; // sums bodyOffset and bodyPoseSource with its clip's pose
+    PoseSource* bodySumPoseSource; // sums bodyPoseSource and its clip's pose, which bodyOffset then moves
     StoredPoseSource* bodyOffset; // sways bodyRoot with what he rides (PosePlayerBody)
     StoredPoseSource* leftHandOffset; // the hands sway too while the cane is at rest
     StoredPoseSource* rightHandOffset;
@@ -355,7 +356,8 @@ struct Player : Character {
     StoredPoseSource* bodyPoseSource; // bodyRoot's pose for a cane attack on a rail
     StoredPoseSource* hookHandPose; // holds his right hand on the hook
     StoredPoseSource* hookCanePose; // holds the cane on the hook
-    Vec4 poseOffset;        // from him to the camera's focus after a clip that held it, eased to zero
+    Vec4 poseOffset;        // from where the camera's focus belongs to where it was, after a clip that held it and as a climb
+                            //  begins or ends; eased to zero
     BlendItemSlot forehandClips[CANE_SWING_CLIP_COUNT];
     BlendAnimation* forehandBlend;
     BlendItemSlot backhandClips[CANE_SWING_CLIP_COUNT];
@@ -388,7 +390,7 @@ struct Player : Character {
     s32 cameraSpringMode;   // a CameraSpringMode
     Vec4 cameraLookPoint;   // what the camera looks at in CAMERA_SPRING_LOOK_POINT (FillPlayerSneakPose)
     f32 sneakPeakWeight;    // the most that sneakClips' clip of this SneakPhase's side has weighed in it
-    SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel or the vault
+    SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel, the vault or invisibility
     s32 ringAnchorCount;
     RingAnchor* ringAnchors; // the parts the shock and burn rings go around (ResolvePlayerRingAnchors)
     void (*hurtCallback)(Player* self); // what follows the hurt sub-state, called once (RunPlayerHurtCallback)

@@ -113,7 +113,7 @@ u16* AppendStringToWide(u16* dst, const char* src)
 // The full-width space.
 #define WIDE_IDEOGRAPHIC_SPACE 0x3000
 
-// Returns whether a character is a space, plain or full-width.
+// Returns whether a character is white space or the full-width space.
 s32 IsWideCharSpace(s32 wide)
 {
     u16 c = (u16)wide;

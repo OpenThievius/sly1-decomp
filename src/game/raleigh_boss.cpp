@@ -91,8 +91,8 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     return nearest;
 }
 
-// Each chase sets the platforms for his phase and gives him his bounces. Each hit moves him on to the next phase,
-// and lowers the assist level the first time it lands.
+// Back on patrol, before each chase, he sets the platforms for his phase and gets his bounces. Each hit he survives
+// moves him on to the next phase, and lowers the assist level the first time it lands.
 void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip)
 {
     switch (self->state) {
@@ -209,8 +209,8 @@ s32 CanRaleighBossSeeTarget(RaleighBoss* self)
     return self->bouncesLeft != 0;
 }
 
-// His tongue spin comes only in the fourth phase, and not with RALEIGH_BOUNCES left: before the first bounce
-// of a chase that starts away from where the level placed him.
+// His tongue spin comes only in the fourth phase, and not with exactly RALEIGH_BOUNCES left: after the third bounce
+// of a chase that starts near where the level placed him, before the first of any other.
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_KEY_PHASE_4) {

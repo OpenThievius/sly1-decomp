@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player swinging on a hook (PLAYER_STATE_SWING): the pendulum, the stick's pushes and the pose that keeps
-// the cane on the hook; then the contacts that hold him to a spire or a rail.
+// the cane on the hook; then the contacts that hold him to a spire, a rail or a ledge.
 #include "common.h"
 #include "ramp_profile.h"
 #include "class_id.h"
@@ -40,7 +40,8 @@
 #include "libm.h"
 #include "normalize.h"
 
-// How far the cane's tip must leave a hook or climbable let go of before it can be caught again.
+// How far the cane's tip must be from a released hook before it can be caught again; a released climbable is forgotten by
+// the same distance.
 #define RELEASED_GRAB_DISTANCE 50.0f
 #define SWING_STICK_DEAD_ZONE 0.3f          // Player::stickLevel above which the stick counts
 #define SWING_STICK_TOWARD_ANGLE DEGREES_TO_RADIANS(60.0f)   // either side of the heading: a push toward
@@ -178,7 +179,8 @@ static inline f32 ComputeSwingPush(Player* self, const Vec4& offset, const Vec4&
     }
     f32 acrossSpeed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(across)));
     f32 fallAccel = -self->gravity.z;
-    // How high above the hook the swing would rise from here: the push fades near the top.
+    // How high above the hook the swing would rise from here: the push fades from full at 50 below the hook to none at
+    // 50 above it.
     f32 peakHeight = (fallAccel * offset.z + acrossSpeed * (acrossSpeed * 0.5f)) / fallAccel;
     push *= g_unitRange.Limit(g_swingPushByPeakHeightCurve.Eval(peakHeight));
     return push;
@@ -208,7 +210,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vec4 swingRate;
     Vu0::Set(swingNormal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(dir), Vu0::Q(across)), Vu0::Q(g_unitXVector)));
     Vu0::Q(swingRate) = Vu0::MulX(Vu0::Q(swingNormal), Vu0::Scalar(Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(across))) / dist));
-    Vec4 accel;     // first gravity's, across the way to him; at the end the whole of what he needs
+    Vec4 accel;     // first gravity's, across the way to him; at the end what he needs besides gravity
     Vu0::Set(accel, Vu0::Sub(Vu0::Q(self->gravity), Vu0::MulX(Vu0::Q(dir), Vu0::Dot(Vu0::Q(self->gravity), Vu0::Q(dir)))));
     Vec4 gravityNormal;
     Vu0::Set(gravityNormal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(dir), Vu0::Q(accel)), Vu0::Q(g_unitYVector)));
@@ -330,9 +332,9 @@ static inline f32 ComputeSwingAngle(Player* self)
     return WrapAngle(ArctangentOfRatio(localDir.z, localDir.x) - HALF_PI);
 }
 
-// Finds the sub-state the stick and the swing lead to. A push ends when the stick is let go, or once it has been held for
-// its longest time; the same way is not pushed again (swingSpentPush) until the stick is let go. Below the hook and
-// slow, he hangs still.
+// Finds the sub-state the stick and the swing lead to. A push ends when the stick is let go or pushes the other way, or once
+// it has been held for its longest time; the same way is then not pushed again (swingSpentPush) until the stick is let go
+// or pushes the other way. Below the hook and slow, he hangs still.
 static inline s32 ChooseSwingSubState(Player* self, s32 toward, s32 away, f32 swingAngle)
 {
     s32 subState = self->subState;
@@ -457,7 +459,8 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     }
 }
 
-// Lets the hook or climbable just let go of be caught again once the cane has left it.
+// Lets the hook just let go of be caught again once the cane has left it, and forgets the climbable just let go of, which
+// nothing keeps him from catching.
 void ForgetReleasedGrabTargets(Player* self)
 {
     HookSpot* hook = self->releasedHook;
@@ -522,10 +525,10 @@ static inline void AddAxisContact(Player* self, s32 flags, s32 axis, Collider* o
     }
 }
 
-// Holds the player to the collider that carries node: a contact at offset for each axis that
+// Holds the player to the collider that carries node: a contact at point, a place on him in the world, for each axis that
 // PlayerContactAxes flags ask for, against the plane through origin. The axes are the world's, or a frame
 // with x along axis. The player falls when node is no longer attached.
-void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset)
+void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* point)
 {
     PlayerContactFrame frame;
     if (!IsObjectAttached(node)) {
@@ -556,11 +559,11 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     } else {
         frame.axes = g_identityMatrix;
     }
-    Vu0::Q(frame.fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*offset), Vu0::Q(self->climbPoseOffset)), Vu0::Q(*origin));
+    Vu0::Q(frame.fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*point), Vu0::Q(self->climbPoseOffset)), Vu0::Q(*origin));
     Vu0::Q(frame.fromOrigin) = Vu0::RotateTransposed(frame.axes, Vu0::Q(frame.fromOrigin));
-    AddAxisContact(self, flags, 0, (Collider*)owner, offset, frame, head);
-    AddAxisContact(self, flags, 1, (Collider*)owner, offset, frame, head);
-    AddAxisContact(self, flags, 2, (Collider*)owner, offset, frame, head);
+    AddAxisContact(self, flags, 0, (Collider*)owner, point, frame, head);
+    AddAxisContact(self, flags, 1, (Collider*)owner, point, frame, head);
+    AddAxisContact(self, flags, 2, (Collider*)owner, point, frame, head);
     *last = *head;
 }
 
@@ -573,20 +576,20 @@ void GetHookHeading(Player* self, f32* heading)
     *heading = ArctangentOfRatio(axis.y, axis.x);
 }
 
-// The pose that keeps the cane's tip on the hook, in the player's frame: the arm points from where it hangs
+// The pose that keeps the cane's tip on the hook, in the player's frame: the arm points from the shoulder
 // to the hook, and is moved so that the tip reaches tipOvershoot past it.
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
 {
     Vec4 hookPoint;
-    Vec4 heldPoint;
+    Vec4 shoulder;
     Vec4 gap;
     Mat3 arc;
     Mat3 tilt;
     HookSpot* hook = self->swingHook;
-    PlacedObject* held = self->rightHand->linkRecord->upperSegment;
+    PlacedObject* upperArm = self->rightHand->linkRecord->upperSegment;
     TransformPointBetweenFrames(hook->parent, self, &hook->pos, &hookPoint);
-    TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
-    Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));
+    TransformPointBetweenFrames(NULL, self, &upperArm->worldPos, &shoulder);
+    Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(shoulder));
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);
     u128 reach = Vu0::LoadScalar(self->swingHook->tipOvershoot);
     Vu0::V(hookPoint) = Vu0::MulAddX(Vu0::Vec::Of(hookPoint),

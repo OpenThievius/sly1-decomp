@@ -49,7 +49,7 @@ struct LightFalloff {
 struct Light : PlacedObject {
     s32 kind;               // LightKind
     s32 brightestTone;      // LightTone
-    Vec4 hsv;               // hue, saturation and value, 0 to 255; the value is the bright tone's level
+    Vec4 hsv;               // hue in degrees, saturation and value from 0 to 255; the value is the bright tone's level
     f32 midLevel;           // the middle tone's level, 0 to 255
     f32 darkLevel;          // the dark tone's level, 0 to 255
     f32 brightAngle;        // the width in degrees of the bright tone about the direction to the light; 180 at set-up
@@ -62,11 +62,11 @@ struct Light : PlacedObject {
     Vec4 direction;         // the unit vector toward the light, in its own frame
     LightFalloff range;     // the distances the light is full to and reaches zero at; 200 and 2000 at set-up
     f32 outerAngle;         // the spot's whole angle, in degrees; 60 at set-up
-    f32 innerAngle;         // the angle within which the spot is at full strength
+    f32 innerAngle;         // the angle within which a square spot is at full strength (UpdateLightConeTangents)
     Vec4 upVector;          // turns the square spot about its axis
     f32 tangentX;           // the tangent of half the outer angle
     f32 tangentY;
-    LightFalloff roundFalloff; // the round spot's falloff across the cone, as roots of the ratio to the rim
+    LightFalloff roundFalloff; // the round spot's falloff across the cone, by the square of the ratio to the rim
     LightFalloff squareFalloffX; // the square spot's falloff across it, as ratios to the side
     LightFalloff squareFalloffY;
     Vec4 planes[LIGHT_PLANE_COUNT]; // a spot's volume in the world: its four sides, its far and its near plane,

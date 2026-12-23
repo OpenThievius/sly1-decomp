@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The memory card (memory_card.h) and the background job its calls run on (background_job.h).
 //
-// While the game shows a use for it, the card is polled a few times a second (UpdateMemoryCard). A card
-// with the game's save directory has its three slots read into memory. Every call of the card library
+// The card is polled about three times a second, except while a movie plays or a level loads (UpdateMemoryCard).
+// A card with the game's save directory has its three slots read into memory. Every call of the card library
 // is finished through FinishMemoryCardCall, which waits for its result.
 #include "common.h"
 #include "unaligned_word.h"

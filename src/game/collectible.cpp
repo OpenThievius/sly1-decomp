@@ -133,8 +133,8 @@ void StartCollectible(Collectible* self)
     }
 }
 
-// Updates a collectible. An active one is collected, flying off away from the player, once his reach
-// object has touched it or it is within his reach.
+// Updates a collectible. An active one is collected once the player's reach object has touched it or it is within his
+// reach. It is first given that object's velocity, with a push away from it and a lift.
 void UpdateCollectible(Collectible* self, f32 dt)
 {
     Vec4 velocity;
@@ -230,7 +230,7 @@ void HandleCollectibleNotification(Collectible* self, s32 kind, void* arg)
     }
 }
 
-// The contact filter: returns 1 for guards and explosives, which a collectible passes through.
+// The contact filter: returns 1 for agents and explosives, which a collectible passes through.
 s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 {
     if (IsObjectOfKind(other, CLASS_AGENT) || IsObjectOfKind(other, CLASS_EXPLOSIVE)) {

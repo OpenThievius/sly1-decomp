@@ -1340,7 +1340,9 @@ ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (matrix row...) with three or four vectors, or (matrix number...) with the nine numbers of a
-// rotation or all sixteen, row by row. The rest is taken from the identity matrix.
+// rotation or all sixteen, row by row. With three vectors or nine numbers the fourth row is the identity's.
+// Bug: vectors bring their w into the last column, so four made by `vector` leave 0 in the corner where a
+// transform has 1.
 ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2428,8 +2430,8 @@ enum ScriptSampleMask {
     SCRIPT_SAMPLE_LAST = SCRIPT_SAMPLE_SPINS
 };
 
-// (sample-animation animation time speed object top depth mask): poses the object and its parents
-// up to `top` by the animation at a time (SampleAnimationFrameChain). Returns a list with, for each
+// (sample-animation animation time speed object top depth mask): works out the poses the animation gives the object
+// and its parents up to `top` at a time, without moving them (SampleAnimationFrameChain). Returns a list with, for each
 // bit of the ScriptSampleMask in order, the list of that quantity for each of the `depth` objects.
 ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* scope)
 {

@@ -9,7 +9,7 @@
 #include "functions/object_list.h"
 #include "functions/math_helpers.h"
 
-// The number of the next chicken to start.
+// The number of the next chicken to start, set back to 0 as one is set up.
 static s32 g_chickenCounter;
 
 void RegisterChickenHuntAgent(ChickenHuntAgent* self)
@@ -32,7 +32,8 @@ void CopyChickenHuntAgent(ChickenHuntAgent* self, ChickenHuntAgent* source)
     self->listLink = ownLink;
 }
 
-// Every chicken is set up before the first one starts, so the numbers begin at 0 in each level.
+// Bug: an object pool starts each copy before it sets up the next, so all its copies get the number 0 and
+// choose their way in the same frames.
 void InitChicken(Chicken* self)
 {
     InitAgent(self);

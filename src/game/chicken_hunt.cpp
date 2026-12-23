@@ -87,9 +87,9 @@ static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Collider* ot
     return gap;
 }
 
-// Picks where a chicken flees to. Every few frames, the chickens taking turns, it tries headings all
-// around it. A wall close ahead, Sly's path over the next seconds, the path of another chicken or
-// rooster and the turn itself all cost; it takes the cheapest.
+// Picks where a chicken flees to. Once every g_chickenGoalPeriod frames, its number deciding which, it tries
+// headings all around it. The edge of the path graph's area close ahead, Sly's path over the next seconds, the path
+// of another chicken or rooster and the turn itself all cost; it takes the cheapest.
 void UpdateChickenFleeGoal(Chicken* self, s32 onEntry)
 {
     typedef Vu0::Vec Vec;
@@ -108,15 +108,16 @@ void UpdateChickenFleeGoal(Chicken* self, s32 onEntry)
                 SetHeadingDirection(angle, &dir);
                 f32 score = 0.0f;
                 Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
-                // A wall in the first three quarters of the way costs up to 4, the closer the more.
+                // Leaving the area in the first three quarters of the way costs up to 4, the sooner the more.
                 if (self->pathGraph) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
                     s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.planes, &self->worldPos,
                                                                    &probe, ARRAY_COUNT(spans), spans);
-                    // How far the way is clear: to where the first span starts, or ends when the
-                    // chicken stands in it.
-                    // Bug: a span that covers the whole way leaves clearFraction as the last heading set it.
+                    // The spans are the parts of the way inside the area. The way is clear to where the first
+                    // ends or, when there is only one and the chicken stands outside it, to where it starts.
+                    // Bug: a way that never leaves the area does not set clearFraction: it keeps the value of the
+                    // heading tried before, and the first heading has none.
                     switch (spanCount) {
                     case 0:
                         clearFraction = 1.0f;
@@ -247,8 +248,8 @@ void EnterChickenState(Chicken* self, s32 oldState, Animation* clip)
     }
 }
 
-// A bomb rooster that touches Sly knocks him back and blows up, and with it every other rooster it
-// touches.
+// A bomb rooster that touches Sly knocks him back and blows up. Until it has blown up, it also sets off every
+// other one it touches.
 s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 next = ChooseAgentState(self);
@@ -574,7 +575,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     spawn->taken = 1;
 }
 
-// Counts out a bomb rooster that blew up. None is scheduled while the most are out, so the next pair is
+// Counts out a bomb rooster that blew up. None is scheduled while the most are out, so the next release is
 // scheduled now if they were.
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster)
 {

@@ -76,12 +76,12 @@
 #include "pal_text.h"
 #endif
 
-// An edge of the Binocucom's view, or of the reticle's brackets, sampled at `steps` steps across the
-// screen: a parabola with a straight V-shaped notch at its middle, where the two eyepieces meet. The
-// values are screen y, down.
+// An edge of the Binocucom's view, across the screen, or of the reticle's brackets, sampled at `steps` steps
+// along its width: a parabola with a straight V-shaped notch at its middle, where the two eyepieces meet. The
+// values are y, down: on the screen for the view, from the reticle's center for the brackets.
 struct NotchedEdge {
     PaddedQuadratic parabola;
-    f32 steps;              // the number of steps across the screen
+    f32 steps;              // the number of steps across its width
     f32 notchHalfWidth;     // the steps from the notch's ends to its tip
     s32 notchStart;         // the step of the notch's first end
     s32 notchMiddle;        // the step of its tip, steps / 2
@@ -279,9 +279,9 @@ f32 g_binocucomMarkerInterval = 0.25f;     // seconds between two new markers
 NotchedEdge g_binocucomTopEdge;
 NotchedEdge g_binocucomBottomEdge;
 NotchedEdge g_binocucomReticleEdge;
-f32 g_binocucomCompassLabelWidth;
+f32 g_binocucomCompassLabelWidth;   // the width of the widest compass name (SetupBinocucomScreen)
 
-// Sets up an edge of `steps` steps across the screen, with a notch notchWidth of the screen wide and
+// Sets up an edge of `steps` steps, with a notch that takes the share notchWidth of its width and is
 // notchDepth deep (up when negative).
 void InitNotchedEdge(NotchedEdge* edge, const PaddedQuadratic* parabola, f32 notchWidth, f32 notchDepth, s32 steps)
 {
@@ -424,7 +424,7 @@ static inline void MarkCompassWindow(GifWriter* gs)
     AddScreenVertex(gs, SCREEN_CENTER_X, COMPASS_WINDOW_BOTTOM);
 }
 
-// Draws the tick marks that slide with the aim.
+// Draws the tick marks, which scroll for as long as a stick is pushed sideways.
 static inline void DrawCompassTicks(BinocucomScreen* self, GifWriter* gs)
 {
     BeginGifTag(gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
@@ -448,8 +448,8 @@ static inline void DrawCompassTicks(BinocucomScreen* self, GifWriter* gs)
     }
 }
 
-// Draws the compass: tick marks, and the names of the point the camera faces and of its neighbors,
-// sliding with the heading inside a window shaped as a triangle.
+// Draws the compass inside a window shaped as a triangle: tick marks, and the names of the point the
+// camera faces and of its neighbors, which slide with the heading.
 void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 {
     MarkCompassWindow(gs);
@@ -695,6 +695,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     f32 right = left + scale * 70.0f;
 
     // Two brackets along the reticle's edge, above the center and mirrored below it.
+    // Bug: their right ends are one unit thinner than the rest.
     BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
 
     AddGifRgbaEntry(gs, outerColor.word);
@@ -994,7 +995,8 @@ void DrawBinocucomLabels(BinocucomScreen* self, GifWriter* gs)
 }
 
 // Draws what the vault rewards add to the view: the labels, for the Computer Hacking reward, and
-// for the episode's blueprints an arrow toward each side a clue bottle or breakable lies off screen.
+// for the episode's blueprints an arrow toward each side a clue bottle or breakable lies off screen (in effect
+// only the breakables', see UpdateBinocucomMarkersOfKind).
 void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
 {
     if (self->state != BINOCUCOM_STATE_LOOK) {
@@ -1071,7 +1073,7 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// Changes what the screen shows, with the sounds of raising and lowering the Binocucom.
+// Changes what the screen shows, with the sounds of raising and lowering the Binocucom when Sly's own look starts and ends.
 void SetBinocucomState(BinocucomScreen* self, s32 state)
 {
     if (state == self->state) {
@@ -1140,8 +1142,8 @@ s32 CompareClueBottleCandidates(MarkerCandidate* a, MarkerCandidate* b)
     return 1;
 }
 
-// Lights the arrow of the side a point off screen lies on: its heading and elevation from the camera's pass the view's
-// edge there.
+// Lights the arrow of the side a point off screen lies on: its heading, or else its elevation, is off the view's middle
+// by more than 0.45 of the field of view, for the heading times the aspect ratio.
 static inline void LightArrowToward(BinocucomScreen* self, const Vec4& offset)
 {
     f32 worldHeading = ArctangentOfRatio(offset.y, offset.x);
@@ -1178,7 +1180,7 @@ static inline void ForgetMarker(BinocucomScreen* self, s32 slot)
     self->markerCount--;
 }
 
-// Keeps the markers of one kind of object: the nearest `limit` of them within range get one while in
+// Keeps the markers of one kind of object: the nearest `limit` of them within range get one once they come into
 // view, and light the arrow of their side while off screen. The markers of the others fade out.
 void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositionFn getPosition, MarkerPointsFn getPoints,
                                   s32 limit, BaseObject* markerObject, f32 range)
@@ -1299,7 +1301,7 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
 }
 
 // The screen's pad handler. While Sly looks, the sticks push the reticle, which eases back to its place,
-// and turn the compass. The turret's sight stays below the center.
+// and scroll the compass's ticks. The turret's sight stays AIM_REACH below the reticle's resting place.
 void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
 {
     switch (self->state) {
@@ -1337,7 +1339,7 @@ void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
     UpdateBinocucomMarkers(self, pad);
 }
 
-// How the aim eases: while a stick is pushed, and back to the center once it is released.
+// How the aim eases: while a stick is pushed, and back to its resting place once it is released.
 extern const RampProfileHead g_binocucomAimActiveRamp = { 80.0f, 50.0f, 0.5f };
 extern const RampProfileHead g_binocucomAimIdleRamp = { 250.0f, 200.0f, 0.1f };
 

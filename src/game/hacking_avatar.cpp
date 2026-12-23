@@ -67,7 +67,7 @@ enum HackingAvatarState {
 // The health bars at the start, and after a lucky charm saved it.
 #define HACKING_AVATAR_START_HITS 5
 #define HACKING_AVATAR_REFILL_HITS 3
-// How long it cannot be hit again after a charm saved it, in seconds.
+// How long, after the clip of a hit a charm saved it from, another hit only knocks it back, in seconds.
 #define HACKING_AVATAR_RECOVER_DURATION 2.0f
 // Its outline's color: green, and the red it flashes while it recovers.
 #define HACKING_AVATAR_COLOR_NORMAL 0x8010FF00
@@ -182,7 +182,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
     ApproachRotationWithRamp(&self->turret->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
     self->turret->descriptor()->setRotation(self->turret, &aimRotation);
-    // Flash red while it recovers, fading out from the end of the hit's clip.
+    // Its outlines flash red while it recovers, at full strength during the hit's clip and then fading to a quarter
+    // over HACKING_AVATAR_RECOVER_DURATION.
     color.word = HACKING_AVATAR_COLOR_NORMAL;
     hitColor.word = HACKING_AVATAR_COLOR_HIT;
     if (self->recovering) {
@@ -381,7 +382,7 @@ void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter)
 }
 
 // Enters a state and starts its clip. A hit empties the health bars and spins the avatar around to
-// face away from where it was going; the end of the saved state gives it some of them back.
+// face against its motion, so toward what has just knocked it back; the end of the saved state gives it some of them back.
 void SetHackingAvatarState(HackingAvatar* self, s32 state)
 {
     if (state == self->state) {

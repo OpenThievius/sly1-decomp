@@ -65,7 +65,7 @@
 #include "level_data_ids.h"
 #include "state_walker.h"
 
-// The share of the rest clip in Clockwerk's flight and hover.
+// The share of the rest clip in Clockwerk's flight, and the least it has in his hover.
 f32 g_clockwerkRestBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[] = {
@@ -489,7 +489,7 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
     }
 }
 
-// Draws the jetpack with all under it, flashing red after a hit.
+// Draws the jetpack with all under it, its outlines pulsing red after a hit.
 void DrawJetpackTree(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
     Rgba tint;
@@ -623,7 +623,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     ReplaceAnimationPlayer(clip, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
-// Puts the jetpack at its place about the anchor frame at once, as the level's script moves the frame.
+// Puts the jetpack at its place about the anchor frame at once, for the level's script.
 void PlaceJetpackAtAnchor(Jetpack* self)
 {
     Vec4 anchor;

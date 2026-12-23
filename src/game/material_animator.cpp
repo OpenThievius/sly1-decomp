@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The eight types of material animator: frames run through, forward and back, or jumped between at
-// random, the frame of a viewing angle, a crossfade, a scroll or a circle of the texture, and the eye,
-// which turns toward its object's gaze target.
+// The material animators but the crossfade (crossfade_animator.cpp): frames run through, forward and back, or jumped
+// between at random, the frame of a viewing angle, a scroll or a circle of the texture, and the eye, which turns
+// toward its object's gaze target.
 #include "common.h"
 #include "material.h"
 #include "shapes.h"

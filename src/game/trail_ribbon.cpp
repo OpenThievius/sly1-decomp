@@ -27,7 +27,7 @@
 #include "functions/render_frame.h"
 #include "libm.h"
 
-// The texture coordinates of a point's outer and inner vertices.
+// The texture coordinates of a point's outer and inner vertices. Only the first of the inner pair is used.
 Point2 g_trailOuterTexCoord = { 0.0f, 1.0f };
 Point2 g_trailInnerTexCoord[2] = { { 0.0f, 0.0f } };
 
@@ -113,7 +113,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
             Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->up), Vu0::Scalar(self->edgeSpread));
             Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->up), Vu0::Scalar(-self->edgeSpread));
         }
-        // A sharp turn since the last point is filled in, so that the ribbon curves.
+        // A sharp turn since the last point is filled in, so that the ribbon curves. The points filled in leave
+        // edgeSpread out.
         Mat3 turn;
         Vec4 axis;
         f32 angle;

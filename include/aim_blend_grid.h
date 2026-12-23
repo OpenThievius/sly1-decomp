@@ -27,7 +27,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* 
 struct AimGridCell { s32 corner[AIM_GRID_CELL_CORNER_COUNT]; };
 
 // A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
-// behind and in front of it (0 where that side ends in a cell, AimPlaneLeaves).
+// behind and in front of it (0 where that side ends in a cell or outside the grid, AimPlaneLeaves).
 struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
 // The cells a node's two sides end in where they have no child node; 0 outside the grid.
 struct AimPlaneLeaves { AimGridCell* behindCell; AimGridCell* frontCell; };
@@ -63,7 +63,7 @@ struct AimBlendGrid : BaseObject {
     f32 restCoordY;
     f32 restCoordZ;
     f32 unusedSampleTime;   // unused: the time restPoint and originPoint were sampled at
-    Vec4 restPoint;         // where the aimed object is there; aimed at when nothing nearer is found
+    Vec4 restPoint;         // where the aimed object is there; aimed at when no point toward the target is in the grid
     s32 hasOriginCoord;     // set, originPoint has a coordinate of its own
     f32 originCoordX;
     f32 originCoordY;

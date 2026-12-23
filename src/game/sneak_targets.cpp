@@ -40,7 +40,7 @@
 // How far the player stands off a sneak curve, a sneak point's circle or a barrel in each sneak mode.
 #define SNEAK_STAND_OFF 20.0f
 #define SNEAK_REVERSED_STAND_OFF 70.0f
-// How far from the ends of an open sneak curve the player is kept.
+// How far from the ends of a sneak curve that is not a closed loop the player is kept.
 #define SNEAK_CURVE_END_MARGIN 30.0f
 
 ObjectList g_sneakCurveList = { NULL };
@@ -141,7 +141,7 @@ void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f
 }
 
 // Finds the place on a sneak curve nearest the player along the ground: its arc length, position and heading.
-// He is kept off the ends of an open curve.
+// He is kept off the ends of a curve that is not a closed loop.
 void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos, f32* outHeading)
 {
     Vec4 localPos;

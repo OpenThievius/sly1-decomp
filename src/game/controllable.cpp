@@ -53,7 +53,7 @@
 // The most controllables the list holds.
 #define CONTROLLABLE_CAPACITY 16
 
-// Either skips a running step sequence, or replays the last one.
+// Either skips a running step sequence, or replays the one the replay prompt offers.
 #define STEP_SKIP_BUTTONS (PAD_BUTTON_L1 | PAD_BUTTON_R1)
 
 // How far apart the points of a key's trail are.
@@ -64,7 +64,7 @@
 
 RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
-// The Lucky Charm that a hit costs, drawn as an effect: how it spins. FinishControllableHit sets the
+// The Lucky Charm that a hit costs, drawn as an effect that grows. FinishControllableHit sets the
 // object it shows.
 SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 1.0f, 2.0f, 0.0f },
                                              { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f };
@@ -382,8 +382,8 @@ void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence)
     PushStackElement(&g_elementStack, &g_binocucomScreen);
 }
 
-// L1 or R1 skips the rest of the step sequence that is running, once it has been played in full
-// before, or replays the one the replay prompt offers.
+// L1 or R1 skips the rest of the step sequence that is running, if it has been played before, or replays
+// the one the replay prompt offers.
 void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad)
 {
     if (IsTopCameraController(&g_camera->idleController)) {

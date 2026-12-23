@@ -106,7 +106,7 @@ void NotifyAssistControllerLoaded(AssistController* self)
 {
 }
 
-// A failure (a life lost, a race or minigame lost; amount below 1 for a minigame done in part)
+// A failure (a life lost, a race or minigame lost; amount below 1 for a minigame or a race done in part)
 // raises the assist level and the extra-life meter, the meter more with few lives left or after a
 // game over.
 void RaiseAssistForFailure(AssistController* self, f32 amount)
@@ -152,7 +152,7 @@ void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
     }
 }
 
-// Success (the treasure key, a race or a pair job won): the assist level and the extra-life meter
+// Success (the treasure key, a race or the treasure chest hunt won): the assist level and the extra-life meter
 // back to 0, and the progress marks cleared.
 // Bug: clears only the first eight marks.
 void ResetAssist(AssistController* self)
@@ -167,7 +167,8 @@ void ResetAssist(AssistController* self)
 // Drops what a defeated guard or a broken object leaves at a point, while the world's coins are
 // enabled: coinCount coins when it is above 0, or for COIN_DROP_ASSISTED an extra life when one is due and the
 // extra-life meter is not empty (this takes some off the meter), else a bonus of coins when one is due, else
-// a few. Unless keepCountdowns is set the drop counts toward both and wears the meter down a little.
+// a few. Unless keepCountdowns is set the drop counts toward both and wears the meter down a little, the meter
+// even when nothing is dropped.
 void DropRewardPickups(AssistController* self, Vec4* point, s32 coinCount, s32 keepCountdowns)
 {
     s32 dropLife = 0;

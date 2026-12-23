@@ -2,8 +2,8 @@
 // CameraZone (descriptor g_cameraZoneClass): a volume that sets how the follow camera behaves
 // while Sly, or whoever the player drives, is inside it. It pushes the camera's follow controller with itself
 // as the argument, and the controller takes its settings and keeps to its rail: a curve along the level's
-// path, a circle, or a fixed frame. Scripts and the player's states can also force one on, wherever Sly is:
-// while he sneaks along a wall it is his own zone (Player::ownCameraZone) with the wall's curve as the rail.
+// path, a circle, or a fixed frame. Scripts and the player's states can also force one on, wherever Sly is: for a
+// sneak that names no zone, his own (Player::ownCameraZone) with the way he sneaks, a curve or a circle, as the rail.
 #ifndef CAMERA_ZONE_H
 #define CAMERA_ZONE_H
 
@@ -75,7 +75,7 @@ struct CameraZone : PlacedObject {
     s32 updatesInAir;       // it also switches while Sly is in the air
     s32 controllerPriority; // which of several zones wins, 0 to 3: added to CAMERA_PRIORITY_ZONE
     s32 hasCircularRail;    // without a curve: the rail is the circle below
-    f32 frameAngleStepLimit; // how far the target's angle may lag behind in a cylindrical frame
+    f32 frameAngleLagLimit; // how far the target's angle may lag behind in a cylindrical frame
     s32 state;              // a CameraZoneState
     s32 forcedState;        // a CameraZoneState it is held in, or CAMERA_ZONE_NOT_FORCED
     f32 stateChangeTime;

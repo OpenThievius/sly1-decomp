@@ -30,7 +30,7 @@ struct ActiveSetItem {
     s32 bounded;            // nonzero, x stops at limit
     f32 limit;
     f32 x;                  // the impulse, or in a depth pass the displacement
-    f32 residual;           // the contact's speed along axis, or in a depth pass its depth, with what x has done
+    f32 residual;           // the contact's speed along axis with its bounce, or in a depth pass its depth, plus what x has done
     f32 rate;               // how fast residual changes along the step being taken
     Vec4* responses;        // for each contact of the solve, what a unit x does to its relative velocity
     f32* row;               // for each item, what a unit x does to its residual; null until it is needed

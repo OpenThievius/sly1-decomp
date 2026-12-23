@@ -35,8 +35,8 @@ struct BufferedStream {
     s32 bytesToRead;        // the bytes not yet handed to the reader (RefillBufferedStream counts them down)
     u8* cur;                // the next byte to read
     s32 remaining;          // the bytes left at cur; -1 once a read found the stream at its end
-    u8* next;               // the block the last refill handed over
-    s32 nextCount;          // that block's bytes not yet taken
+    u8* next;               // the next byte to take of the block the last refill handed over
+    s32 nextCount;          // the bytes of it not yet taken
     s32 unpackFlags;        // the unpacker's flag byte, with the count of its items left above it
     s32 unpackCarry;        // the bytes a full window wrote past its end, moved to the next window's start
     LoadProgress* progress; // the loading bar RefillBufferedStream reports to, or null

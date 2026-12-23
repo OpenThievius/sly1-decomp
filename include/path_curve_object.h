@@ -21,17 +21,18 @@ struct PathCurveObject : BaseObject {
     PathCurve* curve;
 };
 
-// SneakCurve::openEnds: the ends the player may go on past. The stick leaves the curve there.
+// SneakCurve::openEnds: at an open end the camera may look past it, and the player takes the end's stance
+// while the stick still pushes toward it (StopSneaking).
 enum SneakCurveOpenEnds {
     SNEAK_CURVE_OPEN_START = 0x1,
     SNEAK_CURVE_OPEN_END = 0x2,
     SNEAK_CURVE_BOTH_ENDS_OPEN = 0x3,
 };
 
-// A wall or ledge the player sneaks along with his back to it.
+// A wall or ledge the player sneaks along.
 struct SneakCurve : PathCurveObject {
     PathCurveObjectLink link; // in g_sneakCurveList
-    s32 sneakMode;          // PLAYER_CONTEXT_MODE_SNEAK or _SNEAK_REVERSED: his side and facing
+    s32 sneakMode;          // PLAYER_CONTEXT_MODE_SNEAK, his back to it, or _SNEAK_REVERSED, farther off and facing it
     s32 cameraZoneId;       // OBJECT_ID_NONE for none
     CameraZone* cameraZone; // off until the player sneaks here
     s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to cameraZone, or to a zone of
@@ -39,12 +40,13 @@ struct SneakCurve : PathCurveObject {
     s32 openEnds;           // SneakCurveOpenEnds, both at set-up
     s32 revealsPlayer;      // set, the player is not hidden from agents while he sneaks along it
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
-    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace), which in
+                            // PLAYER_CONTEXT_MODE_SNEAK_REVERSED are on the ground instead
 };
 
 // Climbable::climbFlip: which way the player climbs it.
 enum ClimbFlip {
-    CLIMB_FLIP_BY_SLOPE = -1,   // chosen by its slope where he takes hold
+    CLIMB_FLIP_BY_SLOPE = -1,   // flipped when it runs steeply down
     CLIMB_FLIP_NONE = 0,        // climbed as it runs
     CLIMB_FLIP_FLIPPED = 1,     // climbed against its direction
 };
@@ -52,8 +54,8 @@ enum ClimbFlip {
 // A pipe, rope or pole that the player takes hold of with the cane and climbs.
 struct Climbable : PathCurveObject {
     PathCurveObjectLink link; // in g_climbableList
-    Vec4 sideAxis;          // the player's side at the start of the curve, x at set-up; the curve's direction is his
-                            // up and the cross product of the two his front
+    Vec4 frontAxis;         // the player's front at the start of the curve, x at set-up; the curve's direction is his
+                            // up and its cross product with the front his left
     s32 grabSound;          // played as the player takes hold
     s32 releaseSound;       // and as he lets go
     s32 climbFlip;          // a ClimbFlip; CLIMB_FLIP_BY_SLOPE at set-up
@@ -66,7 +68,7 @@ struct Climbable : PathCurveObject {
 // A rail the player leaps onto and walks along, or slides down when it is slick.
 struct Rail : PathCurveObject {
     PathCurveObjectLink link; // in World::rails
-    s32 slides;             // set on a slick rail: the player slides to its end, whatever the stick does
+    s32 slides;             // set on a slick rail: gravity slides the player along it, whatever the stick does
     f32 slideSpeedLimit;
     f32 slideGravityScale;  // scales gravity's pull along a slick rail
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up

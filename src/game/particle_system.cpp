@@ -77,7 +77,7 @@ struct ParticleDrawParams {
 
 // The particle microprograms' VU memory (quadword addresses, src/vu/particle_outline.vsm).
 enum ParticleVuAddress {
-    PARTICLE_VU_LAYOUT = 0x00,          // the particles' start, the output's start, the count
+    PARTICLE_VU_LAYOUT = 0x00,          // the particles' start and end, the count
     PARTICLE_VU_OPACITY_CURVE = 0x01,   // the four quadratics of a particle's age
     PARTICLE_VU_SIZE_CURVE = 0x02,
     PARTICLE_VU_FRAME_CURVE = 0x03,
@@ -93,7 +93,7 @@ enum ParticleVuAddress {
 // The quadwords of a GS state packet (BuildParticleStatePacket).
 #define PARTICLE_STATE_PACKET_QWORDS 4
 // The quadwords of a particle's slot from PARTICLE_VU_PARTICLES, which holds its velocity (stretched particles),
-// look and position at these offsets, and of its sprite in the microprogram's output after the slots.
+// look and position at these offsets. The microprogram writes the particle's sprite over them.
 #define PARTICLE_SLOT_QWORDS 10
 #define PARTICLE_SLOT_VELOCITY 1
 #define PARTICLE_SLOT_LOOK 2

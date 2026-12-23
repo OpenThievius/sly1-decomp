@@ -38,7 +38,7 @@ enum MemoryCardResult {
     MEMORY_CARD_UNFORMATTED = 12,
     MEMORY_CARD_BAD_PATH = 13,
     MEMORY_CARD_NOT_FOUND = 14,
-    MEMORY_CARD_NOT_A_SAVE = 20,            // a directory, a hidden file or a PS1 save
+    MEMORY_CARD_NOT_A_SAVE = 20,            // a directory, a hidden file, a PS1 save or a file not marked executable
     MEMORY_CARD_ALREADY_EXISTS = 24,
     MEMORY_CARD_BAD_CHECKSUM = 27,
     MEMORY_CARD_BAD_SAVE = 28,              // a slot file of the wrong size or format

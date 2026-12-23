@@ -99,8 +99,8 @@ void UpdateIdleCameraController(CameraController* self, CameraTargetPose* target
 {
 }
 
-// The point the target camera looks from: the anchor object, else the head of the active controllable,
-// else the camera's own place.
+// The point the target camera looks from: the anchor object, else g_targetCameraAnchorHeight above the active
+// controllable's place, else the camera's own place.
 Vec4 GetTargetCameraAnchorPoint(TargetCameraController* self)
 {
     Vec4 r;
@@ -304,7 +304,7 @@ static inline void TurnTargetCamera(TargetCameraController* self, s32 mode, f32 
     if (mode == TARGET_CAMERA_MODE_FREE_LOOK) {
         scale = 1.0f;
     }
-    // Pushing the other way stops the turn first
+    // Letting go of the stick, or pushing the other way, stops the turn at once
     f32 yawPush = -stickX * stickX * stickX * (scale * 10.0f);
     if (yawPush * self->yawSpeed <= 0.0f) {
         self->yawSpeed = 0.0f;
@@ -627,8 +627,8 @@ void DeactivateShotCameraController(ShotCameraController* self, void* arg)
     self->shot = NULL;
 }
 
-// Per-frame update of the shot camera: it stands where the shot does and looks at the shot's object or point,
-// or without one the way the shot is turned.
+// Per-frame update of the shot camera: it stands where the shot does and looks the way from the shot's anchor to its
+// object or point, or without one along the shot's own direction.
 void UpdateShotCameraController(ShotCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt)
 {
     Vec4 lookFrom;

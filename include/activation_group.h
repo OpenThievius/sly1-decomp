@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// ActivationGroup: up to eight placed objects of the level that are active or frozen together. The group is
-// active while any member is near the camera (UpdateGroupsNearCamera).
+// ActivationGroup: up to eight placed objects of the level that are active or frozen together. The first member that
+// decides settles it: one near the camera or forced on makes the group active, one forced off makes it inactive
+// (UpdateGroupsNearCamera).
 #ifndef ACTIVATION_GROUP_H
 #define ACTIVATION_GROUP_H
 
@@ -8,8 +9,8 @@
 
 struct PlacedObject;
 
-// The objects of an activation group, or the roots an animation player drives, as RegisterActivationGroup and
-// UnregisterActivationGroup take them.
+// The objects of an activation group, a liquid volume and its floaters, or the roots an animation player drives,
+// as RegisterActivationGroup and UnregisterActivationGroup take them.
 struct ObjectSet {
     u8 reserved[8];         // unused
     s32 count;

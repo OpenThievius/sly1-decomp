@@ -16,7 +16,7 @@ void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner);
 void AssignAimTarget(TargetAimPoseSource* self, BaseObject* object, const Vec4* point);
 PlacedObject* ResolveAimTarget(TargetAimPoseSource* self);
 void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt);
-void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset);
+void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* spin);
 
 #include <quadratic_curve.h>
 #include <value_range.h>

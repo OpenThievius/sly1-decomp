@@ -12,7 +12,7 @@ enum HoverBlasterState {
     HOVER_BLASTER_STATE_NONE = -1,     // before the first state is entered
     HOVER_BLASTER_STATE_PARKED = 0,
     HOVER_BLASTER_STATE_STEERED = 1,   // Sly flies it
-    HOVER_BLASTER_STATE_HIT = 2,       // hit, but a lucky charm took it
+    HOVER_BLASTER_STATE_HIT = 2,       // hit, but a lucky charm took it, or there is no Sly to throw off
     HOVER_BLASTER_STATE_THROWN = 3,    // hit without one: Sly is thrown off
 };
 
@@ -22,7 +22,7 @@ enum HoverBlasterState {
 struct HoverBlaster : Character {
     s32 state;              // HoverBlasterState, -1 at set-up
     f32 stateTime;          // unused
-    s32 recovering;         // a lucky charm just took a hit: it cannot be hit, and flashes red
+    s32 recovering;         // a lucky charm just took a hit: it cannot be hit, and its outlines pulse red
     f32 hitTime;            // when it was last hit
     f32 hitEndTime;         // when that hit's state ended; TIME_NEVER while it lasts
     u8 reserved[4];

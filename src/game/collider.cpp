@@ -77,7 +77,7 @@ enum ContactDropMode {
     CONTACT_DROP_SWEPT = 3, // the swept contacts the collider is end 0 of
 };
 
-// How a liquid drags a collider's velocity and its spin toward its own (SteerColliderTowardPosition's and
+// How a liquid drags a collider's velocity toward its flow's and its spin to a stop (SteerColliderTowardPosition's and
 // SteerColliderTowardRotation's velocity gains).
 f32 g_liquidVelocityGains[] = { 0.0f, 3.0f, 0.0f, 0.0f };
 f32 g_liquidSpinGains[] = { 0.0f, 0.75f, 0.0f, 0.0f };
@@ -313,8 +313,8 @@ static inline void GrowRadiusToPoint(f32& radius, f32& radiusSquared, Vu0::Vec c
     }
 }
 
-// Recomputes the body's bounds from its parts: the box around their spheres or meshes, now and where a
-// swept part was last frame, the outer radius about the body's position, and the bounding sphere about
+// Recomputes the body's bounds from its parts: the box around their spheres or meshes and the positions
+// the swept ones had last frame, the outer radius about the body's position, and the bounding sphere about
 // the box's center.
 void UpdateColliderBounds(Collider* self)
 {
@@ -1619,6 +1619,7 @@ s32 IsInTouchingList(TouchedPartLink* list, Collider* part)
 
 // Fires the script events of the parts that began or stopped touching the collider since the last call,
 // and rebuilds its touching list from the contacts it has now.
+// Bug: a part that touches it at several contacts is listed once for each, and has its events fired as often.
 void UpdateTouchingParts(Collider* self)
 {
     Collider* body = self->body();
@@ -1818,7 +1819,7 @@ void ComputeColliderJumpVelocity(Collider* self, Vec4* target, Vec4* velocity, f
     velocity->y = (target->y - self->worldPos.y) / flightTime;
 }
 
-// Collider's object-event method: takes any event, and a knock moves it.
+// Collider's object-event method: takes any event with flags for it, and a knock moves it.
 s32 HandleColliderObjectEvent(Collider* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
@@ -2428,8 +2429,8 @@ void SolveColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s32 
 }
 
 // Solves the contacts of the world's bodies, one group of connected bodies at a time, in the passes flags
-// asks for (ContactSolveFlag). The half-step pass moves the objects first, those that have not
-// settled, and skips a group that has.
+// asks for (ContactSolveFlag). The half-step pass moves the objects first; it leaves a group out only when all
+// its bodies and the fixed ones it touches have settled.
 void SolveColliderGroups(World* self, s32 flags, f32 dt)
 {
     ListFrame it;

@@ -82,7 +82,7 @@ f32 g_launchedVelocityGain[] = { 0.0f, 5.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[] = { 0.0f, 10.0f, 0.0f };
 f32 g_doubleJumpLeapDelay[] = { 0.4f, 0.0f, 0.0f }; // only the first is used
 // The segments IsLedgeUsable probes with, two ends each, x pointing away from the ledge: down in front of
-// it, over it, and down through a half circle of places to stand behind it.
+// it, over it, and down through an arc of 120 degrees of places to stand behind it.
 Vec4 g_ledgeProbeSegments[] = {
     { 50.0f, 0.0f, 75.0f, 0.0f },
     { 50.0f, 0.0f, -150.0f, 0.0f },
@@ -141,7 +141,7 @@ void StepPlayerInAir(Player* self)
             Vec4 stickVelocity;
             Vec4 wanted;
             ComputePolarOffset(&stickVelocity, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
-            Vu0::Q(wanted) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(stickVelocity));
+            Vu0::Q(wanted) = Vu0::Add(Vu0::Q(self->airSteerVelocity), Vu0::Q(stickVelocity));
             wanted.z = self->velocity.z;
             SteerColliderTowardPosition(self, NULL, NULL, &wanted, g_launchedVelocityGain, g_gameClock.dt);
         }
@@ -188,7 +188,7 @@ void StepPlayerInAir(Player* self)
         dir.z = 0.0f;
         f32 len = NormalizeVector(dir, g_unitXVector);
         BuildBasisFromX(&dir, &basis);
-        Vu0::Q(wanted) = Vu0::RotateTransposed(basis, Vu0::Q(self->steerDirection));
+        Vu0::Q(wanted) = Vu0::RotateTransposed(basis, Vu0::Q(self->airSteerVelocity));
         f32 alongGain;
         f32 sideGain;
         if (self->subState == PLAYER_SUBSTATE_JUMP) {
@@ -229,7 +229,8 @@ static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& l
 void ControlPlayerInAir(Player* self, PadRecord* pad)
 {
     // The stick steers, but he keeps his speed: a stick that asks for less of it, down to a quarter of it
-    // backward, does not brake him until airMomentumReleased is set.
+    // backward, does not brake him until airMomentumReleased is set. In the jump's first moments
+    // (PLAYER_SUBSTATE_JUMP) the stick alone steers, but for a ledge jump with the stick at rest.
     switch (self->subState) {
     case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
     case PLAYER_SUBSTATE_LAUNCHED:
@@ -256,7 +257,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
                 Vu0::Q(aim) = Vu0::MulAddX(Vu0::Q(side), Vu0::Q(dir), Vu0::Scalar(speed));
             }
         }
-        self->steerDirection = aim;
+        self->airSteerVelocity = aim;
         break;
     }
     }
@@ -540,7 +541,7 @@ static inline MeshFeature GetTouchedFeature(const BodyContact* contact, s32 side
 }
 
 // Returns the highest contact whose ledge the player can grab, with the side of it he is on and the way the
-// ledge faces, or null when there is none and for a moment after he leaves the ground.
+// ledge faces, or null when there is none and in the first moments of PLAYER_STATE_AIR.
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
 {
     Vec4 facing;
@@ -749,8 +750,8 @@ static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
     return normal;
 }
 
-// Whether the player is wedged in the air: not on any ground for a second, yet held up by what he touches.
-// Looked at once a second.
+// Whether the player is wedged in the air: a second or more into the sub-state, not on any ground now, yet held up by
+// what he touches. Looked at once a second.
 s32 IsPlayerStuckInAir(Player* self)
 {
     Vec4 push;
@@ -857,7 +858,8 @@ static inline void TurnPlayerInAir(Player* self)
     }
 }
 
-// Lets go of the jump's momentum (ControlPlayerInAir) when the stick is not pushed at once, or only tapped.
+// Lets go of the jump's momentum (ControlPlayerInAir) when the stick is not pushed full at once, or only for a moment; in a
+// ledge jump with the stick at rest, when it is first pushed.
 static inline void UpdateAirMomentum(Player* self)
 {
     switch (self->jumpStickPhase) {

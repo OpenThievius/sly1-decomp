@@ -259,8 +259,8 @@ void ResetElementStack(ElementStack* self)
 }
 
 // Switches the stack's state (play stands for the resume state when one is set). Leaving the title
-// screen hides its logo and prompt. Entering a state sets the game clock's scale (stopped while
-// paused or in the warp menu, else normal) and does the state's own setup.
+// screen hides its logo and prompt. Each state does its own setup as it is entered and, but for the pausing, unpausing
+// and fade states, sets the game clock's scale: stopped while paused or in the warp menu, else normal.
 void SetElementStackState(ElementStack* self, s32 state)
 {
     if (state == ELEMENT_STACK_PLAY && self->resumeState != ELEMENT_STACK_NONE) {

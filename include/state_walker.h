@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // A state walker moves one object through a state graph (state_graph.h). Given a target state
 // (SetStateWalkerTarget, by key) it walks there over the graph's edges by the fewest steps, picking
-// at random by weight among equal ones; each edge's animation plays on the object, and the graph's
-// script and the walker's listeners hear of every arrival (SCRIPT_EVENT_STATE_CHANGED,
-// OBJECT_NOTIFY_WALKER_EDGE_STARTED). On arriving at its target it goes on to the state's
+// at random by weight among equal ones, and each edge's animation plays on the object. The graph's script hears of
+// every change of state (SCRIPT_EVENT_STATE_CHANGED), the object and the listeners each time it starts an edge or finds
+// none to start (OBJECT_NOTIFY_WALKER_EDGE_STARTED). On arriving at its target it goes on to the state's
 // nextTarget, if any. The bosses' phases, the minigames' stages, vaults, alarms, turrets and hover
 // blasters run this way; the guards have a state machine of their own (AgentState).
 #ifndef STATE_WALKER_H
@@ -29,18 +29,18 @@ struct StateWalker {
     BaseObject* object;     // the object it drives, or null
     s32 playFlags;          // the play mode flags each edge's animation is started with
     AnimationPlayer* animationPlayer; // plays the current edge's animation
-    s32 currentState;       // the index of the state it is in, -1 none
+    s32 currentState;       // the index of the state it is in
     s32 nextState;          // the index of the state at the far end of the edge it is on, -1 none
     s32 targetState;        // the index of the state it heads for, -1 none
     StateEdge* edge;        // the edge it is on
     f32 speed;              // the speed its animations play at; 1 at set-up
-    ObjectCallback* listeners; // told of each edge it starts (CallStateWalkerListeners)
+    ObjectCallback* listeners; // told as it starts an edge or finds none to start (CallStateWalkerListeners)
 };
 
 typedef char check_StateWalker[sizeof(StateWalker) == 0x40 ? 1 : -1];
 
-// The key that names no state: the target key of a walker heading nowhere, and the key argument that asks for
-// no state.
+// The key that names no state: the target key of a walker heading nowhere, and the start key of one that begins in
+// the graph's first state.
 #define STATE_WALKER_KEY_NONE -1
 
 #include "functions/state_walker.h"

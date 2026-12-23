@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct PalTextLine {
-    s32 start;              // the line's first character
+    s32 start;              // the line's first character, counted from 1; 0 for the first line
     f32 width;              // without the spaces at its end
 };
 

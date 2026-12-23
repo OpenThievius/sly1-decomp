@@ -28,7 +28,7 @@ enum PickupState {
     PICKUP_STATE_FALLING = 3,       // dropped: falls and bounces, collectible after a second
     PICKUP_STATE_ORBITING = 4,      // a collected or awarded lucky charm circling Sly
     PICKUP_STATE_ARRIVING = 5,      // the charm flying into Sly
-    PICKUP_STATE_VANISHING = 6,     // its vanish animation, still collectible
+    PICKUP_STATE_VANISHING = 6,     // playing its vanish animation, still collectible
     PICKUP_STATE_PULLED = 7,        // closing in on the tip of the cane; only a script sets it
 };
 
@@ -58,15 +58,15 @@ struct Pickup : PlacedObject {
     StateGraph* stateGraph;
     StateWalker* stateWalker; // none in the states without a walker key
     BaseObject* aimSpot;    // makes attacks aim at it; in the world only while it can be struck
-    // Its free motion: position, velocity and acceleration in the world. While it orbits, the
-    // position is an angle, a radius and a height around the charm anchor, while it arrives an offset
-    // from it.
+    // Its free motion: position, velocity and acceleration in its parent's frame, which is the world's except at rest
+    // and while vanishing. While it orbits, the position is an angle, a radius and a height around the charm
+    // anchor, while it arrives an offset from it.
     Vec4 motionPos;
     Vec4 motionVel;
     Vec4 motionAccel;
     f32 glintChance;        // the chance of a glint each time its face turns past the camera
-    PointObject* glintAnchorAway; // where the glint sits when its face points along the view
-    PointObject* glintAnchorToward; // and when it points at the camera
+    PointObject* glintAnchorFacingCamera; // where the glint sits when its face points at the camera
+    PointObject* glintAnchorFacingAway; // and when it points away from it
     s32 glintSide;          // the side of the view its face pointed to last frame
     f32 lastGlintTime;
     s32 notPooled;          // set, it never joins the drop pool
@@ -74,7 +74,7 @@ struct Pickup : PlacedObject {
     s32 landed;             // a bounce off a floor was too weak: it comes to rest as soon as it stops rising
     s32 collectible;        // Sly can collect it by touch and by strikes; clear for a nitro
     f32 maxBounceSpeed;     // unused
-    f32 minBounceSpeed;     // the least speed a bounce off a floor keeps
+    f32 minBounceSpeed;     // the first bounce off a floor that leaves less speed than this is raised to it
     f32 collisionRadius;    // of the sphere it bounces with
     f32 touchRadius;        // how close the mesh of the reach object must come to collect it
     f32 bounceRetention;    // the share of the speed into a surface a bounce sends back
@@ -84,7 +84,7 @@ struct Pickup : PlacedObject {
     s32 orbitSettled;       // an orbiting charm has come to rest beside Sly
     PickupLink link;        // World::pickups
     s32 collectedFlagIndex; // the flag-table bit an extra life sets when it is collected
-    BaseObject* collectedEffect; // the effect spawner triggered when it is collected
+    BaseObject* collectedEffect; // the effect spawner triggered when it is collected (not by a charm or a key)
     BaseObject* countEffect; // the one triggered while it is pulled, for each unit counted
     f32 countRate;          // units a second; 30 at set-up
     f32 countAccum;         // the part of a unit not told yet

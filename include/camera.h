@@ -97,7 +97,7 @@ struct Camera : BaseObject {
     f32 aspectRatio;        // the view's width over its height
     f32 nearDistance;
     f32 farDistance;
-    f32 nearClearance;      // how far geometry must stay away: from the camera to a corner of the near plane, plus 1
+    f32 nearClearance;      // how far geometry must stay from the middle of the near plane: to a corner of it, plus 1
     f32 projectionScaleX;   // the tangents of half the horizontal and half the vertical field of view
     f32 projectionScaleY;
     f32 fogNear;            // nothing nearer is fogged

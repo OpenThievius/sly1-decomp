@@ -96,7 +96,7 @@ struct Agent : Character {
     ValueRange attackRange; // the distances it attacks a target at
     ValueRange attackCooldownRange; // the wait after an attack before the next, in seconds
     f32 nextAttackTime;     // the clock when that wait ends
-    f32 attackAngleLimit;   // the widest bearing to a target it attacks, in radians
+    f32 attackAngleLimit;   // the widest bearing to a target it attacks, in radians; wider up close (CanAgentAttackTarget)
     Animation* patrolClip;  // moves a point along the patrol route; its object events are the patrol stops
     AnimationPlayer* patrolPlayer; // plays patrolClip, or a patrol stop's animation; the guard walks after it
     IdObjectSlot stateClips[AGENT_STATE_COUNT]; // the clip of each state (Animation)
@@ -147,11 +147,11 @@ struct Agent : Character {
     f32 pitchAimLift;       // how far above its target a flying agent aims
     f32 pitch;              // the pitch it turns toward
     u8 reserved1[8];
-    PaddedQuadratic chaseSpeedCurve; // a flying agent's speed while chasing, of the distance to its goal
+    PaddedQuadratic chaseSpeedCurve; // the share of its speed a flying agent chases at, by the distance to its goal
     s32 hasAssignedTarget;  // it hunts assignedTarget instead of the active controllable
     s32 repicksAssignedTarget; // it picks the nearest object of assignedTargetId every frame
     PlacedObject* assignedTarget;
-    s32 assignedTargetId;   // Murray, for the guards of the levels where Sly covers him from a turret
+    s32 assignedTargetId;   // for the guards of the levels with a turret: Murray, or Sly rather than the turret he mans
     BaseObject* decoyTarget; // the player's decoy, its first choice of target
     BaseObject* target;     // the target it listens to (selectTarget)
     s32 coinDropCount;      // the coins it drops when defeated, a CoinDropCount
@@ -167,7 +167,7 @@ struct Agent : Character {
     s32 leapActive;         // set between the state clip's LEAP_BEGIN and LEAP_END markers
     f32 leapSpan;           // the length of the clip's own leap; negative for a leap backward
     f32 leapDuration;       // the seconds that leap lasts
-    ValueRange leapFractionRange; // how much shorter or longer than leapSpan a leap may be
+    ValueRange leapFractionRange; // the least and the most of leapDuration a leap takes, however near or far it goes
     f32 leapLandTime;       // the clock when the leap lands
     Vec4 leapEndPoint;
     Vec4 leapEndVelocity;

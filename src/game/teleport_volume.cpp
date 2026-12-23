@@ -24,7 +24,7 @@ void InitTeleportVolume(TeleportVolume* self)
     self->destinationId = OBJECT_ID_NONE;
 }
 
-// Copies a teleport volume; a root one gets contact pairs of its own.
+// Copies a teleport volume. For a root one, which bodies it can touch is then worked out again.
 void CopyTeleportVolume(TeleportVolume* self, TeleportVolume* src)
 {
     CopyCollider(self, src);

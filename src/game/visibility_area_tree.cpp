@@ -61,7 +61,7 @@ s32 AddSeenVisibilityAreas(VisibilityAreaTree* self, s32 areas)
 }
 
 // Adds to *out the areas, widened by what they see, of each leaf below node that a sphere reaches. When node is
-// itself a leaf, sets *out to its areas.
+// itself a leaf, sets *out to its areas, widened the same way.
 void CollectVisibilityAreasBelowNode(VisibilityAreaTree* self, sptr node, u128 center, f32 radius, s32* out)
 {
     if (IsVisibilityLeaf(node)) {

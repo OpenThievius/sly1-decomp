@@ -32,8 +32,8 @@ struct TriggeredEffectGroup : TriggeredEffect {
 // (SpawnParticleParams::endSource), and the base of a burst.
 struct EffectSource : TriggeredEffect {
     SpawnSettings* settings;
-    s32 targetId;           // the object the points are placed in, -1 for the source's own parent
-    s32 pathCurveId;        // a path curve object whose curve the shape takes, in its parent's frame
+    s32 targetId;           // the object the points are placed in, -1 for its parent; a burst at its own place ignores it
+    s32 pathCurveId;        // a path curve object whose curve the shape takes, its parent becoming the shape's target
     u8 reserved[4];
 };
 

@@ -63,7 +63,7 @@ struct HideoutCaption : ScreenElement {
 
 // Bentley's movie selector in the hideout (g_movieSelector): a 4x4 grid of the sixteen movies (movie.h).
 struct MovieSelector : ScreenElement {
-    s32 cursor;                 // the movie under the cursor; opening puts it on the last unlocked one
+    s32 cursor;                 // the movie under the cursor, set as it opens (SetMovieSelectorOpen)
 };
 
 #endif

@@ -387,7 +387,8 @@ char* g_menuChoiceLabels[] = {
 };
 char* g_newGameSlotText = "New Game";
 char* g_emptySlotText = "Empty";
-// The texts of the choices that show a setting: with its option flag clear, then with it set.
+// The texts of the choices that show a setting: with its option flag clear, then with it set. Quit's are for no
+// save slot in use, then for one.
 char* g_quitChoiceTexts[] = { "Quit Game", "Save and Quit" };
 char* g_vibrationChoiceTexts[] = { "Vibrations: On", "Vibrations: Off" };
 char* g_musicChoiceTexts[] = { "Music: On", "Music: Off" };
@@ -729,7 +730,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     RefreshChoiceLabels(page);
 #endif
     // The item first highlighted: the first free slot for a new game, the slot in use for save and
-    // load, "No" on the questions that would lose something.
+    // load, "No" on the questions about quitting and the memory card.
 #ifdef VERSION_EU
     self->cursor = 0;
 #endif

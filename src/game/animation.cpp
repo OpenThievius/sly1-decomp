@@ -595,7 +595,7 @@ void ReplaceAnimationPlayer(Animation* anim, BaseObject* object, s32 flags, Anim
     }
 }
 
-// Whether the animation fades the screen.
+// Whether one of the animation's timed events fades the screen.
 s32 HasAnimationScreenFade(Animation* self)
 {
     for (s32 i = 0; i < self->timedEventCount; i++) {
@@ -630,7 +630,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
         }
         return;
     }
-    // The best of start and of a sample every step from 0 to the length
+    // The best of start and of a sample every step from 0 up to, but not at, the length
     track->pos->vt->evaluate(track->pos, owner, start, 1.0f, 0, &sampled, NULL);
     f32 bestT = start;
     f32 t = 0.0f;
@@ -682,7 +682,7 @@ f32 GetAnimationMarkerTime(Animation* self, s32 key)
     return marker ? marker->time.f : 0.0f;
 }
 
-// The track of the animation that poses the object, or null.
+// The counted track of the animation that poses the object, or null.
 AnimationTrack* FindAnimationTrackForObject(Animation* self, BaseObject* object)
 {
     for (s32 i = 0; i < self->trackCount; i++) {
@@ -831,8 +831,8 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* scope, s32* outCou
     }
 }
 
-// Moves a track past the animation's counted tracks, as its rootMotionTrack: players do not pose the
-// object with it, and the object's own movement reads it.
+// Moves a track past the animation's counted tracks, as its rootMotionTrack: players take only its scale and
+// morph weights, and the object's own movement reads its position and rotation.
 void MakeRootMotionTrack(Animation* self, AnimationTrack* track)
 {
     AnimationTrack moved = *track;
@@ -1735,8 +1735,8 @@ static inline void TakeAnimationDelay(AnimationPlayer* self, f32* dt)
 // Runs an animation player for a frame. It waits while an object it poses is frozen, but not in Mz. Ruby's
 // level, and slows down while its driven object lags behind (GetDriveFalloffScale). The listeners are told when it
 // reaches the end of an animation that holds there, and each time around for one that loops, when
-// the objects whose curves do not close are put back at the start. The objects read their tracks
-// when they move.
+// the objects whose curves do not close are put at once where the wrapped time has them. The objects read
+// their tracks when they move.
 void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
 {
     ListFrame frame;
@@ -1815,7 +1815,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     if (stop) {
         return;
     }
-    // The roots may move again; a loop puts the followers of open curves back at their start
+    // The roots may move again; a loop puts the followers of open curves at once where the wrapped time has them
     for (s32 i = 0; i < self->roots.count; i++) {
         ResetRootRestFrames(self->roots.objects[i]);
     }
@@ -1843,8 +1843,9 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     }
 }
 
-// Moves a player to a time, measured as the mode says, and sets its speed, posing its objects at
-// once. With ANIM_SEEK_FROM_END_WITH_EVENTS, a stop event passed on the way stops the player.
+// Moves a player to a time, measured as the mode says, and sets its speed, posing at once the objects that snap
+// to their tracks; the others approach them again. With ANIM_SEEK_FROM_END_WITH_EVENTS, a stop event passed on
+// the way stops the player.
 void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed)
 {
     s32 stop = 0;
@@ -1878,12 +1879,12 @@ void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed)
     }
 }
 
-// Poses the objects of the player's tracks at once; with settle set, tracks they ramp or spring toward too.
-void ApplyAnimationPlayerPoseSources(AnimationPlayer* self, s32 settle)
+// Poses at once the objects that snap to the player's tracks, and with force set all of them.
+void ApplyAnimationPlayerPoseSources(AnimationPlayer* self, s32 force)
 {
     ListFrame frame;
     for (TrackPoseSource* follower = (TrackPoseSource*)self->followers.head; follower; follower = follower->playerLink.next) {
-        ApplyPoseSource(follower, settle);
+        ApplyPoseSource(follower, force);
     }
 }
 

@@ -294,7 +294,7 @@ void SetupScreenElementText(ScreenElement* self)
     self->scale = 1.0f;
 }
 
-// Eases the slide out: 2p - p^2.
+// The slide's easing, both ways: 2p - p^2.
 PaddedQuadratic g_slideEaseOutCoefficients = { { 0.0f, 2.0f, -1.0f } };
 
 // Slides an element, each frame: the blend rises to 1 as it slides in and falls back to 0 as it
@@ -1002,7 +1002,7 @@ void DrawTimerElement(TimerElement* self)
     }
 }
 
-// Shows the timer at startTime, set to count down a second per second with no limit, warning or
+// Shows the timer at startTime, set to count down a second per second to 0, with no warning or
 // callbacks. It waits for StartTimerCounting.
 void ShowTimer(TimerElement* self, f32 startTime)
 {
@@ -1497,6 +1497,7 @@ void DrawSlidingCaption(SlidingCaption* self)
     f32 progress = GetLetterProgress(self->blend, 1.0f / (f32)length);
     f32 rest = 1.0f - progress;
     // The frame starts with the first letter and stretches from the hidden place
+    // Bug: the width given to the frame is where its right side is to be, so the frame is too wide.
     if (self->frame) {
         s32 gray = TEXT_COLOR_NO_TINT;
         MenuLayout layout(shownX * progress + hiddenX * rest, self->y,
@@ -1746,7 +1747,7 @@ void HideLocationCaption(LocationCaption* self)
 }
 
 // The tests of a flat sprite over the screen: every pixel passes.
-#define SCREEN_TEST_DEPTH_ONLY GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define SCREEN_TEST_DRAW_ALL GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 // A flat translucent sprite: two A+D writes (the tests, the blend), its color and two corners.
 #define SCREEN_SPRITE_REGS GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2)
 
@@ -1763,7 +1764,7 @@ static inline void DrawLocationCaptionBar(f32 fade, f32 dropY)
     GsColor black(0, 0, 0, (u8)(barFade * 64.0f));
     f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
     BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
-    AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
+    AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DRAW_ALL);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(gs, black.word);
     AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
@@ -1815,7 +1816,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 }
 
 // Updates the replay prompt each frame: it shows during play while there is a briefing to replay, no
-// menu is up and Sly is not hanging from or sneaking along something.
+// menu is up and Sly is not in a Circle move (PLAYER_STATE_CONTEXT).
 void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
@@ -1874,8 +1875,8 @@ static inline void HideWithLetterbox(void)
     }
 }
 
-// Changes the letterbox's mode, as the screen fade allows. While the screen fades out the bars stay as
-// they are. While it fades in they show only on entering a new level, whose name and goals the
+// Changes the letterbox's mode, as the screen fade allows. While the screen fades out the bars do not go away,
+// though they may still come. While it fades in they show only on entering a new level, whose name and goals the
 // location caption then announces (but in Paris, or when a step sequence is about to talk). The
 // announcement and the saving icon go away with the bars.
 void SetLetterboxElementMode(LetterboxElement* self, s32 mode)
@@ -1910,7 +1911,7 @@ void DrawLetterboxElement(LetterboxElement* self)
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE, 7,
                 GIF_REGS7(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2,
                           GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, SCREEN_TEST_DRAW_ALL);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(&g_gsPacketWriter, 0x80000000);     // black
     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
@@ -2267,8 +2268,8 @@ void SetSavingIconElementMode(SavingIconElement* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// Draws the saving icon, Sly's mask blinking, and the completion percent. Shown with the letterbox it
-// drops with its bar for the first 2 seconds; otherwise it stays a second at least and until the save
+// Draws the saving icon, Sly's mask blinking, and the completion percent. When the letterbox leaves in the icon's
+// first 2 seconds, the icon drops and goes with its bar; otherwise it stays a second at least and until the save
 // has ended.
 void DrawSavingIconElement(SavingIconElement* self)
 {

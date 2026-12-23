@@ -168,7 +168,7 @@ enum ScriptEnumKind {
     ENUM_SURFACE_KIND = 0x0F,               // SurfaceKind
     ENUM_SWING_FACING = 0x11,               // SwingFacing
     ENUM_EFFECT_KIND = 0x13,                // EffectKind
-    ENUM_EFFECT_SYSTEM = 0x14,              // SpawnSettings::exclusiveSystem
+    ENUM_EFFECT_SYSTEM = 0x14,              // SpawnEffectParams::exclusiveSystem
     ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
     ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
     ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
@@ -196,7 +196,7 @@ enum ScriptEnumKind {
     ENUM_SPAWNER_MODE = 0x34,               // SpawnerMode
     ENUM_PARTICLE_MOTION_MODE = 0x35,       // SpawnParticleParams::motionMode
     ENUM_PARTICLE_SPRITE_KIND = 0x36,       // SpawnParticleParams::spriteKind
-    ENUM_TURN_DIRECTION = 0x37,             // SpawnSettings::fixedTurnDirection
+    ENUM_TURN_DIRECTION = 0x37,             // SpawnParticleParams::fixedTurnDirection
     ENUM_POOL_HEADING_FLAGS = 0x39,         // ObjectPoolHeadingFlag bits
     ENUM_RAT_STATE = 0x3A,                  // RatState
     ENUM_BEE_MODE = 0x3B,                   // BeeMode
@@ -502,7 +502,7 @@ ScriptValue FadeInPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* 
     return result;
 }
 
-// A time of 0 fades it out within a frame.
+// A time of 0 takes a second (FadeOutPlacedObject).
 ScriptValue FadeOutPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1063,8 +1063,8 @@ ScriptValue IsSprintBeatenFromScript(World* obj, s32 count, ScriptValue* args)
     return result;
 }
 
-// Whether a goal of the level is open: here the key, in the next two functions the vault and the sprint. The
-// goals open in that order after the visit (IsKeyUnlocked).
+// Whether a goal of the level is open: here the key, in the next two functions the vault and the sprint. The goals
+// open in that order after the visit, but by what is done in the current level (IsKeyUnlocked).
 ScriptValue IsKeyUnlockedFromScript(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1669,7 +1669,7 @@ ScriptValue SetAimBlendGridRestCoordFromScript(AimBlendGrid* obj, s32 count, Scr
     return result;
 }
 
-// Also marks that the origin has a coordinate of its own (AimBlendGrid::hasOriginCoord).
+// Sets the rest coordinate instead, and marks that the origin has one of its own (SetAimBlendGridOriginCoord).
 ScriptValue SetAimBlendGridOriginCoordFromScript(AimBlendGrid* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1794,7 +1794,7 @@ ScriptValue DisableObjectPoolEntryFromScript(ObjectPool* obj, s32 count, ScriptV
     return result;
 }
 
-// Sets how many of the entry's objects are in use, at most its total.
+// Sets how many of the entry's objects can be chosen, at most its total.
 ScriptValue SetObjectPoolEntryCountFromScript(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2000,9 +2000,9 @@ ScriptValue AddVehicleZoneMarkerFromScript(Vehicle* obj, s32 count, ScriptValue*
     f32 grip;
     f32 maxSpeed;
     BaseObject* spinEmitter;
-    BaseObject* skidEmitter;
-    result = StoreScriptArgumentsVa(5, args, kinds, &zone, &grip, &maxSpeed, &spinEmitter, &skidEmitter);
-    AddVehicleZoneMarker(obj, zone, grip, maxSpeed, spinEmitter, skidEmitter);
+    BaseObject* trailEmitter;
+    result = StoreScriptArgumentsVa(5, args, kinds, &zone, &grip, &maxSpeed, &spinEmitter, &trailEmitter);
+    AddVehicleZoneMarker(obj, zone, grip, maxSpeed, spinEmitter, trailEmitter);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -2036,7 +2036,7 @@ ScriptValue IsPointInFlashlightBeamFromScript(FlashlightBeam* obj, s32 count, Sc
     return result;
 }
 
-// Returns whether the agent was added to Murray's targets.
+// Returns whether the agent was added to Murray's threats.
 ScriptValue AddMurrayThreatFromScript(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -3379,7 +3379,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, Barrel, maxHeightAbove);
 
     // CLASS_CLIMBABLE
-    FIELD_PROPERTY(ARG_VECTOR, Climbable, sideAxis);
+    FIELD_PROPERTY(ARG_VECTOR, Climbable, frontAxis);
     FIELD_PROPERTY(ARG_SOUND_ID, Climbable, grabSound);
     FIELD_PROPERTY(ARG_SOUND_ID, Climbable, releaseSound);
     FIELD_PROPERTY(ARG_ENUM | ENUM_PATH_DIRECTION, Climbable, climbFlip);
@@ -3649,7 +3649,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[1]);
     FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, cameraSettings.placementCurves[2]);
     FIELD_PROPERTY(ARG_PAIR, CameraZone, cameraSettings.placementRanges[2]);
-    FIELD_PROPERTY(ARG_FLOAT, CameraZone, frameAngleStepLimit);
+    FIELD_PROPERTY(ARG_FLOAT, CameraZone, frameAngleLagLimit);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.screenOffsetX);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.screenOffsetY);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.lookAheadBlend);
@@ -3955,8 +3955,8 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
     PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, spinEmitter),
         SET_FIELD(Vehicle, spinEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, skidEmitter),
-        SET_FIELD(Vehicle, skidEmitter));
+    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, trailEmitter),
+        SET_FIELD(Vehicle, trailEmitter));
     PROPERTY_2(ARG_OBJECT | CLASS_EFFECT_SPAWNER, GET_FIELD(Vehicle, nitroEffect),
         SET_FIELD(Vehicle, nitroEffect));
     FIELD_PROPERTY(ARG_FLOAT, Vehicle, grip);

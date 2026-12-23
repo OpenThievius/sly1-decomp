@@ -38,7 +38,7 @@ struct Dart : Collider {
     Collider* flightTarget; // what it flies at
     f32 flightTime;         // how long it takes to get there
     f32 aimHeight;          // how far above the target it aims
-    DartShooter* shooter;   // the dart shooter it was fired from
+    DartShooter* shooter;   // the dart shooter it is loaded in or was fired from, until it lands
     TriggeredEffect* landEffect; // its effects as it strikes something
 };
 

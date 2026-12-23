@@ -9,8 +9,8 @@ struct StateGraph;  // state_graph.h
 struct StateWalker; // state_walker.h
 
 // Sir Raleigh, the boss of Tide of Terror (a cone guard). Swollen with air he bounces after Sly over a
-// ring of platforms; out of bounces he deflates and can be hit. Each of his four hits brings his next
-// phase (RALEIGH_KEY_*, level_data_ids.h).
+// ring of platforms; out of bounces he deflates and can be hit. Each of his first three hits brings his next
+// phase (RALEIGH_KEY_*, level_data_ids.h), and the fourth defeats him.
 #define RALEIGH_HIT_COUNT 4
 #define RALEIGH_PLATFORM_COUNT 6
 struct RaleighBoss : ConeGuard {

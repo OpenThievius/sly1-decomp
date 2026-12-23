@@ -73,11 +73,12 @@ FollowCameraSettings g_cameraZoneSettingsDefaults = {
 };
 PaddedQuadratic g_cameraZoneLeadCurveDefault = { { 0.0f, 0.5f, 0.0f } };
 ValueRange g_cameraZoneLeadRangeDefault = { 0, F32_MAX };
-// The fastest the camera swings with the target's motion, and turns by the stick, in radians a second.
+// The fastest the camera swings with the target's motion, before turnScale and the boost below, and turns by the
+// stick, in radians a second.
 f32 g_followCameraTurnLimit = 2.5f;
 f32 g_followCameraStickTurnSpeed = 2.5f;
 f32 g_followCameraStickTurnAcceleration = 15.0f;
-// The swing is up to twice as fast while the left stick points at the camera.
+// The swing is faster while the left stick points sideways and back: up to 1.5 times, at 30 degrees below level.
 PaddedQuadratic g_followCameraTurnBoostCurve = { { 1.0f, -2.0f, -2.0f } };
 ValueRange g_followCameraTurnBoostRange = { 1.0f, 2.0f };
 RampProfile g_followCameraDriftRamp = { 0.5f, 0.0f, 0.5f, 0.0f };
@@ -519,7 +520,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         if (zone->usesCylindricalFrame != 0) {
             ConvertOffsetToCylindrical(&railPlace, &g_zeroVector, &railPlace.x, &railPlace.y, &railPlace.z);
             if (self->justActivated == 0) {
-                railPlace.x += ClampToMagnitude(WrapAngle(self->frameAngle - railPlace.x), zone->frameAngleStepLimit);
+                railPlace.x += ClampToMagnitude(WrapAngle(self->frameAngle - railPlace.x), zone->frameAngleLagLimit);
             }
             self->frameAngle = railPlace.x;
         }
@@ -611,7 +612,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         self->enterDriftDone = 1;
     } else if (self->mode == FOLLOW_CAMERA_MODE_FREE) {
         // Swing with the lead's part across the view (or along it, if the pose asks), less just after the
-        // player turned the camera and more while Sly runs toward it
+        // player turned the camera and more while the left stick points sideways and back
         Vec4 stick;
         Vu0::V(stick) = Vu0::Vec::Of(Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f));
         Vu0::Set(stick, Vu0::NormalizeOr(Vu0::Vec::Of(stick), Vu0::Vec::Of(g_unitXVector)));

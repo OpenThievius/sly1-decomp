@@ -656,8 +656,8 @@ void InitSoundSystem(void)
 s32 IsSoundUpdateDisabled(void) { return g_soundUpdateDisabled; }
 
 // Works out the volume and pan of a sound at a distance: the full base volume up to the near range, fading
-// linearly to 0 at the far range with the pan following the direction to the camera's side (0.7 at
-// most), and 0 beyond the far range. Without a position it is the base volume with no pan.
+// linearly to 0 at the far range while the pan grows to 0.7 of the direction to the camera's side, and
+// 0 beyond the far range. Without a position it is the base volume with no pan.
 void ComputeSoundVolumeAndPan(f32 distance, const Vec4* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange,
                               f32 nearRange)
 {
@@ -914,6 +914,8 @@ void InitPlayingSound(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar,
 
 // Starts the voice of a playing sound for a sound entry, or takes the stream voice for it. A voice starts
 // only for an audible sound that does not repeat; otherwise the sound starts silent.
+// Bug: SetSoundPitch sends nothing for the pitch a sound has already, so without a Doppler effect the pitch it was
+// started with is never heard.
 void StartPlayingSoundVoice(PlayingSound* self, s32 entry)
 {
     s32 bank;
@@ -1010,7 +1012,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
             InitPlayingSound(sound, out, loops, object, position, farRange, nearRange, volume, pitch,
                              dopplerScale, interval, ambientDistance);
         }
-        // A repeating sound starts at a random time within its first interval.
+        // A repeating sound starts at a random time up to its shortest interval from now.
         if (sound) {
             if (sound->interval.lo >= 0.0f) {
                 ScheduleNextAmbientPlay(sound);
@@ -1412,8 +1414,8 @@ s32 StepSneakNotePitch()
     return g_sneakNoteSemitones;
 }
 
-// Plays the next sneaking note with a footstep, while the sound level is below 0 (Sly sneaks, or a
-// guard is close).
+// Plays the next sneaking note with a footstep, while the sound level is below 0 (Sly sneaks or hides,
+// or a flashlight guard is close).
 void PlaySneakNote(void)
 {
     if (g_soundLevelBelowZero != 0) {

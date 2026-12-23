@@ -105,9 +105,9 @@ void DrawContactHazardTree(ContactHazard* self, Camera* camera, FadedTransform* 
     DrawPlacedObjectTree(self, camera, transform);
 }
 
-int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer)
+int PrepareContactHazardHit(ContactHazard* self, void* contact, HitRequest* hit)
 {
-    PrepareHazardHit(&self->returnPoints, source, offer);
+    PrepareHazardHit(&self->returnPoints, contact, hit);
     return 1;
 }
 
@@ -267,7 +267,7 @@ void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
 }
 
 // Fills in the hit the hazard deals to the player.
-void PrepareHazardHit(HazardReturnPoints* self, void* source, HitRequest* out)
+void PrepareHazardHit(HazardReturnPoints* self, void* contact, HitRequest* out)
 {
     GetActiveControllable(); // the result is not used
     out->kind = self->hitKind;

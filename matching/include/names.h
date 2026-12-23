@@ -742,10 +742,10 @@
 #define g_explosiveKnockbackLift                    D_00261364
 #define g_explosiveApproachCurve                    D_00261370
 #define g_explosiveDistanceCurve                    D_00261380
-#define g_faceTreeBelowBounds                       D_00261390
-#define g_faceTreeAboveBounds                       D_002613B0
-#define g_faceTreeEmptyBelow                        D_002613D0
-#define g_faceTreeEmptyAbove                        D_002613E0
+#define g_faceTreeOutsideFace                       D_00261390
+#define g_faceTreeInsideFace                        D_002613B0
+#define g_faceTreeOutsideNode                       D_002613D0
+#define g_faceTreeInsideNode                        D_002613E0
 #define g_discSectorCheckState                      D_002613EC
 #define g_discType                                  D_002613F0
 #define g_lastDiscReadResult                        D_002613F4
@@ -1681,8 +1681,8 @@
 #define g_uprightSteerDelay                         D_00275390
 #define g_pushRecoveryTime                          D_00275394
 #define g_uprightGains                              D_002753A0
-#define g_wheelSlipCurve                            D_002753B0
-#define g_wheelSlipRange                            D_002753C0
+#define g_wheelTrailCurve                           D_002753B0
+#define g_wheelTrailRange                           D_002753C0
 #define g_suspensionDampingGain                     D_002753C8
 #define g_suspensionSpringGain                      D_002753CC
 #define g_suspensionDampingCurve                    D_002753D0

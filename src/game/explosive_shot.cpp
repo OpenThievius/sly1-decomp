@@ -184,8 +184,8 @@ void StepStraightShot(SteeredShot* self, f32 dt)
 }
 
 // The homing shot's launch method: launches it and sets when it reaches its target: flightTime seconds
-// from now when that is positive, otherwise as soon as an acceleration of maxAcceleration allows, four
-// seconds at most.
+// from now when that is positive, otherwise as soon as it can without arriving faster than maxAcceleration,
+// used as a speed here, four seconds from now at most.
 void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 {
     Mat3 rot;
@@ -201,8 +201,8 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
         // Where the anchor point will be a moment from now.
         ComputeObjectFrameAhead(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
-        // One over the trip's time: how far along from minus half the velocity toward 1.5 times the
-        // gap an acceleration of maxAcceleration reaches, a quarter at least.
+        // One over the trip's time: the largest at which the velocity it arrives with (MoveHomingShot), 1.5 times
+        // the gap over the time less half the velocity now, is within maxAcceleration; a quarter at least.
         Vu0::Q(halfBack) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         ClampVectorLength(&halfBack, &halfBack, self->maxAcceleration * 0.75f);
         Vu0::Q(reach) = Vu0::MulAddX(Vu0::Q(halfBack), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));

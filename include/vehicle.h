@@ -42,7 +42,7 @@ struct VehicleWheel {
     PlacedObject* part;         // the wheel, steered and spinning
     PlacedObject* suspensionBone; // the bone of the body that moves with the wheel without its spin, or null
     PointObject* strutTop;      // the highest the wheel's center can go
-    s32 contactStamp;           // Vehicle::contactStamp of the frame it last touched the ground
+    s32 contactStamp;           // Vehicle::contactStamp of the contact pass it last touched the ground in
     Vec4 placedPos;             // where the wheel is drawn, in the vehicle's frame
     Vec4 contactPoint;          // the ground contact, in the world
     Vec4 contactNormal;
@@ -50,7 +50,7 @@ struct VehicleWheel {
     f32 turnRate;               // radians a second, targetSpeed over the wheel's radius
     f32 turnAngle;
     f32 spinParticlesOwed;      // particles due from the wheel spin emitter; only whole ones are emitted
-    f32 skidParticlesOwed;      // the same from the skid emitter
+    f32 trailParticlesOwed;     // the same from the trail emitter
 };
 
 // PathMarker::kind.
@@ -59,19 +59,19 @@ enum PathMarkerKind {
     PATH_MARKER_KIND_ZONE = 1       // ground with its own grip, top speed and wheel particles
 };
 
-// A marker on a vehicle's track (Vehicle::markers). The lap markers form a ring through next,
+// A marker on a vehicle's track (Vehicle::markers). The lap markers form a ring through previous,
 // numbered from the first (Vehicle::firstMarker).
 struct PathMarker {
     s32 kind;               // PathMarkerKind
     ZoneShape* item;        // the shape the vehicle's position is tested against
     s32 inside;             // whether the vehicle was inside it last frame
-    s32 index;              // one more than the marker before it in the ring
+    s32 index;              // a lap marker's: 0 for the first, and one more than that of previous for the others
     f32 pathLength;         // a lap marker's distance along the path
-    PathMarker* next;
+    PathMarker* previous;   // the lap marker passed just before this one
     f32 grip;               // a zone's, in place of Vehicle::grip
     f32 maxSpeed;           // a zone's
     BaseObject* spinEmitter; // a zone's, in place of Vehicle::spinEmitter
-    BaseObject* skidEmitter; // a zone's, in place of Vehicle::skidEmitter
+    BaseObject* trailEmitter; // a zone's, in place of Vehicle::trailEmitter
 };
 
 // How fast a rival drives over a race: a share of its top speed, as a quadratic of the race's
@@ -115,7 +115,8 @@ struct Vehicle : Controllable {
     f32 targetHeading;      // the heading it steers to
     f32 targetSpeed;
     f32 steerAngle;         // the front wheels'
-    s32 contactStamp;       // counts frames; a wheel stamped with it touches the ground now
+    s32 contactStamp;       // counts the contact passes that redid the vehicle's contacts; a wheel stamped with it
+                            // touches the ground now
     VehicleWheel wheels[VEHICLE_WHEEL_COUNT];
     PathCurveObject* path;  // the center line of the track
     f32 pathLength;
@@ -145,7 +146,7 @@ struct Vehicle : Controllable {
     f32 placeChangeTime;    // the clock when place last changed
     EffectSpawner* nitroEffect; // fades over the boost
     BaseObject* spinEmitter; // sent the particles of the spinning wheels
-    BaseObject* skidEmitter; // sent the particles of the sliding wheels
+    BaseObject* trailEmitter; // sent particles by how fast the wheels move over the ground
     u8 reserved1[8];
     PlacedObject* frontAxle; // drawn stretched between the front wheels
     PlacedObject* rearAxle;
@@ -156,10 +157,10 @@ struct Vehicle : Controllable {
     u8 reserved2[4];
     StateGraph* walkerGraph;
     StateWalker* walker;    // the van's own animation: at rest, and the ram's attack
-    Collider* bumper;       // the ram, what the vehicle touches other bodies with
+    Collider* bumper;       // the ram: the bodies it touches are knocked away (PushVehicleContacts)
     s32 pushedCount;
     Collider* pushed[VEHICLE_PUSHED_CAPACITY]; // the bodies the ram has knocked away, each once
-    BodyContact* ramContacts; // the ram's contacts of this frame
+    BodyContact* ramContacts; // the ram's contacts since the last update
     Agent* partner;         // the driver, Murray: pickups fly to him, and the key scenes are his
     PlayingSound* slideSound; // the tires
     PlayingSound* engineRevSound; // louder and higher with speed

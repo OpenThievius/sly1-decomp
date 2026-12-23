@@ -61,7 +61,7 @@ f32 GetDriveFalloffScale(AnimEvent* event, f32 distance);
 s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed);
 void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt);
 void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed);
-void ApplyAnimationPlayerPoseSources(AnimationPlayer* self, s32 settle);
+void ApplyAnimationPlayerPoseSources(AnimationPlayer* self, s32 force);
 void UnsettleAnimationPlayerPoseSources(AnimationPlayer* self);
 void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT, Vec4* outPos, Vec4* outDir);
 void SetAnimationPlayerSpeed(AnimationPlayer* self, f32 speed);

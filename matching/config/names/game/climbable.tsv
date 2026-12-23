@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_00191EC0	InitClimbableList	gives the list g_climbableList the offset of Climbable::link as its link offset with SetListLinkOffset
 func_00191EE8	ClearClimbableList	zeroes the head and tail of the list g_climbableList with ClearList
-func_00191F08	InitClimbable	Climbable's init method: InitObject, then copies g_unitXVector to sideAxis, sets grabSound = SOUND_EFFECT_GRAB, releaseSound = SOUND_EFFECT_RELEASE, climbFlip = -1, maxHeightAbove = F32_MAX and steerGuideId = OBJECT_ID_NONE
+func_00191F08	InitClimbable	Climbable's init method: InitObject, then copies g_unitXVector to frontAxis, sets grabSound = SOUND_EFFECT_GRAB, releaseSound = SOUND_EFFECT_RELEASE, climbFlip = -1, maxHeightAbove = F32_MAX and steerGuideId = OBJECT_ID_NONE
 func_00191F68	RegisterClimbable	Climbable's registerInWorld method: RegisterObject, then appends the object to the list g_climbableList
 func_00191FA0	UnregisterClimbable	Climbable's unregisterFromWorld method: UnregisterObject, then removes it from the list g_climbableList
 func_00191FD8	StartClimbable	Climbable's start method: StartObject, then when steerGuideId is not -1 stores in steerGuide what FindFirstObjectById finds for it

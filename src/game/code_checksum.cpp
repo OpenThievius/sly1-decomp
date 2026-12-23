@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The checksum of the game's own code (code_checksum.h), added to a few words a frame.
+// The checksum of the game's own code (code_checksum.h), worked out over many frames.
 #include "common.h"
 #include "crc32.h"
 #include "functions/base_object.h"
@@ -12,7 +12,7 @@
 #define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18) // the first address checksummed
 #define CODE_CHECKSUM_WORDS_PER_FRAME 64
 
-// Whether the game's code was found changed (UpdateCodeChecksum); only the first word is used.
+// Its first word is set when the game's code is found changed (UpdateCodeChecksum). Unused.
 s32 g_checksumMismatch[4];
 
 // Starts the checksum of the game's code (g_codeChecksumLength bytes of it) and builds its CRC table.
@@ -36,7 +36,7 @@ void InitCodeChecksum(CodeChecksum* self)
     }
 }
 
-// Adds more of the game's code to the checksum, a few words each frame. The range ends on the word that
+// Adds the next words of the game's code to the checksum, once a frame. The range ends on the word that
 // brings the CRC to 0, so any other result means the code was changed: the script is told.
 void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
 {

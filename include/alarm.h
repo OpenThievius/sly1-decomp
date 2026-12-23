@@ -2,9 +2,9 @@
 // Alarm: idle, sounding or disabled. It has three lists of objects: its alarm boxes (AlarmBox,
 // breakable.h), which disable it for good once all are broken; its security devices
 // (SecurityDevice, security_device.h), any of which sets it sounding when tripped and all of which it
-// switches to alarm mode while it sounds; and guards, whose squad sounds it while alerted and
-// disables it once empty (SetGuardSquadAlarmStates). While sounding it plays its siren and the alert
-// music, sends its walker targets to their on states, and goes idle again after resetDelay.
+// switches to alarm mode while it sounds; and guards, whose squad sounds it when alerted, silences it
+// once calm again and disables it once empty (SetGuardSquadAlarmStates). While sounding it plays its siren and
+// the alert music, sends its walker targets to their on states, and goes idle again after resetDelay.
 #ifndef ALARM_H
 #define ALARM_H
 

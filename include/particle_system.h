@@ -50,7 +50,7 @@ struct ParticleSystem : PlacedObject {
             f32 frameRate;  // frames a second
         };
     };
-    QuadraticCurve colorWeightCurve; // the weight of a particle's color against its pair's, with pairedColors
+    QuadraticCurve colorWeightCurve; // the weight of the second color of a particle's pair, with pairedColors
     u8 colorWeightCurvePadding[4];
     s32 motionMode;         // ParticleMotionMode
     VelocityStep velocityStep; // for PARTICLE_MOTION_MOVING
